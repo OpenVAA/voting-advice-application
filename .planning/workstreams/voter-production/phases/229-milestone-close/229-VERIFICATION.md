@@ -168,4 +168,4 @@ _Verifier: Claude (gsd-verifier)_
 - `analytics-consent-free` **is** in CI: the `e2e-tests` job has a step of its own for it (`.github/workflows/main.yaml:638`). In run 51370768365 it passed 11 of 11. It was also run here on the final code, `229-close-consent-free`: 11 of 11.
 - The records this report calls stale or incomplete are fixed: PROJECT.md "Owed", 229-WALK.md section 8 and STATE.md.
 - The test count in the comment at `main.yaml:562` stays for the next code change; it has no effect on a run.
-- Warning 1 is closed: every scan judges the contrast of button and select labels since c6b67618fd, and none failed (`229-12-CONTRAST.md`). That changed the tests, so the final run and the CI run are repeated on it; `229-VALIDATION.md` holds their results.
+- Warning 1 is closed: every scan judges the contrast of button and select labels since c6b67618fd, and none failed (`229-12-CONTRAST.md`). That changed the tests, so the final run and the CI run were repeated: 1346 of 1346 and 12 of 12 jobs on 80037323d8 (`229-close-full-3`, CI run 51489075786), after one CI failure fixed in a test. `229-VALIDATION.md` has the detail.

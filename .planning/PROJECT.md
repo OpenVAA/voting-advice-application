@@ -64,7 +64,7 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 
 **Constraints:** WCAG 2.1 AA throughout, brand colour contrast and captions above all; every user-facing string localised.
 
-**State (2026-12-23):** all 13 phases are complete; not merged and not marked shipped (draft PR #961 onto `akita-ship-wip`). Delivered: per-project branding with an Admin editor and branded account mail, a settings-driven top bar, front and content pages, the reworked video player with app-rendered captions, question weights, live top results, the small ports, and the analytics and research hooks. Proof on the final code: full E2E run 1342 of 1342, and all 12 CI jobs green.
+**State (2026-12-24):** all 13 phases are complete; not merged and not marked shipped (draft PR #961 onto `akita-ship-wip`). Delivered: per-project branding with an Admin editor and branded account mail, a settings-driven top bar, front and content pages, the reworked video player with app-rendered captions, question weights, live top results, the small ports, and the analytics and research hooks. Proof on the final code: full E2E run 1346 of 1346, and all 12 CI jobs green.
 
 **Owed:**
 - The da, et, fr and lb texts are machine-written and ship without a native speaker's review (operator's decision).

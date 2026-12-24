@@ -14,7 +14,9 @@ metrics:
 
 # Phase 229 Plan 11: Final Evidence and Records Summary
 
-The final code commit is **a1b2a352be**. One complete full run and one CI run are green on it, at the first attempt.
+The code commit judged here is **a1b2a352be**. One complete full run and one CI run are green on it, at the first attempt.
+
+**Superseded:** the contrast scan (229-12) and a test fix came after it. The final proofs are `229-close-full-3`, 1346 of 1346, and CI run [51489075786](https://github.com/OpenVAA/voting-advice-application/actions/runs/51489075786), 12 of 12 jobs, both on 80037323d8. The CI run between them failed one test; `229-VALIDATION.md` § Final result has the cause.
 
 | Proof | Result |
 | --- | --- |

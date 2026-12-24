@@ -241,4 +241,6 @@ Everything in `229-WALK.md`, which goes to Kalle as soon as plan 09 is done, whi
 
 **Repeated after the contrast scan (c6b67618fd).** `229-close-full-2`: 1346 of 1346. CI run 51470865130: 11 of 12 jobs; `e2e-tests` 1320 passed, 1 failed, 25 did not run behind it. The failure, `invitation-landing.spec.ts:326`, is a wait of 10 s for a page whose scripts the test itself held back for 4 s by a timer: 7 s on an idle machine. CI's own timing could not be read, so that its load used up the rest is an inference. Fixed in the test: the press releases the scripts, 3 s idle and 4.6 s with the browser slowed threefold (`229-ci-hyd-measure`, `-measure-2`; red without the page's guard `229-ci-hyd-red-2`; green `229-ci-hyd-green-2`, 13 of 13). Both proofs are repeated on it.
 
-The run's head, the evidence commit and the branch are the same outside `.planning/`. CI: https://github.com/OpenVAA/voting-advice-application/actions/runs/51370768365
+**Final, on the code as it now stands (head 80037323d8, 2026-12-24).** `229-close-full-3`: 1346 of 1346, every project at its expected count, none skipped or flaky, wrapper exit 0, no void marker, 104 minutes. CI run 51489075786 on `ci-evidence/229-milestone-close-3`: 12 of 12 jobs green. https://github.com/OpenVAA/voting-advice-application/actions/runs/51489075786
+
+For each pair, the run's head, the evidence commit and the branch are the same outside `.planning/`. First CI run: https://github.com/OpenVAA/voting-advice-application/actions/runs/51370768365
