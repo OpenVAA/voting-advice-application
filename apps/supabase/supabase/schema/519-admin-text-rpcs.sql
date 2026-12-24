@@ -9,7 +9,7 @@
 --------------------------------------------------------------------------------
 -- admin_save_text_overrides: set and remove members of `app_settings.customization.translationOverrides`
 --
--- p_expected and p_changes are objects `{<key>: {<locale>: <text> or null}}`; null stands for a text that is not overridden. p_expected is what the caller read, and must hold every key and locale that p_changes names. A key left without a text is removed. Every other override and every other member of the customization is kept as it is. A project without a settings row gets one.
+-- p_expected and p_changes are objects `{<key>: {<locale>: <text> or null}}`; null stands for a text that is not overridden, which a stored value that is blank or no text counts as. p_expected is what the caller read, and must hold every key and locale that p_changes names. A key left without a text is removed. Every other override and every other member of the customization is kept as it is. A project without a settings row gets one.
 --
 -- The changes are applied as a whole and not one by one, since an import can hold every text of the applications in every locale.
 --
@@ -49,8 +49,12 @@ BEGIN
 
   IF EXISTS (
     SELECT 1
-    FROM jsonb_each(p_expected) e, jsonb_each(e.value) l
-    WHERE NULLIF(v_stored -> e.key -> l.key, 'null'::jsonb) IS DISTINCT FROM NULLIF(l.value, 'null'::jsonb)
+    FROM
+      jsonb_each(p_expected) e,
+      jsonb_each(e.value) l,
+      LATERAL (SELECT v_stored -> e.key -> l.key AS value) s
+    WHERE
+      CASE WHEN jsonb_typeof(s.value) = 'string' THEN NULLIF(s.value, '""'::jsonb) END IS DISTINCT FROM NULLIF(l.value, 'null'::jsonb)
   ) THEN
     RAISE EXCEPTION 'admin_save_text_overrides: a text was changed since it was read' USING ERRCODE = 'OV007';
   END IF;

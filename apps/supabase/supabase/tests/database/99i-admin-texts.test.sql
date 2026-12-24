@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (17);
+  plan (18);
 
 SELECT
   create_test_data ();
@@ -22,7 +22,7 @@ SELECT
 
 UPDATE public.app_settings
 SET
-  customization = '{"publisherName": {"en": "Paper"}, "translationOverrides": {"a.b": {"en": "One", "sv": "Ett"}, "gone.key": {"en": "Old"}, "odd": 7}}'
+  customization = '{"publisherName": {"en": "Paper"}, "translationOverrides": {"a.b": {"en": "One", "sv": "Ett"}, "gone.key": {"en": "Old"}, "odd": 7, "blank.key": {"en": "", "fi": 3}}}'
 WHERE
   project_id = test_id ('project_a');
 
@@ -48,7 +48,7 @@ SELECT
 SELECT
   is (
     pg_temp.customization (),
-    '{"publisherName": {"en": "Paper"}, "translationOverrides": {"a.b": {"en": "One", "sv": "Ett", "fi": "Yksi"}, "c.d": {"fi": "Kaksi"}, "gone.key": {"en": "Old"}, "odd": 7}}'::jsonb,
+    '{"publisherName": {"en": "Paper"}, "translationOverrides": {"a.b": {"en": "One", "sv": "Ett", "fi": "Yksi"}, "c.d": {"fi": "Kaksi"}, "gone.key": {"en": "Old"}, "odd": 7, "blank.key": {"en": "", "fi": 3}}}'::jsonb,
     'TEXTS: a save adds its texts and keeps every other one and the rest of the customization'
   );
 
@@ -71,6 +71,13 @@ SELECT
     pg_temp.customization () #>> '{translationOverrides,a.b,en}',
     'One',
     'TEXTS: a refused save changes nothing'
+  );
+
+SELECT
+  is (
+    pg_temp.save ('{"blank.key": {"en": null, "fi": null}}', '{"blank.key": {"en": null, "fi": null}}'),
+    '00000',
+    'TEXTS: a stored value that is blank or no text counts as none'
   );
 
 SELECT
