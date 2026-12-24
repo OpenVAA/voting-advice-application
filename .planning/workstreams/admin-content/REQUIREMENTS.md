@@ -37,14 +37,14 @@
 
 ### Shared collection tooling (CORE)
 
-- [ ] **CORE-01**: One interchange core (parse, table form, external-id references, coded errors, locale handling) serves every collection. Questions run on it with their format v1 files unchanged.
-- [ ] **CORE-02**: One import flow (choose a file, preview, resolve, commit) and one export dialog serve every collection. The question pages use them with no change in behaviour.
+- [x] **CORE-01**: One interchange core (parse, table form, external-id references, coded errors, locale handling) serves every collection. Questions run on it with their format v1 files unchanged.
+- [x] **CORE-02**: One import flow (choose a file, preview, resolve, commit) and one export dialog serve every collection. The question pages use them with no change in behaviour.
 - [ ] **CORE-03**: One list pattern (search, filters, sort, paging, selection, bulk actions) and one editor pattern (localized fields, image, error summary, sticky save, unsaved-changes guard) serve every collection page.
-- [ ] **CORE-04**: A save that carries a stale version of a row is refused as a conflict in every collection, as it is for questions.
+- [x] **CORE-04**: A save that carries a stale version of a row is refused as a conflict in every collection, as it is for questions.
 - [x] **CORE-05**: The Admin App's navigation and front page group the new pages so that an administrator finds each in one step, and a page the caller may not use is not offered.
 - [x] **CORE-06**: The Admin App's searchable pickers, menus, popovers and date fields are kit components built on `bits-ui`, styled with DaisyUI semantic colours. No page imports the library itself, and none of it reaches the voter's download.
 - [ ] **CORE-07**: A component that nearly fits is generalised in place and its users moved to it. No page keeps a near-copy, and today's duplicated pickers, action bars and field forms are merged.
-- [ ] **CORE-08**: Adding a collection means describing it (fields, references, columns, permission), not writing new pages, parsers or dialogs. A page adds code only for what is particular to it.
+- [x] **CORE-08**: Adding a collection means describing it (fields, references, columns, permission), not writing new pages, parsers or dialogs. A page adds code only for what is particular to it.
 
 ### Elections, constituency groups and constituencies (STRUCT)
 

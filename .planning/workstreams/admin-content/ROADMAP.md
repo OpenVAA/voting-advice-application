@@ -74,7 +74,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
   1. Question pages behave as before on the extracted code: their unit tests pass with import paths and names as the only changes, and files exported before the change import after it.
   2. A collection is described in one place (fields, references, table columns, permission), and a test-only sample collection gets a list, an editor, an export and an import from it.
   3. A stale save is refused for all seven remaining content tables, proved by pgTAP.
-**Plans**: TBD
+**Plans**: 5
 **UI hint**: yes
 
 ### Phase 282: Elections, Constituency Groups and Constituencies
@@ -224,7 +224,7 @@ Full details: `.planning/milestones/v2.21-ROADMAP.md` · requirements: `.plannin
 | 247. Question Import and Export | v2.21 | 17/17 | Complete | 2026-12-16 |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 17/17 | Complete | 2026-12-18 |
 | 280. Admin Kit on bits-ui | v2.24 | 7/7 | Complete | 2026-12-23 |
-| 281. Shared Collection Tooling | v2.24 | 0/TBD | Not started | - |
+| 281. Shared Collection Tooling | v2.24 | 5/5 | Complete | 2026-12-24 |
 | 282. Elections, Constituency Groups and Constituencies | v2.24 | 0/TBD | Not started | - |
 | 283. Organizations, Candidates, Alliances and Factions | v2.24 | 0/TBD | Not started | - |
 | 284. Predefined Nominations and Invitations | v2.24 | 0/TBD | Not started | - |
