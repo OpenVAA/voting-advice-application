@@ -4,9 +4,9 @@ Candidates and parties can register by identifying themselves with a bank identi
 
 One provider is implemented, for the Finnish Trust Network:
 
-| Provider type | Provider | Authorization request                              | Token exchange                     | Callback proof            |
-| ------------- | -------- | -------------------------------------------------- | ---------------------------------- | ------------------------- |
-| `idura-ftn`   | Idura    | a signed request object (JAR), built on the server | `private_key_jwt` client assertion | `state`, kept in a cookie |
+| Provider type | Provider | Authorization request                              | Token exchange                     | Callback proof                     |
+| ------------- | -------- | -------------------------------------------------- | ---------------------------------- | ---------------------------------- |
+| `idura-ftn`   | Idura    | a signed request object (JAR), built on the server | `private_key_jwt` client assertion | a signed `state`, kept in a cookie |
 
 The frontend picks the provider from `PUBLIC_IDENTITY_PROVIDER_TYPE`, and the Edge Function from `IDENTITY_PROVIDER_TYPE`. The two must name the same provider; any other value is refused with an "Unknown identity provider type" error. The provider modules live in [`lib/api/utils/auth/providers`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api/utils/auth/providers).
 
@@ -18,11 +18,18 @@ Registration with the identity provider is offered for each entity type the proj
 
 The setting alone decides what is offered: when it allows the mode and the identity provider is not configured, the flow fails closed at `/api/oidc/authorize`.
 
+### Per project
+
+Bank authentication is enabled per project, by that project's stored `registrationModes`: there is no separate switch. The server enforces it as well as the screens. `/api/oidc/authorize` answers `mode_not_allowed` before anyone is sent to the provider, and `identity-callback` asks the database's `identity_provider_entity_types` for the project named in the request before it touches any account, registering only a type in its answer. One identity provider, configured for the deployment (see [Configuration](#configuration)), serves every project that enables the mode. Two things follow from this:
+
+- Removing `identity_provider` from a project's `registrationModes` stops new registrations through the provider, not sign-ins. A sign-in creates nothing and only signs in an account the identity already has, so an account the provider made keeps its way back in.
+- Nothing ties the setting to whether the deployment has an identity provider configured. A project that enables the mode on a deployment without one offers a flow that fails.
+
 ## Signing in
 
 The login screen, `/contestant/login`, offers "Sign in with Bank ID" after "Sign in with email" while the identity provider's mode is in the `registrationModes` of at least one served entity type, as `identityProviderSignInOffered(settings)` in `registrationOffer.ts` answers. It is offered while `access.contestantEditing` is `'locked'` too, and when no type allows the mode, because a sign-in creates nothing: a user who registered with the identity provider, and has no confirmed address yet, always has a way back in.
 
-The button posts `{ "intent": "sign_in" }` to `/api/oidc/authorize`. The route then reads no settings and decides no type: it stores `sign_in` in the `httpOnly` `oidc_intent` cookie, removes any `oidc_entity_type` cookie, and starts the flow as for a registration. A registration removes any `oidc_intent` cookie. Any other value of `intent` answers `400`. On the callback the route reads and deletes `oidc_intent`, skips the matrix check of step 5 below and invokes `identity-callback` with `intent: "sign_in"` and no type. The function signs in only an account that already holds the identity's subject identifier: it invites no account, finds or creates no entity, writes no identity metadata and confirms nothing. An identity with no such account is answered `no_account`, which the error screen shows as its own class. A successful sign-in sets no arrival marker, so the success view shows only what the account still lacks. The cookie only selects: a forged `sign_in` creates nothing, and a forged registration meets the matrix.
+The button posts `{ "intent": "sign_in" }` to `/api/oidc/authorize`. The route then reads no settings and decides no type: it stores `sign_in` in the `httpOnly` `oidc_intent` cookie, removes any `oidc_entity_type` cookie, and starts the flow as for a registration. A registration removes any `oidc_intent` cookie. Any other value of `intent` answers `400`. On the callback the route reads and deletes `oidc_intent`, skips the matrix check of step 6 below and invokes `identity-callback` with `intent: "sign_in"` and no type. The function signs in only an account that already holds the identity's subject identifier: it invites no account, finds or creates no entity, writes no identity metadata and confirms nothing. An identity with no such account is answered `no_account`, which the error screen shows as its own class. A successful sign-in sets no arrival marker, so the success view shows only what the account still lacks. The cookie only selects: a forged `sign_in` creates nothing, and a forged registration meets the matrix.
 
 ## The registration screen
 
@@ -37,25 +44,49 @@ Continue posts the chosen type, and nothing else, to the server route `/api/oidc
 
 Every step that handles a token runs on the server: in a SvelteKit server route or in the Edge Function. The browser only starts the flow and follows redirects.
 
-1. **Start.** The route `/api/oidc/authorize` reads the app settings and refuses (`403`, `mode_not_allowed`) a type the registration matrix does not allow for the identity provider; an absent type is taken only when exactly one served type allows it, and a failed settings read is a `503`. The registration screen sends a refusal of the type to the error screen with `mode_not_allowed`, and any other failure with `registration_failed`. The route then builds the callback URL from its own origin, whatever the browser sends, and asks the active provider for an authorization URL:
+1. **Start.** The route `/api/oidc/authorize` reads the app settings and refuses (`403`, `mode_not_allowed`) a type the registration matrix does not allow for the identity provider; an absent type is taken only when exactly one served type allows it, and a failed settings read is a `503`. The registration screen sends a refusal of the type to the error screen with `mode_not_allowed`, and any other failure with `registration_failed`. The route then signs the `state` for its own origin and project (see [The signed state](#the-signed-state)), takes the callback URL from its configuration, whatever the browser sends (its own origin's `/api/oidc/callback` in `single` mode, the central callback in `host` mode, see [Host mode](#host-mode)), and asks the active provider for an authorization URL:
    - Idura: the server signs the request object with the signing key, and stores the request's `state` and `nonce` in `httpOnly` cookies for ten minutes. The signing key never reaches the browser.
+
+   An unset `IDENTITY_CALLBACK_SERVER_SECRET` or an unusable project-resolution configuration answers 500 and sets no cookie.
 
    The chosen type is stored in the `httpOnly` `oidc_entity_type` cookie with the same attributes. It only selects which type is registered: every reader checks the matrix again, and the callback deletes it on every path. Beside it, the request's locale is stored in the `httpOnly` `oidc_locale` cookie with the same attributes. The browser then goes to the provider.
 
-2. **Callback.** The provider redirects to the server route `/api/oidc/callback` with an authorization code, or with an error. The route first reads the `oidc_locale` cookie once and deletes it, on every path; every address it sends the browser to, the error screen's and the Contestant App's root, is in that locale when it is a supported one, and otherwise in the request's own. The route then:
+2. **Callback.** The provider redirects to the server route `/api/oidc/callback` with an authorization code, or with an error. A request that names no project answers 404 before anything else. The route first reads the `oidc_locale` cookie once and deletes it, on every path; every address it sends the browser to, the error screen's and the Contestant App's root, is in that locale when the project offers it, and otherwise in the request's own. The route then:
    1. maps an error the provider reports to a code first: its cancel to `cancelled`, every other value to `provider_error`. A callback with neither a code nor an error is `missing_code`;
    2. checks the browser-bound proof: the returned `state` must equal the `oidc_state` cookie. Without it, the code is not redeemed (`invalid_state`);
-   3. exchanges the code for an ID token at the provider (`token_exchange_failed` when that fails);
-   4. decrypts and verifies the ID token (below; `invalid_token` when it is rejected);
-   5. reads and deletes the `oidc_entity_type` and `oidc_intent` cookies and, for a registration, checks the type against the registration matrix again, over the app settings read as the authorize route reads them and with the same function, `identityProviderEntityType`, so every type is refused while answers are locked: a refused type is `mode_not_allowed`, and a failed settings read `registration_failed`;
-   6. invokes the `identity-callback` Edge Function with the ID token, the project the application is scoped to (`PUBLIC_PROJECT_ID`) and the type, or for a sign-in `intent: "sign_in"` and no type, and with the server's secret `IDENTITY_CALLBACK_SERVER_SECRET` in the `x-identity-callback-secret` header. An unset or malformed project, and an unset secret, are `configuration_error`, and nothing is invoked. The ID token never reaches the browser;
-   7. establishes the Supabase session with `verifyOtp` over the sign-in token the function answers with, which stores the session in cookies;
-   8. for a registration, sets the `httpOnly` `identity_provider_arrival` cookie for ten minutes, `created` when the function made the account's entity and `existing` when it found one; a sign-in sets none. It then redirects to the Contestant App's root.
+   3. checks the state itself: with `IDENTITY_CALLBACK_SERVER_SECRET` unset it stops with `configuration_error`; otherwise the state must verify under that secret, unexpired, and name this request's own origin and project, or the code is not redeemed (`invalid_state`);
+   4. exchanges the code for an ID token at the provider, naming the same callback URL the start named (`token_exchange_failed` when that fails);
+   5. decrypts and verifies the ID token (below; `invalid_token` when it is rejected);
+   6. reads and deletes the `oidc_entity_type` and `oidc_intent` cookies and, for a registration, checks the type against the registration matrix again, over the app settings read as the authorize route reads them and with the same function, `identityProviderEntityType`, so every type is refused while answers are locked: a refused type is `mode_not_allowed`, and a failed settings read `registration_failed`;
+   7. invokes the `identity-callback` Edge Function with the ID token, the project the request is served for (`PUBLIC_PROJECT_ID` in `single` mode, the project of the request's host in `host` mode) and the type, or for a sign-in `intent: "sign_in"` and no type, and with the server's secret `IDENTITY_CALLBACK_SERVER_SECRET` in the `x-identity-callback-secret` header. A malformed project is `configuration_error`, and nothing is invoked. The ID token never reaches the browser;
+   8. establishes the Supabase session with `verifyOtp` over the sign-in token the function answers with, which stores the session in cookies;
+   9. for a registration, sets the `httpOnly` `identity_provider_arrival` cookie for ten minutes, `created` when the function made the account's entity and `existing` when it found one; a sign-in sets none. It then redirects to the Contestant App's root.
 
-   Each failure redirects to the error screen with one closed code (see [The error screen](#the-error-screen)); a failed answer of the function is mapped to one of the same codes. The route deletes the `oidc_nonce` cookie, but does not compare the nonce with the token's `nonce` claim.
+   Each failure redirects to the error screen with one closed code (see [The error screen](#the-error-screen)); a failed answer of the function is mapped to one of the same codes. The route deletes the `oidc_nonce` cookie, but does not compare the nonce with the token's `nonce` claim, and the flow uses no PKCE; both are recorded follow-ups.
 
 3. **The address.** At the app root, the protected layout shows the identity provider's success view in place of any page while the account needs it (see [The success view](#the-success-view)). The user gives the address they will sign in with, and the address's confirmation link is mailed. The user goes straight on to the terms of use and the entity's home, with no wait for the link and no password. Until the link is opened, the user signs in with the identity provider.
 4. **Confirmation.** The mailed link opens the confirm page, `/<locale>/auth/confirm`, and pressing Continue verifies it: the address becomes the account's sign-in address. An account with a proved address and no password is then asked to set one before any protected page, also when its first sign-in after that is by an emailed sign-in link. Two accounts may wait for the same address; the first to open its link takes it. The other's link then fails, and the login page says that the address is now used by another account: Continue signs out any session the browser holds before the link is verified. When that account signs in again, it is back on the success view asking for an address, told the same. See [The confirm page](/developers-guide/contestant-app/login-and-password-reset#the-confirm-page).
+
+### The signed state
+
+The `state` is signed in both modes. It is a compact JWS, HS256, of the tenant's bare origin, the project's id and a random flow id, with an expiry ten minutes after it is issued, the lifetime of the flow cookies ([`oidcState.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/auth/oidcState.ts)). Its key is derived from `IDENTITY_CALLBACK_SERVER_SECRET` with HKDF-SHA256 (salt `openvaa`, info `oidc-state/v1`), so the secret itself never signs it, and no new secret or variable is needed. The `oidc_state` cookie holds the same string, so the browser binding stays one comparison. An empty secret signs nothing and verifies nothing.
+
+### Host mode
+
+In `host` mode every [tenant host](/developers-guide/configuration/environmental-variables#project-resolution) names one `redirect_uri` to the provider, the central callback on the deployment's [central host](/developers-guide/configuration/environmental-variables#project-resolution), the first entry of `DEPLOYMENT_HOSTS`, with the request's own scheme and port: `https://<central host>/api/oidc/central-callback`. The provider therefore needs one registration for every project ([Deployment § Bank authentication in host mode](/developers-guide/deployment#bank-authentication-in-host-mode)). The code is still exchanged on the tenant host:
+
+1. The tenant's `/api/oidc/authorize` signs the state for its own origin and project and keeps it in its own host-only cookie.
+2. The provider sends the browser to the central callback. The central host holds no flow cookie and exchanges nothing: it decides from the state alone, in this order ([`centralRelay.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/auth/centralRelay.ts)):
+   - the state must verify under the server's secret; an expired but authentic state passes here, so that the tenant can show its own error screen for it;
+   - the state's origin must be a bare origin with the request's own scheme and port, and no credentials, path, query or fragment;
+   - its host must not be one of the deployment's own hosts;
+   - its host must be a verified host of the state's project, by the same lookup that resolves each request's project. A lookup that cannot be read answers 503.
+
+   It then answers 303 to the tenant's `/api/oidc/callback`, rebuilt from the checked origin and carrying only `code`, `state` and `error`; a provider's `error_description` is never passed on. Every refusal is a bare 400 (or that 503) with no body, and neither answer is cached. Each relay and refusal writes one log line naming the hosts and, once the state verified, its project. The central callback answers 404 in `single` mode, on any host that is not a deployment host, and while `IDENTITY_CALLBACK_SERVER_SECRET` is unset.
+
+3. The tenant's callback runs the steps of [The flow](#the-flow) as in `single` mode: the cookie binding first, then the state's signature, expiry, origin and project, and the exchange with the central callback as the `redirect_uri`, the one the start named.
+
+**What a refused user sees.** A state that was changed, signed with another key or names a host no project holds stops on the central host with the bare 400: there is no error screen there, because the central host has nothing to localise it with. A state that passed the relay but fails the tenant's checks (expired, another origin or project, or a code opened in another browser, which has no matching cookie) lands on the tenant's localized error screen as `invalid_state`.
 
 ### Verifying the ID token in the frontend
 
@@ -117,7 +148,7 @@ Continue saves through one server endpoint, `/api/contestant/identity-provider` 
 
 The endpoint hands the address to the `confirm-address` operation of the [`account-access`](/developers-guide/backend/edge-functions#account-access) Edge Function, with the user's own access token.
 
-It refuses an account the identity provider did not create, one that already holds its own address, and a project the account registered no entity in, and it limits how often an account and an address may ask. An address that an open invitation of the project holds, or that another account holds, gets no mail. Otherwise the operation leaves the typed address awaiting confirmation on the account and mails it a link to `<SITE_URL>/<locale>/auth/confirm?token_hash=…&type=email_change`. The steps, in order, are under [The address confirmation](/developers-guide/backend/edge-functions#the-address-confirmation).
+It refuses an account the identity provider did not create, one that already holds its own address, and a project the account registered no entity in, and it limits how often an account and an address may ask. An address that an open invitation of the project holds, or that another account holds, gets no mail. Otherwise the operation leaves the typed address awaiting confirmation on the account and mails it a link to `<origin>/<locale>/auth/confirm?token_hash=…&type=email_change`, on the project's origin ([Edge Functions § The served project](/developers-guide/backend/edge-functions#the-served-project)). The steps, in order, are under [The address confirmation](/developers-guide/backend/edge-functions#the-address-confirmation).
 
 The mail says what opening the link does and tells anyone who did not register to ignore it; it states no name, no duration and no account. Only the newest link works. The typed address becomes the account's only when the link is opened: nothing writes it to the account directly. The recipe relies on the auth service's "Secure email change" setting; without it, confirming the placeholder's side completes the change at once, and the operation puts the placeholder back, mails nothing and answers `refused` (see [Auth settings of a hosted project](/developers-guide/deployment#auth-settings-of-a-hosted-project)).
 
@@ -132,7 +163,7 @@ Every failure of the flow lands on the error screen, `/contestant/register/ident
 | `cancelled`             | `cancelled` | the user cancelled at the provider                                                             |
 | `provider_error`        | `retry`     | the provider answered any other error                                                          |
 | `missing_code`          | `retry`     | the callback arrived with neither a code nor an error                                          |
-| `invalid_state`         | `retry`     | the browser-bound proof was missing or did not match                                           |
+| `invalid_state`         | `retry`     | the browser-bound proof was missing or did not match, or the state was not this host's         |
 | `token_exchange_failed` | `retry`     | the code could not be exchanged for a token                                                    |
 | `registration_failed`   | `retry`     | `identity-callback` was unavailable or gave no usable answer, or the session could not be made |
 | `invalid_token`         | `noRetry`   | the ID token was rejected                                                                      |
@@ -140,7 +171,7 @@ Every failure of the flow lands on the error screen, `/contestant/register/ident
 | `configuration_error`   | `noRetry`   | the server or `identity-callback` is not configured, or the function refused the server        |
 | `no_account`            | `noAccount` | a sign-in found no account the identity provider made for this identity                        |
 
-A value that is not a code is shown as `retry`. Each class has its own title and sentence: "Identification cancelled", "Identification did not succeed", "Registration is not possible right now" and "No account found". The first two lead with Try again, and the third with Contact support, because trying again will not help. `noAccount` is "No account found", says that an address the user registered with signs them in instead, and leads with Register, which goes where Try again does; it offers no support. Each class offers support once: in the first two the words "contact support" in the sentence below Try again are themselves the link to the support section of the Help page (`ContactSupport` with `sentence`), and the third has a Contact support button with no icon (`icon={null}`) and no such sentence. A signed-in visitor is sent to the app root.
+A value that is not a code is shown as `retry`. Each class has its own title and sentence: "Identification cancelled", "Identification did not succeed", "Registration is not possible right now" and "No account found". The first two lead with Try again, and the third with Contact support, because trying again will not help. `noAccount` is "No account found", says that an address the user registered with signs them in instead, and leads with Register, which goes where Try again does; it offers no support. Each class offers support once: in the first two the words "contact support" in the sentence below Try again open the support form with the `identity-provider` code (`ContactSupport` with `sentence` and `action="form"`), and the third has a Contact support button that opens the form with the same code, with no icon (`icon={null}`) and no such sentence. A signed-in visitor is sent to the app root.
 
 ## Configuration
 
@@ -172,5 +203,5 @@ yarn check:env-local
 
 ## Testing
 
-- The identity-provider E2E projects run in every E2E run. `bank-auth` calls `identity-callback` directly with tokens built from committed test keys, and `contestant-identity-provider` walks a browser through the registration screen, a mock OIDC issuer, the callback, the success view, the confirmation mail and the error screen. `tests/scripts/e2e-run.sh` serves the function with a test environment and a secret generated for the run, points the dev server at the mock issuer, and restores the local stack afterwards.
+- The identity-provider E2E projects run in every E2E run. `bank-auth` calls `identity-callback` directly with tokens built from committed test keys, and `contestant-identity-provider` walks a browser through the registration screen, a mock OIDC issuer, the callback, the success view, the confirmation mail and the error screen. `tests/scripts/e2e-run.sh` serves the function with a test environment and a secret generated for the run, points the dev server at the mock issuer, and restores the local stack afterwards. The opt-in `PLAYWRIGHT_FRONTEND_HOST_MODE` run serves the frontend in host mode on `*.localhost:5173` and drives the central callback through the mock issuer, which then accepts the central callback alone (the opt-in project `central-bank-id`); see [`tests/README.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/README.md#the-frontend-in-host-mode--an-opt-in-run).
 - [`tests/IDURA-TEST-RUNBOOK.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/IDURA-TEST-RUNBOOK.md) walks through a manual end-to-end test against an Idura test tenant.

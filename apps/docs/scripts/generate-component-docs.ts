@@ -76,8 +76,10 @@ export async function generateComponentDocs({
     console.info(`Processing ${componentDir.name}...`);
 
     // Find all Svelte files
-    const files = await glob(`${componentDir.dir}/**/*.svelte`, {
-      ignore: ['**/node_modules/**']
+    const files = await glob('**/*.svelte', {
+      cwd: componentDir.dir,
+      absolute: true,
+      ignore: ['**/node_modules/**', '**/__tests__/**']
     });
 
     console.info(`  Found ${files.length} Svelte files`);

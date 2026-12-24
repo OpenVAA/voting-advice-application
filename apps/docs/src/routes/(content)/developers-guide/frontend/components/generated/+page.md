@@ -44,6 +44,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { ConstituencySelector } from '#lib/components/constituencySelector/index.ts';`
 
+- [CountedTextarea](/developers-guide/frontend/components/generated/components/input/CountedTextarea)
+
+  `import { CountedTextarea } from '#lib/components/input/index.ts';`
+
 - [CueText](/developers-guide/frontend/components/generated/components/video/CueText)
 
   `import { CueText } from '#lib/components/video/index.ts';`
@@ -542,6 +546,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { ReturnAction } from '#lib/dynamic-components/topBarActions/index.ts';`
 
+- [SendFallback](/developers-guide/frontend/components/generated/dynamic-components/sendFallback/SendFallback)
+
+  `import { SendFallback } from '#lib/dynamic-components/sendFallback/index.ts';`
+
 - [SetPasswordGate](/developers-guide/frontend/components/generated/dynamic-components/gates/SetPasswordGate)
 
   `import { SetPasswordGate } from '#lib/dynamic-components/gates/index.ts';`
@@ -549,6 +557,14 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [ShareAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/ShareAction)
 
   `import { ShareAction } from '#lib/dynamic-components/topBarActions/index.ts';`
+
+- [SupportForm](/developers-guide/frontend/components/generated/dynamic-components/support/SupportForm)
+
+  `import { SupportForm } from '#lib/dynamic-components/support/index.ts';`
+
+- [SupportModal](/developers-guide/frontend/components/generated/dynamic-components/support/SupportModal)
+
+  `import { SupportModal } from '#lib/dynamic-components/support/index.ts';`
 
 - [SurveyBanner](/developers-guide/frontend/components/generated/dynamic-components/survey/banner/SurveyBanner)
 
@@ -642,4 +658,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 157 components
+Total: 161 components

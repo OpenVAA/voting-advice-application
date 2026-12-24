@@ -32,7 +32,7 @@ Everything else in `src/lib` is imported through `#lib`, for example `#lib/conte
 
 In `apps/frontend/src/lib`:
 
-- `api/`: the data API that layouts, pages and contexts use. It holds the data provider, the data, admin and feedback writers, and their adapters. See [Data API and adapters](/developers-guide/frontend/data-api-and-adapters).
+- `api/`: the data API that layouts, pages and contexts use. It holds the data provider, the data, admin, feedback and support writers, and their adapters. See [Data API and adapters](/developers-guide/frontend/data-api-and-adapters).
 - `server/`: code that only runs on the server: the Admin App's job features, authentication helpers and the private constants.
 - `supabase/`: the Supabase client factories: `createSupabaseServerClient`, `createSupabaseBrowserClient`, `createSupabaseAnonClient` and the client for Admin App jobs.
 - `contexts/`: the Svelte contexts through which components read data and state. See [Contexts](/developers-guide/frontend/contexts).
@@ -52,11 +52,18 @@ Elsewhere in `apps/frontend`:
 
 ## Request hooks
 
-[`hooks.server.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/hooks.server.ts) runs three handlers in sequence on every request:
+[`hooks.server.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/hooks.server.ts) runs these handlers in sequence on every request. The order matters: the project the host serves is known before the session is read, and a project named in the path before the locale and the gate are decided.
 
-1. `supabaseHandle` creates a Supabase server client for the request, with cookie-based auth. It puts the client on `event.locals` together with `safeGetSession`, which verifies the access token once per request.
-2. `paraglideHandle` runs Paraglide's middleware, sets `event.locals.currentLocale`, and fills the `%lang%` and `%projectId%` placeholders in `app.html`.
-3. `appGateHandle` matches the route id against the app gates in `#lib/routes/index.ts`. It redirects a signed-in user away from a gated app's entry routes (the Admin App's login page; the Contestant App's login, sign-in, registration and code screens and its identity provider's error screen), and a user without a session away from the app's `(protected)` routes. It is a session gate, not a role gate: each app's protected layout decides whether the user may use the app.
+1. `bodySizeHandle` answers 413 to a request body over 512 KiB or of undeclared length, except on the Admin App's question import, image uploads and branding uploads.
+2. `inFlightHandle` counts the requests being handled, for the line the server logs as it exits.
+3. `projectResolutionHandle` sets `event.locals.projectId` and `event.locals.hostClass`, or refuses a host that does not serve the route. See [The project](/developers-guide/frontend/data-api-and-adapters#the-project).
+4. `supabaseHandle` creates a Supabase server client for the request, with cookie-based auth. It puts the client on `event.locals` together with `safeGetSession`, which verifies the access token once per request.
+5. `logoutDeadlineHandle` signs out a request whose logout countdown ran out while no page was open to finish it.
+6. `namedProjectHandle` admits the project named in an Admin App path on the central host. See [The Admin App on the central host](/developers-guide/frontend/data-api-and-adapters#the-admin-app-on-the-central-host).
+7. `projectLocalesHandle` resolves the project's default and offered locales and puts them on `event.locals.localeRouting`. See [Locale resolution](/developers-guide/localization/locale-resolution#no-locale-route-segment).
+8. `localePrefixRedirectHandle` redirects a locale prefix the project does not serve to the unprefixed address. See [One address per locale](/developers-guide/localization/locale-resolution#one-address-per-locale).
+9. `paraglideHandle` runs Paraglide's middleware, sets `event.locals.currentLocale`, and fills the `%lang%`, `%projectId%`, `%defaultLocale%` and `%locales%` placeholders in `app.html`.
+10. `appGateHandle` matches the route id against the app gates in `#lib/routes/index.ts`. It redirects a signed-in user away from a gated app's entry routes (the Admin App's login page; the Contestant App's login, sign-in, registration and code screens and its identity provider's error screen), and a user without a session away from the app's `(protected)` routes. It is a session gate, not a role gate: each app's protected layout decides whether the user may use the app.
 
 [`hooks.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/hooks.ts) defines `reroute`, which removes the locale from the URL with Paraglide's `deLocalizeUrl`. This is why no route has a locale segment. See [Locale resolution](/developers-guide/localization/locale-resolution).
 
@@ -70,7 +77,7 @@ Both `hooks.server.ts` and `hooks.client.ts` also set the shared logger's level 
 | -------------- | ------------------------ | ------------------------------------------------------------------------------------------------------ |
 | Voter App      | `src/routes/(voters)/`   | `(voters)/(located)/` redirects to the selection pages until elections and constituencies are selected |
 | Contestant App | `src/routes/contestant/` | `contestant/(protected)/` needs a signed-in session                                                    |
-| Admin App      | `src/routes/admin/`      | `admin/(protected)/` needs a signed-in session                                                         |
+| Admin App      | `src/routes/admin/`      | `admin/[[project=uuid]]/(protected)/` needs a signed-in session                                        |
 | Server routes  | `src/routes/api/`        | Each endpoint makes its own checks                                                                     |
 
 See [Routing](/developers-guide/frontend/routing), the Contestant App pages, starting with [Invitation](/developers-guide/contestant-app/invitation), and the [Admin app](/developers-guide/admin-app).

@@ -84,6 +84,7 @@ The browser reduces each error to a short record and posts it to the app's own `
 | `attributes.status`      | The error page's status, for `navigation` only                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `attributes.build`       | The server's build id                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `attributes.clientBuild` | The build id the browser was running                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `attributes.project`     | The project the server served the report's request for                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `err.type`               | The error's class name, such as `TypeError`; `NonError` for a rejection whose reason is not an error. A video whose media failed is `MediaErrAborted`, `MediaErrNetwork`, `MediaErrDecode`, `MediaErrSrcNotSupported`, `MediaErrNoSource` (every source failed) or `MediaErrUnknown`; a caption file is `CaptionHttpError`, `CaptionTooLargeError`, `CaptionNetworkError`, `CaptionTruncatedError` (cut at a parse limit) or `CaptionFileEmpty` (no captions in it) |
 | `err.message`            | Kept only for the error types the JavaScript engine composes (`TypeError`, `ReferenceError`, `RangeError`, `SyntaxError`, `URIError`, `EvalError`): the first line, with URLs, quoted text, email addresses, tokens, UUIDs and runs of four or more digits replaced by placeholders, cut to 300 characters. Empty for every other type                                                                                                                              |
 | `err.stack`              | At most five frames of the app's own scripts, each `function path:line:column`, with no host, query or fragment                                                                                                                                                                                                                                                                                                                                                     |
@@ -95,7 +96,7 @@ Limits:
 - The browser sends at most 10 reports per page load and the same error once, in a body of at most 2048 bytes.
 - What the window raises in the second after `beforeunload` is not reported: leaving a page cancels its pending loads, which is no error of the app.
 - The server reads at most 4096 bytes of a body, and refuses a request from another origin (403), one that is not JSON (415), one that is too large (413) or one outside the record's vocabulary (400).
-- Each task admits a burst of 60 reports and then 1 a second. A report over that is answered 429 and only counted; the count is written before the next accepted report as one line with `msg` `Client error reports dropped` and `attributes.dropped`. With N tasks the service admits N times that rate.
+- Each task admits a burst of 60 reports and then 1 a second. A report over that is answered 429 and only counted; the count is written before the next accepted report as one line with `msg` `Client error reports dropped` and `attributes.dropped`. The limit is shared by every project the task serves, so the count line names no project. With N tasks the service admits N times that rate.
 - No per-address limit is applied at the edge: the optional WAF rate rule covers `/api/usage` only.
 
 ### Consent
@@ -124,6 +125,74 @@ fields @timestamp, attributes.app, attributes.routeId, err.type, err.message, at
 ```
 
 A record whose `attributes.clientBuild` differs from `attributes.build` comes from a browser tab still running the previous deployment.
+
+## Per-project figures
+
+**What:** how much each project of a deployment is used and mailed, read from the logs alone. Two sources carry the project on every line, and the analytics relay's events are a third.
+
+**The Edge Functions' lines.** `account-access`, `send-email`, `contestant-admin` and `support-notify` write one JSON line per served call, with `event` `call`, and one per mail sent or failed, with `event` `mail`; each carries the served project as `project`, and none carries an address or a token ([Edge Functions § Logs](/developers-guide/backend/edge-functions#logs)). Supabase keeps them in the project's function logs, which the Logs Explorer of the Supabase dashboard queries, and a log drain can forward them to a store of your own. This query counts the mails each project sent per day:
+
+```sql
+select
+  toDate (timestamp) as day,
+  JSONExtractString (
+    substring(event_message, position(event_message, '{')),
+    'project'
+  ) as project,
+  count() as mails
+from
+  logs
+where
+  source = 'function_logs'
+  and event_message like '%"event":"mail"%'
+  and event_message like '%"outcome":"sent"%'
+group by
+  day,
+  project
+order by
+  day desc,
+  mails desc
+limit
+  1000
+```
+
+The query is written from [Supabase's guide to querying logs with SQL](https://supabase.com/docs/guides/telemetry/advanced-log-filtering), read on 2026-12-23, which describes ClickHouse SQL over one `logs` table. It has not been run on a hosted project yet. It counts within the time range chosen in the Logs Explorer.
+
+The same shape with `"event":"call"` counts calls, and grouping also by the same `JSONExtractString` call with `'fn'` or `'mail'` in place of `'project'` splits them by function or by kind of mail. The line is read from its first `{`, because a function server may write a timestamp and a level before it.
+
+**The frontend server's lines.** Every line the server writes while it serves a request that has a project is one JSON line with the project in `attributes.project`, the client error lines of [Client errors](#client-errors) included. The exception is the line that counts dropped client error reports, which covers every project the task serves and names none. In CloudWatch Logs Insights, on the service's log group, this query counts each project's lines per day:
+
+```
+fields @timestamp, attributes.project
+| filter ispresent(attributes.project)
+| stats count(*) as lines by attributes.project, bin(1d)
+```
+
+Adding `| filter msg = "Client error"` before `stats` counts each project's client errors instead.
+
+These are the server's lines only. What a browser writes to its own console is not a server line and is not in the log group; a browser's error reaches it only as a client error report.
+
+**The analytics relay's events.** Each usage event the relay forwards carries the project the server served as `openvaa.project` ([Analytics](/developers-guide/configuration/analytics)), so a provider's own reports split by that property. The logs above need no analytics provider and cover what the events do not, mail among it; the events cover what visitors do, which the logs do not.
+
+**Lines with no project.** In host mode an Admin App password recovery asked on the [central host](/developers-guide/configuration/environmental-variables#project-resolution) names no project and is served as the deployment ([Deployment § Serving several projects](/developers-guide/deployment#serving-several-projects-host-mode)). Its `call` line and its `mail` line, `"mail":"adminAppRecovery"` or, for an invited administrator, `"mail":"adminAppSignIn"`, carry `"scope":"deployment"` and no `project`, so the query above, which groups by `project`, counts them in a group whose project is empty. To count them alone, filter on `event_message like '%"scope":"deployment"%'`. A line of such a request that reports a failure carries the same scope.
+
+## Several hosts
+
+**What:** checking each host of a deployment that serves several projects under a `tenant_zone`, after a deploy or before an election day. The deployed smoke run, the conformance probe and the voter load check each take a list of hosts; with none, each behaves as for one host.
+
+**The deployed smoke run.** `SMOKE_HOSTS` lists bare lower-case hosts, separated by commas. Each must be the host of the deployment's `public_origin` or one label under its committed `tenant_zone`; an entry without a `tenant_zone` can list only the `public_origin` host. Any other host is refused by name, `SMOKE TARGET REFUSED: SMOKE_HOSTS names <host>, …`, before any request. After the base gate's lines, the gate prints three lines per host, `host=<host> <check> PASS` or `host=<host> <check> FAIL: observed …, expected …`, and runs no spec when any fails:
+
+| Host                                                                                        | Checks                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| a [tenant host](/developers-guide/configuration/environmental-variables#project-resolution) | `origin`, `sha` and `project-id`: its `data-project-id` equals what `project_for_host(<host>)` answers, asked anonymously of the Supabase project the deployment's tfvars name |
+| the central host                                                                            | `origin`, `sha` and `voter-404`: `/` answers 404, because the central host serves no voter route                                                                               |
+| the host of `public_origin`                                                                 | `origin`, `sha` and `project-id`: its `data-project-id` equals the tfvars' `public_project_id`                                                                                 |
+
+The voter and contestant specs still run against the base URL alone. In the pipeline, the deployment's entry in `infra/bootstrap/deployments.auto.tfvars.json` lists the hosts as `smoke_hosts`, an array, and `deploy.yml` passes them as `SMOKE_HOSTS` to the smoke run when the entry sets `smoke`. Its re-read of `/api/health` after the smoke run, which runs whether or not `smoke` is set, reads every listed host after the domain and prints `served_build_after_smoke_host=<host> <build>` for each, failing on any host that does not serve the deployed commit. Adding `smoke_hosts` to an entry needs no apply of the bootstrap root, which does not use the field; see [`infra/README.md` § Adding a deployment](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#adding-a-deployment).
+
+**The conformance probe.** `node infra/scripts/probe-hosted.mjs --root <root> --host <host>`, with `--host` repeated for each host, asks `project_for_host` about each with the publishable key. `hosts.project` prints `PASS hosts.project <host>` when the host serves a project, `FAIL hosts.project <host>: answers no project` when it serves none and `FAIL hosts.project <host>: not read (<reason>)` when the lookup failed; no line names the project's id. For each host that serves a project, `rows.read-whole` prints one more line, `PASS rows.read-whole <host>` or its `FAIL`, after its own, judging that project's nominations by the same rule as the root project's: all of them read at once, and more than 1000. **A tenant project with 1000 nominations or fewer therefore fails its `rows.read-whole` line**, though nothing is wrong with its host; that threshold proves a read past the hosted default page, and a small project cannot show it. Read that line only for a project large enough. `--check hosts.project` runs the host lookups alone, from the public API alone, and needs only `SUPABASE_PUBLISHABLE_KEY`. The deploy pipeline's probe passes no `--host`.
+
+**The voter load check.** `infra/scripts/load-check.sh` runs several recorded journeys at once, one per tenant host, as one multi-project scenario: `--journey <file>[@<weight>]`, `--base-url` and `--confirm-target` are each repeated, every https base URL needs its own confirmation, and all journeys must use the deployment's one Supabase host. A journey embeds its project's id, so record one per tenant host. Each step's rate is shared among the journeys by weight. After the usual step and figure lines it prints one line per host and step, `host=<host> step=<i> rate_per_min=<r> page_p95_ms=<x> error_rate=<e>`, which shows one project slowing while the others do not; those lines enter neither a step's verdict nor the figure. [§ A multi-project run of the load check's README](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/scripts/load-check/README.md#a-multi-project-run) has the flags, the refusals and a local dry run on two `*.localhost` tenants. No hosted multi-project run has been made yet, so [§ Capacity](#capacity) is still the one-project figure.
 
 ## Teardown
 
@@ -327,7 +396,7 @@ The replacement deletes the old key before it creates the new one, and the modul
 
 ### The function secrets
 
-The Edge Functions' secrets set by Terraform are `PUBLIC_PROJECT_ID`, `SITE_URL`, `ASSETS_URL`, `FUNCTIONS_SECRET_KEY_NAME`, `FUNCTIONS_PUBLISHABLE_KEY_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_USER` and `SMTP_PASS`, and, with bank authentication on, the six identity-provider secrets of `identity-callback`, written by `supabase_edge_function_secrets.this` in `infra/modules/supabase/function-secrets.tf` from the Supabase root's inputs and the project's ref: `public_project_id`, `public_origin`, `assets_url`, `functions_secret_key_name`, `functions_publishable_key_name`, the `smtp` object, the two SMTP variables, the `identity_provider` object and its two secret variables. That resource is their only writer, and the values are kept in the root's state in clear text, which is why the state is in the encrypted bucket. Most of them are configuration. Four are secrets, and each protects something of its own: `SMTP_USER` and `SMTP_PASS` let a function send mail through SES as the stack ([§ The SES SMTP key](#the-ses-smtp-key)); `IDENTITY_CALLBACK_SERVER_SECRET` admits the frontend server's calls to `identity-callback` ([§ The identity-callback server secret](#the-identity-callback-server-secret)); and `IDENTITY_PROVIDER_DECRYPTION_JWKS` is the private half of the encryption pair with which the frontend server and `identity-callback` decrypt the provider's ID tokens. The frontend task holds the last two as parameters too, and the provider holds the public half of the encryption pair, so these change on every side that holds them ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide). To change one, change its input and plan and apply the Supabase root as the guide does. [Supabase documents](https://supabase.com/docs/guides/functions/secrets) that functions read a new secret at once, with no new deploy, so one apply leaves no window but the SMTP one above and that of a value the frontend task holds too, which lasts until its new tasks serve. Expected: a second plan reads `No changes`, and the read-back of [Step 18 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets) lists the secrets by name, never by value. [Hosted Supabase settings](/developers-guide/deployment/hosted-settings) lists each.
+`supabase_edge_function_secrets.this` in `infra/modules/supabase/function-secrets.tf` writes the Edge Functions' secrets from the Supabase root's inputs and, for the default of `ASSETS_URL`, the Supabase project's ref. The Function secrets rows of [Hosted Supabase settings](/developers-guide/deployment/hosted-settings#the-settings) list each with its input. That resource is their only writer, and the values are kept in the root's state in clear text, which is why the state is in the encrypted bucket. Most of them are configuration. Four are secrets, and each protects something of its own: `SMTP_USER` and `SMTP_PASS` let a function send mail through SES as the stack ([§ The SES SMTP key](#the-ses-smtp-key)); `IDENTITY_CALLBACK_SERVER_SECRET` admits the frontend server's calls to `identity-callback` ([§ The identity-callback server secret](#the-identity-callback-server-secret)); and `IDENTITY_PROVIDER_DECRYPTION_JWKS` is the private half of the encryption pair with which the frontend server and `identity-callback` decrypt the provider's ID tokens. The frontend task holds the last two as parameters too, and the provider holds the public half of the encryption pair, so these change on every side that holds them ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide). To change one, change its input and plan and apply the Supabase root as the guide does. [Supabase documents](https://supabase.com/docs/guides/functions/secrets) that functions read a new secret at once, with no new deploy, so one apply leaves no window but the SMTP one above and that of a value the frontend task holds too, which lasts until its new tasks serve. Expected: a second plan reads `No changes`, and the read-back of [Step 18 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets) lists the secrets by name, never by value.
 
 ### The identity-callback server secret
 

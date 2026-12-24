@@ -17,7 +17,7 @@ Each project's customization is one JSON value in the `customization` column of 
 The stored shape is `StoredCustomizationSchema` in [`storedCustomization.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/data/schemas/storedCustomization.schema.ts):
 
 - `publisherName`: a localized string, an object keyed by locale.
-- `publisherLogo`, `poster`, `contestantPoster`, `adminPoster`, `shareImage`: images, stored as paths in the `public-assets` storage bucket. The alt text of the posters and of the link preview image is a localized string; see [Poster alt text](#poster-alt-text).
+- `publisherLogo`, `poster`, `contestantPoster`, `adminPoster`, `shareImage`: images, stored as paths in the `public-assets` storage bucket. `publisherLogo` is the project's logo, shown in the app's header; without it the OpenVAA logo is shown. The alt text of the posters and of the link preview image is a localized string; see [Poster alt text](#poster-alt-text).
 - `partnerLogos`: the partner logos of the Voter App's front page, in display order; see [Partner logos](#partner-logos).
 - `pages`: the hero of each content page; see [Content pages](#content-pages).
 - `translationOverrides`: an object from translation key to localized string.
@@ -28,17 +28,21 @@ The stored shape is `StoredCustomizationSchema` in [`storedCustomization.schema.
 
 The Supabase data provider reads the column for the configured project, validates it against the schema and keeps only the members that pass. It then picks each localized string in the current locale and turns each image path into a public URL in the `public-assets` bucket. The result has the frontend type `AppCustomization` ([`appCustomization.type.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contexts/app/appCustomization.type.ts)).
 
+An anonymous visitor cannot read the settings row of a project that is closed for voters. For a caller who can read no row, the provider reads the branding members alone, through the database function `get_public_app_settings`, so the Contestant App's sign-in and registration pages carry the project's branding while the project is closed; see [Before the project opens](#before-the-project-opens).
+
 The root layout loads the customization before anything else, because its translation overrides replace the matching built-in translations. [Translations and overrides](/developers-guide/localization/translations-and-overrides) covers the overrides.
+
+Every message is overridable per project through `customization.translationOverrides`: the app looks a message up in the project's overrides first and in the built-in translations second, and the deployment's own message layer only changes the built-in translations. The account mails sent for a project read their texts from the same place: the sign-in, recovery and address-confirmation links that `account-access` sends, and the links an administrator sends, the address-change notice and the decision notice that `contestant-admin` sends. They take the app name (`dynamic.appName`) and every override whose key starts with `accountAccess.` from the project's `translationOverrides`, through the database function `account_access_mail_settings`.
 
 ## Editing it
 
 ### The branding editor
 
-The project's branding, its colours, font and images, is edited in the Admin App at `/admin/branding` (Branding in the navigation). Every holder of `project.edit_app_settings` may save it: global, account and project admins, and project editors. The page's actions check the permission, and so do row-level security on `app_settings` and the Storage policies of the branding folder, so a direct write by anyone else is refused too.
+The project's branding, its colours, font and images, is edited in the Admin App at `/admin/branding`, or `/admin/<project id>/branding` on the [central host](/developers-guide/configuration/environmental-variables#project-resolution) of a deployment in `host` mode (Branding in the navigation). Every holder of `project.edit_app_settings` may save it: global, account and project admins, and project editors. The page's actions check the permission, and so do row-level security on `app_settings` and the Storage policies of the branding folder, so a direct write by anyone else is refused too.
 
 - **Groups.** Colours, Font, Images, Partner logos and Content pages save separately. A save replaces only its group's members and keeps every other member of the customization. A saved change is live on the voters' next page load.
 - **Contrast.** The Colours group checks every contrast pair of the light and dark schemes each time a colour is changed, and Save is refused while a pair fails.
-- **Reset to default.** Each group can be reset, which removes its members, so the static branding applies again, and deletes its files.
+- **Reset to default.** Each group can be reset, which removes its members, so the defaults apply again (the static colours and font, the OpenVAA logo, the app's own images), and deletes its files.
 - **Uploads.** A file's type is decided by its content, never by its name or the type the browser claims.
 
   | Slot                                               | Types                   | Largest file         |
@@ -57,6 +61,7 @@ The project's branding, its colours, font and images, is edited in the Admin App
 
 - **Replaced files.** A file that a save or a reset leaves unreferenced is deleted from Storage once the write lands.
 - **An invalid stored member.** If a member outside the group being saved fails validation, for example a theme written directly that fails contrast, the save is refused and the page names that member. Fix or reset its group first, so that a save never writes an invalid customization.
+- **Locales.** The editor's per-locale alt texts and images are those of the locales the project offers. What is stored for any other locale is kept when an alt text is saved.
 - **Poster alt.** The alt text of each poster and of the link preview image is entered per locale; see [Poster alt text](#poster-alt-text).
 - **Partner logos.** Up to 12 entries, each added, edited, moved up or down and removed on its own, with a light image, an optional dark one, a replacement image for any language, alt text per locale and an optional link. Removing an entry or one of its images deletes the files. See [Partner logos](#partner-logos).
 - **Content pages.** One hero image slot for each of the About, election information, Privacy, intro and results pages, with a dark image and alt text per locale. A page whose hero was set by import to a video, an emoji or no hero says so, and saving an image replaces it. Per-locale replacement images, videos and the page texts are not edited here; see [Content pages](#content-pages).
@@ -69,7 +74,7 @@ The rest of the customization, and branding when the Admin App is not used, is w
 
 ## Branding
 
-A project can carry its own colour theme, font, favicon and logo and poster variants for the dark colour scheme. They replace the build-time branding of [Static settings](/developers-guide/configuration/static-settings) for that project only, at run time, with no rebuild.
+A project can carry its own colour theme, font, favicon and logo and poster variants for the dark colour scheme. The theme and the font replace the build-time ones of [Static settings](/developers-guide/configuration/static-settings), and the images the app's own, for that project only, at run time, with no rebuild.
 
 ### The stored members
 
@@ -129,7 +134,7 @@ Every Voter App page puts link-preview tags into its server-rendered head, so a 
 
 A project changes the title and the description per locale with [translation overrides](/developers-guide/localization/translations-and-overrides) of `dynamic.share.title` and `dynamic.share.description`. The share button in the Voter App's top bar (`header.showShare` in the [app settings](/publishers-guide/app-settings#header)) shares the same texts and front-page address.
 
-`og:url` and `og:image` are absolute addresses. Their origin is the request's, which the production server (adapter-node) takes from the `ORIGIN` environment variable, so set `ORIGIN` to the public address of the deployment, or previews link to the wrong host.
+`og:url` and `og:image` are absolute addresses. Their origin is the request's. In `single` mode the production server (adapter-node) takes it from the `ORIGIN` environment variable, so set `ORIGIN` to the public address of the deployment, or previews link to the wrong host. In `host` mode it is the project's own host the page was asked on, so each project's previews link to that project.
 
 ### Branded account mail
 

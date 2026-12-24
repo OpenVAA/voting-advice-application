@@ -16,7 +16,7 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
 
 - `canSubmit`: Bind to this to know whether the feedback can be submitted, i.e. the user has entered something. Default: `false`
 - `status`: Bind to this to access the status of the feedback form. Default: `'default'`
-- `submit`: Submit the feedback or close the modal if it's already been submitted.
+- `submit`: Submit the feedback, or close the form once it has been sent or sending failed, without sending again.
 - `reset`: Reset the form so that if the user opens it again, they can fill new feedback. You should call this when closing any modal containing the feedback.
 
 ### Callback Props
@@ -24,6 +24,10 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
 - `onCancel`: Called when the user clicks the cancel button or the submit button again after submitting or an error, indicating that the form should close.
 - `onError`: Called when there is an error sending the feedback.
 - `onSent`: Called when the feedback is successfully sent.
+
+### Accessibility
+
+The description has a visible label, a limit of 4,000 characters and a counter of the characters left that describes it. Sending and sent are announced in a polite status region, which takes focus when the form is submitted, because the pressed button is disabled while sending. When sending fails or does not finish within five seconds, the form shows a `SendFallback` at once: an alert that takes focus, the text in a readonly field, a Copy button and an email link whose body begins with the rating and the text. Try again below it sends the kept rating and text once more and moves focus to the status region; since feedback carries no retry token, a retry after a timeout may store the feedback twice. A submission of the form never navigates.
 
 ### Tracking events
 

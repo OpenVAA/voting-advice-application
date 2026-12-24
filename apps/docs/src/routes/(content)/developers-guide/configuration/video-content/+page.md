@@ -34,7 +34,7 @@ Every URL must be root-relative (`/videos/q1.mp4`, but not the protocol-relative
 
 ### Choosing the locale
 
-Every per-locale choice — the whole video of a per-locale map, the title, the description, the transcript and the caption file — is made with `pickLocalizedKey` from `@openvaa/core` and follows the same order: the current locale, another key of the same language (the bare language first, so `pt-PT` takes `pt` before `pt-BR`, and `fi` takes `fi-FI`), the project's default locale, then the first entry. Empty strings are skipped.
+Every per-locale choice — the whole video of a per-locale map, the title, the description, the transcript and the caption file — is made with `pickLocalizedKey` from `@openvaa/core` and follows the same order: the current locale, another key of the same language (the bare language first, so `pt-PT` takes `pt` before `pt-BR`, and `fi` takes `fi-FI`), the project's default locale, then the first entry. Only the locales the project offers, and other keys of their languages, are considered, and empty strings are skipped.
 
 ### Example
 

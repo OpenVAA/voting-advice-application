@@ -1,6 +1,6 @@
 # FeedbackPopup
 
-Show a popup asking for user feedback.
+Show a popup asking for user feedback. The popup is named by the question it asks, with the app's name. After the feedback was sent or sending failed, its button closes it.
 
 ### Properties
 

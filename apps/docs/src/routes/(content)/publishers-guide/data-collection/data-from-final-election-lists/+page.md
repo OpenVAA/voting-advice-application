@@ -37,7 +37,7 @@ You can tick several rows, or all rows on a page, and accept or reject them toge
 
 ### Telling the candidates
 
-A candidate whose request was linked, created or rejected, or whose party was removed, sees a note on their nominations in the Contestant App, with your reason if you gave one, until they dismiss it. They are also sent a short email in their own language. Confirming or merging a party sends nothing.
+A candidate whose request was linked, created or rejected, or whose party was removed, sees a note on their nominations in the Contestant App, with your reason if you gave one, until they dismiss it. They are also sent a short email in their own language, or in the project's default language when a party it names has no name in theirs. Confirming or merging a party sends nothing.
 
 ### Confirming nominations against the final lists
 

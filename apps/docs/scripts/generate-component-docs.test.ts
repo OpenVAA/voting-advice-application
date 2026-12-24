@@ -59,6 +59,21 @@ describe('generateComponentDocs', () => {
     expect(await readdir(path.join(out, 'components'))).toEqual(['Alpha']);
   });
 
+  it('writes no page for a component in a `__tests__` directory', async () => {
+    const components = path.join(root, 'components');
+    const out = path.join(root, 'out');
+    await writeComponent(components, 'Alpha');
+    await writeComponent(path.join(components, '__tests__'), 'Stub');
+
+    await generateComponentDocs({
+      outputDir: out,
+      componentDirs: [{ dir: components, name: 'Static', importPrefix: '#lib/components' }],
+      libRoot: root
+    });
+
+    expect(await readdir(path.join(out, 'components'))).toEqual(['Alpha']);
+  });
+
   it('links each component in the table of contents to the page it writes, with its import from the barrel that exports it', async () => {
     const statics = path.join(root, 'components');
     const contestant = path.join(root, 'contestant', 'components');

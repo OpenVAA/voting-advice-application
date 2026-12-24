@@ -275,7 +275,36 @@ What the login page offers follows the `registrationModes` of the served types:
 
 Settings related to collecting data about how voters use the app. See [What data should be collected from voters’ use of the VAA?](/publishers-guide/preparing/what-data-should-be-collected).
 
-- `trackEvents`: Whether usage events other than the anonymous page-view count are collected. By default, voters are asked for their consent first, and their events are collected only if they grant it. The analytics provider is chosen by the server configuration, not by this setting, and without a provider nothing is collected. Default: `false`.
+- `trackEvents`: Whether usage events other than the anonymous page-view count are collected. Whether voters are asked for their consent first depends on `consentMode`. The analytics provider is chosen by the server configuration, not by this setting, and without a provider nothing is collected. Default: `false`.
+- `enabled`: Whether anything about the project's use is collected. `false` sends nothing of the project, the page-view count included. Default: `true`.
+- `consentMode`: Whether voters are asked before their usage events are collected. Default: the deployment's choice.
+  - `gated`: voters are asked for their consent first, and their events are collected only if they grant it.
+  - `free`: events are collected without asking.
+- `visitIdMode`: Whether the usage events of one visit are tied together. Default: the deployment's choice.
+  - `memory`: events sent before the page is reloaded or closed share one random id, which is held in the browser's memory only.
+  - `none`: no event carries such an id.
+
+The developers' details are in [Per-project settings](/developers-guide/configuration/analytics#per-project-settings).
+
+### `mail`
+
+Settings related to the mail sent for the project.
+
+- `senderName`: The name recipients see as the sender of the project's mail. It is 1 to 64 characters, not blank, with no control character and none of `<`, `>`, `"` and `\`. The sending address stays the deployment's. Not defined by default, so the deployment's sender is used as it is.
+
+### `admin`
+
+The project's contact address, shown to voters, candidates and parties as the address to write to with feedback and for support.
+
+- `email`: The project's explicit contact address. It is shown in the feedback form, and in the support form when a request cannot be sent, and any visitor can read it, so store only an address you are ready to publish. Without it, the deployment's address in the static settings (`admin.email`) is shown. Not defined by default.
+
+Support requests that voters, candidates and administrators send with the apps' support form are stored for the project and listed on the Admin App's Support page. Who is mailed about a new one:
+
+- **The `email` above**, when it is set, receives a notice of every new support request.
+- **Project administrators who opt in.** Someone who was made an administrator of this project itself can switch on "Email me about new requests" on the Support page, and from then on receives the notices of new support requests, until they switch it off or stop being its administrator. Editors do not see the switch, and neither does someone who administers only the whole account or deployment: to receive notices they must also be made an administrator of this project. Opting in never publishes the administrator's address: it is never shown to visitors or sent to a browser, and the contact shown is still the `email` above or the deployment's address.
+- **Nobody else.** A project with neither an `email` nor an opted-in administrator receives no notice, and its support requests wait on the Support page, marked as having no recipient. Notices are sent for at most ten support requests per project per hour, however many recipients there are; the requests beyond them wait on the Support page, and the next notice says how many are waiting.
+
+Each recipient gets a notice of their own, in the project's default language, with a link to the request. A reply to the notice goes to the sender only when the sender was signed in and gave their own account address; otherwise the notice shows the address the sender typed, marked as not verified, and a reply must be written to it by hand. See [User support](/publishers-guide/after-publishing-the-vaa/user-support) for what a support request stores.
 
 ### `testConditions`
 
@@ -295,9 +324,9 @@ For example, to show group `B` the results preview and group `C` only candidates
 ```
 
 - **Names.** A name has 1 to 64 letters, digits, underscores or hyphens, such as `B` or `short_intro`. A name that breaks this rule, or a `testConditions` that is not a map, makes the app ignore all the conditions; the project's other settings are still read.
-- **Variants.** A variant may change any setting on this page except `testConditions` itself. It is merged like the stored settings: it changes only the values it names, and a list, such as `results.sections`, replaces the list whole. So does `contestantApp.servedEntityTypes`: name every type the app serves, because a type the variant leaves out is not served. A variant with an invalid value is ignored on its own, and the other conditions still apply. A variant is checked like the stored settings, so one that sets `survey` must include `linkTemplate`, or the condition is ignored.
+- **Variants.** A variant may change any setting on this page except `testConditions` itself and the few named under _Analytics and access_ below. It is merged like the stored settings: it changes only the values it names, and a list, such as `results.sections`, replaces the list whole. So does `contestantApp.servedEntityTypes`: name every type the app serves, because a type the variant leaves out is not served. A variant with an invalid value is ignored on its own, and the other conditions still apply. A variant is checked like the stored settings, so one that sets `survey` must include `linkTemplate`, or the condition is ignored.
 - **Where it applies.** The variant changes what the pages show. The election and constituency selection and the check whether the all-nominations page is open follow the project's own settings, so a variant that changes `elections` or `entities.showAllNominations` does not change them.
 - **On a reload.** When a voter reloads a page whose address no longer carries `testCondition`, the page shows the project's own settings for a moment before the condition's settings apply. A link that carries the parameter shows the condition's settings from the start.
-- **Analytics and access.** A variant can change any setting, including those that are not about what the group sees: `analytics.trackEvents: false` in a variant means no usage events are collected from that group at all, and `access.underMaintenance: true` closes the app for that group. Check each variant before you send its links.
+- **Analytics and access.** `analytics.enabled`, `analytics.consentMode` and `analytics.visitIdMode` are always the project's own, so every group is asked for consent in the same way, and a variant cannot reopen editing that the project has locked. A variant can change the other settings, including those that are not about what the group sees: `analytics.trackEvents: false` in a variant means no usage events are collected from that group at all, and `access.underMaintenance: true` closes the app for that group. Check each variant before you send its links.
 - **Closed projects.** While the project is closed for voters, the app reads no conditions for them.
 - **Privacy.** The privacy pages of the Voter App and the Contestant App say when the tab is in a test condition and when it holds a tracking id, and the consent prompt mentions the research identifier when the tab holds one. The tracking id stays in the address bar, so a respondent who forwards their link forwards their id with it; send each respondent their own link.

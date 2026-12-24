@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -23,5 +23,15 @@ describe('generateRouteMap', () => {
     await generateRouteMap({ outputDir: out });
 
     expect(await readdir(out)).toEqual(['README.md']);
+  });
+
+  it('leaves out the directories of tests', async () => {
+    const out = path.join(root, 'out');
+
+    await generateRouteMap({ outputDir: out });
+
+    const map = await readFile(path.join(out, 'README.md'), 'utf-8');
+    expect(map).toContain('contestant/');
+    expect(map).not.toContain('__tests__');
   });
 });
