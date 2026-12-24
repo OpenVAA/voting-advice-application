@@ -86,7 +86,16 @@
     "skipToResults": "Hüppa tulemusteni",
     "title": "Sinu arvamused",
     "weights": {
-      "description": "Kaal {weight}: see küsimus loeb {weight} korda nii palju kui tavalise olulisusega küsimus.",
+      "description": [
+        {
+          "declarations": ["input weight"],
+          "selectors": ["weight"],
+          "match": {
+            "weight=1": "Kaal 1: see küsimus on tavalise olulisusega.",
+            "weight=*": "Kaal {weight}: see küsimus loeb {weight} korda nii palju kui tavalise olulisusega küsimus."
+          }
+        }
+      ],
       "label": "{weight}×",
       "legend": "Olulisus",
       "yourWeight": "Sinu kaal: {weight}"

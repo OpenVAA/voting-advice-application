@@ -119,7 +119,8 @@
     "privacy": {
       "content": "Nedenfor beskrives, hvordan applikationen håndterer privatliv og databeskyttelse.",
       "dataConsentIntro": {
-        "popup": "Må vi indsamle dine data helt anonymt til forskningsformål og for at forbedre applikationen? Vi bruger ikke cookies, og dataene kan ikke forbindes til dig."
+        "popup": "Må vi indsamle dine data helt anonymt til forskningsformål og for at forbedre applikationen? Vi bruger ikke cookies, og dataene kan ikke forbindes til dig.",
+        "popupTracked": "Må vi indsamle dine data til forskningsformål og for at forbedre applikationen? Vi bruger ikke cookies til det. Dataene bærer forskningsidentifikatoren fra det link, der åbnede applikationen."
       },
       "heroEmoji": "🛡️"
     },
@@ -135,7 +136,7 @@
       "multipleElections": "Vælg først nedenfor, hvilket valgs kandidater og partier du vil se, og derefter om du vil se kandidater eller partier."
     },
     "share": {
-      "description": "Sammenlign dine holdninger med de kandidater og partier, der stiller op til valget.",
+      "description": "Sammenlign dine holdninger med holdningerne hos de kandidater og partier, du kan stemme på.",
       "title": "Find dine kandidater"
     },
     "success": {

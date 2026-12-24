@@ -86,7 +86,16 @@
     "skipToResults": "Hyppää tuloksiin",
     "title": "Mielipiteesi",
     "weights": {
-      "description": "Paino {weight}: tämä kysymys painaa {weight} kertaa niin paljon kuin tavallisen tärkeä kysymys.",
+      "description": [
+        {
+          "declarations": ["input weight"],
+          "selectors": ["weight"],
+          "match": {
+            "weight=1": "Paino 1: tämä kysymys on tavallisen tärkeä.",
+            "weight=*": "Paino {weight}: tämä kysymys painaa {weight} kertaa niin paljon kuin tavallisen tärkeä kysymys."
+          }
+        }
+      ],
       "label": "{weight}×",
       "legend": "Tärkeys",
       "yourWeight": "Sinun painotuksesi: {weight}"

@@ -130,7 +130,8 @@
     "primaryActions": "Esmaseid toiminguid",
     "privacy": {
       "dataCollection": {
-        "content": "Soovime koguda kasutusandmeid täiesti anonüümselt uurimistöö ja rakenduse arendamise eesmärgil. Kogutavad andmed hõlmavad muu hulgas sinu vastuseid küsimustele, vastamisele kulunud aega ja vaadatud tulemusi, kuid andmeid ei saa sinu isikuga seostada.",
+        "content": "Soovime koguda kasutusandmeid täiesti anonüümselt uurimistöö ja rakenduse arendamise eesmärgil. Kogutavad andmed hõlmavad muu hulgas sinu vastuseid küsimustele, küsimusele antud võimalikku olulisust, vastamisele kulunud aega ja vaadatud tulemusi, kuid andmeid ei saa sinu isikuga seostada.",
+        "contentTracked": "Soovime koguda kasutusandmeid uurimistöö ja rakenduse arendamise eesmärgil. Kogutavad andmed hõlmavad muu hulgas sinu vastuseid küsimustele, küsimusele antud võimalikku olulisust, vastamisele kulunud aega ja vaadatud tulemusi. Andmetele lisatakse uurimistunnus lingist, millega rakendus avati.",
         "title": "Vastuste ja kasutusandmete kogumine"
       }
     },

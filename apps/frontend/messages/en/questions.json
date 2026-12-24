@@ -86,7 +86,16 @@
     "skipToResults": "Skip to Results",
     "title": "Opinions",
     "weights": {
-      "description": "Weight {weight}: this question counts {weight} times as much as a question of normal importance.",
+      "description": [
+        {
+          "declarations": ["input weight"],
+          "selectors": ["weight"],
+          "match": {
+            "weight=1": "Weight 1: this question has normal importance.",
+            "weight=*": "Weight {weight}: this question counts {weight} times as much as a question of normal importance."
+          }
+        }
+      ],
       "label": "{weight}×",
       "legend": "Importance",
       "yourWeight": "Your importance: {weight}"

@@ -119,7 +119,8 @@
     "privacy": {
       "content": "Hei ënnen ass d’Privatsphär an d’Datensammele vun der Applikatioun erkläert.",
       "dataConsentIntro": {
-        "popup": "Dierfe mir Är Donnéeën komplett anonym fir Fuerschung an d’Verbesserung vun der Applikatioun sammelen? Mir benotze keng Cookien, an d’Donnéeë kënnen net mat Iech verbonne ginn."
+        "popup": "Dierfe mir Är Donnéeën komplett anonym fir Fuerschung an d’Verbesserung vun der Applikatioun sammelen? Mir benotze keng Cookien, an d’Donnéeë kënnen net mat Iech verbonne ginn.",
+        "popupTracked": "Dierfe mir Är Donnéeë fir Fuerschung an d’Verbesserung vun der Applikatioun sammelen? Mir benotzen dofir keng Cookien. D’Donnéeën droen den Identifiant fir d’Fuerschung aus dem Link, mat deem d’Applikatioun opgemaach gouf."
       },
       "heroEmoji": "🛡️"
     },

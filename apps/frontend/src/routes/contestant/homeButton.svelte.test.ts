@@ -29,6 +29,8 @@ vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({
         consent: undefined
       }
     },
+    // Nothing held for research: the Privacy page shows neither of its research lines.
+    research: { testCondition: undefined, holdsTrackingId: false },
     // Read off the box on every access, so the flag is as live as the real context's accessor.
     get isAuthenticated() {
       return authBox.auth.isAuthenticated;

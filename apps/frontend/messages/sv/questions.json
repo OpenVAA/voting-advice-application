@@ -86,7 +86,16 @@
     "skipToResults": "Hoppa till resultat",
     "title": "Yttranden",
     "weights": {
-      "description": "Vikt {weight}: den här frågan väger {weight} gånger så mycket som en fråga av normal betydelse.",
+      "description": [
+        {
+          "declarations": ["input weight"],
+          "selectors": ["weight"],
+          "match": {
+            "weight=1": "Vikt 1: den här frågan har normal betydelse.",
+            "weight=*": "Vikt {weight}: den här frågan väger {weight} gånger så mycket som en fråga av normal betydelse."
+          }
+        }
+      ],
       "label": "{weight}×",
       "legend": "Betydelse",
       "yourWeight": "Din viktning: {weight}"

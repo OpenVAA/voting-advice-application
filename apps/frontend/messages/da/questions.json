@@ -86,7 +86,16 @@
     "skipToResults": "Gå direkte til resultater",
     "title": "Holdninger",
     "weights": {
-      "description": "Vægt {weight}: dette spørgsmål tæller {weight} gange så meget som et spørgsmål af normal betydning.",
+      "description": [
+        {
+          "declarations": ["input weight"],
+          "selectors": ["weight"],
+          "match": {
+            "weight=1": "Vægt 1: dette spørgsmål har normal betydning.",
+            "weight=*": "Vægt {weight}: dette spørgsmål tæller {weight} gange så meget som et spørgsmål af normal betydning."
+          }
+        }
+      ],
       "label": "{weight}×",
       "legend": "Betydning",
       "yourWeight": "Din vægtning: {weight}"

@@ -130,7 +130,8 @@
     "primaryActions": "Primære handlinger",
     "privacy": {
       "dataCollection": {
-        "content": "Vi vil gerne indsamle brugsdata anonymt til forskningsformål og for at forbedre applikationen. De indsamlede data inkluderer dine svar, den tid du bruger i applikationen, og hvilke resultater du ser. Dataene kan ikke knyttes til dig.",
+        "content": "Vi vil gerne indsamle brugsdata anonymt til forskningsformål og for at forbedre applikationen. De indsamlede data inkluderer dine svar, eventuel betydning, du giver et spørgsmål, den tid du bruger i applikationen, og hvilke resultater du ser. Dataene kan ikke knyttes til dig.",
+        "contentTracked": "Vi vil gerne indsamle brugsdata til forskningsformål og for at forbedre applikationen. De indsamlede data inkluderer dine svar, eventuel betydning, du giver et spørgsmål, den tid du bruger i applikationen, og hvilke resultater du ser. Dataene bærer forskningsidentifikatoren fra det link, der åbnede applikationen.",
         "title": "Indsamling af brugsdata"
       }
     },

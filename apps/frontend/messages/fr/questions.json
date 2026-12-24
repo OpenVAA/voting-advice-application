@@ -86,7 +86,16 @@
     "skipToResults": "Passer aux résultats",
     "title": "Opinions",
     "weights": {
-      "description": "Poids {weight} : cette question compte {weight} fois autant qu’une question d’importance normale.",
+      "description": [
+        {
+          "declarations": ["input weight"],
+          "selectors": ["weight"],
+          "match": {
+            "weight=1": "Poids 1 : cette question a une importance normale.",
+            "weight=*": "Poids {weight} : cette question compte {weight} fois autant qu’une question d’importance normale."
+          }
+        }
+      ],
       "label": "{weight}×",
       "legend": "Importance",
       "yourWeight": "Votre importance : {weight}"

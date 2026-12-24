@@ -119,7 +119,8 @@
     "privacy": {
       "content": "Les informations relatives à la confidentialité et à la collecte de données de l’application sont présentées ci‑dessous.",
       "dataConsentIntro": {
-        "popup": "Pouvons‑nous collecter vos données de manière totalement anonyme à des fins de recherche et pour améliorer l’application ? Nous n’utilisons pas de cookies et les données ne peuvent pas être rattachées à vous."
+        "popup": "Pouvons‑nous collecter vos données de manière totalement anonyme à des fins de recherche et pour améliorer l’application ? Nous n’utilisons pas de cookies et les données ne peuvent pas être rattachées à vous.",
+        "popupTracked": "Pouvons‑nous collecter vos données à des fins de recherche et pour améliorer l’application ? Nous n’utilisons pas de cookies à cet effet. Les données portent l’identifiant de recherche provenant du lien qui a ouvert l’application."
       },
       "heroEmoji": "🛡️"
     },
@@ -135,7 +136,7 @@
       "multipleElections": "Sélectionnez d’abord ci‑dessous l’élection dont vous voulez voir les candidat·es et partis, puis choisissez si vous souhaitez voir les candidat·es ou les partis."
     },
     "share": {
-      "description": "Comparez vos opinions avec celles des candidats et des partis qui se présentent à l’élection.",
+      "description": "Comparez vos opinions avec celles des candidats et des partis pour lesquels vous pouvez voter.",
       "title": "Trouvez vos candidats"
     },
     "success": {
