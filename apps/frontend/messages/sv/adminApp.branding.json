@@ -222,12 +222,6 @@
         "custom": "Några sidor använder egna toppbilder.",
         "default": "Sidorna använder sina standardtoppbilder."
       },
-      "heroType": "Den här sidans toppbild är för närvarande inställd på {type} genom import. Om du sparar en bild ersätts den.",
-      "heroTypes": {
-        "emoji": "emojin",
-        "none": "ingen toppbild",
-        "video": "en video"
-      },
       "intro": "Toppbilderna på sidorna Om, Valinformation, Integritet, Introduktion och Resultat. Texterna ställs in med översättningsersättningar.",
       "reset": "Återställ sidornas standardtoppbilder",
       "resetConfirm": "Återställa alla sidors toppbilder till standard? De uppladdade toppbilderna raderas, och toppbilder som ställts in genom import tas också bort.",
@@ -244,7 +238,12 @@
         "resultsHero": "Toppbild på resultatsidan",
         "resultsHeroInfo": "Visas överst på resultatsidan. PNG, JPEG eller WebP."
       },
-      "title": "Innehållssidor"
+      "title": "Innehållssidor",
+      "heroNote": {
+        "emoji": "Den här sidan visar sin emoji, som har ställts in genom import. Om du sparar en bild ersätts den.",
+        "none": "En import har tagit bort den här sidans toppbild. Om du sparar en bild läggs en till.",
+        "video": "Den här sidan visar en video, som har ställts in genom import. Om du sparar en bild ersätts den."
+      }
     },
     "partnerLogos": {
       "add": "Lägg till en partnerlogotyp",
@@ -301,12 +300,24 @@
       "fontWeights": "Filerna innehåller inte både en normal (400) och en fet (700) vikt. Lägg till den saknade filen eller ladda upp ett variabelt typsnitt som täcker båda.",
       "forbidden": "Du har inte rätt att ändra utseendet i det här projektet. Be en administratör eller redaktör för projektet.",
       "invalid": "Några värden godtogs inte. Kontrollera fälten som markerats ovan.",
-      "invalidMember": "{member}: {problem}",
       "invalidStored": "De sparade inställningarna innehåller ogiltiga värden, så de här ändringarna kan inte sparas. Rätta dem först, till exempel genom att importera korrigerade inställningar:",
       "stylesheetUrl": "Ange en adress som börjar med https://.",
       "svgUnsafe": "{file} innehåller sådant som inte är tillåtet i en SVG-bild, till exempel skript eller länkar till andra filer. Exportera den igen utan dem eller använd en PNG-fil.",
       "tooLarge": "Uppladdningen var för stor för servern. Ladda upp en fil i taget eller använd mindre filer."
     },
-    "title": "Utseende"
+    "title": "Utseende",
+    "errors": {
+      "alt": "Alternativtexten godtogs inte. Skriv den igen.",
+      "fontFace": "Den här filen har samma vikt och stil som en annan fil. Ta bort en av dem eller välj en annan fil.",
+      "fontFamily": "Använd bara bokstäverna A till Z, siffror, mellanslag, bindestreck och understreck.",
+      "href": "Ange en fullständig adress som börjar med https:// eller http://.",
+      "imageMissing": "Välj en ljus bild.",
+      "stylesheetUrl": "Ange en adress som börjar med https:// och inte innehåller mellanslag, citattecken, parenteser eller omvända snedstreck."
+    },
+    "leave": {
+      "body": "Dina ändringar av utseendet har inte sparats. Om du lämnar går de förlorade.",
+      "confirm": "Lämna utan att spara",
+      "title": "Lämna utan att spara?"
+    }
   }
 }

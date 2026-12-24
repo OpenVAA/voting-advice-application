@@ -222,12 +222,6 @@
         "custom": "Some pages use custom heroes.",
         "default": "The pages use their default heroes."
       },
-      "heroType": "This page's hero is currently set to {type} by import. Saving an image replaces it.",
-      "heroTypes": {
-        "emoji": "the emoji",
-        "none": "no hero",
-        "video": "a video"
-      },
       "intro": "Hero images of the About, Election information, Privacy, Introduction and Results pages. Texts are set with translation overrides.",
       "reset": "Reset page heroes to default",
       "resetConfirm": "Reset every page's hero to its default? Uploaded hero images are deleted, and heroes set by import are removed too.",
@@ -244,7 +238,12 @@
         "resultsHero": "Results page hero",
         "resultsHeroInfo": "Shown at the top of the Results page. PNG, JPEG or WebP."
       },
-      "title": "Content pages"
+      "title": "Content pages",
+      "heroNote": {
+        "emoji": "This page shows its emoji, set by import. Saving an image replaces it.",
+        "none": "An import has removed this page's hero. Saving an image adds one.",
+        "video": "This page shows a video, set by import. Saving an image replaces it."
+      }
     },
     "partnerLogos": {
       "add": "Add a partner logo",
@@ -301,12 +300,24 @@
       "fontWeights": "The files do not include both a regular (400) and a bold (700) weight. Add the missing file, or upload a variable font that covers both.",
       "forbidden": "You are not allowed to change this project's branding. Ask a project administrator or editor.",
       "invalid": "Some values were not accepted. Check the fields marked above.",
-      "invalidMember": "{member}: {problem}",
       "invalidStored": "The saved settings contain values that are not valid, so these changes cannot be saved. Fix them first, for example by importing corrected settings:",
       "stylesheetUrl": "Enter an address that starts with https://.",
       "svgUnsafe": "{file} contains content that is not allowed in an SVG image, such as scripts or links to other files. Export it again without them, or use a PNG file.",
       "tooLarge": "The upload was too large for the server. Upload one file at a time, or use smaller files."
     },
-    "title": "Branding"
+    "title": "Branding",
+    "errors": {
+      "alt": "The alternative text was not accepted. Enter it again.",
+      "fontFace": "This file has a weight and style that another file already has. Remove one of them, or choose another file.",
+      "fontFamily": "Use only the letters A to Z, digits, spaces, hyphens and underscores.",
+      "href": "Enter a full address that starts with https:// or http://.",
+      "imageMissing": "Choose a light image.",
+      "stylesheetUrl": "Enter an address that starts with https:// and has no spaces, quotation marks, brackets or backslashes."
+    },
+    "leave": {
+      "body": "Your changes to the branding have not been saved. If you leave, they are lost.",
+      "confirm": "Leave without saving",
+      "title": "Leave without saving?"
+    }
   }
 }

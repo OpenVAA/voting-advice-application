@@ -12,17 +12,13 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
 ### Properties
 
 - `alt`: The `alt` text for the logo image. If missing, the publisher name is used; failing that, the application name for the static logo or 'OpenVAA' for the OpenVAA logo.
-- `inverse`: If `true`, the light and dark versions of the logo will be reversed. Set to `true` if using the logo on a dark background. Default: `false`
 - `size`: The size of the logo as one of the predefined sizes 'sm', 'md' or 'lg'. For arbitrary values, you can supply a `class` attribute, such as `class="h-[3.5rem]"`. Default: `'md'`
 - Any valid attributes of a `<div>` element
 
 ### Usage
 
 ```tsx
-<AppLogo size="lg"/>
-<div class="bg-primary">
-  <AppLogo inverse/>
-</div>
+<AppLogo size="lg" />
 ```
 
 ## Source

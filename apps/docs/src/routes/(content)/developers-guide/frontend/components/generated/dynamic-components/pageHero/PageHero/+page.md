@@ -4,7 +4,7 @@ The hero of a content page (About, Info, Privacy, intro, results) in a `<figure>
 
 - An absent or `emoji` hero shows the emoji, and the figure is presentational.
 - An `image` hero shows a `PosterImage` with its light and dark URLs and its alt; without alt text it is decorative and the figure is presentational.
-- A `video` or `none` hero is not rendered in the figure: render the component only when `pageHeroInFigure(hero)` is true. A video plays in the layout's video player, loaded with `loadPageHeroVideo`.
+- A `video` or `none` hero is not rendered in the figure: the component renders nothing, and `usePageHero`'s `inFigure` tells the page not to pass it on. A video plays in the layout's video player, into which `usePageHero` loads it.
 
 ### Properties
 
@@ -15,14 +15,13 @@ The hero of a content page (About, Info, Privacy, intro, results) in a `<figure>
 ### Usage
 
 ```tsx
-{#snippet hero()}
-  {#if pageHeroInFigure(appCtx.appCustomization.current.pages?.about?.hero)}
-    <PageHero
-      hero={appCtx.appCustomization.current.pages?.about?.hero}
-      emoji={t('dynamic.about.heroEmoji')}
-      data-testid="voter-about-hero" />
-  {/if}
+const hero = usePageHero(() => appCtx.appCustomization.current.pages?.about?.hero);
+
+{#snippet pageHero()}
+  <PageHero hero={hero.current} emoji={t('dynamic.about.heroEmoji')} data-testid="voter-about-hero" />
 {/snippet}
+
+<MainContent title={t('about.title')} hero={hero.inFigure ? pageHero : undefined}>
 ```
 
 ## Source

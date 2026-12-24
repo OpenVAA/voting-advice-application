@@ -84,10 +84,7 @@ Pressing the play button starts the main video from the beginning with sound and
 
 ### Tracking events
 
-- `video`: The video player creates an analytics event for each video shown, whether or not it is started, which combines a number of properties. See the `VideoTrackingEventData` in `Video.type.ts` for a complete description. The event is started and submitted when:
-  - the component is created/destroyed
-  - when the video shown is changed with `load`
-  - when the page's visibility changes to `hidden`.
+- `video`: The video player creates an analytics event for each video shown, whether or not it is started, which combines a number of properties. See the `VideoTrackingEventData` in `Video.type.ts` for a complete description. The event is started when the component mounts with content and when `load` has loaded a video, and submitted when `load` replaces the video and before a navigation, leaving the page included, unless `endTrackingOnNavigate` returns `false` for it.
 
 ### Usage
 

@@ -222,12 +222,6 @@
         "custom": "Osa sivuista käyttää omia kärkikuvia.",
         "default": "Sivut käyttävät oletuskärkikuviaan."
       },
-      "heroType": "Tämän sivun kärkikuvaksi on tuonnilla asetettu {type}. Kuvan tallentaminen korvaa sen.",
-      "heroTypes": {
-        "emoji": "emoji",
-        "none": "ei kärkikuvaa",
-        "video": "video"
-      },
       "intro": "Tietoa-, Vaalitietoa-, Yksityisyys-, Johdanto- ja Tulokset-sivujen kärkikuvat. Tekstit asetetaan käännösten korvauksilla.",
       "reset": "Palauta sivujen oletuskärkikuvat",
       "resetConfirm": "Palautetaanko kaikkien sivujen kärkikuvat oletuksiin? Ladatut kärkikuvat poistetaan, samoin tuonnilla asetetut kärkikuvat.",
@@ -244,7 +238,12 @@
         "resultsHero": "Tulossivun kärkikuva",
         "resultsHeroInfo": "Näytetään tulossivun yläosassa. PNG, JPEG tai WebP."
       },
-      "title": "Sisältösivut"
+      "title": "Sisältösivut",
+      "heroNote": {
+        "emoji": "Tällä sivulla näytetään sen emoji, joka on asetettu tuonnilla. Kuvan tallentaminen korvaa sen.",
+        "none": "Tuonti on poistanut tämän sivun kärkikuvan. Kuvan tallentaminen lisää sen.",
+        "video": "Tällä sivulla näytetään video, joka on asetettu tuonnilla. Kuvan tallentaminen korvaa sen."
+      }
     },
     "partnerLogos": {
       "add": "Lisää kumppanin logo",
@@ -301,12 +300,24 @@
       "fontWeights": "Tiedostoissa ei ole sekä normaalia (400) että lihavoitua (700) painoa. Lisää puuttuva tiedosto tai lataa muuttuva fontti, joka kattaa molemmat.",
       "forbidden": "Sinulla ei ole oikeutta muuttaa tämän projektin ulkoasua. Pyydä projektin ylläpitäjää tai muokkaajaa.",
       "invalid": "Joitakin arvoja ei hyväksytty. Tarkista yllä merkityt kentät.",
-      "invalidMember": "{member}: {problem}",
       "invalidStored": "Tallennetuissa asetuksissa on virheellisiä arvoja, joten näitä muutoksia ei voi tallentaa. Korjaa ne ensin, esimerkiksi tuomalla korjatut asetukset:",
       "stylesheetUrl": "Anna osoite, joka alkaa https://.",
       "svgUnsafe": "{file} sisältää sisältöä, jota SVG-kuvassa ei sallita, kuten skriptejä tai linkkejä muihin tiedostoihin. Vie se uudelleen ilman niitä tai käytä PNG-tiedostoa.",
       "tooLarge": "Lataus oli palvelimelle liian suuri. Lataa yksi tiedosto kerrallaan tai käytä pienempiä tiedostoja."
     },
-    "title": "Ulkoasu"
+    "title": "Ulkoasu",
+    "errors": {
+      "alt": "Vaihtoehtoista tekstiä ei hyväksytty. Kirjoita se uudelleen.",
+      "fontFace": "Tällä tiedostolla on sama paino ja tyyli kuin toisella tiedostolla. Poista toinen niistä tai valitse eri tiedosto.",
+      "fontFamily": "Käytä vain kirjaimia A–Z, numeroita, välilyöntejä, yhdysmerkkejä ja alaviivoja.",
+      "href": "Anna täydellinen osoite, joka alkaa https:// tai http://.",
+      "imageMissing": "Valitse vaalea kuva.",
+      "stylesheetUrl": "Anna osoite, joka alkaa https:// ja jossa ei ole välilyöntejä, lainausmerkkejä, sulkeita eikä kenoviivoja."
+    },
+    "leave": {
+      "body": "Ulkoasuun tekemiäsi muutoksia ei ole tallennettu. Jos poistut, ne menetetään.",
+      "confirm": "Poistu tallentamatta",
+      "title": "Poistutaanko tallentamatta?"
+    }
   }
 }

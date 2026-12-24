@@ -1,6 +1,6 @@
 # VideoSettings
 
-The video player's settings dialog: caption size, caption colour, caption background and playback speed, each a group of radios, and a caption sample styled as the captions are.
+The video player's settings dialog: caption size, caption colour, caption background and playback speed, the size and the speed as stepped sliders, the colour and the background as groups of thumbnails, and a caption sample styled as the captions are.
 
 A choice applies at once through `onChange`; the dialog has no save button, and the video keeps playing behind it. For a video without speech, which has no captions, only the playback speed is offered and the sample is left out.
 
@@ -21,7 +21,7 @@ A choice applies at once through `onChange`; the dialog has no save button, and 
 ### Accessibility
 
 - The dialog is a `Modal`: it takes focus when it opens, closes on Escape and returns focus to where it was.
-- Each setting is a `RadioGroup`, a `<fieldset>` named by its `<legend>`.
+- The speed and the caption size are `StepSlider`s. The colour and the background are each a `<fieldset>` of radios named by its `<legend>`, moved through with the arrow keys, Home and End.
 - The sample is `aria-hidden`: it only shows what the chosen options look like.
 
 ### Usage

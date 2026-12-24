@@ -506,17 +506,17 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { NavItem } from '#lib/dynamic-components/navigation/index.ts';`
 
-- [OpenGraphTags](/developers-guide/frontend/components/generated/dynamic-components/openGraph/OpenGraphTags)
+- [OpenGraphTags](/developers-guide/frontend/components/generated/dynamic-components/openGraphTags/OpenGraphTags)
 
-  `import { OpenGraphTags } from '#lib/dynamic-components/openGraph/index.ts';`
+  `import { OpenGraphTags } from '#lib/dynamic-components/openGraphTags/index.ts';`
 
 - [PageHero](/developers-guide/frontend/components/generated/dynamic-components/pageHero/PageHero)
 
   `import { PageHero } from '#lib/dynamic-components/pageHero/index.ts';`
 
-- [PartnerLogoStrip](/developers-guide/frontend/components/generated/dynamic-components/partnerLogos/PartnerLogoStrip)
+- [PartnerLogoStrip](/developers-guide/frontend/components/generated/dynamic-components/partnerLogoStrip/PartnerLogoStrip)
 
-  `import { PartnerLogoStrip } from '#lib/dynamic-components/partnerLogos/index.ts';`
+  `import { PartnerLogoStrip } from '#lib/dynamic-components/partnerLogoStrip/index.ts';`
 
 - [PasswordResetScreen](/developers-guide/frontend/components/generated/dynamic-components/accountScreens/PasswordResetScreen)
 

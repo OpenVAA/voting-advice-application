@@ -18,5 +18,4 @@ Puts the link-preview tags of the Voter App in the page head: `og:type`, `og:sit
 
 ## Source
 
-- Component: [apps/frontend/src/lib/dynamic-components/openGraph/OpenGraphTags.svelte](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/dynamic-components/openGraph/OpenGraphTags.svelte)
-- Types: [apps/frontend/src/lib/dynamic-components/openGraph/OpenGraphTags.type.ts](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/dynamic-components/openGraph/OpenGraphTags.type.ts)
+- Component: [apps/frontend/src/lib/dynamic-components/openGraphTags/OpenGraphTags.svelte](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/dynamic-components/openGraphTags/OpenGraphTags.svelte)

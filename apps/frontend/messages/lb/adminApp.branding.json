@@ -222,12 +222,6 @@
         "custom": "E puer Säite benotzen eege Kappbiller.",
         "default": "D’Säite benotzen hir Standard-Kappbiller."
       },
-      "heroType": "D’Kappbild vun dëser Säit ass am Moment per Import op {type} gesat. Wann Dir e Bild späichert, gëtt et ersat.",
-      "heroTypes": {
-        "emoji": "den Emoji",
-        "none": "kee Kappbild",
-        "video": "e Video"
-      },
       "intro": "D’Kappbiller vun de Säiten Iwwer, Walinformatioun, Dateschutz, Aféierung a Resultater. D’Texter gi mat Iwwersetzungsersatzer agestallt.",
       "reset": "Standard-Kappbiller vun de Säiten zrécksetzen",
       "resetConfirm": "D’Kappbild vun all Säit op de Standard zrécksetzen? Déi eropgeluede Kappbiller ginn geläscht, an d’Kappbiller, déi per Import gesat goufen, ginn och ewechgeholl.",
@@ -244,7 +238,12 @@
         "resultsHero": "Kappbild vun der Resultatsäit",
         "resultsHeroInfo": "Gëtt uewen op der Resultatsäit gewisen. PNG, JPEG oder WebP."
       },
-      "title": "Inhaltssäiten"
+      "title": "Inhaltssäiten",
+      "heroNote": {
+        "emoji": "Dës Säit weist hiren Emoji, deen per Import gesat gouf. Wann Dir e Bild späichert, gëtt en ersat.",
+        "none": "En Import huet d’Kappbild vun dëser Säit ewechgeholl. Wann Dir e Bild späichert, gëtt eent derbäigesat.",
+        "video": "Dës Säit weist e Video, deen per Import gesat gouf. Wann Dir e Bild späichert, gëtt en ersat."
+      }
     },
     "partnerLogos": {
       "add": "E Partnerlogo derbäisetzen",
@@ -301,12 +300,24 @@
       "fontWeights": "D’Fichieren enthalen net souwuel e normaalt (400) wéi och e fett (700) Gewiicht. Setzt de feelende Fichier derbäi oder luet eng variabel Schrëft erop, déi déi zwee ofdeckt.",
       "forbidden": "Dir däerft d’Ausgesinn vun dësem Projet net änneren. Frot en Administrateur oder Editeur vum Projet.",
       "invalid": "E puer Wäerter goufen net akzeptéiert. Kuckt déi uewe markéiert Felder no.",
-      "invalidMember": "{member}: {problem}",
       "invalidStored": "Déi gespäichert Astellungen enthalen ongëlteg Wäerter, dofir kënnen dës Ännerungen net gespäichert ginn. Verbessert se fir d’éischt, zum Beispill andeems Dir korrigéiert Astellungen importéiert:",
       "stylesheetUrl": "Gitt eng Adress an, déi mat https:// ufänkt.",
       "svgUnsafe": "{file} enthält Inhalt, deen an engem SVG-Bild net erlaabt ass, zum Beispill Skripter oder Linken op aner Fichieren. Exportéiert en nach eng Kéier ouni se oder benotzt e PNG-Fichier.",
       "tooLarge": "Den Upload war ze grouss fir de Server. Luet ee Fichier op eemol erop oder benotzt méi kleng Fichieren."
     },
-    "title": "Ausgesinn"
+    "title": "Ausgesinn",
+    "errors": {
+      "alt": "Den alternativen Text gouf net akzeptéiert. Gitt en nach eng Kéier an.",
+      "fontFace": "Dëse Fichier huet datselwecht Gewiicht an deeselwechte Stil wéi en anere Fichier. Huelt ee vun deenen zwee ewech oder wielt en anere Fichier.",
+      "fontFamily": "Benotzt nëmmen d’Buschtawen A bis Z, Zifferen, Espacen, Bindestrécher an Ënnerstrécher.",
+      "href": "Gitt eng komplett Adress an, déi mat https:// oder http:// ufänkt.",
+      "imageMissing": "Wielt en hellt Bild aus.",
+      "stylesheetUrl": "Gitt eng Adress an, déi mat https:// ufänkt a keng Espacen, Gänseféisercher, Klameren oder Backslashen enthält."
+    },
+    "leave": {
+      "body": "Är Ännerungen um Ausgesinn sinn net gespäichert. Wann Dir erausgitt, gi se verluer.",
+      "confirm": "Ouni Späicheren erausgoen",
+      "title": "Ouni Späicheren erausgoen?"
+    }
   }
 }

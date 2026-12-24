@@ -222,12 +222,6 @@
         "custom": "Nogle sider bruger egne topbilleder.",
         "default": "Siderne bruger deres standardtopbilleder."
       },
-      "heroType": "Denne sides topbillede er i øjeblikket sat til {type} ved import. Hvis du gemmer et billede, erstattes det.",
-      "heroTypes": {
-        "emoji": "emojien",
-        "none": "intet topbillede",
-        "video": "en video"
-      },
       "intro": "Topbillederne på siderne Om, Valginformation, Privatliv, Introduktion og Resultater. Teksterne indstilles med oversættelsestilsidesættelser.",
       "reset": "Gendan sidernes standardtopbilleder",
       "resetConfirm": "Gendan alle siders topbilleder til standard? De uploadede topbilleder slettes, og topbilleder angivet ved import fjernes også.",
@@ -244,7 +238,12 @@
         "resultsHero": "Topbillede på resultatsiden",
         "resultsHeroInfo": "Vises øverst på resultatsiden. PNG, JPEG eller WebP."
       },
-      "title": "Indholdssider"
+      "title": "Indholdssider",
+      "heroNote": {
+        "emoji": "Denne side viser sin emoji, som er sat ved import. Hvis du gemmer et billede, erstattes den.",
+        "none": "En import har fjernet denne sides topbillede. Hvis du gemmer et billede, tilføjes et.",
+        "video": "Denne side viser en video, som er sat ved import. Hvis du gemmer et billede, erstattes den."
+      }
     },
     "partnerLogos": {
       "add": "Tilføj et partnerlogo",
@@ -301,12 +300,24 @@
       "fontWeights": "Filerne indeholder ikke både en normal (400) og en fed (700) vægt. Tilføj den manglende fil, eller upload en variabel skrifttype, der dækker begge.",
       "forbidden": "Du har ikke tilladelse til at ændre dette projekts udseende. Spørg en administrator eller redaktør af projektet.",
       "invalid": "Nogle værdier blev ikke godkendt. Kontrollér de felter, der er markeret ovenfor.",
-      "invalidMember": "{member}: {problem}",
       "invalidStored": "De gemte indstillinger indeholder ugyldige værdier, så disse ændringer kan ikke gemmes. Ret dem først, for eksempel ved at importere rettede indstillinger:",
       "stylesheetUrl": "Angiv en adresse, der begynder med https://.",
       "svgUnsafe": "{file} indeholder indhold, der ikke er tilladt i et SVG-billede, for eksempel scripts eller links til andre filer. Eksportér det igen uden dem, eller brug en PNG-fil.",
       "tooLarge": "Uploaden var for stor til serveren. Upload én fil ad gangen, eller brug mindre filer."
     },
-    "title": "Udseende"
+    "title": "Udseende",
+    "errors": {
+      "alt": "Den alternative tekst blev ikke godkendt. Skriv den igen.",
+      "fontFace": "Denne fil har en vægt og stil, som en anden fil allerede har. Fjern en af dem, eller vælg en anden fil.",
+      "fontFamily": "Brug kun bogstaverne A til Z, tal, mellemrum, bindestreger og understregninger.",
+      "href": "Angiv en fuldstændig adresse, der begynder med https:// eller http://.",
+      "imageMissing": "Vælg et lyst billede.",
+      "stylesheetUrl": "Angiv en adresse, der begynder med https:// og ikke indeholder mellemrum, anførselstegn, parenteser eller omvendte skråstreger."
+    },
+    "leave": {
+      "body": "Dine ændringer af udseendet er ikke gemt. Hvis du forlader siden, går de tabt.",
+      "confirm": "Forlad uden at gemme",
+      "title": "Forlad uden at gemme?"
+    }
   }
 }

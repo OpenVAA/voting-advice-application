@@ -222,12 +222,6 @@
         "custom": "Mõni leht kasutab kohandatud päisepilti.",
         "default": "Lehed kasutavad oma vaikimisi päisepilte."
       },
-      "heroType": "Selle lehe päisepildiks on impordiga määratud {type}. Pildi salvestamine asendab selle.",
-      "heroTypes": {
-        "emoji": "emoji",
-        "none": "päisepilt puudub",
-        "video": "video"
-      },
       "intro": "Lehtede Teave, Valimisteave, Privaatsus, Sissejuhatus ja Tulemused päisepildid. Tekstid määratakse tõlgete asendustega.",
       "reset": "Taasta lehtede vaikimisi päisepildid",
       "resetConfirm": "Kas taastada kõigi lehtede päisepildid vaikimisi? Üles laaditud päisepildid kustutatakse ja impordiga määratud päisepildid eemaldatakse samuti.",
@@ -244,7 +238,12 @@
         "resultsHero": "Tulemuste lehe päisepilt",
         "resultsHeroInfo": "Kuvatakse tulemuste lehe ülaosas. PNG, JPEG või WebP."
       },
-      "title": "Sisulehed"
+      "title": "Sisulehed",
+      "heroNote": {
+        "emoji": "See leht näitab oma emojit, mis on määratud impordiga. Pildi salvestamine asendab selle.",
+        "none": "Import on selle lehe päisepildi eemaldanud. Pildi salvestamine lisab selle.",
+        "video": "See leht näitab videot, mis on määratud impordiga. Pildi salvestamine asendab selle."
+      }
     },
     "partnerLogos": {
       "add": "Lisa partneri logo",
@@ -301,12 +300,24 @@
       "fontWeights": "Failides ei ole nii tavalist (400) kui ka paksu (700) kaalu. Lisa puuduv fail või laadi üles muutuv font, mis katab mõlemad.",
       "forbidden": "Sul ei ole õigust selle projekti kujundust muuta. Küsi projekti administraatorilt või toimetajalt.",
       "invalid": "Mõnda väärtust ei aktsepteeritud. Kontrolli ülal märgitud välju.",
-      "invalidMember": "{member}: {problem}",
       "invalidStored": "Salvestatud seadetes on kehtetuid väärtusi, seega neid muudatusi ei saa salvestada. Paranda need kõigepealt, näiteks parandatud seadete importimisega:",
       "stylesheetUrl": "Sisesta aadress, mis algab https://.",
       "svgUnsafe": "{file} sisaldab sisu, mis ei ole SVG-pildis lubatud, näiteks skripte või linke teistele failidele. Ekspordi see uuesti ilma nendeta või kasuta PNG-faili.",
       "tooLarge": "Üleslaadimine oli serveri jaoks liiga suur. Laadi üles üks fail korraga või kasuta väiksemaid faile."
     },
-    "title": "Kujundus"
+    "title": "Kujundus",
+    "errors": {
+      "alt": "Alternatiivteksti ei aktsepteeritud. Sisesta see uuesti.",
+      "fontFace": "Sellel failil on sama kaal ja stiil kui mõnel teisel failil. Eemalda üks neist või vali teine fail.",
+      "fontFamily": "Kasuta ainult tähti A kuni Z, numbreid, tühikuid, sidekriipse ja allkriipse.",
+      "href": "Sisesta täielik aadress, mis algab https:// või http://.",
+      "imageMissing": "Vali hele pilt.",
+      "stylesheetUrl": "Sisesta aadress, mis algab https:// ega sisalda tühikuid, jutumärke, sulge ega kurakaldkriipse."
+    },
+    "leave": {
+      "body": "Sinu muudatusi kujunduses ei ole salvestatud. Kui lahkud, lähevad need kaotsi.",
+      "confirm": "Lahku salvestamata",
+      "title": "Kas lahkuda salvestamata?"
+    }
   }
 }

@@ -222,12 +222,6 @@
         "custom": "Certaines pages utilisent des images d’en-tête personnalisées.",
         "default": "Les pages utilisent leurs images d’en-tête par défaut."
       },
-      "heroType": "L’en-tête de cette page est actuellement défini sur {type} par import. Enregistrer une image le remplace.",
-      "heroTypes": {
-        "emoji": "l’émoji",
-        "none": "aucun en-tête",
-        "video": "une vidéo"
-      },
       "intro": "Images d’en-tête des pages À propos, Informations sur l’élection, Confidentialité, Introduction et Résultats. Les textes se définissent par des remplacements de traduction.",
       "reset": "Rétablir les images d’en-tête par défaut",
       "resetConfirm": "Rétablir l’image d’en-tête par défaut de chaque page ? Les images d’en-tête téléversées sont supprimées, et celles définies par import sont retirées aussi.",
@@ -244,7 +238,12 @@
         "resultsHero": "Image d’en-tête de la page des résultats",
         "resultsHeroInfo": "Affichée en haut de la page des résultats. PNG, JPEG ou WebP."
       },
-      "title": "Pages de contenu"
+      "title": "Pages de contenu",
+      "heroNote": {
+        "emoji": "Cette page affiche son émoji, défini par import. Enregistrer une image le remplace.",
+        "none": "Un import a supprimé l’en-tête de cette page. Enregistrer une image en ajoute un.",
+        "video": "Cette page affiche une vidéo, définie par import. Enregistrer une image la remplace."
+      }
     },
     "partnerLogos": {
       "add": "Ajouter un logo de partenaire",
@@ -301,12 +300,24 @@
       "fontWeights": "Les fichiers ne contiennent pas à la fois une graisse normale (400) et une graisse grasse (700). Ajoutez le fichier manquant ou téléversez une police variable qui couvre les deux.",
       "forbidden": "Vous n’êtes pas autorisé à modifier l’apparence de ce projet. Demandez à un administrateur ou à un éditeur du projet.",
       "invalid": "Certaines valeurs n’ont pas été acceptées. Vérifiez les champs signalés ci-dessus.",
-      "invalidMember": "{member} : {problem}",
       "invalidStored": "Les paramètres enregistrés contiennent des valeurs non valides, ces modifications ne peuvent donc pas être enregistrées. Corrigez-les d’abord, par exemple en important des paramètres corrigés :",
       "stylesheetUrl": "Saisissez une adresse qui commence par https://.",
       "svgUnsafe": "{file} contient des éléments interdits dans une image SVG, comme des scripts ou des liens vers d’autres fichiers. Exportez-le à nouveau sans eux ou utilisez un fichier PNG.",
       "tooLarge": "Le téléversement était trop volumineux pour le serveur. Téléversez un fichier à la fois ou utilisez des fichiers plus petits."
     },
-    "title": "Apparence"
+    "title": "Apparence",
+    "errors": {
+      "alt": "Le texte alternatif n’a pas été accepté. Saisissez-le à nouveau.",
+      "fontFace": "Ce fichier a la même graisse et le même style qu’un autre fichier. Retirez l’un des deux ou choisissez un autre fichier.",
+      "fontFamily": "Utilisez uniquement les lettres A à Z, des chiffres, des espaces, des traits d’union et des tirets bas.",
+      "href": "Saisissez une adresse complète qui commence par https:// ou http://.",
+      "imageMissing": "Choisissez une image claire.",
+      "stylesheetUrl": "Saisissez une adresse qui commence par https:// et ne contient ni espaces, ni guillemets, ni parenthèses, ni chevrons, ni barres obliques inverses."
+    },
+    "leave": {
+      "body": "Vos modifications de l’apparence n’ont pas été enregistrées. Si vous quittez, elles sont perdues.",
+      "confirm": "Quitter sans enregistrer",
+      "title": "Quitter sans enregistrer ?"
+    }
   }
 }
