@@ -3,9 +3,10 @@
  *
  *   ref:                `project_ref` of the target root's `terraform.tfvars`, twenty lower-case letters
  *   publicOrigin:       `public_origin` of the root's `terraform.tfvars`
+ *   tenantZone:         `tenant_zone` of the root's `terraform.tfvars`, a bare lower-case DNS name of at least two labels, or null when the root sets none
  *   hooks:              `{ accessToken, sendEmail }`: the root's `enable_access_token_hook` and `enable_send_email_hook`
  *   smtp:               the root's `smtp` object (`host`, `port`, `admin_email`, `sender_name`), or null when the root sets none
- *   maxRows:            `{ json, pageSize }`: `api.max_rows` of `infra/modules/supabase/hosted-settings.json` and `dataAdapter.pageSize` of `packages/app-shared/src/settings/staticSettings.ts`
+ *   maxRows:            `{ json, pageSize }`: `api.max_rows` of `infra/modules/supabase/hosted-settings.json` and `SUPABASE_PAGE_SIZE` of `apps/frontend/src/lib/api/adapters/supabase/pageSize.ts`
  *   auth:               the `auth` group of the JSON
  *   authHook:           the `auth_hook` group of the JSON
  *   authSendEmailHook:  the `auth_send_email_hook` group of the JSON
@@ -21,7 +22,7 @@
  *   postgresMajor:      `major_version` of the `[db]` table of config.toml
  *   hookFunctions:      the signatures `<schema>.<name>(jsonb)` of the functions the JSON's two hook URIs name, the access-token hook first
  *
- * The reading rules are the hosted-settings parity guard's, and the config.toml, `pageSize` and tfvars string and boolean readers are its own, from `scripts/lib/config-toml.mjs`, `scripts/lib/static-settings.mjs` and `scripts/lib/tfvars.mjs`: the JSON is parsed whole, `pageSize` is a line read inside the `dataAdapter` block, a `terraform.tfvars` assignment is a line `name = value` with an optional trailing comment (the `smtp` object is written one attribute per line between `smtp = {` and `}`), and a `config.toml` table runs from its `[name]` header to the next header, holding lines `key = value` with an optional trailing comment. A file that cannot be read, or a value that is missing, written twice or malformed, throws a `ProbeInputError` whose message names the file and the value.
+ * The reading rules are the hosted-settings parity guard's, and the config.toml, page-size and tfvars string and boolean readers are its own, from `scripts/lib/config-toml.mjs`, `scripts/lib/page-size.mjs` and `scripts/lib/tfvars.mjs`: the JSON is parsed whole, `SUPABASE_PAGE_SIZE` is a line read of its declaration `export const SUPABASE_PAGE_SIZE = <digits>;`, a `terraform.tfvars` assignment is a line `name = value` with an optional trailing comment (the `smtp` object is written one attribute per line between `smtp = {` and `}`), and a `config.toml` table runs from its `[name]` header to the next header, holding lines `key = value` with an optional trailing comment. A file that cannot be read, or a value that is missing, written twice or malformed, throws a `ProbeInputError` whose message names the file and the value.
  *
  * This module has no side effect on import.
  */
@@ -30,7 +31,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { plainHeaders, plainTableName, readConfig, TABLE_HEADER } from '../../../scripts/lib/config-toml.mjs';
-import { readPageSize as readPageSizeLine } from '../../../scripts/lib/static-settings.mjs';
+import { readPageSize as readPageSizeLine } from '../../../scripts/lib/page-size.mjs';
 import { readTfvarsBool, readTfvarsString } from '../../../scripts/lib/tfvars.mjs';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -41,7 +42,7 @@ export const EXPECTED_PATHS = {
   migrations: 'apps/supabase/supabase/migrations',
   schema: 'apps/supabase/supabase/schema',
   settings: 'infra/modules/supabase/hosted-settings.json',
-  staticSettings: 'packages/app-shared/src/settings/staticSettings.ts'
+  pageSize: 'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts'
 };
 
 /**
@@ -49,7 +50,7 @@ export const EXPECTED_PATHS = {
  *
  * @param options.repoRoot - The repository root the tracked files are read from. Defaults to this checkout's.
  * @param options.root - The absolute path of the target Terraform root, which holds its `terraform.tfvars`.
- * @returns `{ ref, publicOrigin, hooks, smtp, maxRows, auth, authHook, authSendEmailHook, redirectPaths, api,
+ * @returns `{ ref, publicOrigin, tenantZone, hooks, smtp, maxRows, auth, authHook, authSendEmailHook, redirectPaths, api,
  *   oauthServer, functions, publicProjectId, projectUrl, buckets, anonTimeout, storagePolicies, postgresMajor, hookFunctions }`.
  * @throws ProbeInputError naming the file and the value when an input cannot be read.
  */
@@ -60,6 +61,9 @@ export function readExpected({ repoRoot = REPO_ROOT, root }) {
   if (!PROJECT_REF.test(ref)) throw new ProbeInputError(tfvars.file, 'project_ref is not twenty lower-case letters');
   const publicOrigin = tfvarsString(tfvars.file, tfvars.text, 'public_origin');
   if (publicOrigin === null) throw new ProbeInputError(tfvars.file, 'assigns no public_origin');
+  const tenantZone = tfvarsString(tfvars.file, tfvars.text, 'tenant_zone');
+  if (tenantZone !== null && !DNS_NAME.test(tenantZone))
+    throw new ProbeInputError(tfvars.file, 'tenant_zone is not a bare lower-case DNS name of at least two labels');
   const hooks = {};
   for (const [name, variable] of [
     ['accessToken', 'enable_access_token_hook'],
@@ -75,7 +79,7 @@ export function readExpected({ repoRoot = REPO_ROOT, root }) {
     throw new ProbeInputError(tfvars.file, 'public_project_id is not a lower-case canonical uuid');
 
   const settings = readText(repoRoot, path.join(repoRoot, EXPECTED_PATHS.settings));
-  const staticSettings = readText(repoRoot, path.join(repoRoot, EXPECTED_PATHS.staticSettings));
+  const pageSize = readText(repoRoot, path.join(repoRoot, EXPECTED_PATHS.pageSize));
   const config = readText(repoRoot, path.join(repoRoot, EXPECTED_PATHS.config));
 
   const groups = readSettingsGroups(settings.file, settings.text);
@@ -83,11 +87,12 @@ export function readExpected({ repoRoot = REPO_ROOT, root }) {
   return {
     ref,
     publicOrigin,
+    tenantZone,
     hooks,
     smtp,
     maxRows: {
       json: readMaxRows(settings.file, settings.text),
-      pageSize: readPageSize(staticSettings.file, staticSettings.text)
+      pageSize: readPageSize(pageSize.file, pageSize.text)
     },
     ...groups,
     oauthServer: readOauthServer(config.file, config.text),
@@ -106,6 +111,8 @@ export function readExpected({ repoRoot = REPO_ROOT, root }) {
 }
 
 const PROJECT_REF = /^[a-z]{20}$/;
+
+const DNS_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -268,7 +275,7 @@ export function readMaxRows(file, text) {
 }
 
 /**
- * `dataAdapter.pageSize`, read as a line directly inside the `dataAdapter` block.
+ * `SUPABASE_PAGE_SIZE`, read as the line `export const SUPABASE_PAGE_SIZE = <digits>;` of the frontend's page-size module.
  *
  * @throws ProbeInputError when the block or the value is missing, unreadable or written twice.
  */

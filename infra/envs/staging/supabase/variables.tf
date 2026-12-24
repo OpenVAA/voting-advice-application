@@ -36,6 +36,12 @@ variable "assets_url" {
   default     = null
 }
 
+variable "tenant_zone" {
+  description = "The zone whose every subdomain's confirm page is an allowed redirect; the module holds its rule. Null for a single-domain deployment. Equal to tenant_zone of the deployment's AWS root."
+  type        = string
+  default     = null
+}
+
 variable "enable_access_token_hook" {
   description = "Whether the module manages the custom access token hook, which it then switches on. False does not switch the hook off: its keys are left out of the settings that are sent, and the hosted value stays as it is. Set in terraform.tfvars: there is no default here, so a root that leaves it out fails at plan instead of taking a value no file shows."
   type        = bool
@@ -85,6 +91,12 @@ variable "smtp_password" {
   description = "SMTP password, from TF_VAR_smtp_password. Used only when smtp is set, and then required: the module refuses a plan with smtp set and no password. Sent to the Edge Functions as SMTP_PASS, and to the auth service only while enable_send_email_hook is false."
   type        = string
   sensitive   = true
+  default     = null
+}
+
+variable "mail_reply_to" {
+  description = "The deployment's default contact, its static admin.email as one bare address: the Reply-To of a project's mail when the project has no explicit contact; the module holds its rule. Sent to the Edge Functions as MAIL_REPLY_TO. Null sends none, and such a project's mail then has no Reply-To."
+  type        = string
   default     = null
 }
 

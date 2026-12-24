@@ -87,6 +87,23 @@ relies on an earlier sitting. Each step begins with the lines it needs; run them
 terminal. `LC_ALL=C` keeps every number and sort order independent of your workstation's locale. Give a
 time in UTC, in the form `date -u +%Y-%m-%dT%H:%MZ` prints.
 
+## The tenant zone
+
+`tenant_zone` adds the confirm page of every subdomain of a zone under `staging.openvaa.org` to
+the redirect allow list. It is unset in this root's tracked `terraform.tfvars`, so the list holds
+the two entries of the public origin. The input also puts the Edge Functions in host mode, through
+the function secrets `PROJECT_RESOLUTION` and `ADMIN_ORIGIN`. What the input adds, and the order in which the bootstrap
+root, the AWS root and this root take the same value, are in
+[`../../../README.md` § Tenant zone](../../../README.md#tenant-zone).
+
+## The default contact
+
+`mail_reply_to` is the deployment's default contact, set to its static `admin.email`: the module
+sends it to the Edge Functions as `MAIL_REPLY_TO`, the Reply-To of the mail of a project that has
+no explicit contact of its own. It is unset in this root's tracked `terraform.tfvars`, so such a
+project's mail has no Reply-To. See
+[Email § Sender and reply-to](https://openvaa.org/developers-guide/backend/email#sender-and-reply-to).
+
 ## Flow overview
 
 ```
@@ -112,7 +129,7 @@ Deploying to a project: first with R=scratch, then unchanged with R=staging
 Step 14 the linked work directory, outside apps/supabase
 Step 15 the connection psql uses: direct, else the session pooler; never port 6543
 Step 16 the migrations, pushed by the wrapper, and the drift check
-Step 17 the three functions, deployed from the linked work directory
+Step 17 the five functions, deployed from the linked work directory
 Step 18 the settings and the function secrets: plan, go-ahead, apply, read-back
 Step 19 the server's logging settings                    <- the bootstrap waits on them
 Step 20 the bootstrap, twice, and the seed check
@@ -873,17 +890,17 @@ Secrets: `SUPABASE_DB_PASSWORD`, exported also as `PGPASSWORD`.
 
 ← guide: [Deployment § The Supabase project](https://openvaa.org/developers-guide/deployment#the-supabase-project)
 
-The deploy workflow deploys the three functions the same way, in the gated `staging` job, and fails
-unless the read-back of item 2 shows three `ACTIVE` functions, each with `verify_jwt` as
+The deploy workflow deploys the five functions the same way, in the gated `staging` job, and fails
+unless the read-back of item 2 shows five `ACTIVE` functions, each with `verify_jwt` as
 `config.toml` says. Their secrets stay with Step 18. For the pipeline, `SUPABASE_ACCESS_TOKEN` and
 `SUPABASE_DB_PASSWORD` are environment secrets of the `staging` GitHub Environment and nowhere else.
 
-The three functions are deployed from the linked work directory, so the CLI reads each function's
+The five functions are deployed from the linked work directory, so the CLI reads each function's
 `verify_jwt` from `config.toml`. Their secrets are set in Step 18.
 
 Secrets: `SUPABASE_ACCESS_TOKEN`.
 
-1. Deploy all three:
+1. Deploy all five:
 
    ```bash
    node_modules/.bin/supabase functions deploy \
@@ -908,8 +925,9 @@ Secrets: `SUPABASE_ACCESS_TOKEN`.
    ```
 
    It prints one `s17_function=<slug> status=<status> verify_jwt=<true|false>` line per function:
-   three lines, each `status=ACTIVE`, with `verify_jwt=false` for `account-access` and
-   `identity-callback` and `verify_jwt=true` for `send-email`.
+   five lines, each `status=ACTIVE`, with `verify_jwt=false` for `account-access`,
+   `identity-callback` and `support-notify`, and `verify_jwt=true` for `contestant-admin` and
+   `send-email`.
 
 3. Last item:
 
@@ -932,8 +950,10 @@ and C are the next sitting. The function secrets are `PUBLIC_PROJECT_ID`, `SITE_
 `ASSETS_URL` (the project's own `https://<ref>.supabase.co` unless the root sets `assets_url`),
 `FUNCTIONS_SECRET_KEY_NAME` and `FUNCTIONS_PUBLISHABLE_KEY_NAME` (the entries of the platform's
 secret and publishable key dictionaries the functions read, both `default` unless a rotation names
-another entry), when the root sets `smtp` the five `SMTP_` names, and when it sets
-`identity_provider` the six names `identity-callback` reads; their values go into the plan file and
+another entry), when the root sets `smtp` the five `SMTP_` names, when it sets `mail_reply_to` the
+name `MAIL_REPLY_TO`, when it sets `tenant_zone`, the names `PROJECT_RESOLUTION` and
+`ADMIN_ORIGIN`, and when it sets `identity_provider` the six names `identity-callback` reads;
+their values go into the plan file and
 into state, never into a paste. Apply the two `FUNCTIONS_*_KEY_NAME` secrets before deploying
 functions code that reads them: until both exist, such a function answers 500. Apply
 `ASSETS_URL` before deploying an `account-access` or a `contestant-admin` that reads it: until it
@@ -1233,6 +1253,8 @@ address and `behind_cloudflare` unchanged.
    echo "s20_boot1_exit=$?"
    sed -n 's/^s20_session_timeout=/s20_boot1_session_timeout=/p' \
      "$L/s20-boot1.log"
+   grep -Eo '(bootstrap-deployment|bootstrap-project): .*' \
+     "$L/s20-boot1.log" | sed 's/^/s20_boot1_message=/'
    s20_rows 1
    ```
 
@@ -1243,10 +1265,15 @@ address and `behind_cloudflare` unchanged.
    echo "s20_boot2_exit=$?"
    sed -n 's/^s20_session_timeout=/s20_boot2_session_timeout=/p' \
      "$L/s20-boot2.log"
+   grep -Eo '(bootstrap-deployment|bootstrap-project): .*' \
+     "$L/s20-boot2.log" | sed 's/^/s20_boot2_message=/'
    s20_rows 2
    ```
 
-   Both count lines must read `1,1,1,2,1`, and the two pairs of booleans must be equal.
+   Both count lines must read `1,1,1,2,1`, and the two pairs of booleans must be equal. An
+   `s20_boot<k>_message=` line gives the reason of a refusal when the run exited 3 and a warning when
+   it exited 0; act on a warning before going on. A first bootstrap without a tenant zone prints
+   none. An error of the database itself is in the log only, so read it before item 6.
 
 5. The seed check, which fails on anything of the local seed: a seed user, a local address or the
    demo key, and on a cleanup key that is neither a secret key nor a service-role JWT. It prints no
@@ -1281,7 +1308,8 @@ neither it nor the token is ever printed or pasted.
    administrator's own address, a password from your password manager, and the address confirmed at
    creation. **Never "Send invitation"**: the send-email hook takes every mail the auth service
    would send and sends none, so the invitation never arrives. Answer `answer_admin_created=yes`. If
-   the user already exists, skip this item.
+   the user already exists with a confirmed address, skip this item; the grant refuses a user whose
+   address is not confirmed.
 
 2. The address and the password:
 
@@ -1297,9 +1325,9 @@ neither it nor the token is ever printed or pasted.
    ```
 
 3. The grant. It prints `grants_on_project=<n>`, here prefixed, and exits 3 with nothing written
-   when no user or more than one user has the address, when the project does not exist, or when a
-   variable is not set, each reason on an `s21_grant_error=` line that names no address. A second run
-   adds nothing.
+   when no user or more than one user has the address, when the user's address is not confirmed, when
+   the project does not exist, or when a variable is not set, each reason on an `s21_grant_error=`
+   line that names no address. A second run adds nothing.
 
    ```bash
    psql -X -f infra/scripts/grant-project-admin.sql \
@@ -1726,7 +1754,8 @@ a publishable key in `apikey` passes the gateway's JWT check (see "Observations"
 Secrets: `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PUBLISHABLE_KEY`, never `SUPABASE_SECRET_KEY`. The
 catalog connection is Step 15's host and port, with the user and the password of the role ruled for
 the probe: `postgres` (`postgres.<ref>` through the pooler) with the database password, or the role
-named with the ruling. The role must bypass row-level security, or the seed check reads no rows.
+named with the ruling. The role must bypass row-level security, or the seed check reads no rows, and
+must be able to read `private.deployment_settings`, or the catalog query fails.
 
 1. The probe:
 

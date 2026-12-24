@@ -1,6 +1,6 @@
 # The settings this module sends, built from hosted-settings.json and the variables. tests/settings.tftest.hcl checks that they keep their types and hold the JSON's values.
 #
-# hosted-settings.json holds every hosted value that is compared with the local configuration. The HCL adds only what depends on the environment: the site address and the redirect allow list built from the public origin, the rate limits, and the SMTP settings.
+# hosted-settings.json holds every hosted value that is compared with the local configuration. The HCL adds only what depends on the environment: the site address, the redirect allow list built from the public origin and the tenant zone, the rate limits, and the SMTP settings.
 #
 # A type trap: a conditional whose other branch is an empty object makes Terraform unify both branches into a map of strings, so booleans and numbers arrive as "true" and "100" and still validate. Optional groups are therefore filtered key by key with a `for` expression, or are `cond ? object : null` inside `merge`, which skips a null argument.
 
@@ -22,10 +22,15 @@ locals {
     if local.auth_smtp_sent || k != "rate_limit_email_sent"
   }
 
-  # The site address and the redirect allow list, both derived from the public origin.
+  # The origins a sign-in link may redirect to: the public origin and, with a tenant zone, any one label under it. The wildcard entry is matched as text and is not the boundary of a tenant host.
+  redirect_origins = concat([var.public_origin], [for zone in [var.tenant_zone] : "https://*.${zone}" if zone != null])
+
+  # The site address is the public origin. The redirect allow list is each redirect origin followed by each callback path, the public origin's entries first.
   auth_origin = {
-    site_url       = var.public_origin
-    uri_allow_list = join(",", [for p in local.hosted.redirect_callback_paths : "${var.public_origin}${p}"])
+    site_url = var.public_origin
+    uri_allow_list = join(",", flatten([
+      for origin in local.redirect_origins : [for p in local.hosted.redirect_callback_paths : "${origin}${p}"]
+    ]))
   }
 
   # The SMTP settings without the user name and the password, which a settings resource of its own sends.

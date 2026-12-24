@@ -12,12 +12,14 @@ STAGING_URL="https://staging.openvaa.org"
 STAGING_SUPABASE_REF="cofbsatfrdysyphajsky"
 # A local base: the host as seen from the k6 container, on any port.
 LOCAL_BASE_RE='^http://host\.docker\.internal:[1-9][0-9]{0,4}$'
+# A local tenant base of a host-mode dev server: one lower-case label under localhost, on any port. Admitted by `load-check.sh` alone, which maps the name to the Docker host's gateway.
+LOCAL_TENANT_BASE_RE='^http://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)\.localhost:[1-9][0-9]{0,4}$'
 # The local Supabase API as seen from the k6 container, the only Supabase origin of a local base.
 LOCAL_SUPABASE_ORIGIN="http://host.docker.internal:54321"
 
-# The one Supabase origin a journey may ask for the base URL: the local Supabase API for a local base, the pinned staging project for the staging base, and nothing, which admits any one <ref>.supabase.co host, for any other https origin.
+# The one Supabase origin a journey may ask for the base URL: the local Supabase API for a local base or a local tenant base, the pinned staging project for the staging base, and nothing, which admits any one <ref>.supabase.co host, for any other https origin.
 admitted_supabase_origin() {
-  if [[ "$BASE_URL" =~ $LOCAL_BASE_RE ]]; then
+  if [[ "$BASE_URL" =~ $LOCAL_BASE_RE ]] || [[ "$BASE_URL" =~ $LOCAL_TENANT_BASE_RE ]]; then
     printf '%s\n' "$LOCAL_SUPABASE_ORIGIN"
   elif [ "$BASE_URL" = "$STAGING_URL" ]; then
     printf 'https://%s.supabase.co\n' "$STAGING_SUPABASE_REF"

@@ -18,6 +18,11 @@ output "deploy_role_name" {
   value       = aws_iam_role.deploy.name
 }
 
+output "tenant_zone" {
+  description = "The tenant zone the deploy role is granted; null when it is granted none."
+  value       = var.tenant_zone
+}
+
 output "policy_names" {
   description = "Name of each customer-managed policy the module creates, keyed by its resource name."
   value = {

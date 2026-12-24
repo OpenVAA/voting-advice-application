@@ -1,11 +1,13 @@
 /**
- * Guards the trust inputs that a hand apply of the bootstrap root carries: staging's entry of the deployment map `infra/bootstrap/deployments.auto.tfvars.json` (the numeric ids of the repository and of its owner, the subject prefix and GitHub Environments the roles' trusts derive from, the registry name and IAM prefix its live resources carry), that no entry of the map or of its example names an attribute the root's `deployments` type does not declare, which Terraform would drop without a word, that no two entries share a domain or a derived subject, the plan role's permissions over the pipeline's state lock, and that each deployment's AWS root names its resources as the bootstrap root scopes the deploy role to them. A wrong id or subject makes a role unassumable, and nothing short of the first credentialed workflow run would show it, so the values are held here. The files are read as text; no Terraform runs and no account is reached.
+ * Guards the trust inputs that a hand apply of the bootstrap root carries: staging's entry of the deployment map `infra/bootstrap/deployments.auto.tfvars.json` (the numeric ids of the repository and of its owner, the subject prefix and GitHub Environments the roles' trusts derive from, the registry name and IAM prefix its live resources carry), that no entry of the map or of its example names an attribute the root's `deployments` type does not declare, which Terraform would drop without a word, that no two entries share a domain or a derived subject, the plan role's permissions over the pipeline's state lock, that each deployment's AWS root names its resources as the bootstrap root scopes the deploy role to them, and that every host an entry lists in `smoke_hosts` is one the deployed smoke run's gate admits. A wrong id or subject makes a role unassumable, and nothing short of the first credentialed workflow run would show it, so the values are held here. The files are read as text; no Terraform runs and no account is reached.
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { smokeHostsFor } from '../../tests/tests/utils/deployedHosts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../..');
@@ -26,11 +28,13 @@ const DECLARED_ATTRIBUTES = [
   'deploy_branches',
   'hosted_zone_id',
   'domain',
+  'tenant_zone',
   'github_environment',
   'github_destroy_environment',
   'registry_name',
   'iam_name_prefix',
-  'smoke'
+  'smoke',
+  'smoke_hosts'
 ];
 
 /** One entry of the deployment map, as far as these tests read it. */
@@ -47,12 +51,13 @@ type DeploymentMap = Record<string, Entry>;
 /**
  * Reads a deployment map file's `deployments` object.
  *
- * @param path - The file, relative to the repository root.
+ * @param path - The file, relative to `root`.
+ * @param root - The directory of the tree the file is in, by default the repository root.
  * @returns The map, keyed by deployment.
  * @throws When the file is not valid JSON or holds no `deployments` object.
  */
-function readMap(path: string): DeploymentMap {
-  const text = readFileSync(join(REPO_ROOT, path), 'utf8');
+function readMap(path: string, root = REPO_ROOT): DeploymentMap {
+  const text = readFileSync(join(root, path), 'utf8');
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -335,6 +340,72 @@ describe("each deployment's AWS root against the bootstrap root that scopes its 
     expect(awsRootMismatches('staging', path, text)).toEqual([
       `${path}: environment of deployment staging is "example", not "staging"`,
       `${path}: parameter_path of deployment staging is "/openvaa/example/frontend", not "/openvaa/staging/frontend"`
+    ]);
+  });
+});
+
+/**
+ * What the deployed smoke run's gate refuses of the `smoke_hosts` of a tree's deployment map. The gate runs only after an apply and only for an entry that sets `smoke`, so its rule is applied to the committed files here. An entry with no Supabase root in the tree, such as one another repository deploys, is left out, because the rule reads that root's `public_origin`.
+ *
+ * @param root - The directory that holds the tree's `infra`.
+ * @returns One `<key>: <the gate's error>` per entry whose list the gate refuses.
+ */
+function smokeHostRefusals(root: string): Array<string> {
+  return Object.entries(readMap(MAP_FILE, root)).flatMap(([key, entry]) => {
+    const hosts = strings(entry.smoke_hosts);
+    if (hosts.length === 0 || !existsSync(join(root, `infra/envs/${key}/supabase/terraform.tfvars`))) return [];
+    try {
+      smokeHostsFor({ SMOKE_HOSTS: hosts.join(',') }, root, key);
+      return [];
+    } catch (error) {
+      return [`${key}: ${(error as Error).message}`];
+    }
+  });
+}
+
+describe("the smoke hosts of the deployment map against the smoke gate's rule", () => {
+  const trees: Array<string> = [];
+
+  afterEach(() => {
+    for (const tree of trees.splice(0)) rmSync(tree, { recursive: true, force: true });
+  });
+
+  /** Writes a tree whose one deployment, `case`, has the zone `t.vaa.example.org` and lists `smokeHosts`, and returns its root. */
+  function tree(smokeHosts: Array<string>): string {
+    const root = mkdtempSync(join(tmpdir(), 'smoke-hosts-'));
+    trees.push(root);
+    mkdirSync(join(root, 'infra/bootstrap'), { recursive: true });
+    mkdirSync(join(root, 'infra/envs/case/supabase'), { recursive: true });
+    writeFileSync(
+      join(root, MAP_FILE),
+      JSON.stringify({
+        deployments: { case: { domain: 'vaa.example.org', tenant_zone: 't.vaa.example.org', smoke_hosts: smokeHosts } }
+      })
+    );
+    writeFileSync(
+      join(root, 'infra/envs/case/supabase/terraform.tfvars'),
+      'public_origin = "https://vaa.example.org"\n'
+    );
+    return root;
+  }
+
+  it('admits every host the committed map lists', () => {
+    expect(smokeHostRefusals(REPO_ROOT)).toEqual([]);
+  });
+
+  it('admits a host one label under the tenant zone', () => {
+    expect(smokeHostRefusals(tree(['one.t.vaa.example.org']))).toEqual([]);
+  });
+
+  it('reports a host outside the tenant zone', () => {
+    expect(smokeHostRefusals(tree(['t1.vaa.example.org']))).toEqual([
+      expect.stringMatching(/^case: SMOKE TARGET REFUSED: SMOKE_HOSTS names t1\.vaa\.example\.org,/)
+    ]);
+  });
+
+  it('reports a host listed twice', () => {
+    expect(smokeHostRefusals(tree(['one.t.vaa.example.org', 'one.t.vaa.example.org']))).toEqual([
+      'case: SMOKE INPUT INVALID: SMOKE_HOSTS names one.t.vaa.example.org more than once'
     ]);
   });
 });

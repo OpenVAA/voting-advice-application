@@ -4,7 +4,7 @@
 #
 # FUNCTIONS_SECRET_KEY_NAME and FUNCTIONS_PUBLISHABLE_KEY_NAME, from the `functions_secret_key_name` and `functions_publishable_key_name` variables, name the entry of the SUPABASE_SECRET_KEYS and SUPABASE_PUBLISHABLE_KEYS dictionaries each function reads; both are always sent, with the value `default` unless a rotation has set another name.
 #
-# The functions' SMTP host, port and sender come from the `smtp` object, and their user name and password from the `smtp_user` and `smtp_password` variables. They are sent whenever `smtp` is set, whichever way the send-email hook is switched: with the hook on, the `send-email` function sends every mail and these are its only SMTP settings; the auth service's own SMTP settings are then not sent (see settings.tf). The six secrets `identity-callback` reads come from the `identity_provider` object and the `identity_provider_decryption_jwks` and `identity_callback_server_secret` variables, and are sent only when `identity_provider` is set; with it null, as by default, no identity-provider secret is sent and the function refuses every call. IDENTITY_MATCH_MASK, the mask `contestant-admin` shows a matched identifier under, is sent only when `identity_provider.identity_match_mask` is set; unset, the function uses its default mask. IDENTITY_CALLBACK_SERVER_SECRET must equal the frontend task's parameter of that name: the operator generates it once and gives it to both roots, neither of which reads the other. The values are stored in state in plain text, which is why the persistent root keeps its state in the encrypted bucket.
+# The functions' SMTP host, port and sender come from the `smtp` object, and their user name and password from the `smtp_user` and `smtp_password` variables. They are sent whenever `smtp` is set, whichever way the send-email hook is switched: with the hook on, the `send-email` function sends every mail and these are its only SMTP settings; the auth service's own SMTP settings are then not sent (see settings.tf). The six secrets `identity-callback` reads come from the `identity_provider` object and the `identity_provider_decryption_jwks` and `identity_callback_server_secret` variables, and are sent only when `identity_provider` is set; with it null, as by default, no identity-provider secret is sent and the function refuses every call. IDENTITY_MATCH_MASK, the mask `contestant-admin` shows a matched identifier under, is sent only when `identity_provider.identity_match_mask` is set; unset, the function uses its default mask. IDENTITY_CALLBACK_SERVER_SECRET must equal the frontend task's parameter of that name: the operator generates it once and gives it to both roots, neither of which reads the other. PROJECT_RESOLUTION and ADMIN_ORIGIN are sent only when `tenant_zone` is set, as the frontend-service module puts its task in host mode only then: with them the functions serve every project with a verified primary host and start its Contestant App links on that host, and start every Admin App link on the central host, https://<central_host_label>.<tenant_zone>, which `central_host_label` names as the AWS root's does; the auth service admits it through the https://*.<tenant_zone> redirect entries settings.tf writes. Without a tenant zone neither is sent and the functions serve the one project PUBLIC_PROJECT_ID names, every link on SITE_URL's origin. MAIL_REPLY_TO, the Reply-To of a project's mail when the project has no explicit contact, is sent only when `mail_reply_to` is set. The values are stored in state in plain text, which is why the persistent root keeps its state in the encrypted bucket.
 
 locals {
   # Null unless the identity_provider object sets it; try() reads a null object as null.
@@ -16,6 +16,8 @@ locals {
     var.smtp == null ? [] : ["SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USER", "SMTP_PASS"],
     var.identity_provider == null ? [] : ["IDENTITY_PROVIDER_TYPE", "IDENTITY_PROVIDER_CLIENT_ID", "IDENTITY_PROVIDER_JWKS_URI", "IDENTITY_PROVIDER_ISSUER", "IDENTITY_PROVIDER_DECRYPTION_JWKS", "IDENTITY_CALLBACK_SERVER_SECRET"],
     local.identity_match_mask == null ? [] : ["IDENTITY_MATCH_MASK"],
+    var.tenant_zone == null ? [] : ["PROJECT_RESOLUTION", "ADMIN_ORIGIN"],
+    var.mail_reply_to == null ? [] : ["MAIL_REPLY_TO"],
   )
 }
 
@@ -46,6 +48,13 @@ resource "supabase_edge_function_secrets" "this" {
     ],
     local.identity_match_mask == null ? [] : [
       { name = "IDENTITY_MATCH_MASK", value = local.identity_match_mask },
+    ],
+    var.tenant_zone == null ? [] : [
+      { name = "PROJECT_RESOLUTION", value = "host" },
+      { name = "ADMIN_ORIGIN", value = "https://${var.central_host_label}.${var.tenant_zone}" },
+    ],
+    var.mail_reply_to == null ? [] : [
+      { name = "MAIL_REPLY_TO", value = var.mail_reply_to },
     ],
   )
 }

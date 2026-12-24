@@ -377,7 +377,7 @@ resource "aws_iam_role_policy_attachment" "deploy_pass_role" {
   policy_arn = aws_iam_policy.deploy_pass_role.arn
 }
 
-# Edge: the distribution and both certificates are created with the root's tags and changed, tagged or deleted only while they carry them. CloudFront and ACM have no condition key that limits a tag call to a create, so no tag call is allowed on the request's tags alone: such a grant could put the root's tags on a distribution or certificate of another owner and so bring it within reach of the change statements. A tag call made as part of a create with tags passes on aws:ResourceTag, which IAM fills from the tags such a request attaches. A distribution's ARN does not exist before it is created, so the create is granted on "*" as CloudFront documents, and a certificate request is held to the frontend's two names and to the regions of the two certificates.
+# Edge: the distribution and both certificates are created with the root's tags and changed, tagged or deleted only while they carry them. CloudFront and ACM have no condition key that limits a tag call to a create, so no tag call is allowed on the request's tags alone: such a grant could put the root's tags on a distribution or certificate of another owner and so bring it within reach of the change statements. A tag call made as part of a create with tags passes on aws:ResourceTag, which IAM fills from the tags such a request attaches. A distribution's ARN does not exist before it is created, so the create is granted on "*" as CloudFront documents, and a certificate request is held to the frontend's two names and to the regions of the two certificates. A deployment with a tenant zone adds two literal names: *.<tenant_zone> among the certificate names, and the one viewer-request function the frontend-service module names <name_prefix>-<environment>-viewer-host.
 data "aws_iam_policy_document" "deploy_edge" {
   statement {
     sid    = "ReadEdge"
@@ -440,7 +440,7 @@ data "aws_iam_policy_document" "deploy_edge" {
     condition {
       test     = "ForAllValues:StringEquals"
       variable = "acm:DomainNames"
-      values   = [var.domain, "origin.${var.domain}"]
+      values   = concat([var.domain, "origin.${var.domain}"], [for zone in [var.tenant_zone] : "*.${zone}" if zone != null])
     }
 
     condition {
@@ -493,6 +493,25 @@ data "aws_iam_policy_document" "deploy_edge" {
       }
     }
   }
+
+  # The function's create, change, publish, read and delete calls, on the one function by its name.
+  dynamic "statement" {
+    for_each = [for zone in [var.tenant_zone] : zone if zone != null]
+
+    content {
+      sid    = "ManageViewerHostFunction"
+      effect = "Allow"
+      actions = [
+        "cloudfront:CreateFunction",
+        "cloudfront:UpdateFunction",
+        "cloudfront:PublishFunction",
+        "cloudfront:DescribeFunction",
+        "cloudfront:GetFunction",
+        "cloudfront:DeleteFunction",
+      ]
+      resources = ["arn:aws:cloudfront::${var.aws_account_id}:function/${local.frontend_name}-viewer-host"]
+    }
+  }
 }
 
 resource "aws_iam_policy" "deploy_edge" {
@@ -507,7 +526,7 @@ resource "aws_iam_role_policy_attachment" "deploy_edge" {
   policy_arn = aws_iam_policy.deploy_edge.arn
 }
 
-# DNS: record changes in the one zone, of the types A, AAAA and CNAME, at the domain, at its origin name and at the certificate validation names, which begin with an underscore. The zone also holds the mail records of another root: its MX and TXT records are refused by type, and its DKIM records, CNAMEs named <token>._domainkey.<domain>, by name.
+# DNS: record changes in the one zone, of the types A, AAAA and CNAME, at the domain, at its origin name and at the certificate validation names, which begin with an underscore. The zone also holds the mail records of another root: its MX and TXT records are refused by type, and its DKIM records, CNAMEs named <token>._domainkey.<domain>, by name. A deployment with a tenant zone adds one literal name, the wildcard record *.<tenant_zone>, written as Route 53 normalizes it for the condition key: the asterisk as the octal escape \052. The validation record of the wildcard certificate name begins with an underscore under the domain, so the existing pattern covers it.
 data "aws_iam_policy_document" "deploy_dns" {
   statement {
     sid    = "ReadDns"
@@ -538,7 +557,7 @@ data "aws_iam_policy_document" "deploy_dns" {
     condition {
       test     = "ForAllValues:StringLike"
       variable = "route53:ChangeResourceRecordSetsNormalizedRecordNames"
-      values   = [var.domain, "origin.${var.domain}", "_*.${var.domain}"]
+      values   = concat([var.domain, "origin.${var.domain}", "_*.${var.domain}"], [for zone in [var.tenant_zone] : "\\052.${zone}" if zone != null])
     }
   }
 }

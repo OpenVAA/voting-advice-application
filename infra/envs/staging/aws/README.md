@@ -202,6 +202,14 @@ settings](https://openvaa.org/developers-guide/deployment#identity-provider-sett
 which values go into `terraform.tfvars`, which into parameters and which into the Supabase root's
 shell, so that no secret reaches a tracked file.
 
+## The tenant zone
+
+`tenant_zone` makes the distribution answer for every subdomain of a zone under
+`staging.openvaa.org` as well. It is unset in this root's tracked `terraform.tfvars`, so the root
+serves the domain alone. What the input adds, and the order in which the bootstrap root, this root
+and the Supabase root take the same value, are in
+[`../../../README.md` § Tenant zone](../../../README.md#tenant-zone).
+
 ## Flow overview
 
 ```

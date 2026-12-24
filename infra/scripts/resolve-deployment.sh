@@ -35,11 +35,11 @@
 #   --github-output <file>  Also append the printed lines to this file, the step's GITHUB_OUTPUT.
 #   -h, --help              Print this header and exit 0.
 #
-# For a caller: read the status directly, never through a pipe. In deploy and destroy mode status 0 prints nineteen lines, in this order: `key=`, `github_environment=`, `github_destroy_environment=`, `domain=`, `smoke=`, `aws_account_id=`, `aws_region=`, `state_bucket=`, `aws_root=`, `supabase_root=`, `state_key=`, `supabase_state_key=`, `deploy_role_arn=`, `plan_role_arn=`, `topic_arn=`, `cluster_name=`, `service_name=`, `destroy_branch=`, `destroy_confirm=`. The GitHub Environments are the entry's `github_environment` and `github_destroy_environment`, empty when it names none, and `smoke=` is `true` only when the entry sets `smoke` to true. In plan mode status 0 prints one line, `deployments=` and a compact JSON array, sorted by key, of objects with the fields key, aws_root, plan_role_arn, deploy_role_arn, cluster_name and service_name. Status 1 prints one `failed=<reason>` line and writes nothing to the output file. Every value is public, but the text of a map that does not parse is never printed.
+# For a caller: read the status directly, never through a pipe. In deploy and destroy mode status 0 prints twenty lines, in this order: `key=`, `github_environment=`, `github_destroy_environment=`, `domain=`, `smoke=`, `smoke_hosts=`, `aws_account_id=`, `aws_region=`, `state_bucket=`, `aws_root=`, `supabase_root=`, `state_key=`, `supabase_state_key=`, `deploy_role_arn=`, `plan_role_arn=`, `topic_arn=`, `cluster_name=`, `service_name=`, `destroy_branch=`, `destroy_confirm=`. The GitHub Environments are the entry's `github_environment` and `github_destroy_environment`, empty when it names none, `smoke=` is `true` only when the entry sets `smoke` to true, and `smoke_hosts=` is the entry's `smoke_hosts`, the extra hosts the deployed smoke run checks, joined by commas, empty when the entry lists none. Each must be a bare lower-case host name of at least two labels, or the script refuses with bad_smoke_hosts. In plan mode status 0 prints one line, `deployments=` and a compact JSON array, sorted by key, of objects with the fields key, aws_root, plan_role_arn, deploy_role_arn, cluster_name and service_name. Status 1 prints one `failed=<reason>` line and writes nothing to the output file. Every value is public, but the text of a map that does not parse is never printed.
 #
 # Exit codes:
 #   0:  resolved
-#   1:  refused: bad_map (a map or tfvars value that cannot be read), no_owned_entry, no_branch_match, ambiguous, bad_key or missing_root
+#   1:  refused: bad_map (a map or tfvars value that cannot be read), bad_smoke_hosts (an entry's smoke_hosts that is not a list of bare host names), no_owned_entry, no_branch_match, ambiguous, bad_key or missing_root
 #   2:  usage error, or no jq on the PATH
 #
 # `set -x` must not be added.
@@ -120,6 +120,13 @@ ENTRY_FIELDS='
   | if any(.[]; type != "string" or test("[\n\r]")) then error("bad field") else .[] end
 '
 
+# The entry's smoke hosts joined by commas, or an error when smoke_hosts is not a list of bare lower-case host names.
+SMOKE_HOSTS_FIELD='
+  (.deployments[$key].smoke_hosts // [])
+  | if type != "array" then error("bad field") else . end
+  | if all(.[]; type == "string" and test("\\A[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+\\z")) then join(",") else error("bad field") end
+'
+
 # The plan-mode list, for the keys given as positional arguments.
 PLAN_LIST='
   .deployments as $d
@@ -188,7 +195,7 @@ emit() {
 }
 
 resolve_one() {
-  local matched count key fields out line
+  local matched count key fields smoke_hosts out line
   local -a field
   owned_keys > /dev/null
   matched="$(jq -r --arg id "$REPOSITORY_ID" --arg ref "$REF" --arg mode "$MODE" --arg event "$EVENT" \
@@ -207,12 +214,15 @@ resolve_one() {
   field=()
   while IFS= read -r line; do field+=("$line"); done <<< "$fields"
   [ "${#field[@]}" -eq 5 ] || refuse bad_map "the entry $key could not be read"
+  smoke_hosts="$(jq -r --arg key "$key" "$SMOKE_HOSTS_FIELD" "$MAP" 2> /dev/null)" \
+    || refuse bad_smoke_hosts "smoke_hosts of $key must be a list of bare lower-case host names, such as [\"t1.vaa.example.org\"]"
 
   out="key=$key
 github_environment=${field[0]}
 github_destroy_environment=${field[1]}
 domain=${field[2]}
 smoke=${field[4]}
+smoke_hosts=$smoke_hosts
 aws_account_id=$ACCOUNT_ID
 aws_region=$REGION
 state_bucket=$STATE_BUCKET

@@ -61,12 +61,12 @@ resource "aws_ecs_task_definition" "app" {
   lifecycle {
     precondition {
       condition     = length(local.unknown_values) == 0
-      error_message = "Every key of environment_values and environment_overrides must be an entry of task-environment.json whose source is \"value\" and that the task receives with this identity_provider_type; PUBLIC_IDENTITY_PROVIDER_TYPE is set from identity_provider_type and never given. Not such an entry: ${join(", ", local.unknown_values)}."
+      error_message = "Every key of environment_values and environment_overrides must be an entry of task-environment.json whose source is \"value\" and that the task receives with this identity_provider_type; PUBLIC_IDENTITY_PROVIDER_TYPE is set from identity_provider_type, and ${join(", ", local.host_mode_names)} from tenant_zone, and none of them is ever given. Not such an entry: ${join(", ", local.unknown_values)}."
     }
 
     precondition {
       condition     = length(local.missing_values) == 0
-      error_message = "Every entry of task-environment.json whose source is \"value\" needs a value in environment_values or environment_overrides, unless omit_environment names it. Missing: ${join(", ", local.missing_values)}."
+      error_message = "Every entry of task-environment.json whose source is \"value\" needs a value in environment_values or environment_overrides, unless omit_environment names it or, with tenant_zone set, its project_resolution is \"single\". Missing: ${join(", ", local.missing_values)}."
     }
 
     precondition {
@@ -119,5 +119,9 @@ resource "aws_ecs_service" "app" {
     ignore_changes = [desired_count]
   }
 
-  depends_on = [aws_lb_listener_rule.from_cloudfront]
+  # A host-mode task reads the request's host from the header the distribution's viewer function writes, so a rollout waits until the distribution has deployed. If the certificate or the distribution fails, the service keeps its running tasks.
+  depends_on = [
+    aws_lb_listener_rule.from_cloudfront,
+    aws_cloudfront_distribution.this,
+  ]
 }
