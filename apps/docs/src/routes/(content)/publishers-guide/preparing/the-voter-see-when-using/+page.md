@@ -15,7 +15,7 @@ When voters use the VAA, the process they go through includes the steps below, s
 1. Introductory
    1. Front page
    2. Optional introduction about the next steps in using the VAA
-   3. Optional selection of elections if the VAA has multiple elections and you have allowed voters to choose from them. An election without any nominations yet is shown but cannot be selected, with a note such as ‘No candidates yet’. If only one election has nominations, it is selected automatically and the selection is skipped. A link that names an election without nominations still works: the voter is told that no candidates or parties are available for it.
+   3. Optional selection of elections if the VAA has multiple elections and you have allowed voters to choose from them. An election without any nominations yet is shown but cannot be selected, with a note such as ‘No candidates yet’. If only one election has nominations, it is selected automatically and the selection is skipped. When voters choose their constituency first, the selection is still shown if the VAA has an election that is not held there. A link that names an election without nominations still works: the voter is told that no candidates or parties are available for it.
    4. Constituency selection if applicable
 2. Answering statements
    1. Optional introduction to statements and statement categories with possible category selection
@@ -28,7 +28,7 @@ When voters use the VAA, the process they go through includes the steps below, s
       - clear answer if already answered
       - optional: jump directly to results if available
       - optional: set statement weight
-      - optional: see real-time results for the top candidates or parties when answering
+      - optional: see the results preview, real-time results for the top candidates or parties, when answering
 3. Results
    1. Optional introductory content at the start of the results page
    2. Selection of the election for which to show results if the VAA has multiple elections and more than one of the voter’s elections has nominations. If only one of them does, its name and, if you have written one, its info text are shown instead.
@@ -163,7 +163,7 @@ To this date, there is no research on the potentially biasing effects of this fe
 
 A list of the top 5 or so candidates or parties can be shown to the user when they are answering the statements. This may heighten user engagement but may also have an adverse effect on how the VAA is used.
 
-The preview is switched on with the `questions.resultsPreview` setting and is off by default. See [Application settings](/publishers-guide/app-settings#questions). The preview is a disclosure the voter can open or close, so the recommendation above, hidden by default with the voter enabling it, is met with `initiallyOpen: false`.
+The results preview, which shows real-time results, is switched on with the `questions.resultsPreview` setting and is off by default. See [Application settings](/publishers-guide/app-settings#questions). The preview is a disclosure the voter can open or close, so the recommendation above, hidden by default with the voter enabling it, is met with `initiallyOpen: false`.
 
 ## Should the voter see candidates, parties or both in the results and in which order?
 

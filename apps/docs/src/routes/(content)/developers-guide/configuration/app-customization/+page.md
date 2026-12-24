@@ -3,12 +3,12 @@
 App customization is the publisher's own content, as opposed to settings that change how the app works:
 
 - the publisher's name and logo
-- the poster images of the voter app's front page and of the Contestant app's and the Admin app's sign-in pages
-- the image a link preview shows, and the partner logos of the voter app's front page
-- the heroes of the voter app's content pages: About, election information, Privacy, intro and results
+- the poster images of the Voter App's front page and of the Contestant App's and the Admin App's sign-in pages
+- the image a link preview shows, and the partner logos of the Voter App's front page
+- the heroes of the Voter App's content pages: About, election information, Privacy, intro and results
 - the project's branding: its colour theme, font and favicon
 - translation overrides
-- the frequently asked questions shown in the Contestant app
+- the frequently asked questions shown in the Contestant App
 
 ## Where it is stored
 
@@ -18,7 +18,7 @@ The stored shape is `StoredCustomizationSchema` in [`storedCustomization.schema.
 
 - `publisherName`: a localized string, an object keyed by locale.
 - `publisherLogo`, `poster`, `contestantPoster`, `adminPoster`, `shareImage`: images, stored as paths in the `public-assets` storage bucket. The alt text of the posters and of the link preview image is a localized string; see [Poster alt text](#poster-alt-text).
-- `partnerLogos`: the partner logos of the voter app's front page, in display order; see [Partner logos](#partner-logos).
+- `partnerLogos`: the partner logos of the Voter App's front page, in display order; see [Partner logos](#partner-logos).
 - `pages`: the hero of each content page; see [Content pages](#content-pages).
 - `translationOverrides`: an object from translation key to localized string.
 - `contestantAppFAQ`: a list of `{ question, answer }` entries, each a localized string.
@@ -37,7 +37,7 @@ The root layout loads the customization before anything else, because its transl
 The project's branding, its colours, font and images, is edited in the Admin App at `/admin/branding` (Branding in the navigation). Every holder of `project.edit_app_settings` may save it: global, account and project admins, and project editors. The page's actions check the permission, and so do row-level security on `app_settings` and the Storage policies of the branding folder, so a direct write by anyone else is refused too.
 
 - **Groups.** Colours, Font, Images, Partner logos and Content pages save separately. A save replaces only its group's members and keeps every other member of the customization. A saved change is live on the voters' next page load.
-- **Contrast.** The Colours group checks every contrast pair of the light and dark schemes as you type, and Save is refused while a pair fails.
+- **Contrast.** The Colours group checks every contrast pair of the light and dark schemes each time a colour is changed, and Save is refused while a pair fails.
 - **Reset to default.** Each group can be reset, which removes its members, so the static branding applies again, and deletes its files.
 - **Uploads.** A file's type is decided by its content, never by its name or the type the browser claims.
 
@@ -77,7 +77,7 @@ A project can carry its own colour theme, font, favicon and logo and poster vari
 - `font`: one of two sources, never both.
   - `source: 'upload'`: woff2 files uploaded to Storage, with the `family` name, a `style` of `sans` or `serif` (which picks the local fallback face), the `faces` and the `metrics` of the regular face. The faces must cover the normal style at weights 400 and 700, either as two static faces or as one variable face whose weight range covers 400-700. Italic faces are optional, and no two faces may serve the same weight and style. The metrics size a local fallback face, so text keeps its width and line height while the font loads.
   - `source: 'stylesheet'`: an `https:` stylesheet URL, with the `family` name the stylesheet declares and its `style`. See [Fonts from a stylesheet](#fonts-from-a-stylesheet) before choosing this.
-- `favicon`, `publisherLogo`, `poster`, `contestantPoster`, `adminPoster`, `shareImage`: images, each with an optional `pathDark` variant for the dark scheme. Without a dark variant the light file serves both schemes. The `poster` is the voter app's front page image, `contestantPoster` the Contestant app's sign-in page image and `adminPoster` the Admin app's sign-in page image; without one, the page shows the app's default image. `shareImage` is the image of a link preview, which uses only its light file; see [Link previews](#link-previews).
+- `favicon`, `publisherLogo`, `poster`, `contestantPoster`, `adminPoster`, `shareImage`: images, each with an optional `pathDark` variant for the dark scheme. Without a dark variant the light file serves both schemes. The `poster` is the Voter App's front page image, `contestantPoster` the Contestant App's sign-in page image and `adminPoster` the Admin App's sign-in page image; without one, the page shows the app's default image. `shareImage` is the image of a link preview, which uses only its light file; see [Link previews](#link-previews).
 - `partnerLogos`: a list of at most 12 partner logos; see [Partner logos](#partner-logos).
 
 The files of a project's branding live in the `public-assets` bucket under `<project id>/project/branding/<file uuid>.<ext>`. A font path must have exactly this shape, because it is written into the page's CSS. Every upload gets a fresh name and is served with `Cache-Control: max-age=31536000, immutable`, so a changed file is a new path, never a changed object. The branding editor deletes the files it replaces; after a direct write, remove the old objects yourself.
@@ -106,34 +106,34 @@ A plain string is refused as a poster's `alt`. `validateStoredCustomization` nam
 
 ### Partner logos
 
-`partnerLogos` is a list of at most 12 entries, shown at the bottom of the voter app's front page in their stored order. The shape is `StoredPartnerLogosSchema` in [`storedPartnerLogo.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/data/schemas/storedPartnerLogo.schema.ts). Each entry has:
+`partnerLogos` is a list of at most 12 entries, shown at the bottom of the Voter App's front page in their stored order. The shape is `StoredPartnerLogosSchema` in [`storedPartnerLogo.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/data/schemas/storedPartnerLogo.schema.ts). Each entry has:
 
 - `id`: a UUID, unique in the list.
 - `path` and an optional `pathDark`: the light and dark image.
 - `byLocale`: optional replacement images keyed by locale, each with its own `path` and optional `pathDark`. In a locale that has one, the replacement is shown instead of `path` and `pathDark`, so a replacement without a dark image shows its light image in both schemes.
 - `alt`: a localized string, shown in the current locale with the default locale as fallback. A logo with no alt text is decorative.
-- `href`: an optional link, which must be an `http:` or `https:` address. A linked logo opens the page in a new tab with `rel="noopener noreferrer"`; when it has no alt text, the link is named "Partner: <host>".
+- `href`: an optional link, which must be an `http:` or `https:` address. A linked logo opens the page in a new tab with `rel="noopener noreferrer"`; when it has no alt text, the link is named `Partner: <host>`.
 
 An entry that does not pass the schema, for example one whose link is a `javascript:` address, drops the whole `partnerLogos` member on the read side; the rest of the customization still applies.
 
 ### Link previews
 
-Every voter app page puts link-preview tags into its server-rendered head, so a link shared in a messaging app or on social media shows the project's title, description and image without running any JavaScript:
+Every Voter App page puts link-preview tags into its server-rendered head, so a link shared in a messaging app or on social media shows the project's title, description and image without running any JavaScript:
 
 - `og:title` and `twitter:title`: the translation `dynamic.share.title`.
 - `og:description`, `twitter:description` and `meta name="description"`: the translation `dynamic.share.description`.
 - `og:site_name`: `dynamic.appName`; `og:type` `website`; `og:locale`: the current locale.
-- `og:url`: the voter app's front page in the current locale, never the current page, so a shared link carries no answers or selections.
-- `og:image` with `og:image:alt`: the first of these that exists: the project's `shareImage`, its voter app `poster` unless that is a WebP file, and the shipped `/images/share-default.png`. Only the shipped image, which is 1200 × 630 pixels, also gets `og:image:width` and `og:image:height`.
+- `og:url`: the Voter App's front page in the current locale, never the current page, so a shared link carries no answers or selections.
+- `og:image` with `og:image:alt`: the first of these that exists: the project's `shareImage`, its Voter App `poster` unless that is a WebP file, and the shipped `/images/share-default.png`. Only the shipped image, which is 1200 × 630 pixels, also gets `og:image:width` and `og:image:height`.
 - `twitter:card`: `summary_large_image`.
 
-A project changes the title and the description per locale with [translation overrides](/developers-guide/localization/translations-and-overrides) of `dynamic.share.title` and `dynamic.share.description`. The share button in the voter app's top bar (`header.showShare` in the [app settings](/publishers-guide/app-settings#header)) shares the same texts and front-page address.
+A project changes the title and the description per locale with [translation overrides](/developers-guide/localization/translations-and-overrides) of `dynamic.share.title` and `dynamic.share.description`. The share button in the Voter App's top bar (`header.showShare` in the [app settings](/publishers-guide/app-settings#header)) shares the same texts and front-page address.
 
 `og:url` and `og:image` are absolute addresses. Their origin is the request's, which the production server (adapter-node) takes from the `ORIGIN` environment variable, so set `ORIGIN` to the public address of the deployment, or previews link to the wrong host.
 
 ### Branded account mail
 
-The sign-in and recovery mails, both those of the `account-access` Edge Function and those an administrator sends through `contestant-admin`, carry the project's branding: the light logo at the top and the link as a button in the light scheme's `primary`, with the text colour the theme derives for it. Only a raster logo (PNG, JPEG or WebP) is shown, because several mail clients do not render a linked SVG; a project whose light logo is an SVG, or that has none, gets its app name in bold text instead. A button colour whose text would fall below 4.5:1 is dropped, and the mail keeps its default button. The logo is linked by its public Storage URL on `ASSETS_URL`, a function secret described in [Deployment](/developers-guide/deployment#branding-uploads-and-the-mailed-logo).
+The sign-in and recovery mails, both those of the `account-access` Edge Function and those an administrator sends through `contestant-admin`, carry the project's branding: the light logo at the top and the link as a button in the light scheme's `primary`, with the text colour the theme derives for it. Only a raster logo (PNG, JPEG or WebP) is shown, because several mail clients do not render a linked SVG; a project whose light logo is an SVG, or that has none, gets its app name in bold text instead. When the button's text would fall below 4.5:1 on its colour, the mail shows the link as a plain text link instead of a button. The logo is linked by its public Storage URL on `ASSETS_URL`, a function secret described in [Deployment](/developers-guide/deployment#branding-uploads-and-the-mailed-logo).
 
 ### Fonts from a stylesheet
 
@@ -141,7 +141,7 @@ A stylesheet font is a request to a third-party host. Every visitor's browser fe
 
 ### Before the project opens
 
-While a project is closed to voters, an anonymous visitor (on the Contestant app's and the Admin app's sign-in pages, and on the maintenance page) reads no settings row. The `get_public_app_settings` function answers the branding subset instead: `theme`, `font`, `favicon`, `publisherLogo` and `publisherName`, and the four images `poster`, `contestantPoster`, `adminPoster` and `shareImage`, so the sign-in pages show their posters and a link to the closed project still previews with its image. Translation overrides, the FAQ, the partner logos and every other member reach visitors only once the project opens.
+While a project is closed to voters, an anonymous visitor (on the Contestant App's and the Admin App's sign-in pages, and on the maintenance page) reads no settings row. The `get_public_app_settings` function answers the branding subset instead: `theme`, `font`, `favicon`, `publisherLogo` and `publisherName`, and the four images `poster`, `contestantPoster`, `adminPoster` and `shareImage`, so the sign-in pages show their posters and a link to the closed project still previews with its image. Translation overrides, the FAQ, the partner logos and every other member reach visitors only once the project opens.
 
 ### Hosting checks
 
@@ -162,7 +162,7 @@ While a project is closed to voters, an anonymous visitor (on the Contestant app
 
 ## Content pages
 
-The About, election information (`/info`), Privacy, intro and results pages of the voter app each have two fixed parts a project sets: a hero at the top and the page's texts. The hero is stored in `customization.pages`; the texts stay on their translation keys (see [Page texts](#page-texts)). There is no block list: a page cannot gain, lose or reorder parts beyond these.
+The About, election information (`/info`), Privacy, intro and results pages of the Voter App each have two fixed parts a project sets: a hero at the top and the page's texts. The hero is stored in `customization.pages`; the texts stay on their translation keys (see [Page texts](#page-texts)). There is no block list: a page cannot gain, lose or reorder parts beyond these.
 
 ### The `pages` member
 

@@ -29,8 +29,9 @@ A non-exhaustive list of the application features.
 
 ### Customization
 
-- Fonts and colors
-- Logos
+- Fonts, colors, logos and images, editable per project in the Admin App with a contrast check
+- Partner logos on the front page
+- Share button and link previews with the project's own image
 - Questions and question categories
 - Available entity types
 - Result sections
@@ -85,7 +86,7 @@ A non-exhaustive list of the application features.
 - Background information for questions
   - Rich text
   - Can be separated into multiple sections
-  - Video content
+  - Video content with captions, a transcript and viewer settings
   - Term definitions
   - AI-generated information (Experimental)
   - Optionally, the pros and cons inside the basic info as well as in the extended info
@@ -108,7 +109,7 @@ A non-exhaustive list of the application features.
   - Euclidean
 - Manhattan or Euclidean distance chosen per project with a setting
 - Sub-category matching, e.g., by Question category
-- Optional real-time display of top results while answering statements
+- Optional results preview: real-time display of the top results while answering statements
 - Optional statement weighting by voters, with preset or configurable weight options that apply to both the overall and the category match scores
 
 ### Contestant application
@@ -125,6 +126,7 @@ A non-exhaustive list of the application features.
 
 - Built-in feedback form
 - Configurable user survey prompt for research purposes
+- Test conditions and a tracking id in the link for research
 - Optional usage analytics through the application's own endpoint, with the provider chosen by server configuration (a structured server log or PostHog); the browser loads no third-party analytics script
   - A page-view count without identifiers, and optionally detailed usage events
   - Consent to detailed events is asked by default; a deployment can be configured to collect without asking, and whether that is permitted is for the deployer to determine
