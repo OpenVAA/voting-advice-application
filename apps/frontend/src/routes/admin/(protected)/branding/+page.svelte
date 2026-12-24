@@ -5,7 +5,7 @@
 The project's colours, font, images, content page heroes and partner logos, in five groups that save and reset independently: Colours (`ColorForm`), Font (`FontForm`), Images (six `ImageSlotForm`s), Content pages (five page hero `ImageSlotForm`s) and Partner logos (`PartnerLogoList`). Each group's head says whether the app uses the default or custom values and, while it does not use the default, offers a Reset behind a dialog.
 
 - A caller without the permission sees the forbidden notice and no form; a load that failed says so and shows no group.
-- A stored member that does not validate is named in an alert above the groups, and every Save of a group it lies outside of is blocked and described by that alert: saving such a group would write the invalid member back. Saving the group that holds it replaces it.
+- A stored member that does not validate is named in an alert above the groups, and every Save, image Remove and Reset of a group it lies outside of is blocked and described by that alert: writing such a group would write the invalid member back. Saving the group that holds it replaces it.
 - Every form is enhanced: its result is announced in the page's one polite live region and shown where the user is. The result of a save stands above its Save, in the kit's sticky save row (`FormActions`), as does that of an image slot's Remove; that of a Reset, and of a partner logo's save or removal that landed, in the group's head; and that of a partner logo's move, or refused removal, under its buttons.
 - A write that landed reloads the page's data while focus stays where it was. When nothing holds the focus after a write or a refusal, such as when a Remove removed its image, focus moves to the Save of the same form or slot, or to the group's heading where there is none, such as after a Reset that hid its button.
 - A content page hero slot whose stored hero is an emoji, a video or none (set by import) says so in a note; saving an image replaces it.
@@ -25,6 +25,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
   } from '#lib/admin/branding/brandingGroups.ts';
   import {
     ColorForm,
+    FONT_MAX_SIZE,
     FontForm,
     formatSize,
     imageMaxSizeText,
@@ -143,9 +144,6 @@ The project's colours, font, images, content page heroes and partner logos, in f
   /** The partner logo actions, each of which saves one entry of the list. */
   const PARTNER_ACTIONS = ['savePartnerLogo', 'movePartnerLogo', 'removePartnerLogo', 'removePartnerLogoImage'];
 
-  /** The largest font file the server takes. */
-  const FONT_MAX_SIZE = { amount: 2, unit: 'megabyte' } as const;
-
   /** The editor's data, or `undefined` while the page shows the forbidden or load-failed state. */
   const editor = $derived(data.mayEdit && !data.loadFailed ? data : undefined);
 
@@ -193,7 +191,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
     }
   }
 
-  /** The id of the alert that blocks the group's Save, while a stored member outside the group is invalid. */
+  /** The id of the alert that blocks what writes the group, its Reset included, while a stored member outside the group is invalid. */
   function blockedReasonOf(group: BrandingGroup): string | undefined {
     return editor && issuesOutsideGroup(editor.invalidMembers, group).length > 0 ? invalidStoredId : undefined;
   }
@@ -293,7 +291,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
     );
   }
 
-  /** Whether the posted file is an SVG, whose partner logo limit is lower. */
+  /** Whether the posted file is an SVG, whose size limit is lower. */
   function isSvgFile(file: string | undefined, formData: FormData): boolean {
     const posted = file ? formData.get(file) : null;
     return posted instanceof File && (posted.type === 'image/svg+xml' || /\.svg$/i.test(posted.name));
@@ -331,7 +329,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
               size: partner
                 ? partnerLogoMaxSizeText(ctx.locale, isSvgFile(body.file, formData))
                 : slot
-                  ? imageMaxSizeText(slot, ctx.locale)
+                  ? imageMaxSizeText(slot, ctx.locale, isSvgFile(body.file, formData))
                   : formatSize(FONT_MAX_SIZE, ctx.locale)
             });
           case 'svgUnsafe':
@@ -456,7 +454,10 @@ The project's colours, font, images, content page heroes and partner logos, in f
         color="warning"
         icon="trash"
         text={t(GROUP_KEYS[group].reset)}
+        disabled={!!blockedReasonOf(group)}
+        disabledReasonId={blockedReasonOf(group)}
         onclick={() => resetDialogs[group]?.openModal()}
+        class="w-auto max-w-full"
         data-testid="branding-reset-{group}" />
       <!-- bind: keep — resetDialogs holds one ref per group; read in the trigger's handler -->
       <ConfirmDialog

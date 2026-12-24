@@ -265,6 +265,22 @@ describe('the page states', () => {
     }
     expect(saveOf(target, '?/saveFont').getAttribute('aria-disabled')).toBeNull();
   });
+
+  it('blocks the Reset of every group but that of an invalid stored member, and a press opens no dialog', () => {
+    const { target } = render(
+      editorData({
+        customized: { colors: true, font: true, images: false, partnerLogos: false, pages: false },
+        invalidMembers: [{ path: 'font.faces', message: 'Expected an array' }]
+      })
+    );
+    const reset = byTestId(target, 'branding-reset-colors')!;
+    expect(reset.getAttribute('aria-disabled')).toBe('true');
+    expect(reset.getAttribute('aria-describedby')).toContain(byTestId(target, 'branding-invalid-stored')!.id);
+    reset.click();
+    flushSync();
+    expect(document.querySelector('dialog[open]')).toBeNull();
+    expect(byTestId(target, 'branding-reset-font')!.getAttribute('aria-disabled')).toBeNull();
+  });
 });
 
 describe('the action results', () => {
@@ -390,6 +406,23 @@ describe('the action results', () => {
     });
     expect(textOf(byTestId(target, 'branding-status'))).toContain(`${KEY}.refusals.fileType`);
     expect(textOf(byTestId(target, 'branding-status'))).toContain('PNG, JPEG, WebP, or SVG');
+  });
+
+  it('names the SVG limit when an oversized SVG logo is refused', async () => {
+    const { target } = render(editorData());
+    const form = byTestId(target, 'branding-image-form-publisherLogo') as HTMLFormElement;
+    const posted = new FormData(form);
+    posted.set('light', new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }));
+    await deliver(
+      form,
+      {
+        type: 'failure',
+        status: 400,
+        data: { type: 'file', reason: 'fileSize', file: 'light', slot: 'publisherLogo' }
+      },
+      posted
+    );
+    expect(textOf(byTestId(target, 'branding-status'))).toContain('256 kB');
   });
 
   it('asks before a Reset in a dialog, which submits the group’s reset form when confirmed', () => {

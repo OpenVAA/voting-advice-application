@@ -4,11 +4,11 @@
 
 One image slot of the branding editor (the logo, the favicon, one of the three app posters, the link preview image or a content page's hero image): an image input for the light and the dark image, each previewed in its own scheme, a Remove for each stored one, and for a poster, the link preview image or a page hero its alt text in a multilingual input. A save posts to the page's `saveImage` action, or `savePageHero` for a page hero slot; a removal posts its own form to `removeImage`, or `removePageHero`.
 
-- The inputs belong to the save form through their `form` attribute, so the removal controls, which are not part of it, sit beside them without submitting it.
+- Each image is a `BrandingImageField`, whose input belongs to the save form and whose Remove posts a form of its own.
 - The dark input is disabled until the slot has a light image, stored or chosen.
 - Removing the light image removes the dark one too, and its confirmation says so.
 - The slot ends in the kit's save row, `FormActions`: Save and the outcome of the slot's latest save or removal stay in view at the bottom of the window while the slot is on screen.
-- Save stays in the Tab order while `blockedReasonId` is given, described by that box; pressing it then moves focus to the box.
+- Save and each Remove stay in the Tab order while `blockedReasonId` is given, blocked and described by that box; pressing Save then moves focus to the box.
 
 ### Properties
 
@@ -37,11 +37,11 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
 <script lang="ts">
   import { staticSettings } from '@openvaa/app-shared';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
-  import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
+  import BrandingImageField from './BrandingImageField.svelte';
   import { imageMaxBytes, imageSizeText, imageTypes, SLOT_LABELS } from './imageSlotInfo';
   import { isPageHeroSlot, isPosterSlot } from '../brandingGroups';
   import type { TranslationKey } from '#types/generated/translationKey.ts';
@@ -98,14 +98,15 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   /** The poster's alt text as edited, reset to the stored one whenever that changes. */
   let altText = $derived<LocalizedString>(JSON.parse(storedAlt));
 
-  let lightChosen = $state(false);
-  const darkDisabled = $derived(!current.url && !lightChosen);
-
-  let removeForms: Record<Variant, HTMLFormElement | undefined> = $state({ light: undefined, dark: undefined });
-
-  function urlOf(variant: Variant): string | null {
-    return variant === 'light' ? current.url : current.urlDark;
-  }
+  /** The stored light address, compared by value: reloaded data with the same address leaves the choice alone. */
+  const storedUrl = $derived(current.url);
+  /** Whether a light file is chosen, reset whenever the stored address changes, which empties the file input. */
+  let lightChosen = $derived.by(() => {
+    void storedUrl;
+    return false;
+  });
+  // `lightChosen` is read first, so it is read at every stored address: a derived that is not read misses an address that comes and goes.
+  const darkDisabled = $derived(!lightChosen && !current.url);
 
   function removeConfirmKey(variant: Variant): TranslationKey {
     if (variant === 'dark') return 'adminApp.branding.images.removeDarkConfirm';
@@ -133,42 +134,31 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   {/if}
 
   {#each ['light', 'dark'] as const as variant (variant)}
-    {@const url = urlOf(variant)}
-    {@const disabled = variant === 'dark' && darkDisabled}
-    <!-- Each image is previewed in its own scheme, whatever the editor's, so a light logo meant for the dark scheme stays visible. -->
-    <div class="gap-sm p-md flex flex-col rounded-lg" data-theme={variant}>
-      <Input
-        type="image"
-        id="{uid}-{variant}"
-        label={t(VARIANT_KEYS[variant].label)}
-        value={url ? { url } : null}
-        name={variant}
-        form={formId}
-        {accept}
-        imageFit="contain"
-        {maxFilesize}
-        imageInfo={disabled ? `${t('adminApp.branding.images.darkNeedsLight')} ${sizeText}` : sizeText}
-        {disabled}
-        aria-describedby={infoId}
-        onChange={variant === 'light' ? (value) => (lightChosen = !!value) : undefined}
-        containerProps={{ 'data-testid': `branding-image-file-${variant}` }} />
-      {#if url}
-        <ButtonWithConfirmation
-          variant="secondary"
-          color="warning"
-          icon="trash"
-          text={t('adminApp.branding.images.removeVariant', {
-            slot: slotName,
-            variant: t(VARIANT_KEYS[variant].word)
-          })}
-          modalTitle={t(removeConfirmKey(variant))}
-          confirmLabel={t(
-            variant === 'light' ? 'adminApp.branding.images.removeLight' : 'adminApp.branding.images.removeDark'
-          )}
-          onConfirm={() => removeForms[variant]?.requestSubmit()}
-          data-testid="branding-image-remove-{variant}" />
-      {/if}
-    </div>
+    <BrandingImageField
+      scheme={variant}
+      label={t(VARIANT_KEYS[variant].label)}
+      name={variant}
+      form={formId}
+      url={variant === 'light' ? current.url : current.urlDark}
+      {accept}
+      {maxFilesize}
+      {sizeText}
+      needsLight={variant === 'dark' && darkDisabled}
+      {blockedReasonId}
+      describedBy={infoId}
+      onChange={variant === 'light' ? (value) => (lightChosen = !!value) : undefined}
+      testId="branding-image-file-{variant}"
+      removal={{
+        action: removeAction,
+        fields: { slot: imageSlot, variant, expectedVersion: version ?? '' },
+        text: t('adminApp.branding.images.removeVariant', { slot: slotName, variant: t(VARIANT_KEYS[variant].word) }),
+        question: t(removeConfirmKey(variant)),
+        confirmLabel: t(
+          variant === 'light' ? 'adminApp.branding.images.removeLight' : 'adminApp.branding.images.removeDark'
+        ),
+        testId: `branding-image-remove-${variant}`,
+        submit
+      }} />
   {/each}
 
   {#if isPoster}
@@ -197,15 +187,6 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
     <input type="hidden" name="slot" value={imageSlot} />
     <input type="hidden" name="expectedVersion" value={version ?? ''} />
   </form>
-
-  {#each ['light', 'dark'] as const as variant (variant)}
-    <!-- The form holds no button: the confirmation outside it submits it. -->
-    <form method="POST" action={removeAction} use:enhance={submit} bind:this={removeForms[variant]} class="hidden">
-      <input type="hidden" name="slot" value={imageSlot} />
-      <input type="hidden" name="variant" value={variant} />
-      <input type="hidden" name="expectedVersion" value={version ?? ''} />
-    </form>
-  {/each}
 
   <FormActions
     submitLabel={t('adminApp.branding.images.save', { slot: slotName })}

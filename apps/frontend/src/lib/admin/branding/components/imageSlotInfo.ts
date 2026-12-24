@@ -1,5 +1,5 @@
 /**
- * What the branding editor tells about each image slot and page hero slot in the browser: its names, the file types it accepts and its size limits. The server checks the files against its own rules regardless.
+ * What the branding editor tells about each image slot and page hero slot in the browser: its names, the file types it accepts and its size limits; and the same of the partner logos and the font files. The server checks the files against its own rules regardless.
  */
 
 import type { TranslationKey } from '#types/generated/translationKey.ts';
@@ -128,9 +128,11 @@ export function imageSizeText(
  * The largest file a slot accepts, formatted in the locale, as a refusal of a too large file names it.
  * @param slot - The image slot or page hero slot.
  * @param locale - The locale the size is formatted in.
+ * @param svg - Whether the refused file is an SVG, whose limit is lower where the slot takes one.
  */
-export function imageMaxSizeText(slot: AnyImageSlot, locale: string): string {
-  return formatSize(IMAGE_SLOT_LIMITS[slot].raster, locale);
+export function imageMaxSizeText(slot: AnyImageSlot, locale: string, svg: boolean): string {
+  const rule = IMAGE_SLOT_LIMITS[slot];
+  return formatSize(svg && rule.svg ? rule.svgLimit : rule.raster, locale);
 }
 
 /**
@@ -191,3 +193,8 @@ export function partnerLogoMaxSizeText(locale: string, svg: boolean): string {
  * The largest partner logo file, in bytes: the raster limit, which is above the SVG limit.
  */
 export const PARTNER_LOGO_MAX_BYTES = PARTNER_LOGO_LIMITS.raster.amount * 1024;
+
+/**
+ * The largest font file, as the editor states it; it mirrors the server's rule.
+ */
+export const FONT_MAX_SIZE: Readonly<SizeLimit> = { amount: 2, unit: 'megabyte' };

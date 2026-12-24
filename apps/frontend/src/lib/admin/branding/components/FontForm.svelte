@@ -10,7 +10,7 @@ The font group of the branding editor: the font's name, its style, and where it 
 
 ### Properties
 
-- `font`: the stored font, or `null`. Read once.
+- `font`: the stored font, or `null`. Only the fields' initial values are read once; whether Regular is required follows it.
 - `pending`: whether a submit is in progress.
 - `version`: the settings row's version, posted as `expectedVersion`.
 - `blockedReasonId`: the id of the box saying why this group cannot be saved.
@@ -33,6 +33,7 @@ The font group of the branding editor: the font's name, its style, and where it 
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
+  import { FONT_MAX_SIZE, formatSize } from './imageSlotInfo';
   import type { TranslationKey } from '#types/generated/translationKey.ts';
   import type { FontFormProps } from './FontForm.type';
 
@@ -42,8 +43,9 @@ The font group of the branding editor: the font's name, its style, and where it 
 
   let { font, pending, version, blockedReasonId, submit, status, ...restProps }: FontFormProps = $props();
 
-  // `t` is a stable reference.
-  const { t } = getAppContext();
+  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAppContext();
+  const { t } = ctx;
 
   const uid = $props.id();
   const filesInfoId = `${uid}-files-info`;
@@ -56,7 +58,7 @@ The font group of the branding editor: the font's name, its style, and where it 
     { name: 'boldItalic', label: 'adminApp.branding.font.files.boldItalic' }
   ];
 
-  // The form owns its fields from here on; a new `font` is a new form.
+  // The form owns its fields from here on: a later `font` leaves what they hold alone.
   const stored = untrack(() => font);
   let family = $state(stored?.family ?? '');
   let fontStyle: FontStyle = $state(stored?.style ?? 'sans');
@@ -64,7 +66,7 @@ The font group of the branding editor: the font's name, its style, and where it 
   let stylesheetUrl = $state(stored?.source === 'stylesheet' ? stored.stylesheetUrl : '');
 
   /** With an uploaded font stored, a save without files keeps its faces. */
-  const regularRequired = stored?.source !== 'upload';
+  const regularRequired = $derived(font?.source !== 'upload');
 
   function handleBlockedSave(): void {
     if (blockedReasonId) document.getElementById(blockedReasonId)?.focus();
@@ -86,7 +88,9 @@ The font group of the branding editor: the font's name, its style, and where it 
           aria-describedby={filesInfoId}
           data-testid="branding-font-file-{name}" />
       {/each}
-      <p id={filesInfoId} class="text-secondary text-sm">{t('adminApp.branding.font.files.info')}</p>
+      <p id={filesInfoId} class="text-secondary text-sm">
+        {t('adminApp.branding.font.files.info', { size: formatSize(FONT_MAX_SIZE, ctx.locale) })}
+      </p>
     </div>
   {:else}
     <div class="mt-lg gap-lg flex flex-col">

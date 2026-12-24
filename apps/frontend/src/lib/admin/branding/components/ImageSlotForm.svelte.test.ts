@@ -89,6 +89,24 @@ function render(
   flushSync();
 }
 
+/** Render the front page poster on a `current` that can be replaced, as reloaded page data replaces it. */
+function renderReloadable(current: BrandingImageSummary): (next: BrandingImageSummary) => void {
+  target = document.body.appendChild(document.createElement('div'));
+  const props = $state({
+    imageSlot: 'poster' as ImageSlot,
+    current,
+    pending: false,
+    version: VERSION,
+    submit: () => undefined
+  });
+  component = mount(ImageSlotForm, { target, props });
+  flushSync();
+  return (next) => {
+    props.current = next;
+    flushSync();
+  };
+}
+
 function saveForm(action = '?/saveImage'): HTMLFormElement {
   const form = target.querySelector<HTMLFormElement>(`form[action="${action}"]`);
   if (!form) throw new Error('The save form is not rendered');
@@ -156,6 +174,38 @@ describe('a front page image slot', () => {
   it('enables the dark input when a light image is stored', () => {
     render('poster', { url: LIGHT_URL, urlDark: null, alt: null });
     expect(fileInput('dark').disabled).toBe(false);
+  });
+
+  it('disables the dark input again when the light image is saved and then removed', async () => {
+    const reload = renderReloadable(EMPTY);
+    chooseFile(fileInput('light'), 'front.png');
+    await vi.waitFor(() => expect(fileInput('dark').disabled).toBe(false));
+    reload({ url: LIGHT_URL, urlDark: null, alt: null });
+    expect(fileInput('dark').disabled).toBe(false);
+    reload({ url: null, urlDark: null, alt: null });
+    expect(fileInput('dark').disabled).toBe(true);
+  });
+
+  it('keeps the chosen light file when the data reloads with the same address', async () => {
+    const reload = renderReloadable(EMPTY);
+    chooseFile(fileInput('light'), 'front.png');
+    await vi.waitFor(() => expect(fileInput('dark').disabled).toBe(false));
+    const light = fileInput('light');
+    reload({ url: null, urlDark: null, alt: { en: 'Front' } });
+    expect(fileInput('light')).toBe(light);
+    expect(target.querySelector('[data-testid="branding-image-file-light"] img[src^="data:"]')).not.toBeNull();
+    expect(fileInput('dark').disabled).toBe(false);
+  });
+
+  it('gives an empty file input when the stored address changes', async () => {
+    const reload = renderReloadable({ url: LIGHT_URL, urlDark: null, alt: null });
+    chooseFile(fileInput('light'), 'front.png');
+    await vi.waitFor(() =>
+      expect(target.querySelector('[data-testid="branding-image-file-light"] img[src^="data:"]')).not.toBeNull()
+    );
+    reload({ url: DARK_URL, urlDark: null, alt: null });
+    expect(fileInput('light').files).toHaveLength(0);
+    expect(target.querySelector(`img[src="${DARK_URL}"]`)).not.toBeNull();
   });
 
   it('posts the alt text of every supported locale, prefilled from the stored alt, and edits it in one multilingual input', () => {
@@ -301,6 +351,21 @@ describe('Save', () => {
     expect(textOf(save)).toContain(`${KEY}.save`);
     expect(save.getAttribute('aria-disabled')).toBe('true');
     expect(save.getAttribute('aria-describedby')).toContain('invalid-stored');
+  });
+});
+
+describe('Remove', () => {
+  it('is blocked by a given reason, described by it, and a press asks nothing', async () => {
+    render('poster', { url: LIGHT_URL, urlDark: DARK_URL, alt: null }, { blockedReasonId: 'invalid-stored' });
+    for (const variant of ['light', 'dark']) {
+      const remove = target.querySelector<HTMLButtonElement>(`[data-testid="branding-image-remove-${variant}"]`)!;
+      expect(remove.getAttribute('aria-disabled')).toBe('true');
+      expect(remove.getAttribute('aria-describedby')).toContain('invalid-stored');
+      remove.click();
+      flushSync();
+      await tick();
+      expect(target.querySelector(`[data-testid="branding-image-remove-${variant}-confirm"]`)).toBeNull();
+    }
   });
 });
 

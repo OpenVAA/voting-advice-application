@@ -69,6 +69,18 @@ function render(font: BrandingFontSummary | null, props: Partial<FontFormProps> 
   flushSync();
 }
 
+/** Render the form on a `font` that can be replaced, as reloaded page data replaces it. */
+function renderReloadable(font: BrandingFontSummary | null): (next: BrandingFontSummary | null) => void {
+  target = document.body.appendChild(document.createElement('div'));
+  const props = $state({ font, pending: false, version: VERSION, submit: () => undefined });
+  component = mount(FontForm, { target, props });
+  flushSync();
+  return (next) => {
+    props.font = next;
+    flushSync();
+  };
+}
+
 function form(): HTMLFormElement {
   const element = target.querySelector('form');
   if (!element) throw new Error('The form is not rendered');
@@ -118,7 +130,7 @@ describe('the upload source', () => {
       expect(file?.type).toBe('file');
       expect(file?.getAttribute('accept')).toBe('.woff2,font/woff2');
       expect(file?.labels?.length).toBe(1);
-      expect(describedText(file!)).toContain(`${KEY}.files.info`);
+      expect(describedText(file!)).toContain(`${KEY}.files.info{"size":"2 MB"}`);
     }
     expect(input('regular')?.required).toBe(true);
     expect(input('bold')?.required).toBe(false);
@@ -140,6 +152,19 @@ describe('the upload source', () => {
     expect(values.family).toBe('Source Serif 4');
     expect(values.fontStyle).toBe('serif');
     expect(values.fontSource).toBe('upload');
+  });
+
+  it('stops requiring Regular once an upload font is stored', () => {
+    const reload = renderReloadable(null);
+    expect(input('regular')?.required).toBe(true);
+    reload({ source: 'upload', family: 'Source Serif 4', style: 'serif', faces: 1 });
+    expect(input('regular')?.required).toBe(false);
+  });
+
+  it('requires Regular again once a stylesheet replaces the upload font', () => {
+    const reload = renderReloadable({ source: 'upload', family: 'Source Serif 4', style: 'serif', faces: 1 });
+    reload({ source: 'stylesheet', family: 'Inter', style: 'sans', stylesheetUrl: 'https://fonts.example/inter.css' });
+    expect(input('regular')?.required).toBe(true);
   });
 });
 

@@ -5,7 +5,7 @@ import type { BrandingFontSummary } from '../brandingAction.type';
 
 export type FontFormProps = SvelteHTMLElements['form'] & {
   /**
-   * The stored font, or `null` when the app uses the default font. Read once, when the form is created.
+   * The stored font, or `null` when the app uses the default font. The fields take their initial values from it once, when the form is created; whether a Regular file is required follows it.
    */
   font: BrandingFontSummary | null;
   /**

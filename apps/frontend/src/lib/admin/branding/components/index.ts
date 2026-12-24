@@ -1,3 +1,5 @@
+export { default as BrandingImageField } from './BrandingImageField.svelte';
+export * from './BrandingImageField.type';
 export { default as ColorForm } from './ColorForm.svelte';
 export * from './ColorForm.type';
 export { default as ContrastCheck } from './ContrastCheck.svelte';

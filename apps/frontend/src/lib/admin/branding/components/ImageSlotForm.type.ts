@@ -22,7 +22,7 @@ export type ImageSlotFormProps = HTMLFieldsetAttributes & {
    */
   version: string | null;
   /**
-   * The id of the visible box that says why this group cannot be saved. While given, Save is blocked and described by that box.
+   * The id of the visible box that says why this group cannot be saved. While given, Save and the removal of each image are blocked and described by that box.
    */
   blockedReasonId?: string;
   /**

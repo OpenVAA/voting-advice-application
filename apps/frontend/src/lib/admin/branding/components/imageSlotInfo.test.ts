@@ -1,12 +1,15 @@
 /**
- * The image slots' types and limits the editor states agree with the rules the server checks uploads against.
+ * The types and limits the editor states for images and font files agree with the rules the server checks uploads against.
  */
 
+import { WOFF2_MAX_BYTES } from '@openvaa/app-shared/fonts';
 import { describe, expect, it } from 'vitest';
 import { IMAGE_SLOT_RULES, PAGE_HERO_RULE, PARTNER_LOGO_RULES } from '#lib/server/branding/brandingUpload.ts';
 import {
+  FONT_MAX_SIZE,
   formatSize,
   IMAGE_SLOT_LIMITS,
+  imageMaxSizeText,
   imageSizeText,
   imageTypes,
   imageTypesText,
@@ -60,6 +63,20 @@ describe('the image slot limits', () => {
   it('joins the type names and formats sizes in the locale', () => {
     expect(imageTypesText('poster', 'en')).toBe('PNG, JPEG, or WebP');
     expect(formatSize({ amount: 5, unit: 'megabyte' }, 'en')).toBe('5 MB');
+  });
+});
+
+describe('the size a refusal names', () => {
+  it('is the SVG limit for an SVG where the slot takes one, else the raster limit', () => {
+    expect(imageMaxSizeText('publisherLogo', 'en', true)).toBe('256 kB');
+    expect(imageMaxSizeText('publisherLogo', 'en', false)).toBe('2 MB');
+    expect(imageMaxSizeText('poster', 'en', true)).toBe('5 MB');
+  });
+});
+
+describe('the font file limit', () => {
+  it('is the size the server accepts', () => {
+    expect(FONT_MAX_SIZE.amount * BYTES[FONT_MAX_SIZE.unit]).toBe(WOFF2_MAX_BYTES);
   });
 });
 

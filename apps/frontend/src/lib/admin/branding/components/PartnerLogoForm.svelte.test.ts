@@ -87,6 +87,23 @@ function render(props: Partial<PartnerLogoFormProps> = {}, theme: 'light' | 'dar
   flushSync();
 }
 
+/** Render the form of a stored entry that can be replaced, as reloaded page data replaces it. */
+function renderReloadable(entry: BrandingPartnerLogoSummary): (next: BrandingPartnerLogoSummary) => void {
+  target = document.body.appendChild(document.createElement('div'));
+  const props = $state({ entry, position: 1, version: VERSION, pending: false, submit: () => undefined });
+  component = mount(PartnerLogoForm, { target, props });
+  flushSync();
+  return (next) => {
+    props.entry = next;
+    flushSync();
+  };
+}
+
+/** The preview of the file chosen in an input, or `null` while it shows none. */
+function chosenPreview(testId: string): Element | null {
+  return target.querySelector(`[data-testid="${testId}"] img[src^="data:"]`);
+}
+
 function saveForm(): HTMLFormElement {
   const form = target.querySelector<HTMLFormElement>('form[data-testid="branding-partner-logo-form"]');
   if (!form) throw new Error('The save form is not rendered');
@@ -149,14 +166,17 @@ describe('PartnerLogoForm — a new partner logo', () => {
       expect(input.getAttribute('accept')).toBe('image/png,image/jpeg,image/webp,image/svg+xml');
       expect(input.form).toBe(saveForm());
     }
-    expect(describedText(fileInput('light'))).toContain(`${KEY}.fileInfo`);
+    const info = `${KEY}.fileInfo{"types":"PNG, JPEG, WebP, or SVG","size":"512 kB","svgSize":"128 kB"}`;
+    expect(describedText(fileInput('light')).split(info)).toHaveLength(2);
   });
 
   it('enables the dark file once a light file is chosen', async () => {
     render();
     expect(fileInput('dark').disabled).toBe(true);
+    expect(describedText(fileInput('dark'))).toContain('adminApp.branding.images.darkNeedsLight');
     chooseFile(fileInput('light'), 'partner.png');
     await vi.waitFor(() => expect(fileInput('dark').disabled).toBe(false));
+    expect(describedText(fileInput('dark'))).not.toContain('adminApp.branding.images.darkNeedsLight');
   });
 
   it('holds each locale’s replacement files in a disclosure, labelled with the language', () => {
@@ -218,6 +238,26 @@ describe('PartnerLogoForm — a stored partner logo', () => {
     expect(target.querySelector(`img[src="${ENTRY.urlDark}"]`)?.closest('[data-theme="dark"]')).not.toBeNull();
   });
 
+  it('keeps showing the chosen file when the entry reloads with the same address', async () => {
+    const reload = renderReloadable(ENTRY);
+    chooseFile(fileInput('light'), 'new.png');
+    await vi.waitFor(() => expect(chosenPreview('branding-partner-logo-file-light')).not.toBeNull());
+    reload({ ...ENTRY, urlDark: null });
+    expect(target.querySelector(`img[src="${ENTRY.urlDark}"]`)).toBeNull();
+    expect(chosenPreview('branding-partner-logo-file-light')).not.toBeNull();
+  });
+
+  it('disables a locale’s dark file when its light image is removed, also with a replacement chosen before', async () => {
+    const reload = renderReloadable(ENTRY);
+    chooseFile(fileInput('locale.fi.light'), 'new.png');
+    await vi.waitFor(() => expect(chosenPreview('branding-partner-logo-file-locale-fi-light')).not.toBeNull());
+    reload({ ...ENTRY, byLocale: {} });
+    expect(chosenPreview('branding-partner-logo-file-locale-fi-light')).toBeNull();
+    expect(fileInput('locale.fi.dark').disabled).toBe(true);
+    chooseFile(fileInput('locale.fi.light'), 'newer.png');
+    await vi.waitFor(() => expect(fileInput('locale.fi.dark').disabled).toBe(false));
+  });
+
   it('removes its dark image by its own form, after a confirmation', async () => {
     render({ entry: ENTRY, position: 1 });
     target.querySelector<HTMLButtonElement>('[data-testid="branding-partner-logo-remove-dark"]')!.click();
@@ -253,7 +293,7 @@ describe('PartnerLogoForm — a stored partner logo', () => {
     ]);
   });
 
-  it('blocks Save while a reason is given, described by it, and marks the form busy while pending', () => {
+  it('blocks Save and Remove while a reason is given, described by it, and marks the form busy while pending', () => {
     const reason = document.body.appendChild(document.createElement('p'));
     reason.id = 'blocked-reason';
     reason.textContent = 'Blocked';
@@ -261,6 +301,9 @@ describe('PartnerLogoForm — a stored partner logo', () => {
     const save = target.querySelector<HTMLButtonElement>('[data-testid="branding-partner-logo-save"]')!;
     expect(save.getAttribute('aria-disabled')).toBe('true');
     expect(save.getAttribute('aria-describedby')).toContain('blocked-reason');
+    const remove = target.querySelector('[data-testid="branding-partner-logo-remove-dark"]')!;
+    expect(remove.getAttribute('aria-disabled')).toBe('true');
+    expect(remove.getAttribute('aria-describedby')).toContain('blocked-reason');
     expect(saveForm().getAttribute('aria-busy')).toBeNull();
     reason.remove();
     unmount(component!);

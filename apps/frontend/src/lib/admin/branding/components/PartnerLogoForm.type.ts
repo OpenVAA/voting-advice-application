@@ -21,7 +21,7 @@ export type PartnerLogoFormProps = HTMLFieldsetAttributes & {
    */
   pending: boolean;
   /**
-   * The id of the visible box that says why the partner logos cannot be saved. While given, Save is blocked and described by that box.
+   * The id of the visible box that says why the partner logos cannot be saved. While given, Save and the removal of each image are blocked and described by that box.
    */
   blockedReasonId?: string;
   /**
