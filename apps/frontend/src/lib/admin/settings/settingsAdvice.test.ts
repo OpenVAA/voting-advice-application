@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { settingEffects, settingWarnings } from './settingsAdvice';
+import { APP_SETTING_FIELDS, defaultOf, groupOf, keyOf } from './settingsFields';
+import type { SettingsFacts } from './settingsAdvice';
+import type { SettingValues } from './settingsForm';
+
+const DEFAULTS: SettingValues = {
+  ...Object.fromEntries(APP_SETTING_FIELDS.map((field) => [keyOf(field), defaultOf(field) ?? null])),
+  'contestantApp.servedEntityTypes': { candidate: { registrationModes: ['email'] } }
+};
+
+const FACTS: SettingsFacts = {
+  opinionQuestions: 10,
+  nominated: { candidate: true, organization: true, alliance: false },
+  constituencyGroups: { 'group-1': null },
+  questions: { 'question-1': null }
+};
+
+function warned(values: SettingValues, facts: Partial<SettingsFacts> = {}): Array<string> {
+  return settingWarnings({ ...DEFAULTS, ...values }, { ...FACTS, ...facts }).map(
+    ({ field, message }) => `${field}: ${message.split('.').at(-1)}`
+  );
+}
+
+describe('settingWarnings', () => {
+  it('says nothing of settings that fit', () => {
+    expect(warned({})).toEqual([]);
+  });
+
+  it.each<[SettingValues, Partial<SettingsFacts>, string]>([
+    [{}, { opinionQuestions: 4 }, 'matching.minimumAnswers: minimumAnswers'],
+    [{ 'results.sections': ['alliance'] }, {}, 'results.sections: noAlliances'],
+    [{ 'results.cardContents.candidate': [{ question: 'gone' }] }, {}, 'results.cardContents.candidate: cardQuestion'],
+    [{ 'elections.startFromConstituencyGroup': 'gone' }, {}, 'elections.startFromConstituencyGroup: constituencyGroup'],
+    [
+      { 'contestantApp.servedEntityTypes': { candidate: { registrationModes: [] } } },
+      {},
+      'contestantApp.servedEntityTypes: noRegistration'
+    ],
+    [{ 'survey.linkTemplate': 'https://example.org' }, {}, 'survey.showIn: surveyNowhere'],
+    [
+      { 'survey.showIn': ['resultsPopup'], 'results.showSurveyPopup': 0 },
+      {},
+      'results.showSurveyPopup: surveyPopupOff'
+    ],
+    [{ 'analytics.enabled': false, 'analytics.trackEvents': true }, {}, 'analytics.trackEvents: trackingOff']
+  ])('names the field that fixes %j', (values, facts, expected) => {
+    expect(warned(values, facts)).toEqual([expected]);
+  });
+
+  it('allows a closed Contestant App with no way to register', () => {
+    expect(
+      warned({
+        'access.contestantApp': false,
+        'contestantApp.servedEntityTypes': { candidate: { registrationModes: [] } }
+      })
+    ).toEqual([]);
+  });
+});
+
+describe('settingEffects', () => {
+  function effects(id: string, before: SettingValues, after: SettingValues): Array<string> {
+    return settingEffects(groupOf(id)!, before, after).map(({ message, locale }) =>
+      [message.split('.').at(-1), locale].filter(Boolean).join(' ')
+    );
+  }
+
+  it('says what opening and closing to voters does', () => {
+    expect(effects('project', { open_for_voters: false }, { open_for_voters: true })).toEqual(['open']);
+    expect(effects('project', { open_for_voters: true }, { open_for_voters: false })).toEqual(['close']);
+    expect(effects('project', { open_for_voters: true }, { open_for_voters: true })).toEqual([]);
+  });
+
+  it('says what each change of the languages does', () => {
+    expect(
+      effects(
+        'languages',
+        { locales: ['en', 'fi'], default_locale: 'en' },
+        { locales: ['fi', 'sv'], default_locale: 'fi' }
+      )
+    ).toEqual(['localeRemoved en', 'localeAdded sv', 'defaultLocale fi']);
+  });
+
+  it('says what stops working when access is narrowed, and nothing when it is widened', () => {
+    const wide = {
+      'access.underMaintenance': false,
+      'access.contestantApp': true,
+      'access.contestantEditing': 'open',
+      'contestantApp.servedEntityTypes': { candidate: { registrationModes: ['email', 'code'] } }
+    };
+    const narrow = {
+      'access.underMaintenance': true,
+      'access.contestantApp': false,
+      'access.contestantEditing': 'locked',
+      'contestantApp.servedEntityTypes': { candidate: { registrationModes: ['email'] } }
+    };
+    expect(effects('access', wide, narrow)).toEqual(['maintenance', 'contestantAppOff', 'locked', 'registration']);
+    expect(effects('access', narrow, wide)).toEqual([]);
+  });
+});

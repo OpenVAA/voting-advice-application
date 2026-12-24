@@ -88,6 +88,11 @@ export {
   SUPPORT_TICKETS_PAGE_SIZE
 } from './adapters/supabase/adminWriter/supabaseProjectAdminWriter';
 export type {
+  ProjectSettings,
+  SaveSettingsOutcome,
+  SettingMember
+} from './adapters/supabase/adminWriter/supabaseSettingsAdminWriter';
+export type {
   ImportStructureOutcome,
   NominationName,
   NominationNamesOutcome

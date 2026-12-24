@@ -1,0 +1,331 @@
+{
+  "adminApp.settings": {
+    "title": "Settings",
+    "intro": "The settings of this project and its apps. Only what you change is stored; everything else follows the defaults.",
+    "changed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 setting is stored for this project.",
+          "count=*": "{count} settings are stored for this project."
+        }
+      }
+    ],
+    "default": "Default: {value}",
+    "useDefault": "Use the default",
+    "useDefaultOf": "Use the default: {setting}",
+    "groups": {
+      "project": {
+        "title": "Project",
+        "intro": "The project’s name and whether voters can use the app."
+      },
+      "languages": {
+        "title": "Languages",
+        "intro": "The languages the apps are offered in."
+      },
+      "contact": {
+        "title": "Contact and mail",
+        "intro": "The address people can write to and the name on the emails the project sends."
+      },
+      "access": {
+        "title": "Access and registration",
+        "intro": "Maintenance, and what candidates and parties can do in the Contestant App."
+      },
+      "questions": {
+        "title": "Elections and questions",
+        "intro": "The voter’s way from choosing elections through the questions."
+      },
+      "matching": {
+        "title": "Matching",
+        "intro": "How voters are matched with candidates and parties."
+      },
+      "results": {
+        "title": "Results",
+        "intro": "What the results list, and what the cards in it show."
+      },
+      "entityDetails": {
+        "title": "Candidate and party pages",
+        "intro": "What the page of one candidate, party or alliance shows."
+      },
+      "header": {
+        "title": "Header",
+        "intro": "The buttons and the look of the bar at the top of the apps."
+      },
+      "notifications": {
+        "title": "Notices",
+        "intro": "A message shown when somebody opens an app."
+      },
+      "survey": {
+        "title": "Survey",
+        "intro": "A survey of your own that voters are asked to answer."
+      },
+      "analytics": {
+        "title": "Analytics",
+        "intro": "What is counted of the use of the apps."
+      }
+    },
+    "fields": {
+      "project": {
+        "name": "Project name",
+        "open": "Open to voters",
+        "openHint": "While this is off, voters see a page saying that the app is not available. Candidates and parties can use the Contestant App.",
+        "locales": "Languages offered",
+        "defaultLocale": "Default language",
+        "defaultLocaleHint": "The apps open in this language unless another one is chosen, and names must be written in it."
+      },
+      "admin": {
+        "email": "Contact address",
+        "emailHint": "Shown in the apps as the address to write to for help."
+      },
+      "mail": {
+        "senderName": "Sender’s name on emails",
+        "senderNameHint": "When it is empty, the name the deployment uses is shown."
+      },
+      "access": {
+        "underMaintenance": "Under maintenance",
+        "underMaintenanceHint": "The voter and contestant apps show only a maintenance page. The Admin App stays open.",
+        "contestantApp": "Contestant App open",
+        "contestantAppHint": "While this is off, candidates and parties see a page saying that it is not available, and invitations wait.",
+        "contestantEditing": "What candidates and parties may edit"
+      },
+      "contestantApp": {
+        "servedEntityTypes": "Who uses the Contestant App",
+        "servedEntityTypesHint": "An invitation works only while its way of registering is allowed here.",
+        "hideVideo": "Hide the questions’ videos in the Contestant App",
+        "hideHero": "Hide the questions’ images in the Contestant App"
+      },
+      "elections": {
+        "disallowSelection": "Include every election without asking",
+        "disallowSelectionHint": "Matters only when the project has several elections.",
+        "startFromConstituencyGroup": "Ask first for the constituency in this group",
+        "startFromConstituencyGroupHint": "With several elections, the voter then chooses only among those of the constituency.",
+        "showElectionTags": "Show the election beside each question"
+      },
+      "questions": {
+        "questionsIntro": {
+          "show": "Show a page before the questions",
+          "allowCategorySelection": "Let voters choose the question categories",
+          "allowCategorySelectionHint": "The choice is on the page before the questions. A voter who chooses few may get no results in some elections."
+        },
+        "categoryIntros": {
+          "show": "Show a page before each category",
+          "allowSkip": "Let voters skip a whole category"
+        },
+        "interactiveInfo": "Interactive background information on questions",
+        "showCategoryTags": "Show the category beside each question",
+        "showResultsLink": "Show a link to the results while answering"
+      },
+      "matching": {
+        "minimumAnswers": "Answers needed for results",
+        "minimumAnswersHint": "How many questions a voter must answer before the results are shown.",
+        "organizationMatching": "How parties and alliances are matched"
+      },
+      "entities": {
+        "hideIfMissingAnswers": {
+          "candidate": "Hide candidates who have not answered every question",
+          "organization": "Hide parties that have not answered every question"
+        },
+        "showAllNominations": "Show a page listing every nomination"
+      },
+      "results": {
+        "sections": "What the results list",
+        "cardContents": {
+          "candidate": "More on a candidate’s card",
+          "organization": "More on a party’s card",
+          "alliance": "More on an alliance’s card"
+        },
+        "showFeedbackPopup": "Ask for feedback after (seconds)",
+        "showSurveyPopup": "Ask to answer the survey after (seconds)",
+        "popupHint": "Counted from when the voter reaches the results. 0 never asks."
+      },
+      "entityDetails": {
+        "contents": {
+          "candidate": "A candidate’s page",
+          "organization": "A party’s page",
+          "alliance": "An alliance’s page"
+        },
+        "showMissingElectionSymbol": {
+          "candidate": "Say when a candidate’s number is missing",
+          "organization": "Say when a party’s number or symbol is missing"
+        },
+        "showMissingAnswers": {
+          "candidate": "Say when a candidate’s basic information is missing",
+          "organization": "Say when a party’s basic information is missing"
+        }
+      },
+      "header": {
+        "showFeedback": "Show the feedback button",
+        "showHelp": "Show the help button"
+      },
+      "headerStyle": {
+        "light": {
+          "bgColor": "Background, light mode",
+          "overImgBgColor": "Background above an image, light mode"
+        },
+        "dark": {
+          "bgColor": "Background, dark mode",
+          "overImgBgColor": "Background above an image, dark mode"
+        },
+        "colorHint": "A CSS colour, such as #f4f4f4 or transparent.",
+        "imgSize": "Size of the header image",
+        "imgSizeHint": "Such as cover, contain or 100% 50%.",
+        "imgPosition": "Position of the header image",
+        "imgPositionHint": "Such as center, top or 50% 25%."
+      },
+      "notifications": {
+        "voterApp": {
+          "show": "Show a notice to voters",
+          "title": "Title of the notice to voters",
+          "content": "Text of the notice to voters",
+          "icon": "Icon of the notice to voters"
+        },
+        "contestantApp": {
+          "show": "Show a notice to candidates and parties",
+          "title": "Title of the notice to candidates and parties",
+          "content": "Text of the notice to candidates and parties",
+          "icon": "Icon of the notice to candidates and parties"
+        },
+        "contentHint": "Simple HTML, such as links and paragraphs, can be used."
+      },
+      "survey": {
+        "linkTemplate": "Link to the survey",
+        "linkTemplateHint": "The word sessionId in curly brackets is replaced by the id of the visit.",
+        "showIn": "Where voters are asked"
+      },
+      "analytics": {
+        "enabled": "Count the use of the apps",
+        "enabledHint": "Which service counts is decided by the deployment.",
+        "trackEvents": "Also count what visitors do",
+        "trackEventsHint": "Without this, only page views are counted.",
+        "consentMode": "Consent",
+        "visitIdMode": "Visit id"
+      }
+    },
+    "options": {
+      "candidates": "Candidates",
+      "organizations": "Parties",
+      "alliances": "Alliances",
+      "info": "Basic information",
+      "opinions": "Answers to opinion questions",
+      "members": {
+        "organization": "Its candidates",
+        "alliance": "Its member parties"
+      },
+      "submatches": "Match in each question category",
+      "deployment": "As the deployment decides",
+      "editing": {
+        "open": "Answers, profile and nominations",
+        "nominationsLocked": "Answers and profile, not nominations",
+        "locked": "Nothing, and nobody can register"
+      },
+      "matching": {
+        "none": "Not matched, only listed",
+        "answersOnly": "By their own answers only",
+        "impute": "By their answers, missing ones from their candidates"
+      },
+      "placement": {
+        "frontpage": "The front page",
+        "entityDetails": "Candidate and party pages",
+        "navigation": "The menu",
+        "resultsPopup": "A pop-up on the results"
+      },
+      "consent": {
+        "gated": "Count only after consent",
+        "free": "Count without asking"
+      },
+      "visitId": {
+        "memory": "One for each visit, not stored",
+        "none": "No visit id"
+      },
+      "registration": {
+        "identity_provider": "Bank ID",
+        "email": "Invitation by email",
+        "code": "Registration code"
+      },
+      "icons": {
+        "important": "Exclamation mark",
+        "info": "Letter i",
+        "warning": "Warning triangle",
+        "election": "Ballot box",
+        "calendar": "Calendar"
+      }
+    },
+    "card": {
+      "questions": {
+        "candidate": "Answers shown on a candidate’s card",
+        "organization": "Answers shown on a party’s card",
+        "alliance": "Answers shown on an alliance’s card"
+      },
+      "questionsHint": "Questions whose answer is shown on the card in the results.",
+      "showLabel": "Show the question’s name",
+      "asTag": "Show the answer as a tag"
+    },
+    "registration": {
+      "noModes": "no way to register",
+      "candidate": "Candidates",
+      "organization": "Parties",
+      "candidateModes": "How candidates can register",
+      "organizationModes": "How parties can register"
+    },
+    "warnings": {
+      "minimumAnswers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Voters can never reach the results: the project has 1 published opinion question.",
+            "count=*": "Voters can never reach the results: the project has {count} published opinion questions."
+          }
+        }
+      ],
+      "noCandidates": "The results list candidates, but no candidate’s nomination is confirmed.",
+      "noOrganizations": "The results list parties, but no party’s nomination is confirmed.",
+      "noAlliances": "The results list alliances, but no alliance’s nomination is confirmed.",
+      "cardQuestion": "The card shows the answer to a question that no longer exists. Remove it.",
+      "constituencyGroup": "The constituency group chosen here no longer exists. Choose another one or none.",
+      "noRegistration": "The Contestant App is open, but nobody can register: no way of registering is allowed.",
+      "surveyNowhere": "The survey has a link but is shown nowhere. Choose where voters are asked.",
+      "surveyPopupOff": "The pop-up is chosen above, but with 0 seconds it is never shown.",
+      "trackingOff": "This has no effect while the use of the apps is not counted at all.",
+      "unusable": "The stored value is not one the app takes, so the default is in use. Choose a value to replace it."
+    },
+    "effects": {
+      "title": "Save these changes?",
+      "open": "Everybody can use the app from now on, and sees the confirmed candidates and parties and the published questions.",
+      "close": "Voters can no longer use the app: they see a page saying that it is not available.",
+      "localeRemoved": "The apps are no longer offered in this language: {language}. Its texts are kept and come back if you add it again.",
+      "localeAdded": "The apps are offered in this language too: {language}. Texts not yet written in it are shown in another language.",
+      "defaultLocale": "Addresses without a language now open in this one: {language}. Links shared earlier open in it too, and names must be written in it.",
+      "maintenance": "Voters, candidates and parties see only a maintenance page until you turn this off here.",
+      "contestantAppOff": "Candidates and parties can no longer use the Contestant App or register. Their answers are kept.",
+      "locked": "Candidates and parties can no longer change anything, and nobody can register.",
+      "registration": "Open invitations of a kind you removed stop working until it is allowed again.",
+      "analyticsOff": "The use of the apps is no longer counted, page views included."
+    },
+    "errors": {
+      "number": "Write a whole number.",
+      "tooSmall": "The number must be at least {min}.",
+      "css": "Write one CSS value, without semicolons, quotes or brackets of other kinds than round ones.",
+      "email": "Write one email address, such as name@example.org.",
+      "url": "Write an address that starts with https://.",
+      "senderName": "The name cannot be used on emails. Use letters, numbers and spaces, and keep it short.",
+      "defaultLocale": "Choose one of the languages offered.",
+      "surveyLink": "Write the survey’s link, or choose no place to ask in."
+    },
+    "account": {
+      "title": "Set by the account’s administrator",
+      "intro": "These are shown for information. Ask the administrator of the account to change them.",
+      "status": "State",
+      "active": "In use",
+      "suspended": "Suspended: closed to voters and locked for candidates and parties",
+      "archived": "Archived",
+      "host": "Address",
+      "features": "Extra features",
+      "unknown": "Could not be read",
+      "feature": {
+        "llm": "Language model features"
+      }
+    }
+  }
+}

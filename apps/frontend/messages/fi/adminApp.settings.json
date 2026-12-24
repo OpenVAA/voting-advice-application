@@ -1,0 +1,331 @@
+{
+  "adminApp.settings": {
+    "title": "Asetukset",
+    "intro": "Tämän projektin ja sen sovellusten asetukset. Vain muuttamasi asetukset tallennetaan, muut noudattavat oletuksia.",
+    "changed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Tälle projektille on tallennettu 1 asetus.",
+          "count=*": "Tälle projektille on tallennettu {count} asetusta."
+        }
+      }
+    ],
+    "default": "Oletus: {value}",
+    "useDefault": "Käytä oletusta",
+    "useDefaultOf": "Käytä oletusta: {setting}",
+    "groups": {
+      "project": {
+        "title": "Projekti",
+        "intro": "Projektin nimi ja se, voivatko äänestäjät käyttää sovellusta."
+      },
+      "languages": {
+        "title": "Kielet",
+        "intro": "Kielet, joilla sovelluksia voi käyttää."
+      },
+      "contact": {
+        "title": "Yhteystiedot ja sähköposti",
+        "intro": "Osoite, johon voi kirjoittaa, ja nimi, joka näkyy projektin lähettämissä sähköposteissa."
+      },
+      "access": {
+        "title": "Pääsy ja rekisteröityminen",
+        "intro": "Huoltotila sekä se, mitä ehdokkaat ja puolueet voivat tehdä ehdokassovelluksessa."
+      },
+      "questions": {
+        "title": "Vaalit ja kysymykset",
+        "intro": "Äänestäjän polku vaalien valinnasta kysymyksiin."
+      },
+      "matching": {
+        "title": "Yhteensopivuus",
+        "intro": "Miten äänestäjän vastauksia verrataan ehdokkaisiin ja puolueisiin."
+      },
+      "results": {
+        "title": "Tulokset",
+        "intro": "Mitä tuloksissa luetellaan ja mitä korteilla näkyy."
+      },
+      "entityDetails": {
+        "title": "Ehdokkaiden ja puolueiden sivut",
+        "intro": "Mitä yksittäisen ehdokkaan, puolueen tai vaaliliiton sivulla näkyy."
+      },
+      "header": {
+        "title": "Yläpalkki",
+        "intro": "Sovellusten yläpalkin painikkeet ja ulkoasu."
+      },
+      "notifications": {
+        "title": "Ilmoitukset",
+        "intro": "Viesti, joka näytetään, kun sovellus avataan."
+      },
+      "survey": {
+        "title": "Kysely",
+        "intro": "Oma kyselysi, johon äänestäjiä pyydetään vastaamaan."
+      },
+      "analytics": {
+        "title": "Analytiikka",
+        "intro": "Mitä sovellusten käytöstä tilastoidaan."
+      }
+    },
+    "fields": {
+      "project": {
+        "name": "Projektin nimi",
+        "open": "Avoinna äänestäjille",
+        "openHint": "Kun tämä ei ole valittuna, äänestäjät näkevät sivun, joka kertoo, ettei sovellus ole käytettävissä. Ehdokkaat ja puolueet voivat käyttää ehdokassovellusta.",
+        "locales": "Tarjolla olevat kielet",
+        "defaultLocale": "Oletuskieli",
+        "defaultLocaleHint": "Sovellukset avautuvat tällä kielellä, ellei toista valita, ja nimet on kirjoitettava sillä."
+      },
+      "admin": {
+        "email": "Yhteysosoite",
+        "emailHint": "Näytetään sovelluksissa osoitteena, josta saa apua."
+      },
+      "mail": {
+        "senderName": "Lähettäjän nimi sähköposteissa",
+        "senderNameHint": "Jos kenttä on tyhjä, näytetään asennuksen käyttämä nimi."
+      },
+      "access": {
+        "underMaintenance": "Huoltotila",
+        "underMaintenanceHint": "Äänestäjä- ja ehdokassovelluksessa näkyy vain huoltosivu. Ylläpitonäkymä pysyy avoinna.",
+        "contestantApp": "Ehdokassovellus avoinna",
+        "contestantAppHint": "Kun tämä ei ole valittuna, ehdokkaat ja puolueet näkevät sivun, joka kertoo, ettei sovellus ole käytettävissä, ja kutsut odottavat.",
+        "contestantEditing": "Mitä ehdokkaat ja puolueet saavat muokata"
+      },
+      "contestantApp": {
+        "servedEntityTypes": "Kuka käyttää ehdokassovellusta",
+        "servedEntityTypesHint": "Kutsu toimii vain, kun sen rekisteröitymistapa on sallittu tässä.",
+        "hideVideo": "Piilota kysymysten videot ehdokassovelluksessa",
+        "hideHero": "Piilota kysymysten kuvat ehdokassovelluksessa"
+      },
+      "elections": {
+        "disallowSelection": "Ota kaikki vaalit mukaan kysymättä",
+        "disallowSelectionHint": "Vaikuttaa vain, jos projektissa on useita vaaleja.",
+        "startFromConstituencyGroup": "Kysy ensin tämän ryhmän vaalipiiri",
+        "startFromConstituencyGroupHint": "Jos vaaleja on useita, äänestäjä valitsee sen jälkeen vain vaalipiirin vaaleista.",
+        "showElectionTags": "Näytä vaali jokaisen kysymyksen yhteydessä"
+      },
+      "questions": {
+        "questionsIntro": {
+          "show": "Näytä johdantosivu ennen kysymyksiä",
+          "allowCategorySelection": "Anna äänestäjien valita kysymysten aihealueet",
+          "allowCategorySelectionHint": "Valinta tehdään johdantosivulla. Vain harvoja aihealueita valitseva ei ehkä saa tuloksia kaikissa vaaleissa."
+        },
+        "categoryIntros": {
+          "show": "Näytä johdantosivu ennen jokaista aihealuetta",
+          "allowSkip": "Anna äänestäjien ohittaa koko aihealue"
+        },
+        "interactiveInfo": "Vuorovaikutteiset taustatiedot kysymyksistä",
+        "showCategoryTags": "Näytä aihealue jokaisen kysymyksen yhteydessä",
+        "showResultsLink": "Näytä linkki tuloksiin vastaamisen aikana"
+      },
+      "matching": {
+        "minimumAnswers": "Tuloksiin tarvittavat vastaukset",
+        "minimumAnswersHint": "Kuinka moneen kysymykseen äänestäjän on vastattava ennen kuin tulokset näytetään.",
+        "organizationMatching": "Miten puolueiden ja vaaliliittojen yhteensopivuus lasketaan"
+      },
+      "entities": {
+        "hideIfMissingAnswers": {
+          "candidate": "Piilota ehdokkaat, jotka eivät ole vastanneet kaikkiin kysymyksiin",
+          "organization": "Piilota puolueet, jotka eivät ole vastanneet kaikkiin kysymyksiin"
+        },
+        "showAllNominations": "Näytä sivu, jolla on kaikki asetetut ehdokkaat"
+      },
+      "results": {
+        "sections": "Mitä tuloksissa luetellaan",
+        "cardContents": {
+          "candidate": "Lisätiedot ehdokkaan kortilla",
+          "organization": "Lisätiedot puolueen kortilla",
+          "alliance": "Lisätiedot vaaliliiton kortilla"
+        },
+        "showFeedbackPopup": "Pyydä palautetta (sekunnin kuluttua)",
+        "showSurveyPopup": "Pyydä vastaamaan kyselyyn (sekunnin kuluttua)",
+        "popupHint": "Lasketaan siitä, kun äänestäjä avaa tulokset. Arvolla 0 ei kysytä koskaan."
+      },
+      "entityDetails": {
+        "contents": {
+          "candidate": "Ehdokkaan sivu",
+          "organization": "Puolueen sivu",
+          "alliance": "Vaaliliiton sivu"
+        },
+        "showMissingElectionSymbol": {
+          "candidate": "Näytä, jos ehdokkaan numero puuttuu",
+          "organization": "Näytä, jos puolueen numero tai tunnus puuttuu"
+        },
+        "showMissingAnswers": {
+          "candidate": "Näytä, jos ehdokkaan perustietoja puuttuu",
+          "organization": "Näytä, jos puolueen perustietoja puuttuu"
+        }
+      },
+      "header": {
+        "showFeedback": "Näytä palautepainike",
+        "showHelp": "Näytä ohjepainike"
+      },
+      "headerStyle": {
+        "light": {
+          "bgColor": "Tausta, vaalea tila",
+          "overImgBgColor": "Tausta kuvan yläpuolella, vaalea tila"
+        },
+        "dark": {
+          "bgColor": "Tausta, tumma tila",
+          "overImgBgColor": "Tausta kuvan yläpuolella, tumma tila"
+        },
+        "colorHint": "CSS-väri, esimerkiksi #f4f4f4 tai transparent.",
+        "imgSize": "Yläosan kuvan koko",
+        "imgSizeHint": "Esimerkiksi cover, contain tai 100% 50%.",
+        "imgPosition": "Yläosan kuvan sijainti",
+        "imgPositionHint": "Esimerkiksi center, top tai 50% 25%."
+      },
+      "notifications": {
+        "voterApp": {
+          "show": "Näytä ilmoitus äänestäjille",
+          "title": "Otsikko ilmoitukselle äänestäjille",
+          "content": "Teksti ilmoitukselle äänestäjille",
+          "icon": "Kuvake ilmoitukselle äänestäjille"
+        },
+        "contestantApp": {
+          "show": "Näytä ilmoitus ehdokkaille ja puolueille",
+          "title": "Otsikko ilmoitukselle ehdokkaille ja puolueille",
+          "content": "Teksti ilmoitukselle ehdokkaille ja puolueille",
+          "icon": "Kuvake ilmoitukselle ehdokkaille ja puolueille"
+        },
+        "contentHint": "Yksinkertaista HTML:ää, kuten linkkejä ja kappaleita, voi käyttää."
+      },
+      "survey": {
+        "linkTemplate": "Linkki kyselyyn",
+        "linkTemplateHint": "Aaltosulkeissa oleva sana sessionId korvataan käynnin tunnisteella.",
+        "showIn": "Missä äänestäjiltä kysytään"
+      },
+      "analytics": {
+        "enabled": "Tilastoi sovellusten käyttö",
+        "enabledHint": "Tilastointiin käytettävä palvelu määräytyy asennuksen mukaan.",
+        "trackEvents": "Tilastoi myös kävijöiden toiminnot",
+        "trackEventsHint": "Muuten tilastoidaan vain sivujen katselut.",
+        "consentMode": "Suostumus",
+        "visitIdMode": "Käynnin tunniste"
+      }
+    },
+    "options": {
+      "candidates": "Ehdokkaat",
+      "organizations": "Puolueet",
+      "alliances": "Vaaliliitot",
+      "info": "Perustiedot",
+      "opinions": "Vastaukset mielipidekysymyksiin",
+      "members": {
+        "organization": "Sen ehdokkaat",
+        "alliance": "Sen jäsenpuolueet"
+      },
+      "submatches": "Yhteensopivuus aihealueittain",
+      "deployment": "Asennuksen mukaan",
+      "editing": {
+        "open": "Vastaukset, profiili ja ehdokkuudet",
+        "nominationsLocked": "Vastaukset ja profiili, ei ehdokkuuksia",
+        "locked": "Ei mitään, eikä kukaan voi rekisteröityä"
+      },
+      "matching": {
+        "none": "Ei lasketa, vain luettelo",
+        "answersOnly": "Vain omien vastausten perusteella",
+        "impute": "Omien vastausten perusteella, puuttuvat ehdokkaiden vastauksista"
+      },
+      "placement": {
+        "frontpage": "Etusivulla",
+        "entityDetails": "Ehdokkaiden ja puolueiden sivuilla",
+        "navigation": "Valikossa",
+        "resultsPopup": "Ponnahdusikkunassa tuloksissa"
+      },
+      "consent": {
+        "gated": "Tilastoi vain suostumuksella",
+        "free": "Tilastoi kysymättä"
+      },
+      "visitId": {
+        "memory": "Yksi käyntiä kohti, ei tallenneta",
+        "none": "Ei käynnin tunnistetta"
+      },
+      "registration": {
+        "identity_provider": "Pankkitunnukset",
+        "email": "Sähköpostikutsu",
+        "code": "Rekisteröitymiskoodi"
+      },
+      "icons": {
+        "important": "Huutomerkki",
+        "info": "i-kirjain",
+        "warning": "Varoituskolmio",
+        "election": "Vaaliuurna",
+        "calendar": "Kalenteri"
+      }
+    },
+    "card": {
+      "questions": {
+        "candidate": "Ehdokkaan kortilla näytettävät vastaukset",
+        "organization": "Puolueen kortilla näytettävät vastaukset",
+        "alliance": "Vaaliliiton kortilla näytettävät vastaukset"
+      },
+      "questionsHint": "Kysymykset, joiden vastaus näkyy kortilla tuloksissa.",
+      "showLabel": "Näytä kysymyksen nimi",
+      "asTag": "Näytä vastaus tunnisteena"
+    },
+    "registration": {
+      "noModes": "ei rekisteröitymistapaa",
+      "candidate": "Ehdokkaat",
+      "organization": "Puolueet",
+      "candidateModes": "Miten ehdokkaat voivat rekisteröityä",
+      "organizationModes": "Miten puolueet voivat rekisteröityä"
+    },
+    "warnings": {
+      "minimumAnswers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Äänestäjät eivät voi koskaan saada tuloksia: projektissa on 1 julkaistu mielipidekysymys.",
+            "count=*": "Äänestäjät eivät voi koskaan saada tuloksia: projektissa on {count} julkaistua mielipidekysymystä."
+          }
+        }
+      ],
+      "noCandidates": "Tuloksissa luetellaan ehdokkaat, mutta yhdenkään ehdokkaan asettamista ei ole vahvistettu.",
+      "noOrganizations": "Tuloksissa luetellaan puolueet, mutta yhdenkään puolueen asettamista ei ole vahvistettu.",
+      "noAlliances": "Tuloksissa luetellaan vaaliliitot, mutta yhdenkään vaaliliiton asettamista ei ole vahvistettu.",
+      "cardQuestion": "Kortilla näytetään vastaus kysymykseen, jota ei enää ole. Poista se.",
+      "constituencyGroup": "Valittua vaalipiiriryhmää ei enää ole. Valitse toinen tai jätä tyhjäksi.",
+      "noRegistration": "Ehdokassovellus on avoinna, mutta kukaan ei voi rekisteröityä: yhtään rekisteröitymistapaa ei ole sallittu.",
+      "surveyNowhere": "Kyselyllä on linkki, mutta sitä ei näytetä missään. Valitse, missä äänestäjiltä kysytään.",
+      "surveyPopupOff": "Ponnahdusikkuna on valittu yllä, mutta arvolla 0 sitä ei näytetä koskaan.",
+      "trackingOff": "Tällä ei ole vaikutusta, kun sovellusten käyttöä ei tilastoida lainkaan.",
+      "unusable": "Sovellus ei voi käyttää tallennettua arvoa, joten oletus on voimassa. Valitse arvo sen tilalle."
+    },
+    "effects": {
+      "title": "Tallennetaanko muutokset?",
+      "open": "Tästä lähtien kaikki voivat käyttää sovellusta ja näkevät vahvistetut ehdokkaat ja puolueet sekä julkaistut kysymykset.",
+      "close": "Äänestäjät eivät voi enää käyttää sovellusta: he näkevät sivun, joka kertoo, ettei se ole käytettävissä.",
+      "localeRemoved": "Sovelluksia ei enää tarjota tällä kielellä: {language}. Tekstit säilyvät ja palaavat, jos lisäät kielen uudelleen.",
+      "localeAdded": "Sovelluksia tarjotaan myös tällä kielellä: {language}. Tekstit, joita ei ole vielä kirjoitettu sillä, näytetään toisella kielellä.",
+      "defaultLocale": "Osoitteet, joissa ei ole kieltä, avautuvat nyt tällä kielellä: {language}. Myös aiemmin jaetut linkit avautuvat sillä, ja nimet on kirjoitettava sillä.",
+      "maintenance": "Äänestäjät, ehdokkaat ja puolueet näkevät vain huoltosivun, kunnes poistat tämän käytöstä täällä.",
+      "contestantAppOff": "Ehdokkaat ja puolueet eivät voi enää käyttää ehdokassovellusta eivätkä rekisteröityä. Heidän vastauksensa säilyvät.",
+      "locked": "Ehdokkaat ja puolueet eivät voi enää muuttaa mitään, eikä kukaan voi rekisteröityä.",
+      "registration": "Poistamasi tyyppiset avoimet kutsut eivät toimi, ennen kuin tapa sallitaan uudelleen.",
+      "analyticsOff": "Sovellusten käyttöä ei enää tilastoida, ei myöskään sivujen katseluja."
+    },
+    "errors": {
+      "number": "Kirjoita kokonaisluku.",
+      "tooSmall": "Luvun on oltava vähintään {min}.",
+      "css": "Kirjoita yksi CSS-arvo ilman puolipisteitä, lainausmerkkejä tai muita kuin kaarisulkeita.",
+      "email": "Kirjoita yksi sähköpostiosoite, esimerkiksi name@example.org.",
+      "url": "Kirjoita osoite, jonka alussa on https://.",
+      "senderName": "Nimeä ei voi käyttää sähköposteissa. Käytä kirjaimia, numeroita ja välilyöntejä, ja pidä nimi lyhyenä.",
+      "defaultLocale": "Valitse yksi tarjolla olevista kielistä.",
+      "surveyLink": "Kirjoita kyselyn linkki tai jätä kysymispaikat valitsematta."
+    },
+    "account": {
+      "title": "Tilin ylläpitäjän päättämät asiat",
+      "intro": "Nämä näytetään tiedoksi. Pyydä tilin ylläpitäjää muuttamaan niitä.",
+      "status": "Tila",
+      "active": "Käytössä",
+      "suspended": "Keskeytetty: suljettu äänestäjiltä ja lukittu ehdokkailta ja puolueilta",
+      "archived": "Arkistoitu",
+      "host": "Osoite",
+      "features": "Lisäominaisuudet",
+      "unknown": "Ei voitu lukea",
+      "feature": {
+        "llm": "Kielimallitoiminnot"
+      }
+    }
+  }
+}

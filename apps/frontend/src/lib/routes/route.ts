@@ -190,6 +190,10 @@ export const ROUTE = {
   AdminAppHome: ADMIN_PROT,
   /** The export and import of the whole project as one file. */
   AdminAppProjectFile: `${ADMIN_PROT}/project-file`,
+  /** The settings of the project and its apps, by group. */
+  AdminAppSettings: `${ADMIN_PROT}/settings`,
+  /** One group of settings, named by its id. */
+  AdminAppSettingsGroup: `${ADMIN_PROT}/settings/[group]`,
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
   AdminAppQuestionInfoGeneration: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,

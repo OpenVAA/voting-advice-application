@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildRoute } from './buildRoute';
+import { ROUTE_PARAMS } from './params';
 import { ADMIN_PROT, CONTESTANT_PROT, isApiRoute, isContestantRoute, isProtectedRoute, ROUTE } from './route';
 
 describe('isApiRoute', () => {
@@ -101,5 +102,15 @@ describe('ROUTE.AdminAppExtension', () => {
     expect(buildRoute({ route: 'AdminAppExtension', extPage: 'overview', extRest: 'a/b', locale: 'en' })).toBe(
       '/admin/ext/overview/a/b'
     );
+  });
+});
+
+describe('ROUTE_PARAMS', () => {
+  it('names every param of every route links are built from', () => {
+    const { ContestantAppEntityResolver: _neverBuilt, ...built } = ROUTE;
+    const used = Object.values(built).flatMap((route) =>
+      [...route.matchAll(/\[+(?:\.\.\.)?(\w+)/g)].map(([, name]) => name)
+    );
+    expect(used.filter((name) => !(ROUTE_PARAMS as ReadonlyArray<string>).includes(name))).toEqual([]);
   });
 });

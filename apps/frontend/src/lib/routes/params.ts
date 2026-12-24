@@ -35,6 +35,7 @@ export const ROUTE_PARAMS = [
   'entityType',
   'extPage',
   'extRest',
+  'group',
   'id',
   'jobId',
   'project',

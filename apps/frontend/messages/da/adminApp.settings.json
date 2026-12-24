@@ -1,0 +1,331 @@
+{
+  "adminApp.settings": {
+    "title": "Indstillinger",
+    "intro": "Indstillingerne for dette projekt og dets apps. Kun det, du ændrer, gemmes; resten følger standardværdierne.",
+    "changed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 indstilling er gemt for dette projekt.",
+          "count=*": "{count} indstillinger er gemt for dette projekt."
+        }
+      }
+    ],
+    "default": "Standard: {value}",
+    "useDefault": "Brug standarden",
+    "useDefaultOf": "Brug standarden: {setting}",
+    "groups": {
+      "project": {
+        "title": "Projektet",
+        "intro": "Projektets navn, og om vælgerne kan bruge appen."
+      },
+      "languages": {
+        "title": "Sprog",
+        "intro": "De sprog, som apperne tilbydes på."
+      },
+      "contact": {
+        "title": "Kontakt og mail",
+        "intro": "Adressen, folk kan skrive til, og navnet på de e-mails, projektet sender."
+      },
+      "access": {
+        "title": "Adgang og registrering",
+        "intro": "Vedligeholdelse, og hvad kandidater og partier kan gøre i kandidatappen."
+      },
+      "questions": {
+        "title": "Valg og spørgsmål",
+        "intro": "Vælgerens vej fra valg af valg til spørgsmålene."
+      },
+      "matching": {
+        "title": "Match",
+        "intro": "Hvordan vælgere matches med kandidater og partier."
+      },
+      "results": {
+        "title": "Resultater",
+        "intro": "Hvad resultaterne viser, og hvad der står på kortene."
+      },
+      "entityDetails": {
+        "title": "Kandidat- og partisider",
+        "intro": "Hvad siden for en kandidat, et parti eller en alliance viser."
+      },
+      "header": {
+        "title": "Sidehoved",
+        "intro": "Knapperne og udseendet af bjælken øverst i apperne."
+      },
+      "notifications": {
+        "title": "Meddelelser",
+        "intro": "En besked, der vises, når nogen åbner en app."
+      },
+      "survey": {
+        "title": "Undersøgelse",
+        "intro": "Din egen undersøgelse, som vælgerne bliver bedt om at besvare."
+      },
+      "analytics": {
+        "title": "Statistik",
+        "intro": "Hvad der tælles om brugen af apperne."
+      }
+    },
+    "fields": {
+      "project": {
+        "name": "Projektets navn",
+        "open": "Åben for vælgere",
+        "openHint": "Når dette er slået fra, ser vælgerne en side om, at appen ikke er tilgængelig. Kandidater og partier kan bruge kandidatappen.",
+        "locales": "Tilbudte sprog",
+        "defaultLocale": "Standardsprog",
+        "defaultLocaleHint": "Apperne åbner på dette sprog, medmindre et andet vælges, og navne skal skrives på det."
+      },
+      "admin": {
+        "email": "Kontaktadresse",
+        "emailHint": "Vises i apperne som adressen, man kan skrive til for at få hjælp."
+      },
+      "mail": {
+        "senderName": "Afsendernavn på e-mails",
+        "senderNameHint": "Når feltet er tomt, vises det navn, installationen bruger."
+      },
+      "access": {
+        "underMaintenance": "Under vedligeholdelse",
+        "underMaintenanceHint": "Vælger- og kandidatappen viser kun en vedligeholdelsesside. Administrationen forbliver åben.",
+        "contestantApp": "Kandidatappen er åben",
+        "contestantAppHint": "Når dette er slået fra, ser kandidater og partier en side om, at den ikke er tilgængelig, og invitationer venter.",
+        "contestantEditing": "Hvad kandidater og partier må redigere"
+      },
+      "contestantApp": {
+        "servedEntityTypes": "Hvem der bruger kandidatappen",
+        "servedEntityTypesHint": "En invitation virker kun, mens dens registreringsmåde er tilladt her.",
+        "hideVideo": "Skjul spørgsmålenes videoer i kandidatappen",
+        "hideHero": "Skjul spørgsmålenes billeder i kandidatappen"
+      },
+      "elections": {
+        "disallowSelection": "Medtag alle valg uden at spørge",
+        "disallowSelectionHint": "Har kun betydning, når projektet har flere valg.",
+        "startFromConstituencyGroup": "Spørg først om valgkredsen i denne gruppe",
+        "startFromConstituencyGroupHint": "Ved flere valg vælger vælgeren derefter kun blandt valgkredsens valg.",
+        "showElectionTags": "Vis valget ved hvert spørgsmål"
+      },
+      "questions": {
+        "questionsIntro": {
+          "show": "Vis en side før spørgsmålene",
+          "allowCategorySelection": "Lad vælgerne vælge spørgsmålskategorier",
+          "allowCategorySelectionHint": "Valget er på siden før spørgsmålene. En vælger, der vælger få, får måske ingen resultater i nogle valg."
+        },
+        "categoryIntros": {
+          "show": "Vis en side før hver kategori",
+          "allowSkip": "Lad vælgerne springe en hel kategori over"
+        },
+        "interactiveInfo": "Interaktiv baggrundsinformation om spørgsmål",
+        "showCategoryTags": "Vis kategorien ved hvert spørgsmål",
+        "showResultsLink": "Vis et link til resultaterne under besvarelsen"
+      },
+      "matching": {
+        "minimumAnswers": "Svar, der kræves for resultater",
+        "minimumAnswersHint": "Hvor mange spørgsmål en vælger skal besvare, før resultaterne vises.",
+        "organizationMatching": "Hvordan partier og alliancer matches"
+      },
+      "entities": {
+        "hideIfMissingAnswers": {
+          "candidate": "Skjul kandidater, der ikke har besvaret alle spørgsmål",
+          "organization": "Skjul partier, der ikke har besvaret alle spørgsmål"
+        },
+        "showAllNominations": "Vis en side med alle opstillinger"
+      },
+      "results": {
+        "sections": "Hvad resultaterne viser",
+        "cardContents": {
+          "candidate": "Mere på en kandidats kort",
+          "organization": "Mere på et partis kort",
+          "alliance": "Mere på en alliances kort"
+        },
+        "showFeedbackPopup": "Bed om feedback efter (sekunder)",
+        "showSurveyPopup": "Bed om svar på undersøgelsen efter (sekunder)",
+        "popupHint": "Regnes fra vælgeren når resultaterne. 0 spørger aldrig."
+      },
+      "entityDetails": {
+        "contents": {
+          "candidate": "En kandidats side",
+          "organization": "Et partis side",
+          "alliance": "En alliances side"
+        },
+        "showMissingElectionSymbol": {
+          "candidate": "Vis, når en kandidats nummer mangler",
+          "organization": "Vis, når et partis nummer eller symbol mangler"
+        },
+        "showMissingAnswers": {
+          "candidate": "Vis, når en kandidats grundoplysninger mangler",
+          "organization": "Vis, når et partis grundoplysninger mangler"
+        }
+      },
+      "header": {
+        "showFeedback": "Vis feedbackknappen",
+        "showHelp": "Vis hjælpeknappen"
+      },
+      "headerStyle": {
+        "light": {
+          "bgColor": "Baggrund, lys tilstand",
+          "overImgBgColor": "Baggrund over et billede, lys tilstand"
+        },
+        "dark": {
+          "bgColor": "Baggrund, mørk tilstand",
+          "overImgBgColor": "Baggrund over et billede, mørk tilstand"
+        },
+        "colorHint": "En CSS-farve, f.eks. #f4f4f4 eller transparent.",
+        "imgSize": "Størrelse på billedet i sidehovedet",
+        "imgSizeHint": "F.eks. cover, contain eller 100% 50%.",
+        "imgPosition": "Placering af billedet i sidehovedet",
+        "imgPositionHint": "F.eks. center, top eller 50% 25%."
+      },
+      "notifications": {
+        "voterApp": {
+          "show": "Vis en meddelelse til vælgerne",
+          "title": "Titel på meddelelsen til vælgerne",
+          "content": "Tekst i meddelelsen til vælgerne",
+          "icon": "Ikon på meddelelsen til vælgerne"
+        },
+        "contestantApp": {
+          "show": "Vis en meddelelse til kandidater og partier",
+          "title": "Titel på meddelelsen til kandidater og partier",
+          "content": "Tekst i meddelelsen til kandidater og partier",
+          "icon": "Ikon på meddelelsen til kandidater og partier"
+        },
+        "contentHint": "Enkel HTML, såsom links og afsnit, kan bruges."
+      },
+      "survey": {
+        "linkTemplate": "Link til undersøgelsen",
+        "linkTemplateHint": "Ordet sessionId i krøllede parenteser erstattes af besøgets id.",
+        "showIn": "Hvor vælgerne bliver spurgt"
+      },
+      "analytics": {
+        "enabled": "Tæl brugen af apperne",
+        "enabledHint": "Hvilken tjeneste der tæller, afgøres af installationen.",
+        "trackEvents": "Tæl også, hvad de besøgende gør",
+        "trackEventsHint": "Uden dette tælles kun sidevisninger.",
+        "consentMode": "Samtykke",
+        "visitIdMode": "Besøgs-id"
+      }
+    },
+    "options": {
+      "candidates": "Kandidater",
+      "organizations": "Partier",
+      "alliances": "Valgalliancer",
+      "info": "Grundoplysninger",
+      "opinions": "Svar på holdningsspørgsmål",
+      "members": {
+        "organization": "Dets kandidater",
+        "alliance": "Dens medlemspartier"
+      },
+      "submatches": "Match i hver spørgsmålskategori",
+      "deployment": "Som installationen bestemmer",
+      "editing": {
+        "open": "Svar, profil og opstillinger",
+        "nominationsLocked": "Svar og profil, ikke opstillinger",
+        "locked": "Intet, og ingen kan registrere sig"
+      },
+      "matching": {
+        "none": "Matches ikke, vises kun",
+        "answersOnly": "Kun ud fra deres egne svar",
+        "impute": "Ud fra deres svar, manglende fra deres kandidater"
+      },
+      "placement": {
+        "frontpage": "Forsiden",
+        "entityDetails": "Kandidat- og partisider",
+        "navigation": "Menuen",
+        "resultsPopup": "Et pop op-vindue ved resultaterne"
+      },
+      "consent": {
+        "gated": "Tæl kun efter samtykke",
+        "free": "Tæl uden at spørge"
+      },
+      "visitId": {
+        "memory": "Ét for hvert besøg, gemmes ikke",
+        "none": "Intet besøgs-id"
+      },
+      "registration": {
+        "identity_provider": "Bank-ID",
+        "email": "Invitation via e-mail",
+        "code": "Registreringskode"
+      },
+      "icons": {
+        "important": "Udråbstegn",
+        "info": "Bogstavet i",
+        "warning": "Advarselstrekant",
+        "election": "Stemmeurne",
+        "calendar": "Kalender"
+      }
+    },
+    "card": {
+      "questions": {
+        "candidate": "Svar vist på en kandidats kort",
+        "organization": "Svar vist på et partis kort",
+        "alliance": "Svar vist på en alliances kort"
+      },
+      "questionsHint": "Spørgsmål, hvis svar vises på kortet i resultaterne.",
+      "showLabel": "Vis spørgsmålets navn",
+      "asTag": "Vis svaret som et mærkat"
+    },
+    "registration": {
+      "noModes": "ingen måde at registrere sig på",
+      "candidate": "Kandidater",
+      "organization": "Partier",
+      "candidateModes": "Hvordan kandidater kan registrere sig",
+      "organizationModes": "Hvordan partier kan registrere sig"
+    },
+    "warnings": {
+      "minimumAnswers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vælgerne kan aldrig nå resultaterne: projektet har 1 offentliggjort holdningsspørgsmål.",
+            "count=*": "Vælgerne kan aldrig nå resultaterne: projektet har {count} offentliggjorte holdningsspørgsmål."
+          }
+        }
+      ],
+      "noCandidates": "Resultaterne viser kandidater, men ingen kandidats opstilling er bekræftet.",
+      "noOrganizations": "Resultaterne viser partier, men intet partis opstilling er bekræftet.",
+      "noAlliances": "Resultaterne viser valgalliancer, men ingen alliances opstilling er bekræftet.",
+      "cardQuestion": "Kortet viser svaret på et spørgsmål, der ikke længere findes. Fjern det.",
+      "constituencyGroup": "Den valgte valgkredsgruppe findes ikke længere. Vælg en anden eller ingen.",
+      "noRegistration": "Kandidatappen er åben, men ingen kan registrere sig: ingen registreringsmåde er tilladt.",
+      "surveyNowhere": "Undersøgelsen har et link, men vises ingen steder. Vælg, hvor vælgerne bliver spurgt.",
+      "surveyPopupOff": "Pop op-vinduet er valgt ovenfor, men med 0 sekunder vises det aldrig.",
+      "trackingOff": "Dette har ingen virkning, så længe brugen af apperne slet ikke tælles.",
+      "unusable": "Den gemte værdi kan appen ikke bruge, så standarden gælder. Vælg en værdi for at erstatte den."
+    },
+    "effects": {
+      "title": "Gem disse ændringer?",
+      "open": "Alle kan bruge appen fra nu af og ser de bekræftede kandidater og partier og de offentliggjorte spørgsmål.",
+      "close": "Vælgerne kan ikke længere bruge appen: de ser en side om, at den ikke er tilgængelig.",
+      "localeRemoved": "Apperne tilbydes ikke længere på dette sprog: {language}. Teksterne beholdes og kommer tilbage, hvis du tilføjer det igen.",
+      "localeAdded": "Apperne tilbydes også på dette sprog: {language}. Tekster, der endnu ikke er skrevet på det, vises på et andet sprog.",
+      "defaultLocale": "Adresser uden sprog åbner nu på dette: {language}. Tidligere delte links åbner også på det, og navne skal skrives på det.",
+      "maintenance": "Vælgere, kandidater og partier ser kun en vedligeholdelsesside, indtil du slår det fra her.",
+      "contestantAppOff": "Kandidater og partier kan ikke længere bruge kandidatappen eller registrere sig. Deres svar beholdes.",
+      "locked": "Kandidater og partier kan ikke længere ændre noget, og ingen kan registrere sig.",
+      "registration": "Åbne invitationer af en slags, du har fjernet, virker ikke, før den er tilladt igen.",
+      "analyticsOff": "Brugen af apperne tælles ikke længere, heller ikke sidevisninger."
+    },
+    "errors": {
+      "number": "Skriv et helt tal.",
+      "tooSmall": "Tallet skal være mindst {min}.",
+      "css": "Skriv én CSS-værdi uden semikolon, anførselstegn eller andre parenteser end runde.",
+      "email": "Skriv én e-mailadresse, f.eks. name@example.org.",
+      "url": "Skriv en adresse, der begynder med https://.",
+      "senderName": "Navnet kan ikke bruges på e-mails. Brug bogstaver, tal og mellemrum, og hold det kort.",
+      "defaultLocale": "Vælg et af de tilbudte sprog.",
+      "surveyLink": "Skriv undersøgelsens link, eller vælg ingen steder at spørge."
+    },
+    "account": {
+      "title": "Bestemmes af kontoens administrator",
+      "intro": "Disse vises til orientering. Bed kontoens administrator om at ændre dem.",
+      "status": "Tilstand",
+      "active": "I brug",
+      "suspended": "Suspenderet: lukket for vælgere og låst for kandidater og partier",
+      "archived": "Arkiveret",
+      "host": "Adresse",
+      "features": "Ekstra funktioner",
+      "unknown": "Kunne ikke læses",
+      "feature": {
+        "llm": "Sprogmodelfunktioner"
+      }
+    }
+  }
+}

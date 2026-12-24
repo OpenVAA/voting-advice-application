@@ -44,8 +44,8 @@ import {
   rpcRefusalOf,
   versionedWriteOutcome
 } from './adminRpcOutcome';
-import { SupabaseImportAdminWriter } from './supabaseImportAdminWriter';
 import { pageOffset, PENDING_TASKS_PAGE_SIZE } from './supabaseProjectAdminWriter';
+import { SupabaseSettingsAdminWriter } from './supabaseSettingsAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
@@ -437,11 +437,11 @@ const ProjectNameRowSchema = z.strictObject({ name: z.string() });
  * - Question management: the draft-inclusive category and question reads, the answer counts, the version-guarded draft and category writes, category creation and the question and category deletes, and the reorder, which writes only the order keys of the rows that move; and for export and import, the full-column reads of every category and question, the external ids of the elections and constituencies, the project's name, the read-only answer-fit check and the one-transaction import
  * - The question editor: the question read with the editor's columns, the category list, the order key that places a new row last, question creation and the version-guarded question save
  *
- * The methods over the rows of a described collection are inherited from {@link SupabaseEntityAdminWriter}, those of the nominations and of the entities' import from the classes that extend it, and those that administer projects and the support queue from the class that one extends.
+ * The methods over the rows of a described collection are inherited from {@link SupabaseEntityAdminWriter}, those of the nominations, the entities' import and the settings from the classes that extend it, and those that administer projects and the support queue from the class that one extends.
  *
  * TODO: Rename to something more descriptive (future requirement).
  */
-export class SupabaseAdminWriter extends SupabaseImportAdminWriter {
+export class SupabaseAdminWriter extends SupabaseSettingsAdminWriter {
   /**
    * Whether the caller holds `permission` on this adapter's configured project, as the database's `user_can` answers it.
    *

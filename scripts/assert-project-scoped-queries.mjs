@@ -442,6 +442,8 @@ const PROJECT_SCOPED_RPCS = {
   admin_entity_reach: 'requires p_project_id',
   admin_import_entities: 'requires p_project_id',
   admin_import_project: 'requires p_project_id',
+  admin_save_app_settings: 'requires p_project_id',
+  admin_save_project_settings: 'requires p_project_id',
   fail_stale_admin_jobs: 'requires p_project_id',
   admin_pending_tasks_across:
     'scoped-by-identity: a project list, each entry kept only where user_can grants project.edit_entities',
@@ -541,6 +543,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/adminWriter/supabaseEntityAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseImportAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseNominationAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseSettingsAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseStructureAdminWriter.ts`,
   `${ADAPTER_DIR}/feedbackWriter/supabaseFeedbackWriter.ts`,
   `${ADAPTER_DIR}/supportWriter/supabaseSupportWriter.ts`,

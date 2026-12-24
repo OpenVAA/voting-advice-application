@@ -1,0 +1,331 @@
+{
+  "adminApp.settings": {
+    "title": "Seaded",
+    "intro": "Selle projekti ja selle rakenduste seaded. Salvestatakse ainult see, mida muudad; kõik muu järgib vaikeväärtusi.",
+    "changed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Selle projekti jaoks on salvestatud 1 seade.",
+          "count=*": "Selle projekti jaoks on salvestatud {count} seadet."
+        }
+      }
+    ],
+    "default": "Vaikimisi: {value}",
+    "useDefault": "Kasuta vaikeväärtust",
+    "useDefaultOf": "Kasuta vaikeväärtust: {setting}",
+    "groups": {
+      "project": {
+        "title": "Projekt",
+        "intro": "Projekti nimi ja see, kas valijad saavad rakendust kasutada."
+      },
+      "languages": {
+        "title": "Keeled",
+        "intro": "Keeled, milles rakendusi pakutakse."
+      },
+      "contact": {
+        "title": "Kontakt ja e-post",
+        "intro": "Aadress, millele saab kirjutada, ja nimi projekti saadetavatel e-kirjadel."
+      },
+      "access": {
+        "title": "Ligipääs ja registreerimine",
+        "intro": "Hooldus ja see, mida kandidaadid ja erakonnad saavad kandidaadirakenduses teha."
+      },
+      "questions": {
+        "title": "Valimised ja küsimused",
+        "intro": "Valija teekond valimiste valikust küsimusteni."
+      },
+      "matching": {
+        "title": "Sobivus",
+        "intro": "Kuidas valijaid kandidaatide ja erakondadega võrreldakse."
+      },
+      "results": {
+        "title": "Tulemused",
+        "intro": "Mida tulemustes loetletakse ja mida kaardid näitavad."
+      },
+      "entityDetails": {
+        "title": "Kandidaatide ja erakondade lehed",
+        "intro": "Mida ühe kandidaadi, erakonna või valimisliidu leht näitab."
+      },
+      "header": {
+        "title": "Päis",
+        "intro": "Rakenduste ülariba nupud ja välimus."
+      },
+      "notifications": {
+        "title": "Teated",
+        "intro": "Teade, mida näidatakse rakenduse avamisel."
+      },
+      "survey": {
+        "title": "Küsitlus",
+        "intro": "Sinu enda küsitlus, millele valijatel palutakse vastata."
+      },
+      "analytics": {
+        "title": "Analüütika",
+        "intro": "Mida rakenduste kasutamise kohta loendatakse."
+      }
+    },
+    "fields": {
+      "project": {
+        "name": "Projekti nimi",
+        "open": "Valijatele avatud",
+        "openHint": "Kui see on välja lülitatud, näevad valijad lehte, mis ütleb, et rakendus ei ole saadaval. Kandidaadid ja erakonnad saavad kandidaadirakendust kasutada.",
+        "locales": "Pakutavad keeled",
+        "defaultLocale": "Vaikekeel",
+        "defaultLocaleHint": "Rakendused avanevad selles keeles, kui teist ei valita, ja nimed peavad selles keeles olemas olema."
+      },
+      "admin": {
+        "email": "Kontaktaadress",
+        "emailHint": "Näidatakse rakendustes aadressina, kuhu abi saamiseks kirjutada."
+      },
+      "mail": {
+        "senderName": "Saatja nimi e-kirjadel",
+        "senderNameHint": "Kui väli on tühi, näidatakse paigalduse kasutatavat nime."
+      },
+      "access": {
+        "underMaintenance": "Hoolduses",
+        "underMaintenanceHint": "Valija- ja kandidaadirakendus näitavad ainult hoolduslehte. Haldusrakendus jääb avatuks.",
+        "contestantApp": "Kandidaadirakendus on avatud",
+        "contestantAppHint": "Kui see on välja lülitatud, näevad kandidaadid ja erakonnad lehte, et rakendus ei ole saadaval, ning kutsed on ootel.",
+        "contestantEditing": "Mida kandidaadid ja erakonnad võivad muuta"
+      },
+      "contestantApp": {
+        "servedEntityTypes": "Kes kandidaadirakendust kasutab",
+        "servedEntityTypesHint": "Kutse toimib ainult siis, kui selle registreerimisviis on siin lubatud.",
+        "hideVideo": "Peida küsimuste videod kandidaadirakenduses",
+        "hideHero": "Peida küsimuste pildid kandidaadirakenduses"
+      },
+      "elections": {
+        "disallowSelection": "Kaasa kõik valimised ilma küsimata",
+        "disallowSelectionHint": "Oluline ainult siis, kui projektis on mitu valimist.",
+        "startFromConstituencyGroup": "Küsi esmalt selle rühma valimisringkonda",
+        "startFromConstituencyGroupHint": "Mitme valimise korral valib valija seejärel ainult selle ringkonna valimiste seast.",
+        "showElectionTags": "Näita iga küsimuse juures valimisi"
+      },
+      "questions": {
+        "questionsIntro": {
+          "show": "Näita enne küsimusi sissejuhatavat lehte",
+          "allowCategorySelection": "Luba valijatel küsimuste kategooriaid valida",
+          "allowCategorySelectionHint": "Valik on küsimustele eelneval lehel. Vähe valinud valija ei pruugi mõnel valimisel tulemusi saada."
+        },
+        "categoryIntros": {
+          "show": "Näita enne iga kategooriat sissejuhatavat lehte",
+          "allowSkip": "Luba valijatel terve kategooria vahele jätta"
+        },
+        "interactiveInfo": "Interaktiivne taustateave küsimuste kohta",
+        "showCategoryTags": "Näita iga küsimuse juures kategooriat",
+        "showResultsLink": "Näita vastamise ajal linki tulemustele"
+      },
+      "matching": {
+        "minimumAnswers": "Tulemusteks vajalik vastuste arv",
+        "minimumAnswersHint": "Mitmele küsimusele peab valija vastama, enne kui tulemusi näidatakse.",
+        "organizationMatching": "Kuidas erakondi ja valimisliite võrreldakse"
+      },
+      "entities": {
+        "hideIfMissingAnswers": {
+          "candidate": "Peida kandidaadid, kes ei ole kõigile küsimustele vastanud",
+          "organization": "Peida erakonnad, kes ei ole kõigile küsimustele vastanud"
+        },
+        "showAllNominations": "Näita lehte kõigi kandideerimistega"
+      },
+      "results": {
+        "sections": "Mida tulemustes loetletakse",
+        "cardContents": {
+          "candidate": "Lisaks kandidaadi kaardil",
+          "organization": "Lisaks erakonna kaardil",
+          "alliance": "Lisaks valimisliidu kaardil"
+        },
+        "showFeedbackPopup": "Küsi tagasisidet pärast (sekundit)",
+        "showSurveyPopup": "Palu küsitlusele vastata pärast (sekundit)",
+        "popupHint": "Loetakse hetkest, mil valija jõuab tulemusteni. 0 korral ei küsita kunagi."
+      },
+      "entityDetails": {
+        "contents": {
+          "candidate": "Kandidaadi leht",
+          "organization": "Erakonna leht",
+          "alliance": "Valimisliidu leht"
+        },
+        "showMissingElectionSymbol": {
+          "candidate": "Näita, kui kandidaadi number puudub",
+          "organization": "Näita, kui erakonna number või sümbol puudub"
+        },
+        "showMissingAnswers": {
+          "candidate": "Näita, kui kandidaadi põhiandmed puuduvad",
+          "organization": "Näita, kui erakonna põhiandmed puuduvad"
+        }
+      },
+      "header": {
+        "showFeedback": "Näita tagasiside nuppu",
+        "showHelp": "Näita abinuppu"
+      },
+      "headerStyle": {
+        "light": {
+          "bgColor": "Taust, hele režiim",
+          "overImgBgColor": "Taust pildi kohal, hele režiim"
+        },
+        "dark": {
+          "bgColor": "Taust, tume režiim",
+          "overImgBgColor": "Taust pildi kohal, tume režiim"
+        },
+        "colorHint": "CSS-i värv, näiteks #f4f4f4 või transparent.",
+        "imgSize": "Päise pildi suurus",
+        "imgSizeHint": "Näiteks cover, contain või 100% 50%.",
+        "imgPosition": "Päise pildi asend",
+        "imgPositionHint": "Näiteks center, top või 50% 25%."
+      },
+      "notifications": {
+        "voterApp": {
+          "show": "Näita valijatele teadet",
+          "title": "Teate pealkiri valijatele",
+          "content": "Teate tekst valijatele",
+          "icon": "Teate ikoon valijatele"
+        },
+        "contestantApp": {
+          "show": "Näita kandidaatidele ja erakondadele teadet",
+          "title": "Teate pealkiri kandidaatidele ja erakondadele",
+          "content": "Teate tekst kandidaatidele ja erakondadele",
+          "icon": "Teate ikoon kandidaatidele ja erakondadele"
+        },
+        "contentHint": "Kasutada saab lihtsat HTML-i, näiteks linke ja lõike."
+      },
+      "survey": {
+        "linkTemplate": "Küsitluse link",
+        "linkTemplateHint": "Sõna sessionId looksulgudes asendatakse külastuse tunnusega.",
+        "showIn": "Kus valijatelt küsitakse"
+      },
+      "analytics": {
+        "enabled": "Loenda rakenduste kasutust",
+        "enabledHint": "Millist teenust loendamiseks kasutatakse, otsustab paigaldus.",
+        "trackEvents": "Loenda ka külastajate tegevusi",
+        "trackEventsHint": "Ilma selleta loendatakse ainult lehevaatamisi.",
+        "consentMode": "Nõusolek",
+        "visitIdMode": "Külastuse tunnus"
+      }
+    },
+    "options": {
+      "candidates": "Kandidaadid",
+      "organizations": "Erakonnad",
+      "alliances": "Valimisliidud",
+      "info": "Põhiandmed",
+      "opinions": "Vastused seisukohaküsimustele",
+      "members": {
+        "organization": "Selle kandidaadid",
+        "alliance": "Selle liikmeserakonnad"
+      },
+      "submatches": "Sobivus igas küsimuste kategoorias",
+      "deployment": "Nagu paigaldus määrab",
+      "editing": {
+        "open": "Vastused, profiil ja kandideerimised",
+        "nominationsLocked": "Vastused ja profiil, mitte kandideerimised",
+        "locked": "Mitte midagi ja keegi ei saa registreeruda"
+      },
+      "matching": {
+        "none": "Ei võrrelda, ainult loetletakse",
+        "answersOnly": "Ainult nende enda vastuste järgi",
+        "impute": "Nende vastuste järgi, puuduvad kandidaatide vastustest"
+      },
+      "placement": {
+        "frontpage": "Avalehel",
+        "entityDetails": "Kandidaatide ja erakondade lehtedel",
+        "navigation": "Menüüs",
+        "resultsPopup": "Hüpikaknas tulemuste juures"
+      },
+      "consent": {
+        "gated": "Loenda ainult nõusolekul",
+        "free": "Loenda küsimata"
+      },
+      "visitId": {
+        "memory": "Üks iga külastuse kohta, ei salvestata",
+        "none": "Külastuse tunnust ei ole"
+      },
+      "registration": {
+        "identity_provider": "Pangatunnustega",
+        "email": "Kutse e-postiga",
+        "code": "Registreerimiskood"
+      },
+      "icons": {
+        "important": "Hüüumärk",
+        "info": "Täht i",
+        "warning": "Hoiatuskolmnurk",
+        "election": "Valimiskast",
+        "calendar": "Kalendrileht"
+      }
+    },
+    "card": {
+      "questions": {
+        "candidate": "Kandidaadi kaardil näidatavad vastused",
+        "organization": "Erakonna kaardil näidatavad vastused",
+        "alliance": "Valimisliidu kaardil näidatavad vastused"
+      },
+      "questionsHint": "Küsimused, mille vastust näidatakse tulemuste kaardil.",
+      "showLabel": "Näita küsimuse nime",
+      "asTag": "Näita vastust sildina"
+    },
+    "registration": {
+      "noModes": "registreerumisviisi pole",
+      "candidate": "Kandidaadid",
+      "organization": "Erakonnad",
+      "candidateModes": "Kuidas kandidaadid saavad registreeruda",
+      "organizationModes": "Kuidas erakonnad saavad registreeruda"
+    },
+    "warnings": {
+      "minimumAnswers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Valijad ei jõua kunagi tulemusteni: projektis on 1 avaldatud seisukohaküsimus.",
+            "count=*": "Valijad ei jõua kunagi tulemusteni: projektis on {count} avaldatud seisukohaküsimust."
+          }
+        }
+      ],
+      "noCandidates": "Tulemustes on kandidaadid, kuid ühegi kandidaadi kandideerimine ei ole kinnitatud.",
+      "noOrganizations": "Tulemustes on erakonnad, kuid ühegi erakonna kandideerimine ei ole kinnitatud.",
+      "noAlliances": "Tulemustes on valimisliidud, kuid ühegi valimisliidu kandideerimine ei ole kinnitatud.",
+      "cardQuestion": "Kaart näitab vastust küsimusele, mida enam ei ole. Eemalda see.",
+      "constituencyGroup": "Siin valitud valimisringkondade rühma enam ei ole. Vali teine või jäta valimata.",
+      "noRegistration": "Kandidaadirakendus on avatud, kuid keegi ei saa registreeruda: ühtegi registreerimisviisi ei ole lubatud.",
+      "surveyNowhere": "Küsitlusel on link, kuid seda ei näidata kuskil. Vali, kus valijatelt küsitakse.",
+      "surveyPopupOff": "Hüpikaken on ülal valitud, kuid 0 sekundi korral ei näidata seda kunagi.",
+      "trackingOff": "Sellel ei ole mõju, kuni rakenduste kasutust üldse ei loendata.",
+      "unusable": "Salvestatud väärtust rakendus ei kasuta, seega kehtib vaikeväärtus. Vali selle asemele uus väärtus."
+    },
+    "effects": {
+      "title": "Kas salvestada need muudatused?",
+      "open": "Nüüdsest saavad kõik rakendust kasutada ning näevad kinnitatud kandidaate ja erakondi ning avaldatud küsimusi.",
+      "close": "Valijad ei saa enam rakendust kasutada: nad näevad lehte, et see ei ole saadaval.",
+      "localeRemoved": "Rakendusi ei pakuta enam selles keeles: {language}. Tekstid jäetakse alles ja tulevad tagasi, kui keele uuesti lisad.",
+      "localeAdded": "Rakendusi pakutakse ka selles keeles: {language}. Tekste, mida selles keeles veel ei ole, näidatakse teises keeles.",
+      "defaultLocale": "Keeleta aadressid avanevad nüüd selles keeles: {language}. Ka varem jagatud lingid avanevad selles ning nimed peavad selles keeles olemas olema.",
+      "maintenance": "Valijad, kandidaadid ja erakonnad näevad ainult hoolduslehte, kuni selle siin välja lülitad.",
+      "contestantAppOff": "Kandidaadid ja erakonnad ei saa enam kandidaadirakendust kasutada ega registreeruda. Nende vastused jäävad alles.",
+      "locked": "Kandidaadid ja erakonnad ei saa enam midagi muuta ning keegi ei saa registreeruda.",
+      "registration": "Eemaldatud liiki avatud kutsed ei tööta, kuni see liik on taas lubatud.",
+      "analyticsOff": "Rakenduste kasutust, ka lehevaatamisi, enam ei loendata."
+    },
+    "errors": {
+      "number": "Kirjuta täisarv.",
+      "tooSmall": "Arv peab olema vähemalt {min}.",
+      "css": "Kirjuta üks CSS-i väärtus ilma semikoolonite, jutumärkide ja muude kui ümarsulgudeta.",
+      "email": "Kirjuta üks e-posti aadress, näiteks name@example.org.",
+      "url": "Kirjuta aadress, mille alguses on https://.",
+      "senderName": "Seda nime ei saa e-kirjadel kasutada. Kasuta tähti, numbreid ja tühikuid ning ole lühike.",
+      "defaultLocale": "Vali üks pakutavatest keeltest.",
+      "surveyLink": "Kirjuta küsitluse link või ära vali ühtegi küsimise kohta."
+    },
+    "account": {
+      "title": "Määrab konto administraator",
+      "intro": "Need on teadmiseks. Muutmiseks pöördu konto administraatori poole.",
+      "status": "Olek",
+      "active": "Kasutusel",
+      "suspended": "Peatatud: valijatele suletud ning kandidaatidele ja erakondadele lukus",
+      "archived": "Arhiveeritud",
+      "host": "Aadress",
+      "features": "Lisafunktsioonid",
+      "unknown": "Ei õnnestunud lugeda",
+      "feature": {
+        "llm": "Keelemudeli funktsioonid"
+      }
+    }
+  }
+}

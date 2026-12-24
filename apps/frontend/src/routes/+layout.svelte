@@ -13,7 +13,7 @@
 
 ### Settings
 
-- `access.underMaintenance`: If `true`, the app will display a maintenance page instead of any content.
+- `access.underMaintenance`: If `true`, the Voter and Contestant Apps display a maintenance page instead of any content.
 -->
 
 <script lang="ts">
@@ -83,9 +83,8 @@
   //
   // Read through the `appSettings` alias above, never destructured (CLAUDE.md's Context Destructuring Rule). `validity` depends on the settings alias and on nothing derived from `validity`, so there is no cycle.
   const voterAppInaccessible = $derived(appSettings.projectClosed === true);
-  const structureMayBeEmpty = $derived(
-    voterAppInaccessible || data.projectId === null || isAdminRoute(page.route.id ?? '')
-  );
+  const inAdminApp = $derived(isAdminRoute(page.route.id ?? ''));
+  const structureMayBeEmpty = $derived(voterAppInaccessible || data.projectId === null || inAdminApp);
 
   const validity:
     | { error: Error }
@@ -116,7 +115,11 @@
   // There is deliberately no inline default: duplicating the shipped default from `packages/app-shared/src/settings/dynamicSettings.ts` here would bypass the merge. The trailing `=== true` is a boolean narrowing of an optional member, not a default — it cannot substitute a value the merge did not supply.
   //
   // `appSettings` is read through the existing `$derived` alias and is never destructured (CLAUDE.md's Context Destructuring Rule). The alias is safe for this member because `appSettings` is value-replacing — its reference is replaced on every re-merge — so the identity-stable `dataRoot` carve-out does not apply here.
-  const underMaintenance = $derived(!('error' in validity) && appSettings.access?.underMaintenance === true);
+  //
+  // The Admin App stays open: it is where maintenance is ended.
+  const underMaintenance = $derived(
+    !('error' in validity) && !inAdminApp && appSettings.access?.underMaintenance === true
+  );
 
   // Document title: application name ALWAYS, with the maintenance state appended as a suffix rather than replacing the name (a maintenance window should not make the tab stop identifying the application).
   //
