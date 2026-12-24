@@ -44,7 +44,7 @@ Leaving a member out therefore never removes it, except inside a member replaced
 
 ### Editing the stored settings
 
-The Admin App has no settings editor. Write the `settings` column directly, for example in Supabase Studio, or include an `app_settings` row in a [data import](/developers-guide/backend/data-import-and-deletion). Inserting and updating the row needs the `project.edit_app_settings` permission on the project, which project admins and project editors both hold. That permission is therefore also what sets the nominations lock described below.
+The Admin App's [Settings](/developers-guide/admin-app#settings) page edits every key but `ext`. A key can also be written in the `settings` column directly, for example in Supabase Studio, or with an `app_settings` row in a [data import](/developers-guide/backend/data-import-and-deletion). Inserting and updating the row needs the `project.edit_app_settings` permission on the project, which project admins and project editors both hold. That permission is therefore also what sets the nominations lock described below.
 
 ## Keys
 

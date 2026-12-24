@@ -119,6 +119,13 @@ The list reads every row and searches, sorts and pages them on the server, so it
 Not covered yet: row selection, and filters besides the search. The contestant list has both; its bulk actions
 (`lib/admin/contestants/components/ContestantBulkActions.svelte`) are the example of a `bulk` snippet with `createRowSelection`.
 
+### Settings
+
+`apps/frontend/src/lib/admin/settings/settingsFields.ts` describes every stored setting: its path, kind of control, words, options and group.
+A new setting needs a field there (the test names any that lacks one), its words in `adminApp.settings.json`, and a rule in
+`settingsAdvice.ts` if it can contradict something (`settingWarnings`) or takes something from the public (`settingEffects`).
+`SettingControl` draws a field by its kind, `SettingsForm` the form of a group; the server side is `lib/server/admin/settingsPages.ts`.
+
 ### Nominations of an entity
 
 `EntityNominations` (`lib/admin/nominations/components/index.ts`) is the panel of any entity's nominations, with the dialog that

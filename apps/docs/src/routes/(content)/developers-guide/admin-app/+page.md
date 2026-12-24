@@ -1,6 +1,6 @@
 # Admin app
 
-The Admin App, under `/admin`, holds tools for the people who run an election's VAA. It has the contestant screens, where the project's candidates and parties are looked up, added and edited and their accounts fixed; Alliances and Factions; Pending tasks, where the parties contestants ask for, their nominations and their name-change requests are reviewed; Support, where the project's support requests are worked through; Elections, Constituency groups and Constituencies, where the project's electoral structure is built; the Project file, which moves a whole project; the question screens, where the project's questions and question categories are written, translated, published, ordered, imported and exported; and experimental tools built on language models: argument condensation and question info generation, with a jobs monitor for both.
+The Admin App, under `/admin`, holds tools for the people who run an election's VAA. It has the contestant screens, where the project's candidates and parties are looked up, added and edited and their accounts fixed; Alliances and Factions; Pending tasks, where the parties contestants ask for, their nominations and their name-change requests are reviewed; Support, where the project's support requests are worked through; Elections, Constituency groups and Constituencies, where the project's electoral structure is built; Settings, where the project and its apps are set up; the Project file, which moves a whole project; the question screens, where the project's questions and question categories are written, translated, published, ordered, imported and exported; and experimental tools built on language models: argument condensation and question info generation, with a jobs monitor for both.
 
 ## Access
 
@@ -11,7 +11,7 @@ The Admin App, under `/admin`, holds tools for the people who run an election's 
 - **Log out.** The header's Log out signs the user out and returns them to the login page. A sign-out that worked removes the Contestant App's drafts from the browser, as one made in another tab does; one that failed keeps them. See [Logout](/developers-guide/contestant-app/login-and-password-reset#logout).
 - **Actions and endpoints.** Each Admin App form action, and each job endpoint under `/api/admin/[<project>/]jobs/`, verifies the session with the auth server and then checks the admin role again before doing any work.
 
-The database's row-level security decides what an admin may read or write (see [Authentication and authorisation](/developers-guide/backend/authentication)). The Admin App has no editor for app settings or app customization; those are changed in the database.
+The database's row-level security decides what an admin may read or write (see [Authentication and authorisation](/developers-guide/backend/authentication)). The Admin App has no editor for app customization; it is changed in the database.
 
 ## Contestants
 
@@ -178,7 +178,7 @@ The import's database function, its use of `bulk_import` and the `draft` key are
 
 ## Project administration
 
-The database and the admin writer carry everything an admin UI needs to administer projects and the people who work in them. Apart from the Support page's notification switch, the Admin App ships no screen for these calls; a deployment that wants one builds it on the methods below. The TSDoc of each method in `SupabaseProjectAdminWriter` lists its outcomes, and `apps/frontend/src/lib/api/README.md` the database codes they stand for. Every rule of who may do what is the database's: a UI may hide a control the user cannot use, but the call is refused all the same.
+The database and the admin writer carry everything an admin UI needs to administer projects and the people who work in them. Apart from the Support page's notification switch and the [Settings](#settings) pages, the Admin App ships no screen for these calls; a deployment that wants one builds it on the methods below. The TSDoc of each method in `SupabaseProjectAdminWriter` lists its outcomes, and `apps/frontend/src/lib/api/README.md` the database codes they stand for. Every rule of who may do what is the database's: a UI may hide a control the user cannot use, but the call is refused all the same.
 
 - **The projects a user reaches.** `listCallerProjects`, a function beside the writer that needs no project, answers, for any signed-in user, every project their grants reach, in every account and whatever its status, each with the widest grant that reaches it and the permissions they hold there, so a UI can offer a project chooser and show only the controls each project allows.
 - **A project's people.** `listProjectPeople` reads one page of the project's own grants (its project editors and admins, and its contestants' editors), each with its holder's address, and its unclaimed invitations, an expired one flagged `expired`. It is open to the holders of `project.manage_editors`: a project admin, an admin of the project's account and a global admin. A project editor is refused. Grants that reach the project from its account or from above are not listed. A project admin sees every grant of the project, other admins' included, but not an unclaimed invitation that promises a project admin's grant; account and global admins see those too.
@@ -188,7 +188,7 @@ The database and the admin writer carry everything an admin UI needs to administ
 - **The combined pending tasks.** `listPendingTasksAcross` reads one page of the pending tasks of many projects at once, oldest first, the same rows Pending tasks shows for one project, each with its project. It reads only the projects where the caller edits contestants; any other project, named or not, contributes nothing and is not refused. Each project in the reply says whether the caller may resolve its tasks.
 - **Creating a project and setting its status.** `createProject` creates a project in an account, closed to voters, and `setProjectStatus` makes a project active, suspended or archived. Both are for the holders of `account.manage_projects` on the account: an account admin and a global admin. A subdomain given to a new project needs the deployment's tenant zone; without one it is refused.
 - **Enabled features.** Each project has a list of enabled feature keywords. `getEnabledFeatures` reads the list of the writer's project for the holders of `project.read_entities` (its editors and admins, and account and global admins); a project with no list of its own answers the deployment's default, `{llm}`, kept in the deployment's `default_features` setting. `setProjectFeatures` writes the list of a named project, or resets it to the default with `null`, and is for account and global admins alone; a project admin is refused. The keyword `llm` gates argument condensation and question info on the server: without it both form actions refuse with 403 before any work is done, and both pages answer 404.
-- **A project's languages.** `setProjectLocales` sets the languages a project offers and its default language in one call, for the holders of `project.edit_project_settings`: a project admin, an account admin and a global admin. A downstream page calls it through `setProjectLocalesAndRefresh` of `$extension-server`. See [Supported locales](/developers-guide/localization/supported-locales).
+- **A project's languages.** `setProjectLocales` sets the languages a project offers and its default language in one call, for the holders of `project.edit_project_settings`: a project admin, an account admin and a global admin. The Settings page's Languages form writes the same columns; a downstream page calls it through `setProjectLocalesAndRefresh` of `$extension-server`. See [Supported locales](/developers-guide/localization/supported-locales).
 - **Support-request notifications.** `setAdminContactOptIn` lets a project admin, and only one holding a direct admin grant on the project, opt in to or out of the project's support-request notifications; the Support page's "Email me about new requests" switch calls it (see [Support](#support)). Opting in never publishes the admin's address: it is not shown to voters or contestants and is not sent to any client. The project's published contact is its explicit `admin.email` setting, else the deployment's static one.
 
 ### The audit log
@@ -203,6 +203,17 @@ Who reads which rows:
 - **Entity rows** keep their own rule: the holders of `project.edit_entities` on the project.
 
 No user writes, changes or deletes a row.
+
+### Settings
+
+`/admin/settings` lists the project's settings in twelve groups, each with how many settings the project stores and what contradicts there, and `/admin/settings/<group>` is the form of one group. The project's name, languages and openness to voters are for the holders of `project.edit_project_settings`, every other group for those of `project.edit_app_settings`.
+
+- **One description.** `apps/frontend/src/lib/admin/settings/settingsFields.ts` describes every setting: where it is stored, its control, its words and its group. A unit test fails when a key of the stored settings has neither a field nor a stated reason to have none. `ext` has none, because it belongs to the downstream repository.
+- **What is stored.** Only the settings that were changed are written, through `admin_save_app_settings`; every other stored key is kept, an unknown one included. **Use the default** removes the stored value. The project's own columns are written through `admin_save_project_settings`.
+- **Two admins at once.** A save names the values its form was opened with. Changes to different groups are both kept; when a value of the same group was changed in between, nothing is written and the page offers to reload.
+- **Warnings and effects.** A warning names settings that contradict each other or the project's data, such as more required answers than there are questions, and blocks nothing. A change that takes something away from the public, such as maintenance, closing an app or removing a language, is confirmed in a dialog that says what will happen.
+- **Languages.** Removing a language keeps its stored texts. After a change the page opens again under the new addresses.
+- **Set elsewhere.** The project's status, address and enabled features are shown on the Project page and set by the account's administrators.
 
 ### Project file
 
