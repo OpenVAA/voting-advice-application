@@ -231,7 +231,7 @@ export type DynamicSettings = {
      */
     autoAdvance?: boolean;
     /**
-     * A short list of the voter's best-matching entities shown on the question pages while they answer, off by default. It lists entities once the voter has given as many answers as the larger of `minAnswers` and `matching.minimumAnswers`. Read it with `resolveResultsPreview`. Match percentages shown after only a few answers can anchor or steer the voter, which is why the preview is off by default and `contents: []` lists the entities without their scores.
+     * A short list of the voter's best-matching entities shown on the question pages while they answer, off by default. It lists entities once the voter has given as many answers as the larger of `minimumAnswers` and `matching.minimumAnswers`. Read it with `resolveResultsPreview`. Match percentages shown after only a few answers can anchor or steer the voter, which is why the preview is off by default and `contents: []` lists the entities without their scores.
      */
     resultsPreview: ResultsPreviewSettings;
     /**

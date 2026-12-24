@@ -5,7 +5,7 @@
  * 1. The election picker lists every election in data order, shows el-2 disabled with its "No candidates yet" note (the checkbox described by the note) and selects el-1 and el-3; axe finds no WCAG 2.1 AA violation on the picker; Continue reaches the questions with el-1 and el-3 and no missing-nominations modal.
  * 2. A deep link to the results that names el-1 and el-2 bypasses the picker and shows the missing-nominations modal's 'some' variant with el-2 "not available"; once it is closed, the results show el-1's name, info text and list with no election picker.
  * 3. With el-3's nominations unconfirmed, el-1 is the only election with nominations: Start goes past the election picker with `electionId` holding el-1 alone, no missing-nominations modal opens, and the results show el-1's name, info text and list with no election picker.
- * 4. With `elections.fewNominationsWarning: { thresholds: { candidate: 2 }, showIn: ['picker'] }`, el-1 and el-3 (one candidate each) carry the few-candidates warning on the election picker and el-2 does not; axe finds no WCAG 2.1 AA violation there.
+ * 4. With `elections.fewNominationsWarning: { thresholds: { candidate: 2 }, showIn: ['picker'] }`, el-1 and el-3 (one candidate each) carry the few-nominations warning on the election picker and el-2 does not; axe finds no WCAG 2.1 AA violation there.
  * 5. In a dark context at 320 px, that election picker and the results with el-1's name and info text each pass axe, do not scroll sideways and cut no text.
  *
  * Tests 3 to 5 change the shared dataset and restore it in `finally`; the file's tests run one after the other.
@@ -41,7 +41,7 @@ const FEW_WARNING_SCAN: RawAxeRoute = {
   name: 'perm-missing-nominations-elections-few-candidates',
   fixture: 'raw',
   routeId: 'Elections',
-  contentTestId: testIds.voter.elections.optionFewWarning
+  contentTestId: testIds.voter.elections.optionWarning
 };
 
 const NAMED_ELECTION_SCAN: RawAxeRoute = {
@@ -204,17 +204,17 @@ test.describe('perm-missing-nominations', () => {
 
       const selector = page.getByTestId(testIds.voter.elections.list);
       const rows = selector.getByTestId(testIds.voter.elections.optionRow);
-      const warnings = selector.getByTestId(testIds.voter.elections.optionFewWarning);
+      const warnings = selector.getByTestId(testIds.voter.elections.optionWarning);
       await expect(selector.getByTestId(testIds.voter.elections.label)).toHaveText([/\[EL1\]/, /\[EL2\]/, /\[EL3\]/]);
       await expect(warnings).toHaveCount(2);
       for (const name of [/\[EL1\]/, /\[EL3\]/]) {
-        const warning = rows.filter({ hasText: name }).getByTestId(testIds.voter.elections.optionFewWarning);
+        const warning = rows.filter({ hasText: name }).getByTestId(testIds.voter.elections.optionWarning);
         await expect(warning).toHaveCount(1);
         await expect(warning).toContainText('Only a few candidates are standing.');
       }
-      await expect(
-        rows.filter({ hasText: /\[EL2\]/ }).getByTestId(testIds.voter.elections.optionFewWarning)
-      ).toHaveCount(0);
+      await expect(rows.filter({ hasText: /\[EL2\]/ }).getByTestId(testIds.voter.elections.optionWarning)).toHaveCount(
+        0
+      );
 
       // The checkboxes of el-1 and el-3 are described by their warnings.
       const options = selector.getByTestId(testIds.voter.elections.option);
@@ -257,7 +257,7 @@ test.describe('perm-missing-nominations', () => {
         await page.getByTestId(testIds.voter.home.startButton).click();
         await page.getByTestId(testIds.voter.intro.startButton).click();
         const selector = page.getByTestId(testIds.voter.elections.list);
-        await expect(selector.getByTestId(testIds.voter.elections.optionFewWarning)).toHaveCount(2);
+        await expect(selector.getByTestId(testIds.voter.elections.optionWarning)).toHaveCount(2);
         await expect(selector.getByTestId(testIds.voter.elections.optionUnavailable)).toHaveCount(1);
         await scanAndMeasure(FEW_WARNING_SCAN);
 

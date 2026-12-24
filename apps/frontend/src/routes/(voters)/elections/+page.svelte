@@ -2,7 +2,7 @@
 
 # Election selection page
 
-Display an election selection input. An election the load finds without nominations is listed as unavailable and cannot be selected, and, when the few-candidates warning is shown on the picker, an election with few nominations in the voter's constituency carries a warning. Until an election is selected, Continue is disabled but stays in the Tab order: the sentence above it says that one must be selected and is its description, and a press of it moves focus to the first election.
+Display an election selection input. An election the load finds without nominations is listed as unavailable and cannot be selected, and, when the few-nominations warning is shown on the picker, an election with few nominations in the voter's constituency carries a warning. Until an election is selected, Continue is disabled but stays in the Tab order: the sentence above it says that one must be selected and is its description, and a press of it moves focus to the first election.
 
 See `+page.ts` for possible redirects.
 
@@ -57,7 +57,7 @@ See `+page.ts` for possible redirects.
   /** The listed elections that can be selected. */
   const selectable = $derived(elections.filter((e) => !disabledIds.includes(e.id)));
 
-  /** The unavailable note of each unavailable election and the few-candidates warnings of each election. */
+  /** The unavailable note of each unavailable election and the few-nominations warnings of each election. */
   const optionNotes = $derived.by(() => {
     const unavailable = t(
       appSettings.results.sections.includes('candidate')
@@ -66,7 +66,7 @@ See `+page.ts` for possible redirects.
     );
     const notes: { [electionId: Id]: { unavailable?: string; warnings?: Array<string> } } = {};
     for (const id of disabledIds) notes[id] = { unavailable };
-    for (const [id, types] of Object.entries(data.fewTypesByElection)) {
+    for (const [id, types] of Object.entries(data.fewNominationTypesByElection)) {
       notes[id] = { ...notes[id], warnings: types.map((type) => t(`elections.fewNominations.${type}`)) };
     }
     return notes;

@@ -54,7 +54,7 @@ const PAGE_VIDEO = {
 };
 
 /** The results preview, shown from the first answer on. */
-const RESULTS_PREVIEW = { enabled: true, minAnswers: 1 };
+const RESULTS_PREVIEW = { enabled: true, minimumAnswers: 1 };
 
 /** A 7-point scale, which is a vertical list on a phone. */
 const SEVEN_POINT_CHOICES = [
@@ -110,15 +110,15 @@ export const DEVICE_WALK_STATES: Record<DeviceWalkStateName, DeviceWalkState> = 
     },
     path: '/en/questions'
   },
-  /** Three elections: two with the few-candidates note, one that cannot be chosen. */
+  /** Three elections: two with the few-nominations note, one that cannot be chosen. */
   elections: {
     template: 'perm-missing-nominations',
     settings: { elections: { fewNominationsWarning: { thresholds: { candidate: 2 }, showIn: ['picker'] } } },
     path: '/en/elections'
   },
-  /** The few-candidates line of the constituency page and of the results, and a ranking question with labels at both ends. */
+  /** The few-nominations line of the constituency page and of the results, and a ranking question with labels at both ends. */
   constituency: {
-    template: 'perm-small-ports',
+    template: 'perm-optional-features',
     settings: {
       elections: { fewNominationsWarning: { thresholds: { candidate: 1000 }, showIn: ['picker', 'results'] } }
     },

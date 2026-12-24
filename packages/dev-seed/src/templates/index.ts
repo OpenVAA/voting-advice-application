@@ -40,13 +40,13 @@ import { permInteractiveInfoTemplate } from './e2e/perm/perm-interactive-info';
 import { permLocalizationPositiveTemplate } from './e2e/perm/perm-localisation-positive';
 import { permMissingNominationsTemplate } from './e2e/perm/perm-missing-nominations';
 import { permNotLocated2e2cgTemplate } from './e2e/perm/perm-not-located-2e2cg';
+import { permOptionalFeaturesTemplate } from './e2e/perm/perm-optional-features';
 import { permOrgMatchingTemplate } from './e2e/perm/perm-org-matching';
 import { permOrganizationEditingTemplate } from './e2e/perm/perm-organization-editing';
 import { permPerAppNotificationsTemplate } from './e2e/perm/perm-per-app-notifications';
 import { permQuestionDraftsTemplate } from './e2e/perm/perm-question-drafts';
 import { permQuestionVideoTemplate } from './e2e/perm/perm-question-video';
 import { permQuestionWeightsTemplate } from './e2e/perm/perm-question-weights';
-import { permSmallPortsTemplate } from './e2e/perm/perm-small-ports';
 import { permStartfromcgTemplate } from './e2e/perm/perm-startfromcg';
 import { permUnnominatedEntitiesTemplate } from './e2e/perm/perm-unnominated-entities';
 import { showFeedbackSurveyTemplate } from './e2e/perm/show-feedback-survey';
@@ -144,8 +144,8 @@ export const BUILT_IN_TEMPLATES: Record<string, Template> = {
   // Question weights: two Likert-5 questions in one category and two candidates who give both the neutral answer, with weights off. Distinct externalIdPrefix 'e2e-perm-weights-'.
   'perm-question-weights': permQuestionWeightsTemplate,
 
-  // The voter app's small optional features: two constituencies, a Likert-5 and a ranking question, and candidate answers on which the metrics give different scores. Distinct externalIdPrefix 'e2e-perm-small-ports-'.
-  'perm-small-ports': permSmallPortsTemplate,
+  // The voter app's small optional features: two constituencies, a Likert-5 and a ranking question, and candidate answers on which the metrics give different scores. Distinct externalIdPrefix 'e2e-perm-optional-features-'.
+  'perm-optional-features': permOptionalFeaturesTemplate,
 
   // Hosted-project smoke dataset: 1001 candidates and 1001 nominations in one project, no auth user. Prefix 'smoke_'.
   smoke: smokeTemplate,
@@ -223,13 +223,13 @@ export { permInteractiveInfoTemplate } from './e2e/perm/perm-interactive-info';
 export { permLocalizationPositiveTemplate } from './e2e/perm/perm-localisation-positive';
 export { permMissingNominationsTemplate } from './e2e/perm/perm-missing-nominations';
 export { permNotLocated2e2cgTemplate } from './e2e/perm/perm-not-located-2e2cg';
+export { PERM_OPTIONAL_FEATURES_PREFIX, permOptionalFeaturesTemplate } from './e2e/perm/perm-optional-features';
 export { permOrgMatchingTemplate } from './e2e/perm/perm-org-matching';
 export { permOrganizationEditingTemplate } from './e2e/perm/perm-organization-editing';
 export { permPerAppNotificationsTemplate } from './e2e/perm/perm-per-app-notifications';
 export { permQuestionDraftsTemplate } from './e2e/perm/perm-question-drafts';
 export { permQuestionVideoTemplate } from './e2e/perm/perm-question-video';
 export { PERM_QUESTION_WEIGHTS_PREFIX, permQuestionWeightsTemplate } from './e2e/perm/perm-question-weights';
-export { PERM_SMALL_PORTS_PREFIX, permSmallPortsTemplate } from './e2e/perm/perm-small-ports';
 export { permStartfromcgTemplate } from './e2e/perm/perm-startfromcg';
 export { permUnnominatedEntitiesTemplate } from './e2e/perm/perm-unnominated-entities';
 export { showFeedbackSurveyTemplate } from './e2e/perm/show-feedback-survey';

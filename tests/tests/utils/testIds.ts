@@ -424,7 +424,7 @@ export const testIds = {
       // The branding page's polite live region, visually hidden, which announces each save's notice or refusal. A visible copy stands above the Save it concerns.
       status: 'branding-status',
       // The Colours group's section, rendered once the editor's data has loaded.
-      colours: 'branding-colours',
+      colors: 'branding-colors',
       // The alert naming the stored members that do not validate, which blocks the Save of every group they lie outside of.
       invalidStored: 'branding-invalid-stored',
       // The alert shown when a save was refused because the branding changed elsewhere since the page loaded.
@@ -510,8 +510,8 @@ export const testIds = {
       optionUnavailable: 'election-selector-option-unavailable',
       // One election's row: its checkbox, label and notes.
       optionRow: 'election-selector-option-row',
-      // The few-candidates warning below an election, shown when `elections.fewNominationsWarning` applies to the picker.
-      optionFewWarning: 'election-selector-option-few-warning',
+      // The few-nominations warning below an election, shown when `elections.fewNominationsWarning` applies to the picker.
+      optionWarning: 'election-selector-option-warning',
       continue: 'voter-elections-continue',
       continueReason: 'voter-elections-continue-reason'
     },
@@ -519,7 +519,7 @@ export const testIds = {
       list: 'voter-constituencies-list',
       selector: 'constituency-selector',
       continue: 'voter-constituencies-continue',
-      // The status region of the few-candidates warnings, rendered while `elections.fewNominationsWarning` applies to the picker, and each warning in it.
+      // The status region of the few-nominations warnings, rendered while `elections.fewNominationsWarning` applies to the picker, and each warning in it.
       fewNominations: 'voter-constituencies-few-nominations',
       fewNominationsWarning: 'voter-constituencies-few-nominations-warning'
     },
@@ -613,7 +613,7 @@ export const testIds = {
       // The results list's OUTER container — the node ABOVE the deliberate `{#key}` remount in the results leaf `+page.svelte`. `list` beside it sits on `EntityListWithControls`, which that `{#key}` remounts ON PURPOSE when the `election:entityType` scope tuple changes, so per-scope filter UI state is discarded. A did-not-remount (node-identity) assertion across an ENTITY-TAB SWITCH must therefore target THIS id; aiming it at `list` produces a test that fails for a correct reason and then gets "fixed" by weakening it. For the entity open/close case `list` is the right node — nothing keys on the `entity`/`id` params.
       listContainer: 'voter-results-list-container',
       noNominationsWarning: 'voter-results-no-nominations-warning',
-      // The few-candidates warning above the list, shown when `elections.fewNominationsWarning` applies to the results and to the tab in view.
+      // The few-nominations warning above the list, shown when `elections.fewNominationsWarning` applies to the results and to the tab in view.
       fewNominationsWarning: 'voter-results-few-nominations-warning',
       card: 'entity-card',
       cardTitle: 'entity-card-title',

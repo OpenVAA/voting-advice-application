@@ -223,7 +223,7 @@ export function brandingPrefix(projectId: string): string {
 }
 
 /**
- * A fresh storage path for a branding file: `<projectId>/project/branding/<random uuid>.<ext>`. The extension is the one of the type detected from the file, never the uploaded name's, and a WOFF2 path matches `BRANDING_ASSET_PATH`.
+ * A fresh storage path for a branding file: `<projectId>/project/branding/<random uuid>.<ext>`. The extension is the one of the type detected from the file, never the uploaded name's, and a WOFF2 path matches `BRANDING_FONT_PATH`.
  * @param projectId - The project's id.
  * @param ext - The stored extension.
  * @returns The path, relative to the `public-assets` bucket.

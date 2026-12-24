@@ -101,14 +101,14 @@ describe('(voters)/elections/+page.ts — elections on offer by nominations', ()
     getNominationCounts.mockResolvedValue([candidates('e1', 'c1', 3), candidates('e2', 'c2', 3)]);
     const { redirect, data } = await outcomeOf(runLoad({ elections: electionsOf('e1', 'e2') }));
     expect(redirect).toBeUndefined();
-    expect(data).toEqual({ unavailableElectionIds: [], fewTypesByElection: {} });
+    expect(data).toEqual({ unavailableElectionIds: [], fewNominationTypesByElection: {} });
   });
 
   it('lists an election with no nominations as unavailable', async () => {
     getNominationCounts.mockResolvedValue([candidates('e1', 'c1', 3), candidates('e3', 'c2', 3)]);
     const { redirect, data } = await outcomeOf(runLoad({ elections: electionsOf('e1', 'e2', 'e3') }));
     expect(redirect).toBeUndefined();
-    expect(data).toEqual({ unavailableElectionIds: ['e2'], fewTypesByElection: {} });
+    expect(data).toEqual({ unavailableElectionIds: ['e2'], fewNominationTypesByElection: {} });
   });
 
   it('skips the picker when exactly one election has nominations', async () => {
@@ -148,17 +148,17 @@ describe('(voters)/elections/+page.ts — elections on offer by nominations', ()
     const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
     const { redirect, data } = await outcomeOf(runLoad({ elections: electionsOf('e1', 'e2') }));
     expect(redirect).toBeUndefined();
-    expect(data).toEqual({ unavailableElectionIds: [], fewTypesByElection: {} });
+    expect(data).toEqual({ unavailableElectionIds: [], fewNominationTypesByElection: {} });
     expect(error).toHaveBeenCalledTimes(1);
   });
 
   it('offers every election when none has nominations', async () => {
     const { redirect, data } = await outcomeOf(runLoad({ elections: electionsOf('e1', 'e2') }));
     expect(redirect).toBeUndefined();
-    expect(data).toEqual({ unavailableElectionIds: [], fewTypesByElection: {} });
+    expect(data).toEqual({ unavailableElectionIds: [], fewNominationTypesByElection: {} });
   });
 
-  describe('the few-candidates note', () => {
+  describe('the few-nominations note', () => {
     const fewOnPicker = { elections: { fewNominationsWarning: { thresholds: { candidate: 6 }, showIn: ['picker'] } } };
 
     it('is returned for an election whose constituency is known', async () => {
@@ -170,13 +170,13 @@ describe('(voters)/elections/+page.ts — elections on offer by nominations', ()
           appSettings: { elections: { ...CONSTITUENCY_FIRST.elections, ...fewOnPicker.elections } }
         })
       );
-      expect(data).toEqual({ unavailableElectionIds: [], fewTypesByElection: { e1: ['candidate'] } });
+      expect(data).toEqual({ unavailableElectionIds: [], fewNominationTypesByElection: { e1: ['candidate'] } });
     });
 
     it('is not returned while the constituency is not known', async () => {
       getNominationCounts.mockResolvedValue([candidates('e1', 'c1', 2), candidates('e2', 'c1', 8)]);
       const { data } = await outcomeOf(runLoad({ elections: electionsOf('e1', 'e2'), appSettings: fewOnPicker }));
-      expect(data).toEqual({ unavailableElectionIds: [], fewTypesByElection: {} });
+      expect(data).toEqual({ unavailableElectionIds: [], fewNominationTypesByElection: {} });
     });
 
     it('is not returned when the warning is not shown on the picker', async () => {
@@ -193,7 +193,7 @@ describe('(voters)/elections/+page.ts — elections on offer by nominations', ()
           }
         })
       );
-      expect(data).toEqual({ unavailableElectionIds: [], fewTypesByElection: {} });
+      expect(data).toEqual({ unavailableElectionIds: [], fewNominationTypesByElection: {} });
     });
   });
 });

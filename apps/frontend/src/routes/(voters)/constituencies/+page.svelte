@@ -91,16 +91,16 @@ See `+page.ts` for possible redirects.
   });
 
   ////////////////////////////////////////////////////////////////////
-  // Few-candidates warning
+  // Few-nominations warning
   ////////////////////////////////////////////////////////////////////
 
-  /** Whether the few-candidates warning is shown on this page at all; its status region is rendered only then. */
+  /** Whether the few-nominations warning is shown on this page at all; its status region is rendered only then. */
   const warnOnPicker = $derived(
     fewNominationsWarningOn({ setting: appSettings.elections.fewNominationsWarning, place: 'picker' })
   );
 
   /** One warning per election, in the order of `elections`, and entity type with few nominations in the constituency chosen for the election. */
-  const fewWarnings = $derived.by(() => {
+  const fewNominationsWarnings = $derived.by(() => {
     const warnings: Array<{ election: Election; constituency: Constituency; entityType: FewNominationsEntityType }> =
       [];
     const counts = data.nominationCounts;
@@ -172,7 +172,7 @@ See `+page.ts` for possible redirects.
     {#if warnOnPicker}
       <!-- Always rendered while the warning is on, so that the lines put into it after a choice are announced. -->
       <div role="status" class="mt-lg gap-sm grid" data-testid="voter-constituencies-few-nominations">
-        {#each fewWarnings as { election, constituency, entityType } (`${election.id}-${entityType}`)}
+        {#each fewNominationsWarnings as { election, constituency, entityType } (`${election.id}-${entityType}`)}
           <Warning data-testid="voter-constituencies-few-nominations-warning">
             {t(`constituencies.fewNominations.${entityType}`, {
               election: election.name,

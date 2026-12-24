@@ -1,27 +1,27 @@
 /**
- * The places the few-candidates warning can be shown in.
+ * The places the few-nominations warning can be shown in.
  * - `results`: a warning line above the election's results
  * - `picker`: beside the election on the election picker and beside the constituency on the constituency picker
  */
 export const FEW_NOMINATIONS_PLACEMENTS = ['results', 'picker'] as const;
 
 /**
- * A place the few-candidates warning can be shown in, see {@link FEW_NOMINATIONS_PLACEMENTS}.
+ * A place the few-nominations warning can be shown in, see {@link FEW_NOMINATIONS_PLACEMENTS}.
  */
 export type FewNominationsPlacement = (typeof FEW_NOMINATIONS_PLACEMENTS)[number];
 
 /**
- * The entity types the few-candidates warning counts, in the order the warnings are listed.
+ * The entity types the few-nominations warning counts, in the order the warnings are listed.
  */
 export const FEW_NOMINATIONS_ENTITY_TYPES = ['candidate', 'organization'] as const;
 
 /**
- * An entity type the few-candidates warning counts, see {@link FEW_NOMINATIONS_ENTITY_TYPES}.
+ * An entity type the few-nominations warning counts, see {@link FEW_NOMINATIONS_ENTITY_TYPES}.
  */
 export type FewNominationsEntityType = (typeof FEW_NOMINATIONS_ENTITY_TYPES)[number];
 
 /**
- * The few-candidates warning setting: a warning shown where an election has fewer nominated entities of a type than that type's threshold.
+ * The few-nominations warning setting: a warning shown where an election has fewer nominated entities of a type than that type's threshold.
  */
 export type FewNominationsWarningSettings = {
   /**
@@ -45,7 +45,7 @@ export function isFewNominations(count: number, threshold?: number): boolean {
 }
 
 /**
- * The entity types for which the few-candidates warning is shown in a place.
+ * The entity types for which the few-nominations warning is shown in a place.
  * @param counts - The number of nominated entities per type; a type missing here never warns
  * @param setting - The `elections.fewNominationsWarning` setting
  * @param place - The place asking
@@ -68,7 +68,7 @@ export function fewNominationTypes({
 }
 
 /**
- * Whether the few-candidates warning can be shown in a place at all, so that a caller can skip counting nominations when it cannot.
+ * Whether the few-nominations warning can be shown in a place at all, so that a caller can skip counting nominations when it cannot.
  * @param setting - The `elections.fewNominationsWarning` setting
  * @param place - The place asking
  * @returns `true` only when the setting shows the warning in `place` and at least one threshold is set

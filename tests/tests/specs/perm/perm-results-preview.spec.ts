@@ -10,7 +10,7 @@
  * - Whether it opens by itself is decided when a question appears, so the answer that meets the threshold leaves it closed and the next question shows it open. The chips show rank, name and score, the strip has no live region, and an answer re-ranks the chips without remounting them.
  * - A weight change re-scores and re-ranks the chips without remounting them.
  * - `contents: []` shows no score, neither on a chip nor in its accessible name.
- * - With `initiallyOpen: false` it stays closed also when the threshold is met. Opened below `minAnswers` the preview says how many answers are missing and lists the matches as soon as the threshold is met; the voter's closed choice lasts across questions and clearing the answers forgets it.
+ * - With `initiallyOpen: false` it stays closed also when the threshold is met. Opened below `minimumAnswers` the preview says how many answers are missing and lists the matches as soon as the threshold is met; the voter's closed choice lasts across questions and clearing the answers forgets it.
  * - A candidate chip opens the unrouted drawer: the URL, the heading node and the network stay as they are; Escape closes it and returns focus to the chip.
  * - An organization chip's drawer has no Members tab.
  * - A question-to-question navigation runs a view transition naming `results-preview`; opening and closing the drawer runs none.
@@ -322,7 +322,7 @@ test.describe('perm-org-matching: the live top results on the question pages', (
   }) => {
     try {
       await client.updateAppSettings({
-        questions: { ...NO_ADVANCE, resultsPreview: { enabled: true, initiallyOpen: false, minAnswers: 2 } }
+        questions: { ...NO_ADVANCE, resultsPreview: { enabled: true, initiallyOpen: false, minimumAnswers: 2 } }
       });
       await navigateToFirstQuestion(page);
       await onQuestion(page, 1);

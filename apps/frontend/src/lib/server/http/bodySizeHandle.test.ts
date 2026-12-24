@@ -69,7 +69,7 @@ describe('bodySizeHandle', () => {
   );
 
   it('caps an action of the branding route that carries no file', async () => {
-    const path = '/admin/branding?/saveColours';
+    const path = '/admin/branding?/saveColors';
     const result = await handle(eventFor(path, '/admin/(protected)/branding', post(path, oversized)));
     expect(result.status).toBe(413);
   });

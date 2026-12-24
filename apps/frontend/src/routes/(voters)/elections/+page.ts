@@ -16,7 +16,7 @@
  *
  * An election is implied when it is the only one on offer, or when `elections.disallowSelection` implies every election on offer. The elections on offer are decided by their confirmed nominations (see `electionsOnOfferByNominations` of `#lib/routes`): an election held in the chosen constituency, or any election while none is chosen, that has no nomination of the entity types the results show is left out, so exactly one election with nominations is implied and the selector is skipped. When none has nominations, or the counts cannot be read, every election is on offer.
  *
- * When the selector is shown, the load returns the ids of the elections left out of the offer, which the page lists as unavailable, and, when the few-candidates warning is shown on the picker, the entity types each election has few nominations of in the constituency the choice resolves it to.
+ * When the selector is shown, the load returns the ids of the elections left out of the offer, which the page lists as unavailable, and, when the few-nominations warning is shown on the picker, the entity types each election has few nominations of in the constituency the choice resolves it to.
  *
  * The rows are decided by `electionsStepOutcome` of `#lib/routes`, the shared module for the order of the selection; this load maps its outcome to the Voter App's routes.
  */
@@ -57,8 +57,8 @@ export async function load({ fetch, parent, params, route, url }) {
   const constituencies = (constituencyIds ?? [])
     .map((id) => dataRoot.constituencies.find((c) => c.id === id))
     .filter((c): c is Constituency => c !== undefined);
-  const fewSetting = appSettings.elections.fewNominationsWarning;
-  const warnOnPicker = fewNominationsWarningOn({ setting: fewSetting, place: 'picker' });
+  const fewNominationsWarning = appSettings.elections.fewNominationsWarning;
+  const warnOnPicker = fewNominationsWarningOn({ setting: fewNominationsWarning, place: 'picker' });
   const entityTypes = appSettings.results.sections;
 
   // The counts are read only when they can change the outcome or the page.
@@ -101,18 +101,24 @@ export async function load({ fetch, parent, params, route, url }) {
     });
   // Show election selector
   const offeredIds = new Set(offered.map((e) => e.id));
-  const fewTypesByElection: Record<Id, Array<FewNominationsEntityType>> = {};
+  const fewNominationTypesByElection: Record<Id, Array<FewNominationsEntityType>> = {};
   if (counts && warnOnPicker) {
     for (const election of offered) {
       const constituency = nominationScopeOf(election, constituencies);
       if (!constituency) continue;
-      const types = fewNominationTypesOf({ counts, election, constituency, setting: fewSetting, entityTypes });
-      if (types.length) fewTypesByElection[election.id] = types;
+      const types = fewNominationTypesOf({
+        counts,
+        election,
+        constituency,
+        setting: fewNominationsWarning,
+        entityTypes
+      });
+      if (types.length) fewNominationTypesByElection[election.id] = types;
     }
   }
   return {
     unavailableElectionIds: dataRoot.elections.filter((e) => !offeredIds.has(e.id)).map((e) => e.id),
-    fewTypesByElection
+    fewNominationTypesByElection
   };
 
   function _redirect(target: Route, extraParams?: Record<string, string | Array<string> | undefined>): never {

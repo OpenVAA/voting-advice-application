@@ -2,7 +2,7 @@
 
 # Admin branding page
 
-The project's colours, font, images, content page heroes and partner logos, in five groups that save and reset independently: Colours (`ColourForm`), Font (`FontForm`), Images (six `ImageSlot`s), Content pages (five page hero `ImageSlot`s) and Partner logos (`PartnerLogoList`). Each group's head says whether the app uses the default or custom values and, while it does not use the default, offers a Reset behind a dialog.
+The project's colours, font, images, content page heroes and partner logos, in five groups that save and reset independently: Colours (`ColorForm`), Font (`FontForm`), Images (six `ImageSlotForm`s), Content pages (five page hero `ImageSlotForm`s) and Partner logos (`PartnerLogoList`). Each group's head says whether the app uses the default or custom values and, while it does not use the default, offers a Reset behind a dialog.
 
 - A caller without the permission sees the forbidden notice and no form; a load that failed says so and shows no group.
 - A stored member that does not validate is named in an alert above the groups, and every Save of a group it lies outside of is blocked and described by that alert: saving such a group would write the invalid member back. Saving the group that holds it replaces it.
@@ -23,11 +23,11 @@ The project's colours, font, images, content page heroes and partner logos, in f
     PAGE_HERO_SLOTS
   } from '#lib/admin/branding/brandingGroups.ts';
   import {
-    ColourForm,
+    ColorForm,
     FontForm,
     formatSize,
     imageMaxSizeText,
-    ImageSlot,
+    ImageSlotForm,
     imageTypesText,
     PartnerLogoList,
     partnerLogoMaxSizeText,
@@ -47,7 +47,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
     BrandingNotice,
     BrandingPageHeroSummary
   } from '#lib/admin/branding/brandingAction.type.ts';
-  import type { BrandingGroup, ImageSlot as ImageSlotName } from '#lib/admin/branding/brandingGroups.ts';
+  import type { BrandingGroup, ImageSlot } from '#lib/admin/branding/brandingGroups.ts';
   import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
@@ -63,7 +63,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
   const invalidStoredId = `${uid}-invalid-stored`;
   const changedId = `${uid}-changed`;
 
-  const GROUPS = ['colours', 'font', 'images', 'pages', 'partnerLogos'] as const satisfies ReadonlyArray<BrandingGroup>;
+  const GROUPS = ['colors', 'font', 'images', 'pages', 'partnerLogos'] as const satisfies ReadonlyArray<BrandingGroup>;
 
   /** A group the page shows a section for. */
   type ShownGroup = (typeof GROUPS)[number];
@@ -72,11 +72,11 @@ The project's colours, font, images, content page heroes and partner logos, in f
     ShownGroup,
     { title: TranslationKey; reset: TranslationKey; resetConfirm: TranslationKey; resetConfirmLabel: TranslationKey }
   > = {
-    colours: {
-      title: 'adminApp.branding.colours.title',
-      reset: 'adminApp.branding.colours.reset',
-      resetConfirm: 'adminApp.branding.colours.resetConfirm',
-      resetConfirmLabel: 'adminApp.branding.colours.resetConfirmLabel'
+    colors: {
+      title: 'adminApp.branding.colors.title',
+      reset: 'adminApp.branding.colors.reset',
+      resetConfirm: 'adminApp.branding.colors.resetConfirm',
+      resetConfirmLabel: 'adminApp.branding.colors.resetConfirmLabel'
     },
     font: {
       title: 'adminApp.branding.font.title',
@@ -105,11 +105,11 @@ The project's colours, font, images, content page heroes and partner logos, in f
   };
 
   const NOTICE_KEYS: Record<BrandingNotice, TranslationKey> = {
-    coloursSaved: 'adminApp.branding.notices.coloursSaved',
+    colorsSaved: 'adminApp.branding.notices.colorsSaved',
     fontSaved: 'adminApp.branding.notices.fontSaved',
     imageSaved: 'adminApp.branding.notices.imageSaved',
     imageRemoved: 'adminApp.branding.notices.imageRemoved',
-    resetColours: 'adminApp.branding.notices.resetColours',
+    resetColors: 'adminApp.branding.notices.resetColors',
     resetFont: 'adminApp.branding.notices.resetFont',
     resetImages: 'adminApp.branding.notices.resetImages',
     partnerLogoSaved: 'adminApp.branding.notices.partnerLogoSaved',
@@ -156,7 +156,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
   let submitting = $state<string | null>(null);
   /** Counted up to draw a group's forms afresh from the reloaded data. */
   let generations = $state<Record<BrandingGroup, number>>({
-    colours: 0,
+    colors: 0,
     font: 0,
     images: 0,
     partnerLogos: 0,
@@ -167,12 +167,12 @@ The project's colours, font, images, content page heroes and partner logos, in f
   let resetDialogs = $state<Partial<Record<BrandingGroup, ConfirmDialog>>>({});
 
   const hasStoredOverrides = $derived(
-    !!editor?.customized.colours &&
-      Object.entries(editor.colours).some(
+    !!editor?.customized.colors &&
+      Object.entries(editor.colors).some(
         ([name, value]) =>
           value !== '' &&
           (name.startsWith('light.overrides.') ||
-            (editor.colours.darkMode === 'custom' && name.startsWith('dark.overrides.')))
+            (editor.colors.darkMode === 'custom' && name.startsWith('dark.overrides.')))
       )
   );
 
@@ -254,7 +254,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
 
   /** The group a submitted form saves. */
   function groupOf(action: string, formData: FormData): BrandingGroup | undefined {
-    if (action === 'saveColours') return 'colours';
+    if (action === 'saveColors') return 'colors';
     if (action === 'saveFont') return 'font';
     if (action === 'saveImage' || action === 'removeImage') return 'images';
     if (action === 'savePageHero' || action === 'removePageHero') return 'pages';
@@ -263,7 +263,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
     return GROUPS.find((each) => each === group);
   }
 
-  function isImageSlot(value: unknown): value is ImageSlotName {
+  function isImageSlot(value: unknown): value is ImageSlot {
     return (IMAGE_SLOTS as ReadonlyArray<unknown>).includes(value);
   }
 
@@ -535,26 +535,26 @@ The project's colours, font, images, content page heroes and partner logos, in f
     {/if}
 
     <div class="gap-xl flex flex-col">
-      <section aria-labelledby={headingId('colours')} class="gap-lg flex flex-col" data-testid="branding-colours">
+      <section aria-labelledby={headingId('colors')} class="gap-lg flex flex-col" data-testid="branding-colors">
         {@render groupHead(
-          'colours',
+          'colors',
           t(
-            editor.customized.colours
-              ? 'adminApp.branding.colours.current.custom'
-              : 'adminApp.branding.colours.current.default'
+            editor.customized.colors
+              ? 'adminApp.branding.colors.current.custom'
+              : 'adminApp.branding.colors.current.default'
           ),
-          editor.customized.colours
+          editor.customized.colors
         )}
-        {#key generations.colours}
-          <ColourForm
-            values={editor.colours}
+        {#key generations.colors}
+          <ColorForm
+            values={editor.colors}
             {hasStoredOverrides}
-            pending={submitting === 'saveColours'}
+            pending={submitting === 'saveColors'}
             version={editor.version}
-            blockedReasonId={blockedReasonOf('colours')}
-            status={statusAt('saveColours')}
+            blockedReasonId={blockedReasonOf('colors')}
+            status={statusAt('saveColors')}
             method="POST"
-            action="?/saveColours"
+            action="?/saveColors"
             {@attach (form) => enhance(form, submit).destroy} />
         {/key}
       </section>
@@ -584,7 +584,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
         )}
         {#key generations.images}
           {#each IMAGE_SLOTS as imageSlot (imageSlot)}
-            <ImageSlot
+            <ImageSlotForm
               {imageSlot}
               current={editor.images[imageSlot]}
               pending={submitting === `saveImage:${imageSlot}`}
@@ -609,7 +609,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
         <p class="text-secondary text-sm">{t('adminApp.branding.pages.intro')}</p>
         {#key generations.pages}
           {#each PAGE_HERO_SLOTS as heroSlot (heroSlot)}
-            <ImageSlot
+            <ImageSlotForm
               imageSlot={heroSlot}
               current={editor.pageHeroes[heroSlot]}
               note={heroNote(editor.pageHeroes[heroSlot])}

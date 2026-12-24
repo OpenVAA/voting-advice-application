@@ -6,15 +6,15 @@ import { FontNameSchema, isHttpsUrl, isSafeAssetUrl } from '../../settings/cssSa
  *
  * The path is spliced into a CSS `url()` of the runtime theme `<style>`, so it must never be free-form: the pattern admits no quote, parenthesis, backslash, whitespace or `..` segment by construction.
  */
-export const BRANDING_ASSET_PATH =
+export const BRANDING_FONT_PATH =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/project\/branding\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.woff2$/;
 
 /**
- * A branding font file path, see {@link BRANDING_ASSET_PATH}.
+ * A branding font file path, see {@link BRANDING_FONT_PATH}.
  */
-export const BrandingAssetPathSchema = z
+export const BrandingFontPathSchema = z
   .string()
-  .regex(BRANDING_ASSET_PATH, 'Expected a branding font path <project uuid>/project/branding/<file uuid>.woff2');
+  .regex(BRANDING_FONT_PATH, 'Expected a branding font path <project uuid>/project/branding/<file uuid>.woff2');
 
 /**
  * The metrics of a font's regular face, in font units, read from the file when it is uploaded. They size the local fallback face so that text keeps its width and line height while the font loads.
@@ -47,7 +47,7 @@ const VariableWeightSchema = z
  */
 const StoredFontFaceSchema = z.strictObject({
   /** The storage path of the woff2 file. */
-  path: BrandingAssetPathSchema,
+  path: BrandingFontPathSchema,
   /** The weight: 400, 700 or a variable range. */
   weight: z.union([z.literal(400), z.literal(700), VariableWeightSchema]),
   /** Whether the face is italic. Normal when absent. */

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BRANDING_ASSET_PATH } from '@openvaa/app-shared';
+import { BRANDING_FONT_PATH } from '@openvaa/app-shared';
 import { readWoff2Metrics, WOFF2_MAX_BYTES } from '@openvaa/app-shared/fonts';
 import { describe, expect, test, vi } from 'vitest';
 import {
@@ -298,7 +298,7 @@ describe('brandingObjectPath', () => {
       new RegExp(`^${PROJECT_ID}/project/branding/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.png$`)
     );
     expect(brandingObjectPath(PROJECT_ID, 'png')).not.toBe(png);
-    expect(brandingObjectPath(PROJECT_ID, 'woff2')).toMatch(BRANDING_ASSET_PATH);
+    expect(brandingObjectPath(PROJECT_ID, 'woff2')).toMatch(BRANDING_FONT_PATH);
   });
 
   test('refuses a project id that is not a lowercase uuid', () => {
