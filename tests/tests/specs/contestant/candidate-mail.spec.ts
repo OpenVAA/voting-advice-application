@@ -8,7 +8,7 @@ import { expectPlainHtml } from '../../utils/accountMailHtml';
 import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
 import { CANDIDATE_MAIL_ADDRESS_PREFIX } from '../../utils/invitationConstants';
-import { sendEmailAs } from '../../utils/sendEmailClient';
+import { draftMassMail, startMassMail } from '../../utils/massMailClient';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
@@ -20,12 +20,12 @@ import type { SupabaseClient, User } from '@supabase/supabase-js';
  * Observes on the running stack, in the mail catcher, the three things a candidate's mail depends on:
  *
  * 1. The Contestant App stores the language a signed-in candidate uses as the account's `preferred_locale`, once per change: signing in under `/sv/` stores `sv`, a second load in the same language writes nothing, and opening the app under `/fi/` stores `fi`.
- * 2. `send-email` sends each candidate the template in their stored language, and a candidate whose stored language has no template, or who has none stored, the template in the project's default locale.
- * 3. The `account-access` recovery mail carries the project's app name and its translation overrides in the mail's locale, inserted as text, while a mail in another locale keeps the shipped Finnish subject. The project has no branding, so both mails' html is the plain shape: no image, no button, the link alone in its own paragraph.
+ * 2. A mass mail sends each candidate the text in their stored language, and a candidate in whose stored language nothing is written, or who has none stored, the text in the project's default locale.
+ * 3. The `account-access` recovery mail carries the project's app name and its translation overrides in the mail's locale, inserted as text, while a mail in another locale carries the same app name in the shipped Finnish subject. The project has no branding, so both mails' html is the plain shape: no image, no button, the link alone in its own paragraph.
  *
  * ## What it writes
  *
- * Users whose address begins with the spec's own prefix and holds this run's tag: four candidates' editors, each with a password and the editor grant of one unnominated candidate the spec creates, which no voter is shown, and one project admin who sends the mail. Test 3 writes three translation-override keys into the project's settings row and puts back, key by key, what each held before. `beforeAll` and `afterAll` remove every user and candidate under the prefix, whatever run left them, and `afterAll` asserts that nothing is left and that the three keys are as they were.
+ * Users whose address begins with the spec's own prefix and holds this run's tag: four candidates' editors, each with a password and the editor grant of one unnominated candidate the spec creates, which no voter is shown, and one project admin who sends the mail. Test 2 starts one mailing, which stays on record in the project. Test 3 writes three translation-override keys into the project's settings row and puts back, key by key, what each held before. `beforeAll` and `afterAll` remove every user and candidate under the prefix, whatever run left them, and `afterAll` asserts that nothing is left and that the three keys are as they were.
  *
  * ## Time
  *
@@ -77,6 +77,8 @@ test.describe('candidate mail in the candidate’s language and the project’s 
   let service: SupabaseClient;
   /** Each role's user id. */
   const userIds = {} as Record<Role, string>;
+  /** Each role's candidate. */
+  const candidateIds = {} as Record<Role, string>;
   /** The state of each override key before test 3 wrote it, once read. */
   let priorOverrides: Record<string, PriorValue> | undefined;
   /** Whether the settings row had a `translationOverrides` object before test 3. */
@@ -156,7 +158,10 @@ test.describe('candidate mail in the candidate’s language and the project’s 
       const user = await dataset.getAuthUserByEmail(addressOf(role));
       if (!user) throw new Error(`beforeAll: no user for role ${role}`);
       userIds[role] = user.id;
-      await dataset.createCandidateEditedBy(user.id, { firstName: FIRST_NAMES[role], lastName: LAST_NAME });
+      candidateIds[role] = await dataset.createCandidateEditedBy(user.id, {
+        firstName: FIRST_NAMES[role],
+        lastName: LAST_NAME
+      });
     }
     await dataset.forceRegisterAdmin(addressOf('admin'), PASSWORD);
   });
@@ -199,7 +204,7 @@ test.describe('candidate mail in the candidate’s language and the project’s 
       .toBe('fi');
   });
 
-  test('send-email uses each candidate’s language and the project default', async () => {
+  test('a mass mail uses each candidate’s language and the project default', async () => {
     const stored: Record<Role, string | null> = { a: 'fi', b: 'sv', c: 'da', d: null };
     for (const role of ROLES) {
       const { error } = await service.auth.admin.updateUserById(userIds[role], {
@@ -216,18 +221,18 @@ test.describe('candidate mail in the candidate’s language and the project’s 
     const defaultLocale = project?.default_locale as string;
 
     const { accessToken } = await signInWithPassword({ email: addressOf('admin'), password: PASSWORD });
-    // Inserted fi first: a recipient whose language has no template must not be sent the first one.
+    // Written in Finnish first: a recipient in whose language nothing is written must not be sent the first text.
     const templates: Record<string, { subject: string; body: string }> = {};
     for (const locale of ['fi', 'en', 'sv']) {
       templates[locale] = { subject: `${RUN_TAG} ${locale}`, body: `(${locale}) {{ candidate.first_name }}` };
     }
-    const answer = await sendEmailAs(accessToken, {
+    const draft = await draftMassMail({
+      accessToken,
       projectId,
-      recipientUserIds: ROLES.map((role) => userIds[role]),
+      candidateIds: ROLES.map((role) => candidateIds[role]),
       templates
     });
-    expect(answer.status).toBe(200);
-    expect((answer.body as { sent?: number }).sent).toBe(4);
+    expect(await startMassMail(draft)).toBe(4);
 
     const expected: Record<Role, string> = { a: 'fi', b: 'sv', c: defaultLocale, d: defaultLocale };
     for (const role of ROLES) {
@@ -259,9 +264,11 @@ test.describe('candidate mail in the candidate’s language and the project’s 
         status: 200,
         body: { accepted: true }
       });
-      const shipped = await createEmailBucket(null, addressOf('c')).getEmail(/^Vaalikone: /);
-      expect(shipped.subject).toBe('Vaalikone: Salasanan palautus');
-      expectPlainHtml(shipped, 'fi');
+      const named = await createEmailBucket(null, addressOf('c')).getEmail(new RegExp(`^${RUN_TAG} Valkompass: `));
+      expect(named.subject, 'the name of another language before the shipped sentence').toBe(
+        `${RUN_TAG} Valkompass: Salasanan palautus`
+      );
+      expectPlainHtml(named, 'fi');
     } finally {
       await restoreOverrides();
     }

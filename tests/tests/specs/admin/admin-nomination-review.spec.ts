@@ -777,7 +777,7 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       await expect(entries(PANEL_COPY.history.unconfirm)).toHaveCount(1);
     });
 
-    test('panel: a project editor sees the nominations with no symbol field, no confirm and no Confirm all, beside the admin who is shown them', async ({
+    test('panel: a project editor may add and edit nominations with no symbol field in the row, no confirm and no Confirm all, beside the admin who is shown them', async ({
       browser,
       page
     }) => {
@@ -796,7 +796,8 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       const row = await openPanelOf(editorPage, 'd');
       await expect(editorPanel.status(row)).toHaveText(PANEL_COPY.status.none);
       await expect(row).toContainText(REVIEW_CANDIDATES.d.nomination.electionSymbol);
-      await expect(editorPanel.readOnly()).toBeVisible();
+      await expect(editorPanel.addButton()).toBeVisible();
+      await expect(editorPanel.editButton(row)).toBeVisible();
       await expect(editorPanel.symbolInput()).toHaveCount(0);
       await expect(editorPanel.confirmButton()).toHaveCount(0);
       await expect(editorPanel.confirmAllButton()).toHaveCount(0);

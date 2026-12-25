@@ -172,7 +172,10 @@ test.describe('perm-missing-nominations', () => {
     const el3 = await idOf(client, 'elections', 'el-3');
     const found = await client.findData('nominations', { election_id: { $eq: el3 } });
     expect(found.type).toBe('success');
-    const el3Nominations = (found.data ?? []).map((row) => row.id as string);
+    // Those under no other come first, since a nomination is confirmed only under a confirmed one.
+    const el3Nominations = [...(found.data ?? [])]
+      .sort((a, b) => Number(!!a.parent_nomination_id) - Number(!!b.parent_nomination_id))
+      .map((row) => row.id as string);
     expect(el3Nominations.length).toBeGreaterThan(0);
     try {
       for (const id of el3Nominations) await client.update('nominations', id, { confirmed: false });

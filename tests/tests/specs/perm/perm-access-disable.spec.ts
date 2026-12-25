@@ -6,7 +6,7 @@
  * Two access modes (both plain app-availability toggles — they gate the MaintenancePage display, NOT auth/authorization):
  *
  *   1. access.contestantApp = false    — contestant-app route (`/contestant`) renders the MaintenancePage (the login screen is not rendered); the voter-app routes stay available.
- *   2. access.underMaintenance = true — global slice: BOTH the voter (`/`, `/elections`) AND candidate (`/contestant`) routes render the MaintenancePage simultaneously.
+ *   2. access.underMaintenance = true — global slice: BOTH the voter (`/`, `/elections`) AND candidate (`/contestant`) routes render the MaintenancePage simultaneously; the confirm page of mailed links stays open.
  *
  * The Voter App's own maintenance page follows the project's `open_for_voters`, not a setting; `perm-closed-project.spec.ts` covers it.
  *
@@ -80,5 +80,9 @@ test.describe('perm-access-disable (EPERM-11)', () => {
     await expect(page.getByRole('main')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await createContestantLoginPage(page).expectEntryNotShown();
+
+    // The confirm page of a mailed link stays open, since administrators sign in through it. Opening it verifies nothing, so any token shows it.
+    await page.goto('/auth/confirm?token_hash=perm-access-disable&type=recovery');
+    await expect(page.getByTestId(testIds.auth.confirm.continue)).toBeVisible();
   });
 });

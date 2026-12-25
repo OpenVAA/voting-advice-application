@@ -158,7 +158,7 @@ IDENTITY_CALLBACK_SERVER_SECRET=<the same value as in the root .env>
 > All six lines are required; none of them falls back. The same file serves the other
 > functions too: copy the tracked template `apps/supabase/supabase/functions/.env.example`,
 > which also carries `SITE_URL` and the `SMTP_*` values `account-access` reads and
-> `PUBLIC_PROJECT_ID`, which `send-email` reads.
+> `PUBLIC_PROJECT_ID`, which the mailing functions read.
 
 ## Step 4 — Register in the Idura dashboard
 
@@ -330,8 +330,8 @@ the repository that it removes on every exit:
 
 - **the Edge file for `identity-callback`:** `IDENTITY_PROVIDER_TYPE=idura-ftn`, the test
   decryption JWK, `IDENTITY_PROVIDER_JWKS_URI=http://host.docker.internal:8777/jwks`, the mock's
-  audience and issuer, the run's `IDENTITY_CALLBACK_SERVER_SECRET`, `PUBLIC_PROJECT_ID` (the one `send-email`
-  reads) set to the project the suite seeds, `SITE_URL` at the run's `FRONTEND_PORT`, and the three `SMTP_*`
+  audience and issuer, the run's `IDENTITY_CALLBACK_SERVER_SECRET`, `PUBLIC_PROJECT_ID` (the one the mailing
+  functions read) set to the project the suite seeds, `SITE_URL` at the run's `FRONTEND_PORT`, and the three `SMTP_*`
   values of the tracked template `apps/supabase/supabase/functions/.env.example`.
 
 Everything else the wrapper prepares and checks — the dev server's and Playwright's environment,
@@ -343,7 +343,8 @@ the replaced and restored edge runtime, and the rule that a run never reads
 **Expected:** all `bank-auth` tests pass with the keys-configured create path **TAKEN**
 (no skipped / did-not-run). The spec asserts `identity_provider='idura-ftn'`,
 `identity_match_prop='sub'`, `identity_match_value=<sub>`, that `hetu` and `birthdate` are
-**absent** from `app_metadata` (and removed from an older account that still holds them), and
+**absent** from `app_metadata` (and removed from an older account that still holds them) and
+kept in `private.identity_identifiers`, and
 that a success answers exactly `result` and `token`. It also asserts that a call without the
 server's secret, and a call with another secret, answer `401 {"result":"refused"}` and create
 no account. If the keys-configured path did not run, the spec FAILS loudly rather than

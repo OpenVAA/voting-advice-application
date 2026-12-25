@@ -244,7 +244,7 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
 
     /** The dialog a navigation away with unsaved changes opens, found by its title. */
     leaveDialog(): Locator {
-      return page.getByRole('dialog').filter({ hasText: messageOf(MESSAGES, 'editor.leave.title') });
+      return page.getByRole('dialog').filter({ hasText: messageOf('adminApp.components', 'editorForm.leave.title') });
     },
 
     /** Press Cancel in a dialog and wait until it has closed. */

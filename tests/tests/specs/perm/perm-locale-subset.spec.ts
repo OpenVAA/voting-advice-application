@@ -8,15 +8,15 @@
  * - a request under the default's own prefix (`/fi/…`) or under a pool locale the project does not offer (`/sv/…`) answers 307 to the unprefixed path, its query kept, and lands in Finnish;
  * - a description stored only in Swedish is not shown on its voter question page and the admin question form has no Swedish input; with `sv` added back the description is shown through the fallback, `/sv/…` is served in Swedish and the form's Swedish input holds the stored text; the stored value is the same throughout;
  * - a question named and labelled in Finnish and English only is ready to publish while `sv` is outside the subset;
- * - a candidate whose stored preferred locale is `sv` is sent a `send-email` mail in the project's default, `fi`, and a page asked for under `/sv/` lands unprefixed in Finnish;
- * - a `send-email` mail is in one language throughout: an election name missing in the recipient's `en` puts the whole mail in the default `fi`, and one missing in both reports the recipient as failed;
+ * - a candidate whose stored preferred locale is `sv` is sent a mass mail in the project's default, `fi`, and a page asked for under `/sv/` lands unprefixed in Finnish;
+ * - a mass mail is in one language throughout: an election name missing in the recipient's `en` puts the whole mail in the default `fi`, and one missing in both leaves the recipient out as incomplete;
  * - a signed-in candidate's profile offers only the subset: the switcher lists Suomi and English, and the translatable input has fields for `fi` and `en` only.
  *
  * Each test starts by polling a fresh load of the front page until the HTML root shows the routing the test expects: the server keeps the subset it read for its memo window (10 s), so a change is seen within that window plus one request, never at once.
  *
  * The tests do not depend on each other's outcome: each starts from the state `beforeAll` leaves, and a test that changes the subset puts it back before it ends. They run in file order in one worker (`fullyParallel: false`), and a failed test does not skip the ones after it.
  *
- * Restore layers: `afterAll` puts the project back to `locales = NULL, default_locale = 'en'`, removes the template's rows and the spec's users; the next run's global setup restores the same locales, so a run that crashed here cannot leave the next one in Finnish.
+ * Restore layers: `afterAll` puts the project back to `locales = NULL, default_locale = 'en'`, removes the template's rows and the spec's users, and waits until the server serves the restored locales; the next run's global setup restores the same locales, so a run that crashed here cannot leave the next one in Finnish.
  *
  * `beforeAll` seeds the `perm-locale-subset` template itself, force-registers its candidate and a project admin, and sets the subset, so a `--no-deps` run of this project needs nothing else. Every dataset seeded before it in the run is still in the project, because the teardown projects run after this one, so it first clears the base (`test-`), perm (`e2e-perm-`) and identity-provider (`e2e-bankauth-`) rows, and asserts that its election is then the project's only one: with a second election the voter pages ask which election to show.
  *
@@ -38,8 +38,8 @@ import { setupFromTemplate } from '../../setup/shared/setupFromTemplate';
 import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
 import { PERM_LOCALE_SUBSET_ADDRESS_PREFIX as ADMIN_ADDRESS_PREFIX } from '../../utils/invitationConstants';
+import { draftMassMail, previewMassMail, startMassMail } from '../../utils/massMailClient';
 import { messageOf } from '../../utils/messages';
-import { sendEmailAs } from '../../utils/sendEmailClient';
 import { readRootAttribute } from '../../utils/servedLocales';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
@@ -48,6 +48,7 @@ import { TEST_PASSWORD } from '../../utils/testCredentials';
 import { testIds } from '../../utils/testIds';
 import type { APIRequestContext, Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { MassMailDraft } from '../../utils/massMailClient';
 
 const PREFIX = 'e2e-perm-locale-subset-';
 
@@ -227,23 +228,24 @@ test.describe('a project that offers a subset of the locales', () => {
     return JSON.stringify(data);
   }
 
-  /** Mail one user through `send-email` as the project admin, with a template in every locale of the pool whose body names its locale and one placeholder. */
-  async function sendBulkMail({
-    userId,
-    placeholder,
-    dryRun
-  }: {
-    userId: string;
-    placeholder: string;
-    dryRun?: boolean;
-  }): Promise<{ sent?: number; results: Array<Record<string, unknown>> }> {
+  /** A draft of a mass mail to the template's candidate by the project admin, written in every locale of the subset, whose body names its locale and one variable. */
+  async function draftNaming(variable: string): Promise<MassMailDraft> {
     const { accessToken } = await signInWithPassword({ email: ADMIN_EMAIL, password: TEST_PASSWORD });
-    const templates = Object.fromEntries(
-      POOL.map((locale) => [locale, { subject: `${RUN_TAG} ${locale}`, body: `(${locale}) {{ ${placeholder} }}` }])
-    );
-    const answer = await sendEmailAs(accessToken, { projectId, recipientUserIds: [userId], templates, dryRun });
-    expect(answer.status).toBe(200);
-    return answer.body as { sent?: number; results: Array<Record<string, unknown>> };
+    const { data, error } = await service
+      .from('candidates')
+      .select('id')
+      .eq('project_id', projectId)
+      .eq('external_id', CANDIDATE_EXTERNAL_ID)
+      .single();
+    if (error || !data) throw new Error(`draftNaming: ${error?.message ?? 'no candidate'}`);
+    return draftMassMail({
+      accessToken,
+      projectId,
+      candidateIds: [String(data.id)],
+      templates: Object.fromEntries(
+        SUBSET.map((locale) => [locale, { subject: `${RUN_TAG} ${locale}`, body: `(${locale}) {{ ${variable} }}` }])
+      )
+    });
   }
 
   test.beforeAll(async () => {
@@ -261,12 +263,14 @@ test.describe('a project that offers a subset of the locales', () => {
     await client.setProjectLocales(SUBSET, DEFAULT_LOCALE);
   });
 
-  test.afterAll(async () => {
+  test.afterAll(async ({ request }) => {
     await client.setProjectLocales(null, 'en');
     await client.unregisterUser(CANDIDATE_EMAIL);
     await client.removeUsersByEmailPrefix(ADMIN_ADDRESS_PREFIX);
     await runTeardownAsserted(PREFIX, client);
     expect(await client.countUsersByEmailPrefix(ADMIN_ADDRESS_PREFIX)).toBe(0);
+    // The next project of the run reads English pages, so the server must have dropped the subset it remembers.
+    await expectRouting(request, null, 'en');
   });
 
   test('the front page is served in the default without a prefix, and the switcher offers exactly the subset', async ({
@@ -408,9 +412,8 @@ test.describe('a project that offers a subset of the locales', () => {
     });
     expect(updateError).toBeNull();
 
-    // `send-email` writes each recipient's mail in the locale `resolve_email_variables` answers, which admits a stored preferred locale only inside the project's subset.
-    const answer = await sendBulkMail({ userId: candidateId, placeholder: 'candidate.first_name' });
-    expect(answer.sent).toBe(1);
+    // A stored preferred locale is the recipient's language only inside the project's subset.
+    expect(await startMassMail(await draftNaming('candidate.first_name'))).toBe(1);
     const mail = await createEmailBucket(null, CANDIDATE_EMAIL).getEmail(new RegExp(`^${RUN_TAG} `));
     expect(mail.subject).toBe(`${RUN_TAG} ${DEFAULT_LOCALE}`);
     expect(mail.text).toContain(`(${DEFAULT_LOCALE}) `);
@@ -423,7 +426,7 @@ test.describe('a project that offers a subset of the locales', () => {
     await expectLang(page, DEFAULT_LOCALE);
   });
 
-  test('a bulk mail is written in one language throughout, or not at all', async () => {
+  test('a mass mail is written in one language throughout, or not at all', async () => {
     const candidateId = await authUserId(CANDIDATE_EMAIL);
     const { error: updateError } = await service.auth.admin.updateUserById(candidateId, {
       user_metadata: { preferred_locale: 'en' }
@@ -431,31 +434,25 @@ test.describe('a project that offers a subset of the locales', () => {
     expect(updateError).toBeNull();
     const stored = await templateElection();
 
-    /** The one result of a dry run naming the election, with the election's name replaced. */
-    const resultFor = async (name: Record<string, string>) => {
+    const draft = await draftNaming('nomination.election.name');
+
+    /** The draft's preview with the election's name replaced. */
+    const previewFor = async (name: Record<string, string>) => {
       const { error } = await service.from('elections').update({ name }).eq('id', stored.id);
       expect(error).toBeNull();
-      const answer = await sendBulkMail({
-        userId: candidateId,
-        placeholder: 'nomination.election.name',
-        dryRun: true
-      });
-      expect(answer.results).toHaveLength(1);
-      return answer.results[0];
+      return previewMassMail(draft);
     };
 
     try {
-      expect(await resultFor({ en: 'Election', fi: 'Vaalit' })).toMatchObject({
+      expect((await previewFor({ en: 'Election', fi: 'Vaalit' })).sample).toMatchObject({
         subject: `${RUN_TAG} en`,
-        body: '(en) Election'
+        text: '(en) Election\n'
       });
-      expect(await resultFor({ fi: 'Vaalit', sv: 'Valet' })).toMatchObject({
+      expect((await previewFor({ fi: 'Vaalit', sv: 'Valet' })).sample).toMatchObject({
         subject: `${RUN_TAG} fi`,
-        body: '(fi) Vaalit'
+        text: '(fi) Vaalit\n'
       });
-      const failed = await resultFor({ sv: 'Valet' });
-      expect(failed).toMatchObject({ status: 'failed', error: expect.any(String) });
-      expect(failed).not.toHaveProperty('body');
+      expect(await previewFor({ sv: 'Valet' })).toMatchObject({ recipients: 0, incomplete: 1, sample: null });
     } finally {
       await service.from('elections').update({ name: stored.name }).eq('id', stored.id);
     }

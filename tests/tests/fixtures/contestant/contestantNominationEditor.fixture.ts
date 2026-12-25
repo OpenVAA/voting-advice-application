@@ -62,6 +62,7 @@
  *  - expectCardsAreAList()                — the cards' container is a list of one item per card.
  *  - openStepInLocale(entity, step, locale, selection?) — load a step at the URL of another locale.
  *  - expectNothingClipped()               — no text of the page's main region is wider than its box, and the heading lies within the viewport.
+ *  - expectLocked(card)                   — the card says it can no longer be changed, and holds no field and no Remove.
  *  - expectStatus(card, value)            — the card's status row, or `null` for a card with none.
  *  - typeSymbol(card, text)               — type into the symbol field and leave it.
  *  - keySymbol(card, text)                — type into the symbol field key by key, as a keyboard does, and leave it.
@@ -1079,6 +1080,16 @@ export function createContestantNominationEditor(page: Page, admin: SupabaseAdmi
       const previous = card.getByTestId(ids.cardPreviousConstituency);
       if (notes.previousConstituency === null) await expect(previous).toHaveCount(0, { timeout: TIMEOUTS.page });
       else await expect(previous).toContainText(notes.previousConstituency, { timeout: TIMEOUTS.page });
+    },
+
+    /**
+     * Assert that a card says its nomination can no longer be changed, and holds no field and no Remove.
+     */
+    async expectLocked(ref: EditorCardRef): Promise<void> {
+      const card = await shownCard(ref);
+      await expect(card.getByTestId(ids.lockedNote)).toBeVisible({ timeout: TIMEOUTS.page });
+      for (const control of [ids.symbol, ids.parent, ids.remove])
+        await expect(card.getByTestId(control)).toHaveCount(0);
     },
 
     /**

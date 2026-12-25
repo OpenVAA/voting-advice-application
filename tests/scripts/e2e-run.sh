@@ -49,7 +49,7 @@
 #   9. Tears down FROM A TRAP: stops the heartbeat, stops Playwright if it is still running, tears the dev server down, asserts the port has no listener, stops the function server, the JWKS server and the mock issuer, restores the checkout's stack's edge runtime, stops the host sampler, and releases the sleep assertion
 #   10. Records the UTC end timestamp and the wrapper's own exit status (wrapper-exit)
 #
-# The identity provider's environment, described in full in the section The identity provider's environment of tests/README.md. From the committed test keys and the mock issuer's constants, every run prepares, outside the repository, the Edge file, the dev server's environment and the JWKS document; the Edge file's PUBLIC_PROJECT_ID is the one `send-email` reads.
+# The identity provider's environment, described in full in the section The identity provider's environment of tests/README.md. From the committed test keys and the mock issuer's constants, every run prepares, outside the repository, the Edge file, the dev server's environment and the JWKS document; the Edge file's PUBLIC_PROJECT_ID is the one the mailing functions read.
 # It serves the JWKS document on port 8777, starts the mock OIDC issuer on port 9443 (each moved by 10 per stack slot), and runs `supabase functions serve identity-callback --no-verify-jwt --env-file <the Edge file>`, which replaces the checkout's stack's edge runtime.
 # On every exit once the preparation began, the wrapper restores the stack with `yarn db:stop` then `yarn db:start` and records each check in restore.txt, unless --no-restore is given.
 # A preparation that fails, or a stack that is not restored, ends the run with status 9.
@@ -1655,7 +1655,7 @@ if [ "$ready" != true ]; then
 fi
 echo "e2e-run.sh: Supabase ready (REST $rest_code, public-assets bucket present)"
 
-# The served application must query the SAME project the harness seeds, and the Edge file's PUBLIC_PROJECT_ID, the one `send-email` reads, names it too. The harness's own resolveE2eProjectId decides it, from E2E_PROJECT_ID in the environment or the root .env, so the wrapper and the harness cannot disagree. The dev server reads its public environment once, at process start, so the value has to be on the spawn -- a shell prefix there wins over the repo-root .env, which deliberately carries the DEFAULT project so a plain `yarn dev` still shows a locally seeded app.
+# The served application must query the SAME project the harness seeds, and the Edge file's PUBLIC_PROJECT_ID, the one the mailing functions read, names it too. The harness's own resolveE2eProjectId decides it, from E2E_PROJECT_ID in the environment or the root .env, so the wrapper and the harness cannot disagree. The dev server reads its public environment once, at process start, so the value has to be on the spawn -- a shell prefix there wins over the repo-root .env, which deliberately carries the DEFAULT project so a plain `yarn dev` still shows a locally seeded app.
 if ! E2E_PROJECT_ID_RESOLVED="$(
   cd "$REPO_ROOT" &&
     E2E_PROJECT_ID="$(read_env_var E2E_PROJECT_ID)" npx --no-install tsx --input-type=module -e 'import { resolveE2eProjectId } from "@openvaa/dev-seed"; console.log(resolveE2eProjectId())' 2> "$RUN_DIR/e2e-project-id.log"

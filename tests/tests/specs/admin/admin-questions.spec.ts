@@ -4,10 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { staticSettings } from '@openvaa/app-shared';
 import { createAdminQuestionCategoryPage } from '../../fixtures/admin/adminQuestionCategoryPage';
 import { createAdminQuestionEditorPage } from '../../fixtures/admin/adminQuestionEditorPage';
-import {
-  createAdminQuestionExportDialog,
-  createAdminQuestionImportDialog
-} from '../../fixtures/admin/adminQuestionImport';
+import { createAdminExportDialog, createAdminImportDialog } from '../../fixtures/admin/adminQuestionImport';
 import { expect, signInToAdminApp, test } from '../../fixtures/admin/adminQuestions.fixture';
 import { createAdminQuestionsList } from '../../fixtures/admin/adminQuestionsList';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
@@ -29,6 +26,7 @@ import {
   ownedCategory,
   ownedExternalId,
   ownedQuestion,
+  textsFor,
   UI_NAME_MARKER
 } from '../../utils/adminQuestionsData';
 import { createAdminQuestions } from '../../utils/adminQuestionsRows';
@@ -41,11 +39,7 @@ import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { Page, Request } from '@playwright/test';
 import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 import type { AdminQuestionEditorPageFixture } from '../../fixtures/admin/adminQuestionEditorPage';
-import type {
-  AdminQuestionImportDialogFixture,
-  DownloadedFile,
-  ImportFile
-} from '../../fixtures/admin/adminQuestionImport';
+import type { AdminImportDialogFixture, DownloadedFile, ImportFile } from '../../fixtures/admin/adminQuestionImport';
 import type { NewChoice, NewQuestion, QuestionListFilter } from '../../utils/adminQuestionsData';
 import type { AdminQuestionsFixture, OwnedIds, StoredChoice, StoredQuestion } from '../../utils/adminQuestionsRows';
 
@@ -95,11 +89,6 @@ const MESSAGES = 'adminApp.questions';
 /** A short random token, so a run's names are its own. */
 function randomToken(): string {
   return Math.random().toString(36).slice(2, 10);
-}
-
-/** A text for every project locale, by locale code. */
-function textsFor(text: (code: string) => string): Record<string, string> {
-  return Object.fromEntries(staticSettings.supportedLocales.map(({ code }) => [code, text(code)]));
 }
 
 /** The shape of a generated choice id. */
@@ -250,6 +239,9 @@ function defaultLocaleName(): string {
 /** The catalogue file of the import and export dialogs. */
 const IMPORT_MESSAGES = 'adminApp.import';
 
+/** The catalogue file of the import sentences that every collection shares. */
+const TRANSFER_MESSAGES = 'adminApp.collections';
+
 /** The CSV a Nordic spreadsheet saves: semicolons, a decimal comma, CRLF lines and a byte-order mark. */
 const NORDIC_CSV = fileURLToPath(
   new URL('../../../../packages/app-shared/src/data/interchange/fixtures/nordicExcel.csv', import.meta.url)
@@ -262,15 +254,15 @@ const FORMULA = '=SUM(1)';
 const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /** Assert the import preview lists every row as unchanged and Import changes says there is nothing to import. */
-async function expectNoChanges(importDialog: AdminQuestionImportDialogFixture): Promise<void> {
+async function expectNoChanges(importDialog: AdminImportDialogFixture): Promise<void> {
   await expect(importDialog.preview()).toBeVisible();
   for (const kind of ['errors', 'confirm', 'create', 'update'] as const)
     await expect(importDialog.section(kind)).toHaveCount(0);
   await expect(importDialog.section('unchanged')).toBeVisible();
   await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.noChanges)).toHaveText(
-    messageOf(IMPORT_MESSAGES, 'summary.noChanges')
+    messageOf(TRANSFER_MESSAGES, 'transfer.noChanges')
   );
-  expect(await importDialog.commitReason()).toBe(messageOf(IMPORT_MESSAGES, 'commit.reasonNothing'));
+  expect(await importDialog.commitReason()).toBe(messageOf(TRANSFER_MESSAGES, 'transfer.reasonNothing'));
 }
 
 /** A CSV import file of a header and its rows, each value written as given. */
@@ -356,8 +348,8 @@ function renamed(name: string): (question: ExportedQuestion) => ExportedQuestion
 }
 
 /** Open the import dialog, choose the file and wait for its preview. */
-async function previewImport(page: Page, file: ImportFile): Promise<AdminQuestionImportDialogFixture> {
-  const importDialog = createAdminQuestionImportDialog(page);
+async function previewImport(page: Page, file: ImportFile): Promise<AdminImportDialogFixture> {
+  const importDialog = createAdminImportDialog(page);
   await importDialog.open();
   await importDialog.choose(file);
   await importDialog.check();
@@ -382,7 +374,7 @@ function unreadyQuestion(externalId: string, category: string): Record<string, u
 
 /** Export the project as JSON from the list and answer the file. */
 async function exportJson(page: Page): Promise<DownloadedFile> {
-  const exportDialog = createAdminQuestionExportDialog(page);
+  const exportDialog = createAdminExportDialog(page);
   await exportDialog.open();
   await exportDialog.chooseFormat('json');
   return exportDialog.download();
@@ -413,7 +405,7 @@ interface ImportDialogLayout {
 }
 
 /** Measure the open import dialog's box, Import changes, Cancel and the preview's rows region. */
-async function importDialogLayout(importDialog: AdminQuestionImportDialogFixture): Promise<ImportDialogLayout> {
+async function importDialogLayout(importDialog: AdminImportDialogFixture): Promise<ImportDialogLayout> {
   const commit = await importDialog.commitButton().boundingBox();
   const cancel = await importDialog.dialog().getByTestId(IMPORT_TEST_IDS.cancel).boundingBox();
   if (!commit || !cancel) throw new Error('importDialogLayout: Import changes or Cancel has no box');
@@ -1219,9 +1211,11 @@ test.describe("the Admin App's question list", () => {
     await form.save();
 
     const conflict = form.conflictBanner();
-    await expect(conflict).toContainText(messageOf(MESSAGES, 'category.conflict'), { timeout: TIMEOUTS.page });
+    await expect(conflict).toContainText(messageOf('adminApp.components', 'editorForm.conflict'), {
+      timeout: TIMEOUTS.page
+    });
     await expect(conflict).toHaveAttribute('role', 'alert');
-    await expect(form.reloadButton()).toHaveAccessibleName(messageOf(MESSAGES, 'category.reload'));
+    await expect(form.reloadButton()).toHaveAccessibleName(messageOf('adminApp.components', 'editorForm.reload'));
     await expect(form.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'category.saveAgain'));
     await expect(form.input('name', 'en')).toHaveValue(enName);
     expect((await adminQuestions.categoryRow(id)).updated_at).toBe(bumped.updated_at);
@@ -1766,11 +1760,11 @@ test.describe("the Admin App's question list", () => {
     const list = createAdminQuestionsList(page, locale);
     await list.goto();
     await list.expectLoaded();
-    const exportDialog = createAdminQuestionExportDialog(page);
+    const exportDialog = createAdminExportDialog(page);
     await exportDialog.open();
     await expectNoEnglishLeak(page, locale, 'export dialog', { dataRegionTestIds });
     const file = await exportDialog.download();
-    const importDialog = createAdminQuestionImportDialog(page);
+    const importDialog = createAdminImportDialog(page);
     await importDialog.open();
     await importDialog.choose({ name: file.fileName, mimeType: XLSX_MIME_TYPE, buffer: file.bytes });
     await importDialog.check();
@@ -1946,9 +1940,11 @@ test.describe("the Admin App's question list", () => {
     await editor.save();
 
     const conflict = editor.conflictBanner();
-    await expect(conflict).toContainText(messageOf(MESSAGES, 'editor.conflict'), { timeout: TIMEOUTS.page });
+    await expect(conflict).toContainText(messageOf('adminApp.components', 'editorForm.conflict'), {
+      timeout: TIMEOUTS.page
+    });
     await expect(conflict).toHaveAttribute('role', 'alert');
-    await expect(editor.reloadButton()).toHaveAccessibleName(messageOf(MESSAGES, 'editor.reload'));
+    await expect(editor.reloadButton()).toHaveAccessibleName(messageOf('adminApp.components', 'editorForm.reload'));
     await expect(editor.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'editor.saveAgain'));
     await expect(editor.field('name', 'en')).toHaveValue(enName);
     expect((await adminQuestions.readQuestion(id)).updated_at).toBe(bumped.updated_at);
@@ -1984,7 +1980,7 @@ test.describe("the Admin App's question list", () => {
     await editor.fill('name', { en: enName });
     await editor.save();
 
-    await expect(editor.conflictBanner()).toContainText(messageOf(MESSAGES, 'editor.conflict'), {
+    await expect(editor.conflictBanner()).toContainText(messageOf('adminApp.components', 'editorForm.conflict'), {
       timeout: TIMEOUTS.page
     });
     await editor.saveAgain();
@@ -2150,9 +2146,9 @@ test.describe("the Admin App's question list", () => {
 
     const dialog = editor.leaveDialog();
     await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
-    await expect(dialog).toContainText(messageOf(MESSAGES, 'editor.leave.body'));
+    await expect(dialog).toContainText(messageOf('adminApp.components', 'editorForm.leave.body'));
     const leave = dialog.getByTestId(EDITOR_TEST_IDS.leaveConfirm);
-    await expect(leave).toHaveAccessibleName(messageOf(MESSAGES, 'editor.leave.confirm'));
+    await expect(leave).toHaveAccessibleName(messageOf('adminApp.components', 'editorForm.leave.confirm'));
 
     await editor.cancelDialog(dialog);
     await expect(editor.saveButton()).toBeFocused();
@@ -2427,7 +2423,7 @@ test.describe("the Admin App's question list", () => {
       },
       proveReach: async (page) => {
         await expect(createAdminQuestionEditorPage(page).conflictBanner()).toContainText(
-          messageOf(MESSAGES, 'editor.conflict'),
+          messageOf('adminApp.components', 'editorForm.conflict'),
           { timeout: TIMEOUTS.page }
         );
       }
@@ -2495,7 +2491,7 @@ test.describe("the Admin App's question list", () => {
       },
       proveReach: async (page) => {
         await expect(createAdminQuestionEditorPage(page).leaveDialog()).toContainText(
-          messageOf(MESSAGES, 'editor.leave.body'),
+          messageOf('adminApp.components', 'editorForm.leave.body'),
           { timeout: TIMEOUTS.page }
         );
       }
@@ -2758,7 +2754,7 @@ test.describe("the Admin App's question list", () => {
       await importDialog.choose({ name: file.fileName, mimeType: 'application/json', buffer: file.bytes });
       await importDialog.check();
       await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.fileNotice)).toContainText([
-        fillMessage(messageOf(IMPORT_MESSAGES, 'notices.storedUnservedLocales'), { languages })
+        fillMessage(messageOf(TRANSFER_MESSAGES, 'transfer.storedUnservedLocales'), { languages })
       ]);
       await expectNoChanges(importDialog);
       await importDialog.cancel();
@@ -2794,7 +2790,7 @@ test.describe("the Admin App's question list", () => {
       await importDialog.check();
       await expect(importDialog.section('errors')).toHaveCount(0);
       await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.fileNotice)).toContainText([
-        fillMessage(messageOf(IMPORT_MESSAGES, 'notices.storedUnservedLocales'), { languages })
+        fillMessage(messageOf(TRANSFER_MESSAGES, 'transfer.storedUnservedLocales'), { languages })
       ]);
       await expect(importDialog.rows('update')).toHaveCount(1);
       const changes = importDialog.rowFor(ownedExternalId('unserved-commit')).getByTestId(IMPORT_TEST_IDS.changes);
@@ -2871,7 +2867,7 @@ test.describe("the Admin App's question list", () => {
       ]);
       // A file with a parse error is not checked against the stored rows, so its valid rows wait for the fix.
       await expect(importDialog.section('create')).toHaveCount(0);
-      await expect(importDialog.dialog()).toContainText(messageOf(IMPORT_MESSAGES, 'summary.serverCheckPending'));
+      await expect(importDialog.dialog()).toContainText(messageOf(TRANSFER_MESSAGES, 'transfer.serverCheckPending'));
       expect(await importDialog.commitReason()).toBe(
         selectedMessageOf(IMPORT_MESSAGES, 'commit.reasonErrors', { count: 1 })
       );
@@ -3158,7 +3154,7 @@ test.describe("the Admin App's question list", () => {
 
       await importDialog.commitExpectingStale();
       await expect(importDialog.staleBanner()).toContainText(
-        selectedMessageOf(IMPORT_MESSAGES, 'commit.stale', { count: 1 })
+        selectedMessageOf(TRANSFER_MESSAGES, 'transfer.stale', { count: 1 })
       );
       expect(await adminQuestions.readQuestion(id)).toEqual(written);
 
@@ -3290,12 +3286,12 @@ test.describe("the Admin App's question list", () => {
         contentTestId: EXPORT_TEST_IDS.dialog,
         open: (page) => openList(page, persona),
         reach: async (page) => {
-          const exportDialog = createAdminQuestionExportDialog(page);
+          const exportDialog = createAdminExportDialog(page);
           await exportDialog.open();
           await exportDialog.chooseFormat('csv');
         },
         proveReach: async (page) => {
-          const dialog = createAdminQuestionExportDialog(page).dialog();
+          const dialog = createAdminExportDialog(page).dialog();
           await expect(dialog.getByTestId(EXPORT_TEST_IDS.expansion)).toBeVisible();
           await expect(dialog.getByTestId(EXPORT_TEST_IDS.download)).toBeEnabled();
         }
@@ -3310,10 +3306,10 @@ test.describe("the Admin App's question list", () => {
         contentTestId: IMPORT_TEST_IDS.file,
         open: (page) => openList(page, persona),
         reach: async (page) => {
-          await createAdminQuestionImportDialog(page).open();
+          await createAdminImportDialog(page).open();
         },
         proveReach: async (page) => {
-          const dialog = createAdminQuestionImportDialog(page).dialog();
+          const dialog = createAdminImportDialog(page).dialog();
           await expect(dialog.getByTestId(IMPORT_TEST_IDS.check)).toBeVisible();
           await expect(dialog.getByTestId(IMPORT_TEST_IDS.preview)).toHaveCount(0);
         }
@@ -3352,7 +3348,7 @@ test.describe("the Admin App's question list", () => {
           await importDialog.section('unchanged').getByRole('button').click();
         },
         proveReach: async (page) => {
-          const importDialog = createAdminQuestionImportDialog(page);
+          const importDialog = createAdminImportDialog(page);
           for (const kind of ['errors', 'confirm', 'create', 'update'] as const)
             await expect(importDialog.rows(kind)).toHaveCount(1);
           await expect(importDialog.section('unchanged').getByRole('button')).toHaveAttribute('aria-expanded', 'true');
@@ -3376,9 +3372,9 @@ test.describe("the Admin App's question list", () => {
           await importDialog.commitExpectingStale();
         },
         proveReach: async (page) => {
-          const importDialog = createAdminQuestionImportDialog(page);
+          const importDialog = createAdminImportDialog(page);
           await expect(importDialog.staleBanner()).toContainText(
-            selectedMessageOf(IMPORT_MESSAGES, 'commit.stale', { count: 1 })
+            selectedMessageOf(TRANSFER_MESSAGES, 'transfer.stale', { count: 1 })
           );
           await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.recheck)).toBeVisible();
         }
@@ -3398,7 +3394,7 @@ test.describe("the Admin App's question list", () => {
           await importDialog.commit();
         },
         proveReach: async (page) => {
-          const dialog = createAdminQuestionImportDialog(page).dialog();
+          const dialog = createAdminImportDialog(page).dialog();
           await expect(dialog.getByTestId(IMPORT_TEST_IDS.result)).toContainText(
             selectedMessageOf(IMPORT_MESSAGES, 'result.updated', { count: 1 })
           );

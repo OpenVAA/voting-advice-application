@@ -618,7 +618,15 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
    * @throws Error if the read fails or the project holds no such row or several.
    */
   async idByExternalId(
-    table: 'elections' | 'constituencies' | 'candidates' | 'organizations' | 'questions' | 'question_categories',
+    table:
+      | 'elections'
+      | 'constituency_groups'
+      | 'constituencies'
+      | 'candidates'
+      | 'organizations'
+      | 'alliances'
+      | 'questions'
+      | 'question_categories',
     externalId: string
   ): Promise<string> {
     return this.resolveExternalId(table, externalId, 'idByExternalId');
@@ -1065,6 +1073,42 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
       .delete()
       .in('id', [...ids]);
     if (error) throw new Error(`removeProjects: delete failed: ${error.message}`);
+  }
+
+  /**
+   * Delete every election, constituency, question, entity, nomination and invitation of the suite's project, whoever wrote it, empty its stored settings and reworded texts and close it to voters. Mailings, support tickets, feedback, admin jobs and the audit log stay.
+   *
+   * Only for a spec that runs after every other project of the suite. `ensureProject` opens the project again, and the next run's setups seed their own rows.
+   *
+   * @throws Error if a write fails.
+   */
+  async emptyOwnProject(): Promise<void> {
+    if (this.projectId !== resolveE2eProjectId())
+      throw new Error("emptyOwnProject: refusing to empty a project other than the suite's own");
+    // Nominations and invitations go first and parents last, so that no delete is refused over a row that still names it.
+    for (const table of [
+      'nominations',
+      'invitations',
+      'candidates',
+      'factions',
+      'organizations',
+      'alliances',
+      'questions',
+      'question_categories',
+      'elections',
+      'constituency_groups',
+      'constituencies'
+    ] as const) {
+      const { error } = await this.client.from(table).delete().eq('project_id', this.projectId);
+      if (error) throw new Error(`emptyOwnProject: deleting ${table} failed: ${error.message}`);
+    }
+    const settings = await this.client
+      .from('app_settings')
+      .update({ settings: {}, customization: {} })
+      .eq('project_id', this.projectId);
+    if (settings.error) throw new Error(`emptyOwnProject: emptying the settings failed: ${settings.error.message}`);
+    const project = await this.client.from('projects').update({ open_for_voters: false }).eq('id', this.projectId);
+    if (project.error) throw new Error(`emptyOwnProject: closing the project failed: ${project.error.message}`);
   }
 
   /**

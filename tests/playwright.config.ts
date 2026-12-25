@@ -516,7 +516,7 @@ const BASE_PROJECTS: Array<Project> = [
             'data-setup-passwordless-session'
           ]
         },
-        // admin-a11y-scan — LEAF. The accessibility scans of the Admin App's eleven protected pages, as they load: the home, the contestant list, a base candidate's contestant page, Pending tasks, Support, the question list, a base question's editor, the jobs page, question info, argument condensation and branding, each in the light theme and in a browser context created dark through the shared scan core; then the same eleven pages in every supported locale but English, each checked for English catalogue strings the locale translates differently. It writes nothing on the dataset. It signs in as an admin of its own, which its own hooks make under an address prefix of its own and remove after the last test, asserting that none is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. It depends on `data-setup-base` alone, for the candidate and the question it scans and for the project's settings, and not on the stored admin session, whose setup waits for the perm chain. `testMatch` names the one spec file: the project shares its `testDir` with the other admin projects, each of which matches its own file alone. Its tests share the admin the hooks make and run in order in one worker, hence `fullyParallel: false`. It is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup starts; the reason is given there.
+        // admin-a11y-scan — LEAF. The accessibility scans of the Admin App's protected pages, as they load, in the light theme and in a browser context created dark; the 320 px check of the collection pages; and every page in every supported locale but English, checked for English catalogue strings. It writes nothing on the dataset. It signs in as an admin of its own, which its own hooks make under an address prefix of its own and remove after the last test, asserting that none is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. It depends on `data-setup-base` alone, for the candidate and the question it scans and for the project's settings, and not on the stored admin session, whose setup waits for the perm chain. `testMatch` names the one spec file: the project shares its `testDir` with the other admin projects, each of which matches its own file alone. Its tests share the admin the hooks make and run in order in one worker, hence `fullyParallel: false`. It is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup starts; the reason is given there.
         {
           name: 'admin-a11y-scan',
           testDir: './tests/specs/admin',
@@ -811,7 +811,7 @@ const BASE_PROJECTS: Array<Project> = [
     dependencies: ['data-setup-base']
   },
 
-  // candidate-mail — LEAF. A candidate's mail in the candidate's language and the project's name, observed in the mail catcher: the language a signed-in candidate uses is stored with the account, `send-email` sends each candidate the template of their stored language or of the project's default locale, and the `account-access` recovery mail carries the project's app name and translation overrides. It creates its own users, unnominated candidates and one project admin under an address prefix of its own, writes three translation-override keys into the settings row and restores them key by key, and removes everything it created, asserting nothing is left, so it has no teardown project. It depends on `data-setup-base` for the suite's project and its settings, which places it in the scheduling phase of the other base leaves; it is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup REPLACEs the settings row. Its first test signs in from scratch, hence the empty stored session. `testMatch` names the one spec file it shares a `testDir` with others for. One serial walk, hence `fullyParallel: false`.
+  // candidate-mail — LEAF. A candidate's mail in the candidate's language and the project's name, observed in the mail catcher: the language a signed-in candidate uses is stored with the account, a mass mail sends each candidate the text of their stored language or of the project's default locale, and the `account-access` recovery mail carries the project's app name and translation overrides. It creates its own users, unnominated candidates and one project admin under an address prefix of its own, writes three translation-override keys into the settings row and restores them key by key, and removes everything it created, asserting nothing is left, so it has no teardown project. It depends on `data-setup-base` for the suite's project and its settings, which places it in the scheduling phase of the other base leaves; it is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup REPLACEs the settings row. Its first test signs in from scratch, hence the empty stored session. `testMatch` names the one spec file it shares a `testDir` with others for. One serial walk, hence `fullyParallel: false`.
   {
     name: 'candidate-mail',
     testDir: './tests/specs/contestant',
@@ -1210,6 +1210,18 @@ const LOCALE_SUBSET_PROJECT: Project = {
   use: { ...devices['Desktop Chrome'] }
 };
 
+// admin-project-setup — LAST.
+//
+// It empties the E2E project and sets it up again through the Admin App alone, so no other spec may need a row of the project after it starts. It seeds nothing and depends on no row, so a `--project admin-project-setup --no-deps` run (iteration only, never evidence of the whole suite) needs no other project.
+const PROJECT_SETUP_PROJECT: Project = {
+  name: 'admin-project-setup',
+  testDir: './tests/specs/admin',
+  testMatch: fileMatch('admin-project-setup.spec.ts'),
+  fullyParallel: false,
+  dependencies: ['perm-locale-subset'],
+  use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } }
+};
+
 /**
  * The `--project` values of the runner's command line, in both the `--project a b` and the `--project=a` forms.
  */
@@ -1524,7 +1536,7 @@ const WEBKIT_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_WEBKIT
  *   - auth-service-contract: an API-only project in the default run, with no dependency and no stored session. It observes the running auth service refuse to create a user for an unauthenticated caller. It also observes the service's redirect check for a tenant subdomain.
  *   - invitation-contract: an API-only project in the default run, depending on `data-setup-base` and with no stored session. It observes the server contract of invitations on the two rows the base dataset reserves for it.
  *   - support-fallback, then support-tickets, then support-notify: a chain in the default run on `data-setup-base`; see the comments at the projects' definitions.
- *   - candidate-mail: a browser project in the default run, depending on `data-setup-base` and with no stored session. It shows in the mail catcher that a candidate's language is stored and used by `send-email`, and that the account-access mails carry the project's app name and overrides; it creates and removes its own users and candidates, restores the override keys it wrote, and finishes before the first perm setup starts.
+ *   - candidate-mail: a browser project in the default run, depending on `data-setup-base` and with no stored session. It shows in the mail catcher that a candidate's language is stored and used by a mass mail, and that the account-access mails carry the project's app name and overrides; it creates and removes its own users and candidates, restores the override keys it wrote, and finishes before the first perm setup starts.
  *   - invitation-landing: a browser project in the default run, depending on `data-setup-base` and with no stored session. It shows where a claimed project-scope invitation lands its user, creates and removes its own users, and writes on no row of the dataset.
  *   - contestant-email-registration: a browser project in the default run, depending on `data-setup-base` and with no stored session. It follows an invited candidate from the sign-in screen through a mailed link, the set-password view and the terms of use to the candidate's home, writes on the one candidate the base dataset reserves for it, removes what it wrote, and finishes before the first perm setup starts.
  *   - contestant-code-registration: a browser project in the default run, depending on `data-setup-base` and with no stored session. It follows an organization invited with a registration code from the registration screen through a mailed link, the set-password view and the terms of use to the organization's home, and shows what the same screens do with a used code and with a code that names nothing. It writes on the one organization the base dataset reserves for it, removes what it wrote, and finishes before the first perm setup starts.
@@ -1609,6 +1621,7 @@ export default defineConfig({
     ...QUEUED_PROJECTS,
     ...CLOSED_PROJECT_TRIO,
     LOCALE_SUBSET_PROJECT,
+    PROJECT_SETUP_PROJECT,
     ...ANALYTICS_STANDALONE_PROJECTS,
     ...MODE_PROJECTS,
     ...VOICEOVER_PROJECTS,

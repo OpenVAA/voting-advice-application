@@ -45,8 +45,8 @@
  *   - `adminQuestionsList` — the test-scoped page object of the question list, {@link createAdminQuestionsList} in `adminQuestionsList.ts`.
  *   - `adminQuestionCategoryPage` — the test-scoped page object of the category create and edit pages, {@link createAdminQuestionCategoryPage} in `adminQuestionCategoryPage.ts`.
  *   - `adminQuestionEditor` — the test-scoped page object of the question editor's new and edit pages, {@link createAdminQuestionEditorPage} in `adminQuestionEditorPage.ts`: besides opening, filling and saving, `gotoNew(categoryId?)` opens the new-question page, `fillChoice(index, locale, label)` and `fillChoiceValue(index, value)` write a choice's label and value, `addChoice()` presses Add choice, and `setSetting(key, value)` writes a type setting.
- *   - `adminQuestionImport` — the test-scoped page object of the import dialog, {@link createAdminQuestionImportDialog} in `adminQuestionImport.ts`: `open()`, `choose(file)`, `check()`, `section(kind)`, `rows(kind)`, `rowFor(externalId)`, `confirm()`, `unconfirm()`, `absentLine()`, `staleBanner()`, `commit()`, `commitExpectingStale()`, `recheck()`, `close()`, `cancel()` and `commitReason()`.
- *   - `adminQuestionExport` — the test-scoped page object of the export dialog, {@link createAdminQuestionExportDialog}: `open()`, `chooseFormat(format)`, `chooseExpansion(expansion)`, `imagesNotice()`, `unservedNotice()` (the notice of the languages the export leaves out) and `download()`, which answers the downloaded file's name and bytes.
+ *   - `adminQuestionImport` — the test-scoped page object of the import dialog, {@link createAdminImportDialog} in `adminQuestionImport.ts`: `open()`, `choose(file)`, `check()`, `section(kind)`, `rows(kind?)`, `noChanges()`, `rowFor(externalId)`, `confirm()`, `unconfirm()`, `absentLine()`, `staleBanner()`, `commit()`, `commitExpectingStale()`, `recheck()`, `close()`, `cancel()` and `commitReason()`.
+ *   - `adminQuestionExport` — the test-scoped page object of the export dialog, {@link createAdminExportDialog}: `open()`, `chooseFormat(format)`, `chooseExpansion(expansion)`, `imagesNotice()`, `unservedNotice()` (the notice of the languages the export leaves out) and `download()`, which answers the downloaded file's name and bytes.
  *   - `signInToAdminApp(page, persona)` — re-exported from the contestant-management fixture.
  *   - `expect` — re-exported from @playwright/test.
  *   - The factories and types of the modules above, re-exported.
@@ -60,14 +60,14 @@ import { expect, test as base } from '@playwright/test';
 import { signInToAdminApp } from './adminContestants.fixture';
 import { createAdminQuestionCategoryPage } from './adminQuestionCategoryPage';
 import { createAdminQuestionEditorPage } from './adminQuestionEditorPage';
-import { createAdminQuestionExportDialog, createAdminQuestionImportDialog } from './adminQuestionImport';
+import { createAdminExportDialog, createAdminImportDialog } from './adminQuestionImport';
 import { createAdminQuestionsList } from './adminQuestionsList';
 import { createAdminQuestions } from '../../utils/adminQuestionsRows';
 import type { AdminQuestionsFixture } from '../../utils/adminQuestionsRows';
 import type { Persona } from './adminContestants.fixture';
 import type { AdminQuestionCategoryPageFixture } from './adminQuestionCategoryPage';
 import type { AdminQuestionEditorPageFixture } from './adminQuestionEditorPage';
-import type { AdminQuestionExportDialogFixture, AdminQuestionImportDialogFixture } from './adminQuestionImport';
+import type { AdminExportDialogFixture, AdminImportDialogFixture } from './adminQuestionImport';
 import type { AdminQuestionsListFixture } from './adminQuestionsList';
 
 export {
@@ -101,8 +101,8 @@ export const test = base.extend<
     adminQuestionsList: AdminQuestionsListFixture;
     adminQuestionCategoryPage: AdminQuestionCategoryPageFixture;
     adminQuestionEditor: AdminQuestionEditorPageFixture;
-    adminQuestionImport: AdminQuestionImportDialogFixture;
-    adminQuestionExport: AdminQuestionExportDialogFixture;
+    adminQuestionImport: AdminImportDialogFixture;
+    adminQuestionExport: AdminExportDialogFixture;
   },
   { adminQuestions: AdminQuestionsFixture }
 >({
@@ -122,10 +122,10 @@ export const test = base.extend<
     await use(createAdminQuestionEditorPage(page));
   },
   adminQuestionImport: async ({ page }, use) => {
-    await use(createAdminQuestionImportDialog(page));
+    await use(createAdminImportDialog(page));
   },
   adminQuestionExport: async ({ page }, use) => {
-    await use(createAdminQuestionExportDialog(page));
+    await use(createAdminExportDialog(page));
   }
 });
 

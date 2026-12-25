@@ -596,7 +596,7 @@ test.describe('contestant-nominations: editing existing nominations', () => {
         await startFrom(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
         await setAnswers(EDIT_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: [] });
         try {
-          // The candidate's party is no longer confirmed, so a candidate is not offered it. The step after the change is a full page load.
+          // The candidate's party is no longer confirmed, so a candidate is not offered it, and the nomination under it loses its confirmation. The step after the change is a full page load.
           await setEntityConfirmed(GREEN_ORGANIZATION, false);
           await continueToDetails(contestantNominationEditor, EDIT_CANDIDATE_EDITOR.grant);
           await contestantNominationEditor.expectParentGroup(listCard, {
@@ -628,8 +628,8 @@ test.describe('contestant-nominations: editing existing nominations', () => {
           });
           await contestantNominationEditor.expectNoDialog();
         } finally {
-          await setNominations(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
           await setEntityConfirmed(GREEN_ORGANIZATION, true);
+          await setNominations(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
         }
       }
     );

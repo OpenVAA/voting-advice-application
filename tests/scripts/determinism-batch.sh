@@ -56,7 +56,7 @@ REPO_ROOT="$(cd "$TESTS_DIR/.." && pwd)"
 RUNNER="$SCRIPT_DIR/e2e-run.sh"
 
 # The full gate suite's expected executed count: every test of the default `--grep-invert @probe` suite, the eperm07-term-trigger regression guard included. Every run reconciles against it.
-EXPECTED_EXECUTED=165
+EXPECTED_EXECUTED=1436
 
 # The step whose outcome the batch is about: the in-text term trigger step of the voter journey (tests/tests/specs/voter/voter-journey.spec.ts).
 EPERM07_STEP_PREFIX='customData.terms: in-text affordance'
