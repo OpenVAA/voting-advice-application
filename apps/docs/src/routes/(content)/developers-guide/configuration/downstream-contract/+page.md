@@ -288,7 +288,7 @@ module $extension export Pagination: LegacyComponentType
 module $extension export Select: LegacyComponentType
 module $extension export StatusBanner: LegacyComponentType
 module $extension export getLocale: () => Locale
-module $extension export supportedLocales: ("en" | "fi" | "sv" | "da" | "et" | "fr" | "lb")[]
+module $extension export supportedLocales: ("da" | "en" | "et" | "fi" | "fr" | "lb" | "sv")[]
 module $extension export t: (key: TranslationKey | ExtensionMessageKey, params?: Record<string, unknown>) => string
 module $extension export type AdminColumn: AdminColumn<TRow>
 module $extension export type AdminDialogProps: AdminDialogProps
@@ -681,7 +681,7 @@ type ProjectChoice.current: boolean
 type ProjectChoice.id: string
 type ProjectChoice.name: string
 type ProjectChoice.status: "active" | "archived" | "suspended"
-type ProjectCopyOptions.parts: readonly ("settings" | "questions" | "structure" | "texts")[]
+type ProjectCopyOptions.parts: readonly ("questions" | "settings" | "structure" | "texts")[]
 type ProjectCopyOptions.source: SupabaseAdminWriter
 type ProjectCopyOptions.target: SupabaseAdminWriter
 type ProjectExportOptions.addresses?: boolean | undefined

@@ -202,12 +202,15 @@ export async function contractShapeLines({ repoRoot, readFile }) {
     const moduleSymbol = source && checker.getSymbolAtLocation(source);
     if (!source || !moduleSymbol) throw new Error(`${path.relative(repoRoot, file)} could not be read as a module.`);
     /**
-     * A type as the compiler prints it; a union's members are sorted, because the compiler orders them by creation,
+     * A type as the compiler prints it; the members of a union, or of an array's union, are sorted, because the compiler orders them by creation,
      * which a change elsewhere in the program can shift.
      * @param {import('typescript').Type} type
      * @returns {string}
      */
     function print(type) {
+      const [element] = checker.isArrayType(type) ? checker.getTypeArguments(type) : [];
+      if (element?.isUnion() && !element.aliasSymbol)
+        return `${type.symbol.name === 'ReadonlyArray' ? 'readonly ' : ''}(${print(element)})[]`;
       if (!type.isUnion() || type.aliasSymbol) return checker.typeToString(type, source, flags);
       const members = type.types.map((member) => {
         const text = checker.typeToString(member, source, flags);
