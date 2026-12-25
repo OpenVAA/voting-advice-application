@@ -1,0 +1,134 @@
+{
+  "adminApp.texts": {
+    "title": "Tekstid",
+    "intro": "Rakenduste ja nende saadetavate e-kirjade sõnastus. Otsi teksti selle sisu järgi ja sõnasta see projekti keeltes ümber. Salvestatakse ainult ümber sõnastatud tekstid.",
+    "columns": {
+      "text": "Tekst",
+      "app": "Kus",
+      "state": "Olek"
+    },
+    "searchPlaceholder": "Otsi teksti või võtme järgi",
+    "show": "Näita loendis",
+    "unused": {
+      "removeAll": "Eemalda kõik",
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 salvestatud teksti rakendustes enam pole.",
+            "count=*": "{count} salvestatud teksti rakendustes enam pole."
+          }
+        }
+      ],
+      "explanation": "Rakendustes seda teksti enam pole, seega salvestatut ei näidata kuskil.",
+      "remove": "Eemalda",
+      "removeTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Kas eemaldada 1 salvestatud tekst?",
+            "count=*": "Kas eemaldada {count} salvestatud teksti?"
+          }
+        }
+      ],
+      "consequence": "Rakendused seda ei näita, seega ei muutu neis midagi. Sõnastust ei saa taastada.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 salvestatud tekst eemaldati.",
+            "count=*": "{count} salvestatud teksti eemaldati."
+          }
+        }
+      ],
+      "changed": "Keegi teine on neid tekste muutnud. Laadi leht uuesti ja proovi uuesti."
+    },
+    "total": [
+      {
+        "declarations": ["input count", "input total"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 tekst",
+          "count=*": "{total} teksti"
+        }
+      }
+    ],
+    "changedIn": "Ümber sõnastatud: {languages}",
+    "brokenIn": "Vigane: {languages}",
+    "broken": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 ümber sõnastatud tekst on vigane.",
+          "count=*": "{count} ümber sõnastatud teksti on vigased."
+        }
+      }
+    ],
+    "apps": {
+      "voter": "Valijarakendus",
+      "contestant": "Kandidaadirakendus",
+      "admin": "Haldusrakendus",
+      "mail": "Konto e-kirjad",
+      "extension": "Selle paigalduse lisad"
+    },
+    "states": {
+      "changed": "Ümber sõnastatud",
+      "broken": "Vigane",
+      "unused": "Rakendustes enam pole"
+    },
+    "editor": {
+      "title": "Sõnasta tekst ümber",
+      "shipped": "Algne tekst:",
+      "useShipped": "Kasuta algset",
+      "useShippedOf": "Kasuta algset: {language}",
+      "shownInstead": "Teksti ei ole selles keeles ümber sõnastatud, seega näevad kasutajad projekti enda teksti teises keeles: {language}.",
+      "parameters": "Rakendus täidab kohad {names}. Jäta need muutmata, ükskõik kus need lauses on.",
+      "forms": "Sellel tekstil on mitu vormi, näiteks üks ainsuse ja teine mitmuse jaoks. Muuda ainult sisemiste looksulgude vahel olevaid sõnu ja säilita vorm other.",
+      "brokenStored": "See tekst on vigane ja rakendused võivad näidata seda valesti või näidata algset."
+    },
+    "problems": {
+      "syntax": "Looksulud või vormid on tähemärgi {position} lähedal valesti kirjutatud.",
+      "missingOther": "Mitme vormiga tekst vajab vormi other.",
+      "missingParameters": "Puudub midagi, mille rakendus täidab: {names}.",
+      "unknownParameters": "Rakendus ei saa täita kohta {names}.",
+      "misusedParameters": "Kasuta {names} samamoodi nagu algses tekstis.",
+      "quoted": "Sirge ülakoma looksulu ees takistab koha {names} täitmist. Kasuta kõverat ülakoma.",
+      "unknownTags": "Algses tekstis neid märgendeid pole: {names}.",
+      "unbalancedTags": "Neid märgendeid ei avata ega suleta paarikaupa: {names}.",
+      "tooLong": "Tekstis võib olla kuni {max} tähemärki.",
+      "lineBreak": "Tekst peab olema ühel real."
+    },
+    "transfer": {
+      "exportTitle": "Ekspordi tekstid tõlkimiseks",
+      "exportScope": "Failis on valitud rakenduste iga teksti jaoks rida ja iga keele jaoks veerg, nagu rakendused neid praegu näitavad, sõltumata filtritest.",
+      "importTitle": "Impordi tõlgitud tekstid",
+      "importIntro": "Vali sellelt lehelt eksporditud fail. Salvestatakse ainult algsest erinevad tekstid ja näed muudatusi enne salvestamist.",
+      "absent": [
+        {
+          "declarations": ["input count", "input total"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 teksti failis pole ja see jääb muutmata.",
+            "count=*": "{total} teksti failis pole ja need jäävad muutmata."
+          }
+        }
+      ],
+      "noChanges": "Fail vastab rakenduste näidatavatele tekstidele: selle importimine ei muudaks midagi.",
+      "kind": "Tekst",
+      "unknownTexts": [
+        {
+          "declarations": ["input count", "input keys"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 failis olevat teksti rakendustes pole ja see jäetakse välja: {keys}.",
+            "count=*": "{count} failis olevat teksti rakendustes pole ja need jäetakse välja, näiteks {keys}."
+          }
+        }
+      ]
+    }
+  }
+}

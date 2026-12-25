@@ -1,0 +1,399 @@
+{
+  "adminApp.settings": {
+    "title": "Astellungen",
+    "intro": "D’Astellunge vun dësem Projet a sengen Appen. Nëmmen dat, wat Dir ännert, gëtt gespäichert; de Rescht follegt de Standardwäerter.",
+    "changed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 Astellung ass fir dëse Projet gespäichert.",
+          "count=*": "{count} Astellunge si fir dëse Projet gespäichert."
+        }
+      }
+    ],
+    "default": "Standardwäert: {value}",
+    "useDefault": "De Standardwäert benotzen",
+    "useDefaultOf": "De Standardwäert benotzen: {setting}",
+    "groups": {
+      "project": {
+        "title": "De Projet",
+        "intro": "Den Numm vum Projet an ob d’Wieler d’App benotze kënnen."
+      },
+      "languages": {
+        "title": "Sproochen",
+        "intro": "D’Sproochen, an deenen d’Appen ugebuede ginn."
+      },
+      "contact": {
+        "title": "Kontakt an E-Mail",
+        "intro": "D’Adress, op déi ee schreiwe kann, an den Numm op den E-Mailen, déi de Projet schéckt."
+      },
+      "access": {
+        "title": "Zougang an Aschreiwung",
+        "intro": "Maintenance, a wat d’Kandidaten an d’Parteien an der Kandidaten-App maache kënnen."
+      },
+      "questions": {
+        "title": "Walen a Froen",
+        "intro": "De Wee vum Wieler vun der Auswiel vun de Walen bis bei d’Froen."
+      },
+      "matching": {
+        "title": "Iwwereneestëmmung",
+        "intro": "Wéi d’Wieler mat de Kandidaten an de Parteie verglach ginn."
+      },
+      "results": {
+        "title": "Resultater",
+        "intro": "Wat d’Resultater opzielen a wat op de Kaarten ze gesinn ass."
+      },
+      "entityDetails": {
+        "title": "Säite vun de Kandidaten a Parteien",
+        "intro": "Wat op der Säit vun engem Kandidat, enger Partei oder enger Allianz steet."
+      },
+      "pages": {
+        "title": "Säite vun der Wieler-App",
+        "intro": "Wat d’Startsäit, d’Aféierung an d’Informatiounssäite weisen, a wéi d’Videoe starten."
+      },
+      "header": {
+        "title": "Kappberäich",
+        "intro": "D’Knäpp an d’Ausgesi vun der Läischt uewen an den Appen."
+      },
+      "notifications": {
+        "title": "Matdeelungen",
+        "intro": "E Message, dee gewise gëtt, wann een eng App opmécht."
+      },
+      "survey": {
+        "title": "Ëmfro",
+        "intro": "Är eegen Ëmfro, op déi d’Wieler gebiede ginn ze äntwerten."
+      },
+      "analytics": {
+        "title": "Statistiken",
+        "intro": "Wat iwwer d’Benotzung vun den Appe gezielt gëtt."
+      }
+    },
+    "fields": {
+      "project": {
+        "name": "Numm vum Projet",
+        "open": "Op fir d’Wieler",
+        "openHint": "Soulaang dat ausgeschalt ass, gesinn d’Wieler eng Säit, déi seet, datt d’App net disponibel ass. D’Kandidaten an d’Parteie kënnen d’Kandidaten-App benotzen.",
+        "locales": "Ugebuede Sproochen",
+        "defaultLocale": "Standardsprooch",
+        "defaultLocaleHint": "D’Appe ginn an dëser Sprooch op, wann keng aner gewielt gëtt, an d’Nimm mussen an hir geschriwwe sinn."
+      },
+      "admin": {
+        "email": "Kontaktadress",
+        "emailHint": "Gëtt an den Appen als Adress gewisen, op déi ee fir Hëllef schreiwe kann."
+      },
+      "mail": {
+        "senderName": "Numm vum Ofsender op E-Mailen",
+        "senderNameHint": "Wann d’Feld eidel ass, gëtt den Numm vun der Installatioun gewisen."
+      },
+      "access": {
+        "underMaintenance": "An der Maintenance",
+        "underMaintenanceHint": "D’Wieler- an d’Kandidaten-App weisen nëmmen eng Maintenance-Säit. D’Administratiouns-App bleift op.",
+        "contestantApp": "Kandidaten-App op",
+        "contestantAppHint": "Soulaang dat ausgeschalt ass, gesinn d’Kandidaten an d’Parteien eng Säit, déi seet, datt se net disponibel ass, an d’Invitatioune waarden.",
+        "contestantEditing": "Wat d’Kandidaten an d’Parteien ännere kënnen"
+      },
+      "contestantApp": {
+        "servedEntityTypes": "Wien d’Kandidaten-App benotzt",
+        "servedEntityTypesHint": "Eng Invitatioun geet nëmmen, soulaang hir Aart vun Aschreiwung hei erlaabt ass.",
+        "hideVideo": "D’Videoe vun de Froen an der Kandidaten-App verstoppen",
+        "hideHero": "D’Biller vun de Froen an der Kandidaten-App verstoppen",
+        "hideElectionSymbol": "D’Feld fir d’Walsymbol an der Kandidaten-App verstoppen",
+        "hideElectionSymbolHint": "E gespäichert Walsymbol bleift, an Dir kënnt weiderhin fir all Nominatioun eent festleeën."
+      },
+      "elections": {
+        "disallowSelection": "All Walen ouni Nofro abezéien",
+        "disallowSelectionHint": "Spillt nëmmen eng Roll, wann de Projet méi Walen huet.",
+        "startFromConstituencyGroup": "Fir d’éischt no dem Walbezierk aus dëser Grupp froen",
+        "startFromConstituencyGroupHint": "Bei méi Walen wielt de Wieler duerno nëmmen ënnert deene vum Walbezierk.",
+        "showElectionTags": "D’Wal bei all Fro weisen",
+        "fewNominationsWarning": {
+          "candidate": "Warnen, wann eng Wal manner Kandidaten huet wéi",
+          "organization": "Warnen, wann eng Wal manner Parteien huet wéi",
+          "hint": "Wann et eidel ass, gëtt keng Warnung gewisen.",
+          "showIn": "Wou d’Warnung gewise gëtt"
+        }
+      },
+      "questions": {
+        "questionsIntro": {
+          "show": "Eng Säit virun de Froe weisen",
+          "allowCategorySelection": "D’Wieler d’Kategorië vun de Froe wiele loossen",
+          "allowCategorySelectionHint": "D’Auswiel ass op der Säit virun de Froen. E Wieler, dee wéineg wielt, kritt a verschiddene Wale vläicht keng Resultater."
+        },
+        "categoryIntros": {
+          "show": "Eng Säit viru all Kategorie weisen",
+          "allowSkip": "D’Wieler eng ganz Kategorie iwwersprange loossen"
+        },
+        "interactiveInfo": "Interaktiv Hannergrondinformatiounen zu de Froen",
+        "showCategoryTags": "D’Kategorie bei all Fro weisen",
+        "showResultsLink": "E Link op d’Resultater beim Äntwerte weisen",
+        "autoAdvance": "No enger Äntwert op déi nächst Fro goen",
+        "showQuestionNumber": "D’Nummer vun all Fro a vun alle Froen weisen",
+        "showArgumentsInBasicInfo": "D’Argumenter dofir an dogéint och an de Basisinformatioune weisen",
+        "resultsPreview": {
+          "enabled": "Déi beschten Iwwerteneestëmmunge weisen, während de Wieler äntwert",
+          "enabledHint": "Iwwerteneestëmmungen, déi fréi gewise ginn, kënnen déi nächst Äntwerten beaflossen.",
+          "entityType": "Wiem seng Iwwerteneestëmmungen d’Virschau weist",
+          "numResults": "Wéi vill Iwwerteneestëmmungen d’Virschau weist",
+          "numResultsHint": "Héchstens 10 gi gewisen.",
+          "minimumAnswers": "Äntwerten, déi fir d’Virschau gebraucht ginn",
+          "minimumAnswersHint": "Ni manner wéi fir d’Resultater.",
+          "electionId": "Wal, déi d’Virschau weist",
+          "electionIdHint": "Ouni Auswiel déi Wal, déi grad gewise gëtt, oder déi éischt vum Wieler.",
+          "contents": "Wat d’Virschau nieft all Numm weist",
+          "initiallyOpen": "D’Virschau um Ufank opmaachen"
+        }
+      },
+      "matching": {
+        "minimumAnswers": "Äntwerten, déi fir Resultater gebraucht ginn",
+        "minimumAnswersHint": "Wéi vill Froen e Wieler beäntwere muss, ier d’Resultater gewise ginn.",
+        "organizationMatching": "Wéi d’Parteien an d’Allianze verglach ginn",
+        "questionWeights": "D’Wieler soe loossen, wéi wichteg eng Fro ass",
+        "distanceMetric": "Wéi d’Ënnerscheeder tëscht den Äntwerte gezielt ginn"
+      },
+      "entities": {
+        "hideIfMissingAnswers": {
+          "candidate": "Kandidate verstoppen, déi net op all Fro geäntwert hunn",
+          "organization": "Parteie verstoppen, déi net op all Fro geäntwert hunn"
+        },
+        "showAllNominations": "Eng Säit mat allen Nominatioune weisen"
+      },
+      "results": {
+        "sections": "Wat d’Resultater opzielen",
+        "cardContents": {
+          "candidate": "Méi op der Kaart vun engem Kandidat",
+          "organization": "Méi op der Kaart vun enger Partei",
+          "alliance": "Méi op der Kaart vun enger Allianz"
+        },
+        "showFeedbackPopup": "No Feedback froen no (Sekonnen)",
+        "showSurveyPopup": "D’Ëmfro ubidden no (Sekonnen)",
+        "popupHint": "Gezielt vum Moment un, wou de Wieler bei d’Resultater kënnt. 0 freet ni."
+      },
+      "entityDetails": {
+        "contents": {
+          "candidate": "D’Säit vun engem Kandidat",
+          "organization": "D’Säit vun enger Partei",
+          "alliance": "D’Säit vun enger Allianz"
+        },
+        "showMissingElectionSymbol": {
+          "candidate": "Weisen, wann d’Nummer vun engem Kandidat feelt",
+          "organization": "Weisen, wann d’Nummer oder d’Symbol vun enger Partei feelt"
+        },
+        "showMissingAnswers": {
+          "candidate": "Weisen, wann Basisinformatioune vun engem Kandidat feelen",
+          "organization": "Weisen, wann Basisinformatioune vun enger Partei feelen"
+        }
+      },
+      "header": {
+        "showFeedback": "De Feedback-Knäppche weisen",
+        "showHelp": "Den Hëllef-Knäppche weisen",
+        "showShare": "Den Deele-Knäppche weisen",
+        "background": "Hannergrond vun der Kappzeil"
+      },
+      "notifications": {
+        "voterApp": {
+          "show": "Eng Matdeelung un d’Wieler weisen",
+          "title": "Titel vun der Matdeelung un d’Wieler",
+          "content": "Text vun der Matdeelung un d’Wieler",
+          "icon": "Symbol vun der Matdeelung un d’Wieler"
+        },
+        "contestantApp": {
+          "show": "Eng Matdeelung un d’Kandidaten a Parteien weisen",
+          "title": "Titel vun der Matdeelung un d’Kandidaten a Parteien",
+          "content": "Text vun der Matdeelung un d’Kandidaten a Parteien",
+          "icon": "Symbol vun der Matdeelung un d’Kandidaten a Parteien"
+        },
+        "contentHint": "Einfachen HTML, wéi Linken an Abschnitter, ka benotzt ginn."
+      },
+      "survey": {
+        "linkTemplate": "Link op d’Ëmfro",
+        "linkTemplateHint": "D’Wuert sessionId a geschweefte Klamere gëtt duerch d’ID vun der Visitt ersat.",
+        "showIn": "Wou d’Wieler gefrot ginn"
+      },
+      "analytics": {
+        "enabled": "D’Benotzung vun den Appen zielen",
+        "enabledHint": "Wéi ee Service zielt, gëtt vun der Installatioun decidéiert.",
+        "trackEvents": "Och zielen, wat d’Visiteure maachen",
+        "trackEventsHint": "Ouni dëst ginn nëmmen d’Säitenopruff gezielt.",
+        "consentMode": "Accord",
+        "consentModeHint": "Kläert déi legal Basis, ier Dir ouni Accord zielt.",
+        "visitIdMode": "ID vun der Visitt"
+      },
+      "frontPage": {
+        "showSteps": "D’Schrëtt op der Startsäit weisen",
+        "skipIntro": "D’Aféierungssäit iwwersprangen"
+      },
+      "intro": {
+        "showSteps": "D’Schrëtt op der Aféierungssäit weisen"
+      },
+      "about": {
+        "showOrganizationMatching": "Op der Säit iwwer d’App erklären, wéi d’Parteie verglach ginn",
+        "showSource": "Op der Säit iwwer d’App e Link op de Quellcode weisen"
+      },
+      "info": {
+        "showElectionDate": "D’Datume vun de Walen weisen"
+      },
+      "video": {
+        "waitingLoop": "D’Waardeschläif vum Video spillen, bis de Wieler op Start dréckt",
+        "startMode": "Wéi e Video ouni Waardeschläif start"
+      }
+    },
+    "options": {
+      "candidates": "Kandidaten",
+      "organizations": "Parteien",
+      "alliances": "Allianzen",
+      "info": "Basisinformatiounen",
+      "opinions": "Äntwerten op Meenungsfroen",
+      "members": {
+        "organization": "Seng Kandidaten",
+        "alliance": "Hir Memberparteien"
+      },
+      "submatches": "Iwwereneestëmmung an all Froekategorie",
+      "deployment": "Wéi d’Installatioun et festleet",
+      "editing": {
+        "open": "Äntwerten, Profil a Nominatiounen",
+        "nominationsLocked": "Äntwerten a Profil, keng Nominatiounen",
+        "locked": "Näischt, a kee ka sech aschreiwen"
+      },
+      "matching": {
+        "none": "Net verglach, nëmme gelëscht",
+        "answersOnly": "Nëmmen no hiren eegenen Äntwerten",
+        "impute": "No hiren Äntwerten, feelender vun hire Kandidaten"
+      },
+      "placement": {
+        "frontpage": "Op der Haaptsäit",
+        "entityDetails": "Op de Säite vun de Kandidaten a Parteien",
+        "navigation": "Am Menü",
+        "resultsPopup": "An enger Fënster bei de Resultater"
+      },
+      "consent": {
+        "gated": "Nëmmen nom Accord zielen",
+        "free": "Ouni Nofro zielen"
+      },
+      "visitId": {
+        "memory": "Eng fir all Visitt, net gespäichert",
+        "none": "Keng ID vun der Visitt"
+      },
+      "registration": {
+        "identity_provider": "Bank-ID",
+        "email": "Invitatioun per E-Mail",
+        "code": "Aschreiwungscode"
+      },
+      "icons": {
+        "important": "Ausruffzeechen",
+        "info": "Buschtaf i",
+        "warning": "Warndräieck",
+        "election": "Walurn",
+        "calendar": "Kalenner"
+      },
+      "background": {
+        "page": "Déi selwecht wéi d’Säit",
+        "stronger": "Eng Nuance méi staark wéi d’Säit",
+        "strongest": "Zwou Nuancen méi staark wéi d’Säit"
+      },
+      "startMode": {
+        "autoplay": "Vu selwer, ouni Toun",
+        "click": "Wann de Wieler op Start dréckt"
+      },
+      "weights": {
+        "none": "Nee, all Fro zielt gläich vill",
+        "halfNormalDouble": "Hallef, normal oder duebel",
+        "normalDouble": "Normal oder duebel"
+      },
+      "distance": {
+        "manhattan": "All Ënnerscheed sou wéi en ass",
+        "euclidean": "E groussen Ënnerscheed méi wéi e puer kleng"
+      },
+      "autoAdvance": {
+        "auto": "Jo, ausser d’Wieler gewiichten d’Froen",
+        "on": "Ëmmer",
+        "off": "Ni"
+      },
+      "score": "Prozentsaz vun der Iwwerteneestëmmung",
+      "fewPlacement": {
+        "results": "D’Resultater",
+        "picker": "Wou de Wieler eng Wal oder e Walbezierk wielt"
+      },
+      "own": "Eng Astellung, déi baussent der Admin-App gemaach gouf"
+    },
+    "card": {
+      "questions": {
+        "candidate": "Äntwerten op der Kaart vun engem Kandidat",
+        "organization": "Äntwerten op der Kaart vun enger Partei",
+        "alliance": "Äntwerten op der Kaart vun enger Allianz"
+      },
+      "questionsHint": "Froen, deenen hir Äntwert op der Kaart an de Resultater gewise gëtt.",
+      "showLabel": "Den Numm vun der Fro weisen",
+      "asTag": "D’Äntwert als Etikett weisen"
+    },
+    "registration": {
+      "noModes": "keng Aschreiwung méiglech",
+      "summary": "{type}: {modes}.",
+      "candidate": "Kandidaten",
+      "organization": "Parteien",
+      "candidateModes": "Wéi sech d’Kandidaten aschreiwe kënnen",
+      "organizationModes": "Wéi sech d’Parteien aschreiwe kënnen"
+    },
+    "warnings": {
+      "minimumAnswers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "D’Wieler kënnen ni bei d’Resultater kommen: de Projet huet 1 publizéiert Meenungsfro.",
+            "count=*": "D’Wieler kënnen ni bei d’Resultater kommen: de Projet huet {count} publizéiert Meenungsfroen."
+          }
+        }
+      ],
+      "noCandidates": "D’Resultater weisen d’Kandidaten, mee d’Wieler gesi keen: e Kandidat, seng Nominatioun an alles, wourënner si steet, musse bestätegt sinn.",
+      "noOrganizations": "D’Resultater weisen d’Parteien, mee d’Wieler gesi keng: eng Partei, hir Nominatioun an alles, wourënner si steet, musse bestätegt sinn.",
+      "noAlliances": "D’Resultater weisen d’Allianzen, mee d’Wieler gesi keng: eng Allianz, hir Nominatioun an eng Partei drënner musse bestätegt sinn.",
+      "cardQuestion": "D’Kaart weist d’Äntwert op eng Fro, déi et net méi gëtt. Huelt se ewech.",
+      "constituencyGroup": "D’Grupp vu Walbezierker, déi hei gewielt ass, gëtt et net méi. Wielt eng aner oder keng.",
+      "noRegistration": "D’Kandidaten-App ass op, mee kee ka sech aschreiwen: keng Aart vun Aschreiwung ass erlaabt.",
+      "surveyNowhere": "D’Ëmfro huet e Link, mee gëtt néierens gewisen. Wielt, wou d’Wieler gefrot ginn.",
+      "surveyPopupOff": "D’Fënster ass uewe gewielt, mee mat 0 Sekonne gëtt se ni gewisen.",
+      "trackingOff": "Dat huet keen Effekt, soulaang d’Benotzung vun den Appen iwwerhaapt net gezielt gëtt.",
+      "unusable": "De gespäicherte Wäert kann d’App net benotzen, dofir gëllt de Standardwäert. Wielt e Wäert fir en z’ersetzen.",
+      "election": "D’Wal, déi hei gewielt ass, gëtt et net méi. Wielt eng aner oder keng.",
+      "fewNowhere": "Eng Limitt ass festgeluecht, mee d’Warnung gëtt néierens gewisen."
+    },
+    "effects": {
+      "title": "Dës Ännerunge späicheren?",
+      "open": "Vun elo u kann jiddereen d’App benotzen a gesäit déi bestätegt Kandidaten a Parteien an déi publizéiert Froen.",
+      "close": "D’Wieler kënnen d’App net méi benotzen: si gesinn eng Säit, déi seet, datt se net disponibel ass.",
+      "localeRemoved": "D’Appe ginn net méi an dëser Sprooch ugebueden: {language}. D’Texter ginn behalen a kommen zréck, wann Dir se nees derbäisetzt.",
+      "localeAdded": "D’Appe ginn och an dëser Sprooch ugebueden: {language}. Texter, déi nach net an hir geschriwwe sinn, ginn an enger anerer Sprooch gewisen.",
+      "defaultLocale": "Adressen ouni Sprooch ginn elo an dëser op: {language}. Och Linken, déi virdru gedeelt goufen, an d’Nimm mussen an hir geschriwwe sinn.",
+      "maintenance": "Wieler, Kandidaten a Parteie gesinn nëmmen eng Maintenance-Säit, bis Dir dat hei ausschalt.",
+      "contestantAppOff": "D’Kandidaten an d’Parteie kënnen d’Kandidaten-App net méi benotzen an och net méi aschreiwen. Hir Äntwerte ginn behalen.",
+      "locked": "D’Kandidaten an d’Parteie kënnen näischt méi änneren, a kee ka sech aschreiwen.",
+      "registration": "Oppen Invitatioune vun enger Aart, déi Dir ewechgeholl hutt, ginn net méi, bis se nees erlaabt ass.",
+      "analyticsOff": "D’Benotzung vun den Appe gëtt net méi gezielt, och net d’Säitenopruff.",
+      "consentFree": "D’Wieler ginn net no hirem Accord gefrot: wat si an der App maachen, gëtt ouni Nofro gezielt."
+    },
+    "errors": {
+      "number": "Schreift eng ganz Zuel.",
+      "tooSmall": "D’Zuel muss op d’mannst {min} sinn.",
+      "email": "Schreift eng E-Mail-Adress, zum Beispill name@example.org.",
+      "url": "Schreift eng Adress, déi mat https:// ufänkt.",
+      "senderName": "Den Numm kann op E-Mailen net benotzt ginn. Benotzt Buschtawen, Zuelen a Leerzeechen an haalt e kuerz.",
+      "defaultLocale": "Wielt eng vun den ugebuedene Sproochen.",
+      "surveyLink": "Schreift de Link vun der Ëmfro, oder wielt keng Plaz fir ze froen."
+    },
+    "account": {
+      "title": "Vum Administrateur vum Kont festgeluecht",
+      "intro": "Dës gi just fir Informatioun gewisen. Frot den Administrateur vum Kont, fir se z’änneren.",
+      "status": "Zoustand",
+      "active": "A Betrib",
+      "suspended": "Suspendéiert: zou fir d’Wieler a gespaart fir d’Kandidaten a Parteien",
+      "archived": "Archivéiert",
+      "host": "Adress",
+      "features": "Zousätzlech Funktiounen",
+      "unknown": "Konnt net gelies ginn",
+      "feature": {
+        "llm": "Sproochmodell-Funktiounen"
+      }
+    }
+  }
+}

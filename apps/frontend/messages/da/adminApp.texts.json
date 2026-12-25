@@ -1,0 +1,134 @@
+{
+  "adminApp.texts": {
+    "title": "Tekster",
+    "intro": "Ordene i apperne og i de e-mails, de sender. Søg efter en tekst ud fra, hvad der står, og omformulér den på projektets sprog. Kun det, du omformulerer, gemmes.",
+    "columns": {
+      "text": "Tekst",
+      "app": "Hvor",
+      "state": "Status"
+    },
+    "searchPlaceholder": "Søg efter tekst eller nøgle",
+    "show": "Vis på listen",
+    "unused": {
+      "removeAll": "Fjern dem alle",
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 gemt tekst findes ikke længere i apperne.",
+            "count=*": "{count} gemte tekster findes ikke længere i apperne."
+          }
+        }
+      ],
+      "explanation": "Apperne har ikke længere denne tekst, så det gemte vises ingen steder.",
+      "remove": "Fjern",
+      "removeTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Fjern 1 gemt tekst?",
+            "count=*": "Fjern {count} gemte tekster?"
+          }
+        }
+      ],
+      "consequence": "Apperne viser det ikke, så intet ændres i dem. Ordlyden kan ikke gendannes.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 gemt tekst blev fjernet.",
+            "count=*": "{count} gemte tekster blev fjernet."
+          }
+        }
+      ],
+      "changed": "En anden har ændret disse tekster. Genindlæs siden, og prøv igen."
+    },
+    "total": [
+      {
+        "declarations": ["input count", "input total"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 tekst",
+          "count=*": "{total} tekster"
+        }
+      }
+    ],
+    "changedIn": "Omformuleret: {languages}",
+    "brokenIn": "Har en fejl: {languages}",
+    "broken": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 omformuleret tekst har en fejl.",
+          "count=*": "{count} omformulerede tekster har en fejl."
+        }
+      }
+    ],
+    "apps": {
+      "voter": "Vælgerappen",
+      "contestant": "Kandidatappen",
+      "admin": "Administrationen",
+      "mail": "Konto-e-mails",
+      "extension": "Denne installations tilføjelser"
+    },
+    "states": {
+      "changed": "Omformuleret",
+      "broken": "Har en fejl",
+      "unused": "Ikke længere i apperne"
+    },
+    "editor": {
+      "title": "Omformulér en tekst",
+      "shipped": "Oprindelig tekst:",
+      "useShipped": "Brug den oprindelige",
+      "useShippedOf": "Brug den oprindelige: {language}",
+      "shownInstead": "Teksten er ikke omformuleret på dette sprog, så brugerne ser projektets egen tekst på et andet sprog: {language}.",
+      "parameters": "Appen udfylder {names}. Behold dem uændret, hvor end de passer i sætningen.",
+      "forms": "Denne tekst har flere former, f.eks. én for en enkelt og én for flere. Ret kun ordene inden for de inderste krøllede parenteser, og behold formen other.",
+      "brokenStored": "Denne tekst har en fejl, og apperne viser den måske forkert eller viser den oprindelige."
+    },
+    "problems": {
+      "syntax": "De krøllede parenteser eller formerne er ikke skrevet korrekt omkring tegn {position}.",
+      "missingOther": "En tekst med flere former skal have formen other.",
+      "missingParameters": "Noget, som appen udfylder, mangler: {names}.",
+      "unknownParameters": "Appen kan ikke udfylde {names}.",
+      "misusedParameters": "Brug {names} på samme måde som i den oprindelige tekst.",
+      "quoted": "En lige apostrof foran en krøllet parentes forhindrer, at {names} udfyldes. Brug en typografisk apostrof.",
+      "unknownTags": "Den oprindelige tekst bruger ikke disse tags: {names}.",
+      "unbalancedTags": "Disse tags åbnes og lukkes ikke parvis: {names}.",
+      "tooLong": "Teksten må højst have {max} tegn.",
+      "lineBreak": "Teksten skal stå på én linje."
+    },
+    "transfer": {
+      "exportTitle": "Eksportér tekster til oversættelse",
+      "exportScope": "Filen har en række for hver tekst i de valgte apper og en kolonne for hvert sprog, som apperne viser dem nu, uanset filtrene.",
+      "importTitle": "Importér oversatte tekster",
+      "importIntro": "Vælg en fil, der er eksporteret fra denne side. Kun de tekster, der afviger fra de oprindelige, gemmes, og du ser ændringerne, før noget gemmes.",
+      "absent": [
+        {
+          "declarations": ["input count", "input total"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 tekst er ikke i filen og forbliver uændret.",
+            "count=*": "{total} tekster er ikke i filen og forbliver uændrede."
+          }
+        }
+      ],
+      "noChanges": "Filen svarer til de tekster, apperne viser: en import af den ville ikke ændre noget.",
+      "kind": "Tekst",
+      "unknownTexts": [
+        {
+          "declarations": ["input count", "input keys"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 tekst i filen findes ikke i apperne og udelades: {keys}.",
+            "count=*": "{count} tekster i filen findes ikke i apperne og udelades, f.eks. {keys}."
+          }
+        }
+      ]
+    }
+  }
+}

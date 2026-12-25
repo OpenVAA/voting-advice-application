@@ -1,0 +1,399 @@
+{
+  "adminApp.settings": {
+    "title": "Paramètres",
+    "intro": "Les paramètres de ce projet et de ses applications. Seul ce que vous modifiez est enregistré ; le reste suit les valeurs par défaut.",
+    "changed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 paramètre est enregistré pour ce projet.",
+          "count=*": "{count} paramètres sont enregistrés pour ce projet."
+        }
+      }
+    ],
+    "default": "Par défaut : {value}",
+    "useDefault": "Utiliser la valeur par défaut",
+    "useDefaultOf": "Utiliser la valeur par défaut : {setting}",
+    "groups": {
+      "project": {
+        "title": "Projet",
+        "intro": "Le nom du projet et la possibilité pour les électeurs d’utiliser l’application."
+      },
+      "languages": {
+        "title": "Langues",
+        "intro": "Les langues dans lesquelles les applications sont proposées."
+      },
+      "contact": {
+        "title": "Contact et e-mails",
+        "intro": "L’adresse à laquelle écrire et le nom affiché sur les e-mails envoyés par le projet."
+      },
+      "access": {
+        "title": "Accès et inscription",
+        "intro": "La maintenance et ce que les candidats et les partis peuvent faire dans l’application des candidats."
+      },
+      "questions": {
+        "title": "Élections et questions",
+        "intro": "Le parcours de l’électeur, du choix des élections aux questions."
+      },
+      "matching": {
+        "title": "Correspondance",
+        "intro": "La manière dont les électeurs sont comparés aux candidats et aux partis."
+      },
+      "results": {
+        "title": "Résultats",
+        "intro": "Ce que les résultats présentent et ce que montrent les cartes."
+      },
+      "entityDetails": {
+        "title": "Pages des candidats et des partis",
+        "intro": "Ce que montre la page d’un candidat, d’un parti ou d’une alliance."
+      },
+      "pages": {
+        "title": "Pages de l’application des électeurs",
+        "intro": "Ce que montrent la page d’accueil, l’introduction et les pages d’information, et comment les vidéos démarrent."
+      },
+      "header": {
+        "title": "En-tête",
+        "intro": "Les boutons et l’apparence de la barre en haut des applications."
+      },
+      "notifications": {
+        "title": "Notifications",
+        "intro": "Un message affiché à l’ouverture d’une application."
+      },
+      "survey": {
+        "title": "Enquête",
+        "intro": "Votre propre enquête, à laquelle les électeurs sont invités à répondre."
+      },
+      "analytics": {
+        "title": "Mesure d’audience",
+        "intro": "Ce qui est mesuré de l’utilisation des applications."
+      }
+    },
+    "fields": {
+      "project": {
+        "name": "Nom du projet",
+        "open": "Ouvert aux électeurs",
+        "openHint": "Tant que cette option est désactivée, les électeurs voient une page indiquant que l’application n’est pas disponible. Les candidats et les partis peuvent utiliser l’application des candidats.",
+        "locales": "Langues proposées",
+        "defaultLocale": "Langue par défaut",
+        "defaultLocaleHint": "Les applications s’ouvrent dans cette langue sauf si une autre est choisie, et les noms doivent y être écrits."
+      },
+      "admin": {
+        "email": "Adresse de contact",
+        "emailHint": "Affichée dans les applications comme adresse à laquelle demander de l’aide."
+      },
+      "mail": {
+        "senderName": "Nom de l’expéditeur des e-mails",
+        "senderNameHint": "Si ce champ est vide, le nom utilisé par l’installation est affiché."
+      },
+      "access": {
+        "underMaintenance": "En maintenance",
+        "underMaintenanceHint": "Les applications des électeurs et des candidats n’affichent qu’une page de maintenance. L’application d’administration reste ouverte.",
+        "contestantApp": "Application des candidats ouverte",
+        "contestantAppHint": "Tant que cette option est désactivée, les candidats et les partis voient une page indiquant qu’elle n’est pas disponible, et les invitations sont en attente.",
+        "contestantEditing": "Ce que les candidats et les partis peuvent modifier"
+      },
+      "contestantApp": {
+        "servedEntityTypes": "Qui utilise l’application des candidats",
+        "servedEntityTypesHint": "Une invitation ne fonctionne que si son mode d’inscription est autorisé ici.",
+        "hideVideo": "Masquer les vidéos des questions dans l’application des candidats",
+        "hideHero": "Masquer les images des questions dans l’application des candidats",
+        "hideElectionSymbol": "Masquer le champ du symbole électoral dans l’application des candidats",
+        "hideElectionSymbolHint": "Un symbole déjà enregistré est conservé, et vous pouvez toujours en définir un pour chaque candidature."
+      },
+      "elections": {
+        "disallowSelection": "Inclure toutes les élections sans demander",
+        "disallowSelectionHint": "N’a d’effet que si le projet comporte plusieurs élections.",
+        "startFromConstituencyGroup": "Demander d’abord la circonscription de ce groupe",
+        "startFromConstituencyGroupHint": "S’il y a plusieurs élections, l’électeur choisit ensuite uniquement parmi celles de la circonscription.",
+        "showElectionTags": "Afficher l’élection à côté de chaque question",
+        "fewNominationsWarning": {
+          "candidate": "Avertir quand une élection compte moins de candidats que",
+          "organization": "Avertir quand une élection compte moins de partis que",
+          "hint": "Si le champ est vide, aucun avertissement n’est affiché.",
+          "showIn": "Où l’avertissement est affiché"
+        }
+      },
+      "questions": {
+        "questionsIntro": {
+          "show": "Afficher une page avant les questions",
+          "allowCategorySelection": "Laisser les électeurs choisir les catégories de questions",
+          "allowCategorySelectionHint": "Le choix se fait sur la page précédant les questions. Un électeur qui en choisit peu peut n’obtenir aucun résultat pour certaines élections."
+        },
+        "categoryIntros": {
+          "show": "Afficher une page avant chaque catégorie",
+          "allowSkip": "Laisser les électeurs passer une catégorie entière"
+        },
+        "interactiveInfo": "Informations interactives sur les questions",
+        "showCategoryTags": "Afficher la catégorie à côté de chaque question",
+        "showResultsLink": "Afficher un lien vers les résultats pendant les réponses",
+        "autoAdvance": "Passer à la question suivante après une réponse",
+        "showQuestionNumber": "Afficher le numéro de chaque question sur le total",
+        "showArgumentsInBasicInfo": "Afficher les arguments pour et contre aussi dans les informations de base",
+        "resultsPreview": {
+          "enabled": "Afficher les meilleures correspondances pendant les réponses",
+          "enabledHint": "Des correspondances affichées tôt peuvent influencer les réponses suivantes.",
+          "entityType": "De qui l’aperçu montre les correspondances",
+          "numResults": "Combien de correspondances l’aperçu montre",
+          "numResultsHint": "10 au maximum sont affichées.",
+          "minimumAnswers": "Réponses nécessaires pour l’aperçu",
+          "minimumAnswersHint": "Jamais moins que pour les résultats.",
+          "electionId": "Élection montrée par l’aperçu",
+          "electionIdHint": "Sans choix, l’élection affichée ou la première de l’électeur.",
+          "contents": "Ce que l’aperçu montre à côté de chaque nom",
+          "initiallyOpen": "Ouvrir l’aperçu dès le début"
+        }
+      },
+      "matching": {
+        "minimumAnswers": "Réponses nécessaires pour obtenir des résultats",
+        "minimumAnswersHint": "Le nombre de questions auxquelles un électeur doit répondre avant de voir les résultats.",
+        "organizationMatching": "Comment les partis et les alliances sont comparés",
+        "questionWeights": "Laisser les électeurs indiquer l’importance d’une question",
+        "distanceMetric": "Comment les écarts entre les réponses sont comptés"
+      },
+      "entities": {
+        "hideIfMissingAnswers": {
+          "candidate": "Masquer les candidats qui n’ont pas répondu à toutes les questions",
+          "organization": "Masquer les partis qui n’ont pas répondu à toutes les questions"
+        },
+        "showAllNominations": "Afficher une page avec toutes les candidatures"
+      },
+      "results": {
+        "sections": "Ce que les résultats présentent",
+        "cardContents": {
+          "candidate": "Compléments sur la carte d’un candidat",
+          "organization": "Compléments sur la carte d’un parti",
+          "alliance": "Compléments sur la carte d’une alliance"
+        },
+        "showFeedbackPopup": "Demander un avis après (secondes)",
+        "showSurveyPopup": "Proposer l’enquête après (secondes)",
+        "popupHint": "Compté à partir du moment où l’électeur arrive aux résultats. 0 : jamais."
+      },
+      "entityDetails": {
+        "contents": {
+          "candidate": "Page d’un candidat",
+          "organization": "Page d’un parti",
+          "alliance": "Page d’une alliance"
+        },
+        "showMissingElectionSymbol": {
+          "candidate": "Signaler l’absence du numéro d’un candidat",
+          "organization": "Signaler l’absence du numéro ou du symbole d’un parti"
+        },
+        "showMissingAnswers": {
+          "candidate": "Signaler les informations de base manquantes d’un candidat",
+          "organization": "Signaler les informations de base manquantes d’un parti"
+        }
+      },
+      "header": {
+        "showFeedback": "Afficher le bouton d’avis",
+        "showHelp": "Afficher le bouton d’aide",
+        "showShare": "Afficher le bouton de partage",
+        "background": "Arrière-plan de l’en-tête"
+      },
+      "notifications": {
+        "voterApp": {
+          "show": "Afficher un message aux électeurs",
+          "title": "Titre du message aux électeurs",
+          "content": "Texte du message aux électeurs",
+          "icon": "Icône du message aux électeurs"
+        },
+        "contestantApp": {
+          "show": "Afficher un message aux candidats et aux partis",
+          "title": "Titre du message aux candidats et aux partis",
+          "content": "Texte du message aux candidats et aux partis",
+          "icon": "Icône du message aux candidats et aux partis"
+        },
+        "contentHint": "Du HTML simple, comme des liens et des paragraphes, peut être utilisé."
+      },
+      "survey": {
+        "linkTemplate": "Lien vers l’enquête",
+        "linkTemplateHint": "Le mot sessionId entre accolades est remplacé par l’identifiant de la visite.",
+        "showIn": "Où les électeurs sont sollicités"
+      },
+      "analytics": {
+        "enabled": "Mesurer l’utilisation des applications",
+        "enabledHint": "Le service de mesure est choisi par l’installation.",
+        "trackEvents": "Mesurer aussi les actions des visiteurs",
+        "trackEventsHint": "Sans cette option, seules les pages vues sont comptées.",
+        "consentMode": "Consentement",
+        "consentModeHint": "Établissez la base légale avant de mesurer sans consentement.",
+        "visitIdMode": "Identifiant de visite"
+      },
+      "frontPage": {
+        "showSteps": "Afficher les étapes sur la page d’accueil",
+        "skipIntro": "Passer la page d’introduction"
+      },
+      "intro": {
+        "showSteps": "Afficher les étapes sur la page d’introduction"
+      },
+      "about": {
+        "showOrganizationMatching": "Expliquer comment les partis sont comparés sur la page présentant l’application",
+        "showSource": "Afficher un lien vers le code source sur la page présentant l’application"
+      },
+      "info": {
+        "showElectionDate": "Afficher les dates des élections"
+      },
+      "video": {
+        "waitingLoop": "Lire la boucle d’attente d’une vidéo jusqu’à ce que l’électeur la démarre",
+        "startMode": "Comment démarre une vidéo sans boucle d’attente"
+      }
+    },
+    "options": {
+      "candidates": "Candidats",
+      "organizations": "Partis",
+      "alliances": "Alliances électorales",
+      "info": "Informations de base",
+      "opinions": "Réponses aux questions d’opinion",
+      "members": {
+        "organization": "Ses candidats",
+        "alliance": "Ses partis membres"
+      },
+      "submatches": "Correspondance par catégorie de questions",
+      "deployment": "Selon l’installation",
+      "editing": {
+        "open": "Réponses, profil et candidatures",
+        "nominationsLocked": "Réponses et profil, pas les candidatures",
+        "locked": "Rien, et personne ne peut s’inscrire"
+      },
+      "matching": {
+        "none": "Non comparés, seulement listés",
+        "answersOnly": "Uniquement d’après leurs propres réponses",
+        "impute": "D’après leurs réponses, complétées par celles de leurs candidats"
+      },
+      "placement": {
+        "frontpage": "La page d’accueil",
+        "entityDetails": "Les pages des candidats et des partis",
+        "navigation": "Le menu",
+        "resultsPopup": "Une fenêtre sur les résultats"
+      },
+      "consent": {
+        "gated": "Mesurer seulement après consentement",
+        "free": "Mesurer sans demander"
+      },
+      "visitId": {
+        "memory": "Un par visite, non enregistré",
+        "none": "Aucun identifiant de visite"
+      },
+      "registration": {
+        "identity_provider": "Identification bancaire",
+        "email": "Invitation par e-mail",
+        "code": "Code d’inscription"
+      },
+      "icons": {
+        "important": "Point d’exclamation",
+        "info": "Lettre i",
+        "warning": "Triangle d’avertissement",
+        "election": "Urne",
+        "calendar": "Calendrier"
+      },
+      "background": {
+        "page": "Le même que la page",
+        "stronger": "Une nuance plus marquée que la page",
+        "strongest": "Deux nuances plus marquées que la page"
+      },
+      "startMode": {
+        "autoplay": "Toute seule, sans le son",
+        "click": "Quand l’électeur la démarre"
+      },
+      "weights": {
+        "none": "Non, toutes les questions comptent autant",
+        "halfNormalDouble": "Moitié, normale ou double",
+        "normalDouble": "Normale ou double"
+      },
+      "distance": {
+        "manhattan": "Chaque écart tel quel",
+        "euclidean": "Un grand écart plus que plusieurs petits"
+      },
+      "autoAdvance": {
+        "auto": "Oui, sauf si les électeurs pondèrent les questions",
+        "on": "Toujours",
+        "off": "Jamais"
+      },
+      "score": "Pourcentage de correspondance",
+      "fewPlacement": {
+        "results": "Les résultats",
+        "picker": "Là où l’électeur choisit une élection ou une circonscription"
+      },
+      "own": "Un réglage fait hors de l’application d’administration"
+    },
+    "card": {
+      "questions": {
+        "candidate": "Réponses affichées sur la carte d’un candidat",
+        "organization": "Réponses affichées sur la carte d’un parti",
+        "alliance": "Réponses affichées sur la carte d’une alliance"
+      },
+      "questionsHint": "Questions dont la réponse est affichée sur la carte dans les résultats.",
+      "showLabel": "Afficher le nom de la question",
+      "asTag": "Afficher la réponse sous forme d’étiquette"
+    },
+    "registration": {
+      "noModes": "aucun mode d’inscription",
+      "summary": "{type} : {modes}.",
+      "candidate": "Candidats",
+      "organization": "Partis",
+      "candidateModes": "Comment les candidats peuvent s’inscrire",
+      "organizationModes": "Comment les partis peuvent s’inscrire"
+    },
+    "warnings": {
+      "minimumAnswers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Les électeurs ne peuvent jamais obtenir de résultats : le projet compte 1 question d’opinion publiée.",
+            "count=*": "Les électeurs ne peuvent jamais obtenir de résultats : le projet compte {count} questions d’opinion publiées."
+          }
+        }
+      ],
+      "noCandidates": "Les résultats présentent les candidats, mais les électeurs n’en voient aucun : un candidat, sa candidature et tout ce dont elle dépend doivent être confirmés.",
+      "noOrganizations": "Les résultats présentent les partis, mais les électeurs n’en voient aucun : un parti, sa candidature et tout ce dont elle dépend doivent être confirmés.",
+      "noAlliances": "Les résultats présentent les alliances, mais les électeurs n’en voient aucune : une alliance, sa candidature et un parti qui en dépend doivent être confirmés.",
+      "cardQuestion": "La carte affiche la réponse à une question qui n’existe plus. Retirez-la.",
+      "constituencyGroup": "Le groupe de circonscriptions choisi n’existe plus. Choisissez-en un autre ou aucun.",
+      "noRegistration": "L’application des candidats est ouverte, mais personne ne peut s’inscrire : aucun mode d’inscription n’est autorisé.",
+      "surveyNowhere": "L’enquête a un lien mais n’est affichée nulle part. Choisissez où solliciter les électeurs.",
+      "surveyPopupOff": "La fenêtre est choisie ci-dessus, mais avec 0 seconde elle n’est jamais affichée.",
+      "trackingOff": "Sans effet tant que l’utilisation des applications n’est pas mesurée.",
+      "unusable": "L’application ne peut pas utiliser la valeur enregistrée ; la valeur par défaut s’applique. Choisissez une valeur pour la remplacer.",
+      "election": "L’élection choisie n’existe plus. Choisissez-en une autre ou aucune.",
+      "fewNowhere": "Une limite est fixée, mais l’avertissement n’est affiché nulle part."
+    },
+    "effects": {
+      "title": "Enregistrer ces modifications ?",
+      "open": "Dès maintenant, tout le monde peut utiliser l’application et voit les candidats et partis confirmés et les questions publiées.",
+      "close": "Les électeurs ne peuvent plus utiliser l’application : ils voient une page indiquant qu’elle n’est pas disponible.",
+      "localeRemoved": "Les applications ne sont plus proposées dans cette langue : {language}. Ses textes sont conservés et reviennent si vous l’ajoutez à nouveau.",
+      "localeAdded": "Les applications sont aussi proposées dans cette langue : {language}. Les textes qui n’y sont pas encore écrits s’affichent dans une autre langue.",
+      "defaultLocale": "Les adresses sans langue s’ouvrent désormais dans celle-ci : {language}. Les liens déjà partagés aussi, et les noms doivent y être écrits.",
+      "maintenance": "Les électeurs, les candidats et les partis ne voient qu’une page de maintenance jusqu’à ce que vous désactiviez cette option ici.",
+      "contestantAppOff": "Les candidats et les partis ne peuvent plus utiliser l’application des candidats ni s’inscrire. Leurs réponses sont conservées.",
+      "locked": "Les candidats et les partis ne peuvent plus rien modifier, et personne ne peut s’inscrire.",
+      "registration": "Les invitations ouvertes d’un type que vous avez retiré cessent de fonctionner jusqu’à ce qu’il soit à nouveau autorisé.",
+      "analyticsOff": "L’utilisation des applications n’est plus mesurée, pages vues comprises.",
+      "consentFree": "Le consentement des électeurs n’est pas demandé : ce qu’ils font dans l’application est mesuré sans leur demander."
+    },
+    "errors": {
+      "number": "Écrivez un nombre entier.",
+      "tooSmall": "Le nombre doit être au moins {min}.",
+      "email": "Écrivez une adresse e-mail, par exemple name@example.org.",
+      "url": "Écrivez une adresse commençant par https://.",
+      "senderName": "Ce nom ne peut pas être utilisé dans les e-mails. Utilisez des lettres, des chiffres et des espaces, et restez bref.",
+      "defaultLocale": "Choisissez l’une des langues proposées.",
+      "surveyLink": "Écrivez le lien de l’enquête, ou ne choisissez aucun emplacement."
+    },
+    "account": {
+      "title": "Défini par l’administrateur du compte",
+      "intro": "Ces éléments sont affichés à titre d’information. Demandez à l’administrateur du compte de les modifier.",
+      "status": "État",
+      "active": "En service",
+      "suspended": "Suspendu : fermé aux électeurs et verrouillé pour les candidats et les partis",
+      "archived": "Archivé",
+      "host": "Adresse web",
+      "features": "Fonctions supplémentaires",
+      "unknown": "Lecture impossible",
+      "feature": {
+        "llm": "Fonctions de modèle de langage"
+      }
+    }
+  }
+}
