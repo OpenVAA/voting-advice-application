@@ -35,8 +35,14 @@ import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutc
 import { parseStoredContentPages } from '../utils/parseStoredContentPages';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
 import { parseStoredPartnerLogos } from '../utils/parseStoredPartnerLogos';
+import { PUBLIC_CUSTOMIZATION_KEYS } from '../utils/publicCustomizationKeys';
 import { parseRpcAnswer } from '../utils/rpcAnswer';
-import { parseStoredFont, parseStoredImage, parseStoredImageWithAlt } from '../utils/storageUrl';
+import {
+  parseStoredFont,
+  parseStoredImage,
+  parseStoredImageWithAlt,
+  parseStoredLocalizedImage
+} from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
 import type { LocalizedChoice, StoredImage, StoredSettings, ThemeInput } from '@openvaa/app-shared';
 import type {
@@ -116,21 +122,6 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
 function answerImageResolver(supabaseUrl: string): (stored: StoredImage) => Image | undefined {
   return (stored) => parseStoredImage(stored, supabaseUrl);
 }
-
-/**
- * The customization members `get_public_app_settings` answers for a closed project: the branding, the posters and the share image a caller who can read no settings row of it still sees.
- */
-const PUBLIC_CUSTOMIZATION_KEYS = [
-  'theme',
-  'font',
-  'favicon',
-  'publisherLogo',
-  'publisherName',
-  'poster',
-  'contestantPoster',
-  'adminPoster',
-  'shareImage'
-] as const;
 
 /**
  * Copy the branding members of the `get_public_app_settings` answer, as a value for `StoredCustomizationSchema` to validate.
@@ -510,7 +501,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     }
 
     // Convert image storage paths to URLs and localize the posters' and partner logos' alt. The images are already validated members of the parsed value, so each parser receives its declared type with no cast.
-    result.publisherLogo = parseStoredImage(stored.publisherLogo, context.supabaseUrl);
+    result.publisherLogo = parseStoredLocalizedImage(stored.publisherLogo, context);
     result.poster = parseStoredImageWithAlt(stored.poster, context);
     result.contestantPoster = parseStoredImageWithAlt(stored.contestantPoster, context);
     result.adminPoster = parseStoredImageWithAlt(stored.adminPoster, context);

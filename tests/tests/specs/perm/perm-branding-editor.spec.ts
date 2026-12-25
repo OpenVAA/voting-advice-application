@@ -11,12 +11,13 @@
  * - Uploaded light and dark logos, favicons and the voter poster, with alt text per locale, and the Contestant App poster are shown by fresh voter and contestant pages; replacing the logo removes the replaced object.
  * - A poster of about 1.5 MB, larger than the cap on every other request body, is stored whole.
  * - An uploaded Admin App poster pair is shown by a fresh Admin App login in each scheme, and an uploaded link preview image with its alt is the voter front page's `og:image`; a WebP link preview image is refused by type and nothing is stored.
+ * - A content page's hero image is saved with a Finnish replacement: a fresh visitor sees the replacement under `fi` and the default image under `en`.
  * - Partner logos are added with a dark file and a link, and with a Finnish replacement; a move keeps focus on the moved entry and a fresh voter front page shows the new order and, under `fi`, the replacement; a removed entry's files are deleted from storage.
  * - Each group's Reset removes its members from the stored customization and its objects from storage, and the voter page then paints the default theme.
  * - An SVG that references another host is refused and nothing is stored; an SVG with a script and an event handler is stored without them.
  * - A project editor can save colours; a candidate and a user with no project grant are refused by the editor's action, and the candidate's own session, through the REST and Storage APIs, changes neither the column nor storage.
  * - A stored member that does not validate is named on the page and blocks the colours' Save, and a crafted save is refused without writing it back; a save over a row changed since the page loaded is refused with the changed notice.
- * - axe finds no violation on the editor in light and in dark: with passing colours, with the dark colours set by hand and failing pairs, with a refused save that marks its field, and with one partner logo listed and its form open; nor with the notices of an invalid stored member and of a changed row. The page does not overflow 320 px.
+ * - axe finds no violation on the editor in light and in dark: with passing colours, with the dark colours set by hand and failing pairs, with a refused save that marks its field, with the logo's per-locale image inputs open and enabled, and with one partner logo listed and its form open; nor with the notices of an invalid stored member and of a changed row. The page does not overflow 320 px.
  *
  * Expected values are derived, never copied: colours from `deriveTheme` over the template's own inputs, addresses from the customization the editor stored, read with the service client, and every text from the message catalogue.
  *
@@ -81,7 +82,7 @@ import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { browserSupabaseUrl, supabaseUrl } from '../../utils/supabaseUrl';
 import { testIds } from '../../utils/testIds';
 import { TESTS_DIR } from '../../utils/testsDir';
-import type { StoredCustomization, ThemeInputKey } from '@openvaa/app-shared';
+import type { StoredCustomization, StoredPoster, ThemeInputKey } from '@openvaa/app-shared';
 import type { Browser, BrowserContext, Locator, Page, TestInfo } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
@@ -140,19 +141,23 @@ const COLOR_LABEL_KEYS: Record<ThemeInputKey | 'tint', string> = {
   tint: 'colors.keys.tint'
 };
 
-/** The editor's image slots, by their stored member, with the catalogue key of each one's name. */
+/** The editor's image slots, by their stored member, and the About page's hero slot, with the catalogue key of each one's name. */
 const SLOT_NAME_KEYS = {
   publisherLogo: 'images.slots.logo',
   favicon: 'images.slots.favicon',
   poster: 'images.slots.poster',
   contestantPoster: 'images.slots.contestantPoster',
   adminPoster: 'images.slots.adminPoster',
-  shareImage: 'images.slots.shareImage'
+  shareImage: 'images.slots.shareImage',
+  aboutHero: 'pages.slots.aboutHero'
 } as const;
 type SlotName = keyof typeof SLOT_NAME_KEYS;
 
 /** The size of the generated large poster: over {@link BODY_SIZE_CAP} and under the poster's own limit. */
 const LARGE_POSTER_BYTES = 1.5 * 1024 * 1024;
+
+/** The alt text of the About page's hero. */
+const ABOUT_HERO_ALT: Record<'en' | 'fi', string> = { en: 'E2E Brand team', fi: 'E2E Brand -tiimi' };
 
 /** The Contestant App poster's alt text, distinct from the voter poster's. */
 const CONTESTANT_POSTER_ALT: Record<(typeof LOCALES)[number], string> = {
@@ -164,8 +169,12 @@ const CONTESTANT_POSTER_ALT: Record<(typeof LOCALES)[number], string> = {
 /** The two partner logos the editor adds: the first with a dark file and a link, the second with a Finnish replacement. */
 const [PARTNER_A, PARTNER_B] = PERM_FRONT_PAGE_PARTNERS;
 
-/** The light and dark image boxes of the editor with one partner logo: a pair per image slot and page hero slot, and one of the logo. */
-const EDITOR_BOX_PAIRS = IMAGE_SLOTS.length + PAGE_HERO_SLOTS.length + 1;
+/** The light and dark image boxes of the editor with one partner logo: a pair per image slot and page hero slot, a pair per locale in every one of those slots but the favicon, and one of the logo. */
+const EDITOR_BOX_PAIRS =
+  IMAGE_SLOTS.length +
+  PAGE_HERO_SLOTS.length +
+  (IMAGE_SLOTS.length - 1 + PAGE_HERO_SLOTS.length) * staticSettings.supportedLocales.length +
+  1;
 
 /** The same with that logo's form open, which adds a pair per locale. */
 const EDITOR_BOX_PAIRS_WITH_FORM = EDITOR_BOX_PAIRS + staticSettings.supportedLocales.length;
@@ -239,6 +248,13 @@ async function storedFacePaths(): Promise<Array<string>> {
   const { font } = await storedBranding();
   if (font?.source !== 'upload') throw new Error('storedFacePaths: the stored font is not an upload');
   return font.faces.map((face) => face.path);
+}
+
+/** The image of the About page's stored hero. */
+async function storedAboutHeroImage(): Promise<StoredPoster> {
+  const hero = (await storedBranding()).pages?.about?.hero;
+  if (hero?.type !== 'image') throw new Error('storedAboutHeroImage: the stored hero is not an image');
+  return hero.image;
 }
 
 /** The stored light path of an image member. */
@@ -344,6 +360,18 @@ function imageFileInput(group: Locator, variant: 'light' | 'dark'): Locator {
   return fileInputIn(group, testIds.admin.branding.imageFile[variant]);
 }
 
+/** Open the disclosure of an image slot's per-locale replacement images. */
+async function openImageLocales(group: Locator): Promise<void> {
+  // reason: a `<summary>` has no role Playwright's role queries take and carries no test id; a tag sub-locator scoped to the disclosure's test id is locale-stable, and the disclosure holds one summary.
+  // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+  await group.getByTestId(testIds.admin.branding.imageLocales).locator('summary').click();
+}
+
+/** The container of the image input of a locale's replacement in an image slot. */
+function localeImageField(group: Locator, locale: string, variant: 'light' | 'dark'): Locator {
+  return group.getByTestId(`${testIds.admin.branding.imageLocaleFilePrefix}-${locale}-${variant}`);
+}
+
 /** The file input of the image input whose container carries `testId`. */
 function fileInputIn(owner: Locator, testId: string): Locator {
   return owner.getByTestId(testId).getByTestId(testIds.shared.inputImageFile);
@@ -354,19 +382,25 @@ function fileInputIn(owner: Locator, testId: string): Locator {
  *
  * @param page - The editor.
  * @param slot - The slot.
- * @param files - The paths of the light file and, optionally, the dark one.
- * @param alt - The alt text by locale, for a poster.
+ * @param files - The paths of the light file and, optionally, the dark one and the Finnish replacement's light one.
+ * @param alt - The alt text by locale, for a poster or a page hero.
  */
 async function uploadImage(
   page: Page,
   slot: SlotName,
-  files: { light: string; dark?: string },
+  files: { light: string; dark?: string; fiLight?: string },
   alt: Partial<Record<(typeof LOCALES)[number], string>> = {}
 ): Promise<void> {
   const group = imageSlot(page, slot);
   const slotName = branding(SLOT_NAME_KEYS[slot]);
   await imageFileInput(group, 'light').setInputFiles(files.light);
   if (files.dark) await imageFileInput(group, 'dark').setInputFiles(files.dark);
+  if (files.fiLight) {
+    await openImageLocales(group);
+    const fiInput = localeImageField(group, 'fi', 'light').getByTestId(testIds.shared.inputImageFile);
+    await expect(fiInput).toBeEnabled();
+    await fiInput.setInputFiles(files.fiLight);
+  }
   const altEntries = Object.entries(alt) as Array<[(typeof LOCALES)[number], string]>;
   if (altEntries.length) {
     const multilingualTextField = createMultilingualTextField(page);
@@ -377,7 +411,7 @@ async function uploadImage(
   await saveAndAwait(
     page,
     group.getByRole('button', { name: branding('images.save', { slot: slotName }), exact: true }),
-    branding('notices.imageSaved', { slot: slotName })
+    branding(slot === 'aboutHero' ? 'notices.pageHeroSaved' : 'notices.imageSaved', { slot: slotName })
   );
 }
 
@@ -650,6 +684,23 @@ async function scanOpenPartnerForm(page: Page, testInfo: TestInfo, label: string
   await assertAxeScan(page, EDITOR_SCAN, testInfo, label);
 }
 
+/**
+ * Open the editor with a stored light logo, open the logo's per-locale image inputs and scan them once they are enabled, because axe judges no disabled control's contrast.
+ *
+ * @param page - A page signed in to the Admin App.
+ * @param testInfo - The test's info.
+ * @param label - The scan's label.
+ */
+async function scanOpenImageLocales(page: Page, testInfo: TestInfo, label: string): Promise<void> {
+  await openEditor(page);
+  const group = imageSlot(page, 'publisherLogo');
+  await openImageLocales(group);
+  const field = localeImageField(group, LOCALES[0], 'light');
+  await expect(field).toBeVisible();
+  await expect(field.getByTestId(testIds.shared.inputImageFile)).toBeEnabled();
+  await assertAxeScan(page, EDITOR_SCAN, testInfo, label);
+}
+
 test.describe('perm-branding-editor: the branding editor and the apps on their next load', () => {
   test.beforeAll(async () => {
     client = new SupabaseAdminClient();
@@ -906,6 +957,35 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     expect((await client.listBrandingPaths()).sort()).toEqual(pathsBefore);
   });
 
+  test('a page hero saved with a Finnish image shows it to a Finnish visitor and the default image to an English one', async ({
+    page,
+    browser,
+    baseURL
+  }) => {
+    await signInAndOpenEditor(page, personas.admin);
+    await uploadImage(
+      page,
+      'aboutHero',
+      { light: asset('poster.png'), fiLight: asset('admin-poster.png') },
+      ABOUT_HERO_ALT
+    );
+
+    const image = await storedAboutHeroImage();
+    const heroUrl = publicAssetUrl(image.path);
+    const fiUrl = publicAssetUrl(lightPathOf(image.byLocale?.fi, 'About hero for fi'));
+    expect(fiUrl).not.toBe(heroUrl);
+
+    const context = await freshContext(browser, baseURL, 'light');
+    const visitor = await context.newPage();
+    await visitor.goto(`${localePath('fi')}${buildRoute({ route: 'About', locale: 'fi' })}`);
+    await expect(visitor.getByTestId(testIds.voter.about.hero)).toHaveAttribute('data-hero-type', 'image');
+    await expectPoster(visitor, { light: fiUrl }, fiUrl, ABOUT_HERO_ALT.fi);
+    await visitor.goto(`${localePath('en')}${buildRoute({ route: 'About', locale: 'en' })}`);
+    await expect(visitor.getByTestId(testIds.voter.about.hero)).toHaveAttribute('data-hero-type', 'image');
+    await expectPoster(visitor, { light: heroUrl }, heroUrl, ABOUT_HERO_ALT.en);
+    await context.close();
+  });
+
   test('partner logos are added, reordered, localised and removed, and removed files are deleted', async ({
     page,
     browser,
@@ -1122,7 +1202,10 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     await scanFailingColors(page, testInfo, `${EDITOR_SCAN.name}-failing`);
     await scanFailingColors(dark, testInfo, `${EDITOR_SCAN.name}-dark-failing`);
 
-    await arrangeOnePartnerLogo();
+    const logo = await client.uploadBrandingAsset(new Uint8Array(readFileSync(asset('logo.svg'))), 'svg');
+    await arrangeOnePartnerLogo({ publisherLogo: { path: logo } });
+    await scanOpenImageLocales(page, testInfo, `${EDITOR_SCAN.name}-image-locales`);
+    await scanOpenImageLocales(dark, testInfo, `${EDITOR_SCAN.name}-dark-image-locales`);
     await scanOpenPartnerForm(page, testInfo, `${EDITOR_SCAN.name}-partner-form`);
     await scanOpenPartnerForm(dark, testInfo, `${EDITOR_SCAN.name}-partner-form-dark`);
     await darkContext.close();

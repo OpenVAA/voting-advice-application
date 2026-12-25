@@ -358,6 +358,26 @@ describe('StoredSettingsSchema — the served entity types', () => {
     });
   });
 
+  it('keeps a stored `nominations` member beside the served entity types', () => {
+    const contestantApp = {
+      nominations: { hideElectionSymbol: true },
+      servedEntityTypes: { candidate: { registrationModes: [] } }
+    };
+    const result = StoredSettingsSchema.safeParse({ contestantApp });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({ contestantApp });
+  });
+
+  it.each([
+    ['a string `hideElectionSymbol`', { hideElectionSymbol: 'yes' }],
+    ['an unknown key', { bogus: true }]
+  ])('reads `nominations` with %s as absent and keeps the served entity types beside it', (_case, nominations) => {
+    const servedEntityTypes = { candidate: { registrationModes: ['email'] } };
+    const result = StoredSettingsSchema.safeParse({ contestantApp: { nominations, servedEntityTypes } });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({
+      contestantApp: { servedEntityTypes }
+    });
+  });
+
   it('rejects a member that serves no type, at the member', () => {
     const result = StoredSettingsSchema.safeParse({ contestantApp: { servedEntityTypes: {} } });
     expect(result.success).toBe(false);
@@ -656,7 +676,8 @@ describe('StoredSettingsSchema — testConditions', () => {
     ['an invalid `matching.distanceMetric`', { matching: { distanceMetric: 'directional' } }],
     ['an invalid `questions.resultsPreview`', { questions: { resultsPreview: { enabled: 'yes' } } }],
     ['an invalid `elections.fewNominationsWarning`', { elections: { fewNominationsWarning: { showIn: ['header'] } } }],
-    ['an invalid `contestantApp.questions`', { contestantApp: { questions: { hideHero: 'yes' } } }]
+    ['an invalid `contestantApp.questions`', { contestantApp: { questions: { hideHero: 'yes' } } }],
+    ['an invalid `contestantApp.nominations`', { contestantApp: { nominations: { hideElectionSymbol: 'yes' } } }]
   ])('drops only a variant with %s and keeps the other condition and `matching.minimumAnswers`', (_case, variant) => {
     const result = StoredSettingsSchema.safeParse({
       matching: { minimumAnswers: 3 },

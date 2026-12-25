@@ -224,7 +224,7 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `project_locale_settings` returns only the project's `default_locale` and `locales`, for the id
  * the adapter already holds. It takes the project as a required argument, so it is held to check 4.
  *
- * `get_public_app_settings` returns seven stored settings values and the nine branding members of
+ * `get_public_app_settings` returns seven stored settings values and the ten branding members of
  * the customization of one project, and never a row. The settings values are whether the Contestant
  * app is accessible, how far contestants may edit their own data (`access.contestantEditing`), the
  * entity types it serves with the registration modes of each, and the four analytics values
@@ -595,6 +595,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/parseStoredCustomization.ts`,
   `${ADAPTER_DIR}/utils/parseStoredPartnerLogos.ts`,
   `${ADAPTER_DIR}/utils/projectForHost.ts`,
+  `${ADAPTER_DIR}/utils/publicCustomizationKeys.ts`,
   `${ADAPTER_DIR}/utils/refusalCodes.ts`,
   `${ADAPTER_DIR}/utils/rpcAnswer.ts`,
   `${ADAPTER_DIR}/utils/setEntityNominationsAnswer.ts`,

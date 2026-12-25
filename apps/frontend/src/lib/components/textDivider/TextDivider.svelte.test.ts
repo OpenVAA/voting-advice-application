@@ -24,4 +24,16 @@ describe('TextDivider', () => {
     expect(divider.classList).toContain('mt-lg');
     expect(divider.getAttribute('data-testid')).toBe('custom');
   });
+
+  it.each([
+    ['a small vertical margin by default', undefined, 'my-sm'],
+    ['the caller’s vertical margin in its place', 'my-16', 'my-16']
+  ])('has %s', (_case, className, expected) => {
+    target = document.body.appendChild(document.createElement('div'));
+    component = mount(TextDivider, { target, props: { text: 'or', class: className } });
+    flushSync();
+
+    const margins = [...target.firstElementChild!.classList].filter((name) => name.startsWith('my-'));
+    expect(margins).toEqual([expected]);
+  });
 });

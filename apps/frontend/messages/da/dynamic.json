@@ -130,7 +130,7 @@
     "results": {
       "heroEmoji": "🎊",
       "ingress": {
-        "browse": "Dette er de kandidater og partier, der stiller op til disse valg, sorteret efter listesymbol eller navn. Du kan bruge filtrene til at indsnævre listen.",
+        "browse": "Dette er de kandidater og partier, der stiller op til disse valg, sorteret efter valgsymbol eller navn. Du kan bruge filtrene til at indsnævre listen.",
         "results": "Dette er de kandidater og partier, der stiller op til disse valg. De bedste match vises øverst. Du kan bruge filtrene til at indsnævre resultaterne."
       },
       "multipleElections": "Vælg først nedenfor, hvilket valgs kandidater og partier du vil se, og derefter om du vil se kandidater eller partier."

@@ -24,6 +24,7 @@ import type { MailBranding } from './mailBranding.ts';
 const PROJECT = '7d3c1a52-4b6e-4f0a-9c1d-2e8f5a6b7c80';
 const OTHER_PROJECT = '11111111-2222-4333-8444-555555555555';
 const UUID = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
+const FI_UUID = 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e';
 const ORIGIN = 'http://127.0.0.1:54321';
 const OPTIONS = { projectId: PROJECT, assetsOrigin: ORIGIN };
 
@@ -65,6 +66,7 @@ describe('parseMailBranding', () => {
     const lightTheme = { ...PERM_BRANDING_THEME.light, primary: '#6B2D7A' };
     expect(parseMailBranding({ lightTheme, lightLogoPath: LOGO }, OPTIONS)).toEqual({
       logo: { url: `${ORIGIN}/storage/v1/object/public/public-assets/${LOGO}` },
+      logoByLocale: {},
       button: { background: '#6b2d7a', color: mailContentColor(lightTheme) }
     });
   });
@@ -97,7 +99,63 @@ describe('parseMailBranding', () => {
     const raw = { lightTheme: { primary: '#6B2D7A' }, lightLogoPath: LOGO };
     expect(parseMailBranding(raw, { projectId: PROJECT, assetsOrigin: null })).toEqual({
       logo: null,
+      logoByLocale: {},
       button: { background: '#6b2d7a', color: '#ffffff' }
+    });
+  });
+
+  describe('of a logo per locale', () => {
+    const FI_LOGO = `${PROJECT}/project/branding/${FI_UUID}.png`;
+    const FI_URL = `${ORIGIN}/storage/v1/object/public/public-assets/${FI_LOGO}`;
+
+    it('keeps each locale’s logo beside the default one', () => {
+      const raw = { lightTheme: null, lightLogoPath: LOGO, lightLogoPathByLocale: { fi: FI_LOGO } };
+      expect(parseMailBranding(raw, OPTIONS)).toEqual({
+        logo: { url: `${ORIGIN}/storage/v1/object/public/public-assets/${LOGO}` },
+        logoByLocale: { fi: { url: FI_URL } },
+        button: null
+      });
+    });
+
+    it('answers a branding for a locale’s logo alone', () => {
+      const raw = { lightTheme: null, lightLogoPath: null, lightLogoPathByLocale: { fi: FI_LOGO } };
+      expect(parseMailBranding(raw, OPTIONS)).toEqual({
+        logo: null,
+        logoByLocale: { fi: { url: FI_URL } },
+        button: null
+      });
+    });
+
+    it('leaves out each path the default logo’s check refuses, and keeps the others', () => {
+      const lightLogoPathByLocale = {
+        fi: FI_LOGO,
+        sv: `${PROJECT}/project/branding/${FI_UUID}.svg`,
+        da: `${OTHER_PROJECT}/project/branding/${FI_UUID}.png`,
+        et: `${PROJECT}/project/branding/../${FI_UUID}.png`,
+        fr: `${FI_LOGO}"onerror="x`,
+        lb: 42,
+        en: null
+      };
+      expect(
+        parseMailBranding({ lightTheme: null, lightLogoPath: LOGO, lightLogoPathByLocale }, OPTIONS)?.logoByLocale
+      ).toEqual({ fi: { url: FI_URL } });
+    });
+
+    it.each([
+      ['absent', undefined],
+      ['null', null],
+      ['a string', FI_LOGO],
+      ['an array', [FI_LOGO]],
+      ['a number', 7]
+    ])('keeps the default logo when the paths per locale are %s', (_name, lightLogoPathByLocale) => {
+      const branding = parseMailBranding({ lightTheme: null, lightLogoPath: LOGO, lightLogoPathByLocale }, OPTIONS);
+      expect(branding?.logo).not.toBeNull();
+      expect(branding?.logoByLocale).toEqual({});
+    });
+
+    it('keeps no locale’s logo without an assets origin', () => {
+      const raw = { lightTheme: null, lightLogoPath: LOGO, lightLogoPathByLocale: { fi: FI_LOGO } };
+      expect(parseMailBranding(raw, { projectId: PROJECT, assetsOrigin: null })).toBeNull();
     });
   });
 
@@ -226,8 +284,12 @@ describe('renderLinkMailHtml', () => {
   const LOGO_URL = `${ORIGIN}/storage/v1/object/public/public-assets/${PROJECT}/project/branding/${UUID}.png`;
   const BUTTON = { background: '#6b2d7a', color: '#ffffff' };
 
-  function render(branding: MailBranding, parts: Partial<typeof PARTS> = {}): string {
-    return renderLinkMailHtml({ ...PARTS, ...parts, branding });
+  function render(branding: Partial<MailBranding>, parts: Partial<typeof PARTS> = {}): string {
+    return renderLinkMailHtml({
+      ...PARTS,
+      ...parts,
+      branding: { logo: null, logoByLocale: {}, button: null, ...branding }
+    });
   }
 
   it('renders the logo and the button', () => {
@@ -241,6 +303,22 @@ describe('renderLinkMailHtml', () => {
         '</td></tr></table>' +
         '<p>Linkki toimii kerran.</p><p>Jos et pyytänyt linkkiä, ohita viesti.</p></div>'
     );
+  });
+
+  it('renders the logo of the mail’s own locale, else the default one, else the app name', () => {
+    const fiUrl = LOGO_URL.replace(UUID, FI_UUID);
+    const branding = { logo: { url: LOGO_URL }, logoByLocale: { fi: { url: fiUrl } } };
+    expect(render(branding)).toContain(`<img src="${fiUrl}" alt="Vaalikone"`);
+    expect(render(branding)).not.toContain(LOGO_URL);
+    expect(render(branding, { locale: 'sv' })).toContain(`<img src="${LOGO_URL}"`);
+    expect(render(branding, { locale: 'sv' })).not.toContain(fiUrl);
+    const alone = render({ ...branding, logo: null }, { locale: 'sv' });
+    expect(alone).not.toContain('<img');
+    expect(alone).toContain('font-weight:bold">Vaalikone</p>');
+  });
+
+  it('renders the default logo for a locale named as an inherited member', () => {
+    expect(render({ logo: { url: LOGO_URL } }, { locale: 'constructor' })).toContain(`<img src="${LOGO_URL}"`);
   });
 
   it('renders the app name as a bold line when there is no logo', () => {

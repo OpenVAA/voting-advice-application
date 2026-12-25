@@ -111,6 +111,9 @@ export const MINIMAL_BASE_APP_SETTINGS = {
       hideHero: false,
       hideVideo: false
     },
+    nominations: {
+      hideElectionSymbol: false
+    },
     servedEntityTypes: {
       candidate: { registrationModes: ['email', 'code'] }
     }

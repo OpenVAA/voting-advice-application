@@ -83,10 +83,10 @@ function hasRequiredBadge(): boolean {
   return [...target.querySelectorAll('.sr-only')].some((element) => element.textContent === 'common.required');
 }
 
-/** The locales whose language label is rendered and not held at zero opacity. */
+/** The locales whose language label is rendered and not hidden from sight. */
 function visibleLanguageLabels(): Array<string> {
   return [...target.querySelectorAll<HTMLElement>(`label[id^="${ID}-label-"]`)]
-    .filter((label) => !label.classList.contains('opacity-0'))
+    .filter((label) => !label.classList.contains('sr-only'))
     .map((label) => label.id.slice(`${ID}-label-`.length));
 }
 

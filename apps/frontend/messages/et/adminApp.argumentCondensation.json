@@ -1,7 +1,7 @@
 {
   "adminApp.argumentCondensation": {
     "title": "Argumentide kokkuvõtmine",
-    "description": "Kokkuvõta ja halda valimisküsimuste argumente.",
+    "description": "Võta kokku ja halda arvamusküsimuste argumente.",
     "generate": {
       "allQuestions": "Loo argumendid kõigile arvamusküsimustele",
       "button": "Loo argumendid",

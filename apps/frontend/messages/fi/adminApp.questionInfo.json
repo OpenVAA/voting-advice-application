@@ -1,15 +1,15 @@
 {
   "adminApp.questionInfo": {
-    "title": "Kysymystiedot",
-    "description": "Luo kontekstuaalista tietoa VAA-kysymyksille, mukaan lukien termien määritelmät ja informatiiviset osiot, jotka auttavat äänestäjiä ymmärtämään kysymykset paremmin.",
+    "title": "Väittämien tiedot",
+    "description": "Luo kontekstuaalista tietoa vaalikoneen väittämille, mukaan lukien termien määritelmät ja informatiiviset osiot, jotka auttavat äänestäjiä ymmärtämään väittämät paremmin.",
     "selectElection": "Valitse vaali",
-    "selectQuestions": "Valitse kysymykset",
-    "noQuestions": "Tälle vaalille ei löytynyt mielipidekysymyksiä",
+    "selectQuestions": "Valitse väittämät",
+    "noQuestions": "Tälle vaalille ei löytynyt väittämiä",
     "generate": {
-      "button": "Luo kysymystiedot",
+      "button": "Luo väittämien tiedot",
       "buttonLoading": "Luodaan...",
-      "allQuestions": "Kaikki mielipidekysymykset",
-      "selectedQuestions": "Valitut kysymykset",
+      "allQuestions": "Kaikki väittämät",
+      "selectedQuestions": "Valitut väittämät",
       "failed": "Tehtävää ei voitu käynnistää. Yritä uudelleen."
     },
     "options": {
@@ -29,7 +29,7 @@
       "placeholder": "Keskity paikallishallintoon ja kuntapolitiikan näkökulmiin"
     },
     "questionContext": {
-      "label": "Kysymysten konteksti (valinnainen)",
+      "label": "Väittämien konteksti (valinnainen)",
       "help": "Konteksti vaalista tai aihealueesta, joka auttaa LLM:ää luomaan relevanttimpaa sisältöä.",
       "placeholder": "Suomen kuntavaalit 2025"
     },

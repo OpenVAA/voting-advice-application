@@ -524,12 +524,13 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`,
      `analytics.enabled`, `analytics.consentMode` and `analytics.visitIdMode`, each as stored when its
      shape is one the frontend's parse accepts and otherwise the string `"invalid"`; and a
-     `customization` object holding exactly the nine branding members of the `customization` column,
+     `customization` object holding exactly the ten branding members of the `customization` column,
      `theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`,
-     `adminPoster` and `shareImage`, each as stored when it is an object (the six images also when it is
-     a JSON null) and otherwise `"invalid"`, so the entry screens of a closed project can be branded and
-     a link to it previews with its share image. The translation overrides, the FAQ and
-     the partner logos stay out: they may hold unpublished content. It answers the same all-null object
+     `adminPoster`, `shareImage` and `partnerLogos`, each as stored when it is an object (the partner
+     logos when they are an array; those and the six images also when it is a JSON null) and otherwise
+     `"invalid"`, so the entry screens of a closed project can be branded and show its partner logos, and
+     a link to it previews with its share image. The translation overrides and the FAQ stay out: they may
+     hold unpublished content. It answers the same all-null object
      for a project with no row, a project that declares nothing and an id that names no project.
      `anon_select_app_settings` is not widened by it. A later anon-readable value is added as a member
      of that object, at its storage path, never as a second function.
@@ -1630,7 +1631,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `mailSettings.ts` (`fetchMailSettings`, the one read of a project's mail settings, and
      `mailSettingsOrEmpty`, its fallback to the empty settings), `mailBranding.ts` (`parseMailBranding`,
      `readAssetsOrigin` and `renderLinkMailHtml`: the logo and button of the sign-in and recovery mails,
-     from the settings of the project the mail is for, each colour and path checked and a logo kept only
+     from the settings of the project the mail is for, the logo of the mail's locale before the default one,
+     each colour and path checked and a logo kept only
      from that project's own `branding` folder), `escapeHtml.ts` (`escapeHtml`; its cases are in
      `mailTemplates.test.ts`),
      `mailTransport.ts` (`smtpTransportConfig`, `configuredSender`, `mailIdentity`, `composeMessage`), `mailer.ts`
@@ -2171,23 +2173,26 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
 
 **Updated 2026-12-24** (branding beside per-project settings): `get_public_app_settings` answers seven
-settings values and nine branding members, and `account_access_mail_settings` answers `branding` beside
-`locales`, `senderName` and `adminContact`; both bodies are those of `schema/` in
-`00045_per_project_settings.sql` and `00046_per_project_locales.sql`, the last migrations that define them. RLS and
+settings values and ten branding members, and `account_access_mail_settings` answers `branding` beside
+`locales`, `senderName` and `adminContact`; their bodies are those of `schema/` in
+`00053_public_partner_logos.sql` and `00055_mail_logo_per_locale.sql`, the last migrations that define them. RLS and
 Auth Patterns § 4 and Service Patterns § 7 describe them, `ASSETS_URL` and `mailBranding.ts`. Measured on
 this date:
 
 | Statement | Value | Command |
 |---|---|---|
-| pgTAP files | 111, 110 of them with a plan (`00-helpers` has none) | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| wc -l`; `git grep -L -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'` |
-| planned pgTAP assertions | 5216 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
-| pgTAP run | `Files=111, Tests=5225`, PASS: the 5216 planned and the 9 of `00-helpers` | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
-| lines of the pgTAP files | 104,284 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
-| migration files, manifest entries | 52, 52 | `ls apps/supabase/supabase/migrations/*.sql \| wc -l`; `migrations.length` of the manifest |
+| pgTAP files | 112, 111 of them with a plan (`00-helpers` has none) | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| wc -l`; `git grep -L -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'` |
+| planned pgTAP assertions | 5232 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
+| pgTAP run | `Files=112, Tests=5241`, PASS: the 5232 planned and the 9 of `00-helpers` | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
+| lines of the pgTAP files | 104,640 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
+| migration files, manifest entries | 56, 56 | `ls apps/supabase/supabase/migrations/*.sql \| wc -l`; `migrations.length` of the manifest |
 | schema files | 43 | `ls apps/supabase/supabase/schema \| wc -l` |
 | `CREATE POLICY` in the schema files | 116 | `git grep -h -E '^CREATE POLICY' -- apps/supabase/supabase/schema \| wc -l` |
 
 No other count was re-measured.
+
+A data migration is tested in pgTAP by storing the old values and running the migration's own statements
+again, read from `supabase_migrations.schema_migrations`, as `99c-logo-and-favicon-without-alt.test.sql` does.
 
 **Updated 2026-12-23** (tenancy review fixes): Service Patterns § 1 and § 7 name
 `readProjectResolution`, `projectResolution`, `sendMail(mail, sender)`, `hostlessProject` and the
@@ -2490,28 +2495,28 @@ three Edge Function directories are `account-access`, `identity-callback` and
 
 **Reviewed 2026-12-06.** `63a9474c6` runs the `apps/supabase` and `packages/supabase-types` scripts through `scripts/stack-slot.sh exec`, so a checkout with a stack slot drives a stack of its own (project `openvaa-local-s<N>`, ports moved by 100 per slot). Without a slot nothing moves: `DATABASE_URL` still defaults to port `54322`, as § _What `yarn db:lint:sql` does and does not reach_ says, and the schema, migrations and Edge Functions are untouched. `apps/supabase/README.md` § _Local ports_ documents the slot.
 
-**Updated 2026-12-24** (Phase 282): the electoral structure. Migration `00054_admin_structure.sql` and `514-structure-rpcs.sql` add the constraint triggers behind `OV014` and `OV015` and four INVOKER RPCs, `admin_save_structure_row`, `admin_structure_deletion`, `admin_delete_structure_row` and `admin_import_structure`. `private.import_versions_checked` is the version check of an import, over any collections. `schema-reference.md`, `rls-policy-map.md` and this file's refusal codes and source locations are updated. pgTAP run on a freshly reset database: `Files=112, Tests=5246`, PASS. No other count was re-measured.
+**Updated 2026-12-24** (Phase 282): the electoral structure. Migration `00058_admin_structure.sql` and `514-structure-rpcs.sql` add the constraint triggers behind `OV014` and `OV015` and four INVOKER RPCs, `admin_save_structure_row`, `admin_structure_deletion`, `admin_delete_structure_row` and `admin_import_structure`. `private.import_versions_checked` is the version check of an import, over any collections. `schema-reference.md`, `rls-policy-map.md` and this file's refusal codes and source locations are updated. pgTAP run on a freshly reset database: `Files=112, Tests=5246`, PASS. No other count was re-measured.
 
-**Updated 2026-12-24** (Phase 283): the entities. Migration `00055_admin_entities.sql` and `515-admin-entity-rpcs.sql` add three DEFINER RPCs, `admin_save_entity`, `admin_entity_deletion` and `admin_delete_entity`, and the audit action `entity.delete`. `schema-reference.md`, `rls-policy-map.md` and this file's source locations are updated. pgTAP run on a freshly reset database: `Files=113, Tests=5288`, PASS. No other count was re-measured.
+**Updated 2026-12-24** (Phase 283): the entities. Migration `00059_admin_entities.sql` and `515-admin-entity-rpcs.sql` add three DEFINER RPCs, `admin_save_entity`, `admin_entity_deletion` and `admin_delete_entity`, and the audit action `entity.delete`. `schema-reference.md`, `rls-policy-map.md` and this file's source locations are updated. pgTAP run on a freshly reset database: `Files=113, Tests=5288`, PASS. No other count was re-measured.
 
-**Updated 2026-12-24** (Phase 284): nominations and invitations. Migration `00056_admin_nominations_and_invitations.sql` and `516-admin-nomination-rpcs.sql` add six public RPCs, the table `private.announcement_recipients`, the refusal codes `OV016` and `OV017` and the audit action `invitation.announce`; `contestant-admin` has an eighth operation, `announce`. pgTAP run on a freshly reset database: `Files=114, Tests=5350`, PASS. No other count was re-measured.
+**Updated 2026-12-24** (Phase 284): nominations and invitations. Migration `00060_admin_nominations_and_invitations.sql` and `516-admin-nomination-rpcs.sql` add six public RPCs, the table `private.announcement_recipients`, the refusal codes `OV016` and `OV017` and the audit action `invitation.announce`; `contestant-admin` has an eighth operation, `announce`. pgTAP run on a freshly reset database: `Files=114, Tests=5350`, PASS. No other count was re-measured.
 
-**Updated 2026-12-24** (Phase 289): contestant filters. Migration `00060_admin_contestant_filters.sql` adds `private.contestant_question_counts` (520) and five filters to `admin_contestant_page`. pgTAP: 118 files, 5457 tests, PASS. No other count was re-measured.
+**Updated 2026-12-24** (Phase 289): contestant filters. Migration `00064_admin_contestant_filters.sql` adds `private.contestant_question_counts` (520) and five filters to `admin_contestant_page`. pgTAP: 118 files, 5457 tests, PASS. No other count was re-measured.
 
-**Updated 2026-12-24** (Phase 288): saving reworded texts. Migration `00059_admin_text_overrides.sql` and `519-admin-text-rpcs.sql` add `admin_save_text_overrides`. pgTAP: 117 files, 5424 tests, PASS. No other count was re-measured.
+**Updated 2026-12-24** (Phase 288): saving reworded texts. Migration `00063_admin_text_overrides.sql` and `519-admin-text-rpcs.sql` add `admin_save_text_overrides`. pgTAP: 117 files, 5424 tests, PASS. No other count was re-measured.
 
-**Updated 2026-12-24** (Phase 287): saving settings. Migration `00058_admin_settings.sql` and `518-admin-settings-rpcs.sql` add `private.jsonb_with_member`, `admin_save_app_settings` and `admin_save_project_settings`. pgTAP: 116 files, 5406 tests, PASS. No other count was re-measured.
+**Updated 2026-12-24** (Phase 287): saving settings. Migration `00062_admin_settings.sql` and `518-admin-settings-rpcs.sql` add `private.jsonb_with_member`, `admin_save_app_settings` and `admin_save_project_settings`. pgTAP: 116 files, 5406 tests, PASS. No other count was re-measured.
 
-**Updated 2026-12-24** (Phase 286): the import of entities and projects. Migration `00057_admin_entity_import.sql` and `517-admin-entity-import-rpcs.sql` add `admin_entity_reach`, `admin_import_entities` and `admin_import_project`; the four entity tables' `external_id` has a generated default and no stored entity is without one. pgTAP: 115 files, 5382 tests, PASS. No other count was re-measured.
+**Updated 2026-12-24** (Phase 286): the import of entities and projects. Migration `00061_admin_entity_import.sql` and `517-admin-entity-import-rpcs.sql` add `admin_entity_reach`, `admin_import_entities` and `admin_import_project`; the four entity tables' `external_id` has a generated default and no stored entity is without one. pgTAP: 115 files, 5382 tests, PASS. No other count was re-measured.
 
-**Updated 2026-12-24** (Phase 290): mass mail. Migration `00061_admin_mailings.sql` and `521-admin-mailing-rpcs.sql` add three private tables, seven RPCs for administrators and six for the service role, and the audit action `mail.send`; the sixth Edge Function is `mass-mail`. pgTAP: 119 files, 5507 tests, PASS. No other count was re-measured.
+**Updated 2026-12-24** (Phase 290): mass mail. Migration `00065_admin_mailings.sql` and `521-admin-mailing-rpcs.sql` add three private tables, seven RPCs for administrators and six for the service role, and the audit action `mail.send`; the sixth Edge Function is `mass-mail`. pgTAP: 119 files, 5507 tests, PASS. No other count was re-measured.
 
-**Updated 2026-12-24** (Phase 291): the official nomination list. Migration `00062_official_nomination_list.sql` and `522-official-list-rpcs.sql` add `private.identity_identifiers`, its service-role store, two reads and one batch write for administrators, and the audit action `nominations.compare`. pgTAP: 120 files, 5555 tests, PASS. No other count was re-measured.
+**Updated 2026-12-24** (Phase 291): the official nomination list. Migration `00066_official_nomination_list.sql` and `522-official-list-rpcs.sql` add `private.identity_identifiers`, its service-role store, two reads and one batch write for administrators, and the audit action `nominations.compare`. pgTAP: 120 files, 5555 tests, PASS. No other count was re-measured.
 
-**Updated 2026-12-25** (v2.24 merged with v2.20 and v2.23): this milestone's migrations are `00053` to `00062`, after `00038` to `00052` of those two. pgTAP: 121 files, 5586 tests, PASS.
+**Updated 2026-12-25** (v2.24 merged with v2.20 and v2.23): this milestone's migrations are `00057` to `00066`, after `00038` to `00052` of those two. pgTAP: 121 files, 5586 tests, PASS.
 
-**Updated 2026-12-24** (the review of v2.24): `00063_parent_nomination_visibility.sql` makes a nomination public only under confirmed parents (`private.nomination_parents_confirmed`). The invitation functions are in `523-admin-invitation-rpcs.sql`, `external_id` is NOT NULL on the four entity tables, and `public.identity_identifier_kind` types the personal identifiers. pgTAP: 121 files, 5603 tests, PASS. No other count was re-measured.
+**Updated 2026-12-24** (the review of v2.24): `00067_parent_nomination_visibility.sql` makes a nomination public only under confirmed parents (`private.nomination_parents_confirmed`). The invitation functions are in `523-admin-invitation-rpcs.sql`, `external_id` is NOT NULL on the four entity tables, and `public.identity_identifier_kind` types the personal identifiers. pgTAP: 121 files, 5603 tests, PASS. No other count was re-measured.
 
-**Updated 2026-12-24** (the review of v2.24, mail): an announcement of invitations is a mailing of the kind `announcement`, started by `admin_announcement_start` (521) and sent by `mass-mail`; `private.announcement_recipients` and its claim are gone. `00064_drop_resolve_email_variables.sql` drops the function of the retired `send-email`. The reveal answers `personal_identifiers`. pgTAP: 121 files, 5599 tests, PASS. No other count was re-measured.
+**Updated 2026-12-24** (the review of v2.24, mail): an announcement of invitations is a mailing of the kind `announcement`, started by `admin_announcement_start` (521) and sent by `mass-mail`; `private.announcement_recipients` and its claim are gone. `00068_drop_resolve_email_variables.sql` drops the function of the retired `send-email`. The reveal answers `personal_identifiers`. pgTAP: 121 files, 5599 tests, PASS. No other count was re-measured.
 
-**Updated 2026-12-24** (the review of v2.24, the contestant list): `admin_contestant_ids` (508, migration 00060) answers every id a search of the contestant list finds, for the service role alone; `contestant-admin` asks it as the operation `matches`. pgTAP: 121 files, 5599 tests, PASS. No other count was re-measured.
+**Updated 2026-12-24** (the review of v2.24, the contestant list): `admin_contestant_ids` (508, migration 00064) answers every id a search of the contestant list finds, for the service role alone; `contestant-admin` asks it as the operation `matches`. pgTAP: 121 files, 5599 tests, PASS. No other count was re-measured.

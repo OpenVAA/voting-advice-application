@@ -26,6 +26,6 @@ export const inputClass =
 /** The text input of the combobox of the `select` and `select-multiple` kinds. It keeps a minimum width beside a long label, and draws no edge of its own inside the row's. */
 export const selectClass =
   'select select-sm grow text-start w-full min-w-xxl !bg-transparent !border-0 disabled:bg-[var(--inputBgColor)]';
-/** The `textarea` element itself, which draws the control's visible edge. */
+/** The `textarea` element itself, which draws the control's visible edge and fills its container's width. */
 export const textareaClass =
-  'textarea bg-[var(--inputBgColor)] resize-none px-md py-sm !outline-none disabled:bg-[var(--inputBgColor)] disabled:text-neutral vaa-control-edge';
+  'textarea w-full bg-[var(--inputBgColor)] resize-none px-md py-sm !outline-none disabled:bg-[var(--inputBgColor)] disabled:text-neutral vaa-control-edge';

@@ -62,6 +62,26 @@ describe('refusalText', () => {
     expect(text).toBe(`${KEY}.refusals.fileSize${JSON.stringify({ file: 'logo.svg', size: '256 kB' })}`);
   });
 
+  it("names a refused replacement of a slot's image by its language and states the slot's limit", () => {
+    const text = textOf({
+      type: 'file',
+      reason: 'fileSize',
+      target: { kind: 'image', slot: 'publisherLogo', file: 'locale.fi.dark' }
+    });
+    const file = `${KEY}.images.locale.dark${JSON.stringify({ language: 'lang.fi' })}`;
+    expect(text).toBe(`${KEY}.refusals.fileSize${JSON.stringify({ file, size: '2 MB' })}`);
+  });
+
+  it("names a refused replacement of a page hero's image by its language and states the types the hero takes", () => {
+    const text = textOf({
+      type: 'file',
+      reason: 'fileType',
+      target: { kind: 'image', slot: 'aboutHero', file: 'locale.fi.light' }
+    });
+    const file = `${KEY}.images.locale.light${JSON.stringify({ language: 'lang.fi' })}`;
+    expect(text).toBe(`${KEY}.refusals.fileType${JSON.stringify({ file, types: 'PNG, JPEG, or WebP' })}`);
+  });
+
   it("states a font file's type and limit", () => {
     const target = { kind: 'font', file: 'bold' } as const;
     const file = `${KEY}.font.files.bold`;

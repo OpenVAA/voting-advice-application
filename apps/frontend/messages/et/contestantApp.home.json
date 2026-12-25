@@ -8,22 +8,22 @@
     "emailTask": "Kinnita oma e-posti aadress {email}",
     "ingress": {
       "noNomination": {
-        "candidate": "Valimisnõustajas kuvamiseks on sul esmalt vaja kandidatuuri: valimisi ja valimisringkonda, kus sa kandideerid. Seejärel saad sisestada oma põhiandmed ja vastata arvamusküsimustele.",
-        "organization": "Selleks et sinu erakond oleks valimisnõustajas nähtav, on sellel esmalt vaja kandidatuuri: valimisi ja valimisringkonda, kus erakond kandideerib. Seejärel saad sisestada erakonna põhiandmed ja vastata arvamusküsimustele."
+        "candidate": "Valimiskompassis kuvamiseks on sul esmalt vaja kandideerimist: valimisi ja valimisringkonda, kus sa kandideerid. Seejärel saad sisestada oma põhiandmed ja vastata arvamusküsimustele.",
+        "organization": "Selleks et sinu erakond oleks valimiskompassis nähtav, on sellel esmalt vaja kandideerimist: valimisi ja valimisringkonda, kus erakond kandideerib. Seejärel saad sisestada erakonna põhiandmed ja vastata arvamusküsimustele."
       },
       "notDone": {
-        "candidate": "Valimisnõustajas kuvamiseks pead sisestama mõned põhiandmed enda kohta ja vastama arvamusküsimustele.",
-        "organization": "Selleks et sinu erakond oleks valimisnõustajas nähtav, pead sisestama selle kohta mõned põhiandmed ja vastama arvamusküsimustele."
+        "candidate": "Valimiskompassis kuvamiseks pead sisestama mõned põhiandmed enda kohta ja vastama arvamusküsimustele.",
+        "organization": "Selleks et sinu erakond oleks valimiskompassis nähtav, pead sisestama selle kohta mõned põhiandmed ja vastama arvamusküsimustele."
       },
       "notDoneNoQuestions": {
-        "candidate": "Valimisnõustajas kuvamiseks pead sisestama mõned põhiandmed enda kohta.",
-        "organization": "Selleks et sinu erakond oleks valimisnõustajas nähtav, pead sisestama selle kohta mõned põhiandmed."
+        "candidate": "Valimiskompassis kuvamiseks pead sisestama mõned põhiandmed enda kohta.",
+        "organization": "Selleks et sinu erakond oleks valimiskompassis nähtav, pead sisestama selle kohta mõned põhiandmed."
       },
-      "ready": "Oled täitnud kõik valimisnõustaja jaoks vajalikud andmed. Saad siiski oma vastuseid muuta ja logida selleks hiljem sisse."
+      "ready": "Oled täitnud kõik valimiskompassi jaoks vajalikud andmed. Saad siiski oma vastuseid muuta ja logida selleks hiljem sisse."
     },
     "nomination": {
-      "enter": "Määra oma kandidatuur",
-      "view": "Vaata oma kandidatuure"
+      "enter": "Määra oma kandideerimine",
+      "view": "Vaata oma kandideerimisi"
     },
     "preview": "Vaata oma profiili eelvaadet",
     "previewTip": "Kui soovid näha, kuidas valijad sinu profiili näevad, saad seda eelvaadata.",

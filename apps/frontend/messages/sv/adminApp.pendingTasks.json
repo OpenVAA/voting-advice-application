@@ -16,12 +16,12 @@
       "counts": {
         "approve": "Godkänn namnbytet: {count}",
         "confirm": "Bekräfta: {count}",
-        "create": "Skapa det begärda partiet eller förbundet: {count}",
+        "create": "Skapa det begärda partiet eller den begärda valalliansen: {count}",
         "delete": {
           "alliance": "Ta bort den obekräftade valalliansen: {count}",
           "party": "Ta bort det obekräftade partiet: {count}"
         },
-        "link": "Koppla till ett befintligt parti eller förbund: {count}",
+        "link": "Koppla till ett befintligt parti eller en befintlig valallians: {count}",
         "reject": "Avvisa: {count}"
       },
       "label": "Massåtgärder",
@@ -113,7 +113,7 @@
         "any": "Obekräftat parti eller obekräftad valallians",
         "party": "Obekräftat parti"
       },
-      "requestedAlliance": "Begärt valförbund",
+      "requestedAlliance": "Begärd valallians",
       "requestedParty": "Begärt parti",
       "unconfirmed": "Obekräftad nominering"
     },

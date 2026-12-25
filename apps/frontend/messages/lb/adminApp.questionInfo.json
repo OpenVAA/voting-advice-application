@@ -2,13 +2,13 @@
   "adminApp.questionInfo": {
     "title": "Informatiounen iwwer d’Froen",
     "description": "Generéiert Kontextinformatiounen zu de Froe vum Wal-Kompass, dorënner Begrëffsdefinitiounen an Informatiounssektiounen, fir de Wieler*innen ze hëllefen, d’Froe besser ze verstoen.",
-    "selectElection": "Wahl auswielen",
+    "selectElection": "Wal auswielen",
     "selectQuestions": "Froen auswielen",
-    "noQuestions": "Fir dës Wahl goufe keng Aussoe fonnt",
+    "noQuestions": "Fir dës Wal goufe keng Meenungsfroe fonnt",
     "generate": {
       "button": "Informatiounen iwwer d’Froe generéieren",
       "buttonLoading": "Gëtt generéiert…",
-      "allQuestions": "All d’Aussoen",
+      "allQuestions": "All d’Meenungsfroen",
       "selectedQuestions": "Ausgewielte Froen",
       "failed": "D’Aufgab konnt net gestart ginn. Probéiert et nach eng Kéier."
     },
@@ -30,8 +30,8 @@
     },
     "questionContext": {
       "label": "Kontext vun de Froen (optional)",
-      "help": "Kontext iwwer d’Wahl oder d’Themegebitt, fir dem LLM ze hëllefen, méi relevanten Inhalt ze generéieren.",
-      "placeholder": "Finnesch Gemengewahlen 2025"
+      "help": "Kontext iwwer d’Wal oder d’Themegebitt, fir dem LLM ze hëllefen, méi relevanten Inhalt ze generéieren.",
+      "placeholder": "Finnesch Gemengewalen 2025"
     },
     "validation": {
       "noOperations": "Wielt wgl. op d’mannst eng Optioun fir d’Generéierung aus"

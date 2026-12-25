@@ -32,20 +32,14 @@
   import { Hero } from '#lib/components/hero/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
-  import {
-    OpinionQuestionInput,
-    QuestionActions,
-    QuestionBasicInfo,
-    QuestionExtendedInfoButton,
-    QuestionWeightInput
-  } from '#lib/components/questions/index.ts';
+  import { OpinionQuestionInput, QuestionActions, QuestionWeightInput } from '#lib/components/questions/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
   import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';
+  import { QuestionInfo } from '#lib/dynamic-components/questionInfo/index.ts';
   import { ResultsPreview } from '#lib/dynamic-components/resultsPreview/index.ts';
   import { FIRST_QUESTION_ID, parseParams } from '#lib/routes/index.ts';
-  import { hasArguments, hasExtendedInfo } from '#lib/utils/questions/index.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -61,7 +55,6 @@
   const { answers, getRoute, track, t } = voterCtx;
   // appSettings/dataRoot are reactive accessors — read via voterCtx.X, never destructure.
   const appSettings = $derived(voterCtx.appSettings);
-  const showArgs = $derived(!!appSettings.questions.showArgumentsInBasicInfo);
   // dataRoot is identity-stable (#version-bridge): read `voterCtx.dataRoot.<prop>` directly in the tracking scope, never via an intermediate `$derived` alias (stale on cold entry). See CLAUDE.md "Context Destructuring Rule" and the stable-reference alias anti-pattern.
   const { topBarSettings, progress, video } = getLayoutContext();
 
@@ -262,7 +255,7 @@
 
 {#if voterCtx.opinionQuestions.length > 0}
   {#if question && questionBlock}
-    {@const { info, text } = question}
+    {@const { text } = question}
     {@const customData = getCustomData(question)}
     {@const questions = voterCtx.selectedQuestionBlocks.questions}
 
@@ -288,22 +281,10 @@
       {/snippet}
 
       {#if !customData.video}
-        {#if appSettings.questions.interactiveInfo?.enabled && hasExtendedInfo(question)}
-          <div class="flex items-center justify-center">
-            <QuestionExtendedInfoButton
-              {question}
-              onOpen={() => track('questionExtendedInfo_open')}
-              onSectionCollapse={(title) => track('questionExtendedInfo_collapseSection', { title })}
-              onSectionExpand={(title) => track('questionExtendedInfo_expandSection', { title })} />
-          </div>
-        {:else if info || (showArgs && hasArguments(question))}
-          <QuestionBasicInfo
-            {info}
-            question={showArgs ? question : undefined}
-            onCollapse={() => track('questionInfo_collapse')}
-            onExpand={() => track('questionInfo_expand')}
-            data-testid="voter-questions-info-button" />
-        {/if}
+        <QuestionInfo
+          {question}
+          showArguments={appSettings.questions.showArgumentsInBasicInfo}
+          data-testid="voter-questions-info-button" />
       {/if}
 
       {#snippet primaryActions()}

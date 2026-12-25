@@ -1199,6 +1199,7 @@ describe("the project's mail settings", () => {
   ])("render %s with the project's branding", async (_label, issue, render) => {
     const branding: MailBranding = {
       logo: { url: 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/logo.png' },
+      logoByLocale: { fi: { url: 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/logo-fi.png' } },
       button: { background: '#6b2d7a', color: '#ffffff' }
     };
     const settings = { ...BRANDED, branding };
@@ -1212,7 +1213,7 @@ describe("the project's mail settings", () => {
     const link = mail.text.split('\n')[1];
     expect(link).toMatch(/^https:\/\/p1\.vaa\.example\/fi\//);
     expect(mail.html).toBe(render('fi', link, settings).html);
-    expect(mail.html).toContain('<img src="http://127.0.0.1:54321/storage/v1/object/public/public-assets/logo.png"');
+    expect(mail.html).toContain('<img src="http://127.0.0.1:54321/storage/v1/object/public/public-assets/logo-fi.png"');
     expect(mail.html).toContain('bgcolor="#6b2d7a"');
     expect(mail.text).toBe(render('fi', link, BRANDED).text);
   });

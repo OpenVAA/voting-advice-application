@@ -115,6 +115,7 @@ describe('mergeAppSettings', () => {
 
     expect(result.contestantApp).toEqual({
       questions: { hideHero: true, hideVideo: dynamicSettings.contestantApp.questions.hideVideo },
+      nominations: dynamicSettings.contestantApp.nominations,
       servedEntityTypes: dynamicSettings.contestantApp.servedEntityTypes
     });
   });

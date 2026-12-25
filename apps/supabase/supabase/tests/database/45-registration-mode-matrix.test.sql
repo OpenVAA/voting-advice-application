@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (39);
+  plan (41);
 
 -- =====================================================================
 -- Nothing usable is stored: the shipped default serves candidates and allows no mode
@@ -390,6 +390,28 @@ SELECT
     ),
     true,
     'MATRIX a refused contestantApp.questions beside valid served types: a candidate may register with email'
+  );
+
+SELECT
+  is (
+    private.registration_mode_allowed_in (
+      '{"contestantApp": {"nominations": {"hideElectionSymbol": true}, "servedEntityTypes": {"candidate": {"registrationModes": ["identity_provider", "email"]}}}}'::jsonb,
+      'candidate',
+      'identity_provider'
+    ),
+    true,
+    'MATRIX contestantApp.nominations beside valid served types: a candidate may register with the identity provider'
+  );
+
+SELECT
+  is (
+    private.registration_mode_allowed_in (
+      '{"contestantApp": {"nominations": {"hideElectionSymbol": "yes"}, "servedEntityTypes": {"candidate": {"registrationModes": ["email"]}}}}'::jsonb,
+      'candidate',
+      'email'
+    ),
+    true,
+    'MATRIX a refused contestantApp.nominations beside valid served types: a candidate may register with email'
   );
 
 SELECT

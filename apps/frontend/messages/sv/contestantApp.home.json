@@ -8,12 +8,12 @@
     "emailTask": "Bekräfta din e-postadress {email}",
     "ingress": {
       "noNomination": {
-        "candidate": "För att synas i valkompassen behöver du först en nominering: det val och den valkrets du ställer upp i. Därefter kan du ange din grundläggande information och besvara påståendena om politiska frågor.",
-        "organization": "För att ditt parti ska synas i valkompassen behöver det först en nominering: det val och den valkrets partiet ställer upp i. Därefter kan du ange partiets grundläggande information och besvara påståendena om politiska frågor."
+        "candidate": "För att synas i valkompassen behöver du först en nominering: det val och den valkrets du ställer upp i. Därefter kan du ange din grundläggande information och besvara åsiktsfrågorna.",
+        "organization": "För att ditt parti ska synas i valkompassen behöver det först en nominering: det val och den valkrets partiet ställer upp i. Därefter kan du ange partiets grundläggande information och besvara åsiktsfrågorna."
       },
       "notDone": {
-        "candidate": "För att synas i valkompassen måste du ange viss grundläggande information om dig själv samt besvara påståenden om politiska frågor.",
-        "organization": "För att ditt parti ska synas i valkompassen måste du ange viss grundläggande information om det samt besvara påståenden om politiska frågor."
+        "candidate": "För att synas i valkompassen måste du ange viss grundläggande information om dig själv samt besvara åsiktsfrågor.",
+        "organization": "För att ditt parti ska synas i valkompassen måste du ange viss grundläggande information om det samt besvara åsiktsfrågor."
       },
       "notDoneNoQuestions": {
         "candidate": "För att synas i valkompassen måste du ange viss grundläggande information om dig själv.",

@@ -2,7 +2,7 @@
  * `SupportForm`, mounted for real against a fake app context and a stubbed support writer: it files with a client token of its own and the closed context it shows, survives every failure with the text intact, works with no settings and no page project, keeps its draft across a remount and swaps it when the page's project changes, and announces a filing in progress.
  */
 
-import { staticSettings } from '@openvaa/app-shared';
+import { staticSettings, SUPPORT_TICKET_CATEGORIES } from '@openvaa/app-shared';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
@@ -130,10 +130,17 @@ function type(field: HTMLInputElement | HTMLTextAreaElement, text: string): void
   flushSync();
 }
 
+/** Choose a category. */
+function choose(target: HTMLElement, category: string): void {
+  const select = byTestId<HTMLSelectElement>(target, 'support-category');
+  select.value = category;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  flushSync();
+}
+
 /** Choose a category and type a message. */
 function fill(target: HTMLElement, message = 'The results page is empty.'): void {
-  byTestId<HTMLInputElement>(target, 'support-category-results').click();
-  flushSync();
+  choose(target, 'results');
   type(byTestId<HTMLTextAreaElement>(target, 'support-message'), message);
 }
 
@@ -328,8 +335,7 @@ describe('SupportForm', () => {
     await retry(target);
     type(byTestId<HTMLInputElement>(target, 'support-reply-email'), 'me@example.org');
     await retry(target);
-    byTestId<HTMLInputElement>(target, 'support-category-profile').click();
-    flushSync();
+    choose(target, 'profile');
     await retry(target);
     await retry(target);
 
@@ -620,9 +626,23 @@ describe('SupportForm', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
-  it('draws the visible edge of its message field', () => {
+  it('draws the visible edge of its category and message fields', () => {
     const { target } = render();
-    expect(byTestId(target, 'support-message').classList).toContain('vaa-control-edge');
+    for (const testId of ['support-category', 'support-message'])
+      expect(byTestId(target, testId).classList).toContain('vaa-control-edge');
+  });
+
+  it('offers the categories in a select named by its visible label, with none chosen, and keeps the choice over a remount', () => {
+    const first = render();
+    const select = byTestId<HTMLSelectElement>(first.target, 'support-category');
+    expect(first.target.querySelector(`label[for="${select.id}"]`)?.textContent).toBe('support.category.legend');
+    expect([...select.options].filter((o) => !o.disabled).map((o) => o.value)).toEqual([...SUPPORT_TICKET_CATEGORIES]);
+    expect(select.value).toBe('');
+    choose(first.target, 'profile');
+    first.destroy();
+
+    const second = render();
+    expect(byTestId<HTMLSelectElement>(second.target, 'support-category').value).toBe('profile');
   });
 
   it('has no axe violation by default, when sent and in error', async () => {

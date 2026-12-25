@@ -102,13 +102,13 @@
         "details": "Tarkastele ehdokkaita ja puolueita tarkemmin",
         "elections": "Valitse vaalit",
         "opinions": "Kerro mielipiteesi",
-        "questionWeights": "Voit myös kertoa, kuinka tärkeä kukin kysymys sinulle on",
+        "questionWeights": "Voit myös kertoa, kuinka tärkeä kukin väittämä sinulle on",
         "results": "Näe kanssasi eniten samaa mieltä olevat ehdokkaat ja puolueet"
       },
       "title": "Aloitetaan!"
     },
     "maintenance": {
-      "content": "<p>Olemme hyvin pahoillamme, mutta vaalikone ei juuri nyt ole käytettävissä huoltotoimien vuoksi. Sen pitäisi kuitenkin olla pian jälleen käytössä, joten koeta kohta uudelleen.</p><p>Älä huoli, jos olit juuri vastaamassa kysymyksiin. Kun palaat koneeseen, voit jatkaa siitä mihin jäit.</p>",
+      "content": "<p>Olemme hyvin pahoillamme, mutta vaalikone ei juuri nyt ole käytettävissä huoltotoimien vuoksi. Sen pitäisi kuitenkin olla pian jälleen käytössä, joten koeta kohta uudelleen.</p><p>Älä huoli, jos olit juuri vastaamassa väittämiin. Kun palaat koneeseen, voit jatkaa siitä mihin jäit.</p>",
       "heroEmoji": "🛠️"
     },
     "nominations": {
@@ -130,7 +130,7 @@
     "results": {
       "heroEmoji": "🎊",
       "ingress": {
-        "browse": "Alla ovat näiden vaalien ehdokkaat ja puolueet järjestettynä vaalinumeron tai nimen mukaan. Voit käyttää suodattimia näiden karsimiseen.",
+        "browse": "Alla ovat näiden vaalien ehdokkaat ja puolueet järjestettynä vaalisymbolin tai nimen mukaan. Voit käyttää suodattimia näiden karsimiseen.",
         "results": "Alla ovat näiden vaalien ehdokkaat ja puolueet. Eniten samaa mieltä kanssasi olevat ovat ensimmäisenä listalla. Voit lisäksi käyttää suodattimia tulosten karsimiseen."
       },
       "multipleElections": "Valitse alta ensin, minkä vaalin ehdokkaat ja puolueet haluat nähdä ja sen jälkeen, haluatko katsoa ehdokkaita vai puolueita."

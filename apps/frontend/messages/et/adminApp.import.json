@@ -5,14 +5,14 @@
       "export": "Ekspordi küsimused"
     },
     "export": {
-      "nothing": "Eksportimiseks pole veel ühtegi kategooriat ega küsimust.",
+      "nothing": "Eksportimiseks pole veel ühtegi teemat ega küsimust.",
       "title": "Ekspordi küsimused",
       "format": {
         "legend": "Failivorming",
         "json": "JSON-fail",
         "jsonHint": "Säilitab kõik täpselt. Kasuta seda varukoopiate jaoks ja küsimuste viimiseks teise projekti.",
         "csv": "CSV-fail",
-        "csvHint": "Arvutustabelite jaoks: üks rida iga kategooria või küsimuse kohta. Salvestatakse UTF-8 vormingus baidijärjestuse märgiga, et Excel loeks kõigi keelte tähti.",
+        "csvHint": "Arvutustabelite jaoks: üks rida iga teema või küsimuse kohta. Salvestatakse UTF-8 vormingus baidijärjestuse märgiga, et Excel loeks kõigi keelte tähti.",
         "xlsx": "Exceli töövihik (XLSX)",
         "xlsxHint": "Samad veerud kui CSV-s, kuid ilma eraldaja- ja märgiprobleemideta, mis CSV-l Excelis on."
       },
@@ -25,8 +25,12 @@
       },
       "imagesOmitted": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Failist ei jäeta pilte välja.",
             "count=1": "1 pilti ei ekspordita: failivorming ei sisalda pilte. Kui fail hiljem imporditakse, jääb salvestatud pilt alles.",
@@ -38,8 +42,12 @@
       "reasonNothingChosen": "Vali vähemalt üks eksporditav ridade liik.",
       "answersOmitted": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=1": "1 vastus jäetakse failist välja: selle küsimus on mustand või sellel puudub väline tunnus.",
             "count=*": "{count} vastust jäetakse failist välja: nende küsimused on mustandid või neil puudub väline tunnus."
@@ -51,25 +59,36 @@
       "download": "Laadi fail alla",
       "done": [
         {
-          "declarations": ["input fileName", "input categories", "input questions"],
-          "selectors": ["categories", "questions"],
+          "declarations": [
+            "input fileName",
+            "input categories",
+            "input questions"
+          ],
+          "selectors": [
+            "categories",
+            "questions"
+          ],
           "match": {
-            "categories=0, questions=0": "Eksporditud {fileName}: kategooriaid pole ja küsimusi pole.",
-            "categories=0, questions=1": "Eksporditud {fileName}: kategooriaid pole ja 1 küsimus.",
-            "categories=0, questions=*": "Eksporditud {fileName}: kategooriaid pole ja {questions} küsimust.",
-            "categories=1, questions=0": "Eksporditud {fileName}: 1 kategooria ja küsimusi pole.",
-            "categories=1, questions=1": "Eksporditud {fileName}: 1 kategooria ja 1 küsimus.",
-            "categories=1, questions=*": "Eksporditud {fileName}: 1 kategooria ja {questions} küsimust.",
-            "categories=*, questions=0": "Eksporditud {fileName}: {categories} kategooriat ja küsimusi pole.",
-            "categories=*, questions=1": "Eksporditud {fileName}: {categories} kategooriat ja 1 küsimus.",
-            "categories=*, questions=*": "Eksporditud {fileName}: {categories} kategooriat ja {questions} küsimust."
+            "categories=0, questions=0": "Eksporditud {fileName}: teemasid pole ja küsimusi pole.",
+            "categories=0, questions=1": "Eksporditud {fileName}: teemasid pole ja 1 küsimus.",
+            "categories=0, questions=*": "Eksporditud {fileName}: teemasid pole ja {questions} küsimust.",
+            "categories=1, questions=0": "Eksporditud {fileName}: 1 teema ja küsimusi pole.",
+            "categories=1, questions=1": "Eksporditud {fileName}: 1 teema ja 1 küsimus.",
+            "categories=1, questions=*": "Eksporditud {fileName}: 1 teema ja {questions} küsimust.",
+            "categories=*, questions=0": "Eksporditud {fileName}: {categories} teemat ja küsimusi pole.",
+            "categories=*, questions=1": "Eksporditud {fileName}: {categories} teemat ja 1 küsimus.",
+            "categories=*, questions=*": "Eksporditud {fileName}: {categories} teemat ja {questions} küsimust."
           }
         }
       ],
       "doneImages": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Pilte ei jäetud välja.",
             "count=1": "1 pilti ei lisatud.",
@@ -81,18 +100,26 @@
       "refusedRows": "Faili ei õnnestunud luua: {items} ei saa eksportida. {reason}",
       "refusedCategories": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
-            "count=1": "1 kategooria",
-            "count=*": "{count} kategooriat"
+            "count=1": "1 teema",
+            "count=*": "{count} teemat"
           }
         }
       ],
       "refusedQuestions": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=1": "1 küsimus",
             "count=*": "{count} küsimust"
@@ -101,18 +128,24 @@
       ],
       "scope": [
         {
-          "declarations": ["input categories", "input questions"],
-          "selectors": ["categories", "questions"],
+          "declarations": [
+            "input categories",
+            "input questions"
+          ],
+          "selectors": [
+            "categories",
+            "questions"
+          ],
           "match": {
-            "categories=0, questions=0": "Fail sisaldab kõiki projekti kategooriaid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: kategooriaid pole ja küsimusi pole.",
-            "categories=0, questions=1": "Fail sisaldab kõiki projekti kategooriaid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: kategooriaid pole ja 1 küsimus.",
-            "categories=0, questions=*": "Fail sisaldab kõiki projekti kategooriaid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: kategooriaid pole ja {questions} küsimust.",
-            "categories=1, questions=0": "Fail sisaldab kõiki projekti kategooriaid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: 1 kategooria ja küsimusi pole.",
-            "categories=1, questions=1": "Fail sisaldab kõiki projekti kategooriaid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: 1 kategooria ja 1 küsimus.",
-            "categories=1, questions=*": "Fail sisaldab kõiki projekti kategooriaid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: 1 kategooria ja {questions} küsimust.",
-            "categories=*, questions=0": "Fail sisaldab kõiki projekti kategooriaid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: {categories} kategooriat ja küsimusi pole.",
-            "categories=*, questions=1": "Fail sisaldab kõiki projekti kategooriaid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: {categories} kategooriat ja 1 küsimus.",
-            "categories=*, questions=*": "Fail sisaldab kõiki projekti kategooriaid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: {categories} kategooriat ja {questions} küsimust."
+            "categories=0, questions=0": "Fail sisaldab kõiki projekti teemasid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: teemasid pole ja küsimusi pole.",
+            "categories=0, questions=1": "Fail sisaldab kõiki projekti teemasid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: teemasid pole ja 1 küsimus.",
+            "categories=0, questions=*": "Fail sisaldab kõiki projekti teemasid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: teemasid pole ja {questions} küsimust.",
+            "categories=1, questions=0": "Fail sisaldab kõiki projekti teemasid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: 1 teema ja küsimusi pole.",
+            "categories=1, questions=1": "Fail sisaldab kõiki projekti teemasid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: 1 teema ja 1 küsimus.",
+            "categories=1, questions=*": "Fail sisaldab kõiki projekti teemasid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: 1 teema ja {questions} küsimust.",
+            "categories=*, questions=0": "Fail sisaldab kõiki projekti teemasid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: {categories} teemat ja küsimusi pole.",
+            "categories=*, questions=1": "Fail sisaldab kõiki projekti teemasid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: {categories} teemat ja 1 küsimus.",
+            "categories=*, questions=*": "Fail sisaldab kõiki projekti teemasid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: {categories} teemat ja {questions} küsimust."
           }
         }
       ],
@@ -126,7 +159,7 @@
         "preview": "Kontrolli muudatusi",
         "done": "Import salvestatud"
       },
-      "intro": "Read seotakse salvestatud kategooriate ja küsimustega välise tunnuse järgi. Uue välise tunnusega rida luuakse; vastav rida uuendatakse. Tühjad lahtrid jätavad salvestatud väärtused muutmata ja midagi ei kustutata.",
+      "intro": "Read seotakse salvestatud teemade ja küsimustega välise tunnuse järgi. Uue välise tunnusega rida luuakse; vastav rida uuendatakse. Tühjad lahtrid jätavad salvestatud väärtused muutmata ja midagi ei kustutata.",
       "file": {
         "label": "Imporditav fail",
         "hint": "Sellelt lehelt eksporditud või samas vormingus kirjutatud JSON-, CSV- või Exceli fail. Kuni {maxMb} MB ja {maxRows} rida.",
@@ -158,16 +191,20 @@
       "confirm": "Vajavad sinu kinnitust",
       "unchanged": "Muutmata",
       "errors": "Vigadega",
-      "autoCategories": "Automaatselt loodud kategooriad",
+      "autoCategories": "Automaatselt loodud teemad",
       "notices": "Märkused",
       "absent": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
-            "count=0": "Kõik salvestatud kategooriad ja küsimused on failis.",
-            "count=1": "1 salvestatud kategooria või küsimus pole failis. See jäetakse muutmata: import ei kustuta ega peida kunagi midagi.",
-            "count=*": "{count} salvestatud kategooriat ja küsimust pole failis. Need jäetakse muutmata: import ei kustuta ega peida kunagi midagi."
+            "count=0": "Kõik salvestatud teemad ja küsimused on failis.",
+            "count=1": "1 salvestatud teema või küsimus pole failis. See jäetakse muutmata: import ei kustuta ega peida kunagi midagi.",
+            "count=*": "{count} salvestatud teemat ja küsimust pole failis. Need jäetakse muutmata: import ei kustuta ega peida kunagi midagi."
           }
         }
       ]
@@ -183,14 +220,14 @@
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
-      "inCategory": "kategoorias {category}",
+      "inCategory": "teemas {category}",
       "kindQuestion": "Küsimus",
-      "kindCategory": "Kategooria",
-      "kindAutoCategory": "Kategooria, loodud automaatselt",
+      "kindCategory": "Teema",
+      "kindAutoCategory": "Teema, loodud automaatselt",
       "locationTable": "rida {row}",
       "locationJson": "kogumi {collection} element {position}",
       "collectionQuestions": "küsimused",
-      "collectionCategories": "kategooriad"
+      "collectionCategories": "teemad"
     },
     "issue": {
       "errorPrefix": "Viga:",
@@ -229,11 +266,17 @@
       "emptyOverStored": "{field} on failis tühi, seega salvestatud väärtus jääb alles. Selle eemaldamiseks kirjuta lahtrisse {token}.",
       "draftIgnored": [
         {
-          "declarations": ["input kind", "input status"],
-          "selectors": ["kind", "status"],
+          "declarations": [
+            "input kind",
+            "input status"
+          ],
+          "selectors": [
+            "kind",
+            "status"
+          ],
           "match": {
-            "kind=category, status=draft": "Mustandi lahtrit eiratakse: olemasolev kategooria säilitab oma oleku ja jääb mustandiks. Avalda see loendis.",
-            "kind=category, status=visible": "Mustandi lahtrit eiratakse: olemasolev kategooria säilitab oma oleku ja jääb valijatele nähtavaks. Peida see loendis.",
+            "kind=category, status=draft": "Mustandi lahtrit eiratakse: olemasolev teema säilitab oma oleku ja jääb mustandiks. Avalda see loendis.",
+            "kind=category, status=visible": "Mustandi lahtrit eiratakse: olemasolev teema säilitab oma oleku ja jääb valijatele nähtavaks. Peida see loendis.",
             "kind=question, status=draft": "Mustandi lahtrit eiratakse: olemasolev küsimus säilitab oma oleku ja jääb mustandiks. Avalda see loendis.",
             "kind=question, status=visible": "Mustandi lahtrit eiratakse: olemasolev küsimus säilitab oma oleku ja jääb valijatele nähtavaks. Peida see loendis."
           }
@@ -242,18 +285,27 @@
       "newDraftDefault": "Lisandub mustandina, sest selle mustandi lahter on tühi. Kirjuta sinna false, et see impordil avaldada.",
       "newPublished": [
         {
-          "declarations": ["input when", "input category"],
-          "selectors": ["when"],
+          "declarations": [
+            "input when",
+            "input category"
+          ],
+          "selectors": [
+            "when"
+          ],
           "match": {
             "when=now": "Avaldatakse impordil: valijad näevad seda kohe.",
-            "when=category": "Avaldatakse impordil: valijad näevad seda, kui selle kategooria {category} on avaldatud."
+            "when=category": "Avaldatakse impordil: valijad näevad seda, kui selle teema {category} on avaldatud."
           }
         }
       ],
       "categoryPublishes": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Avaldatakse impordil; ükski selle küsimus ei muutu valijatele nähtavaks.",
             "count=1": "Avaldatakse impordil, mis teeb valijatele nähtavaks 1 selle küsimuse.",
@@ -261,19 +313,23 @@
           }
         }
       ],
-      "autoCategory": "Loob mustandkategooria {category}, mida projektis pole. Lähim olemasolev: {closest}. Selle kasutamiseks muuda faili ja vali see uuesti.",
-      "autoCategoryNoMatch": "Loob mustandkategooria {category}, mida projektis pole. Projektis pole sarnase välise tunnusega kategooriat.",
+      "autoCategory": "Loob mustandteema {category}, mida projektis pole. Lähim olemasolev: {closest}. Selle kasutamiseks muuda faili ja vali see uuesti.",
+      "autoCategoryNoMatch": "Loob mustandteema {category}, mida projektis pole. Projektis pole sarnase välise tunnusega teemat.",
       "unservedLocales": "Failis on teksti keeltes {languages}, mida see projekt ei kasuta. Seda ei impordita.",
-      "sortOrderAppended": "Paigutatakse kategooria {category} viimaseks.",
-      "sortOrderAppendedCategory": "Paigutatakse viimase kategooria järele.",
+      "sortOrderAppended": "Paigutatakse teema {category} viimaseks.",
+      "sortOrderAppendedCategory": "Paigutatakse viimase teema järele.",
       "digitsId": "Väline tunnus {id} koosneb ainult numbritest ja salvestatud {stored} erineb sellest vaid algusnullide poolest. Arvutustabel võis need eemaldada, seega loob see rida uue elemendi, mitte ei uuenda elementi {stored}.",
       "decimalComma": "{value} loeti arvuna {number}.",
       "scientificId": "Väline tunnus {id} näeb välja nagu arv, mille arvutustabel on ümber kirjutanud, näiteks 1.23E+15. Kontrolli, et see on tunnus, mida mõtlesid.",
       "clearOnEmptyStored": "{field} on juba tühi, seega {token} ei muuda midagi.",
       "parentsCreated": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=1": "{ids}: seal ei ole veel kandideerimist. Luuakse kinnitamata kandideerimine.",
             "count=*": "Neil erakondadel, rühmitustel või valimisliitudel ei ole seal veel kandideerimist. Igaühele luuakse kinnitamata kandideerimine: {ids}."
@@ -286,8 +342,12 @@
     "links": {
       "remove": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=1": "Eemalda ka 1 seos, mis failist puudub",
             "count=*": "Eemalda ka {count} seost, mis failist puuduvad"
@@ -300,8 +360,12 @@
     "confirm": {
       "label": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Impordi vastatud küsimuste muudatused",
             "count=1": "Impordi 1 vastatud küsimuse muudatused",
@@ -314,8 +378,12 @@
     "commit": {
       "reasonErrors": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Paranda failis olevad vead ja vali see uuesti.",
             "count=1": "Paranda failis olevad vead ja vali see uuesti: 1 real on vigu.",
@@ -326,15 +394,19 @@
       "reasonConfirm": "Märgi kõigepealt vastatud küsimuste kinnitus.",
       "recheck": "Kontrolli faili uuesti",
       "refusedAnswers": "Midagi ei imporditud: muudatus muudaks juba antud vastused kehtetuks. Kontrolli faili uuesti, et näha, millised read.",
-      "refusedInvalid": "Midagi ei imporditud: andmebaas lükkas tagasi küsimuse valikud, piirid või kategooria. Kontrolli faili uuesti, et näha, millised read.",
+      "refusedInvalid": "Midagi ei imporditud: andmebaas lükkas tagasi küsimuse valikud, piirid või teema. Kontrolli faili uuesti, et näha, millised read.",
       "failed": "Vea tõttu ei imporditud midagi. Proovi uuesti."
     },
     "result": {
       "done": "Import on salvestatud.",
       "updated": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Midagi ei uuendatud",
             "count=1": "1 uuendatud",
@@ -344,19 +416,27 @@
       ],
       "autoCategories": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
-            "count=0": "Kategooriaid ei loodud automaatselt",
-            "count=1": "1 kategooria loodud automaatselt (mustandina)",
-            "count=*": "{count} kategooriat loodud automaatselt (mustanditena)"
+            "count=0": "Teemasid ei loodud automaatselt",
+            "count=1": "1 teema loodud automaatselt (mustandina)",
+            "count=*": "{count} teemat loodud automaatselt (mustanditena)"
           }
         }
       ],
       "drafts": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Ükski uus küsimus pole mustand.",
             "count=1": "1 uus küsimus on mustand: avalda see loendis, kui see on valmis.",
@@ -381,10 +461,14 @@
       "unknown_kind": "Kirjuta veergu kind kas category või question.",
       "cell_not_allowed_for_kind": [
         {
-          "declarations": ["input kind"],
-          "selectors": ["kind"],
+          "declarations": [
+            "input kind"
+          ],
+          "selectors": [
+            "kind"
+          ],
           "match": {
-            "kind=category": "Kategooria real ei saa selles veerus väärtust olla.",
+            "kind=category": "Teema real ei saa selles veerus väärtust olla.",
             "kind=question": "Küsimuse real ei saa selles veerus väärtust olla."
           }
         }

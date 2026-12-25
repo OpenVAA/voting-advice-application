@@ -372,6 +372,36 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
     expect(written.questions[0].custom_data).toEqual({ rangeLabels });
   });
 
+  it('leaves the unserved locales of the filling info out of an export and answers them in unservedText', () => {
+    const input = storedFixture();
+    const questionIndex = input.questions.findIndex(({ external_id }) => external_id === 'fx-q-text');
+    const fillingInfo = { en: 'At most 100 characters.', sv: 'Högst 100 tecken.' };
+    input.questions[questionIndex] = { ...input.questions[questionIndex], custom_data: { fillingInfo } };
+    const result = questionInterchangeFromStoredRows({ ...input, locales: ['en', 'fi'], unservedLocales: 'drop' });
+    if (!result.success) throw new Error(JSON.stringify(result.issues));
+    const exported = result.data.questions.find(({ external_id }) => external_id === 'fx-q-text');
+    expect(exported?.custom_data).toEqual({ fillingInfo: { en: 'At most 100 characters.' } });
+    expect(result.unservedLocales).toEqual(['sv']);
+    expect(result.unservedText.questions.get('fx-q-text')).toEqual({
+      customData: { fillingInfo: { sv: 'Högst 100 tecken.' } }
+    });
+
+    const update = { external_id: 'fx-q-text', custom_data: exported?.custom_data };
+    const written = withStoredUnservedText({ question_categories: [], questions: [update] }, result.unservedText, 'en');
+    expect(written.questions[0].custom_data).toEqual({ fillingInfo });
+  });
+
+  it('keeps a filling info stored as a plain string as it is', () => {
+    const input = storedFixture();
+    const questionIndex = input.questions.findIndex(({ external_id }) => external_id === 'fx-q-text');
+    input.questions[questionIndex] = { ...input.questions[questionIndex], custom_data: { fillingInfo: 'Plain' } };
+    const result = questionInterchangeFromStoredRows({ ...input, locales: ['en', 'fi'], unservedLocales: 'drop' });
+    if (!result.success) throw new Error(JSON.stringify(result.issues));
+    const exported = result.data.questions.find(({ external_id }) => external_id === 'fx-q-text');
+    expect(exported?.custom_data).toEqual({ fillingInfo: 'Plain' });
+    expect(result.unservedText.questions.has('fx-q-text')).toBe(false);
+  });
+
   it('keeps a plain-string choice label and leaves a label with no served key as an empty object', () => {
     const input = storedFixture();
     const questionIndex = input.questions.findIndex(({ external_id }) => external_id === 'fx-q-categorical');

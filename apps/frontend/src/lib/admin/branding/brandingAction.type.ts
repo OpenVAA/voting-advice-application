@@ -4,6 +4,7 @@
 
 import type { CustomizationValidationIssue } from '@openvaa/app-shared';
 import type { FontSlot, ImageSlot, PageHeroSlot } from './brandingGroups';
+import type { ImageFileName } from './imageFileName';
 
 /**
  * The stored font, summarised for the page's current-state line and the font form.
@@ -13,11 +14,12 @@ export type BrandingFontSummary =
   | { source: 'stylesheet'; family: string; style: 'sans' | 'serif'; stylesheetUrl: string };
 
 /**
- * One stored image slot for the page: the public URLs of its light and dark images, and a poster's alt text by locale.
+ * One stored image slot for the page: the public URLs of its light and dark images and of each locale's replacements (none for the favicon), and a poster's alt text by locale.
  */
 export type BrandingImageSummary = {
   url: string | null;
   urlDark: string | null;
+  byLocale: Record<string, { url: string; urlDark: string | null }>;
   alt: Record<string, string> | null;
 };
 
@@ -31,12 +33,9 @@ export type BrandingPageHeroSummary = BrandingImageSummary & {
 /**
  * One stored partner logo for the page: its id, the public URLs of its light and dark images and of each locale's replacements, its alt text by locale and its link.
  */
-export type BrandingPartnerLogoSummary = {
+export type BrandingPartnerLogoSummary = BrandingImageSummary & {
   id: string;
   url: string;
-  urlDark: string | null;
-  byLocale: Record<string, { url: string; urlDark: string | null }>;
-  alt: Record<string, string> | null;
   href: string | null;
 };
 
@@ -65,12 +64,12 @@ export type BrandingNotice =
 export type BrandingActionSuccess = { type: 'saved'; notice: BrandingNotice; version: string };
 
 /**
- * The file a refusal names, by the form it was posted in: a file of the font form, the light or dark image of an image or page hero slot, or a partner logo's file by its input's name, e.g. `dark` or `locale.fi.light`.
+ * The file a refusal names, by the form it was posted in: a file of the font form, or a file of an image or page hero slot or of a partner logo by its input's name, e.g. `dark` or `locale.fi.light`.
  */
 export type RefusedFile =
   | { kind: 'font'; file: FontSlot }
-  | { kind: 'image'; slot: ImageSlot | PageHeroSlot; file: 'light' | 'dark' }
-  | { kind: 'partnerLogo'; file: string };
+  | { kind: 'image'; slot: ImageSlot | PageHeroSlot; file: ImageFileName }
+  | { kind: 'partnerLogo'; file: ImageFileName };
 
 /**
  * A refused action.

@@ -824,11 +824,11 @@ export const ADMIN_SIGN_IN_MAIL_TEMPLATES: Readonly<Record<MailLocale, MailSente
     "Si vous ne vous attendiez pas à ce lien, contactez les administrateurs de l'élection."
   ),
   lb: sentences(
-    '{appName}: Umelllink vun den Administrateure vun de Wahlen',
-    "D'Administrateure vun de Wahlen hunn Iech dëse Link geschéckt. Maacht en op, fir Iech unzemellen:",
+    '{appName}: Umelllink vun den Administrateure vun de Walen',
+    "D'Administrateure vun de Walen hunn Iech dëse Link geschéckt. Maacht en op, fir Iech unzemellen:",
     'Umellen',
     'De Link funktionéiert eemol a leeft geschwënn of, an nëmmen deen neiste Link funktionéiert. Wann en net méi funktionéiert, frot an der Applikatioun en neien un.',
-    "Wann Dir dëse Link net erwaart hutt, kontaktéiert d'Administrateure vun de Wahlen."
+    "Wann Dir dëse Link net erwaart hutt, kontaktéiert d'Administrateure vun de Walen."
   ),
   sv: sentences(
     '{appName}: Inloggningslänk från valets administratörer',
@@ -881,11 +881,11 @@ export const ADMIN_RECOVERY_MAIL_TEMPLATES: Readonly<Record<MailLocale, MailSent
     "Si vous ne vous attendiez pas à ce lien, contactez les administrateurs de l'élection. Votre mot de passe n'a pas été modifié."
   ),
   lb: sentences(
-    '{appName}: Passwuertlink vun den Administrateure vun de Wahlen',
-    "D'Administrateure vun de Wahlen hunn Iech dëse Link geschéckt. Maacht en op, fir Iech unzemellen an en neit Passwuert festzeleeën:",
+    '{appName}: Passwuertlink vun den Administrateure vun de Walen',
+    "D'Administrateure vun de Walen hunn Iech dëse Link geschéckt. Maacht en op, fir Iech unzemellen an en neit Passwuert festzeleeën:",
     'Neit Passwuert festleeën',
     'De Link funktionéiert eemol a leeft geschwënn of, an nëmmen deen neiste Link funktionéiert. Wann en net méi funktionéiert, frot an der Applikatioun mat „Passwuert vergiess?“ en neien un.',
-    "Wann Dir dëse Link net erwaart hutt, kontaktéiert d'Administrateure vun de Wahlen. Äert Passwuert gouf net geännert."
+    "Wann Dir dëse Link net erwaart hutt, kontaktéiert d'Administrateure vun de Walen. Äert Passwuert gouf net geännert."
   ),
   sv: sentences(
     '{appName}: Lösenordslänk från valets administratörer',
@@ -982,8 +982,8 @@ export const ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, N
   }),
   lb: Object.freeze({
     subject: '{appName}: Är Umelladress gouf geännert',
-    body: "D'Administrateure vun de Wahlen hunn d'E-Mail-Adress geännert, mat där Dir Iech bei {appName} umellt. Mellt Iech vun elo un mat der neier Adress un.",
-    unexpected: "Wann Dir dës Ännerung net erwaart hutt, kontaktéiert d'Administrateure vun de Wahlen."
+    body: "D'Administrateure vun de Walen hunn d'E-Mail-Adress geännert, mat där Dir Iech bei {appName} umellt. Mellt Iech vun elo un mat der neier Adress un.",
+    unexpected: "Wann Dir dës Ännerung net erwaart hutt, kontaktéiert d'Administrateure vun de Walen."
   }),
   sv: Object.freeze({
     subject: '{appName}: Din inloggningsadress har ändrats',
@@ -1000,12 +1000,12 @@ export const REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, 
     da: Object.freeze({
       subject: '{appName}: Din anmodning er behandlet',
       parentLinked:
-        'Valgets administratorer godkendte det parti eller valgforbund, du anmodede om, „{requested}“: din nominering er nu knyttet til „{party}“.',
+        'Valgets administratorer godkendte det parti eller den valgalliance, du anmodede om, „{requested}“: din opstilling er nu knyttet til „{party}“.',
       parentCreated:
-        'Valgets administratorer godkendte det parti eller valgforbund, du anmodede om, „{requested}“, og tilføjede det som „{party}“. Din nominering er knyttet til det.',
+        'Valgets administratorer godkendte det parti eller den valgalliance, du anmodede om, „{requested}“, som er tilføjet under navnet „{party}“. Din opstilling er knyttet til „{party}“.',
       parentRejected:
-        'Valgets administratorer godkendte ikke det parti eller valgforbund, du anmodede om, „{requested}“.',
-      parentRemoved: 'Valgets administratorer fjernede „{party}“, som din nominering var knyttet til.',
+        'Valgets administratorer godkendte ikke det parti eller den valgalliance, du anmodede om, „{requested}“.',
+      parentRemoved: 'Valgets administratorer fjernede „{party}“, som din opstilling var knyttet til.',
       nameApproved: 'Valgets administratorer godkendte den navneændring, du anmodede om.',
       nameRejected: 'Valgets administratorer godkendte ikke den navneændring, du anmodede om.',
       reason: 'Begrundelse: {reason}',
@@ -1027,11 +1027,11 @@ export const REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, 
     et: Object.freeze({
       subject: '{appName}: Sinu taotlus on läbi vaadatud',
       parentLinked:
-        'Valimiste korraldajad kiitsid heaks sinu taotletud erakonna või valimisliidu „{requested}“: sinu kandidatuur on nüüd seotud nimega „{party}“.',
+        'Valimiste korraldajad kiitsid heaks sinu taotletud erakonna või valimisliidu „{requested}“: sinu kandideerimine on nüüd seotud nimega „{party}“.',
       parentCreated:
-        'Valimiste korraldajad kiitsid heaks sinu taotletud erakonna või valimisliidu „{requested}“ ja lisasid selle nimega „{party}“. Sinu kandidatuur on sellega seotud.',
+        'Valimiste korraldajad kiitsid heaks sinu taotletud erakonna või valimisliidu „{requested}“ ja lisasid selle nimega „{party}“. Sinu kandideerimine on sellega seotud.',
       parentRejected: 'Valimiste korraldajad ei kiitnud heaks sinu taotletud erakonda või valimisliitu „{requested}“.',
-      parentRemoved: 'Valimiste korraldajad eemaldasid „{party}“, millega sinu kandidatuur oli seotud.',
+      parentRemoved: 'Valimiste korraldajad eemaldasid „{party}“, millega sinu kandideerimine oli seotud.',
       nameApproved: 'Valimiste korraldajad kiitsid heaks sinu taotletud nimemuudatuse.',
       nameRejected: 'Valimiste korraldajad ei kiitnud heaks sinu taotletud nimemuudatust.',
       reason: 'Põhjendus: {reason}',
@@ -1068,24 +1068,24 @@ export const REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, 
     lb: Object.freeze({
       subject: '{appName}: Är Ufro gouf behandelt',
       parentLinked:
-        "D'Administrateure vun de Wahlen hunn d'Partei oder d'Allianz „{requested}“ ugeholl, déi Dir ugefrot hutt: Är Nominatioun ass elo mat „{party}“ verbonnen.",
+        "D'Administrateure vun de Walen hunn d'Partei oder d'Allianz „{requested}“ ugeholl, déi Dir ugefrot hutt: Är Nominatioun ass elo mat „{party}“ verbonnen.",
       parentCreated:
-        "D'Administrateure vun de Wahlen hunn d'Partei oder d'Allianz „{requested}“ ugeholl, déi Dir ugefrot hutt, a se als „{party}“ derbäigesat. Är Nominatioun ass domat verbonnen.",
+        "D'Administrateure vun de Walen hunn d'Partei oder d'Allianz „{requested}“ ugeholl, déi Dir ugefrot hutt, a se als „{party}“ derbäigesat. Är Nominatioun ass domat verbonnen.",
       parentRejected:
-        "D'Administrateure vun de Wahlen hunn d'Partei oder d'Allianz „{requested}“, déi Dir ugefrot hutt, net ugeholl.",
-      parentRemoved: "D'Administrateure vun de Wahlen hunn „{party}“ ewechgeholl, mat där Är Nominatioun verbonne war.",
-      nameApproved: "D'Administrateure vun de Wahlen hunn d'Nummännerung, déi Dir ugefrot hutt, ugeholl.",
-      nameRejected: "D'Administrateure vun de Wahlen hunn d'Nummännerung, déi Dir ugefrot hutt, net ugeholl.",
+        "D'Administrateure vun de Walen hunn d'Partei oder d'Allianz „{requested}“, déi Dir ugefrot hutt, net ugeholl.",
+      parentRemoved: "D'Administrateure vun de Walen hunn „{party}“ ewechgeholl, mat där Är Nominatioun verbonne war.",
+      nameApproved: "D'Administrateure vun de Walen hunn d'Nummännerung, déi Dir ugefrot hutt, ugeholl.",
+      nameRejected: "D'Administrateure vun de Walen hunn d'Nummännerung, déi Dir ugefrot hutt, net ugeholl.",
       reason: 'Begrënnung: {reason}',
-      closing: "Wann Dir Froen hutt, kontaktéiert d'Administrateure vun de Wahlen vun {appName}."
+      closing: "Wann Dir Froen hutt, kontaktéiert d'Administrateure vun de Walen vun {appName}."
     }),
     sv: Object.freeze({
       subject: '{appName}: Din begäran har behandlats',
       parentLinked:
-        'Valets administratörer godkände partiet eller valförbundet du begärde, ”{requested}”: din nominering är nu kopplad till ”{party}”.',
+        'Valets administratörer godkände partiet eller valalliansen du begärde, ”{requested}”: din nominering är nu kopplad till ”{party}”.',
       parentCreated:
-        'Valets administratörer godkände partiet eller valförbundet du begärde, ”{requested}”, och lade till det som ”{party}”. Din nominering är kopplad till det.',
-      parentRejected: 'Valets administratörer godkände inte partiet eller valförbundet du begärde, ”{requested}”.',
+        'Valets administratörer godkände partiet eller valalliansen du begärde, ”{requested}”, som har lagts till under namnet ”{party}”. Din nominering är kopplad till ”{party}”.',
+      parentRejected: 'Valets administratörer godkände inte partiet eller valalliansen du begärde, ”{requested}”.',
       parentRemoved: 'Valets administratörer tog bort ”{party}”, som din nominering var kopplad till.',
       nameApproved: 'Valets administratörer godkände namnändringen du begärde.',
       nameRejected: 'Valets administratörer godkände inte namnändringen du begärde.',

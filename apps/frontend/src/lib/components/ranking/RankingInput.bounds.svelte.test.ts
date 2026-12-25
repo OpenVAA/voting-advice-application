@@ -247,3 +247,14 @@ describe('RankingInput — locked and disabled', () => {
     expect(h.value).toEqual(['a']);
   });
 });
+
+describe('RankingInput — the count sentence once complete', () => {
+  it('drops the count sentence, and its description, once every choice is ranked', async () => {
+    const h = renderRanking({ options: choices(2) });
+    expect(h.root.querySelector(COUNT)).not.toBeNull();
+    await press(poolButton(h.root, 'A'));
+    await press(poolButton(h.root, 'B'));
+    expect(h.root.querySelector(COUNT)).toBeNull();
+    expect(group(h.root).getAttribute('aria-describedby') ?? '').not.toContain('-count');
+  });
+});

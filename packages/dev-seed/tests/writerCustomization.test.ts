@@ -142,7 +142,7 @@ const BRANDED: TemplateCustomization = {
       { asset: 'brand-700.woff2', weight: 700 }
     ]
   },
-  publisherLogo: { asset: 'logo.svg', assetDark: 'logo-dark.svg', alt: 'Brand' },
+  publisherLogo: { asset: 'logo.svg', assetDark: 'logo-dark.svg' },
   favicon: { asset: 'favicon.svg', assetDark: 'favicon-dark.svg' },
   poster: { asset: 'poster.png', assetDark: 'poster-dark.png', alt: { en: 'Poster', fi: 'Juliste' } },
   publisherName: { en: 'E2E Brand' }
@@ -216,7 +216,6 @@ describe('Writer customization passes', () => {
     expect(stored.publisherLogo.path).toMatch(/\.svg$/);
     expect(stored.publisherLogo.pathDark).toMatch(/\.svg$/);
     expect(stored.publisherLogo.pathDark).not.toBe(stored.publisherLogo.path);
-    expect(stored.publisherLogo.alt).toBe('Brand');
     expect(stored.favicon.pathDark).toMatch(branding);
     expect(stored.poster.path).toMatch(/\.png$/);
     expect(stored.poster.pathDark).toMatch(/\.png$/);
@@ -401,6 +400,34 @@ describe('resolveBrandingAssets: the front-page members', () => {
     ]);
     expect(() => validateStoredCustomization(stored)).not.toThrow();
   });
+
+  it.each(['publisherLogo', 'poster'] as const)(
+    'uploads the replacement files of the %s and stores them by their paths',
+    async (member) => {
+      const { place, calls } = fakePlace();
+      const customization: TemplateCustomization = {
+        [member]: {
+          asset: 'poster.png',
+          byLocale: { fi: { asset: 'admin-poster.png', assetDark: 'admin-poster-dark.png', width: 96 } }
+        }
+      };
+
+      const stored = await resolveBrandingAssets(customization, place);
+
+      expect(calls).toEqual(['poster.png', 'admin-poster.png', 'admin-poster-dark.png']);
+      expect(stored[member]).toEqual({
+        path: `${PROJECT}/project/branding/poster.png`,
+        byLocale: {
+          fi: {
+            path: `${PROJECT}/project/branding/admin-poster.png`,
+            pathDark: `${PROJECT}/project/branding/admin-poster-dark.png`,
+            width: 96
+          }
+        }
+      });
+      expect(() => validateStoredCustomization(stored)).not.toThrow();
+    }
+  );
 
   it('refuses a partner asset that could leave the assets directory, naming it', async () => {
     const { place } = fakePlace();

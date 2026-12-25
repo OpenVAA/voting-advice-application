@@ -127,6 +127,12 @@ const {
   forgetRefresh: vi.fn()
 }));
 
+/** The settings the page reads. A case may turn the extended info on; `afterEach` turns it off again. */
+const appSettings = {
+  contestantApp: { questions: { hideVideo: false, hideHero: false } },
+  questions: { interactiveInfo: { enabled: false } }
+};
+
 const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => {
   /** The input of the entity's task state over the box's saved facts. */
   function inputOf(facts: typeof held.current): TaskStateInput {
@@ -150,7 +156,7 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => {
           ? `/route/${route}`
           : `/route/${route.route}${route.questionId ? `/${route.questionId}` : ''}`
     },
-    appSettings: { contestantApp: { questions: { hideVideo: false, hideHero: false } } },
+    appSettings,
     dataRoot: { getQuestion },
     questionBlocks: { blocks: [] },
     nominations: [{ id: 'nomination' }],
@@ -327,6 +333,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  appSettings.questions.interactiveInfo.enabled = false;
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   box.current = EMPTY_BOX;
@@ -380,6 +387,34 @@ describe('question page — the answer input', () => {
     render(FIRST, { unansweredOpinionQuestions: [FIRST, SECOND] });
 
     expect(answerInput.props?.warnUnmetConstraint).toBe(true);
+  });
+});
+
+describe('question page — the question info', () => {
+  const WITH_INFO = question('q-info', { info: 'Background' });
+  const EXTENDED_INFO_LABEL = 'components.questionExtendedInfo.title';
+
+  function hasExtendedInfoButton(target: HTMLElement): boolean {
+    return [...target.querySelectorAll('button')].some((button) => button.textContent?.includes(EXTENDED_INFO_LABEL));
+  }
+
+  beforeEach(() => {
+    getQuestion.mockImplementation(() => WITH_INFO);
+  });
+
+  it('shows the extended-info button while the extended info is enabled', () => {
+    appSettings.questions.interactiveInfo.enabled = true;
+    const target = render(WITH_INFO, { unansweredOpinionQuestions: [WITH_INFO] });
+
+    expect(hasExtendedInfoButton(target)).toBe(true);
+  });
+
+  it('shows the basic info, and no extended-info button, while the extended info is disabled', () => {
+    const target = render(WITH_INFO, { unansweredOpinionQuestions: [WITH_INFO] });
+
+    expect(hasExtendedInfoButton(target)).toBe(false);
+    // The basic info is the collapsed Read more expander.
+    expect(target.textContent).toContain('common.readMore');
   });
 });
 

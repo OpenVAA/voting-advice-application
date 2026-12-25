@@ -1,5 +1,5 @@
 <!--
-@component Display the question's expandable information content.
+@component Display the question's expandable information content: its info text, then its info sections, its arguments and, last, its terms as a list of each term and its explanation.
 
 ### Properties
 
@@ -27,6 +27,7 @@
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { Expander } from '../expander';
   import { QuestionArguments } from '.';
+  import type { Snippet } from 'svelte';
   import type { QuestionExtendedInfoProps } from './QuestionExtendedInfo.type';
 
   let {
@@ -41,45 +42,60 @@
 
   const info = $derived(question.info);
   const infoSections = $derived(getCustomData(question).infoSections);
+  const terms = $derived(getCustomData(question).terms);
 </script>
+
+<!-- One collapsible section of the info -->
+{#snippet section(title: string, testId: string | undefined, body: Snippet)}
+  <Expander
+    {title}
+    titleClass="flex justify-between font-bold"
+    contentClass="!text-start"
+    data-testid={testId}
+    onCollapse={() => onSectionCollapse?.(title)}
+    onExpand={() => onSectionExpand?.(title)}>
+    {@render body()}
+  </Expander>
+{/snippet}
 
 <div {...concatClass(restProps, 'flex flex-col gap-lg justify-stretch')}>
   <h2 class="text-center">{title || question.text}</h2>
   <div class="prose">
     {@html sanitizeHtml(info)}
   </div>
-  {#if infoSections?.length || hasArguments(question)}
+  {#if infoSections?.length || hasArguments(question) || terms?.length}
     <div class="prose">
       {#each infoSections ?? [] as { title, content }, index}
         {#if title}
+          {#snippet infoSectionBody()}
+            {@html sanitizeHtml(content)}
+          {/snippet}
           <!-- Per-infoSection testid (keyed by index) so the E2E
                expectInfoSections([...]) reader can enumerate sections. -->
           <div data-testid="voter-questions-info-section-{index}">
-            <Expander
-              {title}
-              titleClass="flex justify-between font-bold"
-              contentClass="!text-left"
-              onCollapse={() => onSectionCollapse?.(title)}
-              onExpand={() => onSectionExpand?.(title)}>
-              {@html sanitizeHtml(content)}
-            </Expander>
+            {@render section(title, undefined, infoSectionBody)}
           </div>
         {/if}
       {/each}
       {#if hasArguments(question)}
-        {@const title = t('questions.arguments.title')}
+        {#snippet argumentsBody()}
+          <QuestionArguments {question} />
+        {/snippet}
         <!-- Arguments-block testid (sibling to the per-section infoSection
              testids above) so the E2E expectArguments reader can expand the
              arguments Expander and read its per-group blocks. -->
-        <Expander
-          {title}
-          titleClass="flex justify-between font-bold"
-          contentClass="!text-left"
-          data-testid="voter-questions-arguments"
-          onCollapse={() => onSectionCollapse?.(title)}
-          onExpand={() => onSectionExpand?.(title)}>
-          <QuestionArguments {question} />
-        </Expander>
+        {@render section(t('questions.arguments.title'), 'voter-questions-arguments', argumentsBody)}
+      {/if}
+      {#if terms?.length}
+        {#snippet termsBody()}
+          <dl>
+            {#each terms as term, index (index)}
+              <dt class="mt-md font-bold first:mt-0">{term.title || term.triggers[0]}</dt>
+              <dd class="ps-lg">{@html sanitizeHtml(term.content)}</dd>
+            {/each}
+          </dl>
+        {/snippet}
+        {@render section(t('questions.terms.title'), 'voter-questions-terms', termsBody)}
       {/if}
     </div>
   {/if}

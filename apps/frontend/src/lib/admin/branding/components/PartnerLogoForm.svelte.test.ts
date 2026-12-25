@@ -181,6 +181,19 @@ describe('PartnerLogoForm — a new partner logo', () => {
     expect(describedText(fileInput('dark'))).not.toContain('adminApp.branding.images.darkNeedsLight');
   });
 
+  it('disables a locale’s dark file until its light one is chosen, and names that one', async () => {
+    render();
+    expect(fileInput('locale.fi.light').disabled).toBe(false);
+    const dark = fileInput('locale.fi.dark');
+    expect(dark.disabled).toBe(true);
+    const image = `${KEY}.localeLight${JSON.stringify({ language: 'lang.fi' })}`;
+    expect(describedText(dark)).toContain(
+      `adminApp.branding.images.locale.needsLocaleImage${JSON.stringify({ image })}`
+    );
+    chooseFile(fileInput('locale.fi.light'), 'partner-fi.png');
+    await vi.waitFor(() => expect(dark.disabled).toBe(false));
+  });
+
   it('holds each locale’s replacement files in a disclosure, labelled with the language', () => {
     render();
     const details = target.querySelector<HTMLDetailsElement>('details[data-testid="branding-partner-logo-locales"]')!;
@@ -293,19 +306,36 @@ describe('PartnerLogoForm — a stored partner logo', () => {
   it('removes a locale’s replacement image by its own form, and offers no removal for an image it does not hold', async () => {
     render({ entry: ENTRY, position: 1 });
     expect(target.querySelector('[data-testid="branding-partner-logo-remove-locale-fi-dark"]')).toBeNull();
-    expect(target.querySelector('[data-testid="branding-partner-logo-remove-locale-sv"]')).toBeNull();
-    target.querySelector<HTMLButtonElement>('[data-testid="branding-partner-logo-remove-locale-fi"]')!.click();
+    expect(target.querySelector('[data-testid="branding-partner-logo-remove-locale-sv-light"]')).toBeNull();
+    target.querySelector<HTMLButtonElement>('[data-testid="branding-partner-logo-remove-locale-fi-light"]')!.click();
     flushSync();
     await tick();
-    target.querySelector<HTMLButtonElement>('[data-testid="branding-partner-logo-remove-locale-fi-confirm"]')!.click();
+    expect(textOf(target)).toContain(`${KEY}.removeImageConfirm`);
+    expect(textOf(target)).not.toContain('adminApp.branding.images.locale.removeWithDarkConfirm');
+    target
+      .querySelector<HTMLButtonElement>('[data-testid="branding-partner-logo-remove-locale-fi-light-confirm"]')!
+      .click();
     flushSync();
     await tick();
     expect(submissions).toEqual([
       {
         action: '?/removePartnerLogoImage',
-        values: { id: ENTRY.id, variant: 'locale.fi', expectedVersion: VERSION }
+        values: { id: ENTRY.id, variant: 'locale.fi.light', expectedVersion: VERSION }
       }
     ]);
+  });
+
+  it('asks to remove a locale’s light image with its dark one when it has both', async () => {
+    const byLocale = { fi: { url: `${BASE}/a-fi.png`, urlDark: `${BASE}/a-fi-dark.png` } };
+    render({ entry: { ...ENTRY, byLocale }, position: 1 });
+    target.querySelector<HTMLButtonElement>('[data-testid="branding-partner-logo-remove-locale-fi-light"]')!.click();
+    flushSync();
+    await tick();
+    const image = `${KEY}.localeLight${JSON.stringify({ language: 'lang.fi' })}`;
+    expect(textOf(target)).toContain(
+      `adminApp.branding.images.locale.removeWithDarkConfirm${JSON.stringify({ image })}`
+    );
+    expect(textOf(target)).not.toContain(`${KEY}.removeImageConfirm`);
   });
 
   it('blocks Save and Remove while a reason is given, described by it, and marks the form busy while pending', () => {

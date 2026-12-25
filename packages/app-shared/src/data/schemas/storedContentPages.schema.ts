@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { StoredLocalizedPosterSchema } from './storedImage.schema';
+import { StoredPosterSchema } from './storedImage.schema';
 import { StoredVideoFieldSchema } from './storedVideo.schema';
 
 /**
@@ -27,7 +27,7 @@ export const StoredPageHeroSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('image'),
     /** The hero image. */
-    image: StoredLocalizedPosterSchema
+    image: StoredPosterSchema
   }),
   z.strictObject({
     type: z.literal('video'),

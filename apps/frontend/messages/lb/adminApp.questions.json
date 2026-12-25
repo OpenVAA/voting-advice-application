@@ -5,8 +5,14 @@
     "list": {
       "total": [
         {
-          "declarations": ["input count", "input categories"],
-          "selectors": ["count", "categories"],
+          "declarations": [
+            "input count",
+            "input categories"
+          ],
+          "selectors": [
+            "count",
+            "categories"
+          ],
           "match": {
             "count=1, categories=1": "1 Fro an 1 Kategorie",
             "count=*, categories=1": "{count} Froen an 1 Kategorie",
@@ -17,8 +23,13 @@
       ],
       "shown": [
         {
-          "declarations": ["input shown", "input total"],
-          "selectors": ["total"],
+          "declarations": [
+            "input shown",
+            "input total"
+          ],
+          "selectors": [
+            "total"
+          ],
           "match": {
             "total=1": "{shown} vun 1 Fro ugewisen",
             "total=*": "{shown} vun {total} Froen ugewisen"
@@ -51,7 +62,7 @@
       "opinion": "Meenung",
       "info": "Hannergrondinformatioun",
       "opinionHint": "Froen, mat deenen d’Wieler mat de Kandidaten an de Parteie verglach ginn.",
-      "infoHint": "Hannergrondfroen, zum Beispill Alter oder Beruff. Si ginn net beim Vergläich benotzt."
+      "infoHint": "Hannergrondfroen, zum Beispill Alter oder Beruff. Si ginn net beim Matching benotzt."
     },
     "types": {
       "text": "Fräien Text",
@@ -103,8 +114,14 @@
       "untitled": "Kategorie ouni Titel",
       "meta": [
         {
-          "declarations": ["input count", "input type", "input status"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count",
+            "input type",
+            "input status"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "{type} · Keng Froen · {status}",
             "count=1": "{type} · 1 Fro · {status}",
@@ -132,16 +149,20 @@
       "typeChangeTitle": "Den Typ vun {category} änneren?",
       "typeChangeBody": [
         {
-          "declarations": ["input total"],
-          "selectors": ["total"],
+          "declarations": [
+            "input total"
+          ],
+          "selectors": [
+            "total"
+          ],
           "match": {
-            "total=0": "Hir Froen hunn nach keng Äntwerten. Meenungsfroe ginn beim Vergläich benotzt an Informatiounsfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
-            "total=1": "Hir Froen hunn 1 Äntwert. Meenungsfroe ginn beim Vergläich benotzt an Informatiounsfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
-            "total=*": "Hir Froen hunn {total} Äntwerten. Meenungsfroe ginn beim Vergläich benotzt an Informatiounsfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren."
+            "total=0": "Hir Froen hunn nach keng Äntwerten. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
+            "total=1": "Hir Froen hunn 1 Äntwert. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
+            "total=*": "Hir Froen hunn {total} Äntwerten. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren."
           }
         }
       ],
-      "typeChangeBodyUnknown": "D’Zuel vun den Äntwerten op hir Froe konnt net gelies ginn, also kënnen et Äntwerten ginn. Meenungsfroe ginn beim Vergläich benotzt an Informatiounsfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
+      "typeChangeBodyUnknown": "D’Zuel vun den Äntwerten op hir Froe konnt net gelies ginn, also kënnen et Äntwerten ginn. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
       "typeChangeConfirm": "Typ änneren",
       "errors": {
         "nameMissing": "Schreift den Numm an der Sprooch: {language}.",
@@ -158,8 +179,12 @@
       "categoryTitle": "D’Kategorie {category} publizéieren?",
       "categoryBody": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Keng Fro dra gëtt siichtbar: all Froen dra sinn Entwërf.",
             "count=1": "Duerch d’Publikatioun gëtt 1 Fro dra fir d’Wieler siichtbar.",
@@ -169,8 +194,12 @@
       ],
       "categoryDraftsStay": [
         {
-          "declarations": ["input drafts"],
-          "selectors": ["drafts"],
+          "declarations": [
+            "input drafts"
+          ],
+          "selectors": [
+            "drafts"
+          ],
           "match": {
             "drafts=1": "1 Entworfsfro dra bleift verstoppt, bis se publizéiert gëtt.",
             "drafts=*": "{drafts} Entworfsfroen dra bleiwe verstoppt, bis jiddereng publizéiert gëtt."
@@ -180,8 +209,13 @@
       "categoryConfirm": "Kategorie publizéieren",
       "categoryDone": [
         {
-          "declarations": ["input count", "input category"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count",
+            "input category"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Publizéiert: {category}. Nach keng Fro dra ass siichtbar: all Froen dra sinn Entwërf.",
             "count=1": "Publizéiert: {category}. 1 Fro ass elo fir d’Wieler siichtbar.",
@@ -196,8 +230,12 @@
       "categoryTitle": "D’Publikatioun vun der Kategorie {category} zréckzéien?",
       "categoryBody": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "D’Wieler gesinn se net méi.",
             "count=1": "D’Wieler gesinn se an déi eng Fro dra net méi. D’Äntwerte vun de Kandidaten an de Parteie bleiwen erhalen.",
@@ -213,8 +251,14 @@
       "questionTitle": "D’Fro {question} läschen?",
       "questionAnswers": [
         {
-          "declarations": ["input total", "input candidates", "input parties"],
-          "selectors": ["total"],
+          "declarations": [
+            "input total",
+            "input candidates",
+            "input parties"
+          ],
+          "selectors": [
+            "total"
+          ],
           "match": {
             "total=0": "Nach kee Kandidat a keng Partei huet drop geäntwert.",
             "total=1": "Beim Läsche gëtt 1 Äntwert ewechgeholl: {candidates} vu Kandidaten an {parties} vu Parteien. Dat kann net réckgängeg gemaach ginn.",
@@ -235,8 +279,12 @@
       "categoryBlockedTitle": "D’Kategorie {category} kann net geläscht ginn",
       "categoryBlockedBody": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=1": "Si enthält nach 1 Fro. Réckelt se an eng aner Kategorie oder läscht se, a läscht dann d’Kategorie.",
             "count=*": "Si enthält nach {count} Froen. Réckelt se an eng aner Kategorie oder läscht se, a läscht dann d’Kategorie."
@@ -273,7 +321,7 @@
       "infoHint": "Gëtt de Wieler mat der Kategorie gewisen. Fakultativ.",
       "categoryType": "Kategorietyp",
       "elections": "Walen",
-      "constituencies": "Wahlbezierker",
+      "constituencies": "Walbezierker",
       "entityTypes": "Beäntwert vun",
       "scopeHint": "Loosst alles ouni Hoken, fir et op all unzewenden.",
       "externalId": "Extern ID",
@@ -299,7 +347,7 @@
       },
       "fields": {
         "name": "Fro",
-        "nameHint": "D’Aussoen oder d’Fro, op déi d’Wieler äntweren. Fëllt se a alle Sproochen aus, ier Dir publizéiert.",
+        "nameHint": "D’Fro, op déi d’Wieler äntweren. Fëllt se a alle Sproochen aus, ier Dir publizéiert.",
         "shortNameHint": "E puer Wierder fir enk Plazen, zum Beispill Resultattabellen. Fakultativ.",
         "infoHint": "Hannergrond, deen de Wieler mat der Fro gewise gëtt. Fakultativ.",
         "type": "Äntwerttyp",
@@ -310,7 +358,7 @@
         "requiredHint": "Kandidaten a Parteie gi gefrot, se ze beäntweren, ier se ofschléissen.",
         "category": "Kategorie",
         "categoryPlaceholder": "Wielt eng Kategorie",
-        "categoryHint": "Meenungskategorië gi beim Matching benotzt, Informatiounskategorien net.",
+        "categoryHint": "Meenungskategorië gi beim Matching benotzt, Hannergrondkategorien net.",
         "categoryOption": "{category} ({type})",
         "categoryOptionDraft": "{category} ({type}, Entworf)"
       },
@@ -331,8 +379,12 @@
       },
       "typeAnsweredHint": [
         {
-          "declarations": ["input total"],
-          "selectors": ["total"],
+          "declarations": [
+            "input total"
+          ],
+          "selectors": [
+            "total"
+          ],
           "match": {
             "total=0": "Et sinn nach keng Äntwerte gespäichert.",
             "total=1": "1 Äntwert ass gespäichert. Eng Typännerung, déi se ongëlteg mécht, gëtt refuséiert, an eng, déi se gëlteg léisst, ännert, wat se bedeit.",
@@ -399,8 +451,14 @@
         "title": "Ännere wat déi gespäichert Äntwerte bedeiten?",
         "counts": [
           {
-            "declarations": ["input candidates", "input parties"],
-            "selectors": ["candidates", "parties"],
+            "declarations": [
+              "input candidates",
+              "input parties"
+            ],
+            "selectors": [
+              "candidates",
+              "parties"
+            ],
             "match": {
               "candidates=0, parties=0": "D’Kandidaten hu keng Äntwert op dës Fro ginn an d’Parteie keng.",
               "candidates=0, parties=1": "D’Kandidaten hu keng Äntwert op dës Fro ginn an d’Parteien 1.",
@@ -421,14 +479,18 @@
       },
       "changes": {
         "type": "Den Äntwerttyp, vun {from} op {to}.",
-        "categoryType": "De Kategorietyp, vun {from} op {to}: Meenungsfroe gi beim Matching benotzt an Informatiounsfroen net.",
+        "categoryType": "De Kategorietyp, vun {from} op {to}: Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net.",
         "choiceLabel": "D’Bezeechnung vun der Wielméiglechkeet {position} ({label}).",
         "choiceValue": "De Wäert vun der Wielméiglechkeet {position}, vun {from} op {to}.",
         "choiceRemoved": "D’Wielméiglechkeet {label} gëtt ewechgeholl.",
         "choiceAdded": [
           {
-            "declarations": ["input count"],
-            "selectors": ["count"],
+            "declarations": [
+              "input count"
+            ],
+            "selectors": [
+              "count"
+            ],
             "match": {
               "count=0": "Et gëtt keng Wielméiglechkeet derbäigesat.",
               "count=1": "Eng Wielméiglechkeet gëtt derbäigesat.",
@@ -439,7 +501,7 @@
         "bounds": "D’Grenze fir d’Äntwerten ({limits}).",
         "scope": "Wou se gëllt: {parts}.",
         "scopeElections": "Walen",
-        "scopeConstituencies": "Wahlbezierker",
+        "scopeConstituencies": "Walbezierker",
         "scopeEntityTypes": "wien drop äntwert"
       },
       "refused": {

@@ -273,6 +273,18 @@ describe('parseImportJson', () => {
     ]);
   });
 
+  it('refuses an unknown locale in the filling info with invalid_locale at its path', () => {
+    expect(
+      rowIssuesOf(
+        parseQuestionImportJson(
+          json({ questions: [{ external_id: 'q1', custom_data: { fillingInfo: { fl: 'Max 100.' } } }] })
+        )
+      )
+    ).toEqual([
+      { code: 'invalid_locale', path: ['questions', 0, 'custom_data', 'fillingInfo', 'fl'], params: { locale: 'fl' } }
+    ]);
+  });
+
   it('refuses an unknown locale in the localized records of custom_data with invalid_locale', () => {
     expect(
       rowIssuesOf(

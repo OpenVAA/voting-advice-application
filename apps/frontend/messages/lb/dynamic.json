@@ -56,7 +56,7 @@
     "constituencies": {
       "heroEmoji": "📍",
       "ingress": {
-        "multipleElections": "D’Kandidat*inne an d’Parteien si no Walbezierker agedeelt. Wielt fir all Wahl e Walbezierk.",
+        "multipleElections": "D’Kandidat*inne an d’Parteien si no Walbezierker agedeelt. Wielt fir all Wal e Walbezierk.",
         "singleElection": "D’Kandidat*inne an d’Parteien si no Walbezierker agedeelt. Dir kënnt nëmme Leit aus Ärem Walbezierk wielen.",
         "singleGroup": "D’Kandidat*inne an d’Parteien si no Walbezierker agedeelt. Wielt hei drënner e Walbezierk."
       }
@@ -64,9 +64,9 @@
     "elections": {
       "heroEmoji": "🗳️",
       "ingress": {
-        "multipleElections": "Wielt d’Wahlen, fir déi Dir Kandidat*inne oder Parteien fanne wëllt.",
-        "singleElection": "An Ärem ausgewielten Walbezierk fënnt just eng eenzeg Wahl statt.",
-        "singleSelectable": "Nëmmen eng vun de Wahlen an Ärem Walbezierk ka bis elo ausgewielt ginn."
+        "multipleElections": "Wielt d’Walen, fir déi Dir Kandidat*inne oder Parteien fanne wëllt.",
+        "singleElection": "An Ärem ausgewielten Walbezierk fënnt just eng eenzeg Wal statt.",
+        "singleSelectable": "Nëmmen eng vun de Walen an Ärem Walbezierk ka bis elo ausgewielt ginn."
       }
     },
     "error": {
@@ -79,7 +79,7 @@
       "startButton": "Fannt Parteien déi Är Meenungen deelen!"
     },
     "info": {
-      "content": "Liest méi iwwer d’Wahlen hei drënner.",
+      "content": "Liest méi iwwer d’Walen hei drënner.",
       "dateInfo": [
         {
           "declarations": [
@@ -100,7 +100,7 @@
       "list": {
         "constituencies": "Äre Walbezierk auswielen",
         "details": "Kuckt Iech méi detailléiert Resultater un",
-        "elections": "Eng Wahl auswielen",
+        "elections": "Eng Wal auswielen",
         "opinions": "Gitt Är Meenung zu 20 Themen an",
         "questionWeights": "Dir kënnt och uginn, wéi wichteg all Fro fir Iech ass",
         "results": "Entdeckt déi Parteien, déi am beschte mat Iech iwwereneestëmmen Parteien gesinn"
@@ -130,10 +130,10 @@
     "results": {
       "heroEmoji": "🎊",
       "ingress": {
-        "browse": "Hei sinn déi Kandidat*inne an Parteien, déi bei dëse Wahlen ustinn, nogeuerdent no Wahlsymbol oder Numm. Mat de Filtere kënnt Dir d’Lëscht andämmen.",
+        "browse": "Hei sinn déi Kandidat*inne an Parteien, déi bei dëse Walen ustinn, nogeuerdent no Walsymbol oder Numm. Mat de Filtere kënnt Dir d’Lëscht andämmen.",
         "results": "Hei sinn Är Resultater mat lëtzebuergesche politesche Parteien. Déi bescht Resultater erschéngen als éischt. Klickt op den Numm vun der Partei fir méi detailléiert Vergläicher an fir Zougang zu de Kommentarer vun de politesche Parteien zu all Fro ze kréien. "
       },
-      "multipleElections": "Wielt fir d’éischt hei drënner, vun wéi enger Wahl Dir Kandidat*inne an Parteien wëllt gesinn, a wielt duerno ob Kandidat*inne oder Parteien."
+      "multipleElections": "Wielt fir d’éischt hei drënner, vun wéi enger Wal Dir Kandidat*inne an Parteien wëllt gesinn, a wielt duerno ob Kandidat*inne oder Parteien."
     },
     "share": {
       "description": "Vergläicht Är Meenunge mat de Kandidaten a Parteien, déi bei de Wale kandidéieren.",

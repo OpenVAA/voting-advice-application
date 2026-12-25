@@ -6,23 +6,15 @@ import {
   isPlainObject,
   log,
   StoredFontSchema,
-  StoredImageSchema,
   StoredPageHeroSchema,
   StoredPartnerLogosSchema,
-  StoredPosterSchema,
   ThemeInputSchema
 } from '@openvaa/app-shared';
-import {
-  BRANDING_GROUPS,
-  IMAGE_SLOTS,
-  isPosterSlot,
-  PAGE_HERO_SLOTS,
-  pageOfHeroSlot
-} from '#lib/admin/branding/brandingGroups.ts';
+import { BRANDING_GROUPS, IMAGE_SLOTS, PAGE_HERO_SLOTS, pageOfHeroSlot } from '#lib/admin/branding/brandingGroups.ts';
 import { themeFormValues } from '#lib/admin/branding/themeForm.ts';
 import { toPublicAssetUrl } from '#lib/api/adminWriter.ts';
-import { issuesOf, LOG_PREFIX, readBranding } from './brandingSave';
-import type { CustomizationValidationIssue } from '@openvaa/app-shared';
+import { issuesOf, LOG_PREFIX, readBranding, storedImageOf } from './brandingSave';
+import type { CustomizationValidationIssue, StoredPoster } from '@openvaa/app-shared';
 import type {
   BrandingFontSummary,
   BrandingImageSummary,
@@ -114,7 +106,7 @@ function fontSummary(stored: unknown): BrandingFontSummary | null {
 }
 
 /** A slot with no image. */
-const EMPTY_IMAGE = { url: null, urlDark: null, alt: null } as const satisfies BrandingImageSummary;
+const EMPTY_IMAGE = { url: null, urlDark: null, byLocale: {}, alt: null } as const satisfies BrandingImageSummary;
 
 /** The public URLs of a stored image's light and dark files. */
 function assetUrls(
@@ -127,16 +119,24 @@ function assetUrls(
   };
 }
 
+/** A stored image, summarised: its public URLs, those of each locale's replacement, and its alt text. */
+function summaryOf(
+  image: Pick<StoredPoster, 'path' | 'pathDark' | 'byLocale' | 'alt'>,
+  supabaseUrl: string
+): BrandingImageSummary & { url: string } {
+  return {
+    ...assetUrls(image, supabaseUrl),
+    byLocale: Object.fromEntries(
+      Object.entries(image.byLocale ?? {}).map(([locale, replacement]) => [locale, assetUrls(replacement, supabaseUrl)])
+    ),
+    alt: image.alt ?? null
+  };
+}
+
 /** A stored image slot, summarised; a slot out of shape is shown as empty. */
 function imageSummary(slot: ImageSlot, stored: unknown, supabaseUrl: string): BrandingImageSummary {
-  if (isPosterSlot(slot)) {
-    const poster = StoredPosterSchema.safeParse(stored);
-    if (!poster.success) return EMPTY_IMAGE;
-    return { ...assetUrls(poster.data, supabaseUrl), alt: poster.data.alt ?? null };
-  }
-  const image = StoredImageSchema.safeParse(stored);
-  if (!image.success) return EMPTY_IMAGE;
-  return { ...assetUrls(image.data, supabaseUrl), alt: null };
+  const image = storedImageOf(slot, stored);
+  return image ? summaryOf(image, supabaseUrl) : EMPTY_IMAGE;
 }
 
 /** Each content page's stored hero, summarised for its slot; a hero out of shape is shown as absent. */
@@ -148,8 +148,7 @@ function pageHeroSummaries(stored: unknown, supabaseUrl: string): Record<PageHer
       const hero = StoredPageHeroSchema.safeParse(isPlainObject(page) ? page.hero : undefined);
       if (!hero.success) return [slot, { ...EMPTY_IMAGE, heroType: undefined }];
       if (hero.data.type !== 'image') return [slot, { ...EMPTY_IMAGE, heroType: hero.data.type }];
-      const { image } = hero.data;
-      return [slot, { ...assetUrls(image, supabaseUrl), alt: image.alt ?? null, heroType: 'image' }];
+      return [slot, { ...summaryOf(hero.data.image, supabaseUrl), heroType: 'image' }];
     })
   ) as Record<PageHeroSlot, BrandingPageHeroSummary>;
 }
@@ -158,13 +157,9 @@ function pageHeroSummaries(stored: unknown, supabaseUrl: string): Record<PageHer
 function partnerLogoSummaries(stored: unknown, supabaseUrl: string): Array<BrandingPartnerLogoSummary> {
   const parsed = StoredPartnerLogosSchema.safeParse(stored ?? []);
   if (!parsed.success) return [];
-  return parsed.data.map(({ id, path, pathDark, byLocale, alt, href }) => ({
+  return parsed.data.map(({ id, href, ...image }) => ({
+    ...summaryOf(image, supabaseUrl),
     id,
-    ...assetUrls({ path, pathDark }, supabaseUrl),
-    byLocale: Object.fromEntries(
-      Object.entries(byLocale ?? {}).map(([locale, image]) => [locale, assetUrls(image, supabaseUrl)])
-    ),
-    alt: alt ?? null,
     href: href ?? null
   }));
 }

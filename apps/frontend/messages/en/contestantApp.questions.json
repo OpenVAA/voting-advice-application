@@ -11,7 +11,7 @@
     },
     "ingress": {
       "default": "You can see all of your opinions below and edit them.",
-      "empty": "Next, the app will ask your opinions on {numQuestions} statements about political issues and values. When voters use the Election Compass, they will also answer the same statements and see how well their opinions agree with the yours.",
+      "empty": "Next, the app will ask your opinions on {numQuestions} questions about political issues and values. When voters use the Election Compass, they will also answer the same questions and see how well their opinions agree with yours.",
       "partial": "You can see all of your opinions below, edit them and answer the remaining ones."
     },
     "none": {

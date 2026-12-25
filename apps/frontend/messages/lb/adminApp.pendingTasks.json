@@ -30,8 +30,12 @@
       "rejectTitle": "Déi ausgewielten Aufgaben refuséieren?",
       "selected": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Keng Aufgab ausgewielt",
             "count=1": "1 Aufgab ausgewielt",
@@ -85,8 +89,14 @@
     "group": {
       "candidates": [
         {
-          "declarations": ["input count", "input name", "input election"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count",
+            "input name",
+            "input election"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "{name} · {election} · Keng Kandidaten",
             "count=1": "{name} · {election} · 1 Kandidat",
@@ -96,8 +106,14 @@
       ],
       "organizations": [
         {
-          "declarations": ["input count", "input name", "input election"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count",
+            "input name",
+            "input election"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "{name} · {election} · Keng Parteien",
             "count=1": "{name} · {election} · 1 Partei",
@@ -113,7 +129,7 @@
         "any": "Net confirméiert Partei oder Allianz",
         "party": "Net confirméiert Partei"
       },
-      "requestedAlliance": "Gefrote Walallianz",
+      "requestedAlliance": "Gefrot Allianz",
       "requestedParty": "Gefrote Partei",
       "unconfirmed": "Net confirméiert Nominatioun"
     },
@@ -143,8 +159,12 @@
     "pager": {
       "total": [
         {
-          "declarations": ["input total"],
-          "selectors": ["total"],
+          "declarations": [
+            "input total"
+          ],
+          "selectors": [
+            "total"
+          ],
           "match": {
             "total=0": "Keng Aufgaben",
             "total=1": "1 Aufgab",
@@ -167,8 +187,12 @@
       "children": {
         "alliance": [
           {
-            "declarations": ["input count"],
-            "selectors": ["count"],
+            "declarations": [
+              "input count"
+            ],
+            "selectors": [
+              "count"
+            ],
             "match": {
               "count=0": "Keng Nominatiounen ënner dëser Allianz",
               "count=1": "1 Nominatioun ënner dëser Allianz",
@@ -178,8 +202,12 @@
         ],
         "party": [
           {
-            "declarations": ["input count"],
-            "selectors": ["count"],
+            "declarations": [
+              "input count"
+            ],
+            "selectors": [
+              "count"
+            ],
             "match": {
               "count=0": "Keng Nominatiounen ënner dëser Partei",
               "count=1": "1 Nominatioun ënner dëser Partei",
@@ -224,7 +252,7 @@
       "confirmNominationBody": "D'Wieler gesinn d'Nominatioun, soubal de Kandidat bestätegt ass, an och d'Partei an d'Allianz, wou d'Nominatioun eventuell drënner steet, mat hiren Nominatiounen.",
       "confirmNominationPrompt": "Dës Nominatioun bestätegen?",
       "confirmPartyBody": {
-        "alliance": "D'Nominatioun vun der Allianz an dëser Wal an dësem Wahlbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Allianz selwer bestätegt ass.",
+        "alliance": "D'Nominatioun vun der Allianz an dëser Wal an dësem Walbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Allianz selwer bestätegt ass.",
         "party": "D'Nominatioun vun der Partei an dëser Wal an dësem Wahlbezierk gëtt bestätegt. D'Wieler gesinn se, soubal och d'Partei selwer, an hir Allianz, wann et eng gëtt, bestätegt sinn."
       },
       "confirmPartyPrompt": {
@@ -264,7 +292,7 @@
       "resolve": "Entscheeden…"
     },
     "search": {
-      "placeholder": "Numm, Partei oder Wahlbezierk"
+      "placeholder": "Numm, Partei oder Walbezierk"
     },
     "select": {
       "all": "All op dëser Säit auswielen",

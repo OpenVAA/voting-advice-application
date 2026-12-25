@@ -7,6 +7,8 @@
  *
  * A multiple-choice question sets the bound `valid` from the class's `isAnswered` too.
  *
+ * The filling instructions are shown in answer mode for every supported type and describe the group or the slider.
+ *
  * A single-choice or boolean question forwards `onConfirm` after `onChange` on a pointer selection or Enter.
  */
 
@@ -14,9 +16,11 @@ import {
   BooleanQuestion,
   DataRoot,
   MultipleChoiceCategoricalQuestion,
+  NumberQuestion,
   PreferenceOrderQuestion,
   QUESTION_TYPE,
-  SingleChoiceOrdinalQuestion
+  SingleChoiceOrdinalQuestion,
+  TextQuestion
 } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -30,6 +34,7 @@ import {
   rankedLabels
 } from '../ranking/__tests__/rankingTestHarness.svelte';
 import type { Answer, AnyQuestionVariant } from '@openvaa/data';
+import type { OpinionQuestionInputProps } from './OpinionQuestionInput.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
@@ -493,5 +498,105 @@ describe('OpinionQuestionInput forwards onConfirm', () => {
       flushSync();
     }).not.toThrow();
     expect(calls).toEqual(['change:a']);
+  });
+});
+
+describe('OpinionQuestionInput with filling instructions', () => {
+  const FILLING_INFO = '1 = most important.';
+  const INFO = '[data-testid="opinion-question-filling-info"]';
+  const base = { name: 'Question', categoryId: 'X' };
+
+  /** A question of each supported type, with the selector of the element its instructions describe. */
+  const SUPPORTED: Array<{ kind: string; question: AnyQuestionVariant; described: string }> = [
+    {
+      kind: 'single-choice',
+      question: new SingleChoiceOrdinalQuestion({
+        data: {
+          ...base,
+          id: 'filling-single',
+          type: QUESTION_TYPE.SingleChoiceOrdinal,
+          choices: [
+            { id: 'a', label: 'A', normalizableValue: 0 },
+            { id: 'b', label: 'B', normalizableValue: 1 }
+          ]
+        },
+        root
+      }),
+      described: 'fieldset'
+    },
+    {
+      kind: 'boolean',
+      question: new BooleanQuestion({ data: { ...base, id: 'filling-boolean', type: QUESTION_TYPE.Boolean }, root }),
+      described: 'fieldset'
+    },
+    {
+      kind: 'multiple-choice',
+      question: new MultipleChoiceCategoricalQuestion({
+        data: { ...base, id: 'filling-multiple', type: QUESTION_TYPE.MultipleChoiceCategorical, choices: CHOICES },
+        root
+      }),
+      described: 'fieldset'
+    },
+    {
+      kind: 'number',
+      question: new NumberQuestion({
+        data: { ...base, id: 'filling-number', type: QUESTION_TYPE.Number, min: 0, max: 10 },
+        root
+      }),
+      described: 'input[type="range"]'
+    },
+    { kind: 'ranking', question: rankingQuestion('filling-ranking'), described: '[role="group"]' }
+  ];
+
+  function mountInput(props: OpinionQuestionInputProps): void {
+    component = mount(OpinionQuestionInput, {
+      target: mountTarget(),
+      props: { fillingInfo: FILLING_INFO, ...props }
+    });
+    flushSync();
+  }
+
+  function describedBy(element: Element | null): Array<string> {
+    expect(element).not.toBeNull();
+    return (element!.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+  }
+
+  it.each(SUPPORTED)('shows them for a $kind question and describes its input by them', ({ question, described }) => {
+    mountInput({ question, 'aria-describedby': 'caller-note' });
+
+    const info = target.querySelector(INFO);
+    expect(info?.textContent).toBe(FILLING_INFO);
+    expect(info?.id).toBeTruthy();
+    const ids = describedBy(target.querySelector(described));
+    expect(ids).toContain(info!.id);
+    expect(ids).toContain('caller-note');
+    expect(target.querySelectorAll(`[aria-describedby~="${info!.id}"]`)).toHaveLength(1);
+  });
+
+  it.each(SUPPORTED)('shows none for a $kind question in display mode', ({ question, described }) => {
+    mountInput({ question, mode: 'display', answer: { value: ['a'] } });
+
+    expect(target.querySelector(INFO)).toBeNull();
+    expect(target.querySelector(described)?.hasAttribute('aria-describedby') ?? false).toBe(false);
+  });
+
+  it('keeps them in view, and as the description, after a choice is ranked', async () => {
+    mountInput({ question: rankingQuestion('filling-ranking') });
+
+    await press(poolButton(target, 'B'));
+
+    expect(rankedLabels(target)).toEqual(['B']);
+    const info = target.querySelector(INFO);
+    expect(info?.textContent).toBe(FILLING_INFO);
+    expect(describedBy(target.querySelector('[role="group"]'))).toContain(info!.id);
+  });
+
+  it('shows none under the message for an unsupported question', () => {
+    mountInput({
+      question: new TextQuestion({ data: { ...base, id: 'filling-text', type: QUESTION_TYPE.Text }, root })
+    });
+
+    expect(target.textContent).toContain('error.unsupportedQuestion');
+    expect(target.querySelector(INFO)).toBeNull();
   });
 });

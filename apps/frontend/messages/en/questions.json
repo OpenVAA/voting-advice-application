@@ -116,6 +116,9 @@
       "empty": "There are no matches to preview.",
       "rank": "{rank}.",
       "title": "Your top matches so far"
+    },
+    "terms": {
+      "title": "Term definitions"
     }
   }
 }

@@ -116,6 +116,9 @@
       "empty": "Aucune correspondance à prévisualiser.",
       "rank": "{rank}.",
       "title": "Vos meilleures correspondances pour l’instant"
+    },
+    "terms": {
+      "title": "Définitions de termes"
     }
   }
 }

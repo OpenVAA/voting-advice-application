@@ -149,6 +149,11 @@ jobs:
         id: install
         uses: ./.github/actions/yarn-install
 
+      # Two of the tests import the frontend's analytics event schema, which imports @openvaa/app-shared and
+      # @openvaa/data from their built output; turbo builds app-shared and the packages it depends on.
+      - name: "Build the packages the tests import"
+        run: yarn build --filter=@openvaa/app-shared
+
       - name: "Unit tests of the infrastructure scripts"
         run: yarn test:unit:infra
 

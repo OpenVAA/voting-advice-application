@@ -116,6 +116,9 @@
       "empty": "Eelvaates pole ühtegi vastet.",
       "rank": "{rank}.",
       "title": "Sinu parimad vasted seni"
+    },
+    "terms": {
+      "title": "Terminite definitsioonid"
     }
   }
 }

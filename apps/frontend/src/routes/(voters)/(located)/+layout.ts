@@ -1,6 +1,6 @@
 /**
  * Check whether we have the necessary electionId and constituencyId parameters or if we can imply them:
- * 1. If we don't have, them redirect to the necessary selection page.
+ * 1. If we don't have them, redirect to the necessary selection page.
  * 2. If we do, download the question and nomination data.
  *
  * Load the data used by the located parts of the voter app, i.e. those requiring the elections and constituencies to be selected.
@@ -112,7 +112,7 @@ export async function load({ data, fetch, parent, untrack, url }) {
     }
   }
 
-  // Get data. The client is built from this route's OWN server-load data rather than taken from `await parent()` on purpose: `parent()` does not resolve until the root load's four Supabase round-trips have finished, and the two calls below used to run in parallel with them. Blocking them behind the root measurably broke `afterNavigate`'s single-`requestAnimationFrame` focus reset, which finds no question heading yet and never retries. See this route's `+layout.server.ts` for the full reasoning and for the cost the operator accepted.
+  // The client is built from this route's own server-load data, not taken from `await parent()`: `parent()` resolves only when the root load's four Supabase round-trips have finished, and these reads run in parallel with them. Waiting would also delay the question heading past `afterNavigate`'s single-`requestAnimationFrame` focus reset, which does not retry. See this route's `+layout.server.ts`.
   const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });
   const dataProvider = createDataProvider({ fetch, client: supabaseClient, projectId: projectOfLoad(data.projectId) });
   return {

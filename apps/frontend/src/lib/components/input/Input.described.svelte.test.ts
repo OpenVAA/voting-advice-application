@@ -175,6 +175,17 @@ describe('the info line', () => {
   });
 });
 
+describe('the label above a select-multiple input', () => {
+  it('is for the combobox, so that pressing it focuses the field', () => {
+    mountKind('select-multiple');
+
+    const label = target.querySelector<HTMLLabelElement>(`#${ID}-label`);
+    const combobox = target.querySelector('[role="combobox"]');
+    expect(combobox?.id).toBe(ID);
+    expect(label?.htmlFor).toBe(combobox?.id);
+  });
+});
+
 describe('the translation info', () => {
   const MULTILINGUAL_KINDS: Array<Kind> = ['text-multilingual', 'textarea-multilingual', 'multiple-text-multilingual'];
 

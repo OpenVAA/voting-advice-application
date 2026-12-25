@@ -12,8 +12,10 @@ import {
   partnerLogoMaxSizeText,
   partnerLogoTypesText
 } from './components/imageSlotInfo';
+import { parseLocaleFileName } from './imageFileName';
 import type { TranslationKey } from '#types/index.ts';
 import type { BrandingActionFailure, RefusedFile } from './brandingAction.type';
+import type { ImageFileName } from './imageFileName';
 
 type Translate = (key: TranslationKey, params?: Record<string, unknown>) => string;
 
@@ -85,28 +87,36 @@ function fileName(target: RefusedFile, formData: FormData, t: Translate): string
     case 'font':
       return t(`adminApp.branding.font.files.${target.file}`);
     case 'image':
-      return t(IMAGE_VARIANT_LABELS[target.file]);
+      return imageFileLabel(target.file, IMAGE_FILE_LABELS, t);
     case 'partnerLogo':
-      return partnerFileLabel(target.file, t);
+      return imageFileLabel(target.file, PARTNER_FILE_LABELS, t);
   }
 }
 
-const IMAGE_VARIANT_LABELS: Record<'light' | 'dark', TranslationKey> = {
+/** The labels of a form's image inputs: the light and dark ones, and a locale's, which take its `language`. */
+type FileLabels = Readonly<Record<'light' | 'dark' | 'localeLight' | 'localeDark', TranslationKey>>;
+
+const IMAGE_FILE_LABELS: FileLabels = {
   light: 'adminApp.branding.images.chooseLight',
-  dark: 'adminApp.branding.images.chooseDark'
+  dark: 'adminApp.branding.images.chooseDark',
+  localeLight: 'adminApp.branding.images.locale.light',
+  localeDark: 'adminApp.branding.images.locale.dark'
 };
 
-/** The label of a partner logo's file input: `light`, `dark`, or `locale.<code>.light` or `.dark`. */
-function partnerFileLabel(file: string, t: Translate): string {
-  if (file === 'light') return t('adminApp.branding.partnerLogos.light');
-  if (file === 'dark') return t('adminApp.branding.partnerLogos.dark');
-  const match = /^locale\.([^.]+)\.(light|dark)$/.exec(file);
-  if (!match || !isProjectLocale(match[1])) return file;
-  const language = t(assertTranslationKey(`lang.${match[1]}`));
-  return t(
-    match[2] === 'light' ? 'adminApp.branding.partnerLogos.localeLight' : 'adminApp.branding.partnerLogos.localeDark',
-    { language }
-  );
+const PARTNER_FILE_LABELS: FileLabels = {
+  light: 'adminApp.branding.partnerLogos.light',
+  dark: 'adminApp.branding.partnerLogos.dark',
+  localeLight: 'adminApp.branding.partnerLogos.localeLight',
+  localeDark: 'adminApp.branding.partnerLogos.localeDark'
+};
+
+/** The label of an image file input, or the file's name for a locale the project does not offer. */
+function imageFileLabel(file: ImageFileName, labels: FileLabels, t: Translate): string {
+  if (file === 'light' || file === 'dark') return t(labels[file]);
+  const parsed = parseLocaleFileName(file);
+  if (!parsed || !isProjectLocale(parsed.code)) return file;
+  const language = t(assertTranslationKey(`lang.${parsed.code}`));
+  return t(parsed.variant === 'light' ? labels.localeLight : labels.localeDark, { language });
 }
 
 /** The file types the refused file's input accepts. */

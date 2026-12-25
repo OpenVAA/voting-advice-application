@@ -212,6 +212,9 @@ export const BASE_APP_SETTINGS = {
       hideHero: false,
       hideVideo: false
     },
+    nominations: {
+      hideElectionSymbol: false
+    },
     servedEntityTypes: {
       candidate: { registrationModes: ['email', 'code'] },
       organization: { registrationModes: ['email', 'code'] }

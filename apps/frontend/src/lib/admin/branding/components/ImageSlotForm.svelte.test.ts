@@ -9,6 +9,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setProjectLocales } from '#lib/i18n/index.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { IMAGE_SLOTS, isPageHeroSlot, PAGE_HERO_SLOTS } from '../brandingGroups';
 import type { BrandingImageSummary } from '../brandingAction.type';
 import type { ImageSlot, PageHeroSlot } from '../brandingGroups';
 import type { ImageSlotFormProps } from './ImageSlotForm.type';
@@ -43,7 +44,7 @@ const KEY = 'adminApp.branding.images';
 const VERSION = '7f2c1d40-0000-4000-8000-000000000003';
 const LIGHT_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/a.png';
 const DARK_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/b.png';
-const EMPTY: BrandingImageSummary = { url: null, urlDark: null, alt: null };
+const EMPTY: BrandingImageSummary = { url: null, urlDark: null, byLocale: {}, alt: null };
 
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
@@ -174,7 +175,7 @@ describe('a front page image slot', () => {
   });
 
   it('enables the dark input when a light image is stored', () => {
-    render('poster', { url: LIGHT_URL, urlDark: null, alt: null });
+    render('poster', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null });
     expect(fileInput('dark').disabled).toBe(false);
   });
 
@@ -182,10 +183,25 @@ describe('a front page image slot', () => {
     const reload = renderReloadable(EMPTY);
     chooseFile(fileInput('light'), 'front.png');
     await vi.waitFor(() => expect(fileInput('dark').disabled).toBe(false));
-    reload({ url: LIGHT_URL, urlDark: null, alt: null });
+    reload({ url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null });
     expect(fileInput('dark').disabled).toBe(false);
-    reload({ url: null, urlDark: null, alt: null });
+    reload({ url: null, urlDark: null, byLocale: {}, alt: null });
     expect(fileInput('dark').disabled).toBe(true);
+  });
+
+  it('disables a language’s dark input again when its first light image is saved and then removed', async () => {
+    const stored: BrandingImageSummary = { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null };
+    const reload = renderReloadable(stored);
+    function inputOf(name: string): HTMLInputElement {
+      return target.querySelector<HTMLInputElement>(`input[type="file"][name="${name}"]`)!;
+    }
+    expect(inputOf('locale.fi.dark').disabled).toBe(true);
+    chooseFile(inputOf('locale.fi.light'), 'front-fi.png');
+    await vi.waitFor(() => expect(inputOf('locale.fi.dark').disabled).toBe(false));
+    reload({ ...stored, byLocale: { fi: { url: DARK_URL, urlDark: null } } });
+    expect(inputOf('locale.fi.dark').disabled).toBe(false);
+    reload(stored);
+    expect(inputOf('locale.fi.dark').disabled).toBe(true);
   });
 
   it('keeps the chosen light file when the data reloads with the same address', async () => {
@@ -193,25 +209,25 @@ describe('a front page image slot', () => {
     chooseFile(fileInput('light'), 'front.png');
     await vi.waitFor(() => expect(fileInput('dark').disabled).toBe(false));
     const light = fileInput('light');
-    reload({ url: null, urlDark: null, alt: { en: 'Front' } });
+    reload({ url: null, urlDark: null, byLocale: {}, alt: { en: 'Front' } });
     expect(fileInput('light')).toBe(light);
     expect(target.querySelector('[data-testid="branding-image-file-light"] img[src^="data:"]')).not.toBeNull();
     expect(fileInput('dark').disabled).toBe(false);
   });
 
   it('gives an empty file input when the stored address changes', async () => {
-    const reload = renderReloadable({ url: LIGHT_URL, urlDark: null, alt: null });
+    const reload = renderReloadable({ url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null });
     chooseFile(fileInput('light'), 'front.png');
     await vi.waitFor(() =>
       expect(target.querySelector('[data-testid="branding-image-file-light"] img[src^="data:"]')).not.toBeNull()
     );
-    reload({ url: DARK_URL, urlDark: null, alt: null });
+    reload({ url: DARK_URL, urlDark: null, byLocale: {}, alt: null });
     expect(fileInput('light').files).toHaveLength(0);
     expect(target.querySelector(`img[src="${DARK_URL}"]`)).not.toBeNull();
   });
 
   it('posts the alt text of every locale the project offers, prefilled from the stored alt, and edits it in one multilingual input', () => {
-    render('contestantPoster', { url: LIGHT_URL, urlDark: null, alt: { fi: 'Kuva' } });
+    render('contestantPoster', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: { fi: 'Kuva' } });
     const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name^="alt."]')];
     const codes = staticSettings.supportedLocales.map(({ code }) => code);
     expect(hidden.map((input) => input.name).sort()).toEqual(codes.map((code) => `alt.${code}`).sort());
@@ -225,14 +241,14 @@ describe('a front page image slot', () => {
 
   it('shows and posts only the locales the project offers', () => {
     setProjectLocales(['en', 'sv']);
-    render('poster', { url: LIGHT_URL, urlDark: null, alt: { en: 'Poster', fi: 'Juliste' } });
+    render('poster', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: { en: 'Poster', fi: 'Juliste' } });
     const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name^="alt."]')];
     expect(hidden.map((input) => input.name).sort()).toEqual(['alt.en', 'alt.sv']);
   });
 
   it('posts the alt text as typed, after a stored alt and after none', () => {
     for (const stored of [{ fi: 'Kuva' }, null]) {
-      render('poster', { url: LIGHT_URL, urlDark: null, alt: stored });
+      render('poster', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: stored });
       const field = target.querySelector<HTMLInputElement>('[data-testid="branding-image-alt"] input[lang="en"]')!;
       field.value = 'Candidates';
       field.dispatchEvent(new Event('change', { bubbles: true }));
@@ -249,7 +265,7 @@ describe('a front page image slot', () => {
     submissions = [];
     const props = $state({
       imageSlot: 'poster' as ImageSlot,
-      current: { url: LIGHT_URL, urlDark: null, alt: null } as BrandingImageSummary,
+      current: { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null } as BrandingImageSummary,
       pending: false,
       version: VERSION,
       submit: () => undefined
@@ -261,13 +277,13 @@ describe('a front page image slot', () => {
     field.dispatchEvent(new Event('input', { bubbles: true }));
     field.dispatchEvent(new Event('change', { bubbles: true }));
     flushSync();
-    props.current = { url: LIGHT_URL, urlDark: DARK_URL, alt: null };
+    props.current = { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null };
     flushSync();
     expect(posted()['alt.en']).toBe('Candidates');
   });
 
   it('previews the stored image whole, each variant in its own scheme', () => {
-    render('poster', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+    render('poster', { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null });
     const light = target.querySelector<HTMLImageElement>(`img[src="${LIGHT_URL}"]`)!;
     const dark = target.querySelector<HTMLImageElement>(`img[src="${DARK_URL}"]`)!;
     expect(light.classList.contains('object-contain')).toBe(true);
@@ -280,7 +296,7 @@ describe('the admin poster and the share image', () => {
   it.each(['adminPoster', 'shareImage'] as const)(
     '%s posts the alt text of every locale the project offers through the multilingual input',
     async (slot) => {
-      render(slot, { url: LIGHT_URL, urlDark: null, alt: { en: 'Image' } });
+      render(slot, { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: { en: 'Image' } });
       expect(target.querySelector('[data-testid="branding-image-alt"]')).not.toBeNull();
       const values = posted();
       const codes = staticSettings.supportedLocales.map(({ code }) => code);
@@ -309,7 +325,7 @@ describe('the logo slot', () => {
   });
 
   it('asks before removing the light image that the dark one goes with it, then posts the removal', async () => {
-    render('publisherLogo', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+    render('publisherLogo', { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null });
     const remove = target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-light"]')!;
     expect(textOf(remove)).toContain(`${KEY}.removeVariant`);
     remove.click();
@@ -325,7 +341,7 @@ describe('the logo slot', () => {
   });
 
   it('asks only about the light image when there is no dark one, and about the dark image for the dark one', async () => {
-    render('favicon', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+    render('favicon', { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null });
     target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-dark"]')!.click();
     flushSync();
     await tick();
@@ -333,13 +349,27 @@ describe('the logo slot', () => {
     unmount(component!);
     component = undefined;
     target.remove();
-    render('favicon', { url: LIGHT_URL, urlDark: null, alt: null });
+    render('favicon', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null });
     target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-light"]')!.click();
     flushSync();
     await tick();
     expect(textOf(target)).toContain(`${KEY}.removeLightConfirm`);
     expect(textOf(target)).not.toContain(`${KEY}.removeLightWithDarkConfirm`);
   });
+});
+
+describe('removing the light image of a slot with replacements per locale', () => {
+  it.each(['publisherLogo', 'aboutHero'] as const)(
+    'of %s asks that every language’s image goes with it',
+    async (slot) => {
+      render(slot, { ...EMPTY, url: LIGHT_URL, urlDark: DARK_URL, byLocale: { fi: { url: DARK_URL, urlDark: null } } });
+      target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-light"]')!.click();
+      flushSync();
+      await tick();
+      expect(textOf(target)).toContain(`${KEY}.removeLightWithLocalesConfirm`);
+      expect(textOf(target)).not.toContain(`${KEY}.removeLightWithDarkConfirm`);
+    }
+  );
 });
 
 describe('Save', () => {
@@ -365,7 +395,11 @@ describe('Save', () => {
 
 describe('Remove', () => {
   it('is blocked by a given reason, described by it, and a press asks nothing', async () => {
-    render('poster', { url: LIGHT_URL, urlDark: DARK_URL, alt: null }, { blockedReasonId: 'invalid-stored' });
+    render(
+      'poster',
+      { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null },
+      { blockedReasonId: 'invalid-stored' }
+    );
     for (const variant of ['light', 'dark']) {
       const remove = target.querySelector<HTMLButtonElement>(`[data-testid="branding-image-remove-${variant}"]`)!;
       expect(remove.getAttribute('aria-disabled')).toBe('true');
@@ -380,7 +414,7 @@ describe('Remove', () => {
 
 describe('a page hero slot', () => {
   it("takes the posters' types, posts its light, dark and alt fields to savePageHero with its slot", async () => {
-    render('aboutHero', { url: LIGHT_URL, urlDark: null, alt: { en: 'Our team' } });
+    render('aboutHero', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: { en: 'Our team' } });
     expect(target.querySelector('form[action="?/saveImage"]')).toBeNull();
     const form = saveForm('?/savePageHero');
     for (const variant of ['light', 'dark'] as const) {
@@ -397,10 +431,18 @@ describe('a page hero slot', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('posts its removals to removePageHero', async () => {
-    render('resultsHero', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+  it('posts its removals to removePageHero, by the name of the file removed', async () => {
+    setProjectLocales(['en', 'fi']);
+    render('resultsHero', { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null });
     const removals = [...target.querySelectorAll<HTMLFormElement>('form[action="?/removePageHero"]')];
-    expect(removals).toHaveLength(2);
+    expect(removals.map((form) => new FormData(form).get('variant'))).toEqual([
+      'light',
+      'dark',
+      'locale.en.light',
+      'locale.en.dark',
+      'locale.fi.light',
+      'locale.fi.dark'
+    ]);
     expect(target.querySelector('form[action="?/removeImage"]')).toBeNull();
     for (const form of removals) expect(new FormData(form).get('slot')).toBe('resultsHero');
   });
@@ -419,6 +461,115 @@ describe('a page hero slot', () => {
     render('introHero', EMPTY);
     expect(describedText(target.querySelector('fieldset')!)).not.toContain('video');
   });
+
+  it("posts the removal of a language's image to removePageHero with its slot and the file's name", async () => {
+    render('aboutHero', { ...EMPTY, url: LIGHT_URL, byLocale: { fi: { url: DARK_URL, urlDark: null } } });
+    target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-locale-fi-light"]')!.click();
+    flushSync();
+    await tick();
+    target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-locale-fi-light-confirm"]')!.click();
+    flushSync();
+    await tick();
+    expect(submissions).toEqual([
+      {
+        action: '?/removePageHero',
+        values: { slot: 'aboutHero', variant: 'locale.fi.light', expectedVersion: VERSION }
+      }
+    ]);
+  });
+});
+
+describe('Replacements per locale', () => {
+  const SV_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/sv.png';
+  const SV_DARK_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/sv-dark.png';
+  const codes = staticSettings.supportedLocales.map(({ code }) => code);
+
+  function localeInput(name: string): HTMLInputElement | null {
+    return target.querySelector<HTMLInputElement>(`input[type="file"][name="${name}"]`);
+  }
+
+  it('offers a light and a dark input per locale the project offers, bound to the save form, for the logo, every poster and every page hero', () => {
+    for (const slot of [...IMAGE_SLOTS, ...PAGE_HERO_SLOTS].filter((each) => each !== 'favicon')) {
+      render(slot, { ...EMPTY, url: LIGHT_URL });
+      const formId = saveForm(isPageHeroSlot(slot) ? '?/savePageHero' : '?/saveImage').id;
+      for (const code of codes) {
+        expect(localeInput(`locale.${code}.light`)?.getAttribute('form')).toBe(formId);
+        expect(localeInput(`locale.${code}.dark`)?.getAttribute('form')).toBe(formId);
+      }
+      unmount(component!);
+      component = undefined;
+      target.remove();
+    }
+  });
+
+  it('offers inputs only for the locales the project offers', () => {
+    setProjectLocales(['en', 'sv']);
+    render('poster', { ...EMPTY, url: LIGHT_URL, byLocale: { fi: { url: SV_URL, urlDark: null } } });
+    expect(localeInput('locale.sv.light')).not.toBeNull();
+    expect(localeInput('locale.fi.light')).toBeNull();
+    expect(target.querySelector('[data-testid="branding-image-remove-locale-fi-light"]')).toBeNull();
+  });
+
+  it('offers none for the favicon', () => {
+    render('favicon', { ...EMPTY, url: LIGHT_URL });
+    expect(target.querySelector('[data-testid="branding-image-locales"]')).toBeNull();
+    expect(localeInput(`locale.${codes[0]}.light`)).toBeNull();
+  });
+
+  it('disables every locale input until the slot has a light image, and says that one comes first', () => {
+    render('publisherLogo', EMPTY);
+    for (const variant of ['light', 'dark']) {
+      const input = localeInput(`locale.${codes[0]}.${variant}`)!;
+      expect(input.disabled).toBe(true);
+      expect(describedText(input)).toContain(`${KEY}.locale.needsSlotImage`);
+      expect(describedText(input)).not.toContain(`${KEY}.locale.needsLocaleImage`);
+      expect(describedText(input)).not.toContain(`${KEY}.darkNeedsLight`);
+    }
+  });
+
+  it("disables a locale's dark input until that locale has a light image, stored or chosen, and names it", async () => {
+    render('poster', { ...EMPTY, url: LIGHT_URL });
+    const light = localeInput(`locale.${codes[0]}.light`)!;
+    const dark = localeInput(`locale.${codes[0]}.dark`)!;
+    expect(light.disabled).toBe(false);
+    expect(dark.disabled).toBe(true);
+    const image = `${KEY}.locale.light${JSON.stringify({ language: `lang.${codes[0]}` })}`;
+    expect(describedText(dark)).toContain(`${KEY}.locale.needsLocaleImage${JSON.stringify({ image })}`);
+    chooseFile(light, 'locale.png');
+    await vi.waitFor(() => expect(dark.disabled).toBe(false));
+    expect(describedText(dark)).not.toContain(`${KEY}.locale.needsLocaleImage`);
+  });
+
+  it("asks before removing a locale's light image that its dark one goes too, then posts the locale removal", async () => {
+    const code = codes.includes('sv') ? 'sv' : codes[0];
+    render('publisherLogo', {
+      ...EMPTY,
+      url: LIGHT_URL,
+      byLocale: { [code]: { url: SV_URL, urlDark: SV_DARK_URL } }
+    });
+    expect(localeInput(`locale.${code}.dark`)?.disabled).toBe(false);
+    target.querySelector<HTMLButtonElement>(`[data-testid="branding-image-remove-locale-${code}-light"]`)!.click();
+    flushSync();
+    await tick();
+    expect(textOf(target)).toContain(`${KEY}.locale.removeWithDarkConfirm`);
+    target
+      .querySelector<HTMLButtonElement>(`[data-testid="branding-image-remove-locale-${code}-light-confirm"]`)!
+      .click();
+    flushSync();
+    await tick();
+    expect(submissions).toEqual([
+      {
+        action: '?/removeImage',
+        values: { slot: 'publisherLogo', variant: `locale.${code}.light`, expectedVersion: VERSION }
+      }
+    ]);
+  });
+
+  it('has no axe violations with a stored replacement', async () => {
+    render('poster', { ...EMPTY, url: LIGHT_URL, byLocale: { [codes[0]]: { url: SV_URL, urlDark: null } } });
+    target.querySelector<HTMLDetailsElement>('[data-testid="branding-image-locales"]')!.open = true;
+    await expectNoAxeViolations(target);
+  });
 });
 
 describe('the issues of a refused save', () => {
@@ -435,6 +586,27 @@ describe('the issues of a refused save', () => {
     expect(target.textContent).toContain('adminApp.branding.errors.imageMissing');
     expect(document.activeElement).toBe(upload);
     await expectNoAxeViolations(target);
+  });
+
+  it("at a locale's light image mark its input, open the disclosure and focus it", () => {
+    render(
+      'poster',
+      { ...EMPTY, url: LIGHT_URL },
+      { issues: [{ path: 'poster.byLocale.fi.path', message: 'Expected a light image' }] }
+    );
+    expect(target.textContent).toContain('adminApp.branding.errors.imageMissing');
+    expect(target.querySelector<HTMLDetailsElement>('[data-testid="branding-image-locales"]')!.open).toBe(true);
+    expect(document.activeElement).toBe(uploadOf('branding-image-file-locale-fi-light'));
+  });
+
+  it("at a locale's light image of a page hero mark its input, open the disclosure and focus it", () => {
+    render(
+      'aboutHero',
+      { ...EMPTY, url: LIGHT_URL },
+      { issues: [{ path: 'pages.about.hero.image.byLocale.fi.path', message: 'Expected a light image' }] }
+    );
+    expect(target.querySelector<HTMLDetailsElement>('[data-testid="branding-image-locales"]')!.open).toBe(true);
+    expect(document.activeElement).toBe(uploadOf('branding-image-file-locale-fi-light'));
   });
 
   it('at another slot are listed above Save and mark no field', () => {

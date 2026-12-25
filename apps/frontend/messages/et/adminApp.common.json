@@ -1,7 +1,7 @@
 {
   "adminApp.common": {
     "home": "Avaleht",
-    "description": "Kasuta alltoodud tööriistu valimiskompasii haldamiseks.",
+    "description": "Kasuta alltoodud tööriistu valimiskompassi haldamiseks.",
     "mailLanguage": "Sulle saadetakse e-kirjad keeles, milles sa viimati haldusvaateid või kandidaatide rakendust kasutasid.",
     "notAccessible": {
       "content": "Ligipääs haldusvaadetele on hetkel keelatud.",

@@ -116,6 +116,9 @@
       "empty": "Det finns inga matchningar att förhandsgranska.",
       "rank": "{rank}.",
       "title": "Dina bästa matchningar hittills"
+    },
+    "terms": {
+      "title": "Termdefinitioner"
     }
   }
 }

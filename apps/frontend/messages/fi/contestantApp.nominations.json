@@ -45,7 +45,7 @@
       "removedNote": "Tämä ehdokkuus poistetaan, kun jatkat.",
       "symbolInfo": {
         "candidate": "Vapaaehtoinen. Numerosi äänestyslipussa, jos sinulla on sellainen. Enintään 50 merkkiä.",
-        "organization": "Vapaaehtoinen. Puolueesi tunnus tai numero äänestyslipussa, jos sillä on sellainen. Enintään 50 merkkiä."
+        "organization": "Vapaaehtoinen. Puolueesi vaalisymboli tai numero äänestyslipussa, jos sillä on sellainen. Enintään 50 merkkiä."
       },
       "title": "Ehdokkuuksien tiedot"
     },

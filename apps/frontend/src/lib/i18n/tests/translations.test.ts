@@ -247,6 +247,27 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     value: '1 text',
     reason: 'the same word in Swedish'
   },
+  {
+    locale: 'fr',
+    file: 'adminApp.contestants.json',
+    key: 'adminApp.contestants.columns.alliance',
+    value: 'Alliance',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.questions.json',
+    key: 'adminApp.questions.categoryTypes.opinion',
+    value: 'Opinion',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.questions.json',
+    key: 'adminApp.questions.categoryTypes.info',
+    value: 'Information',
+    reason: 'the same word in French'
+  },
   { locale: 'fr', file: 'common.json', key: 'common.info', value: 'Info', reason: 'the same word in French' },
   { locale: 'fr', file: 'common.json', key: 'common.menu', value: 'Menu', reason: 'the same word in French' },
   {
@@ -317,13 +338,6 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     file: 'common.json',
     key: 'common.entityImage.organization',
     value: 'Logo',
-    reason: 'the same word in French'
-  },
-  {
-    locale: 'fr',
-    file: 'common.json',
-    key: 'common.nomination',
-    value: 'Nomination',
     reason: 'the same word in French'
   },
   { locale: 'fr', file: 'common.json', key: 'common.question', value: 'Question', reason: 'the same word in French' },
@@ -926,6 +940,48 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     key: 'adminApp.branding.font.style.serif',
     value: 'Serif',
     reason: 'the same word in Swedish'
+  },
+  {
+    locale: 'da',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.partnerLogos.localeLight',
+    value: 'Logo ({language})',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'et',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.partnerLogos.localeLight',
+    value: 'Logo ({language})',
+    reason: 'the same word in Estonian'
+  },
+  {
+    locale: 'fi',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.partnerLogos.localeLight',
+    value: 'Logo ({language})',
+    reason: 'the same word in Finnish'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.partnerLogos.localeLight',
+    value: 'Logo ({language})',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.partnerLogos.localeLight',
+    value: 'Logo ({language})',
+    reason: 'the same word in Luxembourgish'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.locale.light',
+    value: 'Image ({language})',
+    reason: 'the same word in French'
   },
   {
     locale: 'da',

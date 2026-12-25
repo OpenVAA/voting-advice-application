@@ -110,6 +110,9 @@ export const dynamicSettings: DynamicSettings = {
       hideHero: false,
       hideVideo: false
     },
+    nominations: {
+      hideElectionSymbol: false
+    },
     servedEntityTypes: {
       candidate: { registrationModes: [] }
     }

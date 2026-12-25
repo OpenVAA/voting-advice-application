@@ -22,12 +22,18 @@ describe('hasExtendedInfo', () => {
     ).toBe(true);
   });
 
+  test('is true for a question with terms only', () => {
+    expect(
+      hasExtendedInfo(question('', { terms: [{ triggers: ['GDP'], title: 'GDP', content: 'Gross domestic product' }] }))
+    ).toBe(true);
+  });
+
   test('is false for a question with no info and no custom data', () => {
     expect(hasExtendedInfo(question(''))).toBe(false);
   });
 
-  test('is false for a question with empty info, info sections and arguments', () => {
-    expect(hasExtendedInfo(question('', { infoSections: [], arguments: [] }))).toBe(false);
+  test('is false for a question with empty info, info sections, arguments and terms', () => {
+    expect(hasExtendedInfo(question('', { infoSections: [], arguments: [], terms: [] }))).toBe(false);
   });
 
   test('is false for a question whose only argument group is empty', () => {

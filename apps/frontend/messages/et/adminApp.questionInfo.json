@@ -1,7 +1,7 @@
 {
   "adminApp.questionInfo": {
     "title": "Küsimuste teave",
-    "description": "Loo kontekstuaalset teavet valimisnõustaja küsimuste jaoks, sealhulgas terminite definitsioonid ja teabesektsioonid, mis aitavad valijatel küsimusi paremini mõista.",
+    "description": "Loo kontekstuaalset teavet valimiskompassi küsimuste jaoks, sealhulgas terminite definitsioonid ja teabesektsioonid, mis aitavad valijatel küsimusi paremini mõista.",
     "selectElection": "Vali valimised",
     "selectQuestions": "Vali küsimused",
     "noQuestions": "Nende valimiste jaoks ei leitud arvamusküsimusi",

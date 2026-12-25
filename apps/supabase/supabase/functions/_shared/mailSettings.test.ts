@@ -55,6 +55,19 @@ describe('fetchMailSettings', () => {
       expect(branding?.button?.background).toBe('#6b2d7a');
     });
 
+    it('holds the logo of each locale that has its own beside the default one', async () => {
+      const fiPath = PATH.replace('a1b2c3d4', 'b2c3d4e5');
+      const localized = stubClient({
+        data: { branding: { lightTheme: null, lightLogoPath: PATH, lightLogoPathByLocale: { fi: fiPath } } },
+        error: null
+      });
+      const { branding } = await fetchMailSettings(localized.client, PROJECT, 'https://abc.supabase.co');
+      expect(branding?.logo?.url).toContain(`/${PATH}`);
+      expect(branding?.logoByLocale).toEqual({
+        fi: { url: `https://abc.supabase.co/storage/v1/object/public/public-assets/${fiPath}` }
+      });
+    });
+
     it('holds the branding without its logo when the assets origin is null', async () => {
       const { branding } = await fetchMailSettings(client, PROJECT, null);
       expect(branding?.logo).toBeNull();

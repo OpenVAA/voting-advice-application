@@ -2,11 +2,11 @@
 
 # Image slot
 
-One image slot of the branding editor (the logo, the favicon, one of the three app posters, the link preview image or a content page's hero image): an image input for the light and the dark image, each previewed in its own scheme, a Remove for each stored one, and for a poster, the link preview image or a page hero its alt text in a multilingual input. A save posts to the page's `saveImage` action, or `savePageHero` for a page hero slot; a removal posts its own form to `removeImage`, or `removePageHero`.
+One image slot of the branding editor (the logo, the favicon, one of the three app posters, the link preview image or a content page's hero image): an image input for the light and the dark image, each previewed in its own scheme, a Remove for each stored one, for every slot but the favicon the `BrandingLocaleImages` disclosure with a light and a dark replacement for each locale the project offers, and for a poster, the link preview image or a page hero its alt text in a multilingual input. A save posts to the page's `saveImage` action, or `savePageHero` for a page hero slot; a removal posts its own form to `removeImage`, or `removePageHero`.
 
 - Each image is a `BrandingImageField`, whose input belongs to the save form and whose Remove posts a form of its own.
-- The dark input is disabled until the slot has a light image, stored or chosen.
-- Removing the light image removes the dark one too, and its confirmation says so.
+- The dark input, and every locale's inputs, are disabled until the slot has a light image, stored or chosen; each says which image to add first.
+- Removing a light image, the slot's or a locale's, removes its dark one too, and removing the slot's light image the replacements of every locale. The confirmation says so.
 - The slot ends in the kit's save row, `FormActions`: Save and the outcome of the slot's latest save or removal stay in view at the bottom of the window while the slot is on screen.
 - Save and each Remove stay in the Tab order while `blockedReasonId` is given, blocked and described by that box; pressing Save then moves focus to the box.
 
@@ -45,13 +45,17 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
   import BrandingImageField from './BrandingImageField.svelte';
+  import BrandingLocaleImages from './BrandingLocaleImages.svelte';
+  import { focusImageField, slug } from './imageFields';
   import { imageMaxBytes, imageSizeText, imageTypes, SLOT_LABELS } from './imageSlotInfo';
   import IssueList from './IssueList.svelte';
-  import { isPageHeroSlot, isPosterSlot, pageOfHeroSlot } from '../brandingGroups';
+  import { isLocalizedSlot, isPageHeroSlot, isPosterSlot, pageOfHeroSlot } from '../brandingGroups';
+  import { IMAGE_VARIANTS, localeFileName } from '../imageFileName';
   import type { TranslationKey } from '#types/generated/translationKey.ts';
+  import type { ImageVariant } from '../imageFileName';
+  import type { BrandingImageRemoval } from './BrandingImageField.type';
+  import type { BrandingLocaleImage } from './BrandingLocaleImages.type';
   import type { ImageSlotFormProps } from './ImageSlotForm.type';
-
-  type Variant = 'light' | 'dark';
 
   let {
     imageSlot,
@@ -75,7 +79,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   const infoId = `${uid}-info`;
   const noteId = `${uid}-note`;
 
-  const VARIANT_KEYS: Record<Variant, { label: TranslationKey; word: TranslationKey }> = {
+  const VARIANT_KEYS: Record<ImageVariant, { label: TranslationKey; word: TranslationKey }> = {
     light: {
       label: 'adminApp.branding.images.light',
       word: 'adminApp.branding.images.variants.light'
@@ -87,6 +91,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   };
 
   const isPageHero = $derived(isPageHeroSlot(imageSlot));
+  const isLocalized = $derived(isLocalizedSlot(imageSlot));
   const isPoster = $derived(isPageHero || isPosterSlot(imageSlot));
   const saveAction = $derived(isPageHero ? '?/savePageHero' : '?/saveImage');
   const removeAction = $derived(isPageHero ? '?/removePageHero' : '?/removeImage');
@@ -95,8 +100,8 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   const sizeText = $derived(imageSizeText(imageSlot, ctx.locale, t));
   const maxFilesize = $derived(imageMaxBytes(imageSlot));
 
-  /** The locales the project offers, whose alt text each posts as a field of the save form. */
-  const altLocales = projectLocales();
+  /** The locales the project offers, each with an alt text field and, in a slot that takes them, replacement images in the save form. */
+  const locales = projectLocales();
 
   /** The stored alt text, compared by content: reloaded data with the same alt leaves an edit in progress alone. */
   const storedAlt = $derived(JSON.stringify(current.alt ?? {}));
@@ -119,25 +124,58 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   const fieldsInError = $derived(issues.map(({ path }) => fieldOf(path)));
   const otherIssues = $derived(issues.filter((_, index) => !fieldsInError[index]));
 
-  function fieldOf(path: string): 'light' | 'alt' | undefined {
+  /** The field an issue concerns: `light`, `alt` or the name of a locale's light input. */
+  function fieldOf(path: string): string | undefined {
     if (path === `${storedPath}.path`) return 'light';
     if (isPoster && `${path}.`.startsWith(`${storedPath}.alt.`)) return 'alt';
-    return undefined;
+    const code = isLocalized ? locales.find((each) => path === `${storedPath}.byLocale.${each}.path`) : undefined;
+    return code && localeFileName(code, 'light');
   }
 
   $effect(() => {
     if (issues.length === 0) return;
     untrack(() => {
-      if (fieldsInError.includes('light')) document.getElementById(`${uid}-light-image-label`)?.focus();
-      else if (fieldsInError.includes('alt')) document.getElementById(`${uid}-alt-${ctx.locale}`)?.focus();
+      const file = ['light', ...locales.map((code) => localeFileName(code, 'light'))].find((name) =>
+        fieldsInError.includes(name)
+      );
+      const id = file
+        ? `${fileId(file)}-image-label`
+        : fieldsInError.includes('alt')
+          ? `${uid}-alt-${ctx.locale}`
+          : undefined;
+      focusImageField(id);
     });
   });
 
-  function removeConfirmKey(variant: Variant): TranslationKey {
+  function fileId(name: string): string {
+    return `${uid}-${slug(name)}`;
+  }
+
+  function removeConfirmKey(variant: ImageVariant): TranslationKey {
     if (variant === 'dark') return 'adminApp.branding.images.removeDarkConfirm';
+    if (Object.keys(current.byLocale).length > 0) return 'adminApp.branding.images.removeLightWithLocalesConfirm';
     return current.urlDark
       ? 'adminApp.branding.images.removeLightWithDarkConfirm'
       : 'adminApp.branding.images.removeLightConfirm';
+  }
+
+  function localeRemoval({ name, variant, label, removesDark }: BrandingLocaleImage): BrandingImageRemoval {
+    return {
+      action: removeAction,
+      fields: { slot: imageSlot, variant: name, expectedVersion: version ?? '' },
+      text: t('adminApp.branding.images.locale.remove', { image: label }),
+      question: t(
+        removesDark
+          ? 'adminApp.branding.images.locale.removeWithDarkConfirm'
+          : 'adminApp.branding.images.locale.removeConfirm',
+        { image: label }
+      ),
+      confirmLabel: t(
+        variant === 'light' ? 'adminApp.branding.images.removeLight' : 'adminApp.branding.images.removeDark'
+      ),
+      testId: `branding-image-remove-${slug(name)}`,
+      submit
+    };
   }
 
   function handleBlockedSave(): void {
@@ -158,18 +196,18 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
     <p class="text-secondary text-sm">{t('adminApp.branding.images.slots.logoMailInfo')}</p>
   {/if}
 
-  {#each ['light', 'dark'] as const as variant (variant)}
+  {#each IMAGE_VARIANTS as variant (variant)}
     <BrandingImageField
       scheme={variant}
       label={t(VARIANT_KEYS[variant].label)}
-      id="{uid}-{variant}"
+      id={fileId(variant)}
       name={variant}
       form={formId}
       url={variant === 'light' ? current.url : current.urlDark}
       {accept}
       {maxFilesize}
       {sizeText}
-      needsLight={variant === 'dark' && darkDisabled}
+      needsImage={variant === 'dark' && darkDisabled ? t('adminApp.branding.images.darkNeedsLight') : undefined}
       {blockedReasonId}
       error={variant === 'light' && fieldsInError.includes('light')
         ? t('adminApp.branding.errors.imageMissing')
@@ -190,6 +228,26 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
       }} />
   {/each}
 
+  {#if isLocalized}
+    <BrandingLocaleImages
+      byLocale={current.byLocale}
+      summary={t('adminApp.branding.images.locale.images')}
+      info={t('adminApp.branding.images.locale.info')}
+      lightLabel={(language) => t('adminApp.branding.images.locale.light', { language })}
+      darkLabel={(language) => t('adminApp.branding.images.locale.dark', { language })}
+      form={formId}
+      {accept}
+      {maxFilesize}
+      {sizeText}
+      {blockedReasonId}
+      describedBy={infoId}
+      idPrefix={uid}
+      testIdPrefix="branding-image"
+      disabled={darkDisabled}
+      errorFields={fieldsInError}
+      removal={localeRemoval} />
+  {/if}
+
   {#if isPoster}
     <Input
       type="text-multilingual"
@@ -200,7 +258,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
       value={altText}
       onChange={(value) => (altText = { ...((value as LocalizedString | null) ?? {}) })}
       containerProps={{ 'data-testid': 'branding-image-alt' }} />
-    {#each altLocales as code (code)}
+    {#each locales as code (code)}
       <input type="hidden" name="alt.{code}" form={formId} value={altText[code] ?? ''} />
     {/each}
   {/if}

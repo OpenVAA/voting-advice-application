@@ -2,7 +2,7 @@
 
 # Partner logo form
 
-The form of one partner logo of the branding editor, new or stored: image inputs for the light and the dark logo, each previewed in its own scheme, a disclosure with a light and a dark replacement for each locale the project offers, the alt text in a multilingual input and the link in a URL input. Save posts the entry to the page's `savePartnerLogo` action; each stored dark or locale image has its own Remove, which posts to `removePartnerLogoImage` after a confirmation.
+The form of one partner logo of the branding editor, new or stored: image inputs for the light and the dark logo, each previewed in its own scheme, the `BrandingLocaleImages` disclosure with a light and a dark replacement for each locale the project offers, the alt text in a multilingual input and the link in a URL input. Save posts the entry to the page's `savePartnerLogo` action; each stored dark or locale image has its own Remove, which posts to `removePartnerLogoImage` after a confirmation.
 
 - Each image is a `BrandingImageField`, whose input belongs to the save form and whose Remove posts a form of its own. The alt text and the link are posted by hidden fields of the save form.
 - A new entry needs a light logo. A dark input is disabled until its light image exists, stored or chosen, as the server requires.
@@ -36,10 +36,11 @@ The form of one partner logo of the branding editor, new or stored: image inputs
   import { projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
   import BrandingImageField from './BrandingImageField.svelte';
+  import BrandingLocaleImages from './BrandingLocaleImages.svelte';
+  import { focusImageField, slug } from './imageFields';
   import {
     PARTNER_LOGO_MAX_BYTES,
     partnerLogoMaxSizeText,
@@ -47,16 +48,10 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     partnerLogoTypesText
   } from './imageSlotInfo';
   import IssueList from './IssueList.svelte';
+  import { IMAGE_VARIANTS, localeFileName } from '../imageFileName';
+  import type { ImageFileName } from '../imageFileName';
+  import type { BrandingImageRemoval } from './BrandingImageField.type';
   import type { PartnerLogoFormProps } from './PartnerLogoForm.type';
-
-  /** One file field of the form: its posted name, its label, its stored image, the variant its removal posts and whether it waits for a light image. */
-  type FileField = {
-    name: string;
-    label: string;
-    url: string | null;
-    removeVariant?: string;
-    needsLight?: string;
-  };
 
   let {
     entry,
@@ -77,6 +72,7 @@ The form of one partner logo of the branding editor, new or stored: image inputs
 
   const uid = $props.id();
   const formId = `${uid}-save`;
+  const fileIdPrefix = `${uid}-file`;
 
   const accept = partnerLogoTypes().accept;
   /** The locales the project offers. */
@@ -91,8 +87,8 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     })
   );
 
-  /** The stored address each input's chosen file was chosen over, `null` for none, by the input's name. A changed address empties the input, so a dark input waiting for its light image is open only while a file is chosen over no address. */
-  let chosenOver = $state<Record<string, string | null | undefined>>({});
+  /** Whether a light file is chosen. Only a new entry's dark input waits for one, since a stored entry has a light image. */
+  let lightChosen = $state(false);
 
   /** The stored alt text, compared by content: reloaded data with the same alt leaves an edit in progress alone. */
   const storedAlt = $derived(JSON.stringify(entry?.alt ?? {}));
@@ -102,42 +98,6 @@ The form of one partner logo of the branding editor, new or stored: image inputs
   const storedHref = $derived(entry?.href ?? '');
   /** The link as edited, reset to the stored one whenever that changes. */
   let href = $derived(storedHref);
-
-  const mainFields = $derived<Array<FileField>>([
-    { name: 'light', label: t('adminApp.branding.partnerLogos.light'), url: entry?.url ?? null },
-    {
-      name: 'dark',
-      label: t('adminApp.branding.partnerLogos.dark'),
-      url: entry?.urlDark ?? null,
-      removeVariant: 'dark',
-      needsLight: entry ? undefined : 'light'
-    }
-  ]);
-
-  const localeFields = $derived(
-    locales.map((code) => {
-      const language = t(assertTranslationKey(`lang.${code}`));
-      const stored = entry?.byLocale[code];
-      return {
-        code,
-        fields: [
-          {
-            name: `locale.${code}.light`,
-            label: t('adminApp.branding.partnerLogos.localeLight', { language }),
-            url: stored?.url ?? null,
-            removeVariant: `locale.${code}`
-          },
-          {
-            name: `locale.${code}.dark`,
-            label: t('adminApp.branding.partnerLogos.localeDark', { language }),
-            url: stored?.urlDark ?? null,
-            removeVariant: `locale.${code}.dark`,
-            needsLight: stored?.url ? undefined : `locale.${code}.light`
-          }
-        ] satisfies Array<FileField>
-      };
-    })
-  );
 
   /** The names of the fields the issues concern: a file field's own, `alt` or `href`. */
   const fieldsInError = $derived(issues.map(({ path }) => fieldOf(path)));
@@ -151,35 +111,47 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     if (member === 'href') return 'href';
     if (`${member}.`.startsWith('alt.')) return 'alt';
     const code = /^byLocale\.([^.]+)\.path$/.exec(member)?.[1];
-    return code && locales.includes(code) ? `locale.${code}.light` : undefined;
+    return code && locales.includes(code) ? localeFileName(code, 'light') : undefined;
   }
 
   $effect(() => {
     if (issues.length === 0) return;
     untrack(() => {
-      const file = [...mainFields, ...localeFields.flatMap(({ fields }) => fields)].find(({ name }) =>
+      const file = ['light', ...locales.map((code) => localeFileName(code, 'light'))].find((name) =>
         fieldsInError.includes(name)
       );
       const id = file
-        ? `${fileId(file.name)}-image-label`
+        ? `${fileId(file)}-image-label`
         : fieldsInError.includes('alt')
           ? `${uid}-alt-${ctx.locale}`
           : fieldsInError.includes('href')
             ? `${uid}-href`
             : undefined;
-      const control = id ? document.getElementById(id) : null;
-      const disclosure = control?.closest('details');
-      if (disclosure) disclosure.open = true;
-      control?.focus();
+      focusImageField(id);
     });
   });
 
   function fileId(name: string): string {
-    return `${uid}-file-${slug(name)}`;
+    return `${fileIdPrefix}-${slug(name)}`;
   }
 
-  function slug(variant: string): string {
-    return variant.replaceAll('.', '-');
+  /** The removal of a stored image of the entry, which asks also about the image's dark one when that goes with it; a new entry has none. */
+  function removalOf(name: ImageFileName, label: string, removesDark = false): BrandingImageRemoval | undefined {
+    if (!entry) return undefined;
+    return {
+      action: '?/removePartnerLogoImage',
+      fields: { id: entry.id, variant: name, expectedVersion: version ?? '' },
+      text: t('adminApp.branding.partnerLogos.removeImage', { image: label }),
+      question: t(
+        removesDark
+          ? 'adminApp.branding.images.locale.removeWithDarkConfirm'
+          : 'adminApp.branding.partnerLogos.removeImageConfirm',
+        { image: label }
+      ),
+      confirmLabel: t('adminApp.branding.partnerLogos.removeConfirmLabel'),
+      testId: `branding-partner-logo-remove-${slug(name)}`,
+      submit
+    };
   }
 
   function handleBlockedSave(): void {
@@ -187,58 +159,48 @@ The form of one partner logo of the branding editor, new or stored: image inputs
   }
 </script>
 
-{#snippet fileField(field: FileField)}
-  {@const variant = field.removeVariant}
-  <BrandingImageField
-    scheme={field.name.endsWith('dark') ? 'dark' : 'light'}
-    label={field.label}
-    id={fileId(field.name)}
-    name={field.name}
-    form={formId}
-    url={field.url}
-    {accept}
-    maxFilesize={PARTNER_LOGO_MAX_BYTES}
-    sizeText={fileInfo}
-    required={field.name === 'light' && !entry}
-    needsLight={!!field.needsLight && chosenOver[field.needsLight] !== null}
-    {blockedReasonId}
-    error={fieldsInError.includes(field.name) ? t('adminApp.branding.errors.imageMissing') : undefined}
-    onChange={(value) => (chosenOver[field.name] = value ? field.url : undefined)}
-    testId="branding-partner-logo-file-{slug(field.name)}"
-    removal={entry && variant
-      ? {
-          action: '?/removePartnerLogoImage',
-          fields: { id: entry.id, variant, expectedVersion: version ?? '' },
-          text: t('adminApp.branding.partnerLogos.removeImage', { image: field.label }),
-          question: t('adminApp.branding.partnerLogos.removeImageConfirm', { image: field.label }),
-          confirmLabel: t('adminApp.branding.partnerLogos.removeConfirmLabel'),
-          testId: `branding-partner-logo-remove-${slug(variant)}`,
-          submit
-        }
-      : undefined} />
-{/snippet}
-
 <fieldset {...concatClass(restProps, 'gap-lg flex min-w-0 flex-col')}>
   <legend class="mb-sm font-bold">
     {entry ? t('adminApp.branding.partnerLogos.entry', { position }) : t('adminApp.branding.partnerLogos.new')}
   </legend>
 
-  {#each mainFields as field (field.name)}
-    {@render fileField(field)}
+  {#each IMAGE_VARIANTS as variant (variant)}
+    {@const label = t(`adminApp.branding.partnerLogos.${variant}`)}
+    <BrandingImageField
+      scheme={variant}
+      {label}
+      id={fileId(variant)}
+      name={variant}
+      form={formId}
+      url={(variant === 'light' ? entry?.url : entry?.urlDark) ?? null}
+      {accept}
+      maxFilesize={PARTNER_LOGO_MAX_BYTES}
+      sizeText={fileInfo}
+      required={variant === 'light' && !entry}
+      needsImage={variant === 'dark' && !entry && !lightChosen
+        ? t('adminApp.branding.images.darkNeedsLight')
+        : undefined}
+      {blockedReasonId}
+      error={fieldsInError.includes(variant) ? t('adminApp.branding.errors.imageMissing') : undefined}
+      onChange={variant === 'light' ? (value) => (lightChosen = !!value) : undefined}
+      testId="branding-partner-logo-file-{variant}"
+      removal={variant === 'dark' ? removalOf(variant, label) : undefined} />
   {/each}
 
-  <details data-testid="branding-partner-logo-locales">
-    <summary
-      class="min-h-touch focus-visible:outline-base-content cursor-pointer py-12 font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
-      >{t('adminApp.branding.partnerLogos.localeImages')}</summary>
-    <div class="gap-md mt-md flex flex-col">
-      {#each localeFields as { code, fields } (code)}
-        {#each fields as field (field.name)}
-          {@render fileField(field)}
-        {/each}
-      {/each}
-    </div>
-  </details>
+  <BrandingLocaleImages
+    byLocale={entry?.byLocale ?? {}}
+    summary={t('adminApp.branding.partnerLogos.localeImages')}
+    lightLabel={(language) => t('adminApp.branding.partnerLogos.localeLight', { language })}
+    darkLabel={(language) => t('adminApp.branding.partnerLogos.localeDark', { language })}
+    form={formId}
+    {accept}
+    maxFilesize={PARTNER_LOGO_MAX_BYTES}
+    sizeText={fileInfo}
+    {blockedReasonId}
+    idPrefix={fileIdPrefix}
+    testIdPrefix="branding-partner-logo"
+    errorFields={fieldsInError}
+    removal={({ name, label, removesDark }) => removalOf(name, label, removesDark)} />
 
   <Input
     type="text-multilingual"

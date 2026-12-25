@@ -12,7 +12,7 @@
  * 4. **The notice** — a sentence for each reason a visitor is sent here with, from the address bar or from the page's load, and nothing for any other text in the address bar; the heading names it as its description while it is shown.
  * 5. **A deep link's target** — carried on by the first entry as it is, and by nothing else.
  * 6. **The links under the entries** — the help page, and the voter app where it is accessible.
- * 7. **Contact support** — a button under the links that opens the support form with the sign-in failure.
+ * 7. **Support** — reached through the help page: the screen has no support button of its own.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -24,10 +24,9 @@ import { page } from '$app/state';
 import type { AppCustomization } from '#lib/contexts/app/appCustomization.type.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
-const { goto, leaveByFullLoad, openSupportModal } = vi.hoisted(() => ({
+const { goto, leaveByFullLoad } = vi.hoisted(() => ({
   goto: vi.fn(),
-  leaveByFullLoad: vi.fn(),
-  openSupportModal: vi.fn()
+  leaveByFullLoad: vi.fn()
 }));
 
 // The other members stay the resolvable stubs: components the page reaches import them too.
@@ -73,14 +72,13 @@ const { context, box } = fakeContestantContext(DEFAULT_SETTINGS, (held) => ({
 
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
-// The app half the support block reads: the Contestant App, with the opener of the support dialog.
+// The app context the page's components read: the Contestant App's.
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: (key: string) => key,
     appCustomization: { current: {} },
     appType: { current: 'contestant' },
-    getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
-    openSupportModal: { current: openSupportModal }
+    getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) }
   })
 }));
 
@@ -285,6 +283,17 @@ describe('the frame', () => {
     customization.current = {};
     const plain = render();
     expect(plain.querySelector('picture source')).toBeNull();
+  });
+
+  it("shows the project's partner logos when it has any, and no list when it has none", () => {
+    customization.current = { partnerLogos: [{ id: 'eu', url: '/eu.png', alt: 'Co-funded by the European Union' }] };
+    const target = render();
+    expect(target.querySelectorAll('[data-testid="voter-home-partner-logo"]')).toHaveLength(1);
+    expect(target.querySelector('[data-testid="voter-home-partner-logo"] img')?.getAttribute('alt')).toBe(
+      'Co-funded by the European Union'
+    );
+    customization.current = {};
+    expect(render().querySelector('[data-testid="voter-home-partner-logos"]')).toBeNull();
   });
 });
 
@@ -665,19 +674,11 @@ describe('the links under the entries', () => {
   });
 });
 
-describe('contact support', () => {
-  it('offers a button under the help link that opens the support form with the sign-in failure', () => {
+describe('support', () => {
+  it('leads to support through the help page and has no support button of its own', () => {
     const target = render();
-    const support = one(target, '[data-testid="contestant-contact-support"]');
-    expect(support.tagName).toBe('BUTTON');
-    expect(support.getAttribute('type')).toBe('button');
-    expect(support.hasAttribute('href')).toBe(false);
+    expect(one(target, HELP).getAttribute('href')).toBe(buildRoute({ route: 'ContestantAppHelp' }, { params: {} }));
+    expect(target.querySelector('[data-testid="contestant-contact-support"]')).toBeNull();
     expect(target.querySelector('[href^="mailto:"]')).toBeNull();
-    expect(one(target, HELP).compareDocumentPosition(support) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    support.click();
-    expect(openSupportModal).toHaveBeenCalledOnce();
-    expect(openSupportModal).toHaveBeenCalledWith({ failure: 'sign-in' });
-    expect(goto).not.toHaveBeenCalled();
   });
 });

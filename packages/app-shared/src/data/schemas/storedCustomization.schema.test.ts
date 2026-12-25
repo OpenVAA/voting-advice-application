@@ -69,7 +69,7 @@ describe('StoredCustomizationSchema', () => {
   it('accepts a representative full payload with every measured stored-shape divergence', () => {
     const input = {
       publisherName: { en: 'The Publisher', fi: 'Julkaisija' },
-      publisherLogo: { path: 'brand/logo.png', pathDark: 'brand/logo-dark.png', alt: 'Logo' },
+      publisherLogo: { path: 'brand/logo.png', pathDark: 'brand/logo-dark.png' },
       poster: { path: 'brand/poster.png', alt: { en: 'The poster', fi: 'Juliste' } },
       contestantPoster: { path: 'brand/cand-poster.png', focalPoint: { x: 0.5, y: 0.25 } },
       translationOverrides: { 'common.next': { en: 'Onwards', fi: 'Eteenpäin' } },
@@ -93,12 +93,31 @@ describe('StoredCustomizationSchema', () => {
     expect(result.success === false && JSON.stringify(result.error.issues)).toMatch(/bogusTopLevel/);
   });
 
-  it('LEVEL 2: rejects an unknown key inside `publisherLogo`, which reuses `StoredImageSchema`', () => {
-    // The image member is the shared `StoredImageSchema`, so this case also proves the reuse is by reference rather than by a re-declared, laxer copy.
+  it('LEVEL 2: rejects an unknown key inside `publisherLogo`, which reuses `StoredLocalizedImageSchema`', () => {
+    // The image member is the shared `StoredLocalizedImageSchema`, so this case also proves the reuse is by reference rather than by a re-declared, laxer copy.
     const result = StoredCustomizationSchema.safeParse({ publisherLogo: { path: 'a.png', bogusImageKey: 1 } });
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues[0]?.message).toMatch(/Unrecognized key/);
     expect(result.success === false && result.error.issues[0]?.path).toEqual(['publisherLogo']);
+  });
+
+  it.each(['publisherLogo', 'poster', 'contestantPoster', 'adminPoster', 'shareImage'])(
+    'LEVEL 3: rejects an unknown key inside a `%s.byLocale` image',
+    (key) => {
+      const result = StoredCustomizationSchema.safeParse({
+        [key]: { path: 'a.png', byLocale: { fi: { path: 'fi.png', bogusLocaleImageKey: 1 } } }
+      });
+      expect(result.success).toBe(false);
+      expect(result.success === false && result.error.issues[0]?.path).toEqual([key, 'byLocale', 'fi']);
+    }
+  );
+
+  it('rejects `byLocale` on the favicon, which has one image for every locale', () => {
+    const result = StoredCustomizationSchema.safeParse({
+      favicon: { path: 'a.png', byLocale: { fi: { path: 'fi.png' } } }
+    });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['favicon']);
   });
 
   it('LEVEL 2: rejects an unknown key inside a `contestantAppFAQ` entry', () => {
@@ -137,10 +156,11 @@ describe('StoredCustomizationSchema', () => {
     expect(result.success === false ? result.error.issues : result.success).toBe(true);
   });
 
-  it('keeps a plain-string `publisherLogo.alt`, as every image but the posters does', () => {
-    expect(
-      StoredCustomizationSchema.safeParse({ publisherLogo: { path: 'brand/logo.png', alt: 'Logo' } }).success
-    ).toBe(true);
+  it.each(['publisherLogo', 'favicon'])('refuses an `alt` on `%s`, which has none', (key) => {
+    const result = StoredCustomizationSchema.safeParse({ [key]: { path: 'brand/image.png', alt: 'Logo' } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.message).toMatch(/Unrecognized key/);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual([key]);
   });
 
   it('accepts a `null` favicon, as the other image members do', () => {

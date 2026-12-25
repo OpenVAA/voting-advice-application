@@ -13,7 +13,7 @@
         "candidate": "Perustietosi, mielipiteesi ja esikatselu avautuvat, kun sinulla on ehdokkuus.",
         "organization": "Perustiedot, mielipiteet ja esikatselu avautuvat, kun puolueellasi on ehdokkuus."
       },
-      "preview": "Esikatselu avautuu, kun vaadittavat perustiedot on täytetty ja kaikkiin mielipidekysymyksiin on vastattu.",
+      "preview": "Esikatselu avautuu, kun vaadittavat perustiedot on täytetty ja kaikkiin väittämiin on vastattu.",
       "previewNoQuestions": "Esikatselu avautuu, kun vaadittavat perustiedot on täytetty."
     },
     "contactSupportLink": "ota yhteyttä tukeen",
@@ -21,10 +21,10 @@
     "fullyCompleted": "Onneksi olkoon! Olet täyttänyt kaikki vaalikoneeseen tarvittavat tiedot.",
     "greeting": "Hei, {username}!",
     "home": "Alku",
-    "isHiddenBecauseMissing": "Profiiliasi ei näytetä vaalikoneessa, koska et vastannut kaikkiin kysymyksiin.",
+    "isHiddenBecauseMissing": "Profiiliasi ei näytetä vaalikoneessa, koska et vastannut kaikkiin kysymyksiin ja väittämiin.",
     "nominationsNotEditable": "Ehdokkuuksia ei voi enää muuttaa tässä sovelluksessa. Jos jokin on väärin tai puuttuu, ota yhteyttä tukeen.",
     "nominationsNotEditableAnswersLocked": "Ehdokkuuksia ei voi enää muuttaa, koska muokkaaminen on päättynyt tässä sovelluksessa. Jos jokin on väärin tai puuttuu, ota yhteyttä tukeen.",
     "voterApp": "Äänestäjien vaalikone",
-    "willBeHiddenIfMissing": "Tietosi eivät näy vaalikoneessa ennen kuin olet vastannut kaikkiin kysymyksiin."
+    "willBeHiddenIfMissing": "Tietosi eivät näy vaalikoneessa ennen kuin olet vastannut kaikkiin kysymyksiin ja väittämiin."
   }
 }

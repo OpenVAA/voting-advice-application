@@ -1,6 +1,6 @@
 # QuestionExtendedInfo
 
-Display the question's expandable information content.
+Display the question's expandable information content: its info text, then its info sections, its arguments and, last, its terms as a list of each term and its explanation.
 
 ### Properties
 

@@ -117,6 +117,28 @@ describe('(voters)/(located)/+layout.ts — research parameters', () => {
   });
 });
 
+describe('(voters)/(located)/+layout.ts — a full selection in the address', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('is read once, without waiting for the root load', async () => {
+    const parent = vi.fn(() => new Promise<never>(() => {}));
+    const loaded = await load({
+      data: { supabaseCookies: [], projectId: '00000000-0000-0000-0000-000000000001' },
+      fetch: (async () => new Response()) as typeof fetch,
+      parent,
+      untrack: <TValue>(fn: () => TValue): TValue => fn(),
+      url: new URL('https://vaa.test/results?electionId=e1&constituencyId=c1')
+    } as unknown as Parameters<typeof load>[0]);
+    expect(loaded).toHaveProperty('questionData');
+    expect(loaded).toHaveProperty('nominationData');
+    expect(getQuestionData).toHaveBeenCalledTimes(1);
+    expect(getNominationData).toHaveBeenCalledTimes(1);
+    expect(parent).not.toHaveBeenCalled();
+  });
+});
+
 describe("the located layout and the request's project", () => {
   it('the server load returns the project beside the cookies, and `null` for a request that names none', async () => {
     const { load: serverLoad } = await import('./+layout.server');

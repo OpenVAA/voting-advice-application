@@ -32,6 +32,7 @@ The `(protected)` group is defined once, as `PROTECTED_GROUP` in `#lib/routes/in
 - `APP_GATES` and `resolveAppGate` in `appGates.ts` are the table the request hook uses to gate the Contestant App and the Admin App.
 - `hostRoutes.ts` decides which hosts serve a route in `host` mode: `tenant` (the Voter App, the Contestant App and their endpoints), `deployment` (the Admin App, its endpoints and the central bank-authentication callback), `any`, or `hostless` (the health check).
 - `params.ts` lists the parameters, `parseParams.ts` reads them from the current page, and `impliedParams.ts` implies elections and constituencies that need not be selected.
+- `addressWithoutUnknownIds.ts` removes the election and constituency ids that name nothing from an address, such as an old link's. It shortens a results path that names an unknown election to `/results`. The Voter App's `(voters)/+layout.ts` redirects to the cleaned address when a visitor enters the app, so that the selection starts again. While the project is closed, an address that gives both ids is left as it is.
 - `selectionOrder.ts` decides the order of the election and constituency selection: which step an address leads to. The Voter App's two selection pages and the Contestant App's nomination editor ask the same functions with different values; see [Defining nominations](/developers-guide/contestant-app/defining-nominations#the-order-of-the-steps).
 - `buildRoute.ts` builds URLs.
 

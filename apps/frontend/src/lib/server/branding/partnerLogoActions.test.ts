@@ -367,7 +367,7 @@ describe('removePartnerLogoImage', () => {
     const result = await removePartnerLogoImage({
       writer,
       projectId: PROJECT,
-      form: formOf({ id: A, variant: 'locale.fi' })
+      form: formOf({ id: A, variant: 'locale.fi.light' })
     });
     expect(result).toMatchObject({ ok: true });
     const { byLocale: _byLocale, ...rest } = ENTRY_A;
@@ -393,8 +393,8 @@ describe('removePartnerLogoImage', () => {
   it.each([
     ['an unknown id', { id: B, variant: 'dark' }],
     ['the light image', { id: A, variant: 'light' }],
-    ['an unsupported locale', { id: A, variant: 'locale.xx' }],
-    ['a locale the entry has no image for', { id: A, variant: 'locale.sv' }]
+    ['an unsupported locale', { id: A, variant: 'locale.xx.light' }],
+    ['a locale the entry has no image for', { id: A, variant: 'locale.sv.light' }]
   ])('refuses %s', async (_, fields) => {
     const writer = fakeWriter({ partnerLogos: [ENTRY_A] });
     const result = await removePartnerLogoImage({ writer, projectId: PROJECT, form: formOf(fields) });

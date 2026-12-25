@@ -4,6 +4,8 @@
 
 # What are the statements or questions posed?
 
+This chapter speaks of statements, as the research literature does; the application and its settings call a statement an opinion question.
+
 <ResearchQuote
 title="Statements"
 author="Veikko Isotalo"

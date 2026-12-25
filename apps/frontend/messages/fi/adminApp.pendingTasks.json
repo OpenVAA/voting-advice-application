@@ -16,12 +16,12 @@
       "counts": {
         "approve": "Hyväksy nimenmuutos: {count}",
         "confirm": "Vahvista: {count}",
-        "create": "Luo pyydetty puolue tai liitto: {count}",
+        "create": "Luo pyydetty puolue tai vaaliliitto: {count}",
         "delete": {
           "alliance": "Poista vahvistamaton vaaliliitto: {count}",
           "party": "Poista vahvistamaton puolue: {count}"
         },
-        "link": "Liitä olemassa olevaan puolueeseen tai liittoon: {count}",
+        "link": "Liitä olemassa olevaan puolueeseen tai vaaliliittoon: {count}",
         "reject": "Hylkää: {count}"
       },
       "label": "Joukkotoiminnot",
@@ -30,8 +30,12 @@
       "rejectTitle": "Hylätäänkö valitut tehtävät?",
       "selected": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Ei valittuja tehtäviä",
             "count=1": "1 tehtävä valittu",
@@ -85,8 +89,14 @@
     "group": {
       "candidates": [
         {
-          "declarations": ["input count", "input name", "input election"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count",
+            "input name",
+            "input election"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "{name} · {election} · Ei ehdokkaita",
             "count=1": "{name} · {election} · 1 ehdokas",
@@ -96,8 +106,14 @@
       ],
       "organizations": [
         {
-          "declarations": ["input count", "input name", "input election"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count",
+            "input name",
+            "input election"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "{name} · {election} · Ei puolueita",
             "count=1": "{name} · {election} · 1 puolue",
@@ -143,8 +159,12 @@
     "pager": {
       "total": [
         {
-          "declarations": ["input total"],
-          "selectors": ["total"],
+          "declarations": [
+            "input total"
+          ],
+          "selectors": [
+            "total"
+          ],
           "match": {
             "total=0": "Ei tehtäviä",
             "total=1": "1 tehtävä",
@@ -167,8 +187,12 @@
       "children": {
         "alliance": [
           {
-            "declarations": ["input count"],
-            "selectors": ["count"],
+            "declarations": [
+              "input count"
+            ],
+            "selectors": [
+              "count"
+            ],
             "match": {
               "count=0": "Ei ehdokkuuksia tämän vaaliliiton alla",
               "count=1": "1 ehdokkuus tämän vaaliliiton alla",
@@ -178,8 +202,12 @@
         ],
         "party": [
           {
-            "declarations": ["input count"],
-            "selectors": ["count"],
+            "declarations": [
+              "input count"
+            ],
+            "selectors": [
+              "count"
+            ],
             "match": {
               "count=0": "Ei ehdokkuuksia tämän puolueen alla",
               "count=1": "1 ehdokkuus tämän puolueen alla",
@@ -198,10 +226,10 @@
       "chooseFirst": "Valitse puolue tai vaaliliitto, johon liitetään.",
       "createAlliance": "Luo uusi vaaliliitto…",
       "createParty": "Luo uusi puolue…",
-      "limit": "Kerralla voi käsitellä enintään {max} ehdokasasettelua. Käsittele ryhmän loput sen jälkeen.",
+      "limit": "Kerralla voi käsitellä enintään {max} ehdokkuutta. Käsittele ryhmän loput sen jälkeen.",
       "link": "Liitä",
-      "members": "Ehdokasasettelut",
-      "noneSelected": "Valitse vähintään yksi ehdokasasettelu käsitelläksesi pyynnön.",
+      "members": "Ehdokkuudet",
+      "noneSelected": "Valitse vähintään yksi ehdokkuus käsitelläksesi pyynnön.",
       "parentsFailed": {
         "alliance": "Vaaliliittoja ei voitu ladata, joten mitään ei voi valita. Lataa sivu uudelleen.",
         "party": "Puolueita ei voitu ladata, joten mitään ei voi valita. Lataa sivu uudelleen."
@@ -222,9 +250,9 @@
       "approvePrompt": "Hyväksytäänkö nimenmuutos?",
       "confirm": "Vahvista",
       "confirmNominationBody": "Äänestäjät näkevät ehdokasasettelun, kun ehdokas on vahvistettu, samoin kuin puolue ja vaaliliitto, joiden alle se mahdollisesti kuuluu, ja niiden ehdokasasettelut.",
-      "confirmNominationPrompt": "Vahvistetaanko tämä ehdokasasettelu?",
+      "confirmNominationPrompt": "Vahvistetaanko tämä ehdokkuus?",
       "confirmPartyBody": {
-        "alliance": "Vaaliliiton ehdokasasettelu tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun itse vaaliliitto on vahvistettu.",
+        "alliance": "Vaaliliiton ehdokkuus tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun itse vaaliliitto on vahvistettu.",
         "party": "Puolueen ehdokasasettelu tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun myös itse puolue ja sen vaaliliitto, jos sillä on sellainen, on vahvistettu."
       },
       "confirmPartyPrompt": {
@@ -233,8 +261,8 @@
       },
       "delete": "Poista",
       "deleteBody": {
-        "alliance": "Sen ehdokasasettelut jäävät ilman vaaliliittoa.",
-        "party": "Sen ehdokasasettelut jäävät ilman puoluetta."
+        "alliance": "Sen ehdokkuudet jäävät ilman vaaliliittoa.",
+        "party": "Sen ehdokkuudet jäävät ilman puoluetta."
       },
       "deletePrompt": {
         "alliance": "Poistetaanko tämä vaaliliitto?",
@@ -242,8 +270,8 @@
       },
       "merge": "Yhdistä…",
       "mergeBody": {
-        "alliance": "Sen ehdokasasettelut siirtyvät valitsemasi vaaliliiton alle, ja se poistetaan.",
-        "party": "Sen ehdokasasettelut siirtyvät valitsemasi puolueen alle, ja se poistetaan."
+        "alliance": "Sen ehdokkuudet siirtyvät valitsemasi vaaliliiton alle, ja se poistetaan.",
+        "party": "Sen ehdokkuudet siirtyvät valitsemasi puolueen alle, ja se poistetaan."
       },
       "mergeChooseFirst": {
         "alliance": "Valitse vaaliliitto, johon yhdistetään.",

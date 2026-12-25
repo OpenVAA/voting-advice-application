@@ -1,5 +1,5 @@
 /**
- * `StoredPartnerLogoSchema` and `StoredPartnerLogosSchema`: one partner logo of the Voter App front page and the ordered list of them in the project's customization.
+ * `StoredPartnerLogoSchema` and `StoredPartnerLogosSchema`: one partner logo of the project and the ordered list of them in its customization.
  *
  * Covers a full and a bare entry, one unknown-key rejection per level (the entry and a `byLocale` image), the locale-object `alt`, the `href` check, the UUID `id`, a missing `path`, the length limit and duplicate ids.
  */
@@ -42,6 +42,14 @@ describe('StoredPartnerLogoSchema', () => {
 
   it('accepts a bare entry: an id and a light path', () => {
     expect(StoredPartnerLogoSchema.safeParse(BARE).success).toBe(true);
+  });
+
+  it('accepts a `byLocale` entry with a size and a focal point', () => {
+    const result = StoredPartnerLogoSchema.safeParse({
+      ...FULL,
+      byLocale: { fi: { path: brandingPath('eu-fi.png'), width: 120, height: 40, focalPoint: { x: 0.5, y: 0.5 } } }
+    });
+    expect(result.success).toBe(true);
   });
 
   it.each([
@@ -91,15 +99,5 @@ describe('StoredPartnerLogosSchema', () => {
     const result = StoredPartnerLogosSchema.safeParse([BARE, { ...FULL, id: ID_B }]);
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues.map((issue) => issue.path)).toEqual([[1, 'id']]);
-  });
-});
-
-describe('StoredPartnerLogoImageSchema', () => {
-  it('accepts a `byLocale` entry with a size and a focal point', () => {
-    const result = StoredPartnerLogoSchema.safeParse({
-      ...FULL,
-      byLocale: { fi: { path: brandingPath('eu-fi.png'), width: 120, height: 40, focalPoint: { x: 0.5, y: 0.5 } } }
-    });
-    expect(result.success).toBe(true);
   });
 });

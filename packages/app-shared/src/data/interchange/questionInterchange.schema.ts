@@ -33,6 +33,7 @@ export const LOCALIZED_CUSTOM_DATA_PATHS = [
   ['infoSections'],
   ['terms'],
   ['arguments'],
+  ['fillingInfo'],
   ['rangeLabels', 'top'],
   ['rangeLabels', 'bottom']
 ] as const;

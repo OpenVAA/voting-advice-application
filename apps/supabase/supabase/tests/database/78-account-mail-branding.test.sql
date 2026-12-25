@@ -1,6 +1,6 @@
 -- 78-account-mail-branding.test.sql: the branding the account-access mails read, and who may write a project's branding
 --
--- `account_access_mail_settings` answers, beside `defaultLocale`, `locales`, `overrides`, `senderName` and `adminContact`, a `branding` object with exactly two members: `lightTheme`, the stored `customization.theme.light` object, and `lightLogoPath`, the stored `customization.publisherLogo.path` string. Each is JSON null when it is absent or of another JSON type, and the other member is still answered. Nothing else of the customisation reaches the answer, so the fixture stores every other branding value (the dark theme, the font, the favicon, the dark logo, both posters, the publisher name, an unread translation override and an unknown root member) beside the answered ones, and the whole answer but its locale is compared with the exact object expected.
+-- `account_access_mail_settings` answers, beside `defaultLocale`, `locales`, `overrides`, `senderName` and `adminContact`, a `branding` object with exactly three members: `lightTheme`, the stored `customization.theme.light` object, `lightLogoPath`, the stored `customization.publisherLogo.path` string, and `lightLogoPathByLocale`, the string `path` of each `customization.publisherLogo.byLocale` member. The first two are JSON null when absent or of another JSON type, the third is an empty object, and the other members are still answered. Nothing else of the customisation reaches the answer, so the fixture stores every other branding value (the dark theme, the font, the favicon, the dark logos, the size of a locale's logo, both posters, the publisher name, an unread translation override and an unknown root member) beside the answered ones, and the whole answer but its locale is compared with the exact object expected.
 --
 -- A project's branding is written through two doors: an UPDATE of `app_settings.customization`, which `admin_update_app_settings` admits for holders of `project.edit_app_settings`, and an upload under `<project>/project/` in `public-assets`, which `storage_path_can` maps to the same permission. Three non-holders are refused at both doors (an entity editor of the same project, a signed-in user with no grant, and the project admin of another project) and two holders are admitted (the project's admin and a project editor). An UPDATE refused by row-level security affects no row silently, so the refusal is asserted by its affected-row count and by the column read back as `postgres`.
 --
@@ -22,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (29);
+  plan (33);
 
 SELECT
   create_test_data ();
@@ -56,7 +56,16 @@ SET
     "favicon": {"path": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/favicon-leak.png"},
     "publisherLogo": {
       "path": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/logo-light.png",
-      "pathDark": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/logo-dark-leak.png"
+      "pathDark": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/logo-dark-leak.png",
+      "byLocale": {
+        "fi": {
+          "path": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/logo-light-fi.png",
+          "pathDark": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/logo-dark-fi-leak.png",
+          "width": 240,
+          "height": 48
+        },
+        "sv": {"path": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/logo-light-sv.png"}
+      }
     },
     "poster": {"path": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/voter-poster-leak.jpg"},
     "contestantPoster": {"path": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/contestant-poster-leak.jpg"},
@@ -110,7 +119,11 @@ SELECT
           "tint": "#e0ecf8",
           "overrides": {"primary-content": "#ffffff"}
         },
-        "lightLogoPath": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/logo-light.png"
+        "lightLogoPath": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/logo-light.png",
+        "lightLogoPathByLocale": {
+          "fi": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/logo-light-fi.png",
+          "sv": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/project/branding/logo-light-sv.png"
+        }
       },
       "locales": null,
       "overrides": {
@@ -120,7 +133,7 @@ SELECT
       "senderName": null,
       "adminContact": null
     }'::jsonb,
-    'MAIL-BRANDING: beside the default locale the answer is exactly the stored light theme, the light logo path, the overrides the mails read and three nulls for the locale subset, sender name and contact the project does not store'
+    'MAIL-BRANDING: beside the default locale the answer is exactly the stored light theme, the light logo path and that of each locale with its own, the overrides the mails read and three nulls for the locale subset, sender name and contact the project does not store'
   );
 
 -- =====================================================================
@@ -138,7 +151,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"lightTheme": null, "lightLogoPath": "p/logo.png"}'::jsonb,
+    '{"lightTheme": null, "lightLogoPath": "p/logo.png", "lightLogoPathByLocale": {}}'::jsonb,
     'MAIL-BRANDING: a theme stored as a string answers a null theme beside the logo'
   );
 
@@ -151,7 +164,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"lightTheme": null, "lightLogoPath": "p/logo.png"}'::jsonb,
+    '{"lightTheme": null, "lightLogoPath": "p/logo.png", "lightLogoPathByLocale": {}}'::jsonb,
     'MAIL-BRANDING: a light theme stored as an array answers a null theme beside the logo'
   );
 
@@ -164,7 +177,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"lightTheme": {"primary": "#1a4b8c"}, "lightLogoPath": null}'::jsonb,
+    '{"lightTheme": {"primary": "#1a4b8c"}, "lightLogoPath": null, "lightLogoPathByLocale": {}}'::jsonb,
     'MAIL-BRANDING: a logo path stored as a number answers a null logo beside the theme'
   );
 
@@ -177,8 +190,72 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"lightTheme": {"primary": "#1a4b8c"}, "lightLogoPath": null}'::jsonb,
+    '{"lightTheme": {"primary": "#1a4b8c"}, "lightLogoPath": null, "lightLogoPathByLocale": {}}'::jsonb,
     'MAIL-BRANDING: a publisher logo stored as JSON null answers a null logo beside the theme'
+  );
+
+UPDATE public.app_settings
+SET
+  customization = '{
+    "publisherLogo": {
+      "path": "p/logo.png",
+      "byLocale": {
+        "fi": {"path": "p/fi.png"},
+        "sv": {"path": 7},
+        "da": {"pathDark": "p/da-dark.png"},
+        "et": "p/et.png",
+        "fr": null,
+        "lb": ["p/lb.png"]
+      }
+    }
+  }'::jsonb
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  is (
+    public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
+    '{"lightTheme": null, "lightLogoPath": "p/logo.png", "lightLogoPathByLocale": {"fi": "p/fi.png"}}'::jsonb,
+    'MAIL-BRANDING: a locale''s logo without a string path is left out beside the locales that have one'
+  );
+
+UPDATE public.app_settings
+SET
+  customization = '{"publisherLogo": {"path": "p/logo.png", "byLocale": ["p/fi.png"]}}'::jsonb
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  is (
+    public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
+    '{"lightTheme": null, "lightLogoPath": "p/logo.png", "lightLogoPathByLocale": {}}'::jsonb,
+    'MAIL-BRANDING: logos per locale stored as an array answer an empty object beside the default logo'
+  );
+
+UPDATE public.app_settings
+SET
+  customization = '{"publisherLogo": {"path": "p/logo.png", "byLocale": "fi"}}'::jsonb
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  is (
+    public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
+    '{"lightTheme": null, "lightLogoPath": "p/logo.png", "lightLogoPathByLocale": {}}'::jsonb,
+    'MAIL-BRANDING: logos per locale stored as a string answer an empty object beside the default logo'
+  );
+
+UPDATE public.app_settings
+SET
+  customization = '{"publisherLogo": {"path": null, "byLocale": {"fi": {"path": "p/fi.png"}}}}'::jsonb
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  is (
+    public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
+    '{"lightTheme": null, "lightLogoPath": null, "lightLogoPathByLocale": {"fi": "p/fi.png"}}'::jsonb,
+    'MAIL-BRANDING: a locale''s logo is answered beside a null default logo'
   );
 
 UPDATE public.app_settings
@@ -190,7 +267,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"lightTheme": null, "lightLogoPath": null}'::jsonb,
+    '{"lightTheme": null, "lightLogoPath": null, "lightLogoPathByLocale": {}}'::jsonb,
     'MAIL-BRANDING: a customisation that is not an object answers a null theme and logo'
   );
 
@@ -206,7 +283,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"lightTheme": null, "lightLogoPath": null}'::jsonb,
+    '{"lightTheme": null, "lightLogoPath": null, "lightLogoPathByLocale": {}}'::jsonb,
     'MAIL-BRANDING: an empty customisation answers a null theme and logo'
   );
 
@@ -219,7 +296,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_a')) -> 'branding',
-    '{"lightTheme": null, "lightLogoPath": null}'::jsonb,
+    '{"lightTheme": null, "lightLogoPath": null, "lightLogoPathByLocale": {}}'::jsonb,
     'MAIL-BRANDING: a NULL customisation answers a null theme and logo'
   );
 
@@ -230,7 +307,7 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_b')) -> 'branding',
-    '{"lightTheme": null, "lightLogoPath": null}'::jsonb,
+    '{"lightTheme": null, "lightLogoPath": null, "lightLogoPathByLocale": {}}'::jsonb,
     'MAIL-BRANDING: a project with no settings row answers a null theme and logo'
   );
 

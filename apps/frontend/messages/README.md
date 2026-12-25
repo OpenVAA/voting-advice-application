@@ -59,6 +59,30 @@ A locale directory must be complete even if no project offers it.
    Every variant message with a number ends in a `*` catch-all, listed last, which takes every value
    and category no other variant names.
 
+## Terms
+
+Each concept has one word in each locale. Use the word below, inflected and compounded as the sentence needs, and change the table when a word changes. The labels of the two question types are in `adminApp.questions.categoryTypes`.
+
+| Concept              | `en`                 | `fi`               | `sv`           | `da`               | `et`            | `fr`                   | `lb`           |
+| -------------------- | -------------------- | ------------------ | -------------- | ------------------ | --------------- | ---------------------- | -------------- |
+| the application      | Election Compass     | vaalikone          | valkompass     | valgtest           | valimiskompass  | Boussole électorale    | Wal-Kompass    |
+| opinion question     | opinion question     | väittämä           | åsiktsfråga    | holdningsspørgsmål | arvamusküsimus  | question d’opinion     | Meenungsfro    |
+| information question | information question | taustatietokysymys | bakgrundsfråga | baggrundsspørgsmål | taustaküsimus   | question d’information | Hannergrondfro |
+| question category    | category             | teema              | kategori       | kategori           | teema           | catégorie              | Kategorie      |
+| nomination           | nomination           | ehdokkuus          | nominering     | opstilling         | kandideerimine  | candidature            | Nominatioun    |
+| election             | election             | vaalit, vaali      | val            | valg               | valimised       | élection               | Wal            |
+| constituency         | constituency         | vaalipiiri         | valkrets       | valgkreds          | valimisringkond | circonscription        | Walbezierk     |
+| election symbol      | election symbol      | vaalisymboli       | valsymbol      | valgsymbol         | valimissümbol   | symbole électoral      | Walsymbol      |
+| alliance             | alliance             | vaaliliitto        | valallians     | valgalliance       | valimisliit     | alliance               | Allianz        |
+| matching             | matching             | vertailu           | matchning      | matchning          | sobitamine      | correspondance         | Matching       |
+
+- **Finnish has two words for a question.** An opinion question is a `väittämä`, a statement the user agrees or disagrees with. `Kysymys` is kept for information questions and for both kinds together.
+- **The Danish `valgalliance` may be shortened to `alliance`, and the Swedish `valallians` to `allians`,** where the election is clear from the context.
+- **Matching is the method, not its result.** How well a candidate or party matches the voter has its own word in some locales: `sopivuus` in Finnish, `sobivus` in Estonian and `Iwwereneestëmmung` in Luxembourgish.
+- **The election symbol of a candidate is a number,** labelled in `common.electionSymbol.candidate`.
+
+The table also binds the mails, whose sentences are not in these catalogues: `apps/supabase/supabase/functions/_shared/mailTemplates.ts` and `apps/supabase/supabase/functions/support-notify/ticketNotice.ts`.
+
 ## Instance overrides
 
 A deployment overrides messages without editing these catalogues, in `instance/messages/<locale>.json`

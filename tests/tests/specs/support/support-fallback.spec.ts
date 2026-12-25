@@ -211,7 +211,7 @@ test('reload: the draft survives a reload and is cleared once filed', async ({ p
   await form.expectShown();
   await form.expectMessage(text);
   await form.expectReplyEmail(reply);
-  await expect(form.form.getByTestId('support-category-results')).toBeChecked();
+  await form.expectCategory('results');
 
   filings.set('pass');
   await form.send();

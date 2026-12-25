@@ -116,6 +116,9 @@
       "empty": "Der er ingen match at forhåndsvise.",
       "rank": "{rank}.",
       "title": "Dine bedste match indtil videre"
+    },
+    "terms": {
+      "title": "Termdefinitioner"
     }
   }
 }

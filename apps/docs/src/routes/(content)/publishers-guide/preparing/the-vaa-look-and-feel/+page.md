@@ -6,7 +6,7 @@ On the visual side this includes:
 
 - main logo
 - front page banner image
-- partner logos on the front page
+- partner logos on the front page and the sign-in pages
 - hero images of the content pages: About, election information, Privacy, intro and results
 - emojis or other illustrations for any page, statement or category
 - colours, such as those of text, background, links and buttons

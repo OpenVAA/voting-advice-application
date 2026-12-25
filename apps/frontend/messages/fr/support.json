@@ -15,7 +15,7 @@
     "contactSupport": "Contacter l’assistance",
     "details": {
       "heading": "Informations envoyées avec votre message",
-      "intro": "Ces informations nous aident à trouver le problème. Elles ne contiennent ni l’adresse de la page ni vos réponses.",
+      "intro": "Ces informations nous aident à trouver le problème. Elles ne contiennent pas vos réponses aux questions de la Boussole électorale.",
       "key": {
         "app": "Application",
         "routeId": "Page affichée",

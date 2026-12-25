@@ -8,12 +8,12 @@
     "emailTask": "Vahvista sähköpostiosoitteesi {email}",
     "ingress": {
       "noNomination": {
-        "candidate": "Näkyäksesi vaalikoneessa tarvitset ensin ehdokkuuden: vaalin ja vaalipiirin, jossa olet ehdolla. Sen jälkeen voit täyttää perustietosi ja vastata mielipidekysymyksiin.",
-        "organization": "Jotta puolueesi näkyisi vaalikoneessa, se tarvitsee ensin ehdokkuuden: vaalin ja vaalipiirin, jossa puolue on ehdolla. Sen jälkeen voit täyttää puolueen perustiedot ja vastata mielipidekysymyksiin."
+        "candidate": "Näkyäksesi vaalikoneessa tarvitset ensin ehdokkuuden: vaalin ja vaalipiirin, jossa olet ehdolla. Sen jälkeen voit täyttää perustietosi ja vastata väittämiin.",
+        "organization": "Jotta puolueesi näkyisi vaalikoneessa, se tarvitsee ensin ehdokkuuden: vaalin ja vaalipiirin, jossa puolue on ehdolla. Sen jälkeen voit täyttää puolueen perustiedot ja vastata väittämiin."
       },
       "notDone": {
-        "candidate": "Näkyäksesi vaalikoneessa sinun on annettava joitakin perustietoja itsestäsi ja vastattava mielipidekysymyksiin.",
-        "organization": "Jotta puolueesi näkyisi vaalikoneessa, sinun on annettava siitä joitakin perustietoja ja vastattava mielipidekysymyksiin."
+        "candidate": "Näkyäksesi vaalikoneessa sinun on annettava joitakin perustietoja itsestäsi ja vastattava väittämiin.",
+        "organization": "Jotta puolueesi näkyisi vaalikoneessa, sinun on annettava siitä joitakin perustietoja ja vastattava väittämiin."
       },
       "notDoneNoQuestions": {
         "candidate": "Näkyäksesi vaalikoneessa sinun on annettava joitakin perustietoja itsestäsi.",

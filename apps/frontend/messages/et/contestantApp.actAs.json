@@ -4,7 +4,7 @@
     "lock": {
       "closed": "Kandidaatide rakendus on selle kandidaadi jaoks suletud.",
       "locked": "Muutmine on selle kandidaadi jaoks lukustatud.",
-      "nominationsLocked": "Kandidatuurid on selle kandidaadi jaoks lukustatud."
+      "nominationsLocked": "Kandideerimised on selle kandidaadi jaoks lukustatud."
     },
     "names": "Nimesid ja kinnitust muudetakse haldusvaates kandidaadi lehel.",
     "staysSignedIn": "Väljudes jääd sellel saidil administraatorina sisse logituks. Haldusvaatest väljalogimine ei logi sind siit välja.",

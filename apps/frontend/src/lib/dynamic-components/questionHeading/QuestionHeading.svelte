@@ -77,7 +77,8 @@ This is a dynamic component, because it accesses the settings via `AppContext` a
   }
 </script>
 
-<HeadingGroup {...concatClass(restProps, 'relative')}>
+<!-- z-10: a term's definition opens over the content after the heading, whose positioned elements, such as the answer choices, would otherwise paint above the heading and the definition with it. -->
+<HeadingGroup {...concatClass(restProps, 'relative z-10')}>
   <PreHeading class="gap-sm flex flex-row flex-wrap items-center justify-center">
     {#if appSettings.elections.showElectionTags}
       {#each getElectionsToShow({ question, elections }) as election}

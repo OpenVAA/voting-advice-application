@@ -299,7 +299,7 @@
       },
       "fields": {
         "name": "Spørgsmål",
-        "nameHint": "Udsagnet eller spørgsmålet, vælgerne besvarer. Udfyld det på alle sprog før udgivelse.",
+        "nameHint": "Spørgsmålet, vælgerne besvarer. Udfyld det på alle sprog før udgivelse.",
         "shortNameHint": "Få ord til smalle steder, f.eks. resultattabeller. Valgfrit.",
         "infoHint": "Baggrund, der vises for vælgerne sammen med spørgsmålet. Valgfrit.",
         "type": "Svartype",
@@ -310,7 +310,7 @@
         "requiredHint": "Kandidater og partier bliver bedt om at besvare det, før de afslutter.",
         "category": "Kategori",
         "categoryPlaceholder": "Vælg en kategori",
-        "categoryHint": "Holdningskategorier bruges i matchningen, informationskategorier ikke.",
+        "categoryHint": "Holdningskategorier bruges i matchningen, baggrundskategorier ikke.",
         "categoryOption": "{category} ({type})",
         "categoryOptionDraft": "{category} ({type}, kladde)"
       },
@@ -421,7 +421,7 @@
       },
       "changes": {
         "type": "Svartypen, fra {from} til {to}.",
-        "categoryType": "Kategoritypen, fra {from} til {to}: holdningsspørgsmål bruges i matchningen, informationsspørgsmål ikke.",
+        "categoryType": "Kategoritypen, fra {from} til {to}: holdningsspørgsmål bruges i matchningen, baggrundsspørgsmål ikke.",
         "choiceLabel": "Etiketten for valgmulighed {position} ({label}).",
         "choiceValue": "Værdien for valgmulighed {position}, fra {from} til {to}.",
         "choiceRemoved": "Valgmuligheden {label} fjernes.",

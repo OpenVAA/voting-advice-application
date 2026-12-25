@@ -359,6 +359,14 @@ describe('the checks job of deploy.yml', () => {
     const validate = jobSteps(checks).find((step) => runOf(step).includes('validate'));
     expect(envOf(validate as WorkflowStep)).toEqual({ AWS_ROOT: RESOLVED_AWS_ROOT });
   });
+
+  it('builds the packages the unit tests import before it runs them', () => {
+    const runs = jobSteps(checks).map(runOf);
+    const build = runs.findIndex((run) => run.includes('yarn build --filter=@openvaa/app-shared'));
+    const tests = runs.findIndex((run) => run.includes('yarn test:unit:infra'));
+    expect(build).toBeGreaterThan(-1);
+    expect(build).toBeLessThan(tests);
+  });
 });
 
 describe('the gates of the plan and deploy jobs', () => {

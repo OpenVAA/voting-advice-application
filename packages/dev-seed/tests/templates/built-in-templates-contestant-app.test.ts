@@ -16,6 +16,7 @@ import { MINIMAL_BASE_APP_SETTINGS } from '../../src/templates/e2e/perm/shared';
 type FragmentView = { fixed?: Array<Record<string, unknown>> };
 type ContestantAppRoot = {
   questions?: Record<string, unknown>;
+  nominations?: Record<string, unknown>;
   servedEntityTypes?: Record<string, unknown>;
 };
 
@@ -103,13 +104,14 @@ function sortedKeys(value: unknown): string {
 }
 
 describe.each(TEMPLATE_NAMES)('BUILT_IN_TEMPLATES[%s] — the contestantApp root', (name) => {
-  it('states every key of the default contestantApp root and of its question settings', () => {
+  it('states every key of the default contestantApp root and of its question and nomination settings', () => {
     checked.add(name);
     const root = rootOf(name);
     const wholeRootMessage =
       'every built-in states the whole contestantApp root (see the file docblock); a key added to dynamicSettings.contestantApp must be stated here too';
     expect(sortedKeys(root), wholeRootMessage).toBe(sortedKeys(dynamicSettings.contestantApp));
     expect(sortedKeys(root.questions), wholeRootMessage).toBe(sortedKeys(dynamicSettings.contestantApp.questions));
+    expect(sortedKeys(root.nominations), wholeRootMessage).toBe(sortedKeys(dynamicSettings.contestantApp.nominations));
   });
 
   it('is accepted by the stored-settings schema and equals what the schema reads back', () => {

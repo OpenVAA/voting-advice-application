@@ -84,9 +84,7 @@ The frontpage of the app for voters. Below the links to Info and About it lists 
     <SurveyBanner class="mt-lg" />
   {/if}
 
-  {#if voterCtx.appCustomization.current.partnerLogos?.length}
-    <PartnerLogoStrip logos={voterCtx.appCustomization.current.partnerLogos} class="mt-xl" />
-  {/if}
+  <PartnerLogoStrip logos={voterCtx.appCustomization.current.partnerLogos} class="mt-xl" />
 
   <Footer />
 </MainContent>

@@ -42,7 +42,7 @@
     },
     "changed": "Någon annan ändrade den här kandidaten medan du redigerade. Sidan visar nu de nuvarande uppgifterna: gör dina ändringar igen och spara.",
     "columns": {
-      "alliance": "Valförbund",
+      "alliance": "Valallians",
       "confirmed": "Bekräftad",
       "email": "E-post",
       "externalId": "Externt id",

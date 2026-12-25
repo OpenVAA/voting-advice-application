@@ -1,13 +1,13 @@
 {
   "contestantApp.questions": {
-    "answerOneByOne": "Vastaa kysymyksiin yksitellen",
-    "answerQuestionFirst": "Vastaa ensin kysymykseen",
+    "answerOneByOne": "Vastaa väittämiin yksitellen",
+    "answerQuestionFirst": "Vastaa ensin väittämään",
     "answerSaveError": "Vastauksen tallentaminen epäonnistui",
-    "enterMissingAnswers": "Vastaa puuttuviin kysymyksiin yksitellen",
+    "enterMissingAnswers": "Vastaa puuttuviin väittämiin yksitellen",
     "error": {
-      "answerNotFound": "Vastausta kysymykselle {questionId} ei löytynyt",
-      "invalidAnswer": "Tallennettu vastaus kysymykseen {questionId} on virheellinen",
-      "questionNotFound": "Kysymystä {questionId} ei löytynyt"
+      "answerNotFound": "Vastausta väittämälle {questionId} ei löytynyt",
+      "invalidAnswer": "Tallennettu vastaus väittämään {questionId} on virheellinen",
+      "questionNotFound": "Väittämää {questionId} ei löytynyt"
     },
     "ingress": {
       "default": "Alla näet kaikki mielipiteesi ja voit halutessasi muokata niitä.",
@@ -15,14 +15,14 @@
       "partial": "Alla näet kaikki mielipiteesi. Voit halutessasi muokata niitä ja vastata niihin, joihin et vielä ole vastannut."
     },
     "none": {
-      "content": "Yksikään tämän vaalikoneen mielipidekysymyksistä ei ole sinun vastattavanasi, joten tällä sivulla ei ole mitään tehtävää. Voit silti täyttää perustietosi ja esikatsella profiiliasi.",
-      "title": "Ei vastattavia kysymyksiä"
+      "content": "Yksikään tämän vaalikoneen väittämistä ei ole sinun vastattavanasi, joten tällä sivulla ei ole mitään tehtävää. Voit silti täyttää perustietosi ja esikatsella profiiliasi.",
+      "title": "Ei vastattavia väittämiä"
     },
-    "notAnswered": "Et vastannut tähän kysymykseen",
+    "notAnswered": "Et vastannut tähän väittämään",
     "openAnswerPrompt": "Perustelut",
     "orAnswerAllInOneGo": "tai vastaa kaikkiin kerralla",
-    "rankingOutOfLimits": "Järjestä niin monta vaihtoehtoa kuin kysymys pyytää, jotta voit tallentaa vastauksesi.",
-    "selectionOutOfLimits": "Valitse niin monta vaihtoehtoa kuin kysymys sallii, jotta voit tallentaa vastauksesi.",
+    "rankingOutOfLimits": "Järjestä niin monta vaihtoehtoa kuin väittämä pyytää, jotta voit tallentaa vastauksesi.",
+    "selectionOutOfLimits": "Valitse niin monta vaihtoehtoa kuin väittämä sallii, jotta voit tallentaa vastauksesi.",
     "start": "Kerro mielipiteesi",
     "tip": "Näet kaikki vastauksesi tällä sivulla, kun palaat siihen myöhemmin.",
     "title": "Mielipiteesi",
@@ -31,8 +31,8 @@
         "declarations": ["input numUnansweredQuestions"],
         "selectors": ["numUnansweredQuestions"],
         "match": {
-          "numUnansweredQuestions=1": "Sinulla on vielä yksi vastaamaton kysymys.",
-          "numUnansweredQuestions=*": "Sinulla on vielä {numUnansweredQuestions} vastaamatonta kysymystä."
+          "numUnansweredQuestions=1": "Sinulla on vielä yksi vastaamaton väittämä.",
+          "numUnansweredQuestions=*": "Sinulla on vielä {numUnansweredQuestions} vastaamatonta väittämää."
         }
       }
     ]

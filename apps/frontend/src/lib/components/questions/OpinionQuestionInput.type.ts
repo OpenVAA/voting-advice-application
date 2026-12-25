@@ -43,4 +43,8 @@ export type OpinionQuestionInputProps = QuestionInputProps & {
    * @param question - The `Question` whose answer was confirmed.
    */
   onConfirm?: (details: { question: AnyQuestionVariant }) => void;
+  /**
+   * Instructions for filling in the answer, shown below the input in answer mode only, where they describe the control or the group. Pass it only where a contestant answers. @default undefined
+   */
+  fillingInfo?: string;
 };

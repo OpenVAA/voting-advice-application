@@ -1,43 +1,54 @@
 {
   "adminApp.questions": {
     "title": "Kysymykset",
-    "intro": "Kysymykset, joihin äänestäjät vastaavat, kategorioittain. Täällä voit julkaista, järjestää ja poistaa niitä.",
+    "intro": "Kysymykset, joihin äänestäjät vastaavat, teemoittain. Täällä voit julkaista, järjestää ja poistaa niitä.",
     "list": {
       "total": [
         {
-          "declarations": ["input count", "input categories"],
-          "selectors": ["count", "categories"],
+          "declarations": [
+            "input count",
+            "input categories"
+          ],
+          "selectors": [
+            "count",
+            "categories"
+          ],
           "match": {
-            "count=1, categories=1": "1 kysymys 1 kategoriassa",
-            "count=*, categories=1": "{count} kysymystä 1 kategoriassa",
-            "count=1, categories=*": "1 kysymys {categories} kategoriassa",
-            "count=*, categories=*": "{count} kysymystä {categories} kategoriassa"
+            "count=1, categories=1": "1 kysymys 1 teemassa",
+            "count=*, categories=1": "{count} kysymystä 1 teemassa",
+            "count=1, categories=*": "1 kysymys {categories} teemassa",
+            "count=*, categories=*": "{count} kysymystä {categories} teemassa"
           }
         }
       ],
       "shown": [
         {
-          "declarations": ["input shown", "input total"],
-          "selectors": ["total"],
+          "declarations": [
+            "input shown",
+            "input total"
+          ],
+          "selectors": [
+            "total"
+          ],
           "match": {
             "total=1": "Näytetään {shown}/1 kysymyksestä",
             "total=*": "Näytetään {shown}/{total} kysymyksestä"
           }
         }
       ],
-      "empty": "Tässä projektissa ei ole vielä kysymyskategorioita. Aloita lisäämällä kategoria.",
+      "empty": "Tässä projektissa ei ole vielä kysymysteemoja. Aloita lisäämällä teema.",
       "noResults": "Mikään kysymys ei vastaa suodattimia.",
       "leftFilter": "Se ei enää vastaa suodattimia, joten sitä ei näytetä listassa.",
       "loadFailed": "Kysymyksiä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
       "countsFailed": "Vastausten määriä ei voitu ladata. Kysymyksiä ei voi poistaa ennen kuin ne on ladattu."
     },
     "actions": {
-      "addCategory": "Lisää kategoria",
+      "addCategory": "Lisää teema",
       "reorder": "Järjestä kysymyksiä"
     },
     "filters": {
       "entityType": "Vastaajat",
-      "categoryType": "Kategorian tyyppi",
+      "categoryType": "Teeman tyyppi",
       "status": "Tila",
       "statusVisible": "Näkyy äänestäjille",
       "statusHidden": "Piilotettu äänestäjiltä",
@@ -50,8 +61,8 @@
     "categoryTypes": {
       "opinion": "Mielipide",
       "info": "Taustatieto",
-      "opinionHint": "Kysymykset, joiden perusteella äänestäjiä verrataan ehdokkaisiin ja puolueisiin.",
-      "infoHint": "Taustakysymykset, kuten ikä tai ammatti. Niitä ei käytetä vertailussa."
+      "opinionHint": "Väittämät, joiden perusteella äänestäjiä verrataan ehdokkaisiin ja puolueisiin.",
+      "infoHint": "Taustatietokysymykset, kuten ikä tai ammatti. Niitä ei käytetä vertailussa."
     },
     "types": {
       "text": "Teksti",
@@ -66,7 +77,7 @@
       "preferenceOrder": "Tärkeysjärjestys"
     },
     "table": {
-      "regionLabel": "Kategorian {category} kysymykset"
+      "regionLabel": "Teeman {category} kysymykset"
     },
     "columns": {
       "position": "#",
@@ -87,7 +98,7 @@
     "status": {
       "visible": "Näkyy äänestäjille",
       "draft": "Luonnos",
-      "hiddenByCategory": "Piilossa: sen kategoria on luonnos"
+      "hiddenByCategory": "Piilossa: sen teema on luonnos"
     },
     "readiness": {
       "notReady": "Ei valmis julkaistavaksi: {reasons}.",
@@ -100,11 +111,17 @@
       "questionsNotReady": "keskeneräiset kysymykset: {questions}"
     },
     "category": {
-      "untitled": "Nimetön kategoria",
+      "untitled": "Nimetön teema",
       "meta": [
         {
-          "declarations": ["input count", "input type", "input status"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count",
+            "input type",
+            "input status"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "{type} · Ei kysymyksiä · {status}",
             "count=1": "{type} · 1 kysymys · {status}",
@@ -112,36 +129,40 @@
           }
         }
       ],
-      "empty": "Tässä kategoriassa ei ole vielä kysymyksiä.",
-      "edit": "Muokkaa kategoriaa",
-      "publish": "Julkaise kategoria",
-      "unpublish": "Peru kategorian julkaisu",
-      "delete": "Poista kategoria",
-      "newTitle": "Lisää kategoria",
-      "editTitle": "Muokkaa kategoriaa: {category}",
+      "empty": "Tässä teemassa ei ole vielä kysymyksiä.",
+      "edit": "Muokkaa teemaa",
+      "publish": "Julkaise teema",
+      "unpublish": "Peru teeman julkaisu",
+      "delete": "Poista teema",
+      "newTitle": "Lisää teema",
+      "editTitle": "Muokkaa teemaa: {category}",
       "back": "Takaisin kysymyksiin",
       "sections": {
         "names": "Nimet",
         "scope": "Tyyppi ja kohdistus"
       },
-      "save": "Tallenna kategoria",
-      "saveAgain": "Tallenna kategoria uudelleen",
-      "created": "Kategoria {category} lisättiin luonnoksena.",
-      "saved": "Kategoria {category} tallennettiin.",
-      "notReady": "Ei tallennettu: julkaistun kategorian ja sen julkaistujen kysymysten on pysyttävä valmiina: {reasons}.",
-      "typeChangeTitle": "Muutetaanko kategorian {category} tyyppi?",
+      "save": "Tallenna teema",
+      "saveAgain": "Tallenna teema uudelleen",
+      "created": "Teema {category} lisättiin luonnoksena.",
+      "saved": "Teema {category} tallennettiin.",
+      "notReady": "Ei tallennettu: julkaistun teeman ja sen julkaistujen kysymysten on pysyttävä valmiina: {reasons}.",
+      "typeChangeTitle": "Muutetaanko teeman {category} tyyppi?",
       "typeChangeBody": [
         {
-          "declarations": ["input total"],
-          "selectors": ["total"],
+          "declarations": [
+            "input total"
+          ],
+          "selectors": [
+            "total"
+          ],
           "match": {
-            "total=0": "Sen kysymyksiin ei ole vielä vastauksia. Mielipidekysymyksiä käytetään vertailussa ja taustatietokysymyksiä ei, joten muutos vaikuttaa siihen, mihin äänestäjien tulokset perustuvat.",
-            "total=1": "Sen kysymyksiin on 1 vastaus. Mielipidekysymyksiä käytetään vertailussa ja taustatietokysymyksiä ei, joten muutos vaikuttaa siihen, mihin äänestäjien tulokset perustuvat.",
-            "total=*": "Sen kysymyksiin on {total} vastausta. Mielipidekysymyksiä käytetään vertailussa ja taustatietokysymyksiä ei, joten muutos vaikuttaa siihen, mihin äänestäjien tulokset perustuvat."
+            "total=0": "Sen kysymyksiin ei ole vielä vastauksia. Väittämiä käytetään vertailussa ja taustatietokysymyksiä ei, joten muutos vaikuttaa siihen, mihin äänestäjien tulokset perustuvat.",
+            "total=1": "Sen kysymyksiin on 1 vastaus. Väittämiä käytetään vertailussa ja taustatietokysymyksiä ei, joten muutos vaikuttaa siihen, mihin äänestäjien tulokset perustuvat.",
+            "total=*": "Sen kysymyksiin on {total} vastausta. Väittämiä käytetään vertailussa ja taustatietokysymyksiä ei, joten muutos vaikuttaa siihen, mihin äänestäjien tulokset perustuvat."
           }
         }
       ],
-      "typeChangeBodyUnknown": "Sen kysymysten vastausten määrää ei voitu lukea, joten niihin voi olla vastauksia. Mielipidekysymyksiä käytetään vertailussa ja taustatietokysymyksiä ei, joten muutos vaikuttaa siihen, mihin äänestäjien tulokset perustuvat.",
+      "typeChangeBodyUnknown": "Sen kysymysten vastausten määrää ei voitu lukea, joten niihin voi olla vastauksia. Väittämiä käytetään vertailussa ja taustatietokysymyksiä ei, joten muutos vaikuttaa siihen, mihin äänestäjien tulokset perustuvat.",
       "typeChangeConfirm": "Muuta tyyppi",
       "errors": {
         "nameMissing": "Kirjoita nimi kielellä: {language}.",
@@ -153,13 +174,17 @@
     "publish": {
       "question": "Julkaise",
       "questionDone": "Julkaistu: {question}. Äänestäjät näkevät sen nyt.",
-      "questionDoneHidden": "Julkaistu: {question}. Äänestäjät näkevät sen, kun sen kategoria on julkaistu.",
+      "questionDoneHidden": "Julkaistu: {question}. Äänestäjät näkevät sen, kun sen teema on julkaistu.",
       "refused": "Kohdetta {item} ei voitu julkaista. Ei valmis: {reasons}.",
-      "categoryTitle": "Julkaistaanko kategoria {category}?",
+      "categoryTitle": "Julkaistaanko teema {category}?",
       "categoryBody": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Yksikään sen kysymys ei tule näkyviin: kaikki sen kysymykset ovat luonnoksia.",
             "count=1": "Julkaiseminen tuo 1 sen kysymyksen äänestäjien näkyviin.",
@@ -169,19 +194,28 @@
       ],
       "categoryDraftsStay": [
         {
-          "declarations": ["input drafts"],
-          "selectors": ["drafts"],
+          "declarations": [
+            "input drafts"
+          ],
+          "selectors": [
+            "drafts"
+          ],
           "match": {
             "drafts=1": "1 sen luonnoskysymys pysyy piilossa, kunnes se julkaistaan.",
             "drafts=*": "{drafts} sen luonnoskysymystä pysyy piilossa, kunnes kukin niistä julkaistaan."
           }
         }
       ],
-      "categoryConfirm": "Julkaise kategoria",
+      "categoryConfirm": "Julkaise teema",
       "categoryDone": [
         {
-          "declarations": ["input count", "input category"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count",
+            "input category"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Julkaistu: {category}. Yksikään sen kysymys ei vielä näy: kaikki sen kysymykset ovat luonnoksia.",
             "count=1": "Julkaistu: {category}. 1 kysymys näkyy nyt äänestäjille.",
@@ -193,11 +227,15 @@
     "unpublish": {
       "question": "Peru julkaisu",
       "questionDone": "Julkaisu peruttu: {question}. Äänestäjät eivät enää näe sitä; sen vastaukset säilytetään.",
-      "categoryTitle": "Perutaanko kategorian {category} julkaisu?",
+      "categoryTitle": "Perutaanko teeman {category} julkaisu?",
       "categoryBody": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
             "count=0": "Äänestäjät eivät enää näe sitä.",
             "count=1": "Äänestäjät eivät enää näe sitä eivätkä sen yhtä kysymystä. Ehdokkaiden ja puolueiden vastaukset säilytetään.",
@@ -205,7 +243,7 @@
           }
         }
       ],
-      "categoryConfirm": "Peru kategorian julkaisu",
+      "categoryConfirm": "Peru teeman julkaisu",
       "categoryDone": "Julkaisu peruttu: {category}. Sen kysymykset on piilotettu äänestäjiltä."
     },
     "delete": {
@@ -213,8 +251,14 @@
       "questionTitle": "Poistetaanko kysymys {question}?",
       "questionAnswers": [
         {
-          "declarations": ["input total", "input candidates", "input parties"],
-          "selectors": ["total"],
+          "declarations": [
+            "input total",
+            "input candidates",
+            "input parties"
+          ],
+          "selectors": [
+            "total"
+          ],
           "match": {
             "total=0": "Yksikään ehdokas tai puolue ei ole vastannut siihen.",
             "total=1": "Poistaminen poistaa 1 vastauksen: ehdokkailta {candidates} ja puolueilta {parties}. Tätä ei voi perua.",
@@ -228,37 +272,41 @@
       "unpublishInstead": "Peru julkaisu",
       "questionConfirm": "Poista kysymys",
       "questionDone": "Poistettu: {question}.",
-      "categoryTitle": "Poistetaanko kategoria {category}?",
-      "categoryBody": "Kategoria on tyhjä. Poistamista ei voi perua.",
-      "categoryConfirm": "Poista kategoria",
+      "categoryTitle": "Poistetaanko teema {category}?",
+      "categoryBody": "Teema on tyhjä. Poistamista ei voi perua.",
+      "categoryConfirm": "Poista teema",
       "categoryDone": "Poistettu: {category}.",
-      "categoryBlockedTitle": "Kategoriaa {category} ei voi poistaa",
+      "categoryBlockedTitle": "Teemaa {category} ei voi poistaa",
       "categoryBlockedBody": [
         {
-          "declarations": ["input count"],
-          "selectors": ["count"],
+          "declarations": [
+            "input count"
+          ],
+          "selectors": [
+            "count"
+          ],
           "match": {
-            "count=1": "Siinä on vielä 1 kysymys. Siirrä se toiseen kategoriaan tai poista se ja poista sitten kategoria.",
-            "count=*": "Siinä on vielä {count} kysymystä. Siirrä ne toiseen kategoriaan tai poista ne ja poista sitten kategoria."
+            "count=1": "Siinä on vielä 1 kysymys. Siirrä se toiseen teemaan tai poista se ja poista sitten teema.",
+            "count=*": "Siinä on vielä {count} kysymystä. Siirrä ne toiseen teemaan tai poista ne ja poista sitten teema."
           }
         }
       ]
     },
     "reorder": {
-      "instructions": "Vedä riviä sen kahvasta tai käytä Siirrä ylös- ja Siirrä alas -painikkeita. Kysymykset liikkuvat oman kategoriansa sisällä. Ota järjestys käyttöön tallentamalla se.",
+      "instructions": "Vedä riviä sen kahvasta tai käytä Siirrä ylös- ja Siirrä alas -painikkeita. Kysymykset liikkuvat oman teemansa sisällä. Ota järjestys käyttöön tallentamalla se.",
       "filtersActive": "Tyhjennä suodattimet järjestääksesi: järjestys koskee kaikkia kysymyksiä.",
       "unchanged": "Mitään ei ole vielä siirretty.",
       "save": "Tallenna järjestys",
       "discard": "Hylkää uusi järjestys",
-      "moveCategoryUp": "Siirrä kategoriaa {category} ylös",
-      "moveCategoryDown": "Siirrä kategoriaa {category} alas",
+      "moveCategoryUp": "Siirrä teemaa {category} ylös",
+      "moveCategoryDown": "Siirrä teemaa {category} alas",
       "moveQuestionUp": "Siirrä kysymystä {question} ylös",
       "moveQuestionDown": "Siirrä kysymystä {question} alas",
-      "movedCategory": "Kategoria {category}: sijalla {position}/{count}.",
-      "movedQuestion": "{question}: sijalla {position}/{count} kategoriassa {category}.",
+      "movedCategory": "Teema {category}: sijalla {position}/{count}.",
+      "movedQuestion": "{question}: sijalla {position}/{count} teemassa {category}.",
       "saved": "Uusi järjestys on tallennettu.",
       "failed": "Järjestystä ei voitu tallentaa, ja aiempi järjestys on ennallaan. Yritä uudelleen tai palaa siihen hylkäämällä uusi järjestys.",
-      "stale": "Kysymyksiä tai kategorioita on lisätty tai poistettu sivun lataamisen jälkeen. Lataa sivu uudelleen järjestääksesi nykyisen listan.",
+      "stale": "Kysymyksiä tai teemoja on lisätty tai poistettu sivun lataamisen jälkeen. Lataa sivu uudelleen järjestääksesi nykyisen listan.",
       "reload": "Lataa kysymykset uudelleen",
       "leaveTitle": "Poistutaanko tallentamatta järjestystä?",
       "leaveBody": "Uutta järjestystä ei ole tallennettu. Jos poistut, aiempi järjestys säilyy.",
@@ -266,12 +314,12 @@
     },
     "fields": {
       "name": "Nimi",
-      "nameHint": "Näytetään äänestäjille kategorian otsikkona. Täytä se kaikilla kielillä ennen julkaisua.",
+      "nameHint": "Näytetään äänestäjille teeman otsikkona. Täytä se kaikilla kielillä ennen julkaisua.",
       "shortName": "Lyhyt nimi",
       "shortNameHint": "Lyhyempi nimi kapeisiin paikkoihin, kuten tunnisteisiin. Valinnainen.",
       "info": "Kuvaus",
-      "infoHint": "Näytetään äänestäjille kategorian yhteydessä. Valinnainen.",
-      "categoryType": "Kategorian tyyppi",
+      "infoHint": "Näytetään äänestäjille teeman yhteydessä. Valinnainen.",
+      "categoryType": "Teeman tyyppi",
       "elections": "Vaalit",
       "constituencies": "Vaalipiirit",
       "entityTypes": "Vastaajat",
@@ -295,11 +343,11 @@
       "sections": {
         "text": "Kysymyksen teksti",
         "answers": "Tyyppi ja vastaukset",
-        "scope": "Kategoria ja kohdistus"
+        "scope": "Teema ja kohdistus"
       },
       "fields": {
         "name": "Kysymys",
-        "nameHint": "Väite tai kysymys, johon äänestäjät vastaavat. Täytä se kaikilla kielillä ennen julkaisua.",
+        "nameHint": "Väittämä tai kysymys, johon äänestäjät vastaavat. Täytä se kaikilla kielillä ennen julkaisua.",
         "shortNameHint": "Muutama sana kapeisiin paikkoihin, kuten tulostaulukoihin. Valinnainen.",
         "infoHint": "Taustatieto, joka näytetään äänestäjille kysymyksen yhteydessä. Valinnainen.",
         "type": "Vastaustyyppi",
@@ -308,9 +356,9 @@
         "allowOpenHint": "Ehdokkaat ja puolueet voivat lisätä vastaukseensa kirjallisen perustelun.",
         "required": "Vastaus vaaditaan",
         "requiredHint": "Ehdokkaita ja puolueita pyydetään vastaamaan siihen ennen kuin he lopettavat.",
-        "category": "Kategoria",
-        "categoryPlaceholder": "Valitse kategoria",
-        "categoryHint": "Mielipidekategorioita käytetään vertailussa, taustatietokategorioita ei.",
+        "category": "Teema",
+        "categoryPlaceholder": "Valitse teema",
+        "categoryHint": "Mielipideteemoja käytetään vertailussa, taustatietoteemoja ei.",
         "categoryOption": "{category} ({type})",
         "categoryOptionDraft": "{category} ({type}, luonnos)"
       },
@@ -331,8 +379,12 @@
       },
       "typeAnsweredHint": [
         {
-          "declarations": ["input total"],
-          "selectors": ["total"],
+          "declarations": [
+            "input total"
+          ],
+          "selectors": [
+            "total"
+          ],
           "match": {
             "total=0": "Vastauksia ei ole vielä tallennettu.",
             "total=1": "Tallennettuja vastauksia on 1. Tyypin muutos, joka tekisi siitä virheellisen, estetään, ja muutos, jonka jälkeen se on yhä kelvollinen, muuttaa sen merkitystä.",
@@ -383,24 +435,30 @@
         "scaleDuplicate": "Kahdella vaihtoehdolla on sama arvo, joten vertailu ei erota niiden vastauksia toisistaan."
       },
       "scope": {
-        "categoryLimits": "Kategoria koskee kohteita: {scope}.",
-        "categoryAll": "Kategoria koskee kaikkea.",
-        "hint": "Koskee kategoriansa sisällä. Jätä kaikki valitsematta, niin kysymys koskee kaikkea, mitä kategoriakin.",
-        "outside": "Osa valituista on kategorian kohdistuksen ulkopuolella, joten kysymystä ei näytetä niissä: {values}."
+        "categoryLimits": "Teema koskee kohteita: {scope}.",
+        "categoryAll": "Teema koskee kaikkea.",
+        "hint": "Koskee teemansa sisällä. Jätä kaikki valitsematta, niin kysymys koskee kaikkea, mitä teemakin.",
+        "outside": "Osa valituista on teeman kohdistuksen ulkopuolella, joten kysymystä ei näytetä niissä: {values}."
       },
       "create": "Lisää kysymys",
       "save": "Tallenna kysymys",
       "saveAgain": "Tallenna kysymys uudelleen",
       "created": "Kysymys {question} lisätty luonnoksena. Täydennä puuttuvat tiedot ja julkaise se sitten kysymysluettelosta.",
       "saved": "Kysymys {question} tallennettu.",
-      "movedCategory": "Se on nyt viimeisenä kategoriassa {category}.",
+      "movedCategory": "Se on nyt viimeisenä teemassa {category}.",
       "reloaded": "Nykyinen versio on ladattu.",
       "confirm": {
         "title": "Muutetaanko tallennettujen vastausten merkitystä?",
         "counts": [
           {
-            "declarations": ["input candidates", "input parties"],
-            "selectors": ["candidates", "parties"],
+            "declarations": [
+              "input candidates",
+              "input parties"
+            ],
+            "selectors": [
+              "candidates",
+              "parties"
+            ],
             "match": {
               "candidates=0, parties=0": "Ehdokkailta ei ole tähän kysymykseen yhtään vastausta eikä puolueilta yhtään.",
               "candidates=0, parties=1": "Ehdokkailta ei ole tähän kysymykseen yhtään vastausta ja puolueilta 1.",
@@ -421,14 +479,18 @@
       },
       "changes": {
         "type": "Vastaustyyppi, {from} → {to}.",
-        "categoryType": "Kategorian tyyppi, {from} → {to}: mielipidekysymyksiä käytetään vertailussa, taustatietokysymyksiä ei.",
+        "categoryType": "Teeman tyyppi, {from} → {to}: väittämiä käytetään vertailussa, taustatietokysymyksiä ei.",
         "choiceLabel": "Vaihtoehdon {position} nimike ({label}).",
         "choiceValue": "Vaihtoehdon {position} arvo, {from} → {to}.",
         "choiceRemoved": "Vaihtoehto {label} poistetaan.",
         "choiceAdded": [
           {
-            "declarations": ["input count"],
-            "selectors": ["count"],
+            "declarations": [
+              "input count"
+            ],
+            "selectors": [
+              "count"
+            ],
             "match": {
               "count=0": "Vaihtoehtoja ei lisätä.",
               "count=1": "Yksi vaihtoehto lisätään.",
@@ -444,7 +506,7 @@
       },
       "refused": {
         "answers": "Muutosta ei tallennettu: osa jo annetuista vastauksista ei olisi enää kelvollisia. Säilytä vaihtoehdot, joihin on vastattu, aseta rajat, joihin vastaukset mahtuvat, tai pidä tyyppi ennallaan ja tallenna sitten uudelleen.",
-        "invalid": "Muutosta ei tallennettu, koska kysymyksen vaihtoehdot, rajat tai kategoria eivät ole kelvollisia. Tarkista ne ja tallenna uudelleen.",
+        "invalid": "Muutosta ei tallennettu, koska kysymyksen vaihtoehdot, rajat tai teema eivät ole kelvollisia. Tarkista ne ja tallenna uudelleen.",
         "forbidden": "Sinulla ei ole enää oikeutta muokata tämän projektin kysymyksiä. Pyydä käyttöoikeutta projektin ylläpitäjältä tai palaa kysymysluetteloon.",
         "deleted": "Tämä kysymys on poistettu, joten muutoksia ei voi tallentaa."
       },
@@ -453,7 +515,7 @@
         "nameMissing": "Kirjoita kysymys kielellä {language}.",
         "tooLong": "Käytä enintään {max} merkkiä.",
         "typeMissing": "Valitse vastaustyyppi.",
-        "categoryMissing": "Valitse kategoria.",
+        "categoryMissing": "Valitse teema.",
         "choicesTooFew": "Lisää vähintään kaksi vaihtoehtoa.",
         "choicesTooMany": "Käytä enintään {max} vaihtoehtoa.",
         "choiceLabelMissing": "Kirjoita vaihtoehdon {position} nimike kielellä {language}.",

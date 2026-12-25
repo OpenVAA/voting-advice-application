@@ -11,11 +11,11 @@
     },
     "ingress": {
       "default": "Vous pouvez voir toutes vos opinions ci-dessous et les modifier.",
-      "empty": "L’application vous posera ensuite {numQuestions} affirmations sur des enjeux et valeurs politiques. Lorsque les électeur·rice·s utiliseront la Boussole électorale, ils répondront aux mêmes affirmations et verront dans quelle mesure leurs opinions concordent avec les vôtres.",
+      "empty": "L’application vous posera ensuite {numQuestions} questions sur des enjeux et valeurs politiques. Lorsque les électeur·rice·s utiliseront la Boussole électorale, ils répondront aux mêmes questions et verront dans quelle mesure leurs opinions concordent avec les vôtres.",
       "partial": "Vous pouvez voir ci-dessous toutes vos opinions, les modifier et répondre à celles manquantes."
     },
     "none": {
-      "content": "Aucune des affirmations de cette Boussole électorale ne vous est destinée ; il n’y a donc rien à faire sur cette page. Vous pouvez toujours renseigner vos informations de base et prévisualiser votre profil.",
+      "content": "Aucune des questions de cette Boussole électorale ne vous est destinée ; il n’y a donc rien à faire sur cette page. Vous pouvez toujours renseigner vos informations de base et prévisualiser votre profil.",
       "title": "Aucune question à laquelle répondre"
     },
     "notAnswered": "Vous n’avez pas répondu à cette question.",

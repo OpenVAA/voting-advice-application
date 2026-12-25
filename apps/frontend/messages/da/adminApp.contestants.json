@@ -42,7 +42,7 @@
     },
     "changed": "En anden ændrede denne kandidat, mens du redigerede. Siden viser nu de nuværende værdier: foretag dine ændringer igen, og gem.",
     "columns": {
-      "alliance": "Valgforbund",
+      "alliance": "Valgalliance",
       "confirmed": "Bekræftet",
       "email": "E-mail",
       "externalId": "Eksternt id",

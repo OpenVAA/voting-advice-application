@@ -20,13 +20,13 @@ Open **Branding** in the Admin App's navigation. Project admins and editors can 
 
 - **Colours**: the colours of the light and the dark mode. Each time you change a colour, the page shows whether every text stays readable on its background, and a colour theme that would make text hard to read cannot be saved.
 - **Font**: upload the font's files (woff2) or name a font stylesheet. Uploading is the better choice: a font loaded from an outside font service lets that service see every visitor's IP address.
-- **Images**: the logo, the favicon, the Voter App's front page image, the Contestant App's and the Admin App's sign-in page images and the link preview image, each with an optional version for dark mode. Give an image an alt text, a description read out by screen readers, in each language when it shows something a reader needs, such as text; leave it empty when the image is only decorative. The logo and the favicon have no alt text field. The link preview image is what messaging apps and social media show when a link to the Voter App is shared; upload it as PNG or JPEG, 1200 × 630 pixels, because link previews do not show WebP. Without it, a preview shows the Voter App's front page image, unless that is a WebP file, or else the app's default image.
-- **Partner logos**: up to 12 logos of the project's partners, shown at the bottom of the Voter App's front page in the order you set. Each has a logo, an optional version for dark mode, an optional different logo for any language, an alt text in each language and an optional link, which opens in a new tab.
-- **Content pages**: a hero image for each of the About, election information, Privacy, intro and results pages, with an optional version for dark mode and an alt text in each language. A page's texts are changed with translation overrides, and a video hero is set by your developers; see [Content pages](/developers-guide/configuration/app-customization#content-pages).
+- **Images**: the logo, the favicon, the Voter App's front page image, the Contestant App's and the Admin App's sign-in page images and the link preview image, each with an optional version for dark mode. Any of them but the favicon can also have a different image for any language, for example a logo with the publisher's name in that language. Give an image an alt text, a description read out by screen readers, in each language when it shows something a reader needs, such as text; leave it empty when the image is only decorative. The logo and the favicon have no alt text field. The link preview image is what messaging apps and social media show when a link to the Voter App is shared; upload it as PNG or JPEG, 1200 × 630 pixels, because link previews do not show WebP. Without it, a preview shows the Voter App's front page image, unless that is a WebP file, or else the app's default image.
+- **Partner logos**: up to 12 logos of the project's partners, shown in the order you set at the bottom of the Voter App's front page and of the Contestant App's and the Admin App's sign-in pages. The sign-in pages show them also before the project is open for voters. Each has a logo, an optional version for dark mode, an optional different logo for any language, an alt text in each language and an optional link, which opens in a new tab.
+- **Content pages**: a hero image for each of the About, election information, Privacy, intro and results pages, with an optional version for dark mode, a different image for any language and an alt text in each language. A page's texts are changed with translation overrides, and a video hero is set by your developers; see [Content pages](/developers-guide/configuration/app-customization#content-pages).
 
 A saved change shows in the apps the next time a page is loaded. **Reset to default** returns a part to the app's built-in look and deletes its files.
 
-The sign-in and password-reset e-mails sent to candidates and administrators show your logo and a button in your primary colour. E-mail programs do not reliably show SVG images, so upload the logo as PNG, JPEG or WebP if you want it in the e-mails; with an SVG logo the e-mails show the app's name instead.
+The sign-in and password-reset e-mails sent to candidates and administrators show your logo and a button in your primary colour. The logo is always the one for light mode: an e-mail shows the logo you uploaded for its own language, or the default logo if that language has none. E-mail programs do not reliably show SVG images, so upload the logos as PNG, JPEG or WebP if you want them in the e-mails. An e-mail shows the default logo in place of a language's SVG logo, and the app's name when the default logo is an SVG as well.
 
 Your developers can find the technical details in [Branding](/developers-guide/configuration/app-customization#branding).
 
@@ -114,15 +114,15 @@ Regardless of these settings, a voter who prefers reduced motion, has data savin
 Settings controlling which entities are shown in the app.
 
 - `hideIfMissingAnswers`: Settings controlling whether entities with missing answers should be shown, set separately for candidates and for parties.
-  - `candidate`: Whether to hide candidates who have not answered every statement posed to candidates. Default: `true`.
-  - `organization`: Whether to hide parties that have not answered every statement posed to parties. Default: `false`.
+  - `candidate`: Whether to hide candidates who have not answered every opinion question posed to candidates. Default: `true`.
+  - `organization`: Whether to hide parties that have not answered every opinion question posed to parties. Default: `false`.
 - `showAllNominations`: Whether to show the `/nominations` route on which all nominations in the app are shown. Default: `true`.
 
 ### `matching`
 
 Settings related to the matching algorithm.
 
-- `distanceMetric`: How the per-statement distances between the voter and a candidate or party are added up into the match score. The options are:
+- `distanceMetric`: How the per-question distances between the voter and a candidate or party are added up into the match score. The options are:
   - `manhattan`: the distances are summed. This is the default.
   - `euclidean`: the square root of the sum of the squared distances. One large disagreement weighs more than several small ones of the same total.
 
@@ -133,7 +133,7 @@ Settings related to the matching algorithm.
   - `none`: parties, factions and alliances are listed without a match score
   - `answersOnly`: they are matched on their own explicit answers only
   - `impute`: a party's or faction's missing answers are substituted with an answer imputed from its candidates' answers, and an alliance's from its member parties' answers. This is the default.
-- `questionWeights`: Whether voters can say how important each statement is to them, and with which options. While weights are on, each statement page shows an Importance control above the answer options, the intro steps mention it and a candidate's or party's page shows the voter's importance on a statement they did not leave at normal. A weight multiplies the statement's effect on both the overall and the category match scores. Weights never count as answers, so they do not help reach `minimumAnswers`. Deleting an answer clears its weight, and starting over clears all weights. The options are:
+- `questionWeights`: Whether voters can say how important each opinion question is to them, and with which options. While weights are on, each question page shows an Importance control above the answer options, the intro steps mention it and a candidate's or party's page shows the voter's importance on a question they did not leave at normal. A weight multiplies the question's effect on both the overall and the category match scores. Weights never count as answers, so they do not help reach `minimumAnswers`. Deleting an answer clears its weight, and starting over clears all weights. The options are:
   - `none`: no weights. This is the default.
   - `half-normal-double`: the weights 0.5×, 1× and 2×.
   - `normal-double`: the weights 1× and 2×.
@@ -145,31 +145,31 @@ Settings related to the matching algorithm.
 
 Settings related to the question view.
 
-- `autoAdvance`: Whether answering a single-choice or yes/no statement moves on to the next statement by itself. When it is not set, it is on while `matching.questionWeights` is `none` and off while weights are on, so that the voter can set the importance after answering; the voter then moves on with the Next button. Choosing an answer with the arrow keys never moves on: pressing Enter or Space, or clicking or tapping an answer, does. Default: not set.
+- `autoAdvance`: Whether answering a single-choice or yes/no question moves on to the next question by itself. When it is not set, it is on while `matching.questionWeights` is `none` and off while weights are on, so that the voter can set the importance after answering; the voter then moves on with the Next button. Choosing an answer with the arrow keys never moves on: pressing Enter or Space, or clicking or tapping an answer, does. Default: not set.
 - `categoryIntros`: Settings related to the optional category intro pages.
   - `allowSkip`: Whether to allow the user to skip the whole category. Default: `true`.
   - `show`: Whether to show category intro pages before the first question of each category. Default: `true`.
-- `interactiveInfo`: Settings related to the interactive info view for each question.
-  - `enabled`: Whether the interactive info view is enabled. Default: `false`.
+- `interactiveInfo`: Settings related to the interactive info view for each question, which shows the question's info text, info sections, pros and cons and term definitions in a dialog.
+  - `enabled`: Whether the interactive info view is enabled. A question that has none of that content shows no button for it. Applies in both the Voter App and the Contestant App. Default: `false`.
 - `questionsIntro`: Settings related to the optional questions intro page, shown before going to questions.
   - `allowCategorySelection`: Whether to allow the user to select which categories to answer if there are more than one. NB. If the app has multiple elections with different questions applicable to each, category selection may result in cases where the user does not select enough questions to get any results for one or more elections, regardless of the minimum number of answers required. In such cases, consider setting this to `false`. Default: `true`.
   - `show`: Whether to show the questions intro page. Default: `true`.
-- `resultsPreview`: Settings for the results preview, a short list of the voter's best matches so far shown above each statement while the voter answers.
+- `resultsPreview`: Settings for the results preview, a short list of the voter's best matches so far shown above each question while the voter answers.
   - `enabled`: Whether the preview is shown. Default: `false`.
   - `entityType`: Whether the preview lists candidates or parties, `candidate` or `organization`. Default: `candidate`.
   - `numResults`: How many top matches are listed, a whole number from 1 to 10. Default: `3`.
-  - `minimumAnswers`: How many statements the voter must answer before the matches are shown. It is never lower than `matching.minimumAnswers`. Default: `matching.minimumAnswers`.
+  - `minimumAnswers`: How many questions the voter must answer before the matches are shown. It is never lower than `matching.minimumAnswers`. Default: `matching.minimumAnswers`.
   - `electionId`: The id of the election whose matches are shown when the voter has several elections. When it is not set, names an unknown election or one the voter has not selected, or that election has no matches of the `entityType`, the preview takes the election whose results are shown, or else the first of the voter's elections that has such matches. A [test condition](#testconditions) may set it. Default: not set.
   - `contents`: What is shown for each match besides its rank, picture and name. `['score']` adds the match percentage, and `[]` shows the rank, picture and name without percentages. Default: `['score']`.
-  - `initiallyOpen`: Whether the preview opens by itself. With `true`, it opens on the statement after the voter reaches `minimumAnswers`. With `false`, it never opens by itself, and the voter opens it when they want to. Default: `true`.
+  - `initiallyOpen`: Whether the preview opens by itself. With `true`, it opens on the question after the voter reaches `minimumAnswers`. With `false`, it never opens by itself, and the voter opens it when they want to. Default: `true`.
 
   The `entityType` must be one of `results.sections`, or the preview is not shown. A `numResults` above 10 is treated as 10, and a `minimumAnswers` below `matching.minimumAnswers` is raised to it. A value of the wrong kind, such as an unknown `entityType` or a `numResults` below 1, turns the preview off. If the voter opens the preview before reaching `minimumAnswers`, it says how many more answers are needed. The voter's own choice to open or close it lasts until they start over.
 
   Showing match percentages after only a few answers can anchor the voter to an early favourite or steer their answers toward that candidate or party. This is why the preview is off by default. Setting `contents` to `[]` hides the percentages, and a higher `minimumAnswers` reduces the noise of the early matches.
 
-- `showArgumentsInBasicInfo`: Whether a statement's pros and cons are also shown inside the basic "Read more" info on the voter's statement page, after the info text. A statement with pros and cons but no info text then gets the "Read more" button too. The extended info dialog shows the pros and cons either way. Only applies to the Voter App. Default: `false`.
+- `showArgumentsInBasicInfo`: Whether a question's pros and cons are also shown inside the basic "Read more" info on the voter's question page, after the info text. A question with pros and cons but no info text then gets the "Read more" button too. The extended info dialog shows the pros and cons either way. Only applies to the Voter App. Default: `false`.
 - `showCategoryTags`: Whether to show the category tag along the question text. Default: `true`.
-- `showQuestionNumber`: Whether the statement heading shows the statement's overall number, such as "Question 3/20", after the category tag, in place of the statement's number within its category. While `showCategoryTags` is off, the heading shows the overall number whatever this setting is. Applies in both the Voter App and the Contestant App. Default: `false`.
+- `showQuestionNumber`: Whether the question heading shows the question's overall number, such as "Question 3/20", after the category tag, in place of the question's number within its category. While `showCategoryTags` is off, the heading shows the overall number whatever this setting is. Applies in both the Voter App and the Contestant App. Default: `false`.
 - `showResultsLink`: Whether to show the link to results in the header when answering questions if enough answers are provided. Default: `true`.
 
 ### `results`
@@ -243,6 +243,8 @@ Settings related to the Contestant App.
 - `questions`: Settings related to the question view in the Contestant App.
   - `hideVideo`: Whether to hide possible video content for questions in the Contestant App. Default: `false`.
   - `hideHero`: Whether to hide possible hero content for questions in the Contestant App. Default: `false`.
+- `nominations`: Settings related to the nominations a contestant defines in the Contestant App.
+  - `hideElectionSymbol`: Whether to hide the election symbol field when a contestant defines a nomination in the Contestant App. An administrator can still set the symbol, for example when confirming the nomination. A symbol already stored is kept and still shown to the contestant. The setting only hides the field: the database does not refuse a symbol a contestant writes to their own nomination another way, and such a change removes the nomination's confirmation like any other change. Default: `false`.
 - `servedEntityTypes`: Whom the app serves, and the ways of registering allowed for each. It has a key for each type the app serves, `candidate`, `organization` (parties) or both, and there must be at least one. Under each key, `registrationModes` is a list of any of the modes below. Default: `{ "candidate": { "registrationModes": [] } }`, candidates only with no way of registering allowed.
   - `identity_provider`: The person identifies with a bank identity and an account is created for them. With it allowed for candidates, a candidate is created; with it allowed for parties, a party is created, whose name the person then enters. Where both are allowed, the registration page asks which to register. The person then gives the email address they will sign in with and confirms it by a link sent to it.
   - `email`: Registration with the email address an invitation was sent for: the person asks for a sign-in link to it.

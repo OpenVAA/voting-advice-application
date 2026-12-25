@@ -13,7 +13,7 @@
         "candidate": "Vos informations de base, vos opinions et l’aperçu s’ouvriront dès que vous aurez une candidature.",
         "organization": "Les informations de base, les opinions et l’aperçu s’ouvriront dès que votre parti aura une candidature."
       },
-      "preview": "L’aperçu s’ouvrira dès que les informations de base obligatoires seront renseignées et que toutes les affirmations auront une réponse.",
+      "preview": "L’aperçu s’ouvrira dès que les informations de base obligatoires seront renseignées et que toutes les questions d’opinion auront une réponse.",
       "previewNoQuestions": "L’aperçu s’ouvrira dès que les informations de base obligatoires seront renseignées."
     },
     "contactSupportLink": "contactez l’assistance",

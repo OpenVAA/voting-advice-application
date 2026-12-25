@@ -77,13 +77,13 @@
     "constituency": "Walbezierk",
     "continue": "Weider",
     "dismiss": "Verstoppen",
-    "election": "Wahl",
+    "election": "Wal",
     "electionList": "Lëscht",
     "electionSymbol": {
-      "alliance": "Wahlsymbol",
+      "alliance": "Walsymbol",
       "candidate": "Walnummer",
-      "faction": "Wahlsymbol",
-      "organization": "Wahlsymbol"
+      "faction": "Walsymbol",
+      "organization": "Walsymbol"
     },
     "email": "E-Mail",
     "emailConfirmation": "E-Mail bestätegen",
@@ -115,7 +115,6 @@
     "missingAnswer": "—",
     "multipleAnswerSeparator": " • ",
     "name": "Numm",
-    "nomination": "Nominatioun",
     "openCloseMenu": "Menü op/zoumaachen",
     "openMenu": "Menü opmaachen",
     "menu": "Menü",

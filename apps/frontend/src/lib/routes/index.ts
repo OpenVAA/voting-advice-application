@@ -1,3 +1,4 @@
+export * from './addressWithoutUnknownIds';
 export * from './appGates';
 export * from './buildRoute';
 export * from './contestantEntityPage';

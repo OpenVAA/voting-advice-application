@@ -3,7 +3,7 @@
 
 NB. The layout differs from the `QuestionInput` component, which is used for info questions.
 
-A preference-order question renders `RankingInput` with its choices and effective bounds. In answer mode the input keeps its in-progress ranking per question, so a parent that clears an incomplete answer does not take the picks with it. In display mode both rankings are shown side by side with `RankingCompare` when `answer` and `otherAnswer` both hold one, and otherwise the one there is with `RankingDisplay`. When `otherLabel` is given, that one ranking is headed by whose it is: `questions.answers.yourAnswer` for `answer`, `otherLabel` for `otherAnswer`.
+A preference-order question renders `RankingInput` with its choices and effective bounds, centred, and passes it `onShadedBg`. In answer mode the input keeps its in-progress ranking per question, so a parent that clears an incomplete answer does not take the picks with it. In display mode both rankings are shown side by side with `RankingCompare` when `answer` and `otherAnswer` both hold one, and otherwise the one there is with `RankingDisplay`. When `otherLabel` is given, that one ranking is headed by whose it is: `questions.answers.yourAnswer` for `answer`, `otherLabel` for `otherAnswer`.
 
 ### Properties
 
@@ -14,6 +14,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
 - `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
 - `valid`: Bindable: whether the current selection is a saveable answer. The multiple-choice and ranking branches compute it with `isMultiChoiceCountValid` from `@openvaa/app-shared`, which checks the number chosen against the question's effective bounds, and assign it synchronously before the bubbled `onChange`. Every other type leaves it `true`. @default `true`
 - `onConfirm`: Called with the question when a single-choice or boolean answer is confirmed by a pointer selection, `Enter` or `Space`; never by the arrow keys or by the other input types. @default undefined
+- `fillingInfo`: Instructions for filling in the answer, shown below the input of every supported type in answer mode only, and named as a description of the control or the group. Pass it only where a contestant answers, such as a question's `customData.fillingInfo`. @default undefined
 - `warnUnmetConstraint`: Whether a multiple-choice question's sentence stating how many choices it takes, or a ranking question's sentence stating how many choices to rank, is drawn in the warning colour while the number chosen is outside it. @default `false`
 - Any properties of `QuestionInput`.
 
@@ -49,6 +50,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
   import { untrack } from 'svelte';
   import { RankingCompare, RankingDisplay, RankingInput } from '#lib/components/ranking/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { cn, idRefs } from '#lib/utils/components.ts';
   import NumberScaleInput from './NumberScaleInput.svelte';
   import QuestionChoices from './QuestionChoices.svelte';
   import ErrorMessage from '../errorMessage/ErrorMessage.svelte';
@@ -64,6 +66,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
     otherLabel = undefined,
     valid = $bindable(true),
     warnUnmetConstraint = false,
+    fillingInfo,
     onChange,
     onConfirm = undefined,
     ...restProps
@@ -123,6 +126,25 @@ A preference-order question renders `RankingInput` with its choices and effectiv
   const { t } = getComponentContext();
 
   ////////////////////////////////////////////////////////////////////
+  // Filling instructions
+  ////////////////////////////////////////////////////////////////////
+
+  const uid = $props.id();
+  const fillingInfoId = `${uid}-filling-info`;
+
+  /** Whether the question is of a type this component has an input for. */
+  const isSupported = $derived(
+    isSingleChoiceQuestion(question) ||
+      isBooleanQuestion(question) ||
+      (isNumberQuestion(question) && question.isMatchable) ||
+      isPreferenceOrderQuestion(question) ||
+      isMultipleChoiceCategoricalQuestion(question)
+  );
+  const showFillingInfo = $derived(mode === 'answer' && !!fillingInfo && isSupported);
+  /** The caller's description, then the filling instructions while they are shown. */
+  const describedBy = $derived(idRefs(restProps['aria-describedby'], showFillingInfo && fillingInfoId));
+
+  ////////////////////////////////////////////////////////////////////
   // BooleanQuestion support
   ////////////////////////////////////////////////////////////////////
 
@@ -154,7 +176,8 @@ A preference-order question renders `RankingInput` with its choices and effectiv
       {otherLabel}
       onChange={onChange ? (d) => onChange({ value: d.value, question: d.question }) : undefined}
       onConfirm={onConfirm ? (d) => onConfirm({ question: d.question }) : undefined}
-      {...restProps} />
+      {...restProps}
+      aria-describedby={describedBy} />
   {:else if isBooleanQuestion(question)}
     {@const selectedId = booleanToChoiceId(answer?.value)}
     {@const otherSelected = booleanToChoiceId(otherAnswer?.value)}
@@ -167,7 +190,8 @@ A preference-order question renders `RankingInput` with its choices and effectiv
       {otherLabel}
       onChange={onChange ? (d) => onChange({ value: d.value === 'yes', question: d.question }) : undefined}
       onConfirm={onConfirm ? (d) => onConfirm({ question: d.question }) : undefined}
-      {...restProps} />
+      {...restProps}
+      aria-describedby={describedBy} />
   {:else if isNumberQuestion(question) && question.isMatchable}
     <!-- `isMatchable` gates on a defined min/max range so rangeless number
          questions fall through to the unsupported fallback rather than rendering a broken 0-width slider. Values routed through `ensureValue`; missing /
@@ -181,6 +205,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
          `value={numberValue}` and fail NumberScaleInput's `number | null` prop. -->
     <NumberScaleInput
       {...restProps}
+      aria-describedby={describedBy}
       {question}
       {mode}
       value={numberValue}
@@ -202,8 +227,10 @@ A preference-order question renders `RankingInput` with its choices and effectiv
           {warnUnmetConstraint}
           rangeLabels={getCustomData(question).rangeLabels}
           disabled={restProps.disabled}
-          class={restProps.class}
+          onShadedBg={restProps.onShadedBg}
+          class={cn('mx-auto', restProps.class)}
           describedBy={restProps['aria-describedby'] ?? undefined}
+          aria-describedby={showFillingInfo ? fillingInfoId : undefined}
           data-testid={restProps['data-testid']}
           onChange={(ids) => {
             // Assigned SYNCHRONOUSLY before bubbling onChange, as in the multi-choice branch below.
@@ -223,6 +250,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
           otherLabel={otherLabel ?? ''}
           caption={question.text}
           rangeLabels={getCustomData(question).rangeLabels}
+          onShadedBg={restProps.onShadedBg}
           class={restProps.class} />
       {:else if Array.isArray(shown)}
         <!-- Headed by whose it is when `otherLabel` says the other side could be shown too -->
@@ -235,6 +263,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
           options={question.choices}
           ranked={question.getChoices(shown)}
           rangeLabels={getCustomData(question).rangeLabels}
+          onShadedBg={restProps.onShadedBg}
           class={restProps.class}
           data-testid={restProps['data-testid']} />
       {/if}
@@ -263,8 +292,14 @@ A preference-order question renders `RankingInput` with its choices and effectiv
         }
         onChange?.({ value: d.value, question: d.question });
       }}
-      {...restProps} />
+      {...restProps}
+      aria-describedby={describedBy} />
   {:else}
     <ErrorMessage inline message={t('error.unsupportedQuestion')} class="text-center" />
+  {/if}
+  {#if showFillingInfo}
+    <p id={fillingInfoId} class="small-info mt-md text-center" data-testid="opinion-question-filling-info">
+      {fillingInfo}
+    </p>
   {/if}
 </div>

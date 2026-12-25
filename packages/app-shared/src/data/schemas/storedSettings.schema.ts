@@ -267,6 +267,10 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
          * An invalid value parses as absent, so both members take their shipped values and the served entity types beside them are kept.
          */
         questions: tolerant(z.strictObject({ hideVideo: z.boolean().optional(), hideHero: z.boolean().optional() })),
+        /**
+         * An invalid value parses as absent, so the shipped `hideElectionSymbol: false` applies and the served entity types beside it are kept.
+         */
+        nominations: tolerant(z.strictObject({ hideElectionSymbol: z.boolean().optional() })),
         servedEntityTypes: ServedEntityTypesSchema.optional()
       })
       .optional(),

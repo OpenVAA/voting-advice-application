@@ -6,6 +6,7 @@
  * 1. When the layout withdraws the message that a sign-out could not be confirmed. While the session reads as alive and the route is no entry route of the app's gate the message stays. On an entry route, or once the session reads as gone, the layout asks the context to clear it.
  * 2. The closed app: while `access.contestantApp` is off the layout renders the maintenance page, except for a request in which an administrator acts as an entity, which renders the app.
  * 3. The top bar's Log out: hidden while an administrator acts as an entity, shown otherwise, following the page data as it changes, and gone when the layout is.
+ * 4. The app's one drawer, in which the extended question info opens: the layout of the open app holds exactly one.
  *
  * The context is the shared `fakeContestantContext`, whose flags are raw state behind getters, as the real accessors are, and the page's route and data are rune state behind getters. The layout context's top-bar settings are a real overlay registry over a base whose Log out is hidden, as the application's is.
  */
@@ -316,6 +317,14 @@ describe('the contestant layout while the Contestant App is closed', () => {
 
     expect(rendered.layout).toHaveBeenCalled();
     expect(rendered.maintenance).not.toHaveBeenCalled();
+  });
+});
+
+describe("the contestant layout and the app's drawer", () => {
+  it('holds exactly one dialog, the drawer that the question info opens in', () => {
+    const target = mountLayout();
+
+    expect(target.querySelectorAll('dialog')).toHaveLength(1);
   });
 });
 

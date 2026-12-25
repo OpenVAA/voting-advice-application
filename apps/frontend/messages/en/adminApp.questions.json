@@ -299,7 +299,7 @@
       },
       "fields": {
         "name": "Question",
-        "nameHint": "The statement or question voters answer. Fill it in every language before publishing.",
+        "nameHint": "The question voters answer. Fill it in every language before publishing.",
         "shortNameHint": "A few words for narrow places, such as results tables. Optional.",
         "infoHint": "Background shown to voters with the question. Optional.",
         "type": "Answer type",

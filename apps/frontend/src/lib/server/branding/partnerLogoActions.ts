@@ -7,9 +7,17 @@
  */
 
 import { isPlainObject, PARTNER_LOGOS_MAX } from '@openvaa/app-shared';
-import { getProjectLocales, isProjectLocale } from '#lib/i18n/index.ts';
-import { altOf, checkedImages, commit, readForSave, refused, stringOf, textOf } from './brandingSave';
-import type { StoredLocalizedImage } from '@openvaa/app-shared';
+import {
+  altOf,
+  checkedImages,
+  commit,
+  localizedFileNames,
+  nextImageOf,
+  readForSave,
+  refused,
+  textOf,
+  withoutImageVariant
+} from './brandingSave';
 import type { BrandingActionInput, BrandingActionResult, CurrentBranding } from './brandingSave';
 
 /** A stored entry as read, unvalidated. */
@@ -45,44 +53,22 @@ export async function savePartnerLogo({ writer, projectId, form }: BrandingActio
     form,
     projectId,
     slot: 'partnerLogo',
-    names: fileVariants(),
+    names: localizedFileNames(),
     targetOf: (file) => ({ kind: 'partnerLogo', file })
   });
   if (!checked.ok) return checked;
   const { objects } = checked;
 
-  const path = objects.light?.path ?? stringOf(stored?.path);
-  if (!path) return invalidAt(`partnerLogos.${index}.path`, 'Expected a light image');
-  const pathDark = objects.dark?.path ?? stringOf(stored?.pathDark);
-
-  const byLocale = storedByLocale(stored);
-  for (const code of getProjectLocales()) {
-    const light = objects[`locale.${code}.light`];
-    const dark = objects[`locale.${code}.dark`];
-    if (!light && !dark) continue;
-    const storedImage = byLocale[code];
-    const localePath = light?.path ?? storedImage?.path;
-    if (!localePath) return invalidAt(`partnerLogos.${index}.byLocale.${code}.path`, 'Expected a light image');
-    const localeDark = dark?.path ?? storedImage?.pathDark;
-    byLocale[code] = {
-      ...(light ? {} : storedImage),
-      path: localePath,
-      ...(localeDark ? { pathDark: localeDark } : {})
-    };
-  }
-
-  const alt = altOf(form, stored?.alt);
+  const image = nextImageOf({
+    objects,
+    stored,
+    path: `partnerLogos.${index}`,
+    alt: altOf(form, stored?.alt)
+  });
+  if (!image.ok) return image;
   const href = textOf(form, 'href');
-  const entry = {
-    id: postedId || crypto.randomUUID(),
-    path,
-    ...(pathDark ? { pathDark } : {}),
-    ...(Object.keys(byLocale).length > 0 ? { byLocale } : {}),
-    ...(alt ? { alt } : {}),
-    ...(href ? { href } : {})
-  };
   const next = [...list];
-  next[index] = entry;
+  next[index] = { id: postedId || crypto.randomUUID(), ...image.image, ...(href ? { href } : {}) };
 
   return commit({
     writer,
@@ -149,7 +135,7 @@ export async function removePartnerLogo({
 
 /**
  * Remove one image of a partner logo: its dark image, a locale's replacement (with that locale's dark image), or a locale's dark image. The light image is removed only with the entry. Once the write lands, the removed files are deleted.
- * @param input - The writer, the project and the form: `id` and `variant`, `dark`, `locale.<code>` or `locale.<code>.dark`.
+ * @param input - The writer, the project and the form: `id` and `variant`, `dark`, `locale.<code>.light` or `locale.<code>.dark`.
  * @returns `imageRemoved`, or `invalid` for an unknown entry or variant or an image the entry does not hold, or a refusal of the save.
  */
 export async function removePartnerLogoImage({
@@ -163,25 +149,8 @@ export async function removePartnerLogoImage({
   const list = storedList(current);
   const index = indexOf(list, textOf(form, 'id'));
   if (index < 0) return refused(400, { type: 'invalid' });
-  const entry = { ...list[index] };
-  const variant = textOf(form, 'variant');
-  const locale = /^locale\.([^.]+)(\.dark)?$/.exec(variant);
-
-  if (variant === 'dark') {
-    if (entry.pathDark === undefined) return refused(400, { type: 'invalid' });
-    delete entry.pathDark;
-  } else if (locale && isProjectLocale(locale[1])) {
-    const [, code, dark] = locale;
-    const byLocale = isPlainObject(entry.byLocale) ? { ...entry.byLocale } : {};
-    const image = byLocale[code];
-    if (!isPlainObject(image) || (dark && image.pathDark === undefined)) return refused(400, { type: 'invalid' });
-    if (dark) {
-      const { pathDark: _pathDark, ...rest } = image;
-      byLocale[code] = rest;
-    } else delete byLocale[code];
-    if (Object.keys(byLocale).length > 0) entry.byLocale = byLocale;
-    else delete entry.byLocale;
-  } else return refused(400, { type: 'invalid' });
+  const entry = withoutImageVariant(list[index], textOf(form, 'variant'));
+  if (!entry) return refused(400, { type: 'invalid' });
 
   const next = [...list];
   next[index] = entry;
@@ -193,11 +162,6 @@ export async function removePartnerLogoImage({
     group: 'partnerLogos',
     notice: 'imageRemoved'
   });
-}
-
-/** The file inputs of a partner logo form: the light and dark images, and both for each locale the project offers. */
-function fileVariants(): Array<string> {
-  return ['light', 'dark', ...getProjectLocales().flatMap((code) => [`locale.${code}.light`, `locale.${code}.dark`])];
 }
 
 /** The stored list as read: the entries that are objects, or none when the member is absent or not a list. */
@@ -215,19 +179,4 @@ function indexOf(list: ReadonlyArray<RawEntry>, id: string): number {
 function withList(current: CurrentBranding, list: Array<RawEntry>): Readonly<Record<string, unknown>> {
   const { partnerLogos: _partnerLogos, ...rest } = current.customization;
   return list.length > 0 ? { ...rest, partnerLogos: list } : rest;
-}
-
-/** A stored entry's locale images that hold a string light path, each copied whole; the save validates the row they go into. */
-function storedByLocale(entry: RawEntry | undefined): Record<string, StoredLocalizedImage> {
-  if (!entry || !isPlainObject(entry.byLocale)) return {};
-  return Object.fromEntries(
-    Object.entries(entry.byLocale)
-      .filter(([, image]) => isPlainObject(image) && typeof image.path === 'string')
-      .map(([code, image]) => [code, { ...(image as StoredLocalizedImage) }])
-  );
-}
-
-/** An `invalid` refusal with one issue. */
-function invalidAt(path: string, message: string): Extract<BrandingActionResult, { ok: false }> {
-  return refused(400, { type: 'invalid', issues: [{ path, message }] });
 }

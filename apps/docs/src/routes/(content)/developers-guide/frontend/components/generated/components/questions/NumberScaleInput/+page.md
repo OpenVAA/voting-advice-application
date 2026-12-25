@@ -15,7 +15,7 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
 - `otherValue`: The entity's numeric answer in `display` mode.
 - `otherLabel`: The label for the entity's answer in `display` mode.
 - `onShadedBg`: Set to `true` on a dark (`base-300`) background. @default `false`
-- Any valid attributes of a `<div>` element.
+- Any valid attributes of a `<div>` element, applied to the wrapper; an `aria-describedby` describes the slider instead.
 
 ### Callbacks
 

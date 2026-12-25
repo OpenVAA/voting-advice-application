@@ -8,12 +8,12 @@
     "emailTask": "Confirmez votre adresse e-mail {email}",
     "ingress": {
       "noNomination": {
-        "candidate": "Pour apparaître dans la Boussole électorale, il vous faut d’abord une candidature : l’élection et la circonscription dans lesquelles vous vous présentez. Vous pourrez ensuite saisir vos informations de base et répondre aux affirmations concernant des enjeux politiques.",
-        "organization": "Pour que votre parti apparaisse dans la Boussole électorale, il lui faut d’abord une candidature : l’élection et la circonscription dans lesquelles il se présente. Vous pourrez ensuite saisir ses informations de base et répondre aux affirmations concernant des enjeux politiques."
+        "candidate": "Pour apparaître dans la Boussole électorale, il vous faut d’abord une candidature : l’élection et la circonscription dans lesquelles vous vous présentez. Vous pourrez ensuite saisir vos informations de base et répondre aux questions concernant des enjeux politiques.",
+        "organization": "Pour que votre parti apparaisse dans la Boussole électorale, il lui faut d’abord une candidature : l’élection et la circonscription dans lesquelles il se présente. Vous pourrez ensuite saisir ses informations de base et répondre aux questions concernant des enjeux politiques."
       },
       "notDone": {
-        "candidate": "Pour apparaître dans la Boussole électorale, vous devez saisir des informations de base vous concernant et répondre à des affirmations concernant des enjeux politiques.",
-        "organization": "Pour que votre parti apparaisse dans la Boussole électorale, vous devez saisir des informations de base le concernant et répondre à des affirmations concernant des enjeux politiques."
+        "candidate": "Pour apparaître dans la Boussole électorale, vous devez saisir des informations de base vous concernant et répondre à des questions concernant des enjeux politiques.",
+        "organization": "Pour que votre parti apparaisse dans la Boussole électorale, vous devez saisir des informations de base le concernant et répondre à des questions concernant des enjeux politiques."
       },
       "notDoneNoQuestions": {
         "candidate": "Pour apparaître dans la Boussole électorale, vous devez saisir des informations de base vous concernant.",

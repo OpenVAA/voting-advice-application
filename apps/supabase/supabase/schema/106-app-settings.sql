@@ -22,7 +22,7 @@ EXECUTE FUNCTION public.update_updated_at ();
 --------------------------------------------------------------------------------
 -- contestant_app_served_entity_types_valid: is the stored `contestantApp.servedEntityTypes` one the Contestant App accepts?
 --
--- `contestantApp.servedEntityTypes` declares both which entity types the Contestant App serves and which registration modes each allows: a type is served when it is a key of the object, and the key's value is `{"registrationModes": [...]}`. True when the member is absent or a JSON null, and when it is an object with at least one key, every key `candidate` or `organization`, every value an object whose only key is `registrationModes`, and every `registrationModes` a list of the strings `identity_provider`, `email` and `code`. False for every other value. False as well when `contestantApp` is an object holding a member other than `questions` and `servedEntityTypes`, such as a leftover `entityTypes`: the stored-settings schema of @openvaa/app-shared is strict at `contestantApp`, so the screens then drop the whole member, valid served entity types with it. What `questions` holds changes nothing, because the schema reads a refused `questions` as absent, and a `contestantApp` that is not an object stores no served entity types, so neither the screens nor the database allow any registration under it. It is that schema for `servedEntityTypes` and for the members beside it, so a value the screens refuse is one the database refuses too.
+-- `contestantApp.servedEntityTypes` declares both which entity types the Contestant App serves and which registration modes each allows: a type is served when it is a key of the object, and the key's value is `{"registrationModes": [...]}`. True when the member is absent or a JSON null, and when it is an object with at least one key, every key `candidate` or `organization`, every value an object whose only key is `registrationModes`, and every `registrationModes` a list of the strings `identity_provider`, `email` and `code`. False for every other value. False as well when `contestantApp` is an object holding a member other than `questions`, `nominations` and `servedEntityTypes`, such as a leftover `entityTypes`: the stored-settings schema of @openvaa/app-shared is strict at `contestantApp`, so the screens then drop the whole member, valid served entity types with it. What `questions` and `nominations` hold changes nothing, because the schema reads a refused `questions` or `nominations` as absent, and a `contestantApp` that is not an object stores no served entity types, so neither the screens nor the database allow any registration under it. It is that schema for `servedEntityTypes` and for the members beside it, so a value the screens refuse is one the database refuses too.
 --
 -- get_public_app_settings below answers "invalid" for the member when it is false, and private.registration_mode_allowed_in in 301-auth-functions.sql allows no registration at all.
 --
@@ -35,7 +35,7 @@ SET
   search_path = '' AS $$
   -- CASE is nested wherever a JSON function needs a value of one type, so it never sees another.
   SELECT CASE
-    WHEN CASE WHEN jsonb_typeof(c.root) = 'object' THEN c.root - 'questions' - 'servedEntityTypes' <> '{}'::jsonb ELSE false END THEN false
+    WHEN CASE WHEN jsonb_typeof(c.root) = 'object' THEN c.root - 'questions' - 'nominations' - 'servedEntityTypes' <> '{}'::jsonb ELSE false END THEN false
     WHEN c.served IS NULL OR jsonb_typeof(c.served) = 'null' THEN true
     WHEN jsonb_typeof(c.served) <> 'object' THEN false
     ELSE c.served <> '{}'::jsonb AND NOT EXISTS (
@@ -90,13 +90,13 @@ FROM
 --------------------------------------------------------------------------------
 -- get_public_app_settings: what may any visitor know about a project's Contestant app and its branding?
 --
--- The entry screens of the Contestant app need seven stored settings values before anyone has signed in: whether the app is accessible, how far contestants may edit their entities, which entity types it serves with the registration modes each allows, and the project's four analytics settings, so that the sign-in screen follows the stored tracking switch, the stored analytics switch and the stored consent and visit-id modes rather than the shipped defaults. The entry screens of the Contestant app and the Admin app are also drawn in the project's branding: its theme, its font, its favicon, and its publisher logo with the publisher name that is the logo's accessible name. They also show the project's posters (the Voter App's, the Contestant App's and the Admin App's), and a link to the project previews with its share image. A project is normally closed for voters while its contestants register, and a caller who can read no settings row of a closed project (anon, or a signed-in caller holding no grant there) gets those values from this function. The analytics relay reads the same function for every project, open or closed, so the browser and the server apply one answer of the project. SECURITY DEFINER is what lets it read past the row-level security of public.app_settings.
+-- The entry screens of the Contestant app need seven stored settings values before anyone has signed in: whether the app is accessible, how far contestants may edit their entities, which entity types it serves with the registration modes each allows, and the project's four analytics settings, so that the sign-in screen follows the stored tracking switch, the stored analytics switch and the stored consent and visit-id modes rather than the shipped defaults. The entry screens of the Contestant app and the Admin app are also drawn in the project's branding: its theme, its font, its favicon, and its publisher logo with the publisher name that is the logo's accessible name. They also show the project's posters (the Voter App's, the Contestant App's and the Admin App's) and its partner logos, and a link to the project previews with its share image. A project is normally closed for voters while its contestants register, and a caller who can read no settings row of a closed project (anon, or a signed-in caller holding no grant there) gets those values from this function. The analytics relay reads the same function for every project, open or closed, so the browser and the server apply one answer of the project. SECURITY DEFINER is what lets it read past the row-level security of public.app_settings.
 --
--- Returns one object with exactly seven settings values, placed at their storage paths: `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`, `analytics.enabled`, `analytics.consentMode` and `analytics.visitIdMode`; and a `customization` object with exactly nine branding members of the `customization` column: `theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`, `adminPoster` and `shareImage`. Null where unset. It never returns the row, and no other member of either column, no other member of `analytics` included, is reachable through it: the translation overrides, the FAQ and the partner logos may hold content not yet published.
+-- Returns one object with exactly seven settings values, placed at their storage paths: `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`, `analytics.enabled`, `analytics.consentMode` and `analytics.visitIdMode`; and a `customization` object with exactly ten branding members of the `customization` column: `theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`, `adminPoster`, `shareImage` and `partnerLogos`. Null where unset. It never returns the row, and no other member of either column, no other member of `analytics` included, is reachable through it: the translation overrides and the FAQ may hold content not yet published.
 --
--- The caller validates the values: it removes repeats, puts each list in canonical order and refuses a value of another shape, and it validates the branding members exactly as it validates those of a readable row, the schema first and then the theme's contrast. So a value is returned as stored when its shape is one the caller can accept: a boolean or a JSON null for the app's gate, the tracking switch and the analytics switch; `gated`, `free` or a JSON null for the consent mode; `memory`, `none` or a JSON null for the visit-id mode; one of the words private.contestant_editing_in accepts or a JSON null for contestant editing; and for the served entity types a value private.contestant_app_served_entity_types_valid accepts, which it does not beside a `contestantApp` member the schema does not know, so that case is answered "invalid" just as the read of an open project's row drops the member. A branding member is returned as stored when it is an object, and the favicon, the publisher logo and the four poster images, which the schema lets be null, also when it is a JSON null. Any other value is answered as the JSON string "invalid", which the caller refuses as it would refuse the stored value, so nothing stored under it leaves the database. Nothing validates the columns on write, so a stored value may hold anything.
+-- The caller validates the values: it removes repeats, puts each list in canonical order and refuses a value of another shape, and it validates the branding members exactly as it validates those of a readable row, the schema first and then the theme's contrast. So a value is returned as stored when its shape is one the caller can accept: a boolean or a JSON null for the app's gate, the tracking switch and the analytics switch; `gated`, `free` or a JSON null for the consent mode; `memory`, `none` or a JSON null for the visit-id mode; one of the words private.contestant_editing_in accepts or a JSON null for contestant editing; and for the served entity types a value private.contestant_app_served_entity_types_valid accepts, which it does not beside a `contestantApp` member the schema does not know, so that case is answered "invalid" just as the read of an open project's row drops the member. A branding member is returned as stored when it is an object, the partner logos when they are an array, and the favicon, the publisher logo and the four poster images, which the schema lets be null, also when it is a JSON null; partner logos stored as a JSON null are answered null too, which the caller reads as unset. Any other value is answered as the JSON string "invalid", which the caller refuses as it would refuse the stored value, so nothing stored under it leaves the database. Nothing validates the columns on write, so a stored value may hold anything.
 --
--- It is no existence oracle: a project with no settings row, a project that declares none of the seven values and none of the nine branding members, and an id that names no project all answer the same all-null object.
+-- It is no existence oracle: a project with no settings row, a project that declares none of the seven values and none of the ten branding members, and an id that names no project all answer the same all-null object.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.get_public_app_settings (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -138,22 +138,23 @@ SET
       SELECT
         jsonb_object_agg(
           m.key,
-          CASE WHEN m.value IS NULL OR jsonb_typeof(m.value) = 'object' OR (m.nullable AND jsonb_typeof(m.value) = 'null') THEN m.value ELSE '"invalid"'::jsonb END
+          CASE WHEN m.value IS NULL OR jsonb_typeof(m.value) = m.shape OR (m.nullable AND jsonb_typeof(m.value) = 'null') THEN m.value ELSE '"invalid"'::jsonb END
         )
       FROM (
-        SELECT k.key, k.nullable, a.customization -> k.key AS value
+        SELECT k.key, k.shape, k.nullable, a.customization -> k.key AS value
         FROM (
           VALUES
-            ('theme', false),
-            ('font', false),
-            ('publisherName', false),
-            ('favicon', true),
-            ('publisherLogo', true),
-            ('poster', true),
-            ('contestantPoster', true),
-            ('adminPoster', true),
-            ('shareImage', true)
-        ) AS k (key, nullable)
+            ('theme', 'object', false),
+            ('font', 'object', false),
+            ('publisherName', 'object', false),
+            ('favicon', 'object', true),
+            ('publisherLogo', 'object', true),
+            ('poster', 'object', true),
+            ('contestantPoster', 'object', true),
+            ('adminPoster', 'object', true),
+            ('shareImage', 'object', true),
+            ('partnerLogos', 'array', true)
+        ) AS k (key, shape, nullable)
       ) m
     )
   )
