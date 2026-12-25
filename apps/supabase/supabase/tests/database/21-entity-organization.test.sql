@@ -23,7 +23,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (23);
+  plan (22);
 
 -- =====================================================================
 -- Fixtures: four rows, none of which names the column under test.
@@ -305,25 +305,13 @@ SELECT
   );
 
 -- =====================================================================
--- Section 7: the email helper resolves the organization name through the nomination hierarchy
+-- Section 7: a mail's variables resolve the organization name through the nomination hierarchy
 -- =====================================================================
--- TEST C. `resolve_email_variables` reaches the candidate's organization through the parent nomination, on the `nominations` walk that branch runs for the constituency and election names. The PAIR is what distinguishes "resolved through the hierarchy" from "hardcoded to always emit": candidate_a is nominated under an organization nomination and must get the name, candidate_a2 is a member with NO nomination at all and must get none.
+-- TEST C. `private.mailing_variables` reaches the candidate's organization through the parent nomination. The PAIR is what distinguishes "resolved through the hierarchy" from "hardcoded to always emit": candidate_a is nominated under an organization nomination and must get the name, candidate_a2 is a member with NO nomination at all and must get none.
 --
 -- This section needs the multi-tenant fixture the rest of this file deliberately avoids, so it builds it here rather than at the top: `create_test_data()` is called inside this transaction and rolled back with everything else. The four fixture rows above are untouched by it, because they live in their own account and project.
 SELECT
   create_test_data ();
-
--- THIS SECTION CALLS resolve_email_variables WITHOUT IMPERSONATING A CALLER, and the function's entity-context lookup reads public.grants.
--- set_test_user is where the fixture's authority rows are written; this section calls create_test_data() and then the function directly, so without the two lines below candidate_a would hold no grant row and both halves of TEST C would read an unauthorised identity. The impersonation is performed and immediately undone, purely for its write: what this section measures is the function's output as postgres, not any caller's view.
-SELECT
-  set_test_user (
-    'authenticated',
-    test_user_id ('candidate_a'),
-    test_user_grants ('candidate_a')
-  );
-
-SELECT
-  reset_role ();
 
 SELECT
   is (
@@ -331,11 +319,10 @@ SELECT
       SELECT
         variables -> 'organization.name'
       FROM
-        public.resolve_email_variables (
+        private.mailing_variables (
           test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')],
-          '',
-          ''
+          'candidate',
+          ARRAY[test_id ('candidate_a')]
         )
     ),
     '{"en": "Org A"}'::jsonb,
@@ -348,34 +335,13 @@ SELECT
       SELECT
         NOT (variables ? 'organization.name')
       FROM
-        public.resolve_email_variables (
+        private.mailing_variables (
           test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a2')],
-          '',
-          ''
+          'candidate',
+          ARRAY[test_id ('candidate_a2')]
         )
     ),
     'TEST C negative: a candidate with no nomination resolves NO organization name -- the paired negative without which the positive would pass against a helper hardcoded to always emit'
-  );
-
--- The email helper's RETURNS TABLE shape is asserted rather than assumed: the RPC return-nullability guard (`scripts/assert-rpc-return-nullability.mjs`) and `database.overrides.ts` are keyed to it.
-SELECT
-  is (
-    (
-      SELECT
-        array_length(
-          string_to_array(pg_get_function_result(p.oid), ','),
-          1
-        )
-      FROM
-        pg_proc p
-        JOIN pg_namespace n ON n.oid = p.pronamespace
-      WHERE
-        n.nspname = 'public'
-        AND p.proname = 'resolve_email_variables'
-    ),
-    5,
-    'resolve_email_variables declares 5 output columns'
   );
 
 -- =====================================================================

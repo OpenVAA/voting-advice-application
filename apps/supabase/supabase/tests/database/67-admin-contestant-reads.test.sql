@@ -1,12 +1,12 @@
 -- 67-admin-contestant-reads.test.sql: the service-role reads, link requests and address checks of the admin contestant pages
 --
--- `admin_contestant_page` searches names, real addresses, masked identifiers, external ids and election symbols, never party or constituency names, placeholder addresses or unmasked identifiers, filters by account state, confirmation, election and constituency, and pages at most 50 rows, ordering organizations by their name in the asked locale, else the project's default locale, else any name they hold. `admin_contestant_account` summarises an entity's accounts, invitations and history, an open invitation the project does not honour (its registration mode off, or the Contestant App closed) reading `suspended`, for which `admin_link_request` refuses a link. `admin_identifier_reveal`, `admin_link_request` and `admin_address_change_check` refuse a privileged account, and the link request shares the contestant's own link throttle and refuses an invitation addressed to a privileged account before it takes a slot. Only the service role executes the six functions. Every assertion's description begins with `ADMIN-READS: `.
+-- `admin_contestant_page` searches names, real addresses, masked identifiers, external ids and election symbols, never party or constituency names, placeholder addresses or unmasked identifiers, filters by account state, confirmation, election and constituency, and pages at most 50 rows, ordering organizations by their name in the asked locale, else the project's default locale, else any name they hold. `admin_contestant_ids` answers the ids of every match of the same search and filters. `admin_contestant_account` summarises an entity's accounts, invitations and history, an open invitation the project does not honour (its registration mode off, or the Contestant App closed) reading `suspended`, for which `admin_link_request` refuses a link. `admin_identifier_reveal`, `admin_link_request` and `admin_address_change_check` refuse a privileged account, and the link request shares the contestant's own link throttle and refuses an invitation addressed to a privileged account before it takes a slot. Only the service role executes the seven functions. Every assertion's description begins with `ADMIN-READS: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 506-invitation-rpcs.sql (recovery_link_request, private.access_throttle, private.email_link_slot_key, private.email_hash, private.invitation_mode_allowed)
 -- - 507-admin-contestant-rpcs.sql (public.admin_audit_log through private.audit_record_as)
--- - 508-admin-contestant-service-rpcs.sql (the six functions under test)
+-- - 508-admin-contestant-service-rpcs.sql (the seven functions under test)
 BEGIN;
 
 SET
@@ -16,7 +16,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (110);
+  plan (119);
 
 SELECT
   create_test_data ();
@@ -278,7 +278,7 @@ VALUES
     'Ilmari',
     'Pankki',
     NULL,
-    NULL
+    'EXT-1'
   ),
   (
     pg_temp.tid ('cand_inv'),
@@ -286,7 +286,7 @@ VALUES
     'Ines',
     'Invited',
     NULL,
-    NULL
+    'EXT-2'
   ),
   (
     pg_temp.tid ('cand_none'),
@@ -294,7 +294,7 @@ VALUES
     'Nina',
     'Nobody',
     NULL,
-    NULL
+    'EXT-3'
   ),
   (
     pg_temp.tid ('cand_pct'),
@@ -302,7 +302,7 @@ VALUES
     'Per%cy',
     'Mar_o',
     NULL,
-    NULL
+    'EXT-4'
   ),
   (
     pg_temp.tid ('cand_priv'),
@@ -310,7 +310,7 @@ VALUES
     'Priscilla',
     'Priv',
     NULL,
-    NULL
+    'EXT-5'
   ),
   (
     pg_temp.tid ('cand_inv2'),
@@ -318,7 +318,7 @@ VALUES
     'Ivo',
     'Invitedtwo',
     NULL,
-    NULL
+    'EXT-6'
   );
 
 -- Editor grants. admin_a, a project admin, also edits cand_priv, which makes that account privileged. org_a's second editor is granted after the first.
@@ -922,6 +922,13 @@ SELECT
   );
 
 SELECT
+  throws_like (
+    $$SELECT pg_temp.page ('candidate', NULL, '{"has_photo":null}')$$,
+    '%has_photo%',
+    'ADMIN-READS: a filter the list does not know is refused by its name, even when it is null'
+  );
+
+SELECT
   throws_ok (
     $$SELECT pg_temp.page ('alliance', NULL, NULL)$$,
     '22023',
@@ -1261,7 +1268,7 @@ SELECT
       pg_temp.tid ('user_idp'),
       test_user_id ('admin_a')
     ),
-    '{"value":"010190-123X"}'::jsonb,
+    '{"value":"010190-123X","personal_identifiers":{}}'::jsonb,
     'ADMIN-READS: the reveal answers the identifier in full'
   );
 
@@ -1933,6 +1940,8 @@ SELECT
       'address.change',
       'fields',
       '["email"]'::jsonb,
+      'details',
+      '{}'::jsonb,
       'created_at',
       (
         SELECT
@@ -1946,6 +1955,29 @@ SELECT
       'admin_a@test.com'
     ),
     'ADMIN-READS: the recorded change is the newest history row with its field names'
+  );
+
+SELECT
+  public.admin_audit_record (
+    test_id ('project_a'),
+    test_user_id ('admin_a'),
+    'candidate',
+    pg_temp.tid ('cand_d'),
+    'link.send',
+    '{}',
+    '{"link":"recovery"}'
+  );
+
+SELECT
+  ok (
+    public.admin_contestant_account (
+      test_id ('project_a'),
+      'candidate',
+      pg_temp.tid ('cand_d'),
+      NULL,
+      10
+    ) -> 'history' @> '[{"action":"link.send","fields":[],"details":{"link":"recovery"}}]'::jsonb,
+    'ADMIN-READS: what an action concerned is recorded and answered as its details'
   );
 
 -- =====================================================================
@@ -1987,10 +2019,92 @@ SELECT
 SELECT
   is (
     jsonb_array_length(
-      pg_temp.page ('candidate', NULL, NULL, 0, 0) -> 'rows'
+      pg_temp.page ('candidate', NULL, NULL, -1, 0) -> 'rows'
     ),
     1,
     'ADMIN-READS: a page size below 1 is raised to 1'
+  );
+
+-- =====================================================================
+-- IDS: every match of a search, whatever the page size
+-- =====================================================================
+SELECT
+  is (
+    public.admin_contestant_ids (
+      test_id ('project_a'),
+      'candidate',
+      NULL,
+      NULL,
+      NULL
+    ),
+    (
+      SELECT
+        array_agg(
+          (r ->> 'id')::uuid
+          ORDER BY
+            page_offset,
+            ord
+        )
+      FROM
+        (
+          VALUES
+            (0),
+            (50)
+        ) AS o (page_offset),
+        jsonb_array_elements(
+          pg_temp.page ('candidate', NULL, NULL, 50, page_offset) -> 'rows'
+        ) WITH ORDINALITY AS x (r, ord)
+    ),
+    'ADMIN-READS: admin_contestant_ids answers the ids of every page, in the order of the list'
+  );
+
+SELECT
+  is (
+    cardinality(
+      public.admin_contestant_ids (
+        test_id ('project_a'),
+        'candidate',
+        'Bulk',
+        NULL,
+        NULL
+      )
+    ),
+    60,
+    'ADMIN-READS: admin_contestant_ids answers more matches than one page holds, and only those of the search'
+  );
+
+SELECT
+  is (
+    public.admin_contestant_ids (
+      test_id ('project_a'),
+      'candidate',
+      'dorothea',
+      '{"account_state":"email"}',
+      NULL
+    ),
+    ARRAY[pg_temp.tid ('cand_d')],
+    'ADMIN-READS: admin_contestant_ids applies the search and the filters together'
+  );
+
+SELECT
+  is (
+    public.admin_contestant_ids (
+      test_id ('project_b'),
+      'candidate',
+      'dorothea',
+      NULL,
+      NULL
+    ),
+    '{}'::uuid[],
+    'ADMIN-READS: admin_contestant_ids answers an empty array for a search only another project matches'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT public.admin_contestant_ids ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', NULL, '{"account_state":"banned"}', NULL)$$,
+    '22023',
+    NULL,
+    'ADMIN-READS: admin_contestant_ids refuses a malformed filter as the page does'
   );
 
 -- =====================================================================
@@ -2008,6 +2122,14 @@ SELECT
     '42501',
     NULL,
     'ADMIN-READS: authenticated cannot execute admin_contestant_page'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT public.admin_contestant_ids ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', NULL, NULL, NULL)$$,
+    '42501',
+    NULL,
+    'ADMIN-READS: authenticated cannot execute admin_contestant_ids'
   );
 
 SELECT
@@ -2059,6 +2181,14 @@ SELECT
     '42501',
     NULL,
     'ADMIN-READS: anon cannot execute admin_contestant_page'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT public.admin_contestant_ids ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', NULL, NULL, NULL)$$,
+    '42501',
+    NULL,
+    'ADMIN-READS: anon cannot execute admin_contestant_ids'
   );
 
 SELECT

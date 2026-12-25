@@ -88,31 +88,6 @@ FROM
   anon,
   authenticated;
 
---------------------------------------------------------------------------------
--- enforce_row_version: an update that names the version must name the stored one
---
--- The version of a question or a question category is its `updated_at`. An update whose SET list names `updated_at` is refused with SQLSTATE OV007 when the value differs from the stored one, so a save made from a stale read does not overwrite another writer's newer edit, and with 22023 when the value is NULL. A writer that does not name `updated_at` is not checked: bulk_import, merge_question_custom_data and every other writer that sets other columns only.
---
--- A writer sends the exact `updated_at` string its read returned and never passes it through a JavaScript `Date`, whose millisecond precision turns every save into a false OV007 against the microsecond `timestamptz`.
---
--- Reads only OLD and NEW, so it is not SECURITY DEFINER.
---------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.enforce_row_version () RETURNS trigger LANGUAGE plpgsql
-SET
-  search_path = '' AS $$
-BEGIN
-  IF NEW.updated_at IS NULL THEN
-    RAISE EXCEPTION '%: the version is required', TG_TABLE_NAME
-      USING ERRCODE = '22023';
-  END IF;
-  IF NEW.updated_at IS DISTINCT FROM OLD.updated_at THEN
-    RAISE EXCEPTION '%: the row has changed since it was read', TG_TABLE_NAME
-      USING ERRCODE = 'OV007';
-  END IF;
-  RETURN NEW;
-END;
-$$;
-
 -- Refuses moving a category that holds questions to another project.
 CREATE TRIGGER validate_question_category_project
 BEFORE UPDATE OF project_id ON public.question_categories FOR EACH ROW

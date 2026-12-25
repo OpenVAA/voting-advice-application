@@ -19,11 +19,8 @@ reading one of two sources, and **they disagree — the function body wins**:
 - **generated table Row** — the `Row` type of the underlying table in `src/database.ts`. Usable only
   when the column is projected straight through with no branch and no filter touching it.
 
-Two measured cases prove the disagreement runs in both directions, and both appear below:
+A measured case, which appears below:
 
-- `resolve_email_variables.email` — the source column `auth.users.email` **is** nullable, the output
-  column is **not**, because the `IF u_email IS NULL THEN ... CONTINUE` in
-  `apps/supabase/supabase/schema/502-email-helpers.sql` fires before the row is ever emitted.
 - `get_entity_user_data.first_name` — the source column `candidates.first_name` is `NOT NULL`, the
   output column **is** nullable, because of the `NULL::text, NULL::text` pair the organization branch
   selects in `apps/supabase/supabase/schema/503-entity-rpcs.sql` — cited by its content rather than by
@@ -36,14 +33,7 @@ at the consumer.
 <!-- BEGIN DERIVED: node scripts/assert-rpc-return-nullability.mjs --write -->
 
 ```text
-apps/supabase/supabase/schema/502-email-helpers.sql:65  resolve_email_variables  (RETURNS TABLE at :70, 5 columns)
-   1. user_id           uuid
-   2. email             text
-   3. preferred_locale  text
-   4. default_locale    text
-   5. variables         jsonb
-
-apps/supabase/supabase/schema/503-entity-rpcs.sql:31  get_nominations  (RETURNS TABLE at :37, 31 columns)
+apps/supabase/supabase/schema/503-entity-rpcs.sql:32  get_nominations  (RETURNS TABLE at :38, 31 columns)
    1. id                    uuid
    2. name                  jsonb
    3. short_name            jsonb
@@ -76,7 +66,7 @@ apps/supabase/supabase/schema/503-entity-rpcs.sql:31  get_nominations  (RETURNS 
   30. entity_first_name     text
   31. entity_last_name      text
 
-apps/supabase/supabase/schema/503-entity-rpcs.sql:324  get_entity_user_data  (RETURNS TABLE at :328, 15 columns)
+apps/supabase/supabase/schema/503-entity-rpcs.sql:325  get_entity_user_data  (RETURNS TABLE at :329, 15 columns)
    1. id           uuid
    2. project_id   uuid
    3. name         jsonb
@@ -93,58 +83,19 @@ apps/supabase/supabase/schema/503-entity-rpcs.sql:324  get_entity_user_data  (RE
   14. updated_at   timestamptz
   15. confirmed    boolean
 
-apps/supabase/supabase/schema/505-question-rpcs.sql:97  admin_question_answer_counts  (RETURNS TABLE at :97, 3 columns)
+apps/supabase/supabase/schema/505-question-rpcs.sql:101  admin_question_answer_counts  (RETURNS TABLE at :101, 3 columns)
    1. question_id         uuid
    2. candidate_count     integer
    3. organization_count  integer
 
-apps/supabase/supabase/schema/505-question-rpcs.sql:363  admin_question_answers_fit  (RETURNS TABLE at :363, 2 columns)
+apps/supabase/supabase/schema/505-question-rpcs.sql:367  admin_question_answers_fit  (RETURNS TABLE at :367, 2 columns)
    1. external_id  text
    2. fits         boolean
 ```
 
 <!-- END DERIVED -->
 
-## 1. `resolve_email_variables` — 5 columns, 0 overridden, 5 no-change
-
-Declared in `apps/supabase/supabase/schema/502-email-helpers.sql` as `public.resolve_email_variables
-(p_project_id, p_user_ids, p_template_body, p_template_subject)`; generated `Returns` under
-`resolve_email_variables` in `Functions` of `src/database.ts`. Every schema and generated-type
-citation in this section is by content, not by line number.
-
-**Whole-RPC disposition: zero override keys, by decision rather than by oversight.** Every output
-column is non-null once the body has run, so widening any of them would describe the function
-incorrectly. Two body citations carry the whole argument, both
-in `apps/supabase/supabase/schema/502-email-helpers.sql`: `IF u_email IS NULL THEN` with its
-`CONTINUE`, and `SELECT pr.default_locale INTO v_default_locale` before the loop, which feeds both
-`u_locale` (through the `CASE` that answers the stored locale or `v_default_locale`) and
-`default_locale`. `v_default_locale` is `projects.default_locale`, which is `NOT NULL`
-(`apps/supabase/supabase/schema/100-tenancy.sql`), and a project id that names no project returns no
-rows at all, because the grant test in the loop skips every user.
-
-**Correction.** An earlier reading called `email` and `preferred_locale` semantically nullable by
-reasoning from the _source_ column `auth.users.email`. That is the wrong source: the generated type
-describes the _output_ column, and the body makes both non-null before the `RETURN NEXT` that ends
-each pass of the `FOREACH uid IN ARRAY p_user_ids` loop ever runs.
-
-**A second, independent reason an override would buy nothing here.** The only caller is the
-`supabaseAdmin.rpc('resolve_email_variables', …)` call in
-`apps/supabase/supabase/functions/send-email/index.ts`, whose client is made by
-`apps/supabase/supabase/functions/_shared/clients.ts` from `npm:@supabase/supabase-js` without the
-`Database` type of `@openvaa/supabase-types`. Its `recipient.preferred_locale` and
-`recipient.default_locale` reads are therefore untyped by this package, whatever the override file
-says. No type-level guarantee from `packages/supabase-types` reaches
-`apps/supabase/supabase/functions/**`.
-
-| #   | Column             | SQL type | Generated TS | Semantically nullable? | Evidence                                                                                                                                                                                                                                                                                                  | Disposition                                             |
-| --- | ------------------ | -------- | ------------ | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| 1   | `user_id`          | `uuid`   | `string`     | No                     | **SQL body** — `user_id := uid`, the `FOREACH uid IN ARRAY p_user_ids` loop variable over the non-null `p_user_ids uuid[]` parameter.                                                                                                                                                                     | No change needed — a loop variable over non-null uuids. |
-| 2   | `email`            | `text`   | `string`     | No                     | **SQL body** — `IF u_email IS NULL THEN` and its `CONTINUE;` run before `email := u_email` and `RETURN NEXT`, so a row with a null email is never emitted. The source column is nullable; the output column is not.                                                                                       | No change needed — the body filters it out.             |
-| 3   | `preferred_locale` | `text`   | `string`     | No                     | **SQL body** — `u_locale := CASE WHEN u_stored_locale ~ … THEN u_stored_locale ELSE v_default_locale END`: the first arm needs a non-null match, the second is `v_default_locale`, read from the `NOT NULL` column `projects.default_locale` before the loop; assigned by `preferred_locale := u_locale`. | No change needed — both arms are non-null.              |
-| 4   | `default_locale`   | `text`   | `string`     | No                     | **SQL body** — `SELECT pr.default_locale INTO v_default_locale` before the loop, from the `NOT NULL` column `projects.default_locale`, assigned by `default_locale := v_default_locale`. A project id that names no project returns no rows, because the grant test skips every user.                     | No change needed — read from a `NOT NULL` column.       |
-| 5   | `variables`        | `jsonb`  | `Json`       | n/a                    | **Type** — `src/database.ts:1` declares `Json` as already including `null`, so a `jsonb` output column needs no widening.                                                                                                                                                                                 | No change needed — nullable by type.                    |
-
-## 2. `get_nominations` — 31 columns, 13 overridden, 18 no-change
+## 1. `get_nominations` — 31 columns, 13 overridden, 18 no-change
 
 Declared in `apps/supabase/supabase/schema/503-entity-rpcs.sql` as `public.get_nominations
 (p_project_id, p_election_id, p_constituency_id, p_include_unconfirmed, p_election_round)`; generated
@@ -204,7 +155,7 @@ Three of these dispositions are non-obvious and would otherwise be "fixed" by th
 | 30  | `entity_first_name`    | `text`               | `string`     | **Yes**                | **SQL body** — `c.first_name AS entity_first_name` reads through the `LEFT JOIN public.candidates c`, which does not match on an organization, faction or alliance row. The table Row is `NOT NULL` and would mislead.            | **OVERRIDE**                                                                                                                                                |
 | 31  | `entity_last_name`     | `text`               | `string`     | **Yes**                | **SQL body** — `c.last_name AS entity_last_name`, through the same `LEFT JOIN public.candidates c`. The table Row is `NOT NULL` and would mislead.                                                                                | **OVERRIDE**                                                                                                                                                |
 
-## 3. `get_entity_user_data` — 15 columns, 4 overridden, 11 no-change
+## 2. `get_entity_user_data` — 15 columns, 4 overridden, 11 no-change
 
 Declared in `apps/supabase/supabase/schema/503-entity-rpcs.sql` as `public.get_entity_user_data
 (p_project_id, p_entity_type, p_entity_id)`; generated `Returns` under `get_entity_user_data` in
@@ -246,7 +197,7 @@ object, is not a `RETURNS TABLE` function, and has the generated type `Json`, wh
 | 14  | `updated_at`  | `timestamptz` | `string`     | No                     | **SQL body** — both branches select it (`c.updated_at` and `o.updated_at`); **Table Row** `updated_at: string`, `NOT NULL`, on both tables agrees.                                        | No change needed — required on both branches.                  |
 | 15  | `confirmed`   | `boolean`     | `boolean`    | No                     | **SQL body** — both branches select it (`c.confirmed` and `o.confirmed`); **Table Row** `confirmed: boolean`, `NOT NULL`, on both tables agrees.                                          | No change needed — required on both branches.                  |
 
-## 5. `admin_question_answer_counts` — 3 columns, 0 overridden, 3 no-change
+## 4. `admin_question_answer_counts` — 3 columns, 0 overridden, 3 no-change
 
 Declared in `apps/supabase/supabase/schema/505-question-rpcs.sql` as
 `public.admin_question_answer_counts (p_project_id)`; generated `Returns` under
@@ -266,7 +217,7 @@ joined rows are all NULL or filtered out, so neither count is ever null.
 | 2   | `candidate_count`    | `integer` | `number`     | No                     | **SQL body** — `(count(a.question_key) FILTER (WHERE a.is_candidate))::integer`; `count` answers 0 for a question no candidate answered.        | No change needed — an aggregate count, never NULL. |
 | 3   | `organization_count` | `integer` | `number`     | No                     | **SQL body** — `(count(a.question_key) FILTER (WHERE NOT a.is_candidate))::integer`; `count` answers 0 for a question no organization answered. | No change needed — an aggregate count, never NULL. |
 
-## 6. `admin_question_answers_fit` — 2 columns, 0 overridden, 2 no-change
+## 5. `admin_question_answers_fit` — 2 columns, 0 overridden, 2 no-change
 
 Declared in `apps/supabase/supabase/schema/505-question-rpcs.sql` as
 `public.admin_question_answers_fit (p_project_id, p_questions)`; generated `Returns` under

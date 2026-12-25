@@ -1379,6 +1379,8 @@ SELECT
       'Cand Searchable',
       'entity_confirmed',
       false,
+      'parent_confirmed',
+      NULL::boolean,
       'election',
       jsonb_build_object(
         'id',

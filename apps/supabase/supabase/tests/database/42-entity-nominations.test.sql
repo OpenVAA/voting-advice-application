@@ -597,6 +597,8 @@ SELECT
       '12',
       'confirmed',
       false,
+      'confirmed_under',
+      0,
       'custom_data',
       '{"note":"awaiting the party"}'::jsonb,
       'updated_at',
@@ -744,8 +746,8 @@ SELECT
       'candidate',
       test_id ('candidate_a')
     ),
-    'confirmed,constituency_id,constituency_name,custom_data,election_id,election_name,election_round,election_symbol,id,parent,updated_at,writable',
-    'every element of a candidate''s answer holds exactly the twelve allow-listed keys'
+    'confirmed,confirmed_under,constituency_id,constituency_name,custom_data,election_id,election_name,election_round,election_symbol,id,parent,updated_at,writable',
+    'every element of a candidate''s answer holds exactly the thirteen allow-listed keys'
   );
 
 -- `writable` is private.nomination_writable: the nomination is at its election's current round, and the election's nomination shape admits the entity's type. Election A stores no round, so round 1 is current, and its shape admits candidates.
@@ -1254,8 +1256,8 @@ SELECT
       'organization',
       test_id ('org_a')
     ),
-    'confirmed,constituency_id,constituency_name,custom_data,election_id,election_name,election_round,election_symbol,id,parent,updated_at,writable',
-    'every element of an organization''s answer holds exactly the same twelve keys'
+    'confirmed,confirmed_under,constituency_id,constituency_name,custom_data,election_id,election_name,election_round,election_symbol,id,parent,updated_at,writable',
+    'every element of an organization''s answer holds exactly the same thirteen keys'
   );
 
 SELECT

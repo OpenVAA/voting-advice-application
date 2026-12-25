@@ -767,36 +767,14 @@ EXECUTE ON FUNCTION public.purge_support_tickets () TO service_role;
 --------------------------------------------------------------------------------
 -- private.support_notify_enqueue: ask support-notify to notify the project of one ticket
 --
--- Queues one pg_net request, `POST <storage_config.supabase_url>/functions/v1/support-notify` with the body `{"ticket_id": <id>}` and nothing else, so no personal data travels in the request or sits in pg_net's queue. The key header is private.platform_request's. The timeout is 60 seconds: support-notify sends the recipients' mails at the same time, so it needs about as long as the slowest one, whose every SMTP phase the mailer limits to 10 seconds; a request cut off past it leaves the ticket `sending`, which a later request may claim again after ten minutes.
---
--- pg_net queues the request in the filing's transaction, so a filing rolled back sends nothing. A missing `supabase_url` or `secret_key` row, or any pg_net error, raises a WARNING and queues nothing, and the ticket is filed all the same: it waits in the queue unnotified.
+-- Queues one request (private.edge_function_request) with the body `{"ticket_id": <id>}` and nothing else, so no personal data travels in the request or sits in pg_net's queue. The timeout is 60 seconds: support-notify sends the recipients' mails at the same time, so it needs about as long as the slowest one, whose every SMTP phase the mailer limits to 10 seconds; a request cut off past it leaves the ticket `sending`, which a later request may claim again after ten minutes. A ticket whose request could not be queued is filed all the same and waits in the queue unnotified.
 --
 -- The request carries the service role's key, so no API role may execute this: only the support_ticket_notify trigger calls it, as the owner.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.support_notify_enqueue (p_ticket_id uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION private.support_notify_enqueue (p_ticket_id uuid) RETURNS void LANGUAGE sql SECURITY DEFINER
 SET
   search_path = '' AS $$
-DECLARE
-  v_base_url text;
-  v_headers jsonb;
-BEGIN
-  SELECT r.base_url, r.headers INTO v_base_url, v_headers FROM private.platform_request() r;
-
-  IF v_base_url IS NULL THEN
-    RAISE WARNING 'Support notification skipped: missing supabase_url or secret_key in storage_config';
-    RETURN;
-  END IF;
-
-  PERFORM net.http_post(
-    url := v_base_url || '/functions/v1/support-notify',
-    body := jsonb_build_object('ticket_id', p_ticket_id),
-    headers := jsonb_build_object('Content-Type', 'application/json') || v_headers,
-    timeout_milliseconds := 60000
-  );
-EXCEPTION
-  WHEN OTHERS THEN
-    RAISE WARNING 'Support notification request failed for ticket %: %', p_ticket_id, SQLERRM;
-END;
+  SELECT private.edge_function_request('support-notify', jsonb_build_object('ticket_id', p_ticket_id), 60000);
 $$;
 
 REVOKE

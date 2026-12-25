@@ -1417,7 +1417,13 @@ SELECT
   is (
     (
       SELECT
-        count(*)
+        string_agg(
+          c.relname || '.' || t.tgname,
+          E'\n'
+          ORDER BY
+            c.relname::text COLLATE "C",
+            t.tgname::text COLLATE "C"
+        )
       FROM
         pg_trigger t
         JOIN pg_class c ON c.oid = t.tgrelid
@@ -1434,9 +1440,36 @@ SELECT
         AND (t.tgtype & 2) <> 0
         AND (t.tgtype & 16) <> 0
         AND (t.tgtype & 1) <> 0
-    )::integer,
-    24,
-    'the row-level BEFORE UPDATE trigger population on the four entity tables is 24: on each table the entity-immutability, external-id immutability, updated_at, image-cleanup and colour-validation registrations, plus answer validation and answer-file cleanup on candidates and organizations. The colour validation raises or returns the row as it received it. A future BEFORE trigger that modified a protected column without the statement naming it would escape the column restriction, so the population is bounded here'
+    ),
+    'alliances.cleanup_image_on_update
+alliances.enforce_entity_immutability
+alliances.enforce_external_id_immutability
+alliances.enforce_row_version
+alliances.set_updated_at
+alliances.validate_entity_color
+candidates.cleanup_answer_files_on_update
+candidates.cleanup_image_on_update
+candidates.enforce_entity_immutability
+candidates.enforce_external_id_immutability
+candidates.enforce_row_version
+candidates.set_updated_at
+candidates.validate_answers_before_insert_or_update
+candidates.validate_entity_color
+factions.cleanup_image_on_update
+factions.enforce_entity_immutability
+factions.enforce_external_id_immutability
+factions.enforce_row_version
+factions.set_updated_at
+factions.validate_entity_color
+organizations.cleanup_answer_files_on_update
+organizations.cleanup_image_on_update
+organizations.enforce_entity_immutability
+organizations.enforce_external_id_immutability
+organizations.enforce_row_version
+organizations.set_updated_at
+organizations.validate_answers_before_insert_or_update
+organizations.validate_entity_color',
+    'the row-level BEFORE UPDATE triggers on the four entity tables are exactly these. A BEFORE trigger that modified a protected column without the statement naming it would escape the column restriction, so the population is bounded here'
   );
 
 -- =====================================================================

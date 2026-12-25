@@ -860,6 +860,8 @@ SET CONSTRAINTS ALL IMMEDIATE;
 
 ALTER TABLE public.candidates DISABLE TRIGGER set_updated_at;
 
+ALTER TABLE public.candidates DISABLE TRIGGER enforce_row_version;
+
 ALTER TABLE public.nominations DISABLE TRIGGER set_updated_at;
 
 UPDATE public.candidates
@@ -875,6 +877,8 @@ WHERE
   id = test_id ('nomination_cand_a');
 
 ALTER TABLE public.candidates ENABLE TRIGGER set_updated_at;
+
+ALTER TABLE public.candidates ENABLE TRIGGER enforce_row_version;
 
 ALTER TABLE public.nominations ENABLE TRIGGER set_updated_at;
 

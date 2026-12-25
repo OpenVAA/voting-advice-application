@@ -56,7 +56,7 @@ VALUES
     0,
     NULL,
     NULL,
-    NULL,
+    'ext-party-1',
     '{}'::jsonb,
     false
   ),
@@ -71,7 +71,7 @@ VALUES
     NULL,
     NULL,
     NULL,
-    NULL,
+    'ext-party-2',
     '{}'::jsonb,
     true
   ),
@@ -104,7 +104,7 @@ VALUES
     1,
     NULL,
     NULL,
-    NULL,
+    'ext-party-3',
     '{}'::jsonb,
     true
   );

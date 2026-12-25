@@ -3,7 +3,7 @@
 -- Helper functions, defined in 301-auth-functions.sql:
 -- - user_can(scope, target_id, permission, target_type): whether the caller may apply this permission to this object. At entity scope the object is named by its entity type and id together, so every entity-scope call passes the type; at every other scope the type is omitted. Every authority decision in this file delegates to it.
 -- - project_open_for_voters(project_id): whether the project is open to voters.
--- - private.entity_has_confirmed_nomination(entity_type, id, project_id): whether the entity has a confirmed nomination in the project.
+-- - private.entity_has_confirmed_nomination(entity_type, id, project_id): whether the entity has a confirmed nomination in the project
 --
 -- An entity row is publicly visible when project_open_for_voters, the row's `confirmed` flag and entity_has_confirmed_nomination all hold. Each entity SELECT policy assembles that conjunction inline from the helpers.
 --
@@ -588,7 +588,7 @@ ALTER TABLE public.candidates ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "candidates_deny_all" ON public.candidates;
 
--- Anon: three conjuncts, the same three as every other entity table, each load-bearing and each flipped alone against an otherwise-visible row in 16-anon-visibility.test.sql. The project is open for voters; the candidate is confirmed; a confirmed nomination links it in this project, so confirming a nomination alone cannot publish a provisional identity.
+-- Anon: three conjuncts, the same three as every other entity table, each load-bearing and each flipped alone against an otherwise-visible row in 16-anon-visibility.test.sql. The project is open for voters; the candidate is confirmed; a confirmed nomination links it in this project, everything above that nomination being confirmed too, so confirming a nomination alone cannot publish a provisional identity, and a candidate of a party that is not confirmed stays hidden.
 --
 -- Both helpers are SECURITY DEFINER because the inline lookups fail: anon cannot see `projects` rows under that table's own row-level security, and an inline entity/nomination lookup raises `infinite recursion detected in policy for relation "candidates"`.
 CREATE POLICY "anon_select_candidates" ON public.candidates FOR
@@ -1105,7 +1105,7 @@ ALTER TABLE public.nominations ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "nominations_deny_all" ON public.nominations;
 
--- Anon: the project is open for voters, the nomination is confirmed, and every entity it links is anon-readable, so this policy and the entity policies give one answer.
+-- Anon: the project is open for voters, the nomination is confirmed, and its entity is anon-readable and everything above it confirmed, so this policy and the entity policies give one answer.
 CREATE POLICY "anon_select_nominations" ON public.nominations FOR
 SELECT
   TO anon USING (

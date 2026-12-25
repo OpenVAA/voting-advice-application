@@ -11,16 +11,18 @@
 --------------------------------------------------------------------------------
 -- require_project_permission: refuse a caller without a permission on a project, before saying whether the project exists
 --
--- The gate of the SECURITY DEFINER functions that act on one named project. The caller must hold p_permission on the project, or on the project's account when p_on_account is true; any other caller is refused with 42501. Authority is asked before existence: a project that does not exist is reported, with P0002, only to a caller who holds the permission at global scope, and refused with the same 42501 and message to everyone else, so no caller learns which project ids exist.
+-- The gate of the functions that act on one named project. The caller must hold p_permission on the project, or on the project's account when p_on_account is true; any other caller is refused with 42501. Authority is asked before existence: a project that does not exist is reported, with P0002, only to a caller who holds the permission at global scope, and refused with the same 42501 and message to everyone else, so no caller learns which project ids exist.
 --
--- p_function is the calling function's name, which begins each message. The caller refuses a NULL project id itself, first. Only the owner can execute it, so it is called from a function that runs as the owner.
+-- p_function is the calling function's name, which begins each message. A NULL project id is a project that does not exist; a caller that takes one apart refuses it first.
+--
+-- SECURITY DEFINER, with EXECUTE for `authenticated`, so that the functions that run with their caller's rights can ask it too: it reads the project's account, which its caller may not. It answers for nobody but the caller, whose grants user_can reads.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.require_project_permission (
   p_function text,
   p_project_id uuid,
   p_permission public.grant_permission,
   p_on_account boolean DEFAULT false
-) RETURNS void LANGUAGE plpgsql STABLE
+) RETURNS void LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
@@ -56,6 +58,9 @@ FROM
   anon,
   authenticated,
   service_role;
+
+GRANT
+EXECUTE ON FUNCTION private.require_project_permission (text, uuid, public.grant_permission, boolean) TO authenticated;
 
 --------------------------------------------------------------------------------
 -- set_project_status: change a project's lifecycle status

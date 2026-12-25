@@ -32,6 +32,8 @@
 -- - private.caller_password_set() - whether the caller's own account holds a password; called by get_caller_account_state
 -- - private.account_ids_with_email(text) - the accounts whose address is a given address, case and surrounding space aside; executable by no API role
 -- - private.caller_pending_email_taken() - whether the address the caller's own account is changing to is another account's; called by get_caller_account_state
+-- - private.nomination_ready(uuid) - whether a nomination and its entity are confirmed, so that one under it may be; called by enforce_nomination_confirmation
+-- - private.nominations_confirmed_under(uuid) - how many confirmed nominations are listed under one, at any depth
 -- - private.nominations_listed_under(uuid[]) - whether another nomination is listed under one of the given nominations; called by set_entity_nominations
 -- - private.registration_mode_allowed_in(jsonb, text, text) - the registration-mode rule over stored settings; reads no table
 -- - private.registration_mode_allowed(uuid, text, text) - the rule over one project's settings row; executable by no API role
@@ -433,11 +435,13 @@ $$;
 --------------------------------------------------------------------------------
 -- nomination_entities_confirmed: is every entity this nomination links anon-readable?
 --
--- The transitive conjunct of anon_select_nominations, called by nothing else. A nomination links exactly one entity (the CHECK on public.nominations), so the hop is one level deep; a parent nomination naming an unconfirmed organization fails its own policy, because every nomination is judged by the same conjuncts.
+-- The transitive conjunct of anon_select_nominations, called by nothing else. A nomination links exactly one entity (the CHECK on public.nominations), so the hop is one level deep. What the nomination stands under is not asked, because a confirmed nomination stands only under confirmed ones of confirmed entities (rule 3 of enforce_nomination_confirmation).
 --
 -- Anon-readable means the entity policy's own predicate, so both policies give one answer. Each arm restates its table's anon SELECT policy, and the biconditional assertion in 16-anon-visibility.test.sql (no nomination visible to anon whose linked entity is not) fails when the two disagree.
 --
 -- Each arm calls project_open_for_voters and entity_has_confirmed_nomination directly rather than through a composing helper, because a SECURITY DEFINER function is never inlined and every added layer is another per-row call. The same assembly repeats in the eight entity SELECT policies, and 25-matrix-conformance.test.sql holds those eight identical.
+--
+-- The nomination itself, when it is confirmed and in its entity's project, is a confirmed nomination of the entity, so entity_has_confirmed_nomination is called for the others alone. That halves the time of an anonymous read of a list.
 --
 -- It does not require the linked entity to belong to the nomination's own project. No constraint declares that, and 07-rpc-security.test.sql section 9 uses a project-A nomination naming project B's candidate as a negative control.
 --
@@ -455,7 +459,7 @@ SET
           WHERE e.id = n.candidate_id
             AND e.confirmed
             AND public.project_open_for_voters (e.project_id)
-            AND private.entity_has_confirmed_nomination ('candidate'::public.entity_type, e.id, e.project_id)
+            AND ((n.confirmed AND n.project_id = e.project_id) OR private.entity_has_confirmed_nomination ('candidate'::public.entity_type, e.id, e.project_id))
         )
         WHEN n.organization_id IS NOT NULL THEN EXISTS (
           SELECT 1
@@ -463,7 +467,7 @@ SET
           WHERE e.id = n.organization_id
             AND e.confirmed
             AND public.project_open_for_voters (e.project_id)
-            AND private.entity_has_confirmed_nomination ('organization'::public.entity_type, e.id, e.project_id)
+            AND ((n.confirmed AND n.project_id = e.project_id) OR private.entity_has_confirmed_nomination ('organization'::public.entity_type, e.id, e.project_id))
         )
         WHEN n.faction_id IS NOT NULL THEN EXISTS (
           SELECT 1
@@ -471,7 +475,7 @@ SET
           WHERE e.id = n.faction_id
             AND e.confirmed
             AND public.project_open_for_voters (e.project_id)
-            AND private.entity_has_confirmed_nomination ('faction'::public.entity_type, e.id, e.project_id)
+            AND ((n.confirmed AND n.project_id = e.project_id) OR private.entity_has_confirmed_nomination ('faction'::public.entity_type, e.id, e.project_id))
         )
         WHEN n.alliance_id IS NOT NULL THEN EXISTS (
           SELECT 1
@@ -479,7 +483,7 @@ SET
           WHERE e.id = n.alliance_id
             AND e.confirmed
             AND public.project_open_for_voters (e.project_id)
-            AND private.entity_has_confirmed_nomination ('alliance'::public.entity_type, e.id, e.project_id)
+            AND ((n.confirmed AND n.project_id = e.project_id) OR private.entity_has_confirmed_nomination ('alliance'::public.entity_type, e.id, e.project_id))
         )
         ELSE false
       END
@@ -1106,6 +1110,71 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION private.caller_pending_email_taken () TO authenticated;
+
+--------------------------------------------------------------------------------
+-- nomination_ready: may a nomination under this one be confirmed?
+--
+-- Whether the nomination and its entity are both confirmed. NULL for a nomination that does not exist and for NULL, which is a nomination under no other.
+--
+-- It locks both rows FOR SHARE, so that neither loses its confirmation between the answer and the end of the transaction that confirms a nomination under it.
+--
+-- SECURITY DEFINER because row-level security hides other entities' nominations from the caller. enforce_nomination_confirmation runs with its caller's rights, so `authenticated` and `service_role` hold EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.nomination_ready (p_nomination_id uuid) RETURNS boolean LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_nomination public.nominations;
+  v_entity_confirmed boolean;
+BEGIN
+  SELECT n.* INTO v_nomination FROM public.nominations n WHERE n.id = p_nomination_id FOR SHARE;
+  IF v_nomination.id IS NULL THEN
+    RETURN NULL;
+  END IF;
+  CASE v_nomination.entity_type
+    WHEN 'organization' THEN
+      SELECT e.confirmed INTO v_entity_confirmed FROM public.organizations e WHERE e.id = v_nomination.organization_id FOR SHARE;
+    WHEN 'faction' THEN
+      SELECT e.confirmed INTO v_entity_confirmed FROM public.factions e WHERE e.id = v_nomination.faction_id FOR SHARE;
+    WHEN 'alliance' THEN
+      SELECT e.confirmed INTO v_entity_confirmed FROM public.alliances e WHERE e.id = v_nomination.alliance_id FOR SHARE;
+    ELSE
+      -- No nomination is listed under a candidate's: validate_nomination refuses it.
+      RETURN NULL;
+  END CASE;
+  RETURN v_nomination.confirmed AND v_entity_confirmed;
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- nominations_confirmed_under: how many nominations lose their confirmation when this one does?
+--
+-- The confirmed nominations listed under it, at any depth: a party's factions and all their candidates. 0 for NULL and for a nomination that does not exist.
+--
+-- SECURITY DEFINER because row-level security hides other entities' nominations from the caller. It tells their number alone.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.nominations_confirmed_under (p_nomination_id uuid) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  WITH RECURSIVE below AS (
+    SELECT c.id FROM public.nominations c WHERE c.parent_nomination_id = p_nomination_id AND c.confirmed
+    UNION ALL
+    SELECT c.id FROM public.nominations c JOIN below b ON c.parent_nomination_id = b.id WHERE c.confirmed
+  )
+  SELECT count(*)::integer FROM below;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.nomination_ready (uuid),
+private.nominations_confirmed_under (uuid)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION private.nomination_ready (uuid),
+private.nominations_confirmed_under (uuid) TO authenticated,
+service_role;
 
 --------------------------------------------------------------------------------
 -- nominations_listed_under: is another nomination listed under one of these?

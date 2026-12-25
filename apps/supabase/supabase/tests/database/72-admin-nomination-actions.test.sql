@@ -282,7 +282,7 @@ VALUES
     false
   );
 
--- The candidates' nominations, nomination 4xx belonging to candidate 3xx. 01 and 02 ask for one new party in two constituencies of election A, 01 keeping another custom key. 03 is created a party, 05 matches a Finnish name, 06 matches nothing and 07 matches two parties. 08 is rejected, and 09 asks for a party in the list election, where a reject is impossible. 11 is a confirmed child of provisional parent 205 (merged), 12 candidate_a's child of provisional parent 207 (a duplicate merge), 13 a confirmed child of provisional parent 208 (deleted) and 14 a child of provisional parent 209 in the list election. 17 stands alone.
+-- The candidates' nominations, nomination 4xx belonging to candidate 3xx. 01 and 02 ask for one new party in two constituencies of election A, 01 keeping another custom key. 03 is created a party, 05 matches a Finnish name, 06 matches nothing and 07 matches two parties. 08 is rejected, and 09 asks for a party in the list election, where a reject is impossible. 11 is a child of provisional parent 205 (merged), 12 candidate_a's child of provisional parent 207 (a duplicate merge), 13 a child of provisional parent 208 (deleted) and 14 a child of provisional parent 209 in the list election. 17 stands alone.
 INSERT INTO
   public.nominations (
     id,
@@ -393,7 +393,7 @@ VALUES
     1,
     'ffffffff-0000-0000-0000-000000000205',
     NULL,
-    true
+    false
   ),
   (
     'ffffffff-0000-0000-0000-000000000412',
@@ -415,7 +415,7 @@ VALUES
     1,
     'ffffffff-0000-0000-0000-000000000208',
     NULL,
-    true
+    false
   ),
   (
     'ffffffff-0000-0000-0000-000000000414',
@@ -2089,9 +2089,8 @@ SELECT
 SELECT
   ok (
     pg_temp.audits (pg_temp.f ('108'), 'nomination.delete') = jsonb_build_array(jsonb_build_array(pg_temp.f ('208')))
-    AND pg_temp.audits (pg_temp.f ('313'), 'nomination.unconfirm') = jsonb_build_array(jsonb_build_array(pg_temp.f ('413')))
     AND pg_temp.audits (pg_temp.f ('313'), 'nomination.parent') = jsonb_build_array(jsonb_build_array(pg_temp.f ('413'))),
-    'ACTIONS: delete records nomination.delete, and nomination.parent and nomination.unconfirm on the confirmed child'
+    'ACTIONS: delete records nomination.delete, and nomination.parent on the child'
   );
 
 SELECT

@@ -15,7 +15,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (51);
+  plan (56);
 
 SELECT
   create_test_data ();
@@ -259,6 +259,22 @@ VALUES
     test_id ('constituency_a'),
     1,
     true
+  );
+
+-- The factions' nominations are confirmed, which they can be only under confirmed parties.
+UPDATE organizations
+SET
+  confirmed = true
+WHERE
+  id IN (test_id ('org_a'), test_id ('org_b'));
+
+UPDATE nominations
+SET
+  confirmed = true
+WHERE
+  id IN (
+    test_id ('nomination_org_a'),
+    test_id ('nomination_org_b')
   );
 
 INSERT INTO
@@ -1154,6 +1170,125 @@ SELECT
     '6/0',
     'six tables examined and none carries FORCE ROW LEVEL SECURITY -- a single ALTER TABLE on any of them reintroduces the policy recursion, and the failure would surface as a query-time error in thirteen policies rather than as a schema diff'
   );
+
+-- =====================================================================
+-- Section 10: everything a nomination stands under is confirmed
+--
+-- `candidate_p` stands under a faction's nomination, which stands under the organization's. Each row of the table unconfirms one thing above it, reads as anon, and confirms it again, so each denial has one cause. A nomination under no other is judged by itself: section 1's visible candidate has none above it.
+-- =====================================================================
+SELECT
+  reset_role ();
+
+INSERT INTO
+  candidates (id, project_id, first_name, last_name, confirmed)
+VALUES
+  (
+    'eeeeeeee-eeee-eeee-eeee-00000000000b'::uuid,
+    test_id ('project_a'),
+    'T',
+    'UnderFaction',
+    true
+  );
+
+UPDATE organizations
+SET
+  confirmed = true
+WHERE
+  id = test_id ('org_a');
+
+UPDATE factions
+SET
+  confirmed = true
+WHERE
+  id = test_id ('faction_a');
+
+UPDATE nominations
+SET
+  confirmed = true
+WHERE
+  id IN (
+    test_id ('nomination_org_a'),
+    test_id ('nomination_faction_a')
+  );
+
+INSERT INTO
+  nominations (
+    id,
+    project_id,
+    candidate_id,
+    election_id,
+    constituency_id,
+    election_round,
+    parent_nomination_id,
+    confirmed
+  )
+SELECT
+  'eeeeeeee-eeee-eeee-eeee-0000000000ab'::uuid,
+  n.project_id,
+  'eeeeeeee-eeee-eeee-eeee-00000000000b'::uuid,
+  n.election_id,
+  n.constituency_id,
+  n.election_round,
+  n.id,
+  true
+FROM
+  nominations n
+WHERE
+  n.id = test_id ('nomination_faction_a');
+
+-- What anon reads of the candidate and of its nomination while p_id of p_table is unconfirmed; with no table, while everything is confirmed.
+CREATE FUNCTION pg_temp.read_with_unconfirmed (p_table text, p_id uuid) RETURNS text LANGUAGE plpgsql AS $fn$
+DECLARE
+  v_read text;
+BEGIN
+  IF p_table IS NOT NULL THEN
+    EXECUTE format('UPDATE public.%I SET confirmed = false WHERE id = $1', p_table) USING p_id;
+  END IF;
+  PERFORM set_test_user('anon');
+  SELECT format('%s/%s',
+    (SELECT count(*) FROM public.candidates WHERE id = 'eeeeeeee-eeee-eeee-eeee-00000000000b'),
+    (SELECT count(*) FROM public.nominations WHERE id = 'eeeeeeee-eeee-eeee-eeee-0000000000ab')
+  ) INTO v_read;
+  PERFORM reset_role();
+  IF p_table IS NOT NULL THEN
+    EXECUTE format('UPDATE public.%I SET confirmed = true WHERE id = $1', p_table) USING p_id;
+  END IF;
+  RETURN v_read;
+END;
+$fn$;
+
+SELECT
+  is (
+    pg_temp.read_with_unconfirmed (NULL, NULL),
+    '1/1',
+    'anon CAN see a candidate and its nomination when every nomination above it, and its entity, is confirmed'
+  );
+
+SELECT
+  is (
+    pg_temp.read_with_unconfirmed (p.tab, test_id (p.fixture)),
+    '0/0',
+    format(
+      'anon CANNOT see a confirmed candidate, nor its confirmed nomination, while %s above it is unconfirmed',
+      p.what
+    )
+  )
+FROM
+  (
+    VALUES
+      (
+        'nominations',
+        'nomination_faction_a',
+        'the faction''s nomination'
+      ),
+      ('factions', 'faction_a', 'the faction'),
+      (
+        'nominations',
+        'nomination_org_a',
+        'the organization''s nomination'
+      ),
+      ('organizations', 'org_a', 'the organization')
+  ) AS p (tab, fixture, what);
 
 SELECT
   *

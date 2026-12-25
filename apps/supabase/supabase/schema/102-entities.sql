@@ -18,7 +18,7 @@ CREATE TABLE public.organizations (
   subtype text,
   -- A free-form JSON object, read by the frontend as `customData`.
   custom_data jsonb,
-  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
+  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination under nothing unconfirmed. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
   confirmed boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -31,6 +31,11 @@ CREATE TABLE public.organizations (
 CREATE TRIGGER set_updated_at
 BEFORE UPDATE ON public.organizations FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
+
+-- A write that names `updated_at` must name the stored one; the name sorts before `set_updated_at`, which then stores the new version.
+CREATE TRIGGER enforce_row_version
+BEFORE UPDATE OF updated_at ON public.organizations FOR EACH ROW
+EXECUTE FUNCTION public.enforce_row_version ();
 
 -- Refuses a colour that is not null or an object of hex colours under `normal` and `dark`, for every writer; the function is declared in 011-validation-functions.sql.
 CREATE TRIGGER validate_entity_color
@@ -63,7 +68,7 @@ CREATE TABLE public.candidates (
   subtype text,
   -- A free-form JSON object, read by the frontend as `customData`.
   custom_data jsonb,
-  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination. `public.identity_entity_find_or_create`, which the identity-callback Edge Function calls, sets it on the candidate it creates after a strong identity check. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
+  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination under nothing unconfirmed. `public.identity_entity_find_or_create`, which the identity-callback Edge Function calls, sets it on the candidate it creates after a strong identity check. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
   confirmed boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -76,6 +81,11 @@ CREATE TABLE public.candidates (
 CREATE TRIGGER set_updated_at
 BEFORE UPDATE ON public.candidates FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
+
+-- A write that names `updated_at` must name the stored one; the name sorts before `set_updated_at`, which then stores the new version.
+CREATE TRIGGER enforce_row_version
+BEFORE UPDATE OF updated_at ON public.candidates FOR EACH ROW
+EXECUTE FUNCTION public.enforce_row_version ();
 
 -- Refuses a colour that is not null or an object of hex colours under `normal` and `dark`, for every writer; the function is declared in 011-validation-functions.sql.
 CREATE TRIGGER validate_entity_color
@@ -111,7 +121,7 @@ CREATE TABLE public.factions (
   subtype text,
   -- A free-form JSON object, read by the frontend as `customData`.
   custom_data jsonb,
-  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
+  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination under nothing unconfirmed. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
   confirmed boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -122,6 +132,11 @@ CREATE TABLE public.factions (
 CREATE TRIGGER set_updated_at
 BEFORE UPDATE ON public.factions FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
+
+-- A write that names `updated_at` must name the stored one; the name sorts before `set_updated_at`, which then stores the new version.
+CREATE TRIGGER enforce_row_version
+BEFORE UPDATE OF updated_at ON public.factions FOR EACH ROW
+EXECUTE FUNCTION public.enforce_row_version ();
 
 -- Refuses a colour that is not null or an object of hex colours under `normal` and `dark`, for every writer; the function is declared in 011-validation-functions.sql.
 CREATE TRIGGER validate_entity_color
@@ -154,7 +169,7 @@ CREATE TABLE public.alliances (
   subtype text,
   -- A free-form JSON object, read by the frontend as `customData`.
   custom_data jsonb,
-  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
+  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination under nothing unconfirmed. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
   confirmed boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -165,6 +180,11 @@ CREATE TABLE public.alliances (
 CREATE TRIGGER set_updated_at
 BEFORE UPDATE ON public.alliances FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
+
+-- A write that names `updated_at` must name the stored one; the name sorts before `set_updated_at`, which then stores the new version.
+CREATE TRIGGER enforce_row_version
+BEFORE UPDATE OF updated_at ON public.alliances FOR EACH ROW
+EXECUTE FUNCTION public.enforce_row_version ();
 
 -- Refuses a colour that is not null or an object of hex colours under `normal` and `dark`, for every writer; the function is declared in 011-validation-functions.sql.
 CREATE TRIGGER validate_entity_color

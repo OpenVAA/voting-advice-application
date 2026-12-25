@@ -332,10 +332,11 @@ EXECUTE ON FUNCTION public.get_entity_notices (uuid, public.entity_type, uuid) T
 --
 -- The array get_entity_nominations returns, in its order, each element extended with:
 -- - `parent_status`: `requested` when the nomination names a requested parent (public.nomination_requests_parent), else `provisional` when its parent nomination is a provisional parent a contestant created (private.nomination_is_provisional), else `linked` when it has a parent nomination, else `none`;
--- - `parent_nomination_id` and `parent_confirmed`: the parent nomination's id and confirmation, or JSON nulls;
--- - `parent_required`: whether the election's nomination shape requires the entity's nomination to have a parent.
+-- - `parent_nomination_id` and `parent_confirmed`: the parent nomination's id, and whether it and its entity are both confirmed, without which the nomination cannot be; or JSON nulls;
+-- - `parent_required`: whether the election's nomination shape requires the entity's nomination to have a parent;
+-- - `listed_under`: how many nominations are listed under this one. A nomination with any is neither deleted nor moved to another contest.
 --
--- For a caller who holds `project.edit_nominations` on p_project_id when the candidate or organization named lies in that project (private.admin_entity_in_project), whom get_entity_nominations admits too. Returns NULL -- never raises -- when a parameter is NULL, when the type is not served, when the entity is not in the project or does not exist, and to a caller without the permission, which covers the entity's own editor.
+-- For a caller who holds `project.edit_nominations` on p_project_id when the entity named, of any of the four types, lies in that project. Returns NULL -- never raises -- when a parameter is NULL, when the entity is not in the project or does not exist, and to a caller without the permission, which covers the entity's own editor.
 --
 -- SECURITY DEFINER because the provisional test reads public.grants and a parent is returned where the caller's own policies may refuse it. EXECUTE is authenticated only.
 --------------------------------------------------------------------------------
@@ -349,7 +350,7 @@ SET
 BEGIN
   IF p_project_id IS NULL OR p_entity_type IS NULL OR p_entity_id IS NULL
      OR (
-       private.admin_entity_in_project(p_project_id, p_entity_type, p_entity_id)
+       private.entity_project_id(p_entity_type, p_entity_id) = p_project_id
        AND COALESCE(public.user_can('project', p_project_id, 'project.edit_nominations'), false)
      ) IS NOT TRUE THEN
     RETURN NULL;
@@ -366,10 +367,14 @@ BEGIN
             ELSE 'linked'
           END,
           'parent_nomination_id', p.id,
-          'parent_confirmed', p.confirmed,
-          'parent_required', COALESCE(public.nomination_shape_rule(e.nomination_shape, n.entity_type) = 'parent_required', false))
+          'parent_confirmed', p.confirmed AND COALESCE(
+            (SELECT o.confirmed FROM public.organizations o WHERE o.id = p.organization_id),
+            (SELECT f.confirmed FROM public.factions f WHERE f.id = p.faction_id),
+            (SELECT a.confirmed FROM public.alliances a WHERE a.id = p.alliance_id)),
+          'parent_required', COALESCE(public.nomination_shape_rule(e.nomination_shape, n.entity_type) = 'parent_required', false),
+          'listed_under', (SELECT count(*) FROM public.nominations c WHERE c.parent_nomination_id = n.id))
         ORDER BY x.ordinality)
-      FROM jsonb_array_elements(public.get_entity_nominations(p_project_id, p_entity_type, p_entity_id))
+      FROM jsonb_array_elements(private.entity_nominations(p_project_id, p_entity_type, p_entity_id))
         WITH ORDINALITY AS x (value, ordinality)
       JOIN public.nominations n ON n.id = (x.value ->> 'id')::uuid
       JOIN public.elections e ON e.id = n.election_id
@@ -654,23 +659,24 @@ EXECUTE ON FUNCTION private.nomination_write_refused (text, uuid, timestamptz, t
 -- - `{ "action": "create", "members", "entity": { "name", "short_name"?, "color"? } }`: inserts the party, an organization for candidate members and an alliance for organization members, confirmed, then links as `link` does.
 -- - `{ "action": "accept", "members" }`: reads the requested name from the members, which must agree on it under private.requested_name_key, and links to the project's one party whose name in any locale has that key; with none, creates a confirmed party holding only the name, trimmed and with its inner blanks collapsed (private.blank_collapsed), in the project's default locale; with several, refuses the row `ambiguous`.
 -- - `{ "action": "reject", "members", "reason"? }`: clears the requested parent and leaves each member without a parent.
--- - `{ "action": "confirm" | "unconfirm", "id", "version" }`: sets the nomination's confirmation; a nomination that already holds it is not written.
+-- - `{ "action": "confirm", "id", "version", "with_parents"? }`: confirms the nomination. One is confirmed only under a confirmed parent, so with `with_parents` true the nominations above it and their entities are confirmed first (private.nomination_publish). One that is confirmed already is not written.
+-- - `{ "action": "unconfirm", "id", "version" }`: unconfirms the nomination, and with it every one under it (public.unconfirm_nominations_under).
 -- - `{ "action": "symbol", "id", "version", "symbol" }`: writes the symbol as private.nomination_symbol_checked answers it: trimmed, a blank or null one as NULL, at most 50 characters.
--- - `{ "action": "merge", "id", "version", "parent_entity_id" }`: places every child of the provisional parent `id` under the named party's nomination at the provisional parent's contest, then deletes the provisional parent.
--- - `{ "action": "delete", "id", "version", "reason"? }`: leaves every child of the provisional parent `id` without a parent and unconfirmed, then deletes the provisional parent.
+-- - `{ "action": "merge", "id", "version", "parent_entity_id" }`: places every child of the provisional parent `id` under the named party's nomination at the provisional parent's contest, then deletes the provisional parent. A confirmed child stays confirmed only where that party and its nomination are.
+-- - `{ "action": "delete", "id", "version", "reason"? }`: leaves every child of the provisional parent `id` without a parent, then deletes the provisional parent.
 -- - `{ "action": "approve-name", "request_id", "request_version", "entity_version" }`: writes the requested names through update_entity_properties and marks the request approved.
 -- - `{ "action": "reject-name", "request_id", "request_version", "reason"? }`: marks the request rejected.
 -- link, create, accept and reject act only on members that ask for a parent (public.nomination_requests_parent); merge and delete only on a provisional parent (private.nomination_provisional_checked), which a parent nomination an administrator created never is. No action but `confirm` sets a nomination confirmed.
 --
 -- Each action is written on its own: a refused action writes nothing and the actions beside it stand. A version that differs from the stored `updated_at` refuses its action, and every write also names the version, so a row written in between is refused too (private.nomination_write_refused).
 --
--- Returns `{ "batch_id", "results" }`. `results` holds one `{ "index", "outcome" }` per action, `index` counting from 0, with `outcome` one of: `done`; `changed` (OV007, a newer version); `parent-required` (OV008, or the end-of-transaction parent rule, where the election needs the nomination to have a parent); `forbidden` (42501); `duplicate` (23505, the entity already stands under that parent at that contest); `ambiguous` (OV010, several parties match an accept); `not-found` (P0002: no such row in the project, no pending request, not a provisional parent); `failed` (anything else, such as confirming a nomination that still asks for a parent). A landed `link`, `create` or `accept` adds `parents_created`, the parent nominations it inserted; a landed `create`, and an `accept` that created its party, add `created_entity_id`, `created_entity_type` and `created_entity_version`. `batch_id` names the notices the call recorded, and is null when it recorded none.
+-- Returns `{ "batch_id", "results" }`. `results` holds one `{ "index", "outcome" }` per action, `index` counting from 0, with `outcome` one of: `done`; `changed` (OV007, a newer version); `parent-required` (OV008, or the end-of-transaction parent rule, where the election needs the nomination to have a parent); `parent-unconfirmed` (OV018, confirming under a parent that is not confirmed, or that waits for a parent of its own); `forbidden` (42501); `duplicate` (23505, the entity already stands under that parent at that contest); `ambiguous` (OV010, several parties match an accept); `not-found` (P0002: no such row in the project, no pending request, not a provisional parent); `failed` (anything else, such as confirming a nomination that still asks for a parent). A landed `link`, `create` or `accept` adds `parents_created`, the parent nominations it inserted; a landed `create`, and an `accept` that created its party, add `created_entity_id`, `created_entity_type` and `created_entity_version`. `batch_id` names the notices the call recorded, and is null when it recorded none.
 --
 -- Who may act: the whole call needs `project.edit_entities` on p_project_id, asked first, so a contestant and another project's administrator are refused whatever the policies would admit. That is the permission that decides a name request, because an approval writes the names a holder of it may write directly. Every other action also needs `nomination.confirm` on p_project_id, asked before the action reads anything: a holder of `project.edit_entities` without it, such as a project editor, has each such action refused `forbidden` and its name actions land.
 --
 -- Refusals of the whole call: 42501 for a caller without `project.edit_entities`; 22023 for an argument of another shape, a reason over 1000 characters and a symbol over 50 included, before anything is read.
 --
--- Records, with each landed action: `nomination.parent` per member, child or removed parent naming the nomination; `entity.create` with the column names on a created party; `nomination.confirm`, `nomination.unconfirm` or `nomination.symbol` naming the nomination; `nomination.merge` or `nomination.delete` on the provisional parent's party naming it, and `nomination.unconfirm` for each confirmed child a delete unconfirms; for an approved name request `entity.update` through update_entity_properties when the names changed, and `name.approve` with no fields; `name.reject` with no fields. A decided notice per member of a link, create, accept or reject, per child of a delete (`removed`) and for a decided name request, sharing one `batch_id`; a reason is stored in the notice alone.
+-- Records, with each landed action: `nomination.parent` per member, child or removed parent naming the nomination; `entity.create` with the column names on a created party; `nomination.confirm`, `nomination.unconfirm` or `nomination.symbol` naming the nomination; `nomination.merge` or `nomination.delete` on the provisional parent's party naming it; for an approved name request `entity.update` through update_entity_properties when the names changed, and `name.approve` with no fields; `name.reject` with no fields. A decided notice per member of a link, create, accept or reject, per child of a delete (`removed`) and for a decided name request, sharing one `batch_id`; a reason is stored in the notice alone.
 --
 -- SECURITY INVOKER: every write meets the policies, column grants and triggers of the rows it touches as a direct write would. The notices and the provisional test go through private definer helpers that ask the caller's permission themselves.
 --------------------------------------------------------------------------------
@@ -817,6 +823,11 @@ BEGIN
         RAISE EXCEPTION 'admin_nomination_actions: % must hold an entity with a localized name, and optionally a localized short_name and a color, each name at most 200 characters', v_label
           USING ERRCODE = '22023';
       END IF;
+    END IF;
+
+    IF v_kind = 'confirm' AND COALESCE(jsonb_typeof(v_action -> 'with_parents'), 'boolean') <> 'boolean' THEN
+      RAISE EXCEPTION 'admin_nomination_actions: % must hold with_parents as true or false', v_label
+        USING ERRCODE = '22023';
     END IF;
 
     IF v_kind = 'symbol' THEN
@@ -1075,6 +1086,9 @@ BEGIN
         IF v_kind IN ('confirm', 'unconfirm') THEN
           v_confirm := v_kind = 'confirm';
           IF v_nomination.confirmed IS DISTINCT FROM v_confirm THEN
+            IF v_confirm AND (v_action ->> 'with_parents')::boolean AND v_nomination.parent_nomination_id IS NOT NULL THEN
+              PERFORM private.nomination_publish(p_project_id, v_nomination.parent_nomination_id);
+            END IF;
             UPDATE public.nominations n
             SET confirmed = v_confirm
             WHERE n.id = v_nomination.id
@@ -1134,20 +1148,11 @@ BEGIN
                 USING ERRCODE = 'OV008';
             END IF;
 
-            IF v_kind = 'merge' THEN
-              UPDATE public.nominations n
-              SET parent_nomination_id = v_parent_nomination
-              WHERE n.id = v_child.id
-                AND n.updated_at = v_child.updated_at
-              RETURNING n.id INTO v_written;
-            ELSE
-              UPDATE public.nominations n
-              SET parent_nomination_id = NULL,
-                  confirmed = false
-              WHERE n.id = v_child.id
-                AND n.updated_at = v_child.updated_at
-              RETURNING n.id INTO v_written;
-            END IF;
+            UPDATE public.nominations n
+            SET parent_nomination_id = CASE WHEN v_kind = 'merge' THEN v_parent_nomination END
+            WHERE n.id = v_child.id
+              AND n.updated_at = v_child.updated_at
+            RETURNING n.id INTO v_written;
 
             IF v_written IS NULL THEN
               RAISE EXCEPTION 'admin_nomination_actions: % names a provisional parent whose children have changed since they were read', v_label
@@ -1160,13 +1165,6 @@ BEGIN
               'nomination.parent', ARRAY[v_child.id::text]);
 
             IF v_kind = 'delete' THEN
-              IF v_child.confirmed THEN
-                PERFORM private.audit_record(
-                  p_project_id, v_child.entity_type,
-                  COALESCE(v_child.candidate_id, v_child.organization_id, v_child.faction_id, v_child.alliance_id),
-                  'nomination.unconfirm', ARRAY[v_child.id::text]);
-              END IF;
-
               PERFORM private.contestant_notice_record(
                 p_project_id, v_child.entity_type,
                 COALESCE(v_child.candidate_id, v_child.organization_id, v_child.faction_id, v_child.alliance_id),
@@ -1245,6 +1243,7 @@ BEGIN
         'outcome', CASE
           WHEN v_state = 'OV007' THEN 'changed'
           WHEN v_state = 'OV008' OR (v_state = '23514' AND v_message LIKE 'Nomination parent required:%') THEN 'parent-required'
+          WHEN v_state = 'OV018' THEN 'parent-unconfirmed'
           WHEN v_state = '42501' THEN 'forbidden'
           WHEN v_state = '23505' THEN 'duplicate'
           WHEN v_state = 'OV010' THEN 'ambiguous'
@@ -1316,6 +1315,7 @@ BEGIN
         ELSE COALESCE(o.name, f.name, a.name)
       END AS contestant_name,
       COALESCE(c.confirmed, o.confirmed, f.confirmed, a.confirmed) AS entity_confirmed,
+      pn.confirmed AND COALESCE(po.confirmed, pf.confirmed, pa.confirmed) AS parent_confirmed,
       CASE
         WHEN c.id IS NOT NULL THEN concat_ws(' ', c.first_name, c.last_name)
         ELSE (
@@ -1455,6 +1455,7 @@ BEGIN
         'entity_id', noms.entity_id,
         'contestant_name', noms.contestant_name,
         'entity_confirmed', noms.entity_confirmed,
+        'parent_confirmed', noms.parent_confirmed,
         'election', noms.election,
         'constituency', noms.constituency,
         'election_symbol', noms.election_symbol),
@@ -1560,7 +1561,7 @@ FROM
 -- Returns `{ "rows", "total", "may_resolve_nominations", "may_resolve_names", "default_locale", "elections" }`: the page, ordered by `sort_at`, kind and id; the number of rows that pass the filters; whether the caller may resolve the nomination rows, holding `nomination.confirm` on the project, and the name-change rows, holding `project.edit_entities` there, as admin_nomination_actions asks them; the project's default locale; and every election of the project, `{ "id", "name" }`. Every row has `kind`, `id` and `sort_at`, plus:
 -- - a group: `id` `group:<election id>:<md5 of the key>`, suffixed `:alliance` for an alliance group; `election` `{ id, name }`; `requested_name`, the earliest member's spelling; `name_key`; `parent_required`, whether the election requires the members to have a parent; `accept_effect`, `{ "type": "link", "entity_id", "name" }` when exactly one party of the project (an alliance for an alliance group) holds a name with the key in any locale, `{ "type": "ambiguous" }` when several do and `{ "type": "create" }` when none does; and `members`, oldest first, each `{ nomination_id, version, entity_type, entity_id, contestant_name, constituency: { id, name } }`. `sort_at` is the oldest member's `created_at`.
 -- - a provisional parent: `nomination_id`, `version`, `entity_type`, `entity_id`, `name`, `entity_confirmed`, `election`, `constituency`, `children_count`, `parent_required` (whether a child stands where a parent is required) and `created_at`. `entity_confirmed` is the party's or alliance's own confirmation: confirming the nomination does not confirm the party, and voters see it only once both are.
--- - an unconfirmed nomination: `nomination_id`, `version`, `entity_type`, `entity_id`, `contestant_name`, `entity_confirmed`, `election`, `constituency` and `election_symbol`.
+-- - an unconfirmed nomination: `nomination_id`, `version`, `entity_type`, `entity_id`, `contestant_name`, `entity_confirmed`, `parent_confirmed`, whether its parent nomination and that one's entity are both confirmed, without which it cannot be, or null for a nomination under no other, `election`, `constituency` and `election_symbol`.
 -- - a name change: `request_id`, `request_version`, `entity_type`, `entity_id`, `entity_version`, `current`, the entity's names in the shape of the request, and `requested`, the request's names.
 -- `contestant_name` is a candidate's first and last name as one string, and another entity's localized name. A `version` is the `updated_at` admin_nomination_actions compares.
 --

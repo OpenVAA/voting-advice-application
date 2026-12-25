@@ -1,16 +1,17 @@
 -- 63-candidate-mail-locale.test.sql: the locale a candidate's mail is written in, and the settings the account-access mails read
 --
--- `resolve_email_variables` answers a recipient's stored `preferred_locale` only when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`): any signed-in user can write their own user metadata through the auth API, so the stored value is not trusted. When none is stored, the stored value is empty or it is malformed, the project's `default_locale` is answered instead, never a hard-coded `en`. The project's default locale is also returned as a column of its own. A localized name is answered by locale with no fallback between locales, whatever the recipient's own, because the sender of the mail chooses its one language. To tell the project default apart from `en`, project A's default locale is set to `fi` and the candidate's constituency and election names are given `en` and `fi` entries only.
+-- A mass mail (521-admin-mailing-rpcs.sql) is written in a recipient's stored `preferred_locale` only when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`): any signed-in user can write their own user metadata through the auth API, so the stored value is not trusted. When none is stored, the stored value is empty or it is malformed, the project's `default_locale` is taken instead, never a hard-coded `en`. A localized name is answered by locale with no fallback between locales, whatever the recipient's own, because the sender of the mail chooses its one language. To tell the project default apart from `en`, project A's default locale is set to `fi` and the candidate's constituency and election names are given `en` and `fi` entries only.
 --
 -- `account_access_mail_settings` answers a project's default locale, its stored locale subset and only the translation overrides the account-access mails read (`dynamic.appName` and the keys starting `accountAccess.`), each an object of locale to text with non-string members dropped and an emptied object dropped; beside them it answers a `branding` object, which 78-account-mail-branding.test.sql pins, and the sender's name and public contact, which 95-per-project-settings.test.sql pins, and nothing else of the customisation. It answers NULL for an unknown project and an empty `overrides` object for a project with no settings row or no overrides.
 --
--- Section III calls the new function and reads the new column directly; on a schema without them the file stops there, after Sections I and II have reported. Every assertion's description begins with `CANDIDATE-MAIL: `.
+-- Section III calls the settings reader directly; on a schema without it the file stops there, after Sections I and II have reported. Every assertion's description begins with `CANDIDATE-MAIL: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, reset_role)
 -- - 100-tenancy.sql (projects.default_locale)
 -- - 106-app-settings.sql (app_settings.customization)
--- - 502-email-helpers.sql (resolve_email_variables, account_access_mail_settings)
+-- - 502-email-helpers.sql (account_access_mail_settings)
+-- - 521-admin-mailing-rpcs.sql (private.mailing_addresses, private.mailing_locale, private.mailing_variables)
 BEGIN;
 
 SET
@@ -21,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (26);
+  plan (22);
 
 SELECT
   create_test_data ();
@@ -56,6 +57,18 @@ WHERE
 -- =====================================================================
 -- Section I: the recipient's locale, and the names by locale
 -- =====================================================================
+-- The language a mail to candidate_a is written in.
+CREATE FUNCTION pg_temp.mail_locale () RETURNS text LANGUAGE sql AS $fn$
+  SELECT private.mailing_locale(test_id('project_a'), a.preferred_locale)
+  FROM private.mailing_addresses(test_id('project_a'), 'message', 'candidate', ARRAY[test_id('candidate_a')]) a;
+$fn$;
+
+-- One localized name a mail to candidate_a can hold.
+CREATE FUNCTION pg_temp.mail_name (p_key text) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT v.variables -> p_key
+  FROM private.mailing_variables(test_id('project_a'), 'candidate', ARRAY[test_id('candidate_a')]) v;
+$fn$;
+
 UPDATE auth.users
 SET
   raw_user_meta_data = '{"preferred_locale": "sv"}'::jsonb
@@ -64,51 +77,21 @@ WHERE
 
 SELECT
   is (
-    (
-      SELECT
-        preferred_locale
-      FROM
-        public.resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')],
-          '',
-          ''
-        )
-    ),
+    pg_temp.mail_locale (),
     'sv',
     'CANDIDATE-MAIL: a stored, well-formed preferred_locale is answered as stored'
   );
 
 SELECT
   is (
-    (
-      SELECT
-        variables -> 'nomination.constituency.name'
-      FROM
-        public.resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')],
-          '',
-          ''
-        )
-    ),
+    pg_temp.mail_name ('nomination.constituency.name'),
     '{"en": "Constituency A", "fi": "Vaalipiiri A"}'::jsonb,
     'CANDIDATE-MAIL: a constituency name lacking the recipient''s locale is answered by locale, with no text in another language put in its place'
   );
 
 SELECT
   is (
-    (
-      SELECT
-        variables -> 'nomination.election.name'
-      FROM
-        public.resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')],
-          '',
-          ''
-        )
-    ),
+    pg_temp.mail_name ('nomination.election.name'),
     '{"en": "Election A", "fi": "Vaali A"}'::jsonb,
     'CANDIDATE-MAIL: an election name lacking the recipient''s locale is answered by locale, with no text in another language put in its place'
   );
@@ -121,17 +104,7 @@ WHERE
 
 SELECT
   is (
-    (
-      SELECT
-        preferred_locale
-      FROM
-        public.resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')],
-          '',
-          ''
-        )
-    ),
+    pg_temp.mail_locale (),
     'sv-FI',
     'CANDIDATE-MAIL: a stored locale with a region is answered as stored'
   );
@@ -144,36 +117,9 @@ WHERE
 
 SELECT
   is (
-    (
-      SELECT
-        preferred_locale
-      FROM
-        public.resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')],
-          '',
-          ''
-        )
-    ),
+    pg_temp.mail_locale (),
     'fi',
     'CANDIDATE-MAIL: with no preferred_locale stored, the project''s default locale is answered'
-  );
-
-SELECT
-  is (
-    (
-      SELECT
-        variables -> 'nomination.constituency.name'
-      FROM
-        public.resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')],
-          '',
-          ''
-        )
-    ),
-    '{"en": "Constituency A", "fi": "Vaalipiiri A"}'::jsonb,
-    'CANDIDATE-MAIL: with no preferred_locale stored, a name is answered by locale all the same'
   );
 
 UPDATE auth.users
@@ -184,17 +130,7 @@ WHERE
 
 SELECT
   is (
-    (
-      SELECT
-        preferred_locale
-      FROM
-        public.resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')],
-          '',
-          ''
-        )
-    ),
+    pg_temp.mail_locale (),
     'fi',
     'CANDIDATE-MAIL: an empty stored preferred_locale gives the project''s default locale'
   );
@@ -207,17 +143,7 @@ WHERE
 
 SELECT
   is (
-    (
-      SELECT
-        preferred_locale
-      FROM
-        public.resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')],
-          '',
-          ''
-        )
-    ),
+    pg_temp.mail_locale (),
     'fi',
     'CANDIDATE-MAIL: a stored preferred_locale carrying SQL text gives the project''s default locale'
   );
@@ -230,17 +156,7 @@ WHERE
 
 SELECT
   is (
-    (
-      SELECT
-        preferred_locale
-      FROM
-        public.resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')],
-          '',
-          ''
-        )
-    ),
+    pg_temp.mail_locale (),
     'fi',
     'CANDIDATE-MAIL: a malformed stored preferred_locale gives the project''s default locale'
   );
@@ -253,43 +169,9 @@ WHERE
 
 SELECT
   is (
-    (
-      SELECT
-        preferred_locale
-      FROM
-        public.resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')],
-          '',
-          ''
-        )
-    ),
+    pg_temp.mail_locale (),
     'fi',
     'CANDIDATE-MAIL: a stored preferred_locale that is not a string gives the project''s default locale'
-  );
-
--- admin_b holds a grant in project B only, so it is no recipient of project A.
-UPDATE auth.users
-SET
-  raw_user_meta_data = '{"preferred_locale": "sv"}'::jsonb
-WHERE
-  id = test_user_id ('admin_b');
-
-SELECT
-  is (
-    (
-      SELECT
-        count(*)
-      FROM
-        public.resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('admin_b')],
-          '',
-          ''
-        )
-    )::integer,
-    0,
-    'CANDIDATE-MAIL: a user with no grant reaching the project is still skipped'
   );
 
 -- =====================================================================
@@ -303,39 +185,9 @@ SELECT
     'CANDIDATE-MAIL: public.account_access_mail_settings(uuid) exists'
   );
 
-SELECT
-  ok (
-    COALESCE(
-      pg_get_function_result(
-        to_regprocedure(
-          'public.resolve_email_variables(uuid, uuid[], text, text)'
-        )
-      ) LIKE '%default_locale text%',
-      false
-    ),
-    'CANDIDATE-MAIL: resolve_email_variables returns the project''s default locale as a column'
-  );
-
 -- =====================================================================
--- Section III: the default-locale column, the mail settings reader and its privileges
+-- Section III: the mail settings reader and its privileges
 -- =====================================================================
-SELECT
-  is (
-    (
-      SELECT
-        default_locale
-      FROM
-        public.resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')],
-          '',
-          ''
-        )
-    ),
-    'fi',
-    'CANDIDATE-MAIL: the default_locale column carries the project''s default locale'
-  );
-
 UPDATE public.app_settings
 SET
   customization = '{

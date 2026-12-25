@@ -9,6 +9,7 @@
 -- - admin_detach_entity_editor() - remove one user's editor grant on an entity
 -- - admin_replace_invitation() - replace an unclaimed entity-editor invitation, with a new address or the same one
 -- - admin_create_invitation() - invite an address to edit an entity
+-- - private.announcement_addresses() - the invited addresses of candidates or organizations, each with the entity it is invited to edit
 --
 -- Every write is authorized by `project.edit_entities` on the entity's project and recorded in public.admin_audit_log, in the same transaction, by private.audit_record. An administrator's edit of an entity's names, image, colour and confirmation goes through update_entity_properties (503-entity-rpcs.sql), which records it through private.audit_acting_write.
 --
@@ -18,7 +19,7 @@
 -- - 300-auth-tables.sql (public.grants)
 -- - 301-auth-functions.sql (user_can, private.entity_project_id, private.caller_entity_ids)
 -- - 305-invitations.sql (public.invitations and its policies)
--- - 506-invitation-rpcs.sql (create_invitations)
+-- - 506-invitation-rpcs.sql (create_invitations, private.invitation_is_open, private.invitation_mode_allowed)
 --------------------------------------------------------------------------------
 -- audit_record: write one audit row for the signed-in caller
 --
@@ -56,7 +57,7 @@ $$;
 --------------------------------------------------------------------------------
 -- audit_record_as: write one audit row for a named actor
 --
--- For the SECURITY DEFINER functions the service role calls, which act for an administrator the Edge Function has already authorized and so have no `auth.uid()` of their own. It checks nothing about the actor beyond its presence: a NULL p_actor is refused with SQLSTATE 22023. No API role and not the service role may execute it; only definer functions owned by the schema owner call it.
+-- For the SECURITY DEFINER functions the service role calls, which act for an administrator the Edge Function has already authorized and so have no `auth.uid()` of their own. p_details is what the action concerned beside its fields, and holds no personal value. It checks nothing about the actor beyond its presence: a NULL p_actor is refused with SQLSTATE 22023. No API role and not the service role may execute it; only definer functions owned by the schema owner call it.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.audit_record_as (
   p_actor uuid,
@@ -64,7 +65,8 @@ CREATE OR REPLACE FUNCTION private.audit_record_as (
   p_entity_type public.entity_type,
   p_entity_id uuid,
   p_action text,
-  p_fields text[]
+  p_fields text[],
+  p_details jsonb DEFAULT '{}'
 ) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
@@ -74,8 +76,8 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  INSERT INTO public.admin_audit_log (project_id, actor_id, entity_type, entity_id, action, fields)
-  VALUES (p_project_id, p_actor, p_entity_type, p_entity_id, p_action, COALESCE(p_fields, '{}'));
+  INSERT INTO public.admin_audit_log (project_id, actor_id, entity_type, entity_id, action, fields, details)
+  VALUES (p_project_id, p_actor, p_entity_type, p_entity_id, p_action, COALESCE(p_fields, '{}'), COALESCE(p_details, '{}'));
 END;
 $$;
 
@@ -87,7 +89,8 @@ private.audit_record_as (
   public.entity_type,
   uuid,
   text,
-  text[]
+  text[],
+  jsonb
 )
 FROM
   PUBLIC,
@@ -460,3 +463,35 @@ EXECUTE ON FUNCTION public.admin_replace_invitation (
   timestamptz
 ),
 public.admin_create_invitation (public.entity_type, uuid, text, timestamptz) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- announcement_addresses: the invited addresses of candidates or organizations, each with the entity it is invited to edit
+--
+-- Those of the open invitations by email whose registration mode the project allows, so a mail that tells where to ask for a sign-in link is true. An address on the placeholder domain is no mailbox and is left out.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.announcement_addresses (
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_ids uuid[]
+) RETURNS TABLE (email text, entity_id uuid) LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT i.email, i.target_id
+  FROM public.invitations i
+  WHERE i.project_id = p_project_id
+    AND i.scope = 'entity'
+    AND i.target_type = p_entity_type
+    AND i.target_id = ANY (p_ids)
+    AND i.email IS NOT NULL
+    AND NOT private.is_placeholder_email(i.email)
+    AND private.invitation_is_open(i)
+    AND private.invitation_mode_allowed(i);
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.announcement_addresses (uuid, public.entity_type, uuid[])
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
