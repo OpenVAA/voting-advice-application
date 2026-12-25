@@ -1,0 +1,399 @@
+{
+  "adminApp.settings": {
+    "title": "Inställningar",
+    "intro": "Inställningarna för det här projektet och dess appar. Bara det du ändrar sparas; allt annat följer standardvärdena.",
+    "changed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 inställning är sparad för det här projektet.",
+          "count=*": "{count} inställningar är sparade för det här projektet."
+        }
+      }
+    ],
+    "default": "Standardvärde: {value}",
+    "useDefault": "Använd standardvärdet",
+    "useDefaultOf": "Använd standardvärdet: {setting}",
+    "groups": {
+      "project": {
+        "title": "Projektet",
+        "intro": "Projektets namn och om väljarna kan använda appen."
+      },
+      "languages": {
+        "title": "Språk",
+        "intro": "De språk som apparna erbjuds på."
+      },
+      "contact": {
+        "title": "Kontakt och e-post",
+        "intro": "Adressen man kan skriva till och namnet på de e-postmeddelanden som projektet skickar."
+      },
+      "access": {
+        "title": "Åtkomst och registrering",
+        "intro": "Underhåll och vad kandidater och partier kan göra i kandidatappen."
+      },
+      "questions": {
+        "title": "Val och frågor",
+        "intro": "Väljarens väg från att välja val till frågorna."
+      },
+      "matching": {
+        "title": "Matchning",
+        "intro": "Hur väljarna matchas med kandidater och partier."
+      },
+      "results": {
+        "title": "Resultat",
+        "intro": "Vad resultaten visar och vad som står på korten."
+      },
+      "entityDetails": {
+        "title": "Kandidat- och partisidor",
+        "intro": "Vad sidan för en kandidat, ett parti eller en allians visar."
+      },
+      "pages": {
+        "title": "Väljarappens sidor",
+        "intro": "Vad startsidan, introduktionen och informationssidorna visar och hur videor startar."
+      },
+      "header": {
+        "title": "Sidhuvud",
+        "intro": "Knapparna och utseendet på fältet högst upp i apparna."
+      },
+      "notifications": {
+        "title": "Meddelanden",
+        "intro": "Ett meddelande som visas när någon öppnar en app."
+      },
+      "survey": {
+        "title": "Enkät",
+        "intro": "En egen enkät som väljarna ombeds svara på."
+      },
+      "analytics": {
+        "title": "Statistik",
+        "intro": "Vad som räknas om användningen av apparna."
+      }
+    },
+    "fields": {
+      "project": {
+        "name": "Projektets namn",
+        "open": "Öppen för väljare",
+        "openHint": "När detta är av ser väljarna en sida som säger att appen inte är tillgänglig. Kandidater och partier kan använda kandidatappen.",
+        "locales": "Språk som erbjuds",
+        "defaultLocale": "Standardspråk",
+        "defaultLocaleHint": "Apparna öppnas på det här språket om inget annat väljs, och namn måste skrivas på det."
+      },
+      "admin": {
+        "email": "Kontaktadress",
+        "emailHint": "Visas i apparna som adressen man kan skriva till för hjälp."
+      },
+      "mail": {
+        "senderName": "Avsändarnamn på e-post",
+        "senderNameHint": "När fältet är tomt visas det namn som installationen använder."
+      },
+      "access": {
+        "underMaintenance": "Under underhåll",
+        "underMaintenanceHint": "Väljar- och kandidatappen visar bara en underhållssida. Administrationsvyn förblir öppen.",
+        "contestantApp": "Kandidatappen är öppen",
+        "contestantAppHint": "När detta är av ser kandidater och partier en sida som säger att den inte är tillgänglig, och inbjudningar väntar.",
+        "contestantEditing": "Vad kandidater och partier får redigera"
+      },
+      "contestantApp": {
+        "servedEntityTypes": "Vilka som använder kandidatappen",
+        "servedEntityTypesHint": "En inbjudan fungerar bara när dess sätt att registrera sig är tillåtet här.",
+        "hideVideo": "Dölj frågornas videor i kandidatappen",
+        "hideHero": "Dölj frågornas bilder i kandidatappen",
+        "hideElectionSymbol": "Dölj fältet för valsymbol i kandidatappen",
+        "hideElectionSymbolHint": "En sparad valsymbol finns kvar, och du kan fortfarande ange en för varje nominering."
+      },
+      "elections": {
+        "disallowSelection": "Ta med alla val utan att fråga",
+        "disallowSelectionHint": "Har betydelse bara när projektet har flera val.",
+        "startFromConstituencyGroup": "Fråga först efter valkretsen i den här gruppen",
+        "startFromConstituencyGroupHint": "Med flera val väljer väljaren sedan bara bland valkretsens val.",
+        "showElectionTags": "Visa valet vid varje fråga",
+        "fewNominationsWarning": {
+          "candidate": "Varna när ett val har färre kandidater än",
+          "organization": "Varna när ett val har färre partier än",
+          "hint": "När det är tomt visas ingen varning.",
+          "showIn": "Var varningen visas"
+        }
+      },
+      "questions": {
+        "questionsIntro": {
+          "show": "Visa en sida före frågorna",
+          "allowCategorySelection": "Låt väljarna välja frågekategorier",
+          "allowCategorySelectionHint": "Valet görs på sidan före frågorna. En väljare som väljer få kan bli utan resultat i vissa val."
+        },
+        "categoryIntros": {
+          "show": "Visa en sida före varje kategori",
+          "allowSkip": "Låt väljarna hoppa över en hel kategori"
+        },
+        "interactiveInfo": "Interaktiv bakgrundsinformation om frågor",
+        "showCategoryTags": "Visa kategorin vid varje fråga",
+        "showResultsLink": "Visa en länk till resultaten medan man svarar",
+        "autoAdvance": "Gå till nästa fråga efter ett svar",
+        "showQuestionNumber": "Visa varje frågas nummer av alla",
+        "showArgumentsInBasicInfo": "Visa argument för och emot också i grundinformationen",
+        "resultsPreview": {
+          "enabled": "Visa de bästa matchningarna medan väljaren svarar",
+          "enabledHint": "Matchningar som visas tidigt kan påverka de följande svaren.",
+          "entityType": "Vems matchningar förhandsvisningen visar",
+          "numResults": "Hur många matchningar förhandsvisningen visar",
+          "numResultsHint": "Högst 10 visas.",
+          "minimumAnswers": "Svar som krävs för förhandsvisningen",
+          "minimumAnswersHint": "Aldrig färre än resultaten kräver.",
+          "electionId": "Val som förhandsvisningen visar",
+          "electionIdHint": "Utan val visas det aktuella valet eller väljarens första.",
+          "contents": "Vad förhandsvisningen visar bredvid varje namn",
+          "initiallyOpen": "Börja med förhandsvisningen öppen"
+        }
+      },
+      "matching": {
+        "minimumAnswers": "Svar som krävs för resultat",
+        "minimumAnswersHint": "Hur många frågor en väljare måste besvara innan resultaten visas.",
+        "organizationMatching": "Hur partier och allianser matchas",
+        "questionWeights": "Låt väljarna ange hur viktig en fråga är",
+        "distanceMetric": "Hur skillnader mellan svar räknas"
+      },
+      "entities": {
+        "hideIfMissingAnswers": {
+          "candidate": "Dölj kandidater som inte har besvarat alla frågor",
+          "organization": "Dölj partier som inte har besvarat alla frågor"
+        },
+        "showAllNominations": "Visa en sida med alla nomineringar"
+      },
+      "results": {
+        "sections": "Vad resultaten visar",
+        "cardContents": {
+          "candidate": "Mer på en kandidats kort",
+          "organization": "Mer på ett partis kort",
+          "alliance": "Mer på en allians kort"
+        },
+        "showFeedbackPopup": "Be om återkoppling efter (sekunder)",
+        "showSurveyPopup": "Be om svar på enkäten efter (sekunder)",
+        "popupHint": "Räknas från att väljaren når resultaten. 0 frågar aldrig."
+      },
+      "entityDetails": {
+        "contents": {
+          "candidate": "En kandidats sida",
+          "organization": "Ett partis sida",
+          "alliance": "En allians sida"
+        },
+        "showMissingElectionSymbol": {
+          "candidate": "Visa när en kandidats nummer saknas",
+          "organization": "Visa när ett partis nummer eller symbol saknas"
+        },
+        "showMissingAnswers": {
+          "candidate": "Visa när en kandidats grunduppgifter saknas",
+          "organization": "Visa när ett partis grunduppgifter saknas"
+        }
+      },
+      "header": {
+        "showFeedback": "Visa återkopplingsknappen",
+        "showHelp": "Visa hjälpknappen",
+        "showShare": "Visa delningsknappen",
+        "background": "Sidhuvudets bakgrund"
+      },
+      "notifications": {
+        "voterApp": {
+          "show": "Visa ett meddelande till väljarna",
+          "title": "Rubrik på meddelandet till väljarna",
+          "content": "Text i meddelandet till väljarna",
+          "icon": "Ikon på meddelandet till väljarna"
+        },
+        "contestantApp": {
+          "show": "Visa ett meddelande till kandidater och partier",
+          "title": "Rubrik på meddelandet till kandidater och partier",
+          "content": "Text i meddelandet till kandidater och partier",
+          "icon": "Ikon på meddelandet till kandidater och partier"
+        },
+        "contentHint": "Enkel HTML, som länkar och stycken, kan användas."
+      },
+      "survey": {
+        "linkTemplate": "Länk till enkäten",
+        "linkTemplateHint": "Ordet sessionId inom klammerparenteser ersätts med besökets id.",
+        "showIn": "Var väljarna tillfrågas"
+      },
+      "analytics": {
+        "enabled": "Räkna användningen av apparna",
+        "enabledHint": "Vilken tjänst som räknar avgörs av installationen.",
+        "trackEvents": "Räkna även vad besökarna gör",
+        "trackEventsHint": "Utan detta räknas bara sidvisningar.",
+        "consentMode": "Samtycke",
+        "consentModeHint": "Klarlägg den rättsliga grunden innan du räknar utan samtycke.",
+        "visitIdMode": "Besöks-id"
+      },
+      "frontPage": {
+        "showSteps": "Visa stegen på startsidan",
+        "skipIntro": "Hoppa över introduktionssidan"
+      },
+      "intro": {
+        "showSteps": "Visa stegen på introduktionssidan"
+      },
+      "about": {
+        "showOrganizationMatching": "Förklara på sidan om appen hur partier matchas",
+        "showSource": "Länka till källkoden på sidan om appen"
+      },
+      "info": {
+        "showElectionDate": "Visa valens datum"
+      },
+      "video": {
+        "waitingLoop": "Spela videons vänteslinga tills väljaren trycker på spela",
+        "startMode": "Hur en video utan vänteslinga startar"
+      }
+    },
+    "options": {
+      "candidates": "Kandidater",
+      "organizations": "Partier",
+      "alliances": "Valallianser",
+      "info": "Grunduppgifter",
+      "opinions": "Svar på åsiktsfrågor",
+      "members": {
+        "organization": "Dess kandidater",
+        "alliance": "Dess medlemspartier"
+      },
+      "submatches": "Matchning i varje frågekategori",
+      "deployment": "Som installationen bestämmer",
+      "editing": {
+        "open": "Svar, profil och nomineringar",
+        "nominationsLocked": "Svar och profil, inte nomineringar",
+        "locked": "Ingenting, och ingen kan registrera sig"
+      },
+      "matching": {
+        "none": "Matchas inte, visas bara",
+        "answersOnly": "Endast utifrån egna svar",
+        "impute": "Utifrån deras svar, saknade från deras kandidater"
+      },
+      "placement": {
+        "frontpage": "På startsidan",
+        "entityDetails": "På kandidat- och partisidor",
+        "navigation": "I menyn",
+        "resultsPopup": "I ett popup-fönster vid resultaten"
+      },
+      "consent": {
+        "gated": "Räkna bara efter samtycke",
+        "free": "Räkna utan att fråga"
+      },
+      "visitId": {
+        "memory": "Ett för varje besök, sparas inte",
+        "none": "Inget besöks-id"
+      },
+      "registration": {
+        "identity_provider": "Bank-id",
+        "email": "Inbjudan via e-post",
+        "code": "Registreringskod"
+      },
+      "icons": {
+        "important": "Utropstecken",
+        "info": "Bokstaven i",
+        "warning": "Varningstriangel",
+        "election": "Valurna",
+        "calendar": "Kalenderblad"
+      },
+      "background": {
+        "page": "Samma som sidans",
+        "stronger": "En nyans starkare än sidan",
+        "strongest": "Två nyanser starkare än sidan"
+      },
+      "startMode": {
+        "autoplay": "Av sig själv, utan ljud",
+        "click": "När väljaren trycker på spela"
+      },
+      "weights": {
+        "none": "Nej, alla frågor räknas lika",
+        "halfNormalDouble": "Halv, normal eller dubbel",
+        "normalDouble": "Normal eller dubbel"
+      },
+      "distance": {
+        "manhattan": "Varje skillnad som sådan",
+        "euclidean": "En stor skillnad mer än flera små"
+      },
+      "autoAdvance": {
+        "auto": "Ja, om inte väljarna viktar frågorna",
+        "on": "Alltid",
+        "off": "Aldrig"
+      },
+      "score": "Matchningsprocent",
+      "fewPlacement": {
+        "results": "Resultaten",
+        "picker": "Där väljarna väljer val eller valkrets"
+      },
+      "own": "En inställning gjord utanför adminappen"
+    },
+    "card": {
+      "questions": {
+        "candidate": "Svar som visas på en kandidats kort",
+        "organization": "Svar som visas på ett partis kort",
+        "alliance": "Svar som visas på en allians kort"
+      },
+      "questionsHint": "Frågor vars svar visas på kortet i resultaten.",
+      "showLabel": "Visa frågans namn",
+      "asTag": "Visa svaret som en etikett"
+    },
+    "registration": {
+      "noModes": "inget sätt att registrera sig",
+      "summary": "{type}: {modes}.",
+      "candidate": "Kandidater",
+      "organization": "Partier",
+      "candidateModes": "Hur kandidater kan registrera sig",
+      "organizationModes": "Hur partier kan registrera sig"
+    },
+    "warnings": {
+      "minimumAnswers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Väljarna kan aldrig nå resultaten: projektet har 1 publicerad åsiktsfråga.",
+            "count=*": "Väljarna kan aldrig nå resultaten: projektet har {count} publicerade åsiktsfrågor."
+          }
+        }
+      ],
+      "noCandidates": "Resultaten visar kandidater, men väljarna ser inga: en kandidat, kandidatens nominering och allt som den hör under måste vara bekräftade.",
+      "noOrganizations": "Resultaten visar partier, men väljarna ser inga: ett parti, dess nominering och allt som den hör under måste vara bekräftade.",
+      "noAlliances": "Resultaten visar valallianser, men väljarna ser inga: en allians, dess nominering och ett parti under den måste vara bekräftade.",
+      "cardQuestion": "Kortet visar svaret på en fråga som inte längre finns. Ta bort den.",
+      "constituencyGroup": "Den valda valkretsgruppen finns inte längre. Välj en annan eller ingen.",
+      "noRegistration": "Kandidatappen är öppen, men ingen kan registrera sig: inget sätt att registrera sig är tillåtet.",
+      "surveyNowhere": "Enkäten har en länk men visas ingenstans. Välj var väljarna tillfrågas.",
+      "surveyPopupOff": "Popup-fönstret är valt ovan, men med 0 sekunder visas det aldrig.",
+      "trackingOff": "Detta har ingen effekt så länge användningen av apparna inte räknas alls.",
+      "unusable": "Appen kan inte använda det sparade värdet, så standardvärdet gäller. Välj ett värde som ersätter det.",
+      "election": "Det valda valet finns inte längre. Välj ett annat eller inget.",
+      "fewNowhere": "En gräns är satt, men varningen visas ingenstans."
+    },
+    "effects": {
+      "title": "Spara ändringarna?",
+      "open": "Från och med nu kan alla använda appen och ser de bekräftade kandidaterna och partierna och de publicerade frågorna.",
+      "close": "Väljarna kan inte längre använda appen: de ser en sida som säger att den inte är tillgänglig.",
+      "localeRemoved": "Apparna erbjuds inte längre på det här språket: {language}. Texterna behålls och kommer tillbaka om du lägger till det igen.",
+      "localeAdded": "Apparna erbjuds också på det här språket: {language}. Texter som ännu inte är skrivna på det visas på ett annat språk.",
+      "defaultLocale": "Adresser utan språk öppnas nu på det här: {language}. Även länkar som delats tidigare, och namn måste skrivas på det.",
+      "maintenance": "Väljare, kandidater och partier ser bara en underhållssida tills du stänger av detta här.",
+      "contestantAppOff": "Kandidater och partier kan inte längre använda kandidatappen eller registrera sig. Deras svar behålls.",
+      "locked": "Kandidater och partier kan inte längre ändra något, och ingen kan registrera sig.",
+      "registration": "Öppna inbjudningar av ett slag som du tagit bort slutar fungera tills det tillåts igen.",
+      "analyticsOff": "Användningen av apparna räknas inte längre, inte heller sidvisningar.",
+      "consentFree": "Väljarna tillfrågas inte om samtycke: vad de gör i appen räknas utan att fråga."
+    },
+    "errors": {
+      "number": "Skriv ett heltal.",
+      "tooSmall": "Talet måste vara minst {min}.",
+      "email": "Skriv en e-postadress, till exempel name@example.org.",
+      "url": "Skriv en adress som börjar med https://.",
+      "senderName": "Namnet kan inte användas på e-post. Använd bokstäver, siffror och mellanslag och håll det kort.",
+      "defaultLocale": "Välj ett av de språk som erbjuds.",
+      "surveyLink": "Skriv enkätens länk, eller välj ingen plats att fråga på."
+    },
+    "account": {
+      "title": "Bestäms av kontots administratör",
+      "intro": "De här visas för kännedom. Be kontots administratör att ändra dem.",
+      "status": "Tillstånd",
+      "active": "I bruk",
+      "suspended": "Pausat: stängt för väljare och låst för kandidater och partier",
+      "archived": "Arkiverat",
+      "host": "Adress",
+      "features": "Extra funktioner",
+      "unknown": "Kunde inte läsas",
+      "feature": {
+        "llm": "Språkmodellsfunktioner"
+      }
+    }
+  }
+}

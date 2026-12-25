@@ -14,6 +14,8 @@ export interface I18nScope {
   locales?: ReadonlyArray<string>;
   /** The translation overrides by locale, each a map of flat dot-notation key to ICU template. */
   overrides: Record<string, Record<string, string>>;
+  /** By locale, the locale of each override that is written in another one, by key. */
+  overrideLocales?: Record<string, Record<string, string>>;
 }
 
 /** The part of Node's `AsyncLocalStorage` the scope uses. */

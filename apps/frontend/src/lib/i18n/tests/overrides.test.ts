@@ -2,7 +2,7 @@ import { TYPE } from '@formatjs/icu-messageformat-parser';
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { getLocale, locales } from '#lib/paraglide/runtime.js';
-import { ARGUMENT_TYPES, clearOverrides, getOverride, REQUIRED_TYPES, setOverrides } from '../overrides';
+import { ARGUMENT_TYPES, clearOverrides, getOverride, overrideLang, REQUIRED_TYPES, setOverrides } from '../overrides';
 
 const locale = getLocale();
 const otherLocale = locales.find((candidate) => candidate !== locale)!;
@@ -19,6 +19,15 @@ describe('Runtime override wrapper', () => {
   test('setOverrides + getOverride returns override value', () => {
     setOverrides(locale, { dynamic: { appName: 'My Custom VAA' } });
     expect(getOverride('dynamic.appName')).toBe('My Custom VAA');
+  });
+
+  test('an override written in another language is formatted in it and carries it as its lang', () => {
+    setOverrides(locale, { dynamic: { count: '{n, number}' }, common: { next: 'Go' } }, { 'dynamic.count': 'fi' });
+    expect(getOverride('dynamic.count', { n: 1234.5 })).toBe(new Intl.NumberFormat('fi').format(1234.5));
+    expect(overrideLang('dynamic.count')).toBe('fi');
+    expect(overrideLang('common.next')).toBeUndefined();
+    clearOverrides();
+    expect(overrideLang('dynamic.count')).toBeUndefined();
   });
 
   test('getOverride returns undefined for non-overridden key', () => {

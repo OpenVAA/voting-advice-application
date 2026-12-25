@@ -1,0 +1,134 @@
+{
+  "adminApp.texts": {
+    "title": "Tekstit",
+    "intro": "Sovellusten ja niiden lähettämien sähköpostien sanamuodot. Hae tekstiä sen sisällöllä ja muotoile se uudelleen projektin kielillä. Vain muuttamasi tekstit tallennetaan.",
+    "columns": {
+      "text": "Teksti",
+      "app": "Missä",
+      "state": "Tila"
+    },
+    "searchPlaceholder": "Hae tekstillä tai avaimella",
+    "show": "Näytä luettelossa",
+    "unused": {
+      "removeAll": "Poista kaikki",
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 tallennettu teksti ei ole enää sovelluksissa.",
+            "count=*": "{count} tallennettua tekstiä ei ole enää sovelluksissa."
+          }
+        }
+      ],
+      "explanation": "Sovelluksissa ei ole enää tätä tekstiä, joten tallennettua sanamuotoa ei näytetä missään.",
+      "remove": "Poista",
+      "removeTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Poistetaanko 1 tallennettu teksti?",
+            "count=*": "Poistetaanko {count} tallennettua tekstiä?"
+          }
+        }
+      ],
+      "consequence": "Sovellukset eivät näytä sitä, joten niissä ei muutu mikään. Sanamuotoa ei voi palauttaa.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 tallennettu teksti poistettiin.",
+            "count=*": "{count} tallennettua tekstiä poistettiin."
+          }
+        }
+      ],
+      "changed": "Joku muu on muuttanut näitä tekstejä. Lataa sivu uudelleen ja yritä uudelleen."
+    },
+    "total": [
+      {
+        "declarations": ["input count", "input total"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 teksti",
+          "count=*": "{total} tekstiä"
+        }
+      }
+    ],
+    "changedIn": "Muutettu: {languages}",
+    "brokenIn": "Virhe: {languages}",
+    "broken": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 muutetussa tekstissä on virhe.",
+          "count=*": "{count} muutetussa tekstissä on virhe."
+        }
+      }
+    ],
+    "apps": {
+      "voter": "Äänestäjäsovellus",
+      "contestant": "Ehdokassovellus",
+      "admin": "Ylläpitosovellus",
+      "mail": "Tilin sähköpostit",
+      "extension": "Tämän asennuksen lisäosat"
+    },
+    "states": {
+      "changed": "Muutettu",
+      "broken": "Virheellinen",
+      "unused": "Ei enää sovelluksissa"
+    },
+    "editor": {
+      "title": "Muuta tekstiä",
+      "shipped": "Alkuperäinen teksti:",
+      "useShipped": "Käytä alkuperäistä",
+      "useShippedOf": "Käytä alkuperäistä: {language}",
+      "shownInstead": "Tekstiä ei ole muutettu tällä kielellä, joten käyttäjät näkevät projektin oman tekstin toisella kielellä: {language}.",
+      "parameters": "Sovellus täyttää kohdat {names}. Säilytä ne sellaisinaan missä tahansa kohdassa lausetta.",
+      "forms": "Tällä tekstillä on useita muotoja, esimerkiksi yksi yksikölle ja toinen monikolle. Muuta vain sisimpien aaltosulkeiden välissä olevia sanoja ja säilytä muoto other.",
+      "brokenStored": "Tässä tekstissä on virhe, ja sovellukset voivat näyttää sen väärin tai näyttää alkuperäisen."
+    },
+    "problems": {
+      "syntax": "Aaltosulkeet tai muodot on kirjoitettu väärin merkin {position} lähellä.",
+      "missingOther": "Monimuotoinen teksti tarvitsee muodon other.",
+      "missingParameters": "Tekstistä puuttuu sovelluksen täyttämä kohta: {names}.",
+      "unknownParameters": "Sovellus ei voi täyttää kohtaa {names}.",
+      "misusedParameters": "Käytä kohtaa {names} samalla tavalla kuin alkuperäisessä tekstissä.",
+      "quoted": "Suora heittomerkki ennen aaltosuljetta estää kohdan {names} täyttämisen. Käytä kaarevaa heittomerkkiä.",
+      "unknownTags": "Alkuperäisessä tekstissä ei ole näitä tunnisteita: {names}.",
+      "unbalancedTags": "Näillä tunnisteilla ei ole sekä alkua että loppua: {names}.",
+      "tooLong": "Tekstissä voi olla enintään {max} merkkiä.",
+      "lineBreak": "Tekstin on oltava yhdellä rivillä."
+    },
+    "transfer": {
+      "exportTitle": "Vie tekstit käännettäviksi",
+      "exportScope": "Tiedostossa on rivi jokaiselle valittujen sovellusten tekstille ja sarake jokaiselle kielelle siten kuin sovellukset ne nyt näyttävät, suodattimista riippumatta.",
+      "importTitle": "Tuo käännetyt tekstit",
+      "importIntro": "Valitse tältä sivulta viety tiedosto. Vain alkuperäisistä poikkeavat tekstit tallennetaan, ja näet muutokset ennen tallennusta.",
+      "absent": [
+        {
+          "declarations": ["input count", "input total"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 teksti ei ole tiedostossa ja säilyy ennallaan.",
+            "count=*": "{total} tekstiä ei ole tiedostossa, ja ne säilyvät ennallaan."
+          }
+        }
+      ],
+      "noChanges": "Tiedosto vastaa sovellusten näyttämiä tekstejä: sen tuominen ei muuttaisi mitään.",
+      "kind": "Teksti",
+      "unknownTexts": [
+        {
+          "declarations": ["input count", "input keys"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 tiedoston teksti ei ole sovelluksissa ja jätetään pois: {keys}.",
+            "count=*": "{count} tiedoston tekstiä ei ole sovelluksissa ja ne jätetään pois, esimerkiksi {keys}."
+          }
+        }
+      ]
+    }
+  }
+}

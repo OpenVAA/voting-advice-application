@@ -1,0 +1,134 @@
+{
+  "adminApp.texts": {
+    "title": "Texter",
+    "intro": "D’Texter vun den Appen a vun den E-Mailen, déi se schécken. Sicht en Text no deem, wat dran steet, a formuléiert en an de Sprooche vum Projet nei. Nëmmen dat, wat Dir nei formuléiert, gëtt gespäichert.",
+    "columns": {
+      "text": "Text",
+      "app": "Wou",
+      "state": "Zoustand"
+    },
+    "searchPlaceholder": "No Text oder Schlëssel sichen",
+    "show": "An der Lëscht weisen",
+    "unused": {
+      "removeAll": "All ewechhuelen",
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 gespäicherten Text ass net méi an den Appen.",
+            "count=*": "{count} gespäichert Texter sinn net méi an den Appen."
+          }
+        }
+      ],
+      "explanation": "D’Appen hunn dësen Text net méi, dofir gëtt dat Gespäichert néierens gewisen.",
+      "remove": "Ewechhuelen",
+      "removeTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 gespäicherten Text ewechhuelen?",
+            "count=*": "{count} gespäichert Texter ewechhuelen?"
+          }
+        }
+      ],
+      "consequence": "D’Appe weisen et net, dofir ännert sech an hinnen näischt. D’Formuléierung kann net zréckgeholl ginn.",
+      "removed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 gespäicherten Text gouf ewechgeholl.",
+            "count=*": "{count} gespäichert Texter goufen ewechgeholl."
+          }
+        }
+      ],
+      "changed": "Een aneren huet dës Texter geännert. Luet d’Säit nei a probéiert nach eng Kéier."
+    },
+    "total": [
+      {
+        "declarations": ["input count", "input total"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 Text",
+          "count=*": "{total} Texter"
+        }
+      }
+    ],
+    "changedIn": "Nei formuléiert: {languages}",
+    "brokenIn": "Huet e Feeler: {languages}",
+    "broken": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 nei formuléierten Text huet e Feeler.",
+          "count=*": "{count} nei formuléiert Texter hunn e Feeler."
+        }
+      }
+    ],
+    "apps": {
+      "voter": "Wieler-App",
+      "contestant": "Kandidaten-App",
+      "admin": "Administratiouns-App",
+      "mail": "E-Maile fir de Kont",
+      "extension": "Zousätz vun dëser Installatioun"
+    },
+    "states": {
+      "changed": "Nei formuléiert",
+      "broken": "Huet e Feeler",
+      "unused": "Net méi an den Appen"
+    },
+    "editor": {
+      "title": "En Text nei formuléieren",
+      "shipped": "Originaltext:",
+      "useShipped": "Den Original benotzen",
+      "useShippedOf": "Den Original benotzen: {language}",
+      "shownInstead": "Dësen Text ass an dëser Sprooch net nei formuléiert, dofir gesinn d’Leit dem Projet säin eegenen Text an enger anerer Sprooch: {language}.",
+      "parameters": "D’App fëllt {names} aus. Loosst se esou, wéi se sinn, egal wou se am Saz stinn.",
+      "forms": "Dësen Text huet méi Formen, zum Beispill eng fir een eenzelt Element an eng fir méi. Ännert nëmmen d’Wierder an de bannenzege geschweefte Klameren a behaalt d’Form other.",
+      "brokenStored": "Dësen Text huet e Feeler, an d’Appe weisen e vläicht falsch oder weisen den Original."
+    },
+    "problems": {
+      "syntax": "D’geschweeft Klameren oder d’Forme sinn em den Zeechen {position} net richteg geschriwwen.",
+      "missingOther": "En Text mat méi Forme brauch d’Form other.",
+      "missingParameters": "Eppes, wat d’App ausfëllt, feelt: {names}.",
+      "unknownParameters": "D’App kann {names} net ausfëllen.",
+      "misusedParameters": "Benotzt {names} esou wéi am Originaltext.",
+      "quoted": "En riichten Apostroph virun enger geschweefter Klamer verhënnert, datt {names} ausgefëllt gëtt. Benotzt e gebéite Apostroph.",
+      "unknownTags": "Den Originaltext benotzt dës Tags net: {names}.",
+      "unbalancedTags": "Dës Tags ginn net a Puer opgemaach an zougemaach: {names}.",
+      "tooLong": "Den Text däerf héchstens {max} Zeechen hunn.",
+      "lineBreak": "Den Text muss op enger Zeil stoen."
+    },
+    "transfer": {
+      "exportTitle": "Texter fir d’Iwwersetzung exportéieren",
+      "exportScope": "D’Datei huet eng Zeil fir all Text vun de gewielten Appen an eng Kolonn fir all Sprooch, esou wéi d’Appe se elo weisen, egal wat d’Filteren uweisen.",
+      "importTitle": "Iwwersat Texter importéieren",
+      "importIntro": "Wielt eng Datei, déi vun dëser Säit exportéiert gouf. Nëmmen d’Texter, déi vun den Originaler ofwäichen, gi gespäichert, an Dir gesitt d’Ännerunge virum Späicheren.",
+      "absent": [
+        {
+          "declarations": ["input count", "input total"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Text ass net an der Datei a bleift, wéi en ass.",
+            "count=*": "{total} Texter sinn net an der Datei a bleiwen, wéi se sinn."
+          }
+        }
+      ],
+      "noChanges": "D’Datei entsprécht den Texter, déi d’Appe weisen: en Import géif näischt änneren.",
+      "kind": "Text",
+      "unknownTexts": [
+        {
+          "declarations": ["input count", "input keys"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Text an der Datei ass net an den Appen a gëtt ewechgelooss: {keys}.",
+            "count=*": "{count} Texter an der Datei sinn net an den Appen a ginn ewechgelooss, zum Beispill {keys}."
+          }
+        }
+      ]
+    }
+  }
+}

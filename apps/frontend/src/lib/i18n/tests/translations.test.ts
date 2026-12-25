@@ -206,6 +206,48 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     reason: 'the same word in French'
   },
   {
+    locale: 'lb',
+    file: 'adminApp.mailings.json',
+    key: 'adminApp.mailings.editor.body',
+    value: 'Message: {language}',
+    reason: 'the same word in Luxembourgish'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.texts.json',
+    key: 'adminApp.texts.columns.text',
+    value: 'Text',
+    reason: 'the same word in Luxembourgish'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.texts.json',
+    key: 'adminApp.texts.transfer.kind',
+    value: 'Text',
+    reason: 'the same word in Luxembourgish'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.texts.json',
+    key: 'adminApp.texts.columns.text',
+    value: 'Text',
+    reason: 'the same word in Swedish'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.texts.json',
+    key: 'adminApp.texts.transfer.kind',
+    value: 'Text',
+    reason: 'the same word in Swedish'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.texts.json',
+    key: 'adminApp.texts.total#0/count=1',
+    value: '1 text',
+    reason: 'the same word in Swedish'
+  },
+  {
     locale: 'fr',
     file: 'adminApp.contestants.json',
     key: 'adminApp.contestants.columns.alliance',
@@ -228,6 +270,34 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   },
   { locale: 'fr', file: 'common.json', key: 'common.info', value: 'Info', reason: 'the same word in French' },
   { locale: 'fr', file: 'common.json', key: 'common.menu', value: 'Menu', reason: 'the same word in French' },
+  {
+    locale: 'fr',
+    file: 'adminApp.entities.json',
+    key: 'adminApp.entities.alliances.title',
+    value: 'Alliances',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.entities.json',
+    key: 'adminApp.entities.alliances.kind',
+    value: 'Alliance',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.entities.json',
+    key: 'adminApp.entities.factions.title',
+    value: 'Factions',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.entities.json',
+    key: 'adminApp.entities.factions.kind',
+    value: 'Faction',
+    reason: 'the same word in French'
+  },
   {
     locale: 'fr',
     file: 'common.json',
