@@ -224,7 +224,9 @@ export function buildCards({
     else if (!ids.includes(constituencyId)) ids.push(constituencyId);
   }
 
-  const staysAsStored = (nomination: EntityNomination) => appeared.has(nomination.id) || isLockedNomination(nomination);
+  function staysAsStored(nomination: EntityNomination): boolean {
+    return appeared.has(nomination.id) || isLockedNomination(nomination);
+  }
 
   const stored = new Map<Id, Array<EntityNomination>>();
   for (const nomination of nominations) {
@@ -502,8 +504,9 @@ export function validateCards(
   choices: ReadonlyMap<string, ParentChoices>
 ): Array<CardError> {
   const errors: Array<CardError> = [];
-  const contestKeyOf = (card: EditorCard, entityType: EntityType, entityId: Id) =>
-    JSON.stringify([card.electionId, card.constituencyId, entityType, entityId]);
+  function contestKeyOf(card: EditorCard, entityType: EntityType, entityId: Id): string {
+    return JSON.stringify([card.electionId, card.constituencyId, entityType, entityId]);
+  }
   const named = new Set<string>();
   for (const card of cards)
     if (card.locked && card.stored?.parent)
