@@ -1,12 +1,13 @@
 /**
- * The seven operations of contestant-admin, each a function of a parsed request, the verified caller and injected effects.
+ * The operations of contestant-admin, each a function of a parsed request, the verified caller and injected effects.
  *
  * Pure: no Deno imports, no URL imports, no reference to the Deno global and no client, so every path is a unit test. The handler has already checked the caller's authority on the project; the actor every audited SQL call records is the caller the handler verified, never a value the body carried.
  *
- * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `audit_failed`, since it stands. A link is asked of the database only on a deployment whose auth service has public sign-up closed and admits the confirm page of the locale the link is built in as a redirect target, the two checks `account-access` asks before a contestant's own link; on any other deployment the request is answered with the internal error and takes no slot. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. One call claims the notices of at most {@link NOTICE_CLAIM_LIMIT} contestants and answers `more` while others of the batch remain. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
+ * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `audit_failed`, since it stands. A link is asked of the database only on a deployment whose auth service has public sign-up closed and admits the confirm page of the locale the link is built in as a redirect target, the two checks `account-access` asks before a contestant's own link; on any other deployment the request is answered with the internal error and takes no slot. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. One call claims the notices of at most {@link NOTICE_CLAIM_LIMIT} contestants and answers `more` while others of the batch remain. The operations of a mass mail and the announcement are in `mailings.ts`. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
  */
 
 import { CONTESTANT_ADMIN_REFUSALS, NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
+import { announce, previewMailing, startMailing, testMailing } from './mailings.ts';
 import { describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject } from '../_shared/guards.ts';
 import { readLinkEligibility } from '../_shared/linkEligibility.ts';
@@ -34,6 +35,7 @@ import type {
   ContestantAdminRequest,
   LinkRequest,
   ListRequest,
+  MatchesRequest,
   NotifyRequest,
   RevealRequest
 } from './contract.ts';
@@ -41,18 +43,24 @@ import type {
 /** The service-role SQL functions the operations call. */
 export type ContestantAdminRpc =
   | 'admin_contestant_page'
+  | 'admin_contestant_ids'
   | 'admin_contestant_account'
   | 'admin_identifier_reveal'
   | 'admin_link_request'
   | 'admin_address_change_check'
   | 'admin_audit_record'
-  | 'admin_request_notice_claim';
+  | 'admin_request_notice_claim'
+  | 'admin_announcement_start'
+  | 'admin_mailing_audience'
+  | 'admin_mailing_start'
+  | 'mail_allowance_left'
+  | 'mail_allowance_take';
 
 /** Every effect an operation has: the minting effects of {@link LinkMinter} and the rest. */
 export interface ContestantAdminDeps extends LinkMinter {
   /** The project's own origin, where every link, a Contestant App link, starts, or null when the project has none, and no link is issued. */
   origin: string | null;
-  /** How identifiers are masked in the list and the account summary. */
+  /** How identifiers are masked in the list, its search and the account summary. */
   mask: IdentityMaskSpec;
   /** Call a service-role SQL function with its named arguments. Rejects with the database's error. */
   rpc(name: ContestantAdminRpc, args: Record<string, unknown>): Promise<unknown>;
@@ -60,6 +68,10 @@ export interface ContestantAdminDeps extends LinkMinter {
   updateUserEmail(userId: string, email: string): Promise<'updated' | 'email-exists'>;
   /** The locale an account stored as its preferred one, or null. */
   accountLocale(userId: string): Promise<string | null>;
+  /** An account's own address, or null when it has none. */
+  accountAddress(userId: string): Promise<string | null>;
+  /** The mails to many the project may send in 24 hours. */
+  dailyLimit: number;
   /** Whether the served auth settings say public sign-up is disabled and addresses are confirmed by mail only. */
   signUpClosed(): Promise<boolean>;
   /** Whether the auth service admits the confirm page URL as a redirect target. */
@@ -102,6 +114,8 @@ export async function runContestantAdminOperation(
     switch (request.operation) {
       case 'list':
         return await list(request, deps);
+      case 'matches':
+        return await matches(request, deps);
       case 'account':
         return await account(request, deps);
       case 'reveal':
@@ -113,6 +127,14 @@ export async function runContestantAdminOperation(
         return await link(request, actorId, deps);
       case 'notify':
         return await notify(request, actorId, deps);
+      case 'announce':
+        return await announce(request, actorId, deps);
+      case 'mailing-preview':
+        return await previewMailing(request, deps);
+      case 'mailing-test':
+        return await testMailing(request, actorId, deps);
+      case 'mailing-start':
+        return await startMailing(request, actorId, deps);
     }
   } catch (error) {
     say(deps, `the ${request.operation} operation failed`, describeFailure(error));
@@ -133,6 +155,18 @@ async function list(request: ListRequest, deps: ContestantAdminDeps): Promise<Co
   });
   if (!isPlainObject(page)) return unexpectedAnswer(deps, 'list');
   return { ok: true, result: page };
+}
+
+async function matches(request: MatchesRequest, deps: ContestantAdminDeps): Promise<ContestantAdminOutcome> {
+  const ids = await deps.rpc('admin_contestant_ids', {
+    p_project_id: request.projectId,
+    p_entity_type: request.entityType,
+    p_query: request.query,
+    p_filters: request.filters,
+    p_mask: deps.mask
+  });
+  if (!Array.isArray(ids)) return unexpectedAnswer(deps, 'matches');
+  return { ok: true, result: { ids } };
 }
 
 async function account(request: AccountRequest, deps: ContestantAdminDeps): Promise<ContestantAdminOutcome> {
@@ -163,9 +197,11 @@ async function reveal(
   const refused = refusedOutcome(answer, deps, 'reveal');
   if (refused) return refused;
   if (!isPlainObject(answer) || !Object.hasOwn(answer, 'value')) return unexpectedAnswer(deps, 'reveal');
-  const { value } = answer;
-  if (value !== null && typeof value !== 'string') return unexpectedAnswer(deps, 'reveal');
-  return { ok: true, result: { value } };
+  const { value, personal_identifiers: identifiers } = answer;
+  if ((value !== null && typeof value !== 'string') || !isPlainObject(identifiers)) {
+    return unexpectedAnswer(deps, 'reveal');
+  }
+  return { ok: true, result: { value, personal_identifiers: identifiers } };
 }
 
 async function changeAddress(
@@ -251,14 +287,17 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
   const eligible = readLinkEligibility(answer);
   // An answer of no known shape took no slot this function could name, so there is nothing to give back.
   if (eligible === null) return unexpectedAnswer(deps, request.operation);
-  const { address, mail } = eligible;
+  const { address } = eligible;
+  // The database answers whether the account may be mailed at all; which of the two links it gets is the administrator's choice.
+  const mail = request.target.kind === 'account' ? request.target.mail : eligible.mail;
   const record = {
     p_project_id: request.projectId,
     p_actor: actorId,
     p_entity_type: request.entityType,
     p_entity_id: request.entityId,
     p_action: request.operation === 'send-link' ? 'link.send' : 'link.copy',
-    p_fields: []
+    p_fields: [],
+    p_details: { link: mail }
   };
 
   let url: string;
@@ -287,9 +326,15 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
   return { ok: true, result: { mail, link: url } };
 }
 
+/** One claimed address and its account's stored locale. */
+interface ClaimedRecipient {
+  email: string;
+  preferredLocale: string | null;
+}
+
 /** One contestant of a notice claim: the addresses of its editors with their stored locales, and its resolved requests. */
 interface ClaimedContestant {
-  recipients: Array<{ email: string; preferredLocale: string | null }>;
+  recipients: Array<ClaimedRecipient>;
   notices: Array<RequestOutcomeNotice>;
 }
 
@@ -345,7 +390,7 @@ async function notify(
 function claimedPage(answer: unknown): { contestants: Array<ClaimedContestant>; more: boolean } | null {
   if (!isPlainObject(answer)) return null;
   const { remaining } = answer;
-  if (typeof remaining !== 'number' || !Number.isInteger(remaining) || remaining < 0) return null;
+  if (!isCount(remaining)) return null;
   const contestants = claimedContestants(answer.contestants);
   return contestants === null ? null : { contestants, more: remaining > 0 };
 }
@@ -362,13 +407,8 @@ function claimedContestants(answer: unknown): Array<ClaimedContestant> | null {
     if (!isPlainObject(entry) || typeof entry.entity_type !== 'string' || typeof entry.entity_id !== 'string')
       return null;
     if (!Array.isArray(entry.recipients) || !Array.isArray(entry.notices) || entry.notices.length === 0) return null;
-    const recipients: ClaimedContestant['recipients'] = [];
-    for (const recipient of entry.recipients) {
-      if (!isPlainObject(recipient) || typeof recipient.email !== 'string' || recipient.email === '') return null;
-      const locale = recipient.preferred_locale ?? null;
-      if (locale !== null && typeof locale !== 'string') return null;
-      recipients.push({ email: recipient.email, preferredLocale: locale });
-    }
+    const recipients = recipientsOf(entry.recipients);
+    if (recipients === null) return null;
     const notices: Array<RequestOutcomeNotice> = [];
     for (const notice of entry.notices) {
       const parsed = outcomeNotice(notice);
@@ -378,6 +418,23 @@ function claimedContestants(answer: unknown): Array<ClaimedContestant> | null {
     contestants.push({ recipients, notices });
   }
   return contestants;
+}
+
+/** The recipients of a claim, or null when the list or an entry is of another shape. */
+function recipientsOf(value: unknown): Array<ClaimedRecipient> | null {
+  if (!Array.isArray(value)) return null;
+  const recipients = new Array<ClaimedRecipient>();
+  for (const recipient of value) {
+    if (!isPlainObject(recipient) || typeof recipient.email !== 'string' || recipient.email === '') return null;
+    const locale = recipient.preferred_locale ?? null;
+    if (locale !== null && typeof locale !== 'string') return null;
+    recipients.push({ email: recipient.email, preferredLocale: locale });
+  }
+  return recipients;
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 
 /** One claimed notice as the template reads it, or null for a notice of another shape. */

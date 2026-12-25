@@ -169,7 +169,7 @@ interface Responses {
     rows: { status: number; contentRange: string | null; rows: number | null };
     functions: {
       accountAccess: Answer;
-      sendEmail: Answer;
+      contestantAdmin: Answer;
       identityCallbackGet: Answer;
       identityCallbackPost: Answer;
     };
@@ -238,7 +238,7 @@ function correctResponses(expected: Expected): Responses {
       rows: { status: 200, contentRange: `0-${WHOLE_ROWS - 1}/${WHOLE_ROWS}`, rows: WHOLE_ROWS },
       functions: {
         accountAccess: { status: 200, kind: 'status-object' },
-        sendEmail: { status: 405, kind: 'method-not-allowed' },
+        contestantAdmin: { status: 405, kind: 'method-not-allowed' },
         identityCallbackGet: { status: 400, kind: 'bad-request-result' },
         identityCallbackPost: { status: 401, kind: 'refused-result' }
       }
@@ -307,11 +307,11 @@ const BATCHED_BREAK: Array<{ check: string; marker: string }> = [
   { check: 'auth.oauth-server', marker: 'oauth_server_enabled is true' },
   { check: 'auth.other-settings', marker: 'password_min_length is 12' },
   { check: 'api.schemas', marker: 'db_schema is "public"' },
-  { check: 'functions.deployed', marker: 'send-email' },
+  { check: 'functions.deployed', marker: 'contestant-admin' },
   { check: 'functions.verify-jwt', marker: 'identity-callback' },
   { check: 'auth.public-settings', marker: 'disable_signup is false' },
   { check: 'rows.read-whole', marker: '0-499/1510' },
-  { check: 'functions.served', marker: 'send-email answered 404' },
+  { check: 'functions.served', marker: 'contestant-admin answered 404' },
   { check: 'functions.identity-callback-unverified', marker: 'answered 401' },
   { check: 'storage.buckets', marker: 'private-assets' },
   { check: 'storage.policies', marker: 'entity_insert_private_assets' },
@@ -340,7 +340,7 @@ function batchedBreak(expected: Expected = fixtureExpected): Responses {
     password_min_length: 12
   };
   m.functions = m.functions
-    .filter((entry) => entry.slug !== 'send-email')
+    .filter((entry) => entry.slug !== 'contestant-admin')
     .map((entry) => (entry.slug === 'identity-callback' ? { ...entry, verify_jwt: true } : entry));
   m.buckets = m.buckets.filter((bucket) => bucket.id !== 'private-assets');
   const p = responses.public;
@@ -348,7 +348,7 @@ function batchedBreak(expected: Expected = fixtureExpected): Responses {
   p.rows = { status: 206, contentRange: `0-499/${WHOLE_ROWS}`, rows: 500 };
   p.functions = {
     ...p.functions,
-    sendEmail: { status: 404, kind: 'other' },
+    contestantAdmin: { status: 404, kind: 'other' },
     identityCallbackGet: { status: 401, kind: 'other' },
     identityCallbackPost: { status: 401, kind: 'other' }
   };
@@ -440,7 +440,7 @@ function withRepo(files: Record<string, string>, body: (repo: string) => void): 
 }
 
 const REAL_CONFIG = readFileSync(join(REPO_ROOT, 'apps/supabase/supabase/config.toml'), 'utf8');
-const SEND_EMAIL_INDEX = { 'apps/supabase/supabase/functions/send-email/index.ts': '' };
+const CONTESTANT_ADMIN_INDEX = { 'apps/supabase/supabase/functions/contestant-admin/index.ts': '' };
 
 // ── readExpected ──
 
@@ -496,9 +496,9 @@ describe('readExpected', () => {
     expect(fixtureExpected.api?.db_extra_search_path).toBe('public, extensions');
     const slugs = fixtureExpected.functions.map((f) => f.slug);
     expect(slugs).toEqual([...slugs].sort());
-    expect(slugs).toEqual(expect.arrayContaining(['account-access', 'identity-callback', 'send-email']));
+    expect(slugs).toEqual(expect.arrayContaining(['account-access', 'contestant-admin', 'identity-callback']));
     expect(fixtureExpected.functions.find((f) => f.slug === 'identity-callback')?.verifyJwt).toBe(false);
-    expect(fixtureExpected.functions.find((f) => f.slug === 'send-email')?.verifyJwt).toBe(true);
+    expect(fixtureExpected.functions.find((f) => f.slug === 'contestant-admin')?.verifyJwt).toBe(true);
   });
 
   it('expects a function verified when config.toml has no table or no verify_jwt for it, and skips a directory without index.ts', () => {
@@ -582,7 +582,7 @@ describe('readExpected', () => {
 
   it('names the bucket when config.toml sets its public flag to no boolean', () => {
     const config = REAL_CONFIG.replace(/(\[storage\.buckets\.private-assets\]\npublic = )false/, '$1"no"');
-    withRepo({ ...SEND_EMAIL_INDEX, 'apps/supabase/supabase/config.toml': config }, (repo) => {
+    withRepo({ ...CONTESTANT_ADMIN_INDEX, 'apps/supabase/supabase/config.toml': config }, (repo) => {
       expect(() => readExpected({ repoRoot: repo, root: fixtureRoot })).toThrow(
         /config\.toml: \[storage\.buckets\.private-assets\] sets public/
       );
@@ -600,7 +600,7 @@ describe('readExpected', () => {
   it('reads a storage.objects policy planted in a schema file, skipping comments and other tables', () => {
     withRepo(
       {
-        ...SEND_EMAIL_INDEX,
+        ...CONTESTANT_ADMIN_INDEX,
         'apps/supabase/supabase/schema/401-planted.sql': [
           '-- CREATE POLICY "commented_out" ON storage.objects FOR SELECT TO anon USING (bucket_id = \'public-assets\');',
           'CREATE POLICY "planted_select_public_assets" ON storage.objects',
@@ -632,7 +632,7 @@ describe('readExpected', () => {
   it('takes the anon timeout of the last ALTER ROLE anon in filename order, written over several lines', () => {
     withRepo(
       {
-        ...SEND_EMAIL_INDEX,
+        ...CONTESTANT_ADMIN_INDEX,
         'apps/supabase/supabase/migrations/00003_later.sql': "ALTER ROLE anon\n  SET statement_timeout\n  = '5s';\n",
         'apps/supabase/supabase/migrations/00002_middle.sql': "alter role anon set statement_timeout = '4s';\n"
       },
@@ -645,7 +645,7 @@ describe('readExpected', () => {
   it('names the migrations when none sets the anon timeout', () => {
     withRepo(
       {
-        ...SEND_EMAIL_INDEX,
+        ...CONTESTANT_ADMIN_INDEX,
         'apps/supabase/supabase/migrations/00001_initial_schema.sql': 'CREATE TABLE t (id int);\n'
       },
       (repo) => {
@@ -659,7 +659,7 @@ describe('readExpected', () => {
       'pg-functions://postgres/public/custom_access_token_hook',
       "pg-functions://postgres/public/hook'); DROP TABLE x; --"
     );
-    withRepo({ ...SEND_EMAIL_INDEX, 'infra/modules/supabase/hosted-settings.json': settings }, (repo) => {
+    withRepo({ ...CONTESTANT_ADMIN_INDEX, 'infra/modules/supabase/hosted-settings.json': settings }, (repo) => {
       expect(() => readExpected({ repoRoot: repo, root: fixtureRoot })).toThrow(
         /hosted-settings\.json: .*hook_custom_access_token_uri/
       );
@@ -669,7 +669,7 @@ describe('readExpected', () => {
   it('reads the page size from the frontend constant, ignoring a commented-out line', () => {
     withRepo(
       {
-        ...SEND_EMAIL_INDEX,
+        ...CONTESTANT_ADMIN_INDEX,
         'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts':
           '// export const SUPABASE_PAGE_SIZE = 7;\nexport const SUPABASE_PAGE_SIZE = 1234;\n'
       },
@@ -689,14 +689,17 @@ describe('readExpected', () => {
       ['export const SUPABASE_PAGE_SIZE = 50_000;\n', /pageSize\.ts: unreadable line/]
     ];
     for (const [text, message] of cases)
-      withRepo({ ...SEND_EMAIL_INDEX, 'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts': text }, (repo) => {
-        expect(() => readExpected({ repoRoot: repo, root: fixtureRoot }), String(message)).toThrow(message);
-      });
+      withRepo(
+        { ...CONTESTANT_ADMIN_INDEX, 'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts': text },
+        (repo) => {
+          expect(() => readExpected({ repoRoot: repo, root: fixtureRoot }), String(message)).toThrow(message);
+        }
+      );
   });
 
   it('names config.toml when [db] sets no integer major_version', () => {
     const config = REAL_CONFIG.replace(/^major_version = 17$/m, 'major_version = "seventeen"');
-    withRepo({ ...SEND_EMAIL_INDEX, 'apps/supabase/supabase/config.toml': config }, (repo) => {
+    withRepo({ ...CONTESTANT_ADMIN_INDEX, 'apps/supabase/supabase/config.toml': config }, (repo) => {
       expect(() => readExpected({ repoRoot: repo, root: fixtureRoot })).toThrow(/config\.toml: .*major_version/);
     });
   });
@@ -1005,9 +1008,9 @@ describe('the API and function checks', () => {
   });
 
   it('fails only functions.deployed naming a missing function', () => {
-    const responses = withFunctions(functionsWith('send-email', null));
+    const responses = withFunctions(functionsWith('contestant-admin', null));
     expect(failing(responses)).toEqual(['functions.deployed']);
-    expect(finding(responses, 'functions.deployed')).toContain('send-email');
+    expect(finding(responses, 'functions.deployed')).toContain('contestant-admin');
   });
 
   it('fails functions.deployed naming a function the repository does not have', () => {
@@ -1040,7 +1043,7 @@ describe('the API and function checks', () => {
   });
 
   it('fails functions.verify-jwt for the flag served as a string', () => {
-    const responses = withFunctions(functionsWith('send-email', { verify_jwt: 'true' }));
+    const responses = withFunctions(functionsWith('contestant-admin', { verify_jwt: 'true' }));
     expect(failing(responses)).toEqual(['functions.verify-jwt']);
   });
 
@@ -1107,10 +1110,10 @@ describe('the public-API checks and the bucket check', () => {
     expect(finding(refused, 'rows.read-whole')).toContain('401');
   });
 
-  it('fails only functions.served naming send-email when it answers 404 with a gateway body', () => {
-    const responses = withAnswers({ sendEmail: { status: 404, kind: 'other' } });
+  it('fails only functions.served naming contestant-admin when it answers 404 with a gateway body', () => {
+    const responses = withAnswers({ contestantAdmin: { status: 404, kind: 'other' } });
     expect(failing(responses)).toEqual(['functions.served']);
-    expect(finding(responses, 'functions.served')).toContain('send-email answered 404');
+    expect(finding(responses, 'functions.served')).toContain('contestant-admin answered 404');
   });
 
   it('fails only functions.served naming account-access when its answer holds no status', () => {
@@ -1345,7 +1348,7 @@ const PROJECT_PREFIX = '/project';
 
 /** A body of the given kind, as the function or the gateway writes it. */
 function answerBody(kind: Answer['kind']): string {
-  if (kind === 'method-not-allowed') return JSON.stringify({ error: 'Method not allowed' });
+  if (kind === 'method-not-allowed') return JSON.stringify({ error: 'method-not-allowed' });
   if (kind === 'internal-server-error') return JSON.stringify({ error: 'Internal server error' });
   if (kind === 'bad-request-result') return JSON.stringify({ result: 'bad_request' });
   if (kind === 'refused-result') return JSON.stringify({ result: 'refused' });
@@ -1399,7 +1402,8 @@ function handlePublic(req: IncomingMessage, res: ServerResponse, path: string, b
     return;
   }
   if (req.method === 'POST' && path === '/functions/v1/account-access') return answer(served.functions.accountAccess);
-  if (req.method === 'GET' && path === '/functions/v1/send-email') return answer(served.functions.sendEmail);
+  if (req.method === 'GET' && path === '/functions/v1/contestant-admin')
+    return answer(served.functions.contestantAdmin);
   if (path === '/functions/v1/identity-callback')
     return answer(req.method === 'GET' ? served.functions.identityCallbackGet : served.functions.identityCallbackPost);
   res.writeHead(404, { 'content-type': 'application/json' });
@@ -2055,7 +2059,7 @@ describe('probe-hosted.mjs', () => {
 
   it('exits 1 when a check --check names fails, printing only the named checks', async () => {
     stub.responses.management.functions = stub.responses.management.functions.filter(
-      (entry) => entry.slug !== 'send-email'
+      (entry) => entry.slug !== 'contestant-admin'
     );
     const run = await runProbe(
       ['--root', fixtureRoot, '--check', 'functions.deployed', '--check', 'functions.verify-jwt'],
@@ -2066,7 +2070,7 @@ describe('probe-hosted.mjs', () => {
     expect(run.code).toBe(1);
     const lines = checkLines(run.stdout);
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toMatch(/^FAIL functions\.deployed: .*send-email/);
+    expect(lines[0]).toMatch(/^FAIL functions\.deployed: .*contestant-admin/);
     expect(lines[1]).toBe('PASS functions.verify-jwt');
   });
 

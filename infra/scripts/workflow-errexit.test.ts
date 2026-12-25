@@ -752,9 +752,9 @@ describe('the functions step of deploy.yml under bash -e', () => {
   });
 
   it('prints the finding and its own error line and exits 1 when a function check fails', () => {
-    const run = runWithProbe("echo 'FAIL functions.deployed: not deployed: send-email'\nexit 1");
+    const run = runWithProbe("echo 'FAIL functions.deployed: not deployed: contestant-admin'\nexit 1");
     for (const line of [
-      'FAIL functions.deployed: not deployed: send-email',
+      'FAIL functions.deployed: not deployed: contestant-admin',
       'functions_probe_exit=1',
       '::error::probe-hosted.mjs exited 1.'
     ]) {

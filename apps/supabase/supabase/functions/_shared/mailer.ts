@@ -1,5 +1,5 @@
 /**
- * The sender of the rendered account mails (`sendMail`), and the one reader of the five `SMTP_*` variables (`smtpEnv`) and of `MAIL_REPLY_TO` (`defaultReplyTo`). `send-email` sends its templated batch over a transport of its own, made from the same `smtpEnv` and `smtpTransportConfig`.
+ * The one sender of rendered mails (`sendMail`), and the one reader of the five `SMTP_*` variables (`smtpEnv`) and of `MAIL_REPLY_TO` (`defaultReplyTo`).
  *
  * `MAIL_REPLY_TO` is optional: the deployment's default contact, set to the static `admin.email`, which a mail of a project with no explicit contact gives as its Reply-To. Unset or empty, such a mail has no Reply-To.
  *
@@ -21,7 +21,7 @@ export interface OutgoingMail extends RenderedMail {
  *
  * @returns Each value as read, or undefined when it is unset
  */
-export function smtpEnv(): SmtpEnv {
+function smtpEnv(): SmtpEnv {
   return {
     host: Deno.env.get('SMTP_HOST'),
     port: Deno.env.get('SMTP_PORT'),
@@ -48,7 +48,7 @@ export function requireSmtpTransport(): { config: Record<string, unknown>; from:
  *
  * @returns `MAIL_REPLY_TO` as read; undefined when it is unset or empty
  */
-export function defaultReplyTo(): string | undefined {
+function defaultReplyTo(): string | undefined {
   const value = Deno.env.get('MAIL_REPLY_TO');
   if (value === '') return undefined;
   return value;
@@ -67,4 +67,13 @@ export async function sendMail(mail: OutgoingMail, sender: MailSender): Promise<
   const identity = mailIdentity({ smtpFrom: from, sender, defaultReplyTo: defaultReplyTo() });
   const transport = nodemailer.createTransport(config);
   await transport.sendMail(composeMessage(mail, identity));
+}
+
+/**
+ * Whether the configured transport takes mail: resolves once the server accepted a connection and, when they are set, the credentials. Nothing is sent.
+ *
+ * @throws {Error & { code: string; variable: string }} As {@link sendMail} does
+ */
+export async function verifyTransport(): Promise<void> {
+  await nodemailer.createTransport(requireSmtpTransport().config).verify();
 }

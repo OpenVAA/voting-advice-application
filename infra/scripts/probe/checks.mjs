@@ -201,7 +201,7 @@ export const CHECKS = [
       return readWholeCheck(host.rows, "the host's project");
     }
   },
-  /** `account-access` answers a `check-code` with 200 and a status, and `send-email` answers a GET with 405 and its own method-not-allowed body: each function, not the gateway, answered. */
+  /** `account-access` answers a `check-code` with 200 and a status, and `contestant-admin` answers a GET with 405 and its own method-not-allowed body: each function, not the gateway, answered. */
   {
     name: 'functions.served',
     source: 'public',
@@ -209,7 +209,7 @@ export const CHECKS = [
       const served = responses.public.functions;
       return verdict([
         answerClause('account-access', served.accountAccess, 200, 'status-object'),
-        answerClause('send-email', served.sendEmail, 405, 'method-not-allowed')
+        answerClause('contestant-admin', served.contestantAdmin, 405, 'method-not-allowed')
       ]);
     }
   },

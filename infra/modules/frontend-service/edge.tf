@@ -99,6 +99,8 @@ resource "aws_cloudfront_distribution" "this" {
       https_port             = 443
       origin_protocol_policy = "https-only"
       origin_ssl_protocols   = ["TLSv1.2"]
+      # The largest import of the Admin App takes longer than the default 30 seconds. The load balancer's idle timeout is the same.
+      origin_read_timeout = 60
     }
 
     custom_header {

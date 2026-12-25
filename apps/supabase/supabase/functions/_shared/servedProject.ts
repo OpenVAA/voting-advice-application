@@ -8,7 +8,7 @@
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global; the primary-host and status lookups are injected, so the module can be imported by both the Edge Functions and vitest.
  *
- * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. `account-access`, `send-email`, `contestant-admin` and `support-notify` decide which project they serve by it and import it by relative path (`../_shared/servedProject.ts`).
+ * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. The mailing functions decide which project they serve by it and import it by relative path (`../_shared/servedProject.ts`).
  */
 
 import { isUuid, parseBareOrigin } from './guards.ts';

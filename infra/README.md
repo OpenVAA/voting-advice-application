@@ -327,7 +327,9 @@ address read again after it are one origin. Then, in this order:
 6. **Functions.** Every function is deployed from the linked directory, and then
    `infra/scripts/probe-hosted.mjs --check functions.deployed --check functions.verify-jwt` reads
    the Management API's list: the served slugs must be the function directories of the commit,
-   each `ACTIVE`, with `verify_jwt` as `config.toml` says.
+   each `ACTIVE`, with `verify_jwt` as `config.toml` says. The deploy deletes no function: one the
+   commit no longer has fails this read until the operator deletes it, with
+   `supabase functions delete <slug> --project-ref <ref>`.
 7. **Apply** of the saved plan, with the role assumed again so that its credentials outlive it.
 8. **Stable check.** The step reads the service up to 60 times, 15 s apart, until the primary
    deployment on the task definition just applied has `rolloutState` `COMPLETED` with at least

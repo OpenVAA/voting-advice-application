@@ -6,8 +6,13 @@
  * SHARED. `account-access` reads the answers of `recovery_link_request` and `admin_recovery_link_request` with it and `contestant-admin` reads `admin_link_request`'s, so the two functions cannot disagree on what an eligible answer is.
  */
 
-/** Which of the two mails an address earns: the recovery mail for an account, the sign-in mail for an invitation. */
+/** One of the two link mails: the recovery mail, which sets a password, or the sign-in mail. */
 export type MailKind = 'recovery' | 'sign-in';
+
+/** Whether a value names one of the two link mails. */
+export function isMailKind(value: unknown): value is MailKind {
+  return value === 'recovery' || value === 'sign-in';
+}
 
 /** What the database answers a link request it lets through: the address to mail, and which mail. */
 export interface LinkEligibility {
@@ -24,8 +29,7 @@ export interface LinkEligibility {
  */
 export function eligibility(address: unknown, mail: unknown): LinkEligibility | null {
   if (typeof address !== 'string' || address === '') return null;
-  if (mail !== 'recovery' && mail !== 'sign-in') return null;
-  return { address, mail };
+  return isMailKind(mail) ? { address, mail } : null;
 }
 
 /**
