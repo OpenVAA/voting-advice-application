@@ -1264,6 +1264,9 @@ const MODE_VARIABLES = [
   'PLAYWRIGHT_FRONTEND_HOST_MODE'
 ] as const;
 
+/** A downstream repository's own specs, in its overlay directory. Upstream never adds this directory. */
+const DOWNSTREAM_SPECS_DIR = path.join(TESTS_DIR, '../../instance/e2e');
+
 /**
  * The opt-in projects that need a mode, each with the exact list of mode variables it needs. A project is collected, and may be named, only when the variables set are its own list.
  */
@@ -1273,7 +1276,10 @@ const OPT_IN_PROJECT_MODES: Record<string, ReadonlyArray<(typeof MODE_VARIABLES)
   'central-bank-id': ['PLAYWRIGHT_FRONTEND_HOST_MODE'],
   'central-recovery': ['PLAYWRIGHT_EDGE_HOST_MODE', 'PLAYWRIGHT_FRONTEND_HOST_MODE'],
   'admin-across-hosts': ['PLAYWRIGHT_EDGE_HOST_MODE', 'PLAYWRIGHT_FRONTEND_HOST_MODE'],
-  'two-project-isolation': ['PLAYWRIGHT_EDGE_HOST_MODE', 'PLAYWRIGHT_FRONTEND_HOST_MODE']
+  'two-project-isolation': ['PLAYWRIGHT_EDGE_HOST_MODE', 'PLAYWRIGHT_FRONTEND_HOST_MODE'],
+  ...(fs.existsSync(DOWNSTREAM_SPECS_DIR)
+    ? { 'downstream-e2e': ['PLAYWRIGHT_EDGE_HOST_MODE', 'PLAYWRIGHT_FRONTEND_HOST_MODE'] as const }
+    : {})
 };
 
 const MODES_SET = MODE_VARIABLES.filter((variable) => process.env[variable]);
@@ -1356,11 +1362,19 @@ const FRONTEND_HOST_MODE_PROJECTS: Array<Project> = [
   hostModeProject('two-project-isolation', { dependencies: [] })
 ];
 
+// downstream-e2e — OPT-IN (PLAYWRIGHT_FRONTEND_HOST_MODE and PLAYWRIGHT_EDGE_HOST_MODE), and collected only where the specs' directory exists. A downstream's specs create the projects and users they need through `tests/tests/downstream/index.ts`, so it depends on nothing.
+const DOWNSTREAM_E2E_PROJECT: Project = {
+  ...hostModeProject('downstream-e2e', { dependencies: [] }),
+  testDir: DOWNSTREAM_SPECS_DIR,
+  testMatch: /\.spec\.ts$/
+};
+
 // The opt-in projects of the modes that are set; none in the default run.
 const MODE_PROJECTS: Array<Project> = [
   EDGE_HOST_MODE_PROJECT,
   DOWNSTREAM_FIXTURE_PROJECT,
-  ...FRONTEND_HOST_MODE_PROJECTS
+  ...FRONTEND_HOST_MODE_PROJECTS,
+  DOWNSTREAM_E2E_PROJECT
 ].filter(({ name }) => name !== undefined && needsModesSet(name));
 
 // Standalone analytics — OPT-IN (PLAYWRIGHT_ANALYTICS_STANDALONE), and refused without `--project` by the guard above.

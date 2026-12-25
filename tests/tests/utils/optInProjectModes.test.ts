@@ -6,6 +6,7 @@
  * Run: yarn test:unit:tests optInProjectModes
  */
 
+import fs from 'fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../support/localhostResolution', () => ({ installLocalhostResolution: vi.fn() }));
@@ -21,7 +22,8 @@ const OPT_IN_PROJECTS = [
   'central-bank-id',
   'central-recovery',
   'admin-across-hosts',
-  'two-project-isolation'
+  'two-project-isolation',
+  'downstream-e2e'
 ];
 
 const ORIGINAL_ARGV = process.argv;
@@ -29,6 +31,7 @@ const ORIGINAL_ARGV = process.argv;
 afterEach(() => {
   process.argv = ORIGINAL_ARGV;
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 /** Loads the configuration under the mode variables and the arguments, and returns the opt-in projects it collects. */
@@ -48,6 +51,13 @@ async function collectedOptInProjects(
 }
 
 describe('the opt-in modes of the Playwright configuration', () => {
+  it("collects a downstream's own specs where their directory exists", async () => {
+    const { existsSync } = fs;
+    vi.spyOn(fs, 'existsSync').mockImplementation((path) => String(path).endsWith('/instance/e2e') || existsSync(path));
+    expect(await collectedOptInProjects([EDGE, FRONTEND], ['--project', 'downstream-e2e'])).toContain('downstream-e2e');
+    expect(await collectedOptInProjects([], [])).toEqual([]);
+  });
+
   it('collects no opt-in project when no mode variable is set, and needs no named project', async () => {
     expect(await collectedOptInProjects([], [])).toEqual([]);
   });
