@@ -42,16 +42,18 @@ EXECUTE ON FUNCTION private.jsonb_with_member (jsonb, text[], jsonb) TO authenti
 --
 -- Invoker rights: row-level security gates the read and the write besides the explicit check.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_save_app_settings (p_project_id uuid, p_expected jsonb, p_changes jsonb) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+CREATE OR REPLACE FUNCTION public.admin_save_app_settings (
+  p_project_id uuid,
+  p_expected jsonb,
+  p_changes jsonb
+) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
 SET
   search_path = '' AS $$
 DECLARE
   v_settings jsonb;
   v_entry jsonb;
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_app_settings'), false) THEN
-    RAISE EXCEPTION 'Editing the app settings of the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_save_app_settings', p_project_id, 'project.edit_app_settings');
   IF jsonb_typeof(p_expected) IS DISTINCT FROM 'array' OR jsonb_typeof(p_changes) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'admin_save_app_settings: the expected values and the changes must be arrays' USING ERRCODE = '22023';
   END IF;
@@ -107,16 +109,18 @@ EXECUTE ON FUNCTION public.admin_save_app_settings (uuid, jsonb, jsonb) TO authe
 --
 -- Invoker rights, as admin_save_app_settings has.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_save_project_settings (p_project_id uuid, p_expected jsonb, p_changes jsonb) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+CREATE OR REPLACE FUNCTION public.admin_save_project_settings (
+  p_project_id uuid,
+  p_expected jsonb,
+  p_changes jsonb
+) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
 SET
   search_path = '' AS $$
 DECLARE
   v_project jsonb;
   v_new public.projects;
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_project_settings'), false) THEN
-    RAISE EXCEPTION 'Editing the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_save_project_settings', p_project_id, 'project.edit_project_settings');
   IF jsonb_typeof(p_expected) IS DISTINCT FROM 'object' OR jsonb_typeof(p_changes) IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'admin_save_project_settings: the expected values and the changes must be objects' USING ERRCODE = '22023';
   END IF;

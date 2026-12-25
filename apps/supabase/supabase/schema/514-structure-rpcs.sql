@@ -1,17 +1,23 @@
 -- The electoral structure: the rules that keep elections, constituency groups and constituencies sound, and the functions the Admin App edits them with
 --
 -- - validate_constituency_parent() - trigger: a constituency's parent chain never comes back to it, and stays in its project
+-- - private.structure_change_refused() - raise the refusal of a change that stored nominations contradict
 -- - validate_nominations_held() - trigger: a signed-in user removes no link or group that a stored nomination depends on
 -- - validate_election_shape_change() - trigger: a signed-in user gives an election no nomination shape its stored nominations contradict
+-- - private.settle_structure() - run the deferred checks of the structure now
+-- - private.require_structure_editing() - refuse a caller who may not edit the structure, or another collection
+-- - private.write_content_row() - create or save one row of a content table, over the version it was read with
 -- - admin_save_structure_row() - create or save one row with its links, over the version it was read with
 -- - admin_structure_deletion() - what deleting a row takes with it, and what stands in its way
 -- - admin_delete_structure_row() - delete a row, if it still takes with it what the caller was shown
+-- - private.import_versions_checked() - refuse an import whose rows are not the ones it was planned on
 -- - admin_import_structure() - write an import of the three collections in one version-checked call
 --
 -- Depends on:
 -- - 101-elections.sql, 103-questions.sql, 104-nominations.sql
--- - 011-validation-functions.sql (nomination_shape_rule, nomination_requests_parent)
--- - 301-auth-functions.sql (user_can), 302-rls.sql, 501-bulk-operations.sql (bulk_import, resolve_project_ref)
+-- - 011-validation-functions.sql (nomination_shape_rule, nomination_requests_parent, validate_image)
+-- - 302-rls.sql, 501-bulk-operations.sql (bulk_import, resolve_project_ref)
+-- - 510-tenancy-rpcs.sql (private.require_project_permission)
 --------------------------------------------------------------------------------
 -- validate_constituency_parent: a constituency is not its own ancestor
 --
@@ -188,20 +194,76 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- structure_editing_required: refuse a caller who may not edit the project's structure, or a collection that is no part of it
+-- require_structure_editing: refuse a caller who may not edit the project's structure, or a collection that is no part of it
 --
 -- 42501 without `project.edit_structure` on the project, 22023 for a collection other than elections, constituency_groups and constituencies.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.structure_editing_required (p_project_id uuid, p_collection text) RETURNS void LANGUAGE plpgsql STABLE
+CREATE OR REPLACE FUNCTION private.require_structure_editing (p_project_id uuid, p_collection text) RETURNS void LANGUAGE plpgsql STABLE
 SET
   search_path = '' AS $$
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_structure'), false) THEN
-    RAISE EXCEPTION 'Editing the structure of the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('require_structure_editing', p_project_id, 'project.edit_structure');
   IF p_collection IS NULL OR p_collection NOT IN ('elections', 'constituency_groups', 'constituencies') THEN
     RAISE EXCEPTION 'No collection of the structure: %', p_collection USING ERRCODE = '22023';
   END IF;
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- write_content_row: create or save one row of a content table, over the version it was read with
+--
+-- p_values holds column values by column name, each one of p_allowed. p_id is NULL for a new row, which takes the defaults of the columns left out; a stored row keeps their values, and p_expected_version is the `updated_at` it was read with.
+--
+-- Returns the row as it is stored now. Refusals: 22023 for a column outside p_allowed, an image of another shape or a missing version; P0002 for a row the project does not have; OV007 for one written since it was read.
+--
+-- It checks no permission: its caller does, and p_collection is a table name its caller has checked. SECURITY INVOKER, so a caller that runs with the signed-in user's rights meets the row-level security.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.write_content_row (
+  p_project_id uuid,
+  p_collection text,
+  p_id uuid,
+  p_values jsonb,
+  p_expected_version timestamptz,
+  p_allowed text[]
+) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_values jsonb := p_values;
+  v_names text;
+  v_row jsonb;
+BEGIN
+  IF p_values - p_allowed <> '{}'::jsonb THEN
+    RAISE EXCEPTION 'A value names a column that is not set here: %', (SELECT string_agg(k.key, ', ') FROM jsonb_object_keys(p_values - p_allowed) AS k(key))
+      USING ERRCODE = '22023';
+  END IF;
+  IF p_id IS NOT NULL AND p_expected_version IS NULL THEN
+    RAISE EXCEPTION 'The version of the row is required' USING ERRCODE = '22023';
+  END IF;
+  IF jsonb_typeof(p_values -> 'image') = 'object' THEN
+    PERFORM public.validate_image(p_values -> 'image');
+  END IF;
+
+  IF p_id IS NULL THEN
+    v_values := v_values || jsonb_build_object('project_id', p_project_id);
+    SELECT string_agg(quote_ident(k.key), ', ') INTO v_names FROM jsonb_object_keys(v_values) AS k(key);
+    EXECUTE format(
+      'INSERT INTO public.%1$I AS r (%2$s) SELECT %2$s FROM jsonb_populate_record(NULL::public.%1$I, $1) RETURNING to_jsonb(r)',
+      p_collection, v_names
+    ) INTO v_row USING v_values;
+  ELSE
+    -- Naming the version makes enforce_row_version compare it and set_updated_at replace it.
+    v_values := v_values || jsonb_build_object('updated_at', p_expected_version);
+    SELECT string_agg(format('%1$I = v.%1$I', k.key), ', ') INTO v_names FROM jsonb_object_keys(v_values) AS k(key);
+    EXECUTE format(
+      'UPDATE public.%1$I r SET %2$s FROM jsonb_populate_record(NULL::public.%1$I, $1) v WHERE r.id = $2 AND r.project_id = $3 RETURNING to_jsonb(r)',
+      p_collection, v_names
+    ) INTO v_row USING v_values, p_id, p_project_id;
+  END IF;
+  IF v_row IS NULL THEN
+    RAISE EXCEPTION 'No such row in the project' USING ERRCODE = 'P0002';
+  END IF;
+  RETURN v_row;
 END;
 $$;
 
@@ -233,44 +295,26 @@ DECLARE
   v_owner_column text := CASE p_collection WHEN 'elections' THEN 'election_id' ELSE 'constituency_group_id' END;
   v_target_column text := CASE p_collection WHEN 'elections' THEN 'constituency_group_id' ELSE 'constituency_id' END;
   v_target_table text := CASE p_collection WHEN 'elections' THEN 'constituency_groups' ELSE 'constituencies' END;
-  v_columns jsonb;
+  v_allowed text[] := ARRAY['name', 'short_name', 'info', 'color', 'image', 'sort_order', 'subtype', 'custom_data', 'external_id']
+    || CASE p_collection
+      WHEN 'elections' THEN ARRAY['election_date', 'election_start_date', 'nomination_shape', 'multiple_rounds', 'current_round']
+      WHEN 'constituencies' THEN ARRAY['keywords', 'parent_id']
+      ELSE '{}'::text[]
+    END;
+  v_row jsonb;
+  v_id uuid;
   v_links uuid[];
   v_found integer;
-  v_names text;
-  v_id uuid := p_id;
-  v_version timestamptz;
 BEGIN
-  PERFORM private.structure_editing_required(p_project_id, p_collection);
+  PERFORM private.require_structure_editing(p_project_id, p_collection);
   IF p_values IS NULL OR jsonb_typeof(p_values) <> 'object' THEN
     RAISE EXCEPTION 'admin_save_structure_row: the values must be a JSON object' USING ERRCODE = '22023';
   END IF;
-  v_columns := CASE WHEN v_link_key IS NULL THEN p_values ELSE p_values - v_link_key END;
-  IF v_columns ?| ARRAY['id', 'project_id', 'created_at', 'updated_at'] THEN
-    RAISE EXCEPTION 'admin_save_structure_row: a value names a column the function does not take' USING ERRCODE = '22023';
-  END IF;
-  IF p_id IS NOT NULL AND p_expected_version IS NULL THEN
-    RAISE EXCEPTION 'admin_save_structure_row: the version is required' USING ERRCODE = '22023';
-  END IF;
-
-  IF p_id IS NULL THEN
-    v_columns := v_columns || jsonb_build_object('project_id', p_project_id);
-    SELECT string_agg(quote_ident(k.key), ', ') INTO v_names FROM jsonb_object_keys(v_columns) AS k(key);
-    EXECUTE format(
-      'INSERT INTO public.%1$I (%2$s) SELECT %2$s FROM jsonb_populate_record(NULL::public.%1$I, $1) RETURNING id, updated_at',
-      p_collection, v_names
-    ) INTO v_id, v_version USING v_columns;
-  ELSE
-    -- Naming the version makes enforce_row_version compare it and set_updated_at replace it.
-    v_columns := v_columns || jsonb_build_object('updated_at', p_expected_version);
-    SELECT string_agg(format('%1$I = v.%1$I', k.key), ', ') INTO v_names FROM jsonb_object_keys(v_columns) AS k(key);
-    EXECUTE format(
-      'UPDATE public.%1$I r SET %2$s FROM jsonb_populate_record(NULL::public.%1$I, $1) v WHERE r.id = $2 AND r.project_id = $3 RETURNING r.updated_at',
-      p_collection, v_names
-    ) INTO v_version USING v_columns, p_id, p_project_id;
-    IF v_version IS NULL THEN
-      RAISE EXCEPTION 'admin_save_structure_row: no such row in the project' USING ERRCODE = 'P0002';
-    END IF;
-  END IF;
+  v_row := private.write_content_row(
+    p_project_id, p_collection, p_id,
+    CASE WHEN v_link_key IS NULL THEN p_values ELSE p_values - v_link_key END,
+    p_expected_version, v_allowed);
+  v_id := (v_row ->> 'id')::uuid;
 
   IF v_link_key IS NOT NULL AND p_values ? v_link_key THEN
     IF jsonb_typeof(p_values -> v_link_key) NOT IN ('array', 'null') THEN
@@ -293,7 +337,7 @@ BEGIN
   END IF;
 
   PERFORM private.settle_structure();
-  RETURN jsonb_build_object('id', v_id, 'updated_at', v_version);
+  RETURN jsonb_build_object('id', v_id, 'updated_at', v_row -> 'updated_at');
 END;
 $$;
 
@@ -305,11 +349,11 @@ $$;
 -- - `links`: the constituency groups an election is held in, the elections a group is linked to, or the groups a constituency is in. The link goes, the row stays.
 -- - `constituencies`: the constituencies of a group, whose link goes, or the ones nested in a constituency, which are left without a parent.
 -- - `scopes`: the questions and question categories that apply to the row among others, and are left applying to the others.
--- - `strandedNominations`: the nominations a group's removal would leave without their constituency.
--- - `soleScopes`: the questions and question categories that apply to the row alone.
+-- - `stranded_nominations`: the nominations a group's removal would leave without their constituency.
+-- - `sole_scopes`: the questions and question categories that apply to the row alone.
 -- A row with a stranded nomination or a sole scope is not deleted: the first would be invalid, and an emptied scope would mean everywhere.
 --
--- Refusals: 42501 and 22023 as structure_editing_required says, P0002 for a row the project does not have.
+-- Refusals: 42501 and 22023 as require_structure_editing says, P0002 for a row the project does not have.
 --
 -- Invoker rights, as admin_save_structure_row has.
 --------------------------------------------------------------------------------
@@ -325,7 +369,7 @@ DECLARE
   v_stranded integer := 0;
   v_sole integer := 0;
 BEGIN
-  PERFORM private.structure_editing_required(p_project_id, p_collection);
+  PERFORM private.require_structure_editing(p_project_id, p_collection);
   EXECUTE format('SELECT EXISTS (SELECT 1 FROM public.%I WHERE id = $1 AND project_id = $2)', p_collection)
     INTO v_exists USING p_id, p_project_id;
   IF NOT v_exists THEN
@@ -376,8 +420,8 @@ BEGIN
     'links', v_links,
     'constituencies', v_constituencies,
     'scopes', v_scopes,
-    'strandedNominations', v_stranded,
-    'soleScopes', v_sole
+    'stranded_nominations', v_stranded,
+    'sole_scopes', v_sole
   );
 END;
 $$;
@@ -406,7 +450,7 @@ DECLARE
   v_written integer;
   v_scopes integer := 0;
 BEGIN
-  PERFORM private.structure_editing_required(p_project_id, p_collection);
+  PERFORM private.require_structure_editing(p_project_id, p_collection);
   -- The row is locked before it is counted: a nomination or a link that names it waits for the end of the delete.
   EXECUTE format('SELECT 1 FROM public.%I WHERE id = $1 AND project_id = $2 FOR UPDATE', p_collection)
     USING p_id, p_project_id;
@@ -414,7 +458,7 @@ BEGIN
   IF v_now IS DISTINCT FROM p_expected THEN
     RAISE EXCEPTION 'admin_delete_structure_row: what the delete does has changed since it was shown' USING ERRCODE = 'OV007';
   END IF;
-  IF (v_now ->> 'strandedNominations')::integer > 0 OR (v_now ->> 'soleScopes')::integer > 0 THEN
+  IF (v_now ->> 'stranded_nominations')::integer > 0 OR (v_now ->> 'sole_scopes')::integer > 0 THEN
     RAISE EXCEPTION 'admin_delete_structure_row: nominations or questions depend on the row alone' USING ERRCODE = 'foreign_key_violation';
   END IF;
 
@@ -535,7 +579,7 @@ DECLARE
   v_items jsonb;
   v_parents jsonb;
 BEGIN
-  PERFORM private.structure_editing_required(p_project_id, 'elections');
+  PERFORM private.require_structure_editing(p_project_id, 'elections');
   PERFORM private.import_versions_checked(
     p_project_id, p_data, p_versions,
     '{"elections": "election", "constituency_groups": "constituencyGroup", "constituencies": "constituency"}'::jsonb
@@ -615,7 +659,8 @@ $$;
 
 REVOKE
 EXECUTE ON FUNCTION private.settle_structure (),
-private.structure_editing_required (uuid, text),
+private.require_structure_editing (uuid, text),
+private.write_content_row (uuid, text, uuid, jsonb, timestamptz, text[]),
 private.import_versions_checked (uuid, jsonb, jsonb, jsonb),
 public.admin_save_structure_row (uuid, text, uuid, jsonb, timestamptz),
 public.admin_structure_deletion (uuid, text, uuid),
@@ -627,7 +672,8 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION private.settle_structure (),
-private.structure_editing_required (uuid, text),
+private.require_structure_editing (uuid, text),
+private.write_content_row (uuid, text, uuid, jsonb, timestamptz, text[]),
 private.import_versions_checked (uuid, jsonb, jsonb, jsonb),
 public.admin_save_structure_row (uuid, text, uuid, jsonb, timestamptz),
 public.admin_structure_deletion (uuid, text, uuid),

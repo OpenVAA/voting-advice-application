@@ -1,13 +1,10 @@
 -- 07-rpc-security.test.sql: RPC function security tests
 --
--- Verifies security properties of bulk_import, bulk_delete, and resolve_email_variables:
+-- Verifies security properties of the RPC functions:
 -- - bulk_import/bulk_delete are SECURITY INVOKER (RLS applies to caller)
 -- - Candidate cannot insert/delete project data (RLS blocks)
--- - resolve_email_variables is SECURITY DEFINER (can read auth.users)
--- - resolve_email_variables is executable by service_role only (anon and authenticated refused)
 -- - account_access_mail_settings is executable by service_role only (anon and authenticated refused); it runs with its caller's rights, so it is outside the SECURITY DEFINER censuses
 -- - project_primary_host is executable by service_role only (anon and authenticated refused); it runs with its caller's rights, so it is outside the SECURITY DEFINER censuses
--- - resolve_email_variables resolves entity variables only for the project it was asked for, also for a user who edits entities of two projects, and refuses the call outright when the project is omitted
 -- - the SECURITY DEFINER functions in `public` that anon and authenticated can execute are pinned by census, and so are those the service role alone can execute
 -- - the auth service's hooks are pinned by census, and the mail hook is executable by supabase_auth_admin and by no API role
 -- - get_nominations partitions its result by the required p_project_id rather than merely filtering it, including when two projects share an external_id, and refuses the call outright when the project is omitted
@@ -15,7 +12,7 @@
 --
 -- The bulk_import and bulk_delete sections assert the SECURITY INVOKER model by running the underlying operations those functions issue, not by calling the functions.
 --
--- Depends on: 00-helpers.test.sql (set_test_user, create_test_data, test_id, etc.), 501-bulk-operations.sql (bulk_import, bulk_delete) and 502-email-helpers.sql (resolve_email_variables).
+-- Depends on: 00-helpers.test.sql (set_test_user, create_test_data, test_id, etc.), 501-bulk-operations.sql (bulk_import, bulk_delete) and 502-email-helpers.sql (account_access_mail_settings).
 BEGIN;
 
 SET
@@ -26,7 +23,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (62);
+  plan (47);
 
 -- Create test fixture data
 SELECT
@@ -163,72 +160,8 @@ SELECT
   );
 
 -- =====================================================================
--- Section 6: resolve_email_variables is SECURITY DEFINER
+-- Section 6: the functions that run with their caller's rights and answer the service role alone
 -- =====================================================================
-SELECT
-  ok (
-    (
-      SELECT
-        prosecdef
-      FROM
-        pg_proc
-      WHERE
-        proname = 'resolve_email_variables'
-    ),
-    'resolve_email_variables is SECURITY DEFINER (can read auth.users)'
-  );
-
--- =====================================================================
--- Section 7: resolve_email_variables is callable by service_role and by nothing else
---
--- The function reads auth.users under owner rights and has no authority check of its own, so EXECUTE for anon or authenticated would let either read any user's email address. Its only caller is the send-email Edge Function's service-role client, so the denials are asserted against a project admin, the caller most plausibly entitled, and against anon, and the positive assertion runs as service_role, the role that must keep working.
--- =====================================================================
-SELECT
-  set_test_user (
-    'authenticated',
-    test_user_id ('admin_a'),
-    test_user_grants ('admin_a')
-  );
-
-SELECT
-  throws_ok (
-    $$SELECT count(*) FROM resolve_email_variables('00000000-0000-0000-0000-000000000001'::uuid, ARRAY['00000000-0000-0000-0000-000000000010'::uuid])$$,
-    '42501',
-    NULL,
-    'resolve_email_variables is NOT executable by an authenticated caller, even a project admin'
-  );
-
-SELECT
-  set_test_user ('anon');
-
-SELECT
-  throws_ok (
-    $$SELECT count(*) FROM resolve_email_variables('00000000-0000-0000-0000-000000000001'::uuid, ARRAY['00000000-0000-0000-0000-000000000010'::uuid])$$,
-    '42501',
-    NULL,
-    'resolve_email_variables is NOT executable by anon'
-  );
-
-SELECT
-  reset_role ();
-
-SELECT
-  set_config('role', 'service_role', true);
-
-SELECT
-  ok (
-    (
-      SELECT
-        count(*)
-      FROM
-        resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')]
-        )
-    )::integer = 1,
-    'resolve_email_variables returns data for candidate_a user (SECURITY DEFINER reads auth.users)'
-  );
-
 -- account_access_mail_settings answers a project's mail customisation to the account-access Edge Function's service-role client and to no API role. Each privilege is read through to_regprocedure, so a missing function fails the assertion rather than raising.
 SELECT
   ok (
@@ -310,242 +243,7 @@ SELECT
   );
 
 -- =====================================================================
--- Section 8: resolve_email_variables cannot cross a project boundary
---
--- This function is SECURITY DEFINER and reads three project-scoped tables (candidates, organizations, nominations) for a caller-supplied list of user ids, so its own predicates are the only scoping there is: row-level security does not run for it and the only caller reaches it through a service-role client that bypasses RLS anyway.
--- Positive control first, in section 9's shape, and for the same reason: an empty variables object for the other project would hold identically with and without a project predicate, so the assertion that the SAME user resolves its candidate name for its OWN project is what makes the zero below a measurement rather than an artefact of a fixture that resolves nothing at all.
--- The recipient set is project-bounded as well: a user is returned only when they hold a grant resolving to the requested project, so a cross-project call returns no row rather than a recipient with an empty variables object.
--- =====================================================================
-SELECT
-  ok (
-    (
-      SELECT
-        r.variables ? 'candidate.first_name'
-      FROM
-        resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')]
-        ) r
-    ),
-    'resolve_email_variables asked for project A resolves the candidate variables of project A''s own candidate (control for the project B zero below)'
-  );
-
--- candidate_a holds no grant that resolves to project B, so asked for project B the function returns no row for them, and send-email's dry run cannot read their email address across tenants.
-SELECT
-  is (
-    (
-      SELECT
-        count(*)
-      FROM
-        resolve_email_variables (
-          test_id ('project_b'),
-          ARRAY[test_user_id ('candidate_a')]
-        )
-    )::integer,
-    0,
-    'resolve_email_variables asked for project B returns NO row for a user whose only grant is in project A'
-  );
-
--- The same bound for an admin of the OTHER tenant: admin_b administers project B and is not a recipient of project A.
-SELECT
-  is (
-    (
-      SELECT
-        count(*)
-      FROM
-        resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[
-            test_user_id ('admin_b'),
-            test_user_id ('candidate_a')
-          ]
-        )
-    )::integer,
-    1,
-    'resolve_email_variables asked for project A returns project A''s candidate and NOT project B''s admin'
-  );
-
-SELECT
-  is (
-    (
-      SELECT
-        count(*)
-      FROM
-        resolve_email_variables (
-          test_id ('project_b'),
-          ARRAY[test_user_id ('candidate_a')]
-        ) r
-      WHERE
-        r.variables ? 'candidate.first_name'
-        OR r.variables ? 'organization.name'
-        OR r.variables ? 'nomination.constituency.name'
-        OR r.variables ? 'nomination.election.name'
-    )::integer,
-    0,
-    'resolve_email_variables asked for project B resolves no entity variable for a user whose candidate row belongs to project A'
-  );
-
--- One user may edit entities of several projects. candidate_a is given an editor grant on a candidate of project B, then one on project B's organization in its place, so its candidate grant of project A must be passed over in project B whichever kind stands beside it. The rows are written as the owner and taken away again, and the section's role is put back.
-SELECT
-  reset_role ();
-
-INSERT INTO
-  public.candidates (id, project_id, first_name, last_name)
-VALUES
-  (
-    '07070707-0707-0707-0707-0000000000b1'::uuid,
-    test_id ('project_b'),
-    'Alicia',
-    'InB'
-  );
-
-INSERT INTO
-  public.grants (user_id, scope, target_type, target_id, role)
-VALUES
-  (
-    test_user_id ('candidate_a'),
-    'entity',
-    'candidate',
-    '07070707-0707-0707-0707-0000000000b1'::uuid,
-    'editor'
-  );
-
-SELECT
-  is (
-    (
-      SELECT
-        r.variables ->> 'candidate.first_name'
-      FROM
-        resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')]
-        ) r
-    ),
-    'Alice',
-    'resolve_email_variables answers project A''s candidate for a user who edits a candidate in each of two projects'
-  );
-
-SELECT
-  is (
-    (
-      SELECT
-        r.variables ->> 'candidate.first_name'
-      FROM
-        resolve_email_variables (
-          test_id ('project_b'),
-          ARRAY[test_user_id ('candidate_a')]
-        ) r
-    ),
-    'Alicia',
-    'resolve_email_variables answers project B''s candidate for a user who edits a candidate in each of two projects'
-  );
-
-DELETE FROM public.grants
-WHERE
-  user_id = test_user_id ('candidate_a')
-  AND target_id = '07070707-0707-0707-0707-0000000000b1'::uuid;
-
-DELETE FROM public.candidates
-WHERE
-  id = '07070707-0707-0707-0707-0000000000b1'::uuid;
-
-INSERT INTO
-  public.grants (user_id, scope, target_type, target_id, role)
-VALUES
-  (
-    test_user_id ('candidate_a'),
-    'entity',
-    'organization',
-    test_id ('org_b'),
-    'editor'
-  );
-
-SELECT
-  is (
-    (
-      SELECT
-        r.variables
-      FROM
-        resolve_email_variables (
-          test_id ('project_b'),
-          ARRAY[test_user_id ('candidate_a')]
-        ) r
-    ),
-    '{"organization.name": {"en": "Org B"}}'::jsonb,
-    'resolve_email_variables answers project B''s organization, and nothing of project A''s candidate, for a user who edits one of each'
-  );
-
-SELECT
-  is (
-    (
-      SELECT
-        r.variables ->> 'candidate.first_name'
-      FROM
-        resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('candidate_a')]
-        ) r
-    ),
-    'Alice',
-    'resolve_email_variables answers project A''s candidate for a user who also edits an organization of project B'
-  );
-
-DELETE FROM public.grants
-WHERE
-  user_id = test_user_id ('candidate_a')
-  AND target_id = test_id ('org_b');
-
-SELECT
-  set_config('role', 'service_role', true);
-
--- The parameter is genuinely required, not defaulted: with the user-id array alone there is no such function to call.
-SELECT
-  throws_ok (
-    $$SELECT count(*) FROM resolve_email_variables(ARRAY['cccccccc-cccc-cccc-cccc-000000000003'::uuid])$$,
-    '42883',
-    NULL,
-    'resolve_email_variables with the user ids alone raises undefined_function, so p_project_id carries no DEFAULT'
-  );
-
--- =====================================================================
--- Section 8b: the organization and no-entity-grant branches of the entity-context lookup
---
--- Sections 7 and 8 exercise only a candidate-scoped identity, so the organization arm and the arm for an identity with no entity-scope grant are asserted here.
---
--- The organization assertion discriminates on its population: narrowing the entity-kind filter from ('candidate','organization') to ('candidate') fails it. A reversed candidate-before-organization preference order would not, because no identity in the fixture holds both a candidate-kind and an organization-kind entity grant.
--- =====================================================================
-SELECT
-  ok (
-    (
-      SELECT
-        r.variables ? 'organization.name'
-      FROM
-        resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('organization_a')]
-        ) r
-    ),
-    'resolve_email_variables resolves organization.name for an organization-scoped grantee asked for its own project'
-  );
-
--- An identity holding admin authority and no ENTITY-scope grant at all: the recipient row is still returned, with an empty variables object, rather than raising or being dropped from the result set.
-SELECT
-  is (
-    (
-      SELECT
-        r.variables::text
-      FROM
-        resolve_email_variables (
-          test_id ('project_a'),
-          ARRAY[test_user_id ('admin_a')]
-        ) r
-    ),
-    '{}',
-    'resolve_email_variables returns the recipient row with an empty variables object for an identity holding no entity-scope grant'
-  );
-
--- =====================================================================
--- Section 8c: the SECURITY DEFINER surface PostgREST publishes
+-- Section 7: the SECURITY DEFINER surface PostgREST publishes
 --
 -- Every SECURITY DEFINER function in `public` that an API role can EXECUTE is an `/rest/v1/rpc/<name>` endpoint that runs with owner rights, so a policy-only hierarchy or visibility helper there would be a cross-tenant oracle; those helpers live in `private`, which PostgREST does not expose. These censuses pin the public surface, so a new definer function in `public` fails here and has to be added on purpose: one an API role can execute fails the first two, and one revoked from both API roles and left to the service role fails the third. Trigger functions are excluded (they cannot be called as RPCs), as are the `test_*` fixtures 00-helpers.test.sql installs.
 -- =====================================================================
@@ -593,7 +291,7 @@ SELECT
         AND p.proname NOT LIKE 'test\_%'
         AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
     ),
-    'admin_continue_mailing,admin_create_codes,admin_create_mailing,admin_delete_entity,admin_delete_mailing,admin_delete_support_tickets,admin_detach_entity_editor,admin_entity_deletion,admin_entity_reach,admin_get_mailing,admin_get_nomination_panel,admin_invitation_audience,admin_list_mailings,admin_match_identifiers,admin_official_list_data,admin_pending_tasks,admin_pending_tasks_across,admin_project_host,admin_project_people,admin_resolve_support_tickets,admin_revoke_grant,admin_save_entity,admin_save_mailing,admin_stop_mailing,admin_support_tickets,admin_support_tickets_across,claim_admin_invitations,claim_invitations,create_project,dismiss_contestant_notice,effective_contestant_editing,file_support_ticket,get_entity_basic_data,get_entity_nominations,get_nomination_parent_options,get_public_app_settings,get_user_project_grants,get_user_projects,project_admin_contact,project_default_locale,project_features,project_for_host,project_locale_settings,project_open_for_voters,request_entity_name_change,set_admin_contact_opt_in,set_project_features,set_project_locales,set_project_status,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
+    'admin_continue_mailing,admin_create_codes,admin_create_mailing,admin_delete_entity,admin_delete_mailing,admin_delete_support_tickets,admin_detach_entity_editor,admin_entity_deletion,admin_entity_reach,admin_get_mailing,admin_get_nomination_panel,admin_invitation_counts,admin_list_mailings,admin_match_identifiers,admin_official_list_data,admin_pending_tasks,admin_pending_tasks_across,admin_project_host,admin_project_people,admin_resolve_support_tickets,admin_revoke_grant,admin_save_entity,admin_save_mailing,admin_stop_mailing,admin_support_tickets,admin_support_tickets_across,claim_admin_invitations,claim_invitations,create_project,dismiss_contestant_notice,effective_contestant_editing,file_support_ticket,get_entity_basic_data,get_entity_nominations,get_nomination_parent_options,get_public_app_settings,get_user_project_grants,get_user_projects,project_admin_contact,project_default_locale,project_features,project_for_host,project_locale_settings,project_open_for_voters,request_entity_name_change,set_admin_contact_opt_in,set_project_features,set_project_locales,set_project_status,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
     'census: the SECURITY DEFINER functions in public that authenticated can execute are exactly the listed ones; add a new one here only after checking what it lets any signed-in user do'
   );
 
@@ -620,7 +318,7 @@ SELECT
         AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
         AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
     ),
-    'access_caller_take,access_caller_take_central,admin_address_change_check,admin_announcement_claim,admin_audit_record,admin_contestant_account,admin_contestant_page,admin_identifier_reveal,admin_link_request,admin_mailing_audience,admin_mailing_start,admin_recovery_link_release,admin_recovery_link_request,admin_request_notice_claim,delete_storage_object,email_confirmation_release,email_confirmation_request,email_invitation_hold,identity_account_find,identity_entity_find_or_create,identity_identifiers_store,identity_provider_entity_types,invitation_code_claimant_email,invitation_code_status,invitation_link_release,invitation_link_request,invitation_link_witness,invitation_link_witness_open,mail_allowance_left,mail_allowance_take,mailing_claim,mailing_record,purge_support_tickets,recovery_link_request,resolve_email_variables,support_ticket_claim_notification,support_ticket_notification_failed,support_ticket_notification_sent',
+    'access_caller_take,access_caller_take_central,admin_address_change_check,admin_announcement_start,admin_audit_record,admin_contestant_account,admin_contestant_ids,admin_contestant_page,admin_identifier_reveal,admin_link_request,admin_mailing_audience,admin_mailing_start,admin_recovery_link_release,admin_recovery_link_request,admin_request_notice_claim,delete_storage_object,email_confirmation_release,email_confirmation_request,email_invitation_hold,identity_account_find,identity_entity_find_or_create,identity_identifiers_store,identity_provider_entity_types,invitation_code_claimant_email,invitation_code_status,invitation_link_release,invitation_link_request,invitation_link_witness,invitation_link_witness_open,mail_allowance_left,mail_allowance_take,mailing_claim,mailing_record,purge_support_tickets,recovery_link_request,support_ticket_claim_notification,support_ticket_notification_failed,support_ticket_notification_sent',
     'census: the SECURITY DEFINER functions in public that service_role can execute and neither anon nor authenticated can are exactly the listed ones; add a new one here only after checking that no API role needs it'
   );
 

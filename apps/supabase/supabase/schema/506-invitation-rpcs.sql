@@ -1585,7 +1585,7 @@ FROM
 --
 -- One row per account and kind: `identity_code`, the personal identity code; `birth_date`; `other`, any other identifier a provider's configuration names. `value` is as the provider sent it. `match_key` is what a list's value is compared with, so that notations of one identifier are equal. An account that signed in before the provider's identifiers were kept has no row until its next sign-in. The rows go with the account.
 --
--- Personal data. Only identity_identifiers_store below, admin_identifier_reveal (508-admin-contestant-service-rpcs.sql) and admin_match_identifiers (522-official-list-rpcs.sql) touch it: row-level security is enabled with no policy and every API role's privileges are revoked. No function but the reveal answers a value.
+-- Personal data. Only identity_identifiers_store below, admin_identifier_reveal (508-admin-contestant-service-rpcs.sql) and admin_match_identifiers (522-official-list-rpcs.sql) touch it: row-level security is enabled with no policy and every API role's privileges are revoked. The reveal alone answers a value; a match of admin_match_identifiers confirms the value asked, and each of the two records whose identifiers it told.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.identifier_key (p_value text) RETURNS text LANGUAGE sql IMMUTABLE
 SET
@@ -1596,7 +1596,7 @@ $$;
 
 CREATE TABLE private.identity_identifiers (
   user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
-  kind text NOT NULL CONSTRAINT identity_identifiers_kind_check CHECK (kind IN ('identity_code', 'birth_date', 'other')),
+  kind public.identity_identifier_kind NOT NULL,
   value text NOT NULL,
   match_key text GENERATED ALWAYS AS (private.identifier_key (value)) STORED,
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -1634,7 +1634,7 @@ BEGIN
   IF jsonb_typeof(p_identifiers) IS DISTINCT FROM 'object' OR EXISTS (
     SELECT 1
     FROM jsonb_each(p_identifiers) AS i (kind, value)
-    WHERE i.kind NOT IN ('identity_code', 'birth_date', 'other')
+    WHERE i.kind <> ALL (enum_range(NULL::public.identity_identifier_kind)::text[])
       OR jsonb_typeof(i.value) <> 'string'
       OR length(i.value #>> '{}') NOT BETWEEN 1 AND 64
   ) THEN
@@ -1647,7 +1647,7 @@ BEGIN
   END IF;
 
   INSERT INTO private.identity_identifiers AS i (user_id, kind, value)
-  SELECT p_user_id, g.kind, g.value FROM jsonb_each_text(p_identifiers) AS g (kind, value)
+  SELECT p_user_id, g.kind::public.identity_identifier_kind, g.value FROM jsonb_each_text(p_identifiers) AS g (kind, value)
   ON CONFLICT (user_id, kind) DO UPDATE
   SET value = EXCLUDED.value, updated_at = now()
   WHERE i.value <> EXCLUDED.value;

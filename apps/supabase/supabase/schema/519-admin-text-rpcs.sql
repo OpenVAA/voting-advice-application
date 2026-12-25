@@ -5,7 +5,7 @@
 --
 -- Depends on:
 -- - 106-app-settings.sql and its policies in 302-rls.sql
--- - 301-auth-functions.sql (user_can)
+-- - 510-tenancy-rpcs.sql (private.require_project_permission)
 --------------------------------------------------------------------------------
 -- admin_save_text_overrides: set and remove members of `app_settings.customization.translationOverrides`
 --
@@ -29,9 +29,7 @@ DECLARE
   v_stored jsonb;
   v_overrides jsonb;
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_app_settings'), false) THEN
-    RAISE EXCEPTION 'Editing the texts of the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_save_text_overrides', p_project_id, 'project.edit_app_settings');
   IF jsonb_typeof(p_expected) IS DISTINCT FROM 'object' OR jsonb_typeof(p_changes) IS DISTINCT FROM 'object'
     OR jsonb_path_exists(jsonb_build_array(p_expected, p_changes), 'strict $[*].* ? (@.type() != "object")')
     OR jsonb_path_exists(jsonb_build_array(p_expected, p_changes), 'strict $[*].*.* ? (@.type() != "string" && @.type() != "null")', '{}', true) THEN

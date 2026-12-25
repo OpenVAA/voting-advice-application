@@ -43,19 +43,17 @@ ADD CONSTRAINT admin_audit_log_action_check CHECK (
 );
 
 --------------------------------------------------------------------------------
--- entity_type_of_collection: the entity type a collection of entities holds
+-- require_entity_editing: refuse a caller who may not edit the project's entities, and answer the entity type a collection holds
 --
--- Raises SQLSTATE 42501 when the caller does not hold `project.edit_entities` on the project, and 22023 for anything but `organizations`, `candidates`, `factions` or `alliances`. Every function of this file asks it first.
+-- Raises SQLSTATE 42501 when the caller does not hold `project.edit_entities` on the project, and 22023 for anything but `organizations`, `candidates`, `factions` or `alliances`. It is the one permission check of the SECURITY DEFINER functions of this file, each of which asks it first.
 --
 -- SECURITY INVOKER: user_can reads the caller's own grants.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.entity_type_of_collection (p_project_id uuid, p_collection text) RETURNS public.entity_type LANGUAGE plpgsql STABLE SECURITY INVOKER
+CREATE OR REPLACE FUNCTION private.require_entity_editing (p_project_id uuid, p_collection text) RETURNS public.entity_type LANGUAGE plpgsql STABLE SECURITY INVOKER
 SET
   search_path = '' AS $$
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
-    RAISE EXCEPTION 'Editing the entities of the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('require_entity_editing', p_project_id, 'project.edit_entities');
   IF p_collection IS NULL OR p_collection NOT IN ('organizations', 'candidates', 'factions', 'alliances') THEN
     RAISE EXCEPTION 'No collection of entities: %', p_collection USING ERRCODE = '22023';
   END IF;
@@ -88,7 +86,7 @@ CREATE OR REPLACE FUNCTION public.admin_save_entity (
 SET
   search_path = '' AS $$
 DECLARE
-  v_type public.entity_type := private.entity_type_of_collection(p_project_id, p_collection);
+  v_type public.entity_type := private.require_entity_editing(p_project_id, p_collection);
   v_allowed text[] := ARRAY['short_name', 'info', 'color', 'image', 'sort_order', 'subtype', 'custom_data', 'confirmed', 'external_id']
     || CASE v_type
       WHEN 'candidate' THEN ARRAY['first_name', 'last_name', 'answers']
@@ -99,7 +97,6 @@ DECLARE
   v_values jsonb := p_values;
   v_old jsonb;
   v_new jsonb;
-  v_names text;
   v_changed text[];
   v_answers text[];
   v_id uuid;
@@ -111,15 +108,12 @@ BEGIN
   END IF;
   FOR v_key, v_value IN SELECT * FROM jsonb_each(p_values)
   LOOP
-    IF NOT v_key = ANY (v_allowed) THEN
-      RAISE EXCEPTION 'admin_save_entity: % is not a column this function sets', v_key USING ERRCODE = '22023';
-    END IF;
     IF NOT (CASE
       WHEN v_key IN ('first_name', 'last_name') THEN jsonb_typeof(v_value) = 'string' AND private.blank_trimmed(v_value #>> '{}') <> ''
       WHEN v_key = 'confirmed' THEN jsonb_typeof(v_value) = 'boolean'
-      WHEN v_key = 'organization_id' THEN jsonb_typeof(v_value) = 'string'
+      WHEN v_key IN ('external_id', 'organization_id') THEN jsonb_typeof(v_value) = 'string'
       WHEN v_key = 'answers' THEN jsonb_typeof(v_value) = 'object'
-      WHEN v_key IN ('subtype', 'external_id') THEN jsonb_typeof(v_value) IN ('string', 'null')
+      WHEN v_key = 'subtype' THEN jsonb_typeof(v_value) IN ('string', 'null')
       WHEN v_key = 'sort_order' THEN jsonb_typeof(v_value) IN ('number', 'null')
       ELSE jsonb_typeof(v_value) IN ('object', 'null')
     END) THEN
@@ -132,12 +126,6 @@ BEGIN
     ELSE '{}'::text[]
   END) THEN
     RAISE EXCEPTION 'admin_save_entity: a new row lacks a column it must have' USING ERRCODE = '22023';
-  END IF;
-  IF p_id IS NOT NULL AND p_expected_version IS NULL THEN
-    RAISE EXCEPTION 'admin_save_entity: the version is required' USING ERRCODE = '22023';
-  END IF;
-  IF jsonb_typeof(p_values -> 'image') = 'object' THEN
-    PERFORM public.validate_image(p_values -> 'image');
   END IF;
   IF p_values ? 'confirmed' AND NOT COALESCE(public.user_can('project', p_project_id, 'entity.confirm'), false) THEN
     RAISE EXCEPTION 'admin_save_entity: confirming is not allowed' USING ERRCODE = '42501';
@@ -168,22 +156,7 @@ BEGIN
     ));
   END IF;
 
-  IF p_id IS NULL THEN
-    v_values := v_values || jsonb_build_object('project_id', p_project_id);
-    SELECT string_agg(quote_ident(k.key), ', ') INTO v_names FROM jsonb_object_keys(v_values) AS k(key);
-    EXECUTE format(
-      'INSERT INTO public.%1$I AS r (%2$s) SELECT %2$s FROM jsonb_populate_record(NULL::public.%1$I, $1) RETURNING to_jsonb(r)',
-      p_collection, v_names
-    ) INTO v_new USING v_values;
-  ELSE
-    -- Naming the version makes enforce_row_version compare it and set_updated_at replace it.
-    v_values := v_values || jsonb_build_object('updated_at', p_expected_version);
-    SELECT string_agg(format('%1$I = v.%1$I', k.key), ', ') INTO v_names FROM jsonb_object_keys(v_values) AS k(key);
-    EXECUTE format(
-      'UPDATE public.%1$I r SET %2$s FROM jsonb_populate_record(NULL::public.%1$I, $1) v WHERE r.id = $2 RETURNING to_jsonb(r)',
-      p_collection, v_names
-    ) INTO v_new USING v_values, p_id;
-  END IF;
+  v_new := private.write_content_row(p_project_id, p_collection, p_id, v_values, p_expected_version, v_allowed);
   v_id := (v_new ->> 'id')::uuid;
 
   v_changed := ARRAY(
@@ -259,9 +232,9 @@ $$;
 -- - `factions`: the factions of an organization.
 -- - `accounts`: the users who may edit it, whose accounts stay and lose it.
 -- - `invitations`: the unclaimed invitations to edit it.
--- - `listedNominations`: the nominations of others that are listed under one of its own. An entity with any is not deleted.
+-- - `listed_nominations`: the nominations of others that are listed under one of its own. An entity with any is not deleted.
 --
--- Refusals: 42501 and 22023 as entity_type_of_collection says, P0002 for a row the project does not have.
+-- Refusals: 42501 and 22023 as require_entity_editing says, P0002 for a row the project does not have.
 --
 -- SECURITY DEFINER with an empty search_path, because no API role may read public.grants.
 --------------------------------------------------------------------------------
@@ -269,7 +242,7 @@ CREATE OR REPLACE FUNCTION public.admin_entity_deletion (p_project_id uuid, p_co
 SET
   search_path = '' AS $$
 DECLARE
-  v_type public.entity_type := private.entity_type_of_collection(p_project_id, p_collection);
+  v_type public.entity_type := private.require_entity_editing(p_project_id, p_collection);
   v_row jsonb;
   v_ids uuid[];
   v_nominations uuid[];
@@ -296,7 +269,7 @@ BEGIN
       FROM public.invitations i
       WHERE i.scope = 'entity' AND i.target_type = v_type AND i.target_id = p_id AND i.claimed_at IS NULL
     ),
-    'listedNominations', (
+    'listed_nominations', (
       SELECT count(*)
       FROM public.nominations n
       WHERE n.parent_nomination_id = ANY (v_nominations) AND n.id <> ALL (v_nominations)
@@ -323,7 +296,7 @@ CREATE OR REPLACE FUNCTION public.admin_delete_entity (
 SET
   search_path = '' AS $$
 DECLARE
-  v_type public.entity_type := private.entity_type_of_collection(p_project_id, p_collection);
+  v_type public.entity_type := private.require_entity_editing(p_project_id, p_collection);
   v_now jsonb;
 BEGIN
   -- The row is locked before it is counted: a nomination or a faction that names it waits for the end of the delete.
@@ -333,7 +306,7 @@ BEGIN
   IF v_now IS DISTINCT FROM p_expected THEN
     RAISE EXCEPTION 'admin_delete_entity: what the delete does has changed since it was shown' USING ERRCODE = 'OV007';
   END IF;
-  IF (v_now ->> 'listedNominations')::integer > 0 THEN
+  IF (v_now ->> 'listed_nominations')::integer > 0 THEN
     RAISE EXCEPTION 'admin_delete_entity: nominations of others are listed under the entity' USING ERRCODE = 'foreign_key_violation';
   END IF;
 
@@ -348,7 +321,7 @@ END;
 $$;
 
 REVOKE
-EXECUTE ON FUNCTION private.entity_type_of_collection (uuid, text),
+EXECUTE ON FUNCTION private.require_entity_editing (uuid, text),
 private.entity_nomination_ids (public.entity_type, uuid),
 public.admin_save_entity (uuid, text, uuid, jsonb, timestamptz),
 public.admin_entity_deletion (uuid, text, uuid),

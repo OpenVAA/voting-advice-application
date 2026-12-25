@@ -9,7 +9,7 @@
 --
 -- Depends on:
 -- - 100-tenancy.sql, 106-app-settings.sql and their policies in 302-rls.sql
--- - 301-auth-functions.sql (user_can)
+-- - 510-tenancy-rpcs.sql (private.require_project_permission)
 -- - 512-project-settings-rpcs.sql (set_project_locales)
 --------------------------------------------------------------------------------
 -- jsonb_with_member: a JSON object with one member set or removed at a path
@@ -60,9 +60,7 @@ DECLARE
   v_settings jsonb;
   v_entry jsonb;
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_app_settings'), false) THEN
-    RAISE EXCEPTION 'Editing the app settings of the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_save_app_settings', p_project_id, 'project.edit_app_settings');
   IF jsonb_typeof(p_expected) IS DISTINCT FROM 'array' OR jsonb_typeof(p_changes) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'admin_save_app_settings: the expected values and the changes must be arrays' USING ERRCODE = '22023';
   END IF;
@@ -129,9 +127,7 @@ DECLARE
   v_project jsonb;
   v_new public.projects;
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_project_settings'), false) THEN
-    RAISE EXCEPTION 'Editing the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_save_project_settings', p_project_id, 'project.edit_project_settings');
   IF jsonb_typeof(p_expected) IS DISTINCT FROM 'object' OR jsonb_typeof(p_changes) IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'admin_save_project_settings: the expected values and the changes must be objects' USING ERRCODE = '22023';
   END IF;

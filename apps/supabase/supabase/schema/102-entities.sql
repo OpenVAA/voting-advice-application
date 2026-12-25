@@ -18,7 +18,7 @@ CREATE TABLE public.organizations (
   subtype text,
   -- A free-form JSON object, read by the frontend as `customData`.
   custom_data jsonb,
-  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
+  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination under nothing unconfirmed. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
   confirmed boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -68,7 +68,7 @@ CREATE TABLE public.candidates (
   subtype text,
   -- A free-form JSON object, read by the frontend as `customData`.
   custom_data jsonb,
-  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination. `public.identity_entity_find_or_create`, which the identity-callback Edge Function calls, sets it on the candidate it creates after a strong identity check. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
+  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination under nothing unconfirmed. `public.identity_entity_find_or_create`, which the identity-callback Edge Function calls, sets it on the candidate it creates after a strong identity check. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
   confirmed boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -121,7 +121,7 @@ CREATE TABLE public.factions (
   subtype text,
   -- A free-form JSON object, read by the frontend as `customData`.
   custom_data jsonb,
-  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
+  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination under nothing unconfirmed. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
   confirmed boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -169,7 +169,7 @@ CREATE TABLE public.alliances (
   subtype text,
   -- A free-form JSON object, read by the frontend as `customData`.
   custom_data jsonb,
-  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
+  -- Whether the identity has been vouched for: an entity is public only when this is true and it has a confirmed nomination under nothing unconfirmed. Only a holder of `entity.confirm` on the row may change it, in either direction; the enforce_entity_immutability trigger enforces this, because the column is inside the authenticated UPDATE grant in 303-column-grants.sql.
   confirmed boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),

@@ -3,30 +3,30 @@
 --
 -- WHAT IT ADDS. For `authenticated`: admin_entity_reach, which tells who has an account or an open invitation; admin_import_entities, which writes organizations, alliances, factions and candidates with their answers, nominations and invitations, and admin_import_project, which writes the structure, the questions and the entities together.
 --
--- WHAT IT CHANGES. A candidate, organization, faction or alliance without an external id gets a generated one, and the column a default that gives one to every later row.
+-- WHAT IT CHANGES. A candidate, organization, faction or alliance without an external id gets a generated one, and the column a default that gives one to every later row, and NOT NULL.
 --
 -- WHAT IT LEAVES. Every table, policy, every other stored value, and every function that was there.
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- A generated external id for an entity created without one
 --
--- An invitation can create its candidate or organization, and a pending task its organization, with no external id. An export and an import name every row by its external id, so an entity gets one of the form the Admin App gives.
+-- An invitation can create its candidate or organization, and a pending task its organization, with no external id. An export and an import name every row by its external id, so an entity gets one of the form the Admin App gives, and none may be without.
 --------------------------------------------------------------------------------
 ALTER TABLE public.candidates
 ALTER COLUMN external_id
-SET DEFAULT 'candidate-' || left(replace(gen_random_uuid ()::text, '-', ''), 12);
+SET DEFAULT 'candidate-' || left(replace(gen_random_uuid()::text, '-', ''), 12);
 
 ALTER TABLE public.organizations
 ALTER COLUMN external_id
-SET DEFAULT 'organization-' || left(replace(gen_random_uuid ()::text, '-', ''), 12);
+SET DEFAULT 'organization-' || left(replace(gen_random_uuid()::text, '-', ''), 12);
 
 ALTER TABLE public.factions
 ALTER COLUMN external_id
-SET DEFAULT 'faction-' || left(replace(gen_random_uuid ()::text, '-', ''), 12);
+SET DEFAULT 'faction-' || left(replace(gen_random_uuid()::text, '-', ''), 12);
 
 ALTER TABLE public.alliances
 ALTER COLUMN external_id
-SET DEFAULT 'alliance-' || left(replace(gen_random_uuid ()::text, '-', ''), 12);
+SET DEFAULT 'alliance-' || left(replace(gen_random_uuid()::text, '-', ''), 12);
 
 UPDATE public.candidates
 SET
@@ -52,10 +52,26 @@ SET
 WHERE
   external_id IS NULL;
 
+ALTER TABLE public.candidates
+ALTER COLUMN external_id
+SET NOT NULL;
+
+ALTER TABLE public.organizations
+ALTER COLUMN external_id
+SET NOT NULL;
+
+ALTER TABLE public.factions
+ALTER COLUMN external_id
+SET NOT NULL;
+
+ALTER TABLE public.alliances
+ALTER COLUMN external_id
+SET NOT NULL;
+
 --------------------------------------------------------------------------------
 -- admin_entity_reach: which candidates and organizations of a project can already be reached, and how others can be invited
 --
--- Returns `{"modes", "reached"}`. `modes` holds for each of the two types the ways of inviting that the project allows, among `email` and `code`: none while its Contestant App is closed. `reached` is an array of `{"type", "external_id", "account", "email"}`, one per candidate and organization with an external id that has an editor's account or an open invitation: whether it has an account, and the address of the first account, or else of the first open invitation, null when neither shows one. A code is told nowhere and an address on the placeholder domain is left out.
+-- Returns `{"modes", "reached"}`. `modes` holds for each of the two types the ways of inviting that the project allows, among `email` and `code`: none while its Contestant App is closed. `reached` is an array of `{"type", "external_id", "account", "email"}`, one per candidate and organization that has an editor's account or an open invitation: whether it has an account, and the address of the first account, or else of the first open invitation, null when neither shows one. A code is told nowhere and an address on the placeholder domain is left out.
 --
 -- 42501 without `project.edit_entities`. SECURITY DEFINER with an empty search_path, because no API role may read public.grants and auth.users.
 --------------------------------------------------------------------------------
@@ -63,9 +79,7 @@ CREATE OR REPLACE FUNCTION public.admin_entity_reach (p_project_id uuid) RETURNS
 SET
   search_path = '' AS $$
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
-    RAISE EXCEPTION 'admin_entity_reach: reading the invitations of the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_entity_reach', p_project_id, 'project.edit_entities');
 
   RETURN jsonb_build_object(
     'modes', (
@@ -100,7 +114,6 @@ BEGIN
           (array_agg(r.email ORDER BY r.account DESC, r.created_at) FILTER (WHERE r.email IS NOT NULL))[1] AS email
         FROM entities e
         JOIN reached r ON r.type = e.type AND r.id = e.id
-        WHERE e.external_id IS NOT NULL
         GROUP BY e.type, e.id, e.external_id
       ) x
     )
@@ -178,9 +191,7 @@ DECLARE
   v_mail_allowed boolean;
   v_question_ids jsonb := '{}'::jsonb;
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
-    RAISE EXCEPTION 'admin_import_entities: editing the entities of the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_import_entities', p_project_id, 'project.edit_entities');
   PERFORM private.import_versions_checked(
     p_project_id, p_data, p_versions,
     '{"organizations": "organization", "alliances": "alliance", "factions": "faction", "candidates": "candidate"}'::jsonb
@@ -268,7 +279,7 @@ BEGIN
         v_coded_keys := v_coded_keys || (v_item ->> 'external_id');
       ELSIF v_item ? 'invitation' THEN
         IF NOT v_mail_allowed THEN
-          PERFORM private.admin_invitation_allowed(p_project_id, v_type, 'email');
+          PERFORM private.require_inviting(p_project_id, v_type, 'email');
           v_mail_allowed := true;
         END IF;
         PERFORM public.admin_create_invitation(v_type, v_id, v_item -> 'invitation' ->> 'email');

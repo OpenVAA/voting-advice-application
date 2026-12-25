@@ -484,14 +484,14 @@ WHERE
 SELECT
   is (
     pg_temp.deletion ('candidates', test_id ('candidate_a')),
-    '{"answers":1,"nominations":1,"factions":0,"accounts":1,"invitations":1,"listedNominations":0}'::jsonb,
+    '{"answers":1,"nominations":1,"factions":0,"accounts":1,"invitations":1,"listed_nominations":0}'::jsonb,
     'ENTITIES: the preview counts a candidate''s answers, nominations, accounts and invitations'
   );
 
 SELECT
   is (
     pg_temp.deletion ('organizations', test_id ('org_a')),
-    '{"answers":0,"nominations":2,"factions":2,"accounts":1,"invitations":0,"listedNominations":1}'::jsonb,
+    '{"answers":0,"nominations":2,"factions":2,"accounts":1,"invitations":0,"listed_nominations":1}'::jsonb,
     'ENTITIES: the preview counts an organization''s factions, their nominations with its own, and the nominations of others under them'
   );
 
@@ -511,7 +511,7 @@ SELECT
     pg_temp.remove (
       'candidates',
       test_id ('candidate_a'),
-      '{"answers":0,"nominations":1,"factions":0,"accounts":1,"invitations":1,"listedNominations":0}'
+      '{"answers":0,"nominations":1,"factions":0,"accounts":1,"invitations":1,"listed_nominations":0}'
     ),
     'OV007',
     'ENTITIES: a delete that does anything else than was shown is refused'

@@ -1,10 +1,10 @@
 -- 99f-admin-nominations.test.sql: nominations and invitations as an administrator sets them in advance
 --
--- `admin_save_nomination` and `admin_delete_nomination` write one nomination of any type of entity under the election's shape; `admin_create_codes` and `admin_create_contestant` invite under the project's registration modes; `admin_announcement_claim` answers each invited address once per request. Every assertion's description begins with `NOMINATIONS: `.
+-- `admin_save_nomination` and `admin_delete_nomination` write one nomination of any type of entity under the election's shape; `admin_create_codes` and `admin_create_contestant` invite under the project's registration modes; `admin_announcement_start` mails each invited address once per request. Every assertion's description begins with `NOMINATIONS: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_seed_fixture_grants, set_test_user, test_sqlstate_as, reset_role)
--- - 516-admin-nomination-rpcs.sql, 509-admin-nomination-review-rpcs.sql (admin_get_nomination_panel)
+-- - 516-admin-nomination-rpcs.sql, 523-admin-invitation-rpcs.sql, 509-admin-nomination-review-rpcs.sql (admin_get_nomination_panel)
 BEGIN;
 
 SET
@@ -571,6 +571,57 @@ SELECT
         'constituency_a',
         NULL,
         NULL,
+        '{"parent":{"kind":"keep"},"election_round":2,"confirmed":false}'
+      ),
+      (
+        SELECT
+          id
+        FROM
+          before_edit
+      )
+    ),
+    '00000',
+    'NOMINATIONS: an edit can take the confirmation back'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_agg(
+          l.action || ' ' || (
+            l.fields = ARRAY[
+              (
+                SELECT
+                  id::text
+                FROM
+                  before_edit
+              )
+            ]
+          )
+          ORDER BY
+            l.id
+        )
+      FROM
+        public.admin_audit_log l
+      WHERE
+        l.entity_id = pg_temp.id ('new')
+        AND l.action LIKE 'nomination.%'
+    ),
+    '["nomination.confirm true", "nomination.unconfirm true"]'::jsonb,
+    'NOMINATIONS: a change of the confirmation is recorded with its nomination, and a save that keeps it is not'
+  );
+
+SELECT
+  is (
+    pg_temp.save (
+      'candidate',
+      'new',
+      pg_temp.nomination (
+        'election_list',
+        'constituency_a',
+        NULL,
+        NULL,
         '{"parent":{"kind":"keep"}}'
       ),
       (
@@ -800,6 +851,23 @@ SELECT
   )
 FROM
   pg_temp.nominated ('faction_a', 'election_list', 'constituency') n;
+
+SELECT
+  is (
+    test_sqlstate_as (
+      'admin_a',
+      format(
+        'SELECT public.admin_delete_nomination(%L, %L, %L)',
+        test_id ('project_a'),
+        n.id,
+        n.updated_at - interval '1 second'
+      )
+    ),
+    'OV007',
+    'NOMINATIONS: one that changed since it was read is not removed'
+  )
+FROM
+  pg_temp.nominated ('coded', 'election_list', 'constituency') n;
 
 SELECT
   is (
@@ -1175,7 +1243,7 @@ WHERE
   project_id = test_id ('project_a');
 
 --------------------------------------------------------------------------------
--- The announcement
+-- The people a selection reaches
 --------------------------------------------------------------------------------
 INSERT INTO
   public.invitations (
@@ -1208,7 +1276,7 @@ SELECT
   is (
     pg_temp.answer (
       format(
-        'SELECT public.admin_invitation_audience(%L, %L, %L)',
+        'SELECT public.admin_invitation_counts(%L, %L, %L)',
         test_id ('project_a'),
         'candidate',
         ARRAY[
@@ -1222,32 +1290,6 @@ SELECT
     ),
     '{"entities": 4, "accounts": 1, "codes": 1, "emails": 2, "addresses": 2}'::jsonb,
     'NOMINATIONS: the audience of a selection is counted'
-  );
-
-CREATE FUNCTION pg_temp.claim (p_request uuid) RETURNS jsonb LANGUAGE sql AS $fn$
-  SELECT public.admin_announcement_claim(test_user_id('admin_a'), test_id('project_a'), p_request, 'candidate',
-    ARRAY[pg_temp.id('coded'), pg_temp.id('mailed'), pg_temp.id('free')], 1);
-$fn$;
-
-SELECT
-  is (
-    pg_temp.claim (test_id ('project_a')),
-    '{"recipients": [{"email": "mailed@example.com", "preferred_locale": null}], "remaining": 1}'::jsonb,
-    'NOMINATIONS: an address invited twice is claimed once'
-  );
-
-SELECT
-  is (
-    pg_temp.claim (test_id ('project_a')) -> 'recipients' -> 0 ->> 'email',
-    'second@example.com',
-    'NOMINATIONS: the next call claims the next address'
-  );
-
-SELECT
-  is (
-    pg_temp.claim (test_id ('project_a')),
-    '{"recipients": [], "remaining": 0}'::jsonb,
-    'NOMINATIONS: and the same request mails nobody again'
   );
 
 SELECT

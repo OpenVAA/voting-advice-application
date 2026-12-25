@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (45);
+  plan (46);
 
 SELECT
   create_test_data ();
@@ -302,6 +302,19 @@ SELECT
 SELECT
   is (
     test_sqlstate_as (
+      'admin_a',
+      format(
+        'SELECT public.admin_save_structure_row(%L, ''elections'', NULL, ''{"name": {"en": "X"}, "keywords": {}}'')',
+        test_id ('project_a')
+      )
+    ),
+    '22023',
+    'STRUCTURE: a column that is not one of the collection''s is refused'
+  );
+
+SELECT
+  is (
+    test_sqlstate_as (
       'admin_b',
       format(
         'SELECT public.admin_save_structure_row(%L, ''elections'', NULL, ''{}'')',
@@ -537,9 +550,9 @@ SELECT
       0,
       'scopes',
       1,
-      'strandedNominations',
+      'stranded_nominations',
       0,
-      'soleScopes',
+      'sole_scopes',
       0
     ),
     'STRUCTURE: the deletion of an election counts its nominations, links and scopes'
@@ -551,7 +564,7 @@ SELECT
       pg_temp.deletion (
         'constituency_groups',
         test_id ('constituency_group_a')
-      ) ->> 'strandedNominations'
+      ) ->> 'stranded_nominations'
     )::int > 0,
     'STRUCTURE: the deletion of a group counts the nominations that depend on it'
   );

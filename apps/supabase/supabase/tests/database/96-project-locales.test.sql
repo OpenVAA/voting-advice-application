@@ -10,9 +10,9 @@
 --
 -- Section 5 asserts that a change of the subset rewrites no localized value: a question's text in a removed locale is still stored when the locale is offered again.
 --
--- Section 6 asserts the two mail readers on two projects with different subsets: `account_access_mail_settings` answers each project's subset beside its default, and `resolve_email_variables` answers a recipient's stored preferred locale only when it is one the project offers, else the project's default.
+-- Section 6 asserts what two kinds of mail read on two projects with different subsets: `account_access_mail_settings` answers each project's subset beside its default, and `private.mailing_locale` answers a recipient's stored preferred locale only when it is one the project offers, else the project's default.
 --
--- Section 7 asserts the localized names `resolve_email_variables` interpolates: each is answered by locale, under project A's subset with only the keys of an offered locale or of its language family and with no text when none is left, and in project B, which stores no subset, with every key.
+-- Section 7 asserts the localized names of `private.mailing_variables`: each is answered by locale, under project A's subset with only the keys of an offered locale or of its language family and with no text when none is left, and in project B, which stores no subset, with every key.
 --
 -- Every assertion's description begins with `LOCALES: `.
 --
@@ -21,7 +21,8 @@
 -- - 100-tenancy.sql (public.projects.locales, public.projects.default_locale, projects_locales_check)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 307-audit-triggers.sql (record_project_audit)
--- - 502-email-helpers.sql (resolve_email_variables, account_access_mail_settings)
+-- - 502-email-helpers.sql (account_access_mail_settings)
+-- - 521-admin-mailing-rpcs.sql (private.mailing_locale, private.mailing_variables)
 -- - 512-project-settings-rpcs.sql (project_locale_settings, set_project_locales)
 BEGIN;
 
@@ -577,7 +578,7 @@ SELECT
 -- =====================================================================
 -- Section 6: the mail readers choose a locale inside the subset
 --
--- Project A offers {fi,en} with the default fi; project B stores no subset and has the default en. One user is granted in both.
+-- Project A offers {fi,en} with the default fi; project B stores no subset and has the default en. One user's stored language is read in both.
 -- =====================================================================
 UPDATE public.projects
 SET
@@ -600,28 +601,10 @@ SELECT
     p_user_meta => '{"preferred_locale": "sv"}'
   );
 
-INSERT INTO
-  public.grants (user_id, scope, target_type, target_id, role)
-VALUES
-  (
-    'cccccccc-cccc-cccc-cccc-000000000953',
-    'project',
-    NULL,
-    test_id ('project_a'),
-    'editor'
-  ),
-  (
-    'cccccccc-cccc-cccc-cccc-000000000953',
-    'project',
-    NULL,
-    test_id ('project_b'),
-    'editor'
-  );
-
--- The locale resolve_email_variables answers for the recipient in a project.
+-- The locale of a mass mail to the recipient in a project.
 CREATE FUNCTION pg_temp.mail_locale (p_project_id uuid) RETURNS text LANGUAGE sql AS $fn$
-  SELECT r.preferred_locale
-  FROM public.resolve_email_variables(p_project_id, ARRAY['cccccccc-cccc-cccc-cccc-000000000953'::uuid], '', '') r;
+  SELECT private.mailing_locale(p_project_id, u.raw_user_meta_data ->> 'preferred_locale')
+  FROM auth.users u WHERE u.id = 'cccccccc-cccc-cccc-cccc-000000000953';
 $fn$;
 
 SELECT
@@ -695,12 +678,17 @@ SELECT
 -- =====================================================================
 -- Section 7: the localized names a mail interpolates are read inside the subset
 --
--- Project A still offers {fi,en} with the default fi, project B no subset with the default en. organization_a's user holds the entity grant on org_a, candidate_a's user reaches org_a, constituency_a and election_a through its nomination, and candidate_b's user reaches org_b through its own; none stores a preferred locale.
+-- Project A still offers {fi,en} with the default fi, project B no subset with the default en. candidate_a reaches org_a, constituency_a and election_a through its nomination, and candidate_b reaches org_b through its own.
 -- =====================================================================
--- One variable resolve_email_variables answers for a user in a project.
-CREATE FUNCTION pg_temp.mail_variable (p_project_id uuid, p_user_id uuid, p_key text) RETURNS jsonb LANGUAGE sql AS $fn$
-  SELECT r.variables -> p_key
-  FROM public.resolve_email_variables(p_project_id, ARRAY[p_user_id], '', '') r;
+-- One variable of a mail about a candidate or an organization of a project.
+CREATE FUNCTION pg_temp.mail_variable (
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_entity_id uuid,
+  p_key text
+) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT v.variables -> p_key
+  FROM private.mailing_variables(p_project_id, p_entity_type, ARRAY[p_entity_id]) v;
 $fn$;
 
 UPDATE public.organizations
@@ -725,18 +713,20 @@ SELECT
   is (
     pg_temp.mail_variable (
       test_id ('project_a'),
-      test_user_id ('organization_a'),
+      'organization',
+      test_id ('org_a'),
       'organization.name'
     ),
     '{}'::jsonb,
-    'LOCALES: an organization name stored only in sv, outside the subset of project A, is answered with no text for its organization user'
+    'LOCALES: an organization name stored only in sv, outside the subset of project A, is answered with no text for the organization'
   );
 
 SELECT
   is (
     pg_temp.mail_variable (
       test_id ('project_a'),
-      test_user_id ('candidate_a'),
+      'candidate',
+      test_id ('candidate_a'),
       'organization.name'
     ),
     '{}'::jsonb,
@@ -747,7 +737,8 @@ SELECT
   is (
     pg_temp.mail_variable (
       test_id ('project_a'),
-      test_user_id ('candidate_a'),
+      'candidate',
+      test_id ('candidate_a'),
       'nomination.constituency.name'
     ),
     '{}'::jsonb,
@@ -758,7 +749,8 @@ SELECT
   is (
     pg_temp.mail_variable (
       test_id ('project_b'),
-      test_user_id ('candidate_b'),
+      'candidate',
+      test_id ('candidate_b'),
       'organization.name'
     ),
     '{"sv": "Partiet B"}'::jsonb,
@@ -775,7 +767,8 @@ SELECT
   is (
     pg_temp.mail_variable (
       test_id ('project_a'),
-      test_user_id ('organization_a'),
+      'organization',
+      test_id ('org_a'),
       'organization.name'
     ),
     '{"en": "The Party"}'::jsonb,
@@ -792,7 +785,8 @@ SELECT
   is (
     pg_temp.mail_variable (
       test_id ('project_a'),
-      test_user_id ('organization_a'),
+      'organization',
+      test_id ('org_a'),
       'organization.name'
     ),
     '{"fi-FI": "Puolue"}'::jsonb,
@@ -809,7 +803,8 @@ SELECT
   is (
     pg_temp.mail_variable (
       test_id ('project_a'),
-      test_user_id ('candidate_a'),
+      'candidate',
+      test_id ('candidate_a'),
       'nomination.election.name'
     ),
     '{"fi": "Vaalit"}'::jsonb,
@@ -826,7 +821,8 @@ SELECT
   is (
     pg_temp.mail_variable (
       test_id ('project_a'),
-      test_user_id ('organization_a'),
+      'organization',
+      test_id ('org_a'),
       'organization.name'
     ),
     'null'::jsonb,

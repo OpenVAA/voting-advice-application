@@ -1,18 +1,20 @@
 -- Imports of the entities, and of a whole project in one call
 --
 -- - admin_entity_reach() - which candidates and organizations have an account or an open invitation, and which invitations the project allows
+-- - private.import_reference() - the id of the row an import names by its external id
 -- - admin_import_entities() - write an import of organizations, alliances, factions and candidates with their nominations, answers and invitations
 -- - admin_import_project() - write an import of the structure, the questions and the entities together
 --
 -- Depends on:
 -- - 505-question-rpcs.sql (admin_import_questions), 514-structure-rpcs.sql (private.import_versions_checked, admin_import_structure)
 -- - 305-invitations.sql, 506-invitation-rpcs.sql (private.invitation_is_open)
--- - 507-admin-contestant-rpcs.sql (admin_create_invitation, private.shown_email), 515-admin-entity-rpcs.sql (admin_save_entity)
--- - 516-admin-nomination-rpcs.sql (admin_save_nomination, admin_create_codes, private.admin_invitation_allowed)
+-- - 507-admin-contestant-rpcs.sql (admin_create_invitation, private.shown_email), 510-tenancy-rpcs.sql (private.require_project_permission)
+-- - 515-admin-entity-rpcs.sql (admin_save_entity), 516-admin-nomination-rpcs.sql (admin_save_nomination)
+-- - 523-admin-invitation-rpcs.sql (admin_create_codes, private.require_inviting)
 --------------------------------------------------------------------------------
 -- admin_entity_reach: which candidates and organizations of a project can already be reached, and how others can be invited
 --
--- Returns `{"modes", "reached"}`. `modes` holds for each of the two types the ways of inviting that the project allows, among `email` and `code`: none while its Contestant App is closed. `reached` is an array of `{"type", "external_id", "account", "email"}`, one per candidate and organization with an external id that has an editor's account or an open invitation: whether it has an account, and the address of the first account, or else of the first open invitation, null when neither shows one. A code is told nowhere and an address on the placeholder domain is left out.
+-- Returns `{"modes", "reached"}`. `modes` holds for each of the two types the ways of inviting that the project allows, among `email` and `code`: none while its Contestant App is closed. `reached` is an array of `{"type", "external_id", "account", "email"}`, one per candidate and organization that has an editor's account or an open invitation: whether it has an account, and the address of the first account, or else of the first open invitation, null when neither shows one. A code is told nowhere and an address on the placeholder domain is left out.
 --
 -- 42501 without `project.edit_entities`. SECURITY DEFINER with an empty search_path, because no API role may read public.grants and auth.users.
 --------------------------------------------------------------------------------
@@ -20,9 +22,7 @@ CREATE OR REPLACE FUNCTION public.admin_entity_reach (p_project_id uuid) RETURNS
 SET
   search_path = '' AS $$
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
-    RAISE EXCEPTION 'admin_entity_reach: reading the invitations of the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_entity_reach', p_project_id, 'project.edit_entities');
 
   RETURN jsonb_build_object(
     'modes', (
@@ -57,7 +57,6 @@ BEGIN
           (array_agg(r.email ORDER BY r.account DESC, r.created_at) FILTER (WHERE r.email IS NOT NULL))[1] AS email
         FROM entities e
         JOIN reached r ON r.type = e.type AND r.id = e.id
-        WHERE e.external_id IS NOT NULL
         GROUP BY e.type, e.id, e.external_id
       ) x
     )
@@ -135,9 +134,7 @@ DECLARE
   v_mail_allowed boolean;
   v_question_ids jsonb := '{}'::jsonb;
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
-    RAISE EXCEPTION 'admin_import_entities: editing the entities of the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_import_entities', p_project_id, 'project.edit_entities');
   PERFORM private.import_versions_checked(
     p_project_id, p_data, p_versions,
     '{"organizations": "organization", "alliances": "alliance", "factions": "faction", "candidates": "candidate"}'::jsonb
@@ -225,7 +222,7 @@ BEGIN
         v_coded_keys := v_coded_keys || (v_item ->> 'external_id');
       ELSIF v_item ? 'invitation' THEN
         IF NOT v_mail_allowed THEN
-          PERFORM private.admin_invitation_allowed(p_project_id, v_type, 'email');
+          PERFORM private.require_inviting(p_project_id, v_type, 'email');
           v_mail_allowed := true;
         END IF;
         PERFORM public.admin_create_invitation(v_type, v_id, v_item -> 'invitation' ->> 'email');

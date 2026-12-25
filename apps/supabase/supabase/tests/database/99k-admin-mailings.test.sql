@@ -1,10 +1,10 @@
 -- 99k-admin-mailings.test.sql: a mass mail from its draft to its last recipient
 --
--- A draft names a group; `admin_mailing_audience` answers whom it reaches now; `admin_mailing_start` fixes those recipients within the project's daily limit and asks for a run; `mailing_claim` and `mailing_record` give each recipient at most one mail. Every assertion's description begins with `MAILINGS: `.
+-- A draft names a group; `admin_mailing_audience` answers whom it reaches now; `admin_mailing_start` fixes those recipients within the project's daily limit and asks for a run; `mailing_claim` and `mailing_record` give each recipient at most one mail. `admin_announcement_start` makes and starts the one mailing that has no draft, to invited people alone. Every assertion's description begins with `MAILINGS: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, test_sqlstate_as, reset_role)
--- - 521-admin-mailing-rpcs.sql, 508-admin-contestant-service-rpcs.sql (admin_contestant_page)
+-- - 521-admin-mailing-rpcs.sql, 508-admin-contestant-service-rpcs.sql (admin_contestant_page, private.admin_contestant_matches)
 BEGIN;
 
 SET
@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (50);
+  plan (64);
 
 SELECT
   create_test_data ();
@@ -193,6 +193,14 @@ SELECT
     '22023',
     NULL,
     'MAILINGS: a malformed filter is refused'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT public.admin_create_mailing(test_id('project_a'), 'candidate', NULL, NULL, '{"electionId": "x"}')$$,
+    '22023',
+    NULL,
+    'MAILINGS: so is one the contestant list does not know'
   );
 
 SELECT
@@ -452,6 +460,40 @@ SELECT
 
 SELECT
   is (
+    (
+      SELECT
+        array_agg(
+          m.id
+          ORDER BY
+            m.id
+        )
+      FROM
+        private.admin_contestant_matches (
+          test_id ('project_a'),
+          'candidate',
+          NULL,
+          '{}',
+          NULL,
+          NULL
+        ) m
+    ),
+    (
+      SELECT
+        array_agg(
+          c.id
+          ORDER BY
+            c.id
+        )
+      FROM
+        public.candidates c
+      WHERE
+        c.project_id = test_id ('project_a')
+    ),
+    'MAILINGS: a search with no query and no filter finds every contestant'
+  );
+
+SELECT
+  is (
     jsonb_array_length(
       public.admin_contestant_page (
         test_id ('project_a'),
@@ -462,27 +504,143 @@ SELECT
         0,
         NULL,
         NULL
-      ) -> 'ids'
+      ) -> 'rows'
     ),
-    5,
-    'MAILINGS: a page size of 0 answers every match''s id'
+    1,
+    'MAILINGS: a page holds one contestant at the least'
+  );
+
+-- A candidate of two elections, and a party of two constituencies of one election.
+INSERT INTO
+  ids
+VALUES
+  ('later_election', gen_random_uuid()),
+  ('other_constituency', gen_random_uuid());
+
+INSERT INTO
+  public.elections (id, project_id, name, sort_order)
+VALUES
+  (
+    pg_temp.id ('later_election'),
+    test_id ('project_a'),
+    '{"en": "Later election"}',
+    99
+  );
+
+UPDATE public.elections
+SET
+  sort_order = 1
+WHERE
+  id = test_id ('election_a');
+
+INSERT INTO
+  public.election_constituency_groups (election_id, constituency_group_id)
+VALUES
+  (
+    pg_temp.id ('later_election'),
+    test_id ('constituency_group_a')
+  );
+
+INSERT INTO
+  public.constituencies (id, project_id, name)
+VALUES
+  (
+    pg_temp.id ('other_constituency'),
+    test_id ('project_a'),
+    '{"en": "Other constituency"}'
+  );
+
+INSERT INTO
+  public.constituency_group_constituencies (constituency_group_id, constituency_id)
+VALUES
+  (
+    test_id ('constituency_group_a'),
+    pg_temp.id ('other_constituency')
+  );
+
+INSERT INTO
+  public.nominations (
+    project_id,
+    candidate_id,
+    organization_id,
+    election_id,
+    constituency_id,
+    election_round
+  )
+VALUES
+  (
+    test_id ('project_a'),
+    test_id ('candidate_a'),
+    NULL,
+    pg_temp.id ('later_election'),
+    test_id ('constituency_a'),
+    1
+  ),
+  (
+    test_id ('project_a'),
+    NULL,
+    test_id ('org_a'),
+    test_id ('election_a'),
+    pg_temp.id ('other_constituency'),
+    1
   );
 
 SELECT
-  ok (
-    NOT (
-      public.admin_contestant_page (
-        test_id ('project_a'),
-        'candidate',
-        NULL,
-        '{}',
-        1,
-        0,
-        NULL,
-        NULL
-      ) ? 'ids'
+  is (
+    (
+      SELECT
+        jsonb_agg(
+          v.variables -> 'nomination.election.name' ->> 'en'
+          ORDER BY
+            f.n
+        )
+      FROM
+        (
+          VALUES
+            (1, NULL),
+            (
+              2,
+              jsonb_build_object('election_id', pg_temp.id ('later_election'))
+            ),
+            (
+              3,
+              jsonb_build_object(
+                'election_id',
+                pg_temp.id ('later_election'),
+                'organization_id',
+                test_id ('org_a')
+              )
+            )
+        ) AS f (n, filters)
+        CROSS JOIN LATERAL private.mailing_variables (
+          test_id ('project_a'),
+          'candidate',
+          ARRAY[test_id ('candidate_a')],
+          f.filters
+        ) v
     ),
-    'MAILINGS: a page of contestants answers no ids'
+    '["Election A", "Later election", "Election A"]'::jsonb,
+    'MAILINGS: a mail names the nomination that all the group''s filters found, else the first'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        v.variables -> 'nomination.constituency.name' ->> 'en'
+      FROM
+        private.mailing_variables (
+          test_id ('project_a'),
+          'organization',
+          ARRAY[test_id ('org_a')],
+          jsonb_build_object(
+            'constituency_id',
+            pg_temp.id ('other_constituency')
+          )
+        ) v
+    ),
+    'Other constituency',
+    'MAILINGS: and a party the constituency it was found by'
   );
 
 -- Start
@@ -832,6 +990,180 @@ SELECT
     public.mail_allowance_left (test_id ('project_a'), 10),
     6,
     'MAILINGS: the mails a stop leaves unsent are given back'
+  );
+
+-- Announcement
+INSERT INTO
+  ids
+VALUES
+  ('announced', gen_random_uuid());
+
+CREATE FUNCTION pg_temp.announce (p_limit integer, VARIADIC p_ids uuid[]) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT public.admin_announcement_start(test_user_id('admin_a'), test_id('project_a'), pg_temp.id('announced'), 'candidate', p_ids, p_limit);
+$fn$;
+
+SELECT
+  public.admin_create_invitation ('candidate', pg_temp.id ('silent'), v.email)
+FROM
+  (
+    VALUES
+      ('inka@example.com'),
+      ('second@example.com')
+  ) AS v (email);
+
+SELECT
+  is (
+    pg_temp.announce (100, test_id ('candidate_a')),
+    '{"refused": "empty"}'::jsonb,
+    'MAILINGS: an announcement to people with accounts reaches nobody'
+  );
+
+SELECT
+  is (
+    pg_temp.announce (5, pg_temp.id ('invited'), pg_temp.id ('silent')),
+    '{"refused": "limit"}'::jsonb,
+    'MAILINGS: an announcement over the daily limit is refused'
+  );
+
+SELECT
+  is (
+    pg_temp.status ('announced'),
+    NULL,
+    'MAILINGS: a refused announcement leaves nothing behind'
+  );
+
+SELECT
+  is (
+    pg_temp.announce (
+      10,
+      test_id ('candidate_a'),
+      pg_temp.id ('invited'),
+      pg_temp.id ('silent')
+    ),
+    '{"recipients": 2}'::jsonb,
+    'MAILINGS: an announcement goes to each invited address once, and to no account'
+  );
+
+SELECT
+  is (
+    jsonb_build_array(
+      pg_temp.announce (10, pg_temp.id ('invited'), pg_temp.id ('silent')),
+      pg_temp.runs ('announced'),
+      public.mail_allowance_left (test_id ('project_a'), 10)
+    ),
+    '[{"recipients": 2}, 1, 4]'::jsonb,
+    'MAILINGS: a repeated request is answered and starts nothing'
+  );
+
+SELECT
+  is (
+    public.admin_announcement_start (
+      test_user_id ('admin_b'),
+      test_id ('project_b'),
+      pg_temp.id ('announced'),
+      'candidate',
+      ARRAY[test_id ('candidate_b')],
+      10
+    ),
+    '{"refused": "changed"}'::jsonb,
+    'MAILINGS: another project''s announcement is not answered'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_build_array(m ->> 'kind', m ->> 'status', m -> 'subject')
+      FROM
+        jsonb_array_elements(
+          public.admin_list_mailings (test_id ('project_a'), 50, 0) -> 'rows'
+        ) m
+      WHERE
+        m ->> 'id' = pg_temp.id ('announced')::text
+    ),
+    '["announcement", "sending", {}]'::jsonb,
+    'MAILINGS: an announcement is listed as one'
+  );
+
+UPDATE public.invitations
+SET
+  email = 'moved@example.com'
+WHERE
+  email = 'second@example.com';
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_build_array(c.answer ->> 'kind', jsonb_agg(r ->> 'email'))
+      FROM
+        (
+          SELECT
+            public.mailing_claim (pg_temp.id ('announced'), 25) AS answer
+        ) c
+        CROSS JOIN LATERAL jsonb_array_elements(c.answer -> 'recipients') r
+      GROUP BY
+        c.answer
+    ),
+    '["announcement", ["inka@example.com"]]'::jsonb,
+    'MAILINGS: an announcement is mailed to the addresses still invited'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        array_agg(
+          l.entity_id
+          ORDER BY
+            l.entity_id
+        )
+      FROM
+        public.admin_audit_log l
+      WHERE
+        l.action = 'invitation.announce'
+        AND l.actor_id = test_user_id ('admin_a')
+        AND l.fields = '{}'
+        AND l.details = '{}'
+    ),
+    (
+      SELECT
+        array_agg(
+          i.id
+          ORDER BY
+            i.id
+        )
+      FROM
+        ids i
+      WHERE
+        i.name IN ('invited', 'silent')
+    ),
+    'MAILINGS: every contestant an announced address is invited to edit gets an audit row that holds no address'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        private.mailing_recipients r
+      WHERE
+        r::text LIKE '%@%'
+    ),
+    0::bigint,
+    'MAILINGS: the recipients are stored as hashes'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      'UPDATE private.mailings SET status = ''draft'' WHERE id = %L',
+      pg_temp.id ('announced')
+    ),
+    '23514',
+    NULL,
+    'MAILINGS: an announcement is never a draft'
   );
 
 SELECT

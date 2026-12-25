@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- Nominations and invitations as an administrator sets them in advance
 --
--- WHAT IT ADDS. For `authenticated`: admin_save_nomination, admin_delete_nomination, admin_create_codes, admin_create_contestant and admin_invitation_audience. For the service role: admin_announcement_claim, with the table private.announcement_recipients. The audit log takes a new action, `invitation.announce`.
+-- WHAT IT ADDS. For `authenticated`: admin_save_nomination, admin_delete_nomination, admin_create_codes, admin_create_contestant and admin_invitation_counts, with private.announcement_addresses, the invited addresses an announcement goes to. The audit log takes a new action, `invitation.announce`.
 --
 -- WHAT IT CHANGES. admin_get_nomination_panel answers for factions and alliances too, and tells how many nominations are listed under each. The read it shares with get_entity_nominations becomes private.entity_nominations; get_entity_nominations answers as before.
 --
@@ -241,7 +241,7 @@ $$;
 --
 -- Refusals: 42501 without `project.edit_nominations`, or without `nomination.confirm` when `confirmed` is true; 22023 for a value of another shape, an entity or a parent of another project, or confirming a nomination that asks for a parent; P0002 for a nomination that is not the entity's; OV007 for one written since it was read; OV016 when the election's nomination shape admits no nomination of the entity's or the parent's type; OV008 when it requires a parent and there is none; OV005 for a move to another contest while other nominations are listed under it; 23505 for a second nomination under the same parent at the same contest; and 23514 for a constituency that is not the election's.
 --
--- Adds one `nominations.write` row to public.admin_audit_log naming the nomination.
+-- Adds one `nominations.write` row to public.admin_audit_log naming the nomination, and a `nomination.confirm` or `nomination.unconfirm` row when the save changes whether it is confirmed.
 --
 -- SECURITY INVOKER: the policies, the column grants and the triggers of public.nominations decide every write.
 --------------------------------------------------------------------------------
@@ -274,9 +274,7 @@ DECLARE
   v_confirmed boolean;
   v_moved boolean;
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_nominations'), false) THEN
-    RAISE EXCEPTION 'admin_save_nomination: editing the nominations of the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_save_nomination', p_project_id, 'project.edit_nominations');
   IF private.entity_project_id(p_entity_type, p_entity_id) IS DISTINCT FROM p_project_id THEN
     RAISE EXCEPTION 'admin_save_nomination: the entity is not one of the project' USING ERRCODE = '22023';
   END IF;
@@ -409,6 +407,12 @@ BEGIN
   END IF;
 
   PERFORM private.audit_record(p_project_id, p_entity_type, p_entity_id, 'nominations.write', ARRAY[v_new.id::text]);
+  IF v_new.confirmed IS DISTINCT FROM COALESCE(v_old.confirmed, false) THEN
+    PERFORM private.audit_record(
+      p_project_id, p_entity_type, p_entity_id,
+      CASE WHEN v_new.confirmed THEN 'nomination.confirm' ELSE 'nomination.unconfirm' END,
+      ARRAY[v_new.id::text]);
+  END IF;
   RETURN jsonb_build_object('id', v_new.id, 'updated_at', v_new.updated_at, 'parents_created', v_parents_created);
 END;
 $$;
@@ -430,9 +434,7 @@ SET
 DECLARE
   v_old public.nominations;
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_nominations'), false) THEN
-    RAISE EXCEPTION 'admin_delete_nomination: editing the nominations of the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_delete_nomination', p_project_id, 'project.edit_nominations');
   SELECT n.* INTO v_old FROM public.nominations n WHERE n.id = p_id AND n.project_id = p_project_id FOR UPDATE;
   IF v_old.id IS NULL THEN
     RAISE EXCEPTION 'admin_delete_nomination: no such nomination in the project' USING ERRCODE = 'P0002';
@@ -456,13 +458,13 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- admin_invitation_allowed: refuse a caller who may not invite, and a registration mode the project does not allow for the type
+-- require_inviting: refuse a caller who may not invite, and a registration mode the project does not allow for the type
 --
 -- 42501 without `project.edit_entities`, 22023 for a type other than candidate and organization, and OV017 when private.registration_mode_allowed refuses the mode or the project's Contestant App is closed: an invitation of a mode that is not allowed is honoured nowhere.
 --
 -- SECURITY DEFINER because the settings are read of a project the caller may not read, after the permission is checked.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.admin_invitation_allowed (
+CREATE OR REPLACE FUNCTION private.require_inviting (
   p_project_id uuid,
   p_entity_type public.entity_type,
   p_mode text
@@ -470,9 +472,7 @@ CREATE OR REPLACE FUNCTION private.admin_invitation_allowed (
 SET
   search_path = '' AS $$
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
-    RAISE EXCEPTION 'Inviting to the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('require_inviting', p_project_id, 'project.edit_entities');
   IF p_entity_type IS NULL OR p_entity_type NOT IN ('candidate', 'organization') THEN
     RAISE EXCEPTION 'Only candidates and organizations are invited' USING ERRCODE = '22023';
   END IF;
@@ -493,7 +493,7 @@ $$;
 --
 -- Returns an array in the order given, one `{"id", "outcome", "invitation_id", "code"}` per id: `created` with the code, or `account`, `invited` or `missing` (no such entity in the project) with nulls. The code is in the answer alone: the table holds its hash.
 --
--- Refusals as private.admin_invitation_allowed gives them for the mode `code`, and 22023 for an argument of another shape. Records `invitation.create` for each new code, or `invitation.reissue` for one that replaces another.
+-- Refusals as private.require_inviting gives them for the mode `code`, and 22023 for an argument of another shape. Records `invitation.create` for each new code, or `invitation.reissue` for one that replaces another.
 --
 -- SECURITY DEFINER with an empty search_path, because no API role may read public.grants. The calls of one project wait for each other, so two of them never both find an entity without a code.
 --------------------------------------------------------------------------------
@@ -511,7 +511,7 @@ DECLARE
   v_new uuid[];
   v_replaced uuid[];
 BEGIN
-  PERFORM private.admin_invitation_allowed(p_project_id, p_entity_type, 'code');
+  PERFORM private.require_inviting(p_project_id, p_entity_type, 'code');
   IF p_ids IS NULL OR cardinality(p_ids) NOT BETWEEN 1 AND 1000 OR array_position(p_ids, NULL) IS NOT NULL
      OR cardinality(p_ids) <> (SELECT count(DISTINCT x.id) FROM unnest(p_ids) AS x(id))
      OR p_existing IS NULL OR p_existing NOT IN ('skip', 'replace', 'add') THEN
@@ -581,7 +581,7 @@ $$;
 --
 -- Returns `{"id", "updated_at", "code", "parents_created"}`, the code null but for an invitation by code, which is shown nowhere else.
 --
--- Refusals as admin_save_entity, admin_save_nomination, private.admin_invitation_allowed and, for the address, admin_create_invitation give them, and 22023 for an invitation of another shape.
+-- Refusals as admin_save_entity, admin_save_nomination, private.require_inviting and, for the address, admin_create_invitation give them, and 22023 for an invitation of another shape.
 --
 -- SECURITY INVOKER: each of the functions it calls decides what the caller may do.
 --------------------------------------------------------------------------------
@@ -617,7 +617,7 @@ BEGIN
     WHEN 'code' THEN
       v_code := public.admin_create_codes(p_project_id, v_type, ARRAY[v_id], 'skip') -> 0 -> 'code';
     WHEN 'email' THEN
-      PERFORM private.admin_invitation_allowed(p_project_id, v_type, 'email');
+      PERFORM private.require_inviting(p_project_id, v_type, 'email');
       PERFORM public.admin_create_invitation(v_type, v_id, p_invitation ->> 'email');
     ELSE NULL;
   END CASE;
@@ -627,15 +627,15 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- admin_invitation_audience: how the named candidates or organizations can be reached
+-- admin_invitation_counts: how the named candidates or organizations can be reached
 --
--- Returns the counts `{"entities", "accounts", "codes", "emails", "addresses"}`: the entities of the project among p_ids; those with an editor's account; those of the rest with an open invitation by code; those with one by email, with an account or not; and the different addresses admin_announcement_claim would mail to.
+-- Returns the counts `{"entities", "accounts", "codes", "emails", "addresses"}`: the entities of the project among p_ids; those with an editor's account; those of the rest with an open invitation by code; those with one by email, with an account or not; and the different addresses an announcement is mailed to.
 --
 -- Refusals: 42501 without `project.edit_entities`, 22023 for another type of entity or more than 5000 ids.
 --
 -- SECURITY DEFINER with an empty search_path, because no API role may read public.grants.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_invitation_audience (
+CREATE OR REPLACE FUNCTION public.admin_invitation_counts (
   p_project_id uuid,
   p_entity_type public.entity_type,
   p_ids uuid[]
@@ -643,11 +643,9 @@ CREATE OR REPLACE FUNCTION public.admin_invitation_audience (
 SET
   search_path = '' AS $$
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
-    RAISE EXCEPTION 'admin_invitation_audience: inviting to the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_invitation_counts', p_project_id, 'project.edit_entities');
   IF p_entity_type IS NULL OR p_entity_type NOT IN ('candidate', 'organization') OR p_ids IS NULL OR cardinality(p_ids) > 5000 THEN
-    RAISE EXCEPTION 'admin_invitation_audience: candidates or organizations are needed, at most 5000' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'admin_invitation_counts: candidates or organizations are needed, at most 5000' USING ERRCODE = '22023';
   END IF;
 
   RETURN (
@@ -683,30 +681,6 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- announcement_recipients: which address each announcement has been mailed to
---
--- One row per address an announcement was claimed for, so nobody is mailed twice for one request. The address is hashed by private.email_hash. admin_announcement_claim deletes the project's rows a month after they were written.
---
--- Only the SECURITY DEFINER functions of this file read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
---------------------------------------------------------------------------------
-CREATE TABLE private.announcement_recipients (
-  project_id uuid NOT NULL REFERENCES public.projects (id) ON DELETE CASCADE,
-  request_id uuid NOT NULL,
-  email_hash text NOT NULL,
-  claimed_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (project_id, request_id, email_hash)
-);
-
-ALTER TABLE private.announcement_recipients ENABLE ROW LEVEL SECURITY;
-
-REVOKE ALL ON TABLE private.announcement_recipients
-FROM
-  PUBLIC,
-  anon,
-  authenticated,
-  service_role;
-
---------------------------------------------------------------------------------
 -- announcement_addresses: the invited addresses of candidates or organizations, each with the entity it is invited to edit
 --
 -- Those of the open invitations by email whose registration mode the project allows, so a mail that tells where to ask for a sign-in link is true. An address on the placeholder domain is no mailbox and is left out.
@@ -730,92 +704,29 @@ SET
     AND private.invitation_mode_allowed(i);
 $$;
 
---------------------------------------------------------------------------------
--- admin_announcement_claim: take the next invited addresses an announcement is mailed to
---
--- Arguments: the administrator the Edge Function verified, the project, an id of the request that the page makes once, the entity type and ids chosen, and the most addresses to answer, clamped to 1..100 and 1 when NULL. The addresses are those of private.announcement_addresses that this request has not been claimed for, in their order. The claim is made before a mail is sent and is not undone when a send fails, so a request repeated after any failure mails nobody twice.
---
--- Returns `{"recipients", "remaining"}`: each recipient `{"email", "preferred_locale"}`, the locale of an account that has the address, as it is stored, or null; and how many addresses of the request are still unclaimed.
---
--- Adds an `invitation.announce` row to public.admin_audit_log for each entity whose invited address was claimed. Nothing is claimed and nothing remains for a null argument.
---
--- SECURITY DEFINER; the service role alone calls it, after the Edge Function has checked the administrator.
---------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_announcement_claim (
-  p_actor uuid,
-  p_project_id uuid,
-  p_request_id uuid,
-  p_entity_type public.entity_type,
-  p_ids uuid[],
-  p_limit integer
-) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
-SET
-  search_path = '' AS $$
-DECLARE
-  v_claimed text[];
-  v_remaining integer;
-BEGIN
-  IF p_project_id IS NULL OR p_request_id IS NULL THEN
-    RETURN jsonb_build_object('recipients', '[]'::jsonb, 'remaining', 0);
-  END IF;
-  DELETE FROM private.announcement_recipients r
-  WHERE r.project_id = p_project_id AND r.claimed_at < now() - interval '30 days';
-
-  WITH claimed AS (
-    INSERT INTO private.announcement_recipients (project_id, request_id, email_hash)
-    SELECT p_project_id, p_request_id, private.email_hash(a.email)
-    FROM (SELECT DISTINCT x.email FROM private.announcement_addresses(p_project_id, p_entity_type, p_ids) x) a
-    WHERE NOT EXISTS (
-      SELECT 1 FROM private.announcement_recipients r
-      WHERE r.project_id = p_project_id AND r.request_id = p_request_id AND r.email_hash = private.email_hash(a.email)
-    )
-    ORDER BY a.email
-    LIMIT LEAST(GREATEST(COALESCE(p_limit, 1), 1), 100)
-    ON CONFLICT DO NOTHING
-    RETURNING email_hash
-  )
-  SELECT array_agg(c.email_hash) INTO v_claimed FROM claimed c;
-
-  SELECT count(DISTINCT a.email) INTO v_remaining
-  FROM private.announcement_addresses(p_project_id, p_entity_type, p_ids) a
-  WHERE NOT EXISTS (
-    SELECT 1 FROM private.announcement_recipients r
-    WHERE r.project_id = p_project_id AND r.request_id = p_request_id AND r.email_hash = private.email_hash(a.email)
-  );
-
-  PERFORM private.audit_record_as(p_actor, p_project_id, p_entity_type, x.entity_id, 'invitation.announce', '{}')
-  FROM (
-    SELECT DISTINCT a.entity_id
-    FROM private.announcement_addresses(p_project_id, p_entity_type, p_ids) a
-    WHERE private.email_hash(a.email) = ANY (v_claimed)
-  ) x;
-
-  RETURN jsonb_build_object(
-    'recipients', COALESCE((
-      SELECT jsonb_agg(jsonb_build_object(
-        'email', a.email,
-        'preferred_locale', (
-          SELECT u.raw_user_meta_data ->> 'preferred_locale' FROM auth.users u WHERE u.email = a.email ORDER BY u.created_at LIMIT 1
-        )
-      ) ORDER BY a.email)
-      FROM (SELECT DISTINCT x.email FROM private.announcement_addresses(p_project_id, p_entity_type, p_ids) x) a
-      WHERE private.email_hash(a.email) = ANY (v_claimed)
-    ), '[]'::jsonb),
-    'remaining', v_remaining
-  );
-END;
-$$;
-
 REVOKE
-EXECUTE ON FUNCTION private.admin_parent_nomination (uuid, public.entity_type, uuid, uuid, uuid, integer),
-private.admin_invitation_allowed (uuid, public.entity_type, text),
+EXECUTE ON FUNCTION private.admin_parent_nomination (
+  uuid,
+  public.entity_type,
+  uuid,
+  uuid,
+  uuid,
+  integer
+),
+private.require_inviting (uuid, public.entity_type, text),
 private.announcement_addresses (uuid, public.entity_type, uuid[]),
-public.admin_save_nomination (uuid, public.entity_type, uuid, jsonb, uuid, timestamptz),
+public.admin_save_nomination (
+  uuid,
+  public.entity_type,
+  uuid,
+  jsonb,
+  uuid,
+  timestamptz
+),
 public.admin_delete_nomination (uuid, uuid, timestamptz),
 public.admin_create_codes (uuid, public.entity_type, uuid[], text),
 public.admin_create_contestant (uuid, text, jsonb, jsonb, jsonb),
-public.admin_invitation_audience (uuid, public.entity_type, uuid[]),
-public.admin_announcement_claim (uuid, uuid, uuid, public.entity_type, uuid[], integer)
+public.admin_invitation_counts (uuid, public.entity_type, uuid[])
 FROM
   PUBLIC,
   anon,
@@ -824,13 +735,24 @@ FROM
 
 -- The two private functions are called by functions that run as their caller.
 GRANT
-EXECUTE ON FUNCTION private.admin_parent_nomination (uuid, public.entity_type, uuid, uuid, uuid, integer),
-private.admin_invitation_allowed (uuid, public.entity_type, text),
-public.admin_save_nomination (uuid, public.entity_type, uuid, jsonb, uuid, timestamptz),
+EXECUTE ON FUNCTION private.admin_parent_nomination (
+  uuid,
+  public.entity_type,
+  uuid,
+  uuid,
+  uuid,
+  integer
+),
+private.require_inviting (uuid, public.entity_type, text),
+public.admin_save_nomination (
+  uuid,
+  public.entity_type,
+  uuid,
+  jsonb,
+  uuid,
+  timestamptz
+),
 public.admin_delete_nomination (uuid, uuid, timestamptz),
 public.admin_create_codes (uuid, public.entity_type, uuid[], text),
 public.admin_create_contestant (uuid, text, jsonb, jsonb, jsonb),
-public.admin_invitation_audience (uuid, public.entity_type, uuid[]) TO authenticated;
-
-GRANT
-EXECUTE ON FUNCTION public.admin_announcement_claim (uuid, uuid, uuid, public.entity_type, uuid[], integer) TO service_role;
+public.admin_invitation_counts (uuid, public.entity_type, uuid[]) TO authenticated;

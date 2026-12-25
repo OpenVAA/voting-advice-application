@@ -26,7 +26,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (45);
+  plan (46);
 
 -- Create test fixture data
 SELECT
@@ -355,21 +355,25 @@ SELECT
 SELECT
   reset_role ();
 
--- An external id can be set only where there is none.
-INSERT INTO
-  public.candidates (project_id, first_name, last_name, external_id)
-VALUES
-  (
-    test_id ('project_a'),
-    'Without',
-    'Identifier',
-    NULL
-  );
+-- An external id can be set only where there is none, so on a table that may lack one.
+UPDATE public.questions
+SET
+  external_id = DEFAULT
+WHERE
+  id = test_id ('question_a');
 
 SELECT
   lives_ok (
-    $$UPDATE candidates SET external_id = 'set-by-postgres' WHERE external_id IS NULL AND first_name = 'Without'$$,
-    'postgres can update external_id on candidates (bypasses column grants)'
+    $$UPDATE questions SET external_id = 'set-by-postgres' WHERE id = test_id ('question_a')$$,
+    'postgres can set a missing external_id'
+  );
+
+SELECT
+  throws_ok (
+    $$INSERT INTO candidates (project_id, first_name, last_name, external_id) VALUES (test_id ('project_a'), 'Without', 'Identifier', NULL)$$,
+    '23502',
+    NULL,
+    'no writer stores a candidate without an external_id'
   );
 
 -- =====================================================================
@@ -447,7 +451,7 @@ SELECT
 -- =====================================================================
 -- Section 7: The authenticated UPDATE privilege set, read from the catalogue
 --
--- A count catches both failure directions at once: a column silently left granted, and a column accidentally revoked alongside the intended ones. Both counts include `confirmed`, which is granted and guarded by `enforce_entity_immutability()`.
+-- The list catches both failure directions at once and names the column: one silently left granted, and one accidentally revoked alongside the intended ones. Both lists include `confirmed`, which is granted and guarded by `enforce_entity_immutability()`.
 -- =====================================================================
 SELECT
   reset_role ();
@@ -456,7 +460,12 @@ SELECT
   is (
     (
       SELECT
-        count(*)::integer
+        string_agg(
+          column_name::text,
+          ', '
+          ORDER BY
+            column_name::text COLLATE "C"
+        )
       FROM
         information_schema.column_privileges
       WHERE
@@ -465,15 +474,20 @@ SELECT
         AND table_schema = 'public'
         AND table_name = 'candidates'
     ),
-    11,
-    'authenticated holds UPDATE on exactly 11 columns of candidates'
+    'answers, color, confirmed, custom_data, first_name, image, info, last_name, short_name, subtype, updated_at',
+    'authenticated holds UPDATE on exactly these columns of candidates'
   );
 
 SELECT
   is (
     (
       SELECT
-        count(*)::integer
+        string_agg(
+          column_name::text,
+          ', '
+          ORDER BY
+            column_name::text COLLATE "C"
+        )
       FROM
         information_schema.column_privileges
       WHERE
@@ -482,8 +496,8 @@ SELECT
         AND table_schema = 'public'
         AND table_name = 'organizations'
     ),
-    10,
-    'authenticated holds UPDATE on exactly 10 columns of organizations'
+    'answers, color, confirmed, custom_data, image, info, name, short_name, subtype, updated_at',
+    'authenticated holds UPDATE on exactly these columns of organizations'
   );
 
 -- =====================================================================

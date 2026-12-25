@@ -15,7 +15,11 @@
 --
 -- Invoker rights: row-level security gates the read and the write besides the explicit check.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_save_text_overrides (p_project_id uuid, p_expected jsonb, p_changes jsonb) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+CREATE OR REPLACE FUNCTION public.admin_save_text_overrides (
+  p_project_id uuid,
+  p_expected jsonb,
+  p_changes jsonb
+) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY INVOKER
 SET
   search_path = '' AS $$
 DECLARE
@@ -23,9 +27,7 @@ DECLARE
   v_stored jsonb;
   v_overrides jsonb;
 BEGIN
-  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_app_settings'), false) THEN
-    RAISE EXCEPTION 'Editing the texts of the project is not allowed' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('admin_save_text_overrides', p_project_id, 'project.edit_app_settings');
   IF jsonb_typeof(p_expected) IS DISTINCT FROM 'object' OR jsonb_typeof(p_changes) IS DISTINCT FROM 'object'
     OR jsonb_path_exists(jsonb_build_array(p_expected, p_changes), 'strict $[*].* ? (@.type() != "object")')
     OR jsonb_path_exists(jsonb_build_array(p_expected, p_changes), 'strict $[*].*.* ? (@.type() != "string" && @.type() != "null")', '{}', true) THEN

@@ -2,14 +2,18 @@
 --
 -- The list itself never reaches the database. The Admin App reads it in the browser, asks admin_match_identifiers whom its identifiers name, compares the rest with admin_official_list_data, and writes the administrator's choices with admin_apply_official_list.
 --
+-- - private.nomination_lines() - nominations and those above each
+-- - private.require_official_list() - refuse a caller who may not confirm the project's nominations
 -- - admin_official_list_data() - the candidates, nominations, constituencies and parties of one election
 -- - admin_match_identifiers() - the candidates that identity codes, birth dates or other identifiers name
+-- - private.nomination_publish() - confirm a nomination, its candidate and everything they stand under
 -- - admin_apply_official_list() - confirm, correct, add and unconfirm nominations, all or nothing
 --
 -- Depends on:
--- - 104-nominations.sql, 301-auth-functions.sql (user_can), 307-audit-triggers.sql (private.audit_append)
+-- - 000-enums.sql (identity_identifier_kind), 104-nominations.sql, 307-audit-triggers.sql (private.audit_append)
 -- - 506-invitation-rpcs.sql (private.identity_identifiers, private.identity_registrations, private.identifier_key)
--- - 507-admin-contestant-rpcs.sql (private.audit_record), 515-admin-entity-rpcs.sql (admin_save_entity), 516-admin-nomination-rpcs.sql (admin_save_nomination)
+-- - 507-admin-contestant-rpcs.sql (private.audit_record), 508-admin-contestant-service-rpcs.sql (private.admin_account_privileged)
+-- - 510-tenancy-rpcs.sql (private.require_project_permission), 515-admin-entity-rpcs.sql (admin_save_entity), 516-admin-nomination-rpcs.sql (admin_save_nomination)
 --------------------------------------------------------------------------------
 -- nomination_lines: nominations and those above each
 --
@@ -53,22 +57,17 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- official_list_allowed: refuse a caller who may not confirm the project's nominations
+-- require_official_list: refuse a caller who may not confirm the project's nominations
 --
 -- Raises 42501 without `project.edit_entities`, `project.edit_nominations` and `nomination.confirm`.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.official_list_allowed (p_project_id uuid) RETURNS void LANGUAGE plpgsql STABLE SECURITY INVOKER
+CREATE OR REPLACE FUNCTION private.require_official_list (p_project_id uuid) RETURNS void LANGUAGE plpgsql STABLE SECURITY INVOKER
 SET
   search_path = '' AS $$
 BEGIN
-  IF NOT COALESCE(
-    public.user_can('project', p_project_id, 'project.edit_entities')
-    AND public.user_can('project', p_project_id, 'project.edit_nominations')
-    AND public.user_can('project', p_project_id, 'nomination.confirm'),
-    false
-  ) THEN
-    RAISE EXCEPTION 'The official list of nominations is for those who may confirm them' USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_project_permission('require_official_list', p_project_id, 'project.edit_entities');
+  PERFORM private.require_project_permission('require_official_list', p_project_id, 'project.edit_nominations');
+  PERFORM private.require_project_permission('require_official_list', p_project_id, 'nomination.confirm');
 END;
 $$;
 
@@ -79,9 +78,9 @@ $$;
 -- - `elections`: `{ "id", "name" }` of every election; `election`: `{ "id", "round", "parent_required" }` of the one read, at its current round;
 -- - `constituencies`: `{ "id", "name", "short_name", "external_id" }` of those the election is held in; `organizations`: the same of every party;
 -- - `candidates`: `{ "id", "first_name", "last_name", "external_id" }` of the project;
--- - `nominations`: the candidates' nominations at the round, `{ "id", "candidate_id", "constituency_id", "organization_id", "election_symbol", "updated_at", "confirmed", "public", "waiting" }`. `organization_id` is the party the candidate stands under, through a faction too. `public`: the nomination, the candidate and everything they stand under are confirmed, but for what waits for a parent. `waiting`: something in that line does.
+-- - `nominations`: the candidates' nominations at the round, `{ "id", "candidate_id", "constituency_id", "organization_id", "election_symbol", "updated_at", "confirmed", "public", "waiting" }`. `organization_id` is the party the candidate stands under, through a faction too. `public`: the nomination, the candidate and everything they stand under are confirmed. `waiting`: something in that line does.
 --
--- SECURITY DEFINER after private.official_list_allowed, so that no policy is evaluated for each of thousands of rows.
+-- SECURITY DEFINER after private.require_official_list, so that no policy is evaluated for each of thousands of rows.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_official_list_data (
   p_project_id uuid,
@@ -93,7 +92,7 @@ DECLARE
   v_election public.elections;
   v_round integer;
 BEGIN
-  PERFORM private.official_list_allowed(p_project_id);
+  PERFORM private.require_official_list(p_project_id);
 
   SELECT e.* INTO v_election
   FROM public.elections e
@@ -159,7 +158,7 @@ BEGIN
         SELECT
           a.start_id,
           (array_agg(a.entity_id) FILTER (WHERE a.entity_type = 'organization'))[1] AS organization_id,
-          bool_and(a.ready OR (a.waiting AND a.depth > 0)) AS is_public,
+          bool_and(a.ready) AS is_public,
           bool_or(a.waiting) AS is_waiting
         FROM private.nomination_lines(ARRAY(
           SELECT x.id FROM public.nominations x WHERE x.election_id = v_election.id AND x.candidate_id IS NOT NULL
@@ -180,11 +179,13 @@ $$;
 --
 -- p_kind is a kind of private.identity_identifiers and p_values the list's values, at most 5000, compared by private.identifier_key. A birth date is given as year, month and day.
 --
--- Returns `{ "matches": [{ "index", "ids" }], "unidentified": [<candidate id>] }`: for each value that names anybody, its place in p_values from 0 and the candidates; and the candidates none of whose accounts has an identifier of the kind. An account stands for the candidate its identity registered in the project while it still edits it, and otherwise for every candidate it edits. No stored value is answered.
+-- Returns `{ "matches": [{ "index", "ids" }], "unidentified": [<candidate id>] }`: for each value that names anybody, its place in p_values from 0 and the candidates; and the candidates none of whose accounts has an identifier of the kind. An account stands for the candidate its identity registered in the project while it still edits it, and otherwise for every candidate it edits. A match confirms the value asked, so the audit row names the candidates matched.
 --
--- Records one `nominations.compare` row of the project in public.admin_audit_log, with the kind and how many values were asked and matched.
+-- A privileged account (private.admin_account_privileged) is matched only for the candidate its identity registered in this project, and is otherwise as one without an identifier. admin_identifier_reveal refuses such an account altogether: it shows every identifier the account has, while a match here says only that a value the administrator already holds is that of somebody who identified themselves for this project.
 --
--- Refusals: 42501 as private.official_list_allowed; 22023 for another kind or no list of at most 5000.
+-- Records one `nominations.compare` row of the project in public.admin_audit_log, with the kind, how many values were asked and matched, and the ids of the candidates matched.
+--
+-- Refusals: 42501 as private.require_official_list; 22023 for another kind or no list of at most 5000.
 --
 -- SECURITY DEFINER because no API role reads the identifiers or public.grants.
 --------------------------------------------------------------------------------
@@ -195,8 +196,8 @@ DECLARE
   v_matches jsonb;
   v_unidentified jsonb;
 BEGIN
-  PERFORM private.official_list_allowed(p_project_id);
-  IF p_kind IS NULL OR p_kind NOT IN ('identity_code', 'birth_date', 'other') OR p_values IS NULL OR cardinality(p_values) > 5000 THEN
+  PERFORM private.require_official_list(p_project_id);
+  IF p_kind IS NULL OR p_kind <> ALL (enum_range(NULL::public.identity_identifier_kind)::text[]) OR p_values IS NULL OR cardinality(p_values) > 5000 THEN
     RAISE EXCEPTION 'admin_match_identifiers: a kind of identifier and at most 5000 values are needed' USING ERRCODE = '22023';
   END IF;
 
@@ -207,11 +208,14 @@ BEGIN
     JOIN public.candidates c ON c.id = g.target_id AND c.project_id = p_project_id
     LEFT JOIN private.identity_registrations r
       ON r.user_id = i.user_id AND r.project_id = p_project_id AND r.entity_type = 'candidate' AND r.entity_id = c.id
-    WHERE i.kind = p_kind
+    WHERE i.kind = p_kind::public.identity_identifier_kind
   ), person AS (
     SELECT h.match_key, h.candidate_id
     FROM held h
-    WHERE h.own OR NOT EXISTS (SELECT 1 FROM held o WHERE o.user_id = h.user_id AND o.own)
+    WHERE h.own OR (
+      NOT EXISTS (SELECT 1 FROM held o WHERE o.user_id = h.user_id AND o.own)
+      AND NOT private.admin_account_privileged(p_project_id, h.user_id)
+    )
   ), asked AS (
     SELECT v.ord - 1 AS index, private.identifier_key(v.value) AS match_key
     FROM unnest(p_values) WITH ORDINALITY AS v (value, ord)
@@ -232,7 +236,15 @@ BEGIN
 
   PERFORM private.audit_append(
     (SELECT auth.uid()), p_project_id, NULL, 'nominations.compare', '{}',
-    jsonb_build_object('kind', p_kind, 'values', cardinality(p_values), 'matched', jsonb_array_length(v_matches)),
+    jsonb_build_object(
+      'kind', p_kind,
+      'values', cardinality(p_values),
+      'matched', jsonb_array_length(v_matches),
+      'candidates', (
+        SELECT COALESCE(jsonb_agg(DISTINCT i.id), '[]'::jsonb)
+        FROM jsonb_array_elements(v_matches) AS m (value), jsonb_array_elements(m.value -> 'ids') AS i (id)
+      )
+    ),
     NULL);
   RETURN jsonb_build_object('matches', v_matches, 'unidentified', v_unidentified);
 END;
@@ -286,7 +298,7 @@ $$;
 --
 -- Returns `{ "written": <how many>, "created": [<candidate id>] }`, the created candidates in the order of their changes, or, with nothing written, `{ "refused": { "index", "code" } }`: the place of the change that could not be made, from 0, and its SQLSTATE, those of admin_save_nomination and admin_save_entity, OV007 for a nomination written since it was read, P0002 for one that is not a candidate's of the project and OV008 for one without the party its election requires.
 --
--- Raises 42501 as private.official_list_allowed, and 22023 for anything but 1 to 500 changes of these shapes.
+-- Raises 42501 as private.require_official_list, and 22023 for anything but 1 to 500 changes of these shapes.
 --
 -- SECURITY INVOKER: every write meets the policies of its table.
 --------------------------------------------------------------------------------
@@ -303,7 +315,7 @@ DECLARE
   v_created uuid[] := ARRAY[]::uuid[];
   v_state text;
 BEGIN
-  PERFORM private.official_list_allowed(p_project_id);
+  PERFORM private.require_official_list(p_project_id);
   IF jsonb_typeof(p_changes) IS DISTINCT FROM 'array' OR jsonb_array_length(p_changes) NOT BETWEEN 1 AND 500 OR EXISTS (
     SELECT 1
     FROM jsonb_array_elements(p_changes) AS c (value)
@@ -374,7 +386,7 @@ $$;
 
 REVOKE
 EXECUTE ON FUNCTION private.nomination_lines (uuid[]),
-private.official_list_allowed (uuid),
+private.require_official_list (uuid),
 private.nomination_publish (uuid, uuid),
 public.admin_official_list_data (uuid, uuid),
 public.admin_match_identifiers (uuid, text, text[]),
@@ -387,7 +399,7 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION private.nomination_lines (uuid[]),
-private.official_list_allowed (uuid),
+private.require_official_list (uuid),
 private.nomination_publish (uuid, uuid),
 public.admin_official_list_data (uuid, uuid),
 public.admin_match_identifiers (uuid, text, text[]),

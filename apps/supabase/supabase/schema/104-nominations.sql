@@ -56,7 +56,7 @@ CREATE TABLE public.nominations (
   election_symbol text,
   -- The nomination this one sits under, per the hierarchy above. NO ACTION, not CASCADE, so deleting a parent never silently deletes the nominations under it: the delete is refused while children remain. NO ACTION rather than RESTRICT because the check runs at the end of the statement, which lets bulk_delete remove a parent and its children in one statement.
   parent_nomination_id uuid REFERENCES public.nominations (id) ON DELETE NO ACTION,
-  -- Whether an admin has confirmed the nomination; it is public only when this is true. The default is load-bearing: the column is absent from the INSERT column grant in 303-column-grants.sql, so every row an authenticated caller inserts starts unconfirmed.
+  -- Whether an admin has confirmed the nomination; it is public only when this is true, and its entity and everything it is under are confirmed. The default is load-bearing: the column is absent from the INSERT column grant in 303-column-grants.sql, so every row an authenticated caller inserts starts unconfirmed.
   confirmed boolean NOT NULL DEFAULT false,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
   external_id text,

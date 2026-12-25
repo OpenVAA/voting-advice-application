@@ -21,7 +21,7 @@
 -- - id - primary key, immutable
 -- - sort_order - presentation order, admin-controlled
 -- - created_at - audit field, maintained by the database
--- - external_id - the import identity, owned by bulk_import
+-- - external_id - the import identity, set at creation or by an administrator, never by the entity's editor
 --
 -- `confirmed` is in the allowed list because a column grant cannot tell a candidate from a project administrator holding `entity.confirm`. Rule 1 of `enforce_entity_immutability()` refuses a change to it, in either direction, by a caller without that permission; 19-entity-immutability.test.sql asserts the refusal.
 --
@@ -57,7 +57,7 @@ UPDATE (
 -- - id - primary key, immutable
 -- - sort_order - presentation order, admin-controlled
 -- - created_at - audit field, maintained by the database
--- - external_id - the import identity, owned by bulk_import
+-- - external_id - the import identity, set at creation or by an administrator, never by the entity's editor
 --
 -- `confirmed`, `name` and `short_name` are allowed and guarded by `enforce_entity_immutability()`, as on `candidates`.
 --
@@ -92,7 +92,7 @@ UPDATE (
 -- - organization_id - the parent association, structural
 -- - id - primary key, immutable
 -- - sort_order - presentation order, admin-controlled
--- - external_id - the import identity, owned by bulk_import
+-- - external_id - the import identity, set at creation or by an administrator, never by the entity's editor
 -- - created_at - audit field, maintained by the database
 --
 -- `confirmed`, `name` and `short_name` are allowed and guarded by `enforce_entity_immutability()`, as on `candidates`.
@@ -128,7 +128,7 @@ UPDATE (
 -- - project_id - determines project tenancy
 -- - id - primary key, immutable
 -- - sort_order - presentation order, admin-controlled
--- - external_id - the import identity, owned by bulk_import
+-- - external_id - the import identity, set at creation or by an administrator, never by the entity's editor
 -- - created_at - audit field, maintained by the database
 --
 -- `confirmed`, `name` and `short_name` are allowed and guarded by `enforce_entity_immutability()`, as on `candidates`.

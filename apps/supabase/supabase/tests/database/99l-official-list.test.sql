@@ -1,6 +1,6 @@
 -- 99l-official-list.test.sql: an official nomination list, from a bank sign-in's identifiers to the nominations written
 --
--- `identity_identifiers_store` keeps an identity's identifiers where no API role reads them; `admin_match_identifiers` answers whom a list's values name and never a stored value; `admin_official_list_data` answers what a list is compared with; `admin_apply_official_list` writes a batch of choices, all or nothing. Every assertion's description begins with `OFFICIAL-LIST: `.
+-- `identity_identifiers_store` keeps an identity's identifiers where no API role reads them; `admin_match_identifiers` answers whom a list's values name and records whom it named; `admin_official_list_data` answers what a list is compared with; `admin_apply_official_list` writes a batch of choices, all or nothing. Every assertion's description begins with `OFFICIAL-LIST: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, test_sqlstate_as, reset_role)
@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (48);
+  plan (51);
 
 SELECT
   create_test_data ();
@@ -122,14 +122,14 @@ VALUES
     test_id ('project_a'),
     'Eino',
     'Echo',
-    NULL
+    'e-1'
   ),
   (
     pg_temp.id ('waiting'),
     test_id ('project_a'),
     'Wade',
     'Waiting',
-    NULL
+    'w-1'
   );
 
 INSERT INTO
@@ -321,7 +321,7 @@ SELECT
       test_id ('candidate_a'),
       test_user_id ('candidate_a'),
       test_user_id ('admin_a')
-    ) -> 'identifiers',
+    ) -> 'personal_identifiers',
     '{"identity_code": "150190-999X", "birth_date": "1990-01-15"}'::jsonb,
     'OFFICIAL-LIST: the look-up of one account answers its identifiers'
   );
@@ -411,7 +411,19 @@ SELECT
     (
       SELECT
         jsonb_agg(
-          l.details
+          l.details || jsonb_build_object(
+            'candidates',
+            (
+              SELECT
+                jsonb_agg(
+                  c.id
+                  ORDER BY
+                    c.id
+                )
+              FROM
+                jsonb_array_elements(l.details -> 'candidates') AS c (id)
+            )
+          )
           ORDER BY
             l.details ->> 'kind' DESC
         )
@@ -422,8 +434,40 @@ SELECT
         AND l.entity_id IS NULL
         AND l.actor_id = test_user_id ('admin_a')
     ),
-    '[{"kind": "identity_code", "values": 3, "matched": 1}, {"kind": "birth_date", "values": 1, "matched": 1}]'::jsonb,
-    'OFFICIAL-LIST: each comparison is recorded with counts alone'
+    jsonb_build_array(
+      jsonb_build_object(
+        'kind',
+        'identity_code',
+        'values',
+        3,
+        'matched',
+        1,
+        'candidates',
+        jsonb_build_array(test_id ('candidate_a'))
+      ),
+      jsonb_build_object(
+        'kind',
+        'birth_date',
+        'values',
+        1,
+        'matched',
+        1,
+        'candidates',
+        (
+          SELECT
+            jsonb_agg(
+              c.id
+              ORDER BY
+                to_jsonb(c.id)
+            )
+          FROM
+            unnest(
+              ARRAY[test_id ('candidate_a'), test_id ('candidate_a2')]
+            ) AS c (id)
+        )
+      )
+    ),
+    'OFFICIAL-LIST: each comparison is recorded with its counts and the candidates it named, and no value'
   );
 
 INSERT INTO
@@ -453,6 +497,34 @@ SELECT
     'OFFICIAL-LIST: an account that edits two candidates stands for both'
   );
 
+-- An account that also administers the project is privileged.
+SELECT
+  reset_role ();
+
+INSERT INTO
+  public.grants (user_id, scope, target_id, role)
+VALUES
+  (
+    test_user_id ('candidate_a'),
+    'project',
+    test_id ('project_a'),
+    'admin'
+  );
+
+SELECT
+  pg_temp.be ('admin_a');
+
+SELECT
+  is (
+    public.admin_match_identifiers (
+      test_id ('project_a'),
+      'identity_code',
+      ARRAY['150190-999X']
+    ) -> 'matches',
+    '[]'::jsonb,
+    'OFFICIAL-LIST: a privileged account is not matched for the candidates it edits'
+  );
+
 SELECT
   reset_role ();
 
@@ -465,6 +537,28 @@ VALUES
     'candidate',
     test_id ('candidate_a')
   );
+
+SELECT
+  pg_temp.be ('admin_a');
+
+SELECT
+  is (
+    public.admin_match_identifiers (
+      test_id ('project_a'),
+      'identity_code',
+      ARRAY['150190-999X']
+    ) -> 'matches' -> 0 -> 'ids',
+    jsonb_build_array(test_id ('candidate_a')),
+    'OFFICIAL-LIST: but is for the candidate its identity registered'
+  );
+
+SELECT
+  reset_role ();
+
+DELETE FROM public.grants
+WHERE
+  user_id = test_user_id ('candidate_a')
+  AND scope = 'project';
 
 SELECT
   pg_temp.be ('admin_a');
@@ -563,6 +657,49 @@ SELECT
     '{"Alpha": [true, true, true, false], "Delta": [true, false, false, false], "Waiting": [false, false, false, true]}'::jsonb,
     'OFFICIAL-LIST: each nomination has its party, and tells whether voters could see it and whether it waits for a party'
   );
+
+-- The party of a confirmed candidate, itself waiting for its alliance.
+SELECT
+  reset_role ();
+
+UPDATE public.nominations
+SET
+  confirmed = false,
+  custom_data = '{"requestedParentOrganization": "An alliance"}'
+WHERE
+  organization_id = test_id ('org_a');
+
+SELECT
+  pg_temp.be ('admin_a');
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_build_array(n -> 'confirmed', n -> 'public', n -> 'waiting')
+      FROM
+        jsonb_array_elements(
+          public.admin_official_list_data (test_id ('project_a')) -> 'nominations'
+        ) AS n
+      WHERE
+        n ->> 'candidate_id' = test_id ('candidate_a')::text
+    ),
+    '[true, false, true]'::jsonb,
+    'OFFICIAL-LIST: a confirmed nomination under a party that waits for its own parent is not public'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE public.nominations
+SET
+  confirmed = true,
+  custom_data = NULL
+WHERE
+  organization_id = test_id ('org_a');
+
+SELECT
+  pg_temp.be ('admin_a');
 
 SELECT
   is (
