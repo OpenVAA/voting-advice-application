@@ -33,6 +33,15 @@ export function catalogueLocalized(text: string): LocalizedText {
   return Object.freeze(Object.fromEntries(CATALOGUE_LOCALES.map((locale) => [locale, `${text} (${locale})`])));
 }
 
+/**
+ * A text for every project locale, by locale code.
+ *
+ * @param text - The text in the locale of a code.
+ */
+export function textsFor(text: (code: string) => string): Record<string, string> {
+  return Object.fromEntries(staticSettings.supportedLocales.map(({ code }) => [code, text(code)]));
+}
+
 /** The test ids of the question list, as the page carries them. Row-level ids repeat per row: a spec scopes them by the section's `data-category-id` and by the row header's text. */
 export const LIST_TEST_IDS = Object.freeze({
   status: 'admin-questions-status',
@@ -96,11 +105,13 @@ export const IMPORT_TEST_IDS = Object.freeze({
   notice: 'admin-import-notice',
   error: 'admin-import-error',
   changes: 'admin-import-changes',
+  removeLinks: 'admin-import-remove-links',
   confirm: 'admin-import-confirm',
   commit: 'admin-import-commit',
   stale: 'admin-import-stale',
   recheck: 'admin-import-recheck',
   result: 'admin-import-result',
+  codes: 'admin-import-codes',
   close: 'admin-import-close',
   chooseAnother: 'admin-import-choose-another',
   cancel: 'admin-import-cancel'
@@ -116,6 +127,7 @@ export type ImportSectionKind = 'errors' | 'confirm' | 'create' | 'update' | 'un
 export const EXPORT_TEST_IDS = Object.freeze({
   open: 'admin-questions-export',
   dialog: 'admin-export-dialog',
+  options: 'admin-export-options',
   format: 'admin-export-format',
   expansion: 'admin-export-expansion',
   imagesOmitted: 'admin-export-images-omitted',

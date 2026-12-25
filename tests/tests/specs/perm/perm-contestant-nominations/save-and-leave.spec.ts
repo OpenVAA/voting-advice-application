@@ -8,6 +8,7 @@
 
 import {
   CHANGED_SYMBOL,
+  CHILD_CANDIDATE_CONFIRMED_NOMINATION_EXTERNAL_ID,
   continueToDetails,
   EDIT_CANDIDATE_LIST_CARD,
   EDIT_CANDIDATE_SEEDED_NOMINATION,
@@ -37,8 +38,10 @@ import {
   EDIT_CANDIDATE_EDITOR,
   EDIT_CANDIDATE_ELECTION_SYMBOL,
   EDIT_ORGANIZATION_EDITOR,
+  EDIT_ORGANIZATION_LIST_NOMINATION_EXTERNAL_ID,
   GREEN_ORGANIZATION_NAME,
   LIST_ELECTION_NAME,
+  LIST_NORTH_CONTEST,
   LIST_SOUTH_CONTEST,
   NORTH_CONSTITUENCY_NAME,
   OPEN_ELECTION_NAME,
@@ -270,6 +273,43 @@ test.describe('contestant-nominations: the main button, a refused save and leavi
         await contestantNominationsPage.expectCardOf(EDIT_ORGANIZATION_LIST_VIEW_CARD);
         await contestantNominationsPage.expectCardOf(EDIT_ORGANIZATION_OPEN_VIEW_CARD);
         await contestantNominationEditor.expectNoDialog();
+      }
+    );
+
+    test(
+      'locked: a confirmed nomination with a confirmed candidate under it cannot be changed, and the other one still can',
+      { tag: '@nomination-definition' },
+      async ({ contestantNominationEditor, contestantNominationsPage }) => {
+        const listCard = { election: LIST_ELECTION_NAME.en };
+        const openCard = { election: OPEN_ELECTION_NAME.en };
+        await startFrom(EDIT_ORGANIZATION_EDITOR.grant, 'seeded');
+        await setAnswers(EDIT_ORGANIZATION_EDITOR.grant, { requiredInfo: false, opinions: [] });
+        await setNominations(CHILD_CANDIDATE, 'none');
+        await addNomination(CHILD_CANDIDATE, LIST_NORTH_CONTEST, {
+          externalId: CHILD_CANDIDATE_CONFIRMED_NOMINATION_EXTERNAL_ID,
+          confirmed: true,
+          parent: { kind: 'nomination', externalId: EDIT_ORGANIZATION_LIST_NOMINATION_EXTERNAL_ID }
+        });
+        try {
+          await continueToDetails(contestantNominationEditor, EDIT_ORGANIZATION_EDITOR.grant);
+          await contestantNominationEditor.expectCards([EDIT_ORGANIZATION_LIST_CARD, EDIT_ORGANIZATION_OPEN_CARD]);
+          await contestantNominationEditor.expectLocked(listCard);
+
+          // The other nomination has none under it, so its change is stored and it waits for confirmation. The locked one stays confirmed, and so does the candidate's.
+          await contestantNominationEditor.typeSymbol(openCard, CHANGED_SYMBOL);
+          await contestantNominationEditor.submit();
+          await contestantNominationsPage.expectShown(EDIT_ORGANIZATION_EDITOR.grant);
+          await contestantNominationEditor.expectNoStep();
+          expect(await nominationsOf(EDIT_ORGANIZATION_EDITOR.grant)).toEqual([
+            EDIT_ORGANIZATION_LIST_SEEDED_NOMINATION,
+            { ...EDIT_ORGANIZATION_OPEN_SEEDED_NOMINATION, electionSymbol: CHANGED_SYMBOL, confirmed: false }
+          ]);
+          expect((await nominationsOf(CHILD_CANDIDATE)).map(({ confirmed }) => confirmed)).toEqual([true]);
+          await contestantNominationEditor.expectNoDialog();
+        } finally {
+          await setNominations(CHILD_CANDIDATE, 'seeded');
+          await setNominations(EDIT_ORGANIZATION_EDITOR.grant, 'seeded');
+        }
       }
     );
 

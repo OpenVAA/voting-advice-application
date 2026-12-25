@@ -529,7 +529,7 @@ for (const viewport of PHONE_VIEWPORTS) {
           await setEntityConfirmed(GREEN_ORGANIZATION, false);
           try {
             await continueToDetails(contestantNominationEditor, EDIT_CANDIDATE_EDITOR.grant);
-            await contestantNominationEditor.expectCards([EDIT_CANDIDATE_LIST_CARD]);
+            await contestantNominationEditor.expectCards([{ ...EDIT_CANDIDATE_LIST_CARD, confirmed: false }]);
             // The party the card stands under is the group's first option, beside the three parties still listed and "Other".
             const unlisted = await contestantNominationEditor.boxesOf(listCard);
             await pageGeometry.expectWithinViewportWidth(unlisted.card, 'the card');
@@ -539,6 +539,7 @@ for (const viewport of PHONE_VIEWPORTS) {
             await contestantNominationEditor.expectNoDialog();
           } finally {
             await setEntityConfirmed(GREEN_ORGANIZATION, true);
+            await setNominations(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
           }
         }
       );

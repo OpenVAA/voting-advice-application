@@ -9,7 +9,7 @@
  *   - `createNominationsPanel(page)` — the steps of the panel; a write waits until the page has drawn the panel afresh.
  *   - `NominationsPanelFixture` — the type of those steps.
  *
- * Private to the file: `contestantsMessage(key)`, a message of the Admin App's contestant pages, and `PANEL_MARK`, the property a write sets on the panel to see it drawn afresh.
+ * Private to the file: `contestantsMessage(key)`, a message of the Admin App's contestant pages, and `PANEL_MARK`, the property a write sets on the nomination to see it drawn afresh.
  */
 
 import { expect } from '@playwright/test';
@@ -46,7 +46,7 @@ export const NOMINATIONS_PANEL_COPY = Object.freeze({
   /** The confirm prompt of a nomination whose contestant is not confirmed. */
   confirmBody: (place: NominationPlace) =>
     fillMessage(contestantsMessage('nominations.dialogs.confirm.bodyHidden'), { ...place }),
-  /** The prompt that removes a nomination's confirmation. */
+  /** The prompt that removes the confirmation of a candidate's nomination. */
   unconfirmBody: (place: NominationPlace) =>
     fillMessage(contestantsMessage('nominations.dialogs.unconfirm.body'), { ...place }),
   /** The Confirm all prompt of a contestant of `entityType` who is not confirmed. */
@@ -60,7 +60,7 @@ function contestantsMessage(key: string): string {
 }
 
 /**
- * The steps of the Nominations panel on a contestant's page. A write waits until the page has drawn the panel afresh, so a control a later step presses is the new panel's.
+ * The steps of the Nominations panel on a contestant's page. A write waits until the page has drawn the nomination afresh, so a control a later step presses is the new row's.
  *
  * @param page - The page, on a contestant's page.
  */
@@ -73,15 +73,16 @@ export function createNominationsPanel(page: Page) {
   }
 
   /**
-   * Make a write in the panel and wait until the page has drawn the panel afresh from the nominations as they now are, which it does whenever a nomination's version changes. A control pressed before that is gone with the panel it was in.
+   * Make a write in the panel, which lists one nomination, and wait until the page has drawn that nomination afresh, which it does whenever its version changes. A control pressed before that is gone with what it was in.
    */
   async function write(action: () => Promise<void>, notice: string): Promise<void> {
-    await panel.evaluate((element, mark) => Reflect.set(element, mark, true), PANEL_MARK);
+    const drawn = panel.getByTestId(PANEL_TEST_IDS.confirmed);
+    await drawn.evaluate((element, mark) => Reflect.set(element, mark, true), PANEL_MARK);
     await action();
     await expectStatus(notice);
     await expect
-      .poll(() => panel.evaluate((element, mark) => Reflect.get(element, mark) === true, PANEL_MARK), {
-        message: 'the panel is drawn afresh',
+      .poll(() => drawn.evaluate((element, mark) => Reflect.get(element, mark) === true, PANEL_MARK), {
+        message: 'the nomination is drawn afresh',
         timeout: TIMEOUTS.slowPage
       })
       .toBe(false);
@@ -137,9 +138,14 @@ export function createNominationsPanel(page: Page) {
       return page.getByTestId(PANEL_TEST_IDS.confirmAll);
     },
 
-    /** The note that the viewer may only read the nominations. */
-    readOnly(): Locator {
-      return page.getByTestId(PANEL_TEST_IDS.readOnly);
+    /** The button that adds a nomination. */
+    addButton(): Locator {
+      return panel.getByTestId(PANEL_TEST_IDS.add);
+    },
+
+    /** A row's button that edits the nomination in a dialog. */
+    editButton(row: Locator): Locator {
+      return row.getByTestId(PANEL_TEST_IDS.edit);
     },
 
     /** The confirm prompt a row's confirm button opened. */
@@ -196,5 +202,5 @@ export function createNominationsPanel(page: Page) {
 
 export type NominationsPanelFixture = ReturnType<typeof createNominationsPanel>;
 
-/** The property {@link createNominationsPanel} sets on the panel before a write, to see afterwards that the page has drawn it afresh. */
+/** The property {@link createNominationsPanel} sets on the nomination before a write, to see afterwards that the page has drawn it afresh. */
 const PANEL_MARK = 'e2eBeforeWrite';

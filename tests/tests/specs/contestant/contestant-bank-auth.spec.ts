@@ -2,7 +2,7 @@
  * The identity-callback Edge Function, called directly (no browser, no live identity provider).
  *
  * Each test builds a synthetic JWE-encrypted Idura id_token (fixed test keys, kid test-enc-1/test-sig-1) with `buildTestIdToken`'s defaults: the issuer `MOCK_ISSUER` and the audience `MOCK_AUDIENCE` of the mock OIDC issuer (tests/tests/support/mockOidcIssuer.ts), so this spec and the browser specs are served by one `identity-callback` environment. It POSTs the token with a project and an entity type as the frontend server does, with the run's server secret in the credential header, and asserts the function's closed answer and what it wrote:
- * 1. A new identity gets an account, a confirmed candidate with the token's names, one editor grant and a registration of the candidate, and an `app_metadata` that holds the provider, the match property and the match value and neither a record of registrations, `hetu` nor `birthdate`.
+ * 1. A new identity gets an account, a confirmed candidate with the token's names, one editor grant and a registration of the candidate, and an `app_metadata` that holds the provider, the match property and the match value and neither a record of registrations, `hetu` nor `birthdate`. Those two are kept where only the database's own functions read them.
  * 2. The same identity is found again, and the two claims an older account still holds are removed.
  * 3. The same identity registers an organization beside the candidate: unconfirmed, nameless, its own grant and registration, which the account's own session reads back through `get_user_entities`.
  * 4. A sign-in of the same identity answers `signed_in` with a token that opens the account's own session, and writes no account, entity, grant or registration.
@@ -308,6 +308,17 @@ test.describe('candidate bank authentication', { tag: ['@bank-auth'] }, () => {
     expect(metadata.registered_entities).toBeUndefined();
     expect(metadata.hetu).toBeUndefined();
     expect(metadata.birthdate).toBeUndefined();
+    const { data: revealed, error: revealError } = await adminClient.rpc('admin_identifier_reveal', {
+      p_project_id: OPEN_PROJECT_ID,
+      p_entity_type: 'candidate',
+      p_entity_id: candidateId,
+      p_user_id: userId,
+      p_actor: userId
+    });
+    expect(revealError).toBeNull();
+    expect(revealed).toMatchObject({
+      personal_identifiers: { identity_code: TEST_IDENTITY.hetu, birth_date: TEST_IDENTITY.birthdate }
+    });
     expect(await registeredOrganizationOf(answer.body.token, OPEN_PROJECT_ID)).toBeUndefined();
   });
 

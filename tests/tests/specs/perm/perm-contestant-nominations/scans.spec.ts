@@ -801,7 +801,7 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
       await startFrom(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
       await setEntityConfirmed(GREEN_ORGANIZATION, false);
       await continueToDetails(contestantNominationEditor, EDIT_CANDIDATE_EDITOR.grant);
-      await contestantNominationEditor.expectCards([EDIT_CANDIDATE_LIST_CARD]);
+      await contestantNominationEditor.expectCards([{ ...EDIT_CANDIDATE_LIST_CARD, confirmed: false }]);
       expect(await contestantNominationEditor.parentOptionKinds(listCard)).toEqual([
         'unlisted',
         'entity',

@@ -180,7 +180,6 @@ export const LIST_TEST_IDS = Object.freeze({
   nominationHeader: 'admin-contestants-nomination-header',
   nominationCell: 'admin-contestants-nomination-cell',
   searchInput: 'admin-contestants-search-input',
-  searchSubmit: 'admin-contestants-search-submit',
   filterState: 'admin-contestants-filter-state',
   filterConfirmed: 'admin-contestants-filter-confirmed',
   filterElection: 'admin-contestants-filter-election',
@@ -189,10 +188,18 @@ export const LIST_TEST_IDS = Object.freeze({
   total: 'admin-contestants-total',
   empty: 'admin-contestants-empty',
   noResult: 'admin-contestants-no-result',
+  outOfRange: 'admin-contestants-out-of-range',
   loadFailed: 'admin-contestants-load-failed',
   pager: 'admin-contestants-pager',
   previous: 'admin-contestants-previous',
-  next: 'admin-contestants-next'
+  next: 'admin-contestants-next',
+  status: 'admin-contestants-status',
+  bulkAll: 'admin-contestants-bulk-all',
+  bulkCount: 'admin-contestants-bulk-count',
+  bulkMail: 'admin-contestants-bulk-mail',
+  bulkAnnounce: 'admin-contestants-bulk-announce',
+  announceAudience: 'admin-announce-audience',
+  announceConfirm: 'admin-announce-confirm'
 });
 
 /** A field column of the contestant list, whose cells carry `admin-contestants-cell-<column>`. */

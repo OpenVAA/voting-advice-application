@@ -134,7 +134,7 @@ export const QUEUE_TEST_IDS = Object.freeze({
   acceptEffect: 'admin-pending-tasks-accept-effect',
   filterKind: 'admin-pending-tasks-filter-kind',
   searchInput: 'admin-pending-tasks-search-input',
-  apply: 'admin-pending-tasks-apply',
+  apply: 'admin-pending-tasks-filters-apply',
   noResult: 'admin-pending-tasks-no-result',
   readOnly: 'admin-pending-tasks-read-only',
   bulk: 'admin-pending-tasks-bulk',
@@ -179,7 +179,8 @@ export const QUEUE_TEST_IDS = Object.freeze({
 /** The data-testids of the Nominations panel on the Admin App's contestant page, and of the page around it, that the spec reads. */
 export const PANEL_TEST_IDS = Object.freeze({
   panel: 'admin-contestant-nominations',
-  readOnly: 'admin-contestant-nominations-read-only',
+  add: 'admin-nomination-add',
+  edit: 'admin-nomination-edit',
   confirmAll: 'admin-contestant-nominations-confirm-all',
   confirmAllBody: 'admin-contestant-nominations-confirm-all-body',
   row: 'admin-contestant-nomination',

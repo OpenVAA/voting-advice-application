@@ -87,9 +87,9 @@ export async function setContestantEditing(editing: ContestantEditing): Promise<
 }
 
 /**
- * Change the nomination shape of an election of a dataset, as an administrator would. Nothing else of the election is changed.
+ * Change the nomination shape of an election of a dataset with the service role. Nothing else of the election is changed.
  *
- * A nomination stored under the old shape is not checked again: it stays as it is, and only a later write of it is judged by the new shape. The caller puts the seeded shape back in a `finally`, because every later test reads it, and the step after a flip is a full page load.
+ * A nomination stored under the old shape stays as it is, and only a later write of it is judged by the new shape: the database refuses such a change to a signed-in administrator, not to the service role. The caller puts the seeded shape back in a `finally`, because every later test reads it, and the step after a flip is a full page load.
  *
  * @param electionExternalId - The `external_id` of an election of the dataset.
  * @param shape - The nomination shape the election is given.

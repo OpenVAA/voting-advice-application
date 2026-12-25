@@ -496,7 +496,7 @@ export function createAdminContestantsList(page: Page) {
     /** Search for the text and wait until the address holds it. */
     async search(text: string): Promise<void> {
       await page.getByTestId(LIST_TEST_IDS.searchInput).fill(text);
-      await page.getByTestId(LIST_TEST_IDS.searchSubmit).click();
+      await page.getByTestId(LIST_TEST_IDS.filtersApply).click();
       await this.expectUrl({ q: text.trim() });
     },
 
@@ -556,6 +556,29 @@ export function createAdminContestantsList(page: Page) {
     /** Press the pager's next-page link. */
     async nextPage(): Promise<void> {
       await page.getByTestId(LIST_TEST_IDS.next).click();
+    },
+
+    /** Select every contestant that matches the list and wait until the selection bar counts them. */
+    async selectAll(count: number): Promise<void> {
+      await page.getByTestId(LIST_TEST_IDS.bulkAll).click();
+      await expect(page.getByTestId(LIST_TEST_IDS.bulkCount)).toContainText(String(count));
+    },
+
+    /** Press the selection bar's button that starts a mail to the selected contestants. */
+    async writeMail(): Promise<void> {
+      await page.getByTestId(LIST_TEST_IDS.bulkMail).click();
+    },
+
+    /** Announce their invitations to the selected contestants, through the dialog that says to how many addresses, and wait until the list says that the sending has started. */
+    async announce(count: number): Promise<void> {
+      await page.getByTestId(LIST_TEST_IDS.bulkAnnounce).click();
+      await expect(page.getByTestId(LIST_TEST_IDS.announceAudience)).toContainText(String(count), {
+        timeout: TIMEOUTS.slowPage
+      });
+      await page.getByTestId(LIST_TEST_IDS.announceConfirm).click();
+      await expect(page.getByTestId(LIST_TEST_IDS.status)).toContainText(String(count), {
+        timeout: TIMEOUTS.slowPage
+      });
     },
 
     /**

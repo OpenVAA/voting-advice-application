@@ -1,7 +1,7 @@
 /**
- * @file The page objects of the question list's import and export dialogs.
+ * @file The page objects of the Admin App's import and export dialogs.
  *
- * Consumed through the `adminQuestionImport` and `adminQuestionExport` fixtures of `adminQuestions.fixture.ts`.
+ * The question specs consume them through the `adminQuestionImport` and `adminQuestionExport` fixtures of `adminQuestions.fixture.ts`.
  *
  * **Rigidity contract:** NO soft expectation, NO `try/catch` wrapping `expect(...)`, NO catch handler that answers a failed assertion-bearing locator interaction with `null`. Every step waits for what it caused and throws when it does not come.
  */
@@ -16,6 +16,12 @@ import type { ImportSectionKind } from '../../utils/adminQuestionsData';
 
 /** The catalogue file of the import and export dialogs. */
 const MESSAGES = 'adminApp.import';
+
+/** The test ids of a dialog and of the button that opens it, which differ from page to page; those inside the dialog do not. */
+export interface DialogTestIds {
+  readonly open: string;
+  readonly dialog: string;
+}
 
 /** A file the export downloaded: its name and its bytes. */
 export interface DownloadedFile {
@@ -34,12 +40,13 @@ export interface ImportFile {
 }
 
 /**
- * The page object of the export dialog, opened from the question list's Export questions.
+ * The page object of an export dialog: the question list's, or that of another page that offers an export.
  *
- * @param page - The page, on the question list and signed in as an admin.
+ * @param page - The page that offers the export, signed in as an admin.
+ * @param ids - The test ids of the button that opens the dialog and of the dialog. Default: the question list's.
  */
-export function createAdminQuestionExportDialog(page: Page) {
-  const dialog = page.getByTestId(EXPORT_TEST_IDS.dialog);
+export function createAdminExportDialog(page: Page, ids: DialogTestIds = EXPORT_TEST_IDS) {
+  const dialog = page.getByTestId(ids.dialog);
 
   function formatRadio(format: ExportFormat): Locator {
     return dialog
@@ -53,9 +60,9 @@ export function createAdminQuestionExportDialog(page: Page) {
       return dialog;
     },
 
-    /** Press Export questions and wait for the dialog with its Download button. */
+    /** Press the button that opens the export and wait for the dialog with its Download button. */
     async open(): Promise<void> {
-      await page.getByTestId(EXPORT_TEST_IDS.open).click();
+      await page.getByTestId(ids.open).click();
       await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
       await expect(dialog.getByTestId(EXPORT_TEST_IDS.download)).toBeEnabled({ timeout: TIMEOUTS.page });
     },
@@ -104,15 +111,16 @@ export function createAdminQuestionExportDialog(page: Page) {
   };
 }
 
-export type AdminQuestionExportDialogFixture = ReturnType<typeof createAdminQuestionExportDialog>;
+export type AdminExportDialogFixture = ReturnType<typeof createAdminExportDialog>;
 
 /**
- * The page object of the import dialog, opened from the question list's Import questions.
+ * The page object of an import dialog: the question list's, or that of another page that offers an import.
  *
- * @param page - The page, on the question list and signed in as an admin.
+ * @param page - The page that offers the import, signed in as an admin.
+ * @param ids - The test ids of the button that opens the dialog and of the dialog. Default: the question list's.
  */
-export function createAdminQuestionImportDialog(page: Page) {
-  const dialog = page.getByTestId(IMPORT_TEST_IDS.dialog);
+export function createAdminImportDialog(page: Page, ids: DialogTestIds = IMPORT_TEST_IDS) {
+  const dialog = page.getByTestId(ids.dialog);
   const preview = dialog.getByTestId(IMPORT_TEST_IDS.preview);
   const commitButton = dialog.getByTestId(IMPORT_TEST_IDS.commit);
 
@@ -122,9 +130,9 @@ export function createAdminQuestionImportDialog(page: Page) {
       return dialog;
     },
 
-    /** Press Import questions and wait for the dialog with its file field. */
+    /** Press the button that opens the import and wait for the dialog with its file field. */
     async open(): Promise<void> {
-      await page.getByTestId(IMPORT_TEST_IDS.open).click();
+      await page.getByTestId(ids.open).click();
       await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
       await expect(dialog.getByTestId(IMPORT_TEST_IDS.file)).toBeVisible();
     },
@@ -158,9 +166,15 @@ export function createAdminQuestionImportDialog(page: Page) {
       return dialog.getByTestId(`${IMPORT_TEST_IDS.section}${kind}`);
     },
 
-    /** The rows of a section. */
-    rows(kind: ImportSectionKind): Locator {
-      return dialog.getByTestId(`${IMPORT_TEST_IDS.section}${kind}`).getByTestId(IMPORT_TEST_IDS.row);
+    /** The rows of a section; with no section named, the rows of all of them. */
+    rows(kind?: ImportSectionKind): Locator {
+      const listed = kind ? dialog.getByTestId(`${IMPORT_TEST_IDS.section}${kind}`) : dialog;
+      return listed.getByTestId(IMPORT_TEST_IDS.row);
+    },
+
+    /** The line a file that changes nothing shows. */
+    noChanges(): Locator {
+      return dialog.getByTestId(IMPORT_TEST_IDS.noChanges);
     },
 
     /** The preview row of an external id, matched exactly on the row's `data-external-id`: a question row also names its category's external id in its text. */
@@ -245,4 +259,4 @@ export function createAdminQuestionImportDialog(page: Page) {
   };
 }
 
-export type AdminQuestionImportDialogFixture = ReturnType<typeof createAdminQuestionImportDialog>;
+export type AdminImportDialogFixture = ReturnType<typeof createAdminImportDialog>;

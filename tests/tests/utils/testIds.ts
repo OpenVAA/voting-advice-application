@@ -201,6 +201,8 @@ export const testIds = {
       cardPreviousConstituency: 'nomination-editor-previous-constituency',
       cardState: 'nomination-editor-state',
       confirmedNote: 'nomination-editor-confirmed-note',
+      // Shown in place of the card's fields and Remove when confirmed nominations stand under the nomination.
+      lockedNote: 'nomination-editor-locked-note',
       newNote: 'nomination-editor-new-note',
       // The symbol field's container, and its control.
       symbol: 'nomination-editor-symbol',
@@ -481,7 +483,7 @@ export const testIds = {
       total: 'admin-support-total',
       // The search field, and the button that applies the search and the filters.
       search: 'admin-support-search-input',
-      apply: 'admin-support-apply',
+      apply: 'admin-support-filters-apply',
       // One row of the table of tickets.
       row: 'admin-support-row',
       // A row's disclosure of the message and the details, which carries data-ticket-id, and what it shows.
