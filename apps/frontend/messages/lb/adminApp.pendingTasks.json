@@ -50,7 +50,8 @@
           "party": "D’Wal verlaangt eng Partei. Verbannt oder fusionéiert an der Aufgab selwer."
         }
       },
-      "skippedHeading": "Ausgelooss: {count}"
+      "skippedHeading": "Ausgelooss: {count}",
+      "confirmsParents": "D’Parteien, Fraktiounen an Allianzen, zu deene se gehéieren an déi nach net bestätegt sinn, gi gläichzäiteg bestätegt."
     },
     "columns": {
       "actions": "Aktiounen",
@@ -80,8 +81,6 @@
     "description": "Ufroen an Nominatiounen, déi op en Administrateur waarden, déi eelst als éischt.",
     "empty": "Et gëtt keng oppen Aufgaben.",
     "filters": {
-      "all": "All",
-      "apply": "Uwenden",
       "kind": "Typ"
     },
     "group": {
@@ -223,7 +222,7 @@
       "approve": "Guttheeschen",
       "approvePrompt": "D'Nummännerung guttheeschen?",
       "confirm": "Bestätegen",
-      "confirmNominationBody": "D'Wieler gesinn d'Nominatioun, soubal de Kandidat a seng Partei bestätegt sinn.",
+      "confirmNominationBody": "D'Wieler gesinn d'Nominatioun, soubal och de Kandidat bestätegt ass.",
       "confirmNominationPrompt": "Dës Nominatioun bestätegen?",
       "confirmPartyBody": {
         "alliance": "D'Nominatioun vun der Allianz an dëser Wal an dësem Walbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Allianz selwer bestätegt ass.",
@@ -263,7 +262,8 @@
       "reason": "Grond (fakultativ, gëtt dem Kandidat gewisen)",
       "rejectName": "Refuséieren",
       "rejectNamePrompt": "D'Nummännerung refuséieren?",
-      "resolve": "Entscheeden…"
+      "resolve": "Entscheeden…",
+      "confirmsParents": "D'Partei, d'Fraktioun oder d'Allianz, zu där se gehéiert, ass nach net bestätegt a gëtt gläichzäiteg bestätegt, mat hirer eegener Nominatioun."
     },
     "search": {
       "placeholder": "Numm, Partei oder Walbezierk"

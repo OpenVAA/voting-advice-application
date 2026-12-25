@@ -1,6 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import { isObjectType, OBJECT_TYPE } from '@openvaa/data';
 import { Match } from '@openvaa/matching';
+import { oneNominationPerEntity } from '#lib/utils/entities.ts';
 import { borda } from './borda';
 import { MatchingProxy } from './imputeParentAnswers.type';
 import { median } from './median';
@@ -18,7 +19,7 @@ import type {
 /**
  * Impute the answers for the provided `Nomination`s from their child `Nomination`s.
  *
- * A parent's own answer always wins: only the matchable questions the parent's entity leaves unanswered are imputed. The children are an alliance nomination's organization nominations, an organization nomination's faction nominations when it has factions, and otherwise its (or a faction nomination's) candidate nominations. The imputed value depends on the question type: the median choice for ordinal questions, the mode for categorical ones, the median for numbers and a Borda count for preference orders.
+ * A parent's own answer always wins: only the matchable questions the parent's entity leaves unanswered are imputed. The children are an alliance nomination's organization nominations, all candidate nominations of an organization nomination, those of its factions included, and a faction nomination's own. A candidate nominated in two places under the parent counts once. The imputed value depends on the question type: the median choice for ordinal questions, the mode for categorical ones, the median for numbers and a Borda count for preference orders.
  *
  * # Two passes
  *
@@ -71,10 +72,10 @@ export function imputeParentAnswers<
     let children: ReadonlyArray<AnyNominationVariant>;
     if (isObjectType(parent, OBJECT_TYPE.AllianceNomination)) {
       children = parent.organizationNominations;
-    } else if (isObjectType(parent, OBJECT_TYPE.OrganizationNomination) && parent.hasFactions) {
-      children = parent.factionNominations;
+    } else if (isObjectType(parent, OBJECT_TYPE.OrganizationNomination)) {
+      children = oneNominationPerEntity(parent.allCandidateNominations);
     } else {
-      children = (parent as OrganizationNomination | FactionNomination).candidateNominations;
+      children = (parent as FactionNomination).candidateNominations;
     }
     if (children.length === 0) continue;
 

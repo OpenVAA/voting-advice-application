@@ -37,8 +37,6 @@
     },
     "empty": "Der er ingen åbne supporthenvendelser.",
     "filters": {
-      "allCategories": "Alle kategorier",
-      "apply": "Vis henvendelser",
       "category": "Kategori",
       "status": "Tilstand"
     },
@@ -58,10 +56,6 @@
       "label": "Send mig en e-mail om nye henvendelser",
       "off": "Du får ikke længere e-mails om nye henvendelser.",
       "on": "Du får nu e-mails om nye henvendelser."
-    },
-    "pageOutOfRange": "Denne side har ingen henvendelser.",
-    "pager": {
-      "firstPage": "Gå til første side"
     },
     "regionLabel": "Supporthenvendelser",
     "result": {

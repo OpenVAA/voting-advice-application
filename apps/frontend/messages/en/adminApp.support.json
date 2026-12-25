@@ -37,8 +37,6 @@
     },
     "empty": "There are no open support requests.",
     "filters": {
-      "allCategories": "All categories",
-      "apply": "Show requests",
       "category": "Category",
       "status": "Status"
     },
@@ -58,10 +56,6 @@
       "label": "Email me about new requests",
       "off": "You no longer get an email about new requests.",
       "on": "You now get an email about new requests."
-    },
-    "pageOutOfRange": "This page has no requests.",
-    "pager": {
-      "firstPage": "Go to the first page"
     },
     "regionLabel": "Support requests",
     "result": {

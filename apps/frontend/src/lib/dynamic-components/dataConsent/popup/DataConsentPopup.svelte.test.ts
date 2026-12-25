@@ -1,7 +1,7 @@
 /**
  * `DataConsentPopup`, mounted against a fake app context, with its dialogs' `showModal` and `close` polyfilled.
  *
- * What this file holds: the prompt opens as a modal dialog on mount; every close without a choice (Escape, the close button, the backdrop, a close the platform makes) records `denied` once and then runs the caller's `onClose`; a choice made with the consent control records that choice alone; an Escape meant for the information dialog opened inside the prompt closes only that dialog; the question says nothing of anonymity but names the research identifier while the tab holds one; and a View Transition started while the prompt is open runs without names, while one started after it closed runs with them.
+ * What this file holds: the prompt opens as a modal dialog on mount; every close without a choice (Escape, the close button, the backdrop, a close the platform makes) records `denied` once and then runs the caller's `onClose`; a choice made with the consent control records that choice alone; an Escape meant for the information dialog opened inside the prompt closes only that dialog; the question says nothing of anonymity but names the research identifier while the tab holds one, and carries its language when it is written in another than the page; and a View Transition started while the prompt is open runs without names, while one started after it closed runs with them.
  *
  * Escape is pressed through `pressEscape` of `dialogPlatform.testUtils.ts`, which models the browser's own Escape handling. The browser itself is exercised by `tests/tests/specs/voter/voter-prefs-tracking.spec.ts`, in `the information dialog inside the consent prompt`.
  */
@@ -9,6 +9,8 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs, pressEscape } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { clearOverrides, setOverrides } from '#lib/i18n/overrides.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import { startViewTransition, VT_NO_NAMES_CLASS } from '#lib/utils/viewTransition.ts';
 
 const { context, research, route, setDataConsent } = vi.hoisted(() => {
@@ -125,6 +127,19 @@ describe('DataConsentPopup — the question', () => {
     expect(keys).toContain('common.privacy.dataCollection.contentTracked');
     expect(keys).not.toContain('dynamic.privacy.dataConsentIntro.popup');
     expect(keys).not.toContain('common.privacy.dataCollection.content');
+  });
+
+  it.each([
+    [false, 'dynamic.privacy.dataConsentIntro.popup'],
+    [true, 'dynamic.privacy.dataConsentIntro.popupTracked']
+  ])('carries the language of a question written in another one (tracking id held: %s)', (held, key) => {
+    research.holdsTrackingId = held;
+    setOverrides(getLocale(), { [key]: 'Saako tietoja kerätä?' }, { [key]: 'fi' });
+    teardown.push(clearOverrides);
+    const { prompt } = mountPrompt();
+    expect([...prompt.querySelectorAll('p[lang]')].map((p) => [p.textContent, p.getAttribute('lang')])).toEqual([
+      [key, 'fi']
+    ]);
   });
 });
 

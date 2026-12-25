@@ -1,4 +1,4 @@
-import type { FeatureKeyword } from '@openvaa/app-shared';
+import type { FeatureKeyword, GrantPermission } from '@openvaa/app-shared';
 import type { IconName } from '#lib/components/icon/index.ts';
 import type { Route } from '#lib/routes/index.ts';
 import type { TranslationKey } from '#types/index.ts';
@@ -32,41 +32,205 @@ export const ADMIN_FEATURE: Record<AdminFeature, { route: Route }> = {
  */
 export const ADMIN_FEATURES = Object.keys(ADMIN_FEATURE) as ReadonlyArray<AdminFeature>;
 
+/** The groups the Admin App's pages are listed under, in their order. */
+export const ADMIN_PAGE_GROUPS = ['people', 'content', 'tools'] as const;
+
+/** One of `ADMIN_PAGE_GROUPS`. */
+export type AdminPageGroup = (typeof ADMIN_PAGE_GROUPS)[number];
+
 /** A page of one of the Admin App's features. */
 export type AdminFeaturePage = {
   route: Route;
   titleKey: TranslationKey;
   icon: IconName;
+  group: AdminPageGroup;
+  /** The permission on the project without which the page shows nothing. */
+  permission: GrantPermission;
   /** The project feature the page needs. Unset for a page every project has. */
   feature?: FeatureKeyword;
 };
 
+/** What decides which pages are listed, as the protected load answers it. */
+export type AdminPageAccess = {
+  /** The feature keywords known to be disabled for the project. One whose state could not be read is not among them, so its pages stay listed. */
+  disabledFeatures?: ReadonlyArray<FeatureKeyword>;
+  /** The caller's permissions on the project. When they could not be read, no page is left out for want of one: the database decides the access. */
+  permissions?: ReadonlyArray<GrantPermission> | null;
+};
+
 /**
- * The pages of the Admin App's features, in the order the navigation menu and the landing page list them.
+ * The pages of the Admin App's features, in the order they are listed in within their group.
  */
 export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
-  { route: 'AdminAppContestants', titleKey: 'adminApp.contestants.title', icon: 'list' },
-  { route: 'AdminAppPendingTasks', titleKey: 'adminApp.pendingTasks.title', icon: 'list' },
-  { route: 'AdminAppSupport', titleKey: 'adminApp.support.title', icon: 'feedback' },
-  { route: 'AdminAppQuestions', titleKey: 'adminApp.questions.title', icon: 'list' },
-  { route: 'AdminAppBranding', titleKey: 'adminApp.branding.title', icon: 'settings' },
-  { route: 'AdminAppJobs', titleKey: 'adminApp.jobs.title', icon: 'list' },
-  { route: 'AdminAppQuestionInfoGeneration', titleKey: 'adminApp.questionInfo.title', icon: 'create', feature: 'llm' },
+  {
+    route: 'AdminAppContestants',
+    titleKey: 'adminApp.contestants.title',
+    icon: 'list',
+    group: 'people',
+    permission: 'project.edit_entities'
+  },
+  {
+    route: 'AdminAppAlliances',
+    titleKey: 'adminApp.entities.alliances.title',
+    icon: 'list',
+    group: 'people',
+    permission: 'project.edit_entities'
+  },
+  {
+    route: 'AdminAppFactions',
+    titleKey: 'adminApp.entities.factions.title',
+    icon: 'list',
+    group: 'people',
+    permission: 'project.edit_entities'
+  },
+  {
+    route: 'AdminAppMailings',
+    titleKey: 'adminApp.mailings.title',
+    icon: 'mail',
+    group: 'people',
+    permission: 'project.edit_entities'
+  },
+  {
+    route: 'AdminAppOfficialList',
+    titleKey: 'adminApp.officialList.title',
+    icon: 'checkAll',
+    group: 'people',
+    permission: 'nomination.confirm'
+  },
+  {
+    route: 'AdminAppPendingTasks',
+    titleKey: 'adminApp.pendingTasks.title',
+    icon: 'list',
+    group: 'people',
+    permission: 'project.edit_entities'
+  },
+  {
+    route: 'AdminAppSupport',
+    titleKey: 'adminApp.support.title',
+    icon: 'feedback',
+    group: 'people',
+    permission: 'feedback.read'
+  },
+  {
+    route: 'AdminAppElections',
+    titleKey: 'adminApp.structure.elections.title',
+    icon: 'list',
+    group: 'content',
+    permission: 'project.edit_structure'
+  },
+  {
+    route: 'AdminAppConstituencyGroups',
+    titleKey: 'adminApp.structure.constituencyGroups.title',
+    icon: 'list',
+    group: 'content',
+    permission: 'project.edit_structure'
+  },
+  {
+    route: 'AdminAppConstituencies',
+    titleKey: 'adminApp.structure.constituencies.title',
+    icon: 'list',
+    group: 'content',
+    permission: 'project.edit_structure'
+  },
+  {
+    route: 'AdminAppQuestions',
+    titleKey: 'adminApp.questions.title',
+    icon: 'list',
+    group: 'content',
+    permission: 'project.edit_questions'
+  },
+  {
+    route: 'AdminAppTexts',
+    titleKey: 'adminApp.texts.title',
+    icon: 'language',
+    group: 'content',
+    permission: 'project.edit_app_settings'
+  },
+  {
+    route: 'AdminAppBranding',
+    titleKey: 'adminApp.branding.title',
+    icon: 'settings',
+    group: 'tools',
+    permission: 'project.edit_app_settings'
+  },
+  {
+    route: 'AdminAppSettings',
+    titleKey: 'adminApp.settings.title',
+    icon: 'settings',
+    group: 'tools',
+    permission: 'project.edit_app_settings'
+  },
+  {
+    route: 'AdminAppProjectFile',
+    titleKey: 'adminApp.project.transfer.title',
+    icon: 'download',
+    group: 'tools',
+    permission: 'project.edit_structure'
+  },
+  {
+    route: 'AdminAppJobs',
+    titleKey: 'adminApp.jobs.title',
+    icon: 'list',
+    group: 'tools',
+    permission: 'project.edit_questions'
+  },
+  {
+    route: 'AdminAppQuestionInfoGeneration',
+    titleKey: 'adminApp.questionInfo.title',
+    icon: 'create',
+    group: 'tools',
+    permission: 'project.edit_questions',
+    feature: 'llm'
+  },
   {
     route: 'AdminAppArgumentCondensation',
     titleKey: 'adminApp.argumentCondensation.title',
     icon: 'create',
+    group: 'tools',
+    permission: 'project.edit_questions',
     feature: 'llm'
   }
 ];
 
 /**
- * The entries of `ADMIN_FEATURE_PAGES` a project offers.
- * @param disabledFeatures - The protected load's `disabledFeatures`: the feature keywords known to be disabled for the project. A keyword whose state could not be read is not among them, so its pages stay listed.
- * @returns The pages that need no disabled feature, in the same order.
+ * The permission a page of the Admin App needs, for a server load that checks it.
+ * @param route - The page's route.
+ * @returns The `permission` of its entry in `ADMIN_FEATURE_PAGES`.
+ * @throws For a route that is not in the list.
  */
-export function getOfferedFeaturePages(
-  disabledFeatures: ReadonlyArray<FeatureKeyword> | undefined
-): ReadonlyArray<AdminFeaturePage> {
-  return ADMIN_FEATURE_PAGES.filter(({ feature }) => !feature || !disabledFeatures?.includes(feature));
+export function pagePermission(route: Route): GrantPermission {
+  const page = ADMIN_FEATURE_PAGES.find((candidate) => candidate.route === route);
+  if (!page) throw new Error(`Not a page of ADMIN_FEATURE_PAGES: ${route}`);
+  return page.permission;
+}
+
+/**
+ * The entries of `ADMIN_FEATURE_PAGES` offered to the caller.
+ * @param access - The protected load's answer, usually `page.data`.
+ * @returns The pages that need no disabled feature and no permission the caller is known to lack, in the same order.
+ */
+export function getOfferedFeaturePages({
+  disabledFeatures,
+  permissions
+}: AdminPageAccess): ReadonlyArray<AdminFeaturePage> {
+  return ADMIN_FEATURE_PAGES.filter(
+    ({ feature, permission }) =>
+      (!feature || !disabledFeatures?.includes(feature)) && (!permissions || permissions.includes(permission))
+  );
+}
+
+/**
+ * The offered pages by group.
+ * @param access - The protected load's answer, usually `page.data`.
+ * @returns Each group with an offered page, in the order of `ADMIN_PAGE_GROUPS`, with its heading's translation key.
+ */
+export function getOfferedPageGroups(
+  access: AdminPageAccess
+): Array<{ group: AdminPageGroup; titleKey: TranslationKey; pages: ReadonlyArray<AdminFeaturePage> }> {
+  const offered = getOfferedFeaturePages(access);
+  return ADMIN_PAGE_GROUPS.map((group) => ({
+    group,
+    titleKey: `adminApp.common.groups.${group}` as const,
+    pages: offered.filter((page) => page.group === group)
+  })).filter(({ pages }) => pages.length > 0);
 }

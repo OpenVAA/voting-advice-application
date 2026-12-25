@@ -85,3 +85,11 @@ function fitEncoded(text: string, room: number): { encoded: string; cut: boolean
   }
   return { encoded, cut: false };
 }
+
+/**
+ * Whether a text looks like an email address: one `@`, a dot in the domain and no whitespace inside. Whitespace around the text is ignored. It catches obvious typos; the server decides.
+ * @param text - The text to check.
+ */
+export function isEmailLike(text: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim());
+}

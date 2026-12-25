@@ -24,6 +24,54 @@
     "formActions": {
       "label": "Salvestamise toimingud",
       "unchanged": "Salvestamiseks pole muudatusi."
+    },
+    "picker": {
+      "placeholder": "Otsimiseks kirjuta",
+      "open": "Näita valikuid: {field}",
+      "clear": "Tühjenda: {field}",
+      "noMatches": "Otsingule ei vasta midagi.",
+      "matchCount": "Leitud valikuid: {count}",
+      "chosen": "Valitud: {field}",
+      "remove": "Eemalda {label}",
+      "more": "ja veel {count}"
+    },
+    "dateField": {
+      "open": "Ava kalender: {field}",
+      "clear": "Tühjenda: {field}",
+      "empty": "Tühi",
+      "selected": "Valitud kuupäev: {date}",
+      "previousMonth": "Eelmine kuu",
+      "nextMonth": "Järgmine kuu"
+    },
+    "collectionList": {
+      "outOfRange": "See loendi leht on tühi.",
+      "firstPage": "Mine esimesele lehele"
+    },
+    "editorForm": {
+      "conflict": "Seda muudeti pärast seda, kui sa selle avasid – kas mõni teine administraator või taustatöö. Laadi uuesti, et näha praegust versiooni, mis tühistab sinu muudatused, või salvesta uuesti, et see asendada.",
+      "conflictEditsOnly": "Keegi teine on siin midagi muutnud pärast seda, kui sa lehe avasid. Laadi uuesti, et näha praegust versiooni, mis tühistab sinu muudatused, või salvesta uuesti: salvestatakse ainult see, mida sina muutsid, ja tema ülejäänud muudatused jäävad alles.",
+      "reload": "Laadi uuesti",
+      "leave": {
+        "title": "Kas lahkuda salvestamata?",
+        "body": "Sinu muudatusi ei ole salvestatud. Kui lahkud, lähevad need kaotsi.",
+        "confirm": "Lahku salvestamata"
+      }
+    },
+    "imageField": {
+      "remove": "Eemalda: {label}"
+    },
+    "colorField": {
+      "dark": "{label}, tume režiim"
+    },
+    "visibilityNote": {
+      "see": "Valijatele nähtav: {name}.",
+      "doNotSee": "Valijatele ei ole nähtav: {name}.",
+      "willSee": "Muutub valijatele nähtavaks: {name}.",
+      "willNotSee": "Ei muutu valijatele nähtavaks: {name}.",
+      "notConfirmed": "Andmed ei ole kinnitatud.",
+      "noNomination": "Kinnitatud kandideerimist ei ole.",
+      "noneUnder": "Selle all ei ole ühtegi kinnitatud kandideerimisega kandidaati ega erakonda.",
+      "notOpen": "Valimiskompass ei ole valijatele avatud."
     }
   }
 }

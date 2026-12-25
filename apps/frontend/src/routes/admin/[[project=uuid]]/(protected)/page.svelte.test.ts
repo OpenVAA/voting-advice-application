@@ -1,10 +1,11 @@
 /**
- * The Admin App's home page, mounted against a fake app context and a fake `page`: it links to every feature page of the project, and leaves out those of a feature the protected load answers as disabled.
+ * The Admin App's home page, mounted against a fake app context and a fake `page`: it links to every feature page of the project, in groups with headings, and leaves out those of a feature the protected load answers as disabled or that need a permission the admin lacks.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_FEATURE_PAGES } from '#lib/admin/features.ts';
+import type { GrantPermission } from '@openvaa/app-shared';
 
 const fake = vi.hoisted(() => ({ data: {} as Record<string, unknown> }));
 
@@ -45,18 +46,28 @@ function linksWith(data: Record<string, unknown>): Array<string | null> {
 }
 
 describe('the Admin App home page', () => {
-  it.each([{}, { disabledFeatures: [] }])('links to every feature page with the data %j', (data) => {
-    expect(linksWith(data)).toEqual(ADMIN_FEATURE_PAGES.map(({ route }) => `/${route}`));
-  });
+  it.each([{}, { disabledFeatures: [] }, { permissions: null }])(
+    'links to every feature page with the data %j',
+    (data) => {
+      expect(linksWith(data)).toEqual(ADMIN_FEATURE_PAGES.map(({ route }) => `/${route}`));
+    }
+  );
 
   it('leaves out the pages of a disabled feature', () => {
-    expect(linksWith({ disabledFeatures: ['llm'] })).toEqual([
-      '/AdminAppContestants',
-      '/AdminAppPendingTasks',
-      '/AdminAppSupport',
-      '/AdminAppQuestions',
-      '/AdminAppBranding',
-      '/AdminAppJobs'
+    const expected = ADMIN_FEATURE_PAGES.filter(({ feature }) => feature !== 'llm');
+    expect(linksWith({ disabledFeatures: ['llm'] })).toEqual(expected.map(({ route }) => `/${route}`));
+  });
+
+  it("lists a project editor's pages in their groups, without those that need another permission", () => {
+    const permissions: Array<GrantPermission> = ['project.edit_questions', 'project.edit_entities'];
+    const links = linksWith({ permissions });
+    const expected = ADMIN_FEATURE_PAGES.filter(({ permission }) => permissions.includes(permission));
+    expect(links).toEqual(expected.map(({ route }) => `/${route}`));
+    expect(links).not.toContain('/AdminAppSettings');
+    expect([...document.querySelectorAll('h2')].map((h2) => h2.textContent)).toEqual([
+      'adminApp.common.groups.people',
+      'adminApp.common.groups.content',
+      'adminApp.common.groups.tools'
     ]);
   });
 });

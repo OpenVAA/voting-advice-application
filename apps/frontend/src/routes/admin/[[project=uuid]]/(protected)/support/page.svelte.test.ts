@@ -682,7 +682,7 @@ describe('the Support page', () => {
   it('shows a page past the last as empty, with a link to the first page that keeps the query', () => {
     const target = render({ rows: [], total: 120, query: { page: 4, status: 'spam', q: 'x' } });
     const empty = byTestId(target, 'admin-support-out-of-range');
-    expect(empty?.textContent).toContain('adminApp.support.pageOutOfRange');
+    expect(empty?.textContent).toContain('adminApp.components.collectionList.outOfRange');
     expect(empty?.querySelector('a')?.getAttribute('href')).toBe('/admin/support?status=spam&q=x');
   });
 

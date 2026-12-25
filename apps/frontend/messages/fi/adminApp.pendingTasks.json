@@ -50,7 +50,8 @@
           "party": "Vaali edellyttää puoluetta. Liitä tai yhdistä tehtävästä itsestään."
         }
       },
-      "skippedHeading": "Jätetään pois: {count}"
+      "skippedHeading": "Jätetään pois: {count}",
+      "confirmsParents": "Samalla vahvistetaan ne puolueet, ryhmittymät ja vaaliliitot, joiden alla ehdokkuudet ovat ja joita ei ole vielä vahvistettu."
     },
     "columns": {
       "actions": "Toiminnot",
@@ -80,8 +81,6 @@
     "description": "Ylläpitäjää odottavat pyynnöt ja ehdokkuudet, vanhimmat ensin.",
     "empty": "Odottavia tehtäviä ei ole.",
     "filters": {
-      "all": "Kaikki",
-      "apply": "Käytä",
       "kind": "Laji"
     },
     "group": {
@@ -223,7 +222,7 @@
       "approve": "Hyväksy",
       "approvePrompt": "Hyväksytäänkö nimenmuutos?",
       "confirm": "Vahvista",
-      "confirmNominationBody": "Äänestäjät näkevät ehdokkuuden, kun ehdokas ja ehdokkuuden puolue on vahvistettu.",
+      "confirmNominationBody": "Äänestäjät näkevät ehdokkuuden, kun myös ehdokas on vahvistettu.",
       "confirmNominationPrompt": "Vahvistetaanko tämä ehdokkuus?",
       "confirmPartyBody": {
         "alliance": "Vaaliliiton ehdokkuus tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun itse vaaliliitto on vahvistettu.",
@@ -263,7 +262,8 @@
       "reason": "Perustelu (valinnainen, näytetään ehdokkaalle)",
       "rejectName": "Hylkää",
       "rejectNamePrompt": "Hylätäänkö nimenmuutos?",
-      "resolve": "Ratkaise…"
+      "resolve": "Ratkaise…",
+      "confirmsParents": "Puoluetta, ryhmittymää tai vaaliliittoa, jonka alle se kuuluu, ei ole vielä vahvistettu, ja se ja sen oma ehdokkuus vahvistetaan samalla."
     },
     "search": {
       "placeholder": "Nimi, puolue tai vaalipiiri"

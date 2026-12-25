@@ -37,8 +37,6 @@
     },
     "empty": "Avoimia tukipyyntöjä ei ole.",
     "filters": {
-      "allCategories": "Kaikki luokat",
-      "apply": "Näytä pyynnöt",
       "category": "Luokka",
       "status": "Tila"
     },
@@ -58,10 +56,6 @@
       "label": "Lähetä minulle sähköposti uusista pyynnöistä",
       "off": "Et enää saa sähköpostia uusista pyynnöistä.",
       "on": "Saat nyt sähköpostia uusista pyynnöistä."
-    },
-    "pageOutOfRange": "Tällä sivulla ei ole pyyntöjä.",
-    "pager": {
-      "firstPage": "Siirry ensimmäiselle sivulle"
     },
     "regionLabel": "Tukipyynnöt",
     "result": {

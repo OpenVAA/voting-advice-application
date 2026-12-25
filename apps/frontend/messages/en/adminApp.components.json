@@ -24,6 +24,54 @@
     "formActions": {
       "label": "Save actions",
       "unchanged": "No changes to save."
+    },
+    "picker": {
+      "placeholder": "Type to search",
+      "open": "Show the options: {field}",
+      "clear": "Clear: {field}",
+      "noMatches": "Nothing matches your search.",
+      "matchCount": "Options found: {count}",
+      "chosen": "Chosen: {field}",
+      "remove": "Remove {label}",
+      "more": "and {count} more"
+    },
+    "dateField": {
+      "open": "Open the calendar: {field}",
+      "clear": "Clear: {field}",
+      "empty": "Empty",
+      "selected": "Selected date: {date}",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month"
+    },
+    "collectionList": {
+      "outOfRange": "This page of the list is empty.",
+      "firstPage": "Go to the first page"
+    },
+    "editorForm": {
+      "conflict": "This was changed after you opened it, by another admin or by a background job. Reload to see the current version, which discards your changes, or save again to replace it.",
+      "conflictEditsOnly": "Somebody else has changed something here after you opened it. Reload to see the current version, which discards your changes, or save again: only what you changed is saved, and their other changes are kept.",
+      "reload": "Reload",
+      "leave": {
+        "title": "Leave without saving?",
+        "body": "Your changes have not been saved. If you leave, they are lost.",
+        "confirm": "Leave without saving"
+      }
+    },
+    "imageField": {
+      "remove": "Remove: {label}"
+    },
+    "colorField": {
+      "dark": "{label}, dark mode"
+    },
+    "visibilityNote": {
+      "see": "Voters see {name}.",
+      "doNotSee": "Voters do not see {name}.",
+      "willSee": "Voters will see {name}.",
+      "willNotSee": "Voters will not see {name}.",
+      "notConfirmed": "It is not confirmed.",
+      "noNomination": "It has no confirmed nomination.",
+      "noneUnder": "No candidate or party with a confirmed nomination is listed under it.",
+      "notOpen": "The Voter App is not open."
     }
   }
 }

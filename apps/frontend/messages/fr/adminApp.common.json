@@ -8,13 +8,23 @@
       "title": "Désolé, l’application d’administration n’est pas disponible"
     },
     "search": {
-      "label": "Recherche",
-      "submit": "Rechercher"
+      "label": "Recherche"
     },
     "filters": {
       "label": "Filtres",
       "clear": "Effacer les filtres",
-      "election": "Élection"
+      "election": "Élection",
+      "any": "Tous",
+      "apply": "Appliquer",
+      "constituency": "Circonscription",
+      "active": "Filtres actifs",
+      "remove": "Retirer le filtre : {filter}",
+      "value": "{field} : {value}"
+    },
+    "groups": {
+      "people": "Personnes et messages",
+      "content": "Contenu",
+      "tools": "Outils"
     }
   }
 }

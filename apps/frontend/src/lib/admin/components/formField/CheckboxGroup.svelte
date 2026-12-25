@@ -21,6 +21,7 @@ A list of checkboxes in a `<fieldset>` named by its `<legend>`, each posting its
 - `id`: the base of the legend's, hint's and error's ids. Default: `$props.id()`
 - `onChange`: called with the new values after every change.
 - `legendClass`: classes of the legend.
+- `aria-describedby`: more ids describing the group, such as a note the caller shows after it; added after the hint's and the error's.
 - Any valid attributes of a `<fieldset>` element.
 
 ### Usage
@@ -38,7 +39,7 @@ A list of checkboxes in a `<fieldset>` named by its `<legend>`, each posting its
 
 <script lang="ts">
   import { Icon } from '#lib/components/icon/index.ts';
-  import { cn, concatClass } from '#lib/utils/components.ts';
+  import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import type { CheckboxGroupProps } from './CheckboxGroup.type';
 
   const uid = $props.id();
@@ -55,6 +56,7 @@ A list of checkboxes in a `<fieldset>` named by its `<legend>`, each posting its
     id = uid,
     onChange,
     legendClass,
+    'aria-describedby': describedByProp = undefined,
     ...restProps
   }: CheckboxGroupProps = $props();
 
@@ -62,9 +64,7 @@ A list of checkboxes in a `<fieldset>` named by its `<legend>`, each posting its
   const hintId = $derived(`${id}-hint`);
   const errorId = $derived(`${id}-error`);
 
-  const describedBy = $derived(
-    [hint ? hintId : undefined, error ? errorId : undefined].filter(Boolean).join(' ') || undefined
-  );
+  const describedBy = $derived(idRefs(hint ? hintId : undefined, error ? errorId : undefined, describedByProp));
 
   const enabledValues = $derived(options.filter((option) => !option.disabled).map((option) => option.value));
   const checkedEnabled = $derived(enabledValues.filter((value) => selected.includes(value)).length);

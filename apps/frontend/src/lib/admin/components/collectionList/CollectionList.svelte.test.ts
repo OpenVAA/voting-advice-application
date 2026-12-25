@@ -1,0 +1,103 @@
+/**
+ * `CollectionList.svelte`: which of its parts are shown for a list with rows, an empty one, one that nothing matches, a page past the last and one that could not be read.
+ */
+
+import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import type { CollectionListProps } from './CollectionList.type';
+
+function t(key: string, params?: Record<string, unknown>): string {
+  return params ? `${key}${JSON.stringify(params)}` : key;
+}
+
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t }) }));
+vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t }) }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+
+const { CollectionList } = await import('./index');
+
+type Row = { id: string };
+
+const cell = createRawSnippet<[Row, string]>((row) => ({ render: () => `<span>${row().id}</span>` }));
+const bulk = createRawSnippet(() => ({ render: () => '<p data-testid="the-bulk">Bulk</p>' }));
+const emptyAction = createRawSnippet(() => ({ render: () => '<a href="/new" data-testid="the-action">Add</a>' }));
+
+let component: ReturnType<typeof mount> | undefined;
+
+afterEach(() => {
+  if (component) unmount(component);
+  document.body.replaceChildren();
+});
+
+function filters(q?: string): CollectionListProps<Row>['filters'] {
+  return { fields: [{ type: 'search', name: 'q', value: q }], href: (params) => `/list?${params}` };
+}
+
+function pagination(page: number): CollectionListProps<Row>['pagination'] {
+  return { page, pageCount: 2, href: (next) => `/list?page=${next}` };
+}
+
+/** Mount the list and answer the parts it shows, by the end of their test ids. */
+function render(props: Partial<CollectionListProps<Row>>): Array<string> {
+  component = mount(CollectionList<Row>, {
+    target: document.body,
+    props: {
+      testIdPrefix: 'x',
+      filters: filters(),
+      rows: [{ id: 'a' }],
+      total: 1,
+      totalText: 'One row',
+      rowId: ({ id }) => id,
+      columns: [{ id: 'id', header: 'Id', rowHeader: true, cell }],
+      caption: 'Rows',
+      regionLabel: 'The rows',
+      emptyText: 'None yet',
+      noResultsText: 'No match',
+      bulk,
+      emptyAction,
+      ...props
+    }
+  });
+  flushSync();
+  const parts = ['filters', 'load-failed', 'total', 'table', 'pager', 'empty', 'no-result', 'out-of-range'];
+  return parts.filter((part) => document.querySelector(`[data-testid="x-${part}"]`));
+}
+
+function shows(testId: string): boolean {
+  return !!document.querySelector(`[data-testid="${testId}"]`);
+}
+
+describe('CollectionList', () => {
+  it('shows the filter bar, the total, the bulk actions, the table and the pages', async () => {
+    expect(render({ pagination: pagination(1) })).toEqual(['filters', 'total', 'table', 'pager']);
+    expect(shows('the-bulk')).toBe(true);
+    await expectNoAxeViolations(document.body);
+  });
+
+  it('says that the collection is empty, with its action and no bulk actions', async () => {
+    expect(render({ rows: [], total: 0 })).toEqual(['filters', 'total', 'empty']);
+    expect(shows('the-action')).toBe(true);
+    expect(shows('the-bulk')).toBe(false);
+    await expectNoAxeViolations(document.body);
+  });
+
+  it('says that nothing matches while a filter is in use', () => {
+    expect(render({ rows: [], total: 0, filters: filters('a') })).toEqual(['filters', 'total', 'no-result']);
+  });
+
+  it('links a page past the last to the first', () => {
+    expect(render({ rows: [], total: 60, pagination: pagination(3) })).toEqual([
+      'filters',
+      'total',
+      'pager',
+      'out-of-range'
+    ]);
+    expect(document.querySelector('[data-testid="x-first-page"]')?.getAttribute('href')).toBe('/list?page=1');
+  });
+
+  it('says that the list could not be read, with the filter bar alone', async () => {
+    expect(render({ rows: undefined, loadError: 'Failed' })).toEqual(['filters', 'load-failed']);
+    await expectNoAxeViolations(document.body);
+  });
+});

@@ -8,6 +8,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
 - A row-header column's cells are `<th scope="row">`, the others `<td>`.
 - With a selection, each row's first cell is a native checkbox named by the selection's `label`, and the header's first cell a checkbox that selects or clears every row on the page. It is indeterminate while only some of them are selected. Ids of rows on other pages stay as they are. The caller holds the selection and gets each new set through `onChange`.
 - With a pagination, a `Pagination` is rendered below the table, also when there are no rows.
+- With a `sort`, the header of each `sortable` column is a link to the list sorted by it, ascending first and, on the column it is sorted by, in the other direction. That column's header carries `aria-sort` and an arrow.
 - With no rows and an `empty` snippet, the snippet is rendered in place of the table.
 - A row the selection's `isSelectable` refuses has an empty first cell and no checkbox. The header's checkbox counts, selects and clears only the selectable rows on the page, and is disabled when there are none.
 
@@ -15,11 +16,12 @@ A table of the Admin App: a caption, a column header per column and a row per it
 
 - `rows`: the rows, in the order they are shown.
 - `rowId`: the unique id of a row.
-- `columns`: the columns, each with an `id`, a `header` and a `cell` snippet called with the row and the column's `id`, and optionally `rowHeader`, `sticky`, `headerTestId`, `cellTestId` and `cellClass`.
+- `columns`: the columns, each with an `id`, a `header` and a `cell` snippet called with the row and the column's `id`, and optionally `rowHeader`, `sticky`, `headerTestId`, `cellTestId`, `cellClass` and `sortable`.
 - `caption`: the table's caption.
 - `regionLabel`: the accessible name of the scroll region.
 - `regionTestId`, `tableTestId`, `rowTestId`: the `data-testid`s of the region, the table and each body row.
 - `selection`: `{ selected, label, selectAllLabel, onChange, isSelectable? }`. Without it, the table has no checkboxes.
+- `sort`: `{ current?, href }`, the order the caller put the rows in and the address of each order.
 - `pagination`: the properties of the `Pagination` below the table.
 - `empty`: rendered in place of the table when there are no rows.
 - Any valid attributes of a `<div>` element, given to the region.
@@ -43,8 +45,10 @@ A table of the Admin App: a caption, a column header per column and a row per it
 -->
 
 <script lang="ts" generics="TRow">
+  import { Icon } from '#lib/components/icon/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import Pagination from './Pagination.svelte';
+  import type { ListSort } from '#lib/admin/utils/listQuery.ts';
   import type { AdminColumn, AdminTableProps } from './AdminTable.type';
 
   let {
@@ -57,6 +61,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
     tableTestId,
     rowTestId,
     selection,
+    sort,
     pagination,
     empty,
     ...restProps
@@ -84,6 +89,10 @@ A table of the Admin App: a caption, a column header per column and a row per it
 
   function isSelectable(row: TRow): boolean {
     return !selection?.isSelectable || selection.isSelectable(row);
+  }
+
+  function directionOf(column: AdminColumn<TRow>): ListSort['direction'] | undefined {
+    return column.sortable && sort?.current?.column === column.id ? sort.current.direction : undefined;
   }
 
   function toggleRow(row: TRow): void {
@@ -135,8 +144,28 @@ A table of the Admin App: a caption, a column header per column and a row per it
             </th>
           {/if}
           {#each columns as column (column.id)}
-            <th scope="col" class={column.sticky ? stickyClass : undefined} data-testid={column.headerTestId}>
-              {column.header}
+            {@const direction = directionOf(column)}
+            <th
+              scope="col"
+              class={column.sticky ? stickyClass : undefined}
+              aria-sort={direction}
+              data-testid={column.headerTestId}>
+              {#if sort && column.sortable}
+                <a
+                  class="link gap-xs inline-flex items-center"
+                  href={sort.href({
+                    column: column.id,
+                    direction: direction === 'ascending' ? 'descending' : 'ascending'
+                  })}
+                  data-sveltekit-reset="false">
+                  {column.header}
+                  {#if direction}
+                    <Icon name={direction === 'ascending' ? 'moveUp' : 'moveDown'} size="sm" />
+                  {/if}
+                </a>
+              {:else}
+                {column.header}
+              {/if}
             </th>
           {/each}
         </tr>

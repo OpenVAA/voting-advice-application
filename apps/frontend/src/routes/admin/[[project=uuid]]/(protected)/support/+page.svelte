@@ -16,34 +16,33 @@ The project's support tickets, oldest first, in one table: each ticket's referen
 
 <script lang="ts">
   import { SUPPORT_TICKET_CATEGORIES } from '@openvaa/app-shared';
-  import { tick, untrack } from 'svelte';
-  import { SvelteSet } from 'svelte/reactivity';
-  import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
+  import { tick } from 'svelte';
+  import { CollectionList } from '#lib/admin/components/collectionList/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { createRowSelection } from '#lib/admin/components/selection/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { AdminTable } from '#lib/admin/components/table/index.ts';
   import { SUPPORT_COLUMNS } from '#lib/admin/support/columns.ts';
   import { SupportTicketActionBar, SupportTicketDetails } from '#lib/admin/support/components/index.ts';
   import { notifyStateKey, STATUS_KEYS } from '#lib/admin/support/labels.ts';
   import {
+    DEFAULT_SUPPORT_STATUS,
     parseSupportQuery,
     SUPPORT_STATUS_FILTERS,
-    supportPageCount,
-    supportQueryParams
+    supportHref,
+    supportPageCount
   } from '#lib/admin/support/listQuery.ts';
   import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
-  import { listHref, searchParamsOf } from '#lib/admin/utils/urlList.ts';
-  import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { CATEGORY_KEYS } from '#lib/support/labels.ts';
   import { FOCUS_ON_NAV_SELECTOR } from '#lib/utils/focusNavigationTarget.ts';
   import { applyAction, enhance } from '$app/forms';
-  import { afterNavigate, goto, refreshAll } from '$app/navigation';
+  import { afterNavigate, refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import type { SupportResolveResult, SupportTicketRow } from '@openvaa/app-shared';
+  import type { FilterField } from '#lib/admin/components/filterBar/index.ts';
   import type { StatusBannerTone } from '#lib/admin/components/statusBanner/index.ts';
-  import type { AdminColumn, AdminTableSelection } from '#lib/admin/components/table/index.ts';
+  import type { AdminColumn } from '#lib/admin/components/table/index.ts';
   import type { SupportQuery } from '#lib/admin/support/listQuery.ts';
   import type { ActionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import type { TranslationKey } from '#types/index.ts';
@@ -66,7 +65,28 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   const queuePage = $derived(data.page);
   const mayResolve = $derived(!!queuePage?.may_resolve);
   const pageCount = $derived(queuePage ? supportPageCount(queuePage.total) : 1);
-  const narrowed = $derived(!!data.query.q || !!data.query.category || data.query.status !== 'open');
+
+  const filterFields = $derived.by((): Array<FilterField> => {
+    const { status, category, q } = data.query;
+    return [
+      {
+        type: 'select',
+        name: 'status',
+        label: t('adminApp.support.filters.status'),
+        value: status,
+        defaultValue: DEFAULT_SUPPORT_STATUS,
+        options: SUPPORT_STATUS_FILTERS.map((value) => ({ value, label: t(STATUS_KEYS[value]) }))
+      },
+      {
+        type: 'select',
+        name: 'category',
+        label: t('adminApp.support.filters.category'),
+        value: category,
+        options: SUPPORT_TICKET_CATEGORIES.map((value) => ({ value, label: t(CATEGORY_KEYS[value]) }))
+      },
+      { type: 'search', name: 'q', value: q, placeholder: t('adminApp.support.search.placeholder') }
+    ];
+  });
 
   const tableColumns: Array<AdminColumn<SupportTicketRow>> = $derived(
     SUPPORT_COLUMNS.map(({ id, label }): AdminColumn<SupportTicketRow> => {
@@ -100,29 +120,13 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   // Selection, actions and their report
   ////////////////////////////////////////////////////////////////////
 
-  /** The selected ticket ids. */
-  const selected = new SvelteSet<string>();
-  const queryKey = $derived(supportQueryParams(data.query).toString());
-  $effect(() => {
-    void queryKey;
-    untrack(() => selected.clear());
+  const selection = createRowSelection<SupportTicketRow>({
+    rows: () => queuePage?.rows ?? [],
+    rowId: (row) => row.id,
+    queryKey: () => supportHref('', data.query),
+    label: (row) => t('adminApp.support.select.row', { reference: row.reference }),
+    selectAllLabel: () => t('adminApp.support.select.all')
   });
-
-  const selectedRows = $derived((queuePage?.rows ?? []).filter((row) => selected.has(row.id)));
-
-  const selection: AdminTableSelection<SupportTicketRow> | undefined = $derived(
-    mayResolve
-      ? {
-          selected,
-          label: (row) => t('adminApp.support.select.row', { reference: row.reference }),
-          selectAllLabel: t('adminApp.support.select.all'),
-          onChange: (next) => {
-            selected.clear();
-            for (const id of next) selected.add(id);
-          }
-        }
-      : undefined
-  );
 
   /** The answers of the page's actions it reads. */
   type ActionDone =
@@ -149,8 +153,8 @@ The project's support tickets, oldest first, in one table: each ticket's referen
 
   /** Post the selected rows through the delete form, once the dialog was confirmed. */
   async function deleteSelected(): Promise<void> {
-    if (pending || !deleteForm || selectedRows.length === 0) return;
-    idsField = JSON.stringify(selectedRows.map(({ id }) => id));
+    if (pending || !deleteForm || selection.rows.length === 0) return;
+    idsField = JSON.stringify(selection.rows.map(({ id }) => id));
     await tick();
     deleteForm.requestSubmit();
   }
@@ -192,8 +196,8 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   /** The enhance callback of the action named. It cancels a submission made while an action runs, and a resolve with no row selected. */
   function submitAction(action: ActionName): SubmitFunction<ActionDone> {
     return ({ cancel }) => {
-      if (pending || (action === 'resolve' && selectedRows.length === 0)) return cancel();
-      if (action === 'resolve') sentReferences = new Map(selectedRows.map((row) => [row.id, row.reference]));
+      if (pending || (action === 'resolve' && selection.rows.length === 0)) return cancel();
+      if (action === 'resolve') sentReferences = new Map(selection.rows.map((row) => [row.id, row.reference]));
       pending = true;
       return async ({ result }) => {
         try {
@@ -203,11 +207,11 @@ The project's support tickets, oldest first, in one table: each ticket's referen
             if ('results' in answer) {
               const { message, tone } = resolveReport(answer.results);
               show(message, tone);
-              selected.clear();
+              selection.clear();
               note = '';
             } else if ('deleted' in answer) {
               show(t('adminApp.support.result.deleted', { count: answer.deleted }), 'success');
-              selected.clear();
+              selection.clear();
             } else {
               show(t(answer.optedIn ? 'adminApp.support.optIn.on' : 'adminApp.support.optIn.off'), 'success');
             }
@@ -241,14 +245,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
 
   /** The address of the queue for `query`. */
   function queueHref(query: SupportQuery): string {
-    const search = supportQueryParams(query).toString();
-    return listHref(page.url.pathname, search ? `?${search}` : '?');
-  }
-
-  function handleSubmit(event: SubmitEvent & { currentTarget: HTMLFormElement }): void {
-    event.preventDefault();
-    const { ticket: _ticket, ...query } = parseSupportQuery(searchParamsOf(event.currentTarget));
-    goto(queueHref({ ...query, page: 1 }), { reset: false });
+    return supportHref(page.url.pathname, query);
   }
 </script>
 
@@ -266,6 +263,15 @@ The project's support tickets, oldest first, in one table: each ticket's referen
 
 {#snippet detailsCell(row: SupportTicketRow)}
   <SupportTicketDetails {row} open={row.id === data.query.ticket} />
+{/snippet}
+
+{#snippet bulk()}
+  <SupportTicketActionBar
+    rows={selection.rows}
+    {pending}
+    bind:note
+    enhanceResolve={submitAction('resolve')}
+    onDelete={() => void deleteSelected()} />
 {/snippet}
 
 <AdminPage title={t('adminApp.support.title')}>
@@ -308,105 +314,25 @@ The project's support tickets, oldest first, in one table: each ticket's referen
       </form>
     {/if}
 
-    <form method="GET" role="search" class="gap-sm flex flex-wrap items-end" onsubmit={handleSubmit}>
-      <FormField
-        type="select"
-        label={t('adminApp.support.filters.status')}
-        name="status"
-        value={data.query.status}
-        data-testid="admin-support-filter-status">
-        {#each SUPPORT_STATUS_FILTERS as status (status)}
-          <option value={status}>{t(STATUS_KEYS[status])}</option>
-        {/each}
-      </FormField>
-      <FormField
-        type="select"
-        label={t('adminApp.support.filters.category')}
-        name="category"
-        value={data.query.category ?? ''}
-        data-testid="admin-support-filter-category">
-        <option value="">{t('adminApp.support.filters.allCategories')}</option>
-        {#each SUPPORT_TICKET_CATEGORIES as category (category)}
-          <option value={category}>{t(CATEGORY_KEYS[category])}</option>
-        {/each}
-      </FormField>
-      <FormField
-        type="search"
-        label={t('adminApp.common.search.label')}
-        name="q"
-        value={data.query.q ?? ''}
-        placeholder={t('adminApp.support.search.placeholder')}
-        containerProps={{ class: 'grow' }}
-        data-testid="admin-support-search-input" />
-      <Button
-        type="submit"
-        variant="prominent"
-        class="w-auto"
-        text={t('adminApp.support.filters.apply')}
-        data-testid="admin-support-apply" />
-      {#if narrowed || data.query.ticket}
-        <Button
-          href={queueHref({ status: 'open', page: 1 })}
-          text={t('adminApp.common.filters.clear')}
-          class="w-auto"
-          data-testid="admin-support-clear" />
-      {/if}
-    </form>
-
-    {#if data.error}
-      <StatusBanner
-        mode="alert"
-        tone="error"
-        message={t('adminApp.support.loadFailed')}
-        data-testid="admin-support-load-failed" />
-    {:else if queuePage}
-      <p aria-live="polite" data-testid="admin-support-total">
-        {t('adminApp.support.total', { total: queuePage.total })}
-      </p>
-      {#if mayResolve && queuePage.rows.length > 0}
-        <SupportTicketActionBar
-          rows={selectedRows}
-          {pending}
-          bind:note
-          enhanceResolve={submitAction('resolve')}
-          onDelete={() => void deleteSelected()} />
-      {/if}
-      <AdminTable
-        rows={queuePage.rows}
-        rowId={(row) => row.id}
-        columns={tableColumns}
-        caption={t('adminApp.support.title')}
-        regionLabel={t('adminApp.support.regionLabel')}
-        regionTestId="admin-support-scroll-region"
-        tableTestId="admin-support-table"
-        rowTestId="admin-support-row"
-        {selection}
-        pagination={{
-          page: data.query.page,
-          pageCount,
-          href: (pageNumber) => queueHref({ ...data.query, page: pageNumber }),
-          navTestId: 'admin-support-pager',
-          previousTestId: 'admin-support-previous',
-          nextTestId: 'admin-support-next'
-        }}>
-        {#snippet empty()}
-          {#if data.query.page > pageCount}
-            <EmptyState message={t('adminApp.support.pageOutOfRange')} data-testid="admin-support-out-of-range">
-              {#snippet action()}
-                <Button
-                  href={queueHref({ ...data.query, page: 1 })}
-                  text={t('adminApp.support.pager.firstPage')}
-                  class="w-auto"
-                  data-testid="admin-support-first-page" />
-              {/snippet}
-            </EmptyState>
-          {:else if narrowed || queuePage.total > 0}
-            <EmptyState message={t('adminApp.support.noResults')} data-testid="admin-support-no-result" />
-          {:else}
-            <EmptyState message={t('adminApp.support.empty')} data-testid="admin-support-empty" />
-          {/if}
-        {/snippet}
-      </AdminTable>
-    {/if}
+    <CollectionList
+      testIdPrefix="admin-support"
+      filters={{ fields: filterFields, href: (params) => queueHref(parseSupportQuery(params)) }}
+      rows={queuePage?.rows}
+      total={queuePage?.total}
+      totalText={t('adminApp.support.total', { total: queuePage?.total ?? 0 })}
+      loadError={data.error ? t('adminApp.support.loadFailed') : undefined}
+      rowId={(row) => row.id}
+      columns={tableColumns}
+      caption={t('adminApp.support.title')}
+      regionLabel={t('adminApp.support.regionLabel')}
+      selection={mayResolve ? selection.table : undefined}
+      bulk={mayResolve ? bulk : undefined}
+      emptyText={t('adminApp.support.empty')}
+      noResultsText={t('adminApp.support.noResults')}
+      pagination={{
+        page: data.query.page,
+        pageCount,
+        href: (pageNumber) => queueHref({ ...data.query, page: pageNumber })
+      }} />
   </div>
 </AdminPage>

@@ -38,7 +38,7 @@ export type BulkPlan = {
 /**
  * Plan a bulk accept or reject of the selected queue rows: exactly the actions the database will take, in the rows' order. Each row gets one action, except a group with more members than one action takes, which gets consecutive actions of at most {@link MAX_ACTION_MEMBERS} members each, all mapped to its row and counted once. Each of them lands or is refused on its own; a later accept of the same group finds the party an earlier one created by its name and links to it.
  *
- * Accept links a requested parent to the project's one party or alliance of that name, or creates it; the database decides which at the time of the call, and the counts follow the effect the queue foresaw. A name that matches more than one is skipped, for a single-row choice. A provisional party and an unconfirmed nomination are confirmed, and a name change approved with the versions both of the request and of the entity.
+ * Accept links a requested parent to the project's one party or alliance of that name, or creates it; the database decides which at the time of the call, and the counts follow the effect the queue foresaw. A name that matches more than one is skipped, for a single-row choice. A provisional party and an unconfirmed nomination are confirmed, the latter along with what it is under when that is not confirmed yet, and a name change approved with the versions both of the request and of the entity.
  *
  * Reject leaves a requested parent's nominations standing alone, deletes a provisional party and rejects a name change, each with the one optional reason. Where the election requires a parent, neither a group nor a provisional party is rejected: the database would refuse it, and only a link or a merge can resolve the row. An unconfirmed nomination already stands unconfirmed, so a reject does not apply to it.
  *
@@ -95,6 +95,11 @@ export function rowActions(
   return intent === 'accept' ? acceptActions(row) : rejectActions(row, reasonField(reason));
 }
 
+/** Whether confirming a row's nomination confirms what it is under too, which is not confirmed yet. */
+export function confirmsParents(row: PendingTask): boolean {
+  return row.kind === 'unconfirmed' && row.parent_confirmed === false;
+}
+
 function acceptActions(row: PendingTask): Array<NominationAction> | { why: BulkSkipReason } {
   switch (row.kind) {
     case 'requested-party':
@@ -102,8 +107,16 @@ function acceptActions(row: PendingTask): Array<NominationAction> | { why: BulkS
       if (row.accept_effect.type === 'ambiguous') return { why: 'needs-choice' };
       return memberChunksOf(row).map((members) => ({ action: 'accept', members }));
     case 'provisional':
-    case 'unconfirmed':
       return [{ action: 'confirm', id: row.nomination_id, version: row.version }];
+    case 'unconfirmed':
+      return [
+        {
+          action: 'confirm',
+          id: row.nomination_id,
+          version: row.version,
+          ...(confirmsParents(row) && { with_parents: true })
+        }
+      ];
     case 'name-change':
       return [
         {

@@ -134,11 +134,18 @@ describe('CheckboxGroup', () => {
   });
 
   it('shows an error as an alert referenced by the fieldset', async () => {
-    const target = render({ legend: 'Letters', options: OPTIONS, id: 'g', hint: 'Pick some', error: 'Pick one' });
+    const target = render({
+      legend: 'Letters',
+      options: OPTIONS,
+      id: 'g',
+      hint: 'Pick some',
+      error: 'Pick one',
+      'aria-describedby': 'note'
+    });
     const error = target.querySelector('#g-error')!;
     expect(error.getAttribute('role')).toBe('alert');
     expect(error.textContent).toContain('Pick one');
-    expect(target.querySelector('fieldset')?.getAttribute('aria-describedby')).toBe('g-hint g-error');
+    expect(target.querySelector('fieldset')?.getAttribute('aria-describedby')).toBe('g-hint g-error note');
     await expectNoAxeViolations(target);
   });
 });

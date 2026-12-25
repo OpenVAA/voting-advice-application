@@ -159,7 +159,7 @@ const VIOLATIONS = [
       'export function probe() {\n  const retry = Schema.safeParse(raw);\n  return retry.success ? retry.data : {};\n}\n'
   },
   {
-    name: 'V4 — a fabricated success literal on the write path (sendEmail shape); G5 alone can see it',
+    name: 'V4 — a fabricated success literal on the write path (zeroed-counts shape); G5 alone can see it',
     selectorIds: ['G5'] satisfies Array<SelectorId>,
     assertOn: 'G5' satisfies SelectorId,
     source:

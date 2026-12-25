@@ -48,6 +48,7 @@ export const OUTCOME_KEYS: Readonly<Record<NominationActionOutcome, Label>> = {
     party: 'adminApp.pendingTasks.outcomes.parentRequired.party',
     alliance: 'adminApp.pendingTasks.outcomes.parentRequired.alliance'
   },
+  'parent-unconfirmed': 'adminApp.nominations.refusals.parentUnconfirmed',
   forbidden: 'adminApp.pendingTasks.outcomes.forbidden',
   duplicate: {
     party: 'adminApp.pendingTasks.outcomes.duplicate.party',

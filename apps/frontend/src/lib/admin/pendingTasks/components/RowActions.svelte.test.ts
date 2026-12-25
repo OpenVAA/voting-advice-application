@@ -165,6 +165,14 @@ describe('RowActions', () => {
     expect(onSubmit).toHaveBeenCalledWith({ action: 'confirm', id: 'u1', version: V2 });
   });
 
+  it('confirms what a nomination is under with it, and says so', async () => {
+    const { target, onSubmit } = renderActions({ ...unconfirmedRow('u1'), parent_confirmed: false });
+    await press(target, `${ID}-confirm`);
+    expect(has(target, `${ID}-also-confirms`)).toBe(true);
+    await press(target, `${ID}-confirm-confirm`);
+    expect(onSubmit).toHaveBeenCalledWith({ action: 'confirm', id: 'u1', version: V2, with_parents: true });
+  });
+
   it('approves a name change showing the current and requested names', async () => {
     const { target, onSubmit } = renderActions(nameChangeRow('r1'));
     await press(target, `${ID}-approve`);

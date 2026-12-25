@@ -24,6 +24,54 @@
     "formActions": {
       "label": "Tallennustoiminnot",
       "unchanged": "Ei tallennettavia muutoksia."
+    },
+    "picker": {
+      "placeholder": "Hae kirjoittamalla",
+      "open": "Näytä vaihtoehdot: {field}",
+      "clear": "Tyhjennä: {field}",
+      "noMatches": "Haku ei tuottanut tuloksia.",
+      "matchCount": "Vaihtoehtoja löytyi: {count}",
+      "chosen": "Valitut: {field}",
+      "remove": "Poista {label}",
+      "more": "ja {count} muuta"
+    },
+    "dateField": {
+      "open": "Avaa kalenteri: {field}",
+      "clear": "Tyhjennä: {field}",
+      "empty": "Tyhjä",
+      "selected": "Valittu päivä: {date}",
+      "previousMonth": "Edellinen kuukausi",
+      "nextMonth": "Seuraava kuukausi"
+    },
+    "collectionList": {
+      "outOfRange": "Tämä luettelon sivu on tyhjä.",
+      "firstPage": "Siirry ensimmäiselle sivulle"
+    },
+    "editorForm": {
+      "conflict": "Tätä muutettiin sen jälkeen, kun avasit sen, joko toisen ylläpitäjän tai taustatyön toimesta. Lataa nykyinen versio, jolloin muutoksesi hylätään, tai tallenna uudelleen korvataksesi sen.",
+      "conflictEditsOnly": "Joku muu on muuttanut täällä jotakin sen jälkeen, kun avasit sivun. Lataa nykyinen versio, jolloin muutoksesi hylätään, tai tallenna uudelleen: vain sinun muutoksesi tallennetaan, ja muut hänen tekemänsä muutokset säilyvät.",
+      "reload": "Lataa uudelleen",
+      "leave": {
+        "title": "Poistutaanko tallentamatta?",
+        "body": "Muutoksiasi ei ole tallennettu. Jos poistut, ne menetetään.",
+        "confirm": "Poistu tallentamatta"
+      }
+    },
+    "imageField": {
+      "remove": "Poista: {label}"
+    },
+    "colorField": {
+      "dark": "{label}, tumma tila"
+    },
+    "visibilityNote": {
+      "see": "Näkyy äänestäjille: {name}.",
+      "doNotSee": "Ei näy äänestäjille: {name}.",
+      "willSee": "Tulee näkymään äänestäjille: {name}.",
+      "willNotSee": "Ei tule näkymään äänestäjille: {name}.",
+      "notConfirmed": "Tietoja ei ole vahvistettu.",
+      "noNomination": "Vahvistettua ehdokkuutta ei ole.",
+      "noneUnder": "Sen alla ei ole ehdokasta tai puoluetta, jonka ehdokkuus on vahvistettu.",
+      "notOpen": "Vaalikone ei ole avoinna äänestäjille."
     }
   }
 }

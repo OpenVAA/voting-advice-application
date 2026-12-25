@@ -24,6 +24,54 @@
     "formActions": {
       "label": "Späicheraktiounen",
       "unchanged": "Keng Ännerungen ze späicheren."
+    },
+    "picker": {
+      "placeholder": "Tippt fir ze sichen",
+      "open": "Optioune weisen: {field}",
+      "clear": "Läschen: {field}",
+      "noMatches": "Näischt entsprécht Ärer Sich.",
+      "matchCount": "Fonnt Optiounen: {count}",
+      "chosen": "Ausgewielt: {field}",
+      "remove": "{label} ewechhuelen",
+      "more": "an {count} méi"
+    },
+    "dateField": {
+      "open": "Kalenner opmaachen: {field}",
+      "clear": "Läschen: {field}",
+      "empty": "Eidel",
+      "selected": "Gewielten Datum: {date}",
+      "previousMonth": "Virege Mount",
+      "nextMonth": "Nächste Mount"
+    },
+    "collectionList": {
+      "outOfRange": "Dës Säit vun der Lëscht ass eidel.",
+      "firstPage": "Op déi éischt Säit goen"
+    },
+    "editorForm": {
+      "conflict": "Dëst gouf geännert, nodeems Dir et opgemaach hutt, vun engem aneren Administrateur oder vun enger Hannergrondaufgab. Luet nei, fir déi aktuell Versioun ze gesinn, wat Är Ännerunge verwerft, oder späichert nach eng Kéier, fir se ze ersetzen.",
+      "conflictEditsOnly": "Een aneren huet hei eppes geännert, nodeems Dir d’Säit opgemaach hutt. Luet nei, fir déi aktuell Versioun ze gesinn, wat Är Ännerunge verwerft, oder späichert nach eng Kéier: nëmmen dat, wat Dir geännert hutt, gëtt gespäichert, an déi aner Ännerunge vun där Persoun bleiwen erhalen.",
+      "reload": "Nei lueden",
+      "leave": {
+        "title": "Ouni Späicheren erausgoen?",
+        "body": "Är Ännerungen sinn net gespäichert. Wann Dir erausgitt, gi se verluer.",
+        "confirm": "Ouni Späicheren erausgoen"
+      }
+    },
+    "imageField": {
+      "remove": "Ewechhuelen: {label}"
+    },
+    "colorField": {
+      "dark": "{label}, donkele Modus"
+    },
+    "visibilityNote": {
+      "see": "Fir d’Wieler siichtbar: {name}.",
+      "doNotSee": "Fir d’Wieler net siichtbar: {name}.",
+      "willSee": "Wäert fir d’Wieler siichtbar sinn: {name}.",
+      "willNotSee": "Wäert fir d’Wieler net siichtbar sinn: {name}.",
+      "notConfirmed": "D’Donnéeë sinn net bestätegt.",
+      "noNomination": "Et gëtt keng bestätegt Nominatioun.",
+      "noneUnder": "Kee Kandidat a keng Partei mat enger bestätegter Nominatioun gehéiert derzou.",
+      "notOpen": "D’App ass net op fir d’Wieler."
     }
   }
 }

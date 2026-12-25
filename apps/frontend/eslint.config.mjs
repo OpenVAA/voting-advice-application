@@ -295,6 +295,44 @@ export default [
       ]
     }
   },
+  // The component library guard: only the Admin App's kit imports the library, so that it stays out of the voter's download and every page uses the kit's styling and accessibility.
+  // It uses the typescript-eslint rule of the same shape, because a second `no-restricted-imports` block would replace the arrays above for these files. A dynamic `import()` is not seen here; `scripts/check-voter-bundle.mjs` reads the build.
+  {
+    files: ['src/**/*.{ts,js,mjs,cjs,svelte}'],
+    ignores: ['src/lib/admin/components/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(bits-ui|@internationalized/date)(/|$)',
+              message:
+                'Only the kit in `#lib/admin/components` imports the component library. Use a kit component, or add one there.'
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    files: ['src/lib/admin/components/**/*.{ts,js,mjs,cjs,svelte}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'bits-ui',
+              importNames: ['Dialog', 'AlertDialog'],
+              message:
+                'Use `AdminDialog` or `ConfirmDialog`: the view-transition gate and the modal stack see only a native `<dialog>`.'
+            }
+          ]
+        }
+      ]
+    }
+  },
   // The adapter-boundary guard: outside the adapter, no file reaches Supabase directly (see phase 157).
   //
   // This block is ONE ban expressed as a PAIR of rules, exactly as the `svelte/store` guard above is, and for the same structural reason. `no-restricted-imports` inspects `ImportDeclaration` nodes only, so the import half alone misses most leaks: the leakage is `event.locals.supabase` — a `MemberExpression`, which that rule cannot see — and a file that reads it need not import Supabase at all. Edit both rules together or neither.

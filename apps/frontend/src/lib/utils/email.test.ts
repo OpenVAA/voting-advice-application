@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { EMAIL_URL_BUDGET, getEmailUrl } from './email';
+import { EMAIL_URL_BUDGET, getEmailUrl, isEmailLike } from './email';
 
 const TO = 'support@example.org';
 
@@ -160,4 +160,17 @@ describe('getEmailUrl', () => {
     expect(decodeURIComponent(recipientOf(href))).toBe(to);
     expect(recipientOf(href)).not.toMatch(/[?&,#]/);
   });
+});
+
+describe('isEmailLike', () => {
+  it.each(['anna@example.org', ' anna@example.org ', 'a+b@mail.example.org'])('accepts %j', (text) => {
+    expect(isEmailLike(text)).toBe(true);
+  });
+
+  it.each(['', 'anna', 'anna@example', '@example.org', 'an na@example.org', 'a@b@example.org'])(
+    'refuses %j',
+    (text) => {
+      expect(isEmailLike(text)).toBe(false);
+    }
+  );
 });

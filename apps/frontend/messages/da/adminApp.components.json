@@ -24,6 +24,54 @@
     "formActions": {
       "label": "Gem-handlinger",
       "unchanged": "Ingen ændringer at gemme."
+    },
+    "picker": {
+      "placeholder": "Skriv for at søge",
+      "open": "Vis mulighederne: {field}",
+      "clear": "Ryd: {field}",
+      "noMatches": "Intet matcher din søgning.",
+      "matchCount": "Fundne muligheder: {count}",
+      "chosen": "Valgte: {field}",
+      "remove": "Fjern {label}",
+      "more": "og {count} mere"
+    },
+    "dateField": {
+      "open": "Åbn kalenderen: {field}",
+      "clear": "Ryd: {field}",
+      "empty": "Tom",
+      "selected": "Valgt dato: {date}",
+      "previousMonth": "Forrige måned",
+      "nextMonth": "Næste måned"
+    },
+    "collectionList": {
+      "outOfRange": "Denne side af listen er tom.",
+      "firstPage": "Gå til første side"
+    },
+    "editorForm": {
+      "conflict": "Dette blev ændret, efter du åbnede det, af en anden administrator eller af et baggrundsjob. Genindlæs for at se den aktuelle version, hvilket kasserer dine ændringer, eller gem igen for at erstatte den.",
+      "conflictEditsOnly": "En anden har ændret noget her, efter du åbnede siden. Genindlæs for at se den aktuelle version, hvilket kasserer dine ændringer, eller gem igen: kun det, du har ændret, gemmes, og den andens øvrige ændringer beholdes.",
+      "reload": "Genindlæs",
+      "leave": {
+        "title": "Forlad uden at gemme?",
+        "body": "Dine ændringer er ikke gemt. Hvis du forlader siden, går de tabt.",
+        "confirm": "Forlad uden at gemme"
+      }
+    },
+    "imageField": {
+      "remove": "Fjern: {label}"
+    },
+    "colorField": {
+      "dark": "{label}, mørk tilstand"
+    },
+    "visibilityNote": {
+      "see": "Vises for vælgerne: {name}.",
+      "doNotSee": "Vises ikke for vælgerne: {name}.",
+      "willSee": "Vil blive vist for vælgerne: {name}.",
+      "willNotSee": "Vil ikke blive vist for vælgerne: {name}.",
+      "notConfirmed": "Oplysningerne er ikke bekræftet.",
+      "noNomination": "Der er ingen bekræftet opstilling.",
+      "noneUnder": "Ingen kandidat og intet parti med bekræftet opstilling hører under den.",
+      "notOpen": "Valgtesten er ikke åben for vælgerne."
     }
   }
 }

@@ -51,6 +51,14 @@ describe('planBulk — accept', () => {
     expect(plan.counts.confirm).toBe(2);
   });
 
+  it('confirms what a nomination is under with it, only where that is not confirmed', () => {
+    const under = { ...unconfirmedRow('u1'), parent_confirmed: false };
+    expect(planBulk([under, { ...under, parent_confirmed: true }], 'accept').actions).toEqual([
+      { action: 'confirm', id: 'u1', version: V2, with_parents: true },
+      { action: 'confirm', id: 'u1', version: V2 }
+    ]);
+  });
+
   it('approves a name change with both versions', () => {
     const plan = planBulk([nameChangeRow('r1')], 'accept');
     expect(plan.actions).toEqual([

@@ -8,13 +8,23 @@
       "title": "Sorry, the Admin App is not available"
     },
     "search": {
-      "label": "Search",
-      "submit": "Search"
+      "label": "Search"
     },
     "filters": {
       "label": "Filters",
       "clear": "Clear filters",
-      "election": "Election"
+      "election": "Election",
+      "any": "Any",
+      "apply": "Apply",
+      "constituency": "Constituency",
+      "active": "Filters in use",
+      "remove": "Remove filter: {filter}",
+      "value": "{field}: {value}"
+    },
+    "groups": {
+      "people": "People and messages",
+      "content": "Content",
+      "tools": "Tools"
     }
   }
 }

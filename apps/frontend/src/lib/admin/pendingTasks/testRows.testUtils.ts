@@ -79,6 +79,7 @@ export function unconfirmedRow(id: string): UnconfirmedRow {
     election: ELECTION,
     constituency: CONSTITUENCY,
     contestant_name: 'Carl C',
+    parent_confirmed: null,
     entity_confirmed: true,
     election_symbol: null
   };

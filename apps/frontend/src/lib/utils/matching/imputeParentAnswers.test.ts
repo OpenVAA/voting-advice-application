@@ -1,5 +1,6 @@
-import { DataRoot, OBJECT_TYPE, PreferenceOrderQuestion, QUESTION_TYPE } from '@openvaa/data';
+import { DataRoot, ENTITY_TYPE, OBJECT_TYPE, PreferenceOrderQuestion, QUESTION_TYPE } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
+import { partyWithFaction } from '#lib/utils/partyWithFaction.testUtils.ts';
 import { imputeParentAnswers } from './imputeParentAnswers';
 import { MatchingProxy } from './imputeParentAnswers.type';
 
@@ -13,7 +14,7 @@ import { MatchingProxy } from './imputeParentAnswers.type';
  * 3. **Alliance parent type:** parent.organizationNominations
  *    is read as the children array.
  *
- * Test strategy: synthetic input — no seed coupling. Mock objects conform to the minimum shape `imputeParentAnswers` requires (objectType, id, entity.getAnswer, candidateNominations / organizationNominations accessors as needed). The casts via `as never` are intentional — the test exercises the function's runtime behaviour with minimal-shape mocks rather than constructing fully-typed nomination instances — unit tests are deliberately not coupled to the seed shape.
+ * Test strategy: synthetic input — no seed coupling. Mock objects conform to the minimum shape `imputeParentAnswers` requires (objectType, id, entity.getAnswer, allCandidateNominations / organizationNominations accessors as needed). The casts via `as never` are intentional — the test exercises the function's runtime behaviour with minimal-shape mocks rather than constructing fully-typed nomination instances — unit tests are deliberately not coupled to the seed shape.
  */
 
 // --- Synthetic fixtures ---
@@ -60,8 +61,7 @@ function makeFakeOrgParent(opts: {
     id: opts.id,
     objectType: OBJECT_TYPE.OrganizationNomination,
     answers: opts.ownAnswers,
-    hasFactions: false,
-    candidateNominations: opts.candidates,
+    allCandidateNominations: opts.candidates,
     entity: {
       getAnswer: (q: { id: string }) => opts.ownAnswers[q.id]
     }
@@ -87,6 +87,40 @@ function makeFakeAllianceParent(opts: {
 // --- Tests ---
 
 describe('imputeParentAnswers', () => {
+  describe('a party with a direct candidate and a faction', () => {
+    const question = {
+      ...(makeFakeQuestion({ id: 'q1', type: 'Number' }) as object),
+      ensureAnswer: (answer: unknown) => answer
+    } as never;
+    const direct = {
+      id: 'c1',
+      type: ENTITY_TYPE.Candidate,
+      firstName: 'Aino',
+      lastName: 'Example',
+      answers: { q1: { value: 2 } }
+    };
+    const onFaction = {
+      id: 'c2',
+      type: ENTITY_TYPE.Candidate,
+      firstName: 'Bertil',
+      lastName: 'Example',
+      answers: { q1: { value: 4 } }
+    };
+
+    function imputed(factionCandidates: Array<string>) {
+      const { party } = partyWithFaction([direct, onFaction], ['c1'], factionCandidates);
+      return imputeParentAnswers({ nominations: [party], questions: [question] })[0].answers['q1']?.value;
+    }
+
+    it('imputes from both', () => {
+      expect(imputed(['c2'])).toBe(3);
+    });
+
+    it('counts a candidate nominated under both the party and the faction once', () => {
+      expect(imputed(['c1', 'c2'])).toBe(3);
+    });
+  });
+
   describe('backward-compat when childProxies is omitted', () => {
     it('returns proxies whose imputed answers match the median of child entity-answers for ordinal questions', () => {
       const q = makeFakeQuestion({
@@ -277,8 +311,7 @@ describe('imputeParentAnswers', () => {
         id: 'org1',
         objectType: OBJECT_TYPE.OrganizationNomination,
         answers: ownAnswers,
-        hasFactions: false,
-        candidateNominations: makeRankingChildren([['D', 'B']]),
+        allCandidateNominations: makeRankingChildren([['D', 'B']]),
         entity: {
           getAnswer: (q: PreferenceOrderQuestion) => {
             const stored = ownAnswers[q.id];
