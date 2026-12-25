@@ -1,0 +1,246 @@
+{
+  "adminApp.mailings": {
+    "title": "Masseudsendelse",
+    "intro": "Mails skrevet til mange kandidater eller partier på én gang. Vælg modtagerne på kandidatlisten, for eksempel dem, der ikke har besvaret nogen spørgsmål, og start mailen der.",
+    "choose": "Vælg modtagere",
+    "write": "Skriv en mail",
+    "empty": "Der er endnu ikke skrevet nogen mail.",
+    "total": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 mail i alt",
+          "count=*": "{count} mails i alt"
+        }
+      }
+    ],
+    "noSubject": "Intet emne endnu",
+    "announcement": {
+      "name": "Besked om invitationer",
+      "text": "Dette er den faste besked til dem, der er inviteret med e-mail. Den nævner appen og fortæller, hvor man beder om et loginlink."
+    },
+    "deleted": "Kladden blev slettet.",
+    "columns": {
+      "subject": "Emne",
+      "to": "Til",
+      "state": "Status",
+      "author": "Af"
+    },
+    "statuses": {
+      "draft": "Kladde",
+      "sending": "Sendes",
+      "sent": "Sendt",
+      "stopped": "Stoppet"
+    },
+    "group": {
+      "chosen": {
+        "candidate": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Til 1 valgt kandidat.",
+              "count=*": "Til {count} valgte kandidater."
+            }
+          }
+        ],
+        "organization": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Til 1 valgt parti.",
+              "count=*": "Til {count} valgte partier."
+            }
+          }
+        ]
+      },
+      "search": {
+        "candidate": "Til alle kandidater, som søgningen finder, når mailen sendes.",
+        "organization": "Til alle partier, som søgningen finder, når mailen sendes."
+      },
+      "show": "Vis søgningen"
+    },
+    "editor": {
+      "title": "Masseudsendelse",
+      "save": "Gem og se eksempel",
+      "languages": "Hver person får mailen på sit eget sprog, når den er skrevet på det sprog, ellers på {language}. {language} er nødvendigt, de andre er valgfrie.",
+      "subject": "Emne: {language}",
+      "body": "Besked: {language}"
+    },
+    "variables": {
+      "title": "Personlige oplysninger i teksten",
+      "hint": "Tryk på en for at tilføje den, hvor markøren står i teksten. Hver persons egen oplysning sættes ind i stedet. For en person med flere opstillinger hentes valg, valgkreds og parti kun fra én af dem: den, der svarer til det valg, den valgkreds eller det parti, som gruppen blev søgt frem med, ellers en fra det første valg.",
+      "firstName": "Fornavn",
+      "lastName": "Efternavn",
+      "organization": "Parti",
+      "election": "Valg",
+      "constituency": "Valgkreds",
+      "email": "Login-adresse",
+      "appName": "Applikationens navn",
+      "appUrl": "Link til login"
+    },
+    "problems": {
+      "defaultMissing": "Mailen skal have et emne og en besked på dette sprog: {language}.",
+      "halfWritten": "Emnet eller beskeden mangler: {language}.",
+      "unknownVariable": "Den personlige oplysning findes ikke: {variable} ({language}).",
+      "needsAccount": "Nogle modtagere er inviteret, men har endnu ingen konto, så {variable} kan ikke bruges ({language}). Fjern den, eller vælg kun personer med en konto."
+    },
+    "send": {
+      "title": "Se eksempel og send",
+      "saveFirst": "Gem teksterne for at se, hvem mailen går til, og for at sende den.",
+      "counting": "Tæller modtagerne…",
+      "outdated": "En anden har ændret teksterne, siden siden blev åbnet. Genindlæs siden for at se dem.",
+      "contestants": {
+        "candidate": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Gruppen har 1 kandidat.",
+              "count=*": "Gruppen har {count} kandidater."
+            }
+          }
+        ],
+        "organization": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Gruppen har 1 parti.",
+              "count=*": "Gruppen har {count} partier."
+            }
+          }
+        ]
+      },
+      "recipients": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Mailen går ikke til nogen.",
+            "count=1": "Mailen går til 1 person.",
+            "count=*": "Mailen går til {count} personer."
+          }
+        }
+      ],
+      "languages": "Personer efter sprog: {languages}.",
+      "languageCount": "{language}: {count}",
+      "unreached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 af dem har ingen adresse eller kun en administrators egen og udelades.",
+            "count=*": "{count} af dem har ingen adresse eller kun en administrators egen og udelades."
+          }
+        }
+      ],
+      "incomplete": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 person udelades, fordi en personlig oplysning, som teksten nævner, mangler for vedkommende.",
+            "count=*": "{count} personer udelades, fordi en personlig oplysning, som teksten nævner, mangler for dem."
+          }
+        }
+      ],
+      "withoutAccount": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 person er inviteret, men har endnu ingen konto.",
+            "count=*": "{count} personer er inviteret, men har endnu ingen konto."
+          }
+        }
+      ],
+      "limit": "{left} af {limit} mails pr. døgn er tilbage for dette projekt.",
+      "recipient": "Vis eksemplaret til",
+      "copy": "Mailen, som denne person får den",
+      "noCopy": "Denne person ville ikke få mailen: en personlig oplysning, som teksten nævner, mangler, eller teksterne er ikke færdige.",
+      "countAgain": "Tæl igen",
+      "test": "Send dette eksemplar til mig",
+      "tested": "Et testeksemplar blev sendt til {email}.",
+      "send": "Send til alle…",
+      "confirmTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Send mailen til 1 person?",
+            "count=*": "Send mailen til {count} personer?"
+          }
+        }
+      ],
+      "confirm": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Send til 1 person",
+            "count=*": "Send til {count} personer"
+          }
+        }
+      ],
+      "consequence": "En sendt mail kan ikke trækkes tilbage. Udsendelsen fortsætter, selv om du lukker siden, og hver person får mailen én gang.",
+      "changed": "Intet blev sendt, fordi gruppen, en oplysning i den eller teksterne er ændret, siden du talte. Mailen ville være gået til så mange personer: {before}. Nu går den til: {now}. Kontrollér det, og send igen."
+    },
+    "refusals": {
+      "notFound": "Mailen blev ikke fundet, eller den er allerede sendt. Genindlæs siden.",
+      "notReady": "Ret teksterne, før du sender.",
+      "noAddress": "Din egen konto har ingen adresse, testen kan sendes til.",
+      "empty": "Der er ingen at sende mailen til.",
+      "limit": "Der er ikke mails nok tilbage i dag. Vælg en mindre gruppe, eller send den i morgen.",
+      "changed": "Intet blev sendt, fordi gruppen er ændret, siden den blev talt. Luk dette, og begynd forfra.",
+      "failure": "Noget gik galt. Prøv igen."
+    },
+    "progress": {
+      "sent": "Sendt: {sent} af {total}",
+      "started": "Startet {time} af {author}",
+      "background": "Udsendelsen fortsætter, selv om du lukker siden.",
+      "unsent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Ikke sendt, eller uvist om sendt, til 1 person.",
+            "count=*": "Ikke sendt, eller uvist om sendt, til {count} personer."
+          }
+        }
+      ],
+      "never": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Udsendelsen blev stoppet, før det blev 1 persons tur.",
+            "count=*": "Udsendelsen blev stoppet, før det blev {count} personers tur."
+          }
+        }
+      ],
+      "stalled": "Udsendelsen har stået stille i nogle minutter. Fortsæt den: ingen får mailen to gange.",
+      "continue": "Fortsæt udsendelsen",
+      "stop": "Stop udsendelsen",
+      "stopTitle": "Stop udsendelsen af mailen?",
+      "stopConsequence": "De personer, hvis tur ikke er kommet, får ikke mailen, og denne mail kan ikke startes igen. Det, der er sendt, forbliver sendt.",
+      "texts": "Det, der blev skrevet",
+      "problems": {
+        "title": "Ikke sendt eller uvist",
+        "first": "De første {count} er vist.",
+        "failed": "mailserveren tog ikke imod mailen",
+        "incomplete": "en personlig oplysning, som teksten nævner, manglede",
+        "gone": "adressen blev fjernet, før det blev deres tur",
+        "unknown": "udsendelsen blev afbrudt, så det vides ikke, om mailen blev sendt",
+        "withCode": "{problem} ({code})"
+      }
+    },
+    "delete": {
+      "action": "Slet kladden",
+      "title": "Slet denne kladde?",
+      "consequence": "Intet af den er sendt. Teksterne kan ikke hentes tilbage."
+    }
+  }
+}

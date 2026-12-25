@@ -1,0 +1,246 @@
+{
+  "adminApp.mailings": {
+    "title": "Joukkopostitus",
+    "intro": "Monelle ehdokkaalle tai puolueelle kerralla kirjoitetut viestit. Valitse vastaanottajat ehdokasluettelossa, esimerkiksi ne, jotka eivät ole vastanneet yhteenkään kysymykseen, ja aloita viesti siellä.",
+    "choose": "Valitse vastaanottajat",
+    "write": "Kirjoita viesti",
+    "empty": "Yhtään viestiä ei ole vielä kirjoitettu.",
+    "total": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 viesti",
+          "count=*": "{count} viestiä"
+        }
+      }
+    ],
+    "noSubject": "Ei vielä otsikkoa",
+    "announcement": {
+      "name": "Ilmoitus kutsuista",
+      "text": "Tämä on valmis viesti sähköpostilla kutsutuille. Se kertoo sovelluksen nimen ja mistä kirjautumislinkin voi pyytää."
+    },
+    "deleted": "Luonnos poistettiin.",
+    "columns": {
+      "subject": "Otsikko",
+      "to": "Vastaanottajat",
+      "state": "Tila",
+      "author": "Tekijä"
+    },
+    "statuses": {
+      "draft": "Luonnos",
+      "sending": "Lähetetään",
+      "sent": "Lähetetty",
+      "stopped": "Pysäytetty"
+    },
+    "group": {
+      "chosen": {
+        "candidate": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Yhdelle valitulle ehdokkaalle.",
+              "count=*": "{count} valitulle ehdokkaalle."
+            }
+          }
+        ],
+        "organization": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Yhdelle valitulle puolueelle.",
+              "count=*": "{count} valitulle puolueelle."
+            }
+          }
+        ]
+      },
+      "search": {
+        "candidate": "Kaikille ehdokkaille, jotka haku löytää viestiä lähetettäessä.",
+        "organization": "Kaikille puolueille, jotka haku löytää viestiä lähetettäessä."
+      },
+      "show": "Näytä haku"
+    },
+    "editor": {
+      "title": "Joukkopostitus",
+      "save": "Tallenna ja esikatsele",
+      "languages": "Jokainen saa viestin omalla kielellään, jos se on kirjoitettu sillä kielellä, muuten kielellä {language}. Se on pakollinen, muut kielet ovat valinnaisia.",
+      "subject": "Otsikko: {language}",
+      "body": "Viesti: {language}"
+    },
+    "variables": {
+      "title": "Henkilökohtaiset tiedot tekstissä",
+      "hint": "Paina jotakin lisätäksesi sen tekstiin kohdistimen kohdalle. Sen tilalle tulee kunkin henkilön oma tieto. Jos jollakulla on useita ehdokkuuksia, vaalit, vaalipiiri ja puolue otetaan vain yhdestä: siitä, joka vastaa ryhmän haussa käytettyjä vaaleja, vaalipiiriä tai puoluetta, muuten yhdestä ensimmäisten vaalien ehdokkuudesta.",
+      "firstName": "Etunimi",
+      "lastName": "Sukunimi",
+      "organization": "Puolue",
+      "election": "Vaalit",
+      "constituency": "Vaalipiiri",
+      "email": "Kirjautumisosoite",
+      "appName": "Sovelluksen nimi",
+      "appUrl": "Kirjautumislinkki"
+    },
+    "problems": {
+      "defaultMissing": "Viesti tarvitsee otsikon ja tekstin tällä kielellä: {language}.",
+      "halfWritten": "Otsikko tai viesti puuttuu: {language}.",
+      "unknownVariable": "Tällaista henkilökohtaista tietoa ei ole: {variable} ({language}).",
+      "needsAccount": "Osa vastaanottajista on kutsuttu, mutta heillä ei ole vielä tiliä, joten tietoa {variable} ei voi käyttää ({language}). Poista se tai valitse vain henkilöitä, joilla on tili."
+    },
+    "send": {
+      "title": "Esikatselu ja lähetys",
+      "saveFirst": "Tallenna tekstit, niin näet, kenelle viesti menee, ja voit lähettää sen.",
+      "counting": "Lasketaan vastaanottajia…",
+      "outdated": "Joku muu on muuttanut tekstejä tämän sivun avaamisen jälkeen. Lataa sivu uudelleen nähdäksesi ne.",
+      "contestants": {
+        "candidate": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Ryhmässä on 1 ehdokas.",
+              "count=*": "Ryhmässä on {count} ehdokasta."
+            }
+          }
+        ],
+        "organization": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Ryhmässä on 1 puolue.",
+              "count=*": "Ryhmässä on {count} puoluetta."
+            }
+          }
+        ]
+      },
+      "recipients": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Viesti ei mene kenellekään.",
+            "count=1": "Viesti menee 1 henkilölle.",
+            "count=*": "Viesti menee {count} henkilölle."
+          }
+        }
+      ],
+      "languages": "Henkilöitä kielittäin: {languages}.",
+      "languageCount": "{language}: {count}",
+      "unreached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 heistä jää pois, koska osoitetta ei ole tai se on ylläpitäjän oma.",
+            "count=*": "{count} heistä jää pois, koska osoitetta ei ole tai se on ylläpitäjän oma."
+          }
+        }
+      ],
+      "incomplete": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 henkilö jää pois, koska häneltä puuttuu tekstissä käytetty henkilökohtainen tieto.",
+            "count=*": "{count} henkilöä jää pois, koska heiltä puuttuu tekstissä käytetty henkilökohtainen tieto."
+          }
+        }
+      ],
+      "withoutAccount": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 henkilö on kutsuttu, mutta hänellä ei ole vielä tiliä.",
+            "count=*": "{count} henkilöä on kutsuttu, mutta heillä ei ole vielä tiliä."
+          }
+        }
+      ],
+      "limit": "Tällä projektilla on jäljellä {left} viestiä vuorokauden {limit} viestistä.",
+      "recipient": "Näytä viesti, jonka saa",
+      "copy": "Viesti sellaisena kuin tämä henkilö sen saa",
+      "noCopy": "Tämä henkilö ei saisi viestiä: tekstissä käytetty henkilökohtainen tieto puuttuu tai tekstit ovat keskeneräisiä.",
+      "countAgain": "Laske uudelleen",
+      "test": "Lähetä tämä viesti minulle",
+      "tested": "Testiviesti lähetettiin osoitteeseen {email}.",
+      "send": "Lähetä kaikille…",
+      "confirmTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Lähetetäänkö viesti 1 henkilölle?",
+            "count=*": "Lähetetäänkö viesti {count} henkilölle?"
+          }
+        }
+      ],
+      "confirm": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Lähetä 1 henkilölle",
+            "count=*": "Lähetä {count} henkilölle"
+          }
+        }
+      ],
+      "consequence": "Lähetettyä viestiä ei voi perua. Lähetys jatkuu, vaikka sulkisit sivun, ja jokainen saa viestin kerran.",
+      "changed": "Mitään ei lähetetty, koska ryhmä, jokin sen tieto tai tekstit ovat muuttuneet laskemisen jälkeen. Viesti olisi mennyt näin monelle: {before}. Nyt se menee näin monelle: {now}. Tarkista ja lähetä uudelleen."
+    },
+    "refusals": {
+      "notFound": "Viestiä ei löytynyt tai se on jo lähetetty. Lataa sivu uudelleen.",
+      "notReady": "Korjaa tekstit ennen lähettämistä.",
+      "noAddress": "Omalla tililläsi ei ole osoitetta, johon testin voisi lähettää.",
+      "empty": "Viestille ei ole vastaanottajia.",
+      "limit": "Tälle päivälle jäljellä olevat viestit eivät riitä. Valitse pienempi ryhmä tai lähetä huomenna.",
+      "changed": "Mitään ei lähetetty, koska ryhmä on muuttunut laskemisen jälkeen. Sulje tämä ja aloita uudelleen.",
+      "failure": "Jokin meni pieleen. Yritä uudelleen."
+    },
+    "progress": {
+      "sent": "Lähetetty: {sent}/{total}",
+      "started": "Aloitettu {time}, lähettäjä {author}",
+      "background": "Lähetys jatkuu, vaikka sulkisit sivun.",
+      "unsent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 henkilölle ei lähetetty tai lähetyksestä ei ole varmuutta.",
+            "count=*": "{count} henkilölle ei lähetetty tai lähetyksestä ei ole varmuutta."
+          }
+        }
+      ],
+      "never": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Lähetys pysäytettiin ennen 1 henkilön vuoroa.",
+            "count=*": "Lähetys pysäytettiin ennen {count} henkilön vuoroa."
+          }
+        }
+      ],
+      "stalled": "Lähetys on seissyt muutaman minuutin. Jatka sitä: kukaan ei saa viestiä kahdesti.",
+      "continue": "Jatka lähetystä",
+      "stop": "Pysäytä lähetys",
+      "stopTitle": "Pysäytetäänkö viestin lähetys?",
+      "stopConsequence": "Ne, joiden vuoro ei ole vielä tullut, eivät saa viestiä, eikä tätä viestiä voi käynnistää uudelleen. Jo lähetetyt viestit pysyvät lähetettyinä.",
+      "texts": "Viestin teksti",
+      "problems": {
+        "title": "Ei lähetetty tai epävarma",
+        "first": "Luettelossa on {count} ensimmäistä.",
+        "failed": "sähköpostipalvelin ei ottanut viestiä vastaan",
+        "incomplete": "tekstissä käytetty henkilökohtainen tieto puuttui",
+        "gone": "osoite poistettiin ennen vuoroa",
+        "unknown": "lähetys keskeytyi, joten ei tiedetä, lähtikö viesti",
+        "withCode": "{problem} ({code})"
+      }
+    },
+    "delete": {
+      "action": "Poista luonnos",
+      "title": "Poistetaanko tämä luonnos?",
+      "consequence": "Siitä ei ole lähetetty mitään. Tekstejä ei voi palauttaa."
+    }
+  }
+}

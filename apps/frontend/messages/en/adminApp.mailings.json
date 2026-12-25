@@ -1,0 +1,246 @@
+{
+  "adminApp.mailings": {
+    "title": "Mass mail",
+    "intro": "Emails written to many candidates or parties at once. Choose the recipients in the contestant list, for example those who have not answered any question, and start the email there.",
+    "choose": "Choose recipients",
+    "write": "Write an email",
+    "empty": "No email has been written yet.",
+    "total": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 email",
+          "count=*": "{count} emails"
+        }
+      }
+    ],
+    "noSubject": "No subject yet",
+    "announcement": {
+      "name": "Announcement of invitations",
+      "text": "This is the fixed message to people invited by email. It names the application and says where to ask for a sign-in link."
+    },
+    "deleted": "The draft was deleted.",
+    "columns": {
+      "subject": "Subject",
+      "to": "To",
+      "state": "State",
+      "author": "By"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "sending": "Being sent",
+      "sent": "Sent",
+      "stopped": "Stopped"
+    },
+    "group": {
+      "chosen": {
+        "candidate": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "To 1 chosen candidate.",
+              "count=*": "To {count} chosen candidates."
+            }
+          }
+        ],
+        "organization": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "To 1 chosen party.",
+              "count=*": "To {count} chosen parties."
+            }
+          }
+        ]
+      },
+      "search": {
+        "candidate": "To every candidate that the search finds when the email is sent.",
+        "organization": "To every party that the search finds when the email is sent."
+      },
+      "show": "Show the search"
+    },
+    "editor": {
+      "title": "Mass mail",
+      "save": "Save and preview",
+      "languages": "Each person gets the email in their own language when it is written in that language, otherwise in {language}. {language} is needed, the others are optional.",
+      "subject": "Subject: {language}",
+      "body": "Message: {language}"
+    },
+    "variables": {
+      "title": "Personal details in the text",
+      "hint": "Press one to add it where the cursor is in the text. Each person’s own detail is put in its place. The election, constituency and party of somebody with several nominations come from only one of them: the one that matches the election, constituency or party the group was searched by, otherwise one from the first election.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "organization": "Party",
+      "election": "Election",
+      "constituency": "Constituency",
+      "email": "Sign-in address",
+      "appName": "Name of the application",
+      "appUrl": "Link to sign in"
+    },
+    "problems": {
+      "defaultMissing": "The email needs a subject and a message in this language: {language}.",
+      "halfWritten": "The subject or the message is missing: {language}.",
+      "unknownVariable": "There is no such personal detail: {variable} ({language}).",
+      "needsAccount": "Some recipients have been invited but have no account yet, so {variable} cannot be used ({language}). Remove it, or choose only people with an account."
+    },
+    "send": {
+      "title": "Preview and send",
+      "saveFirst": "Save the texts to see whom the email goes to and to send it.",
+      "counting": "Counting the recipients…",
+      "outdated": "Somebody else has changed the texts since this page was opened. Reload the page to see them.",
+      "contestants": {
+        "candidate": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "The group has 1 candidate.",
+              "count=*": "The group has {count} candidates."
+            }
+          }
+        ],
+        "organization": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "The group has 1 party.",
+              "count=*": "The group has {count} parties."
+            }
+          }
+        ]
+      },
+      "recipients": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "The email goes to nobody.",
+            "count=1": "The email goes to 1 person.",
+            "count=*": "The email goes to {count} people."
+          }
+        }
+      ],
+      "languages": "People by language: {languages}.",
+      "languageCount": "{language}: {count}",
+      "unreached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 of them has no address or only an administrator’s own, and is left out.",
+            "count=*": "{count} of them have no address or only an administrator’s own, and are left out."
+          }
+        }
+      ],
+      "incomplete": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 person is left out, because a personal detail that the text names is missing for them.",
+            "count=*": "{count} people are left out, because a personal detail that the text names is missing for them."
+          }
+        }
+      ],
+      "withoutAccount": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 person has been invited but has no account yet.",
+            "count=*": "{count} people have been invited but have no account yet."
+          }
+        }
+      ],
+      "limit": "{left} of {limit} emails a day are left for this project.",
+      "recipient": "Show the copy of",
+      "copy": "The email as this person gets it",
+      "noCopy": "This person would not get the email: a personal detail that the text names is missing for them, or the texts are not complete.",
+      "countAgain": "Count again",
+      "test": "Send this copy to me",
+      "tested": "A test copy was sent to {email}.",
+      "send": "Send to everyone…",
+      "confirmTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Send the email to 1 person?",
+            "count=*": "Send the email to {count} people?"
+          }
+        }
+      ],
+      "confirm": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Send to 1 person",
+            "count=*": "Send to {count} people"
+          }
+        }
+      ],
+      "consequence": "A sent email cannot be taken back. The sending goes on even if you close this page, and each person gets the email once.",
+      "changed": "Nothing was sent, because the group, a detail in it or the texts have changed since you counted. The email would have gone to this many people: {before}. It now goes to: {now}. Check it and send again."
+    },
+    "refusals": {
+      "notFound": "The email was not found, or it has already been sent. Reload the page.",
+      "notReady": "Correct the texts before sending.",
+      "noAddress": "Your own account has no address the test could be sent to.",
+      "empty": "There is nobody to send the email to.",
+      "limit": "The emails left for today are not enough. Choose a smaller group, or send it tomorrow.",
+      "changed": "Nothing was sent, because the group has changed since it was counted. Close this and start again.",
+      "failure": "Something went wrong. Please try again."
+    },
+    "progress": {
+      "sent": "Sent: {sent} of {total}",
+      "started": "Started {time} by {author}",
+      "background": "The sending goes on even if you close this page.",
+      "unsent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Not sent, or not known to be sent, to 1 person.",
+            "count=*": "Not sent, or not known to be sent, to {count} people."
+          }
+        }
+      ],
+      "never": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "The sending was stopped before 1 person’s turn.",
+            "count=*": "The sending was stopped before {count} people’s turn."
+          }
+        }
+      ],
+      "stalled": "The sending has stood still for some minutes. Continue it: nobody gets the email twice.",
+      "continue": "Continue sending",
+      "stop": "Stop sending",
+      "stopTitle": "Stop sending the email?",
+      "stopConsequence": "The people whose turn has not come do not get the email, and this email cannot be started again. What was sent stays sent.",
+      "texts": "What was written",
+      "problems": {
+        "title": "Not sent or not certain",
+        "first": "The first {count} are listed.",
+        "failed": "the mail server did not take the email",
+        "incomplete": "a personal detail that the text names was missing",
+        "gone": "the address was removed before their turn",
+        "unknown": "the sending was interrupted, so it is not known whether the email was sent",
+        "withCode": "{problem} ({code})"
+      }
+    },
+    "delete": {
+      "action": "Delete the draft",
+      "title": "Delete this draft?",
+      "consequence": "Nothing of it has been sent. The texts cannot be brought back."
+    }
+  }
+}
