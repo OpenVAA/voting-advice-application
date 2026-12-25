@@ -1,0 +1,256 @@
+{
+  "adminApp.officialList": {
+    "title": "Ametlik kandidaatide nimekiri",
+    "intro": "Võrdle valimisasutuse avaldatud nimekirja siinsete kandideerimistega ning kinnita, paranda või lisa neid. Midagi ei muudeta enne, kui sa seda ise valid.",
+    "noPermission": "Seda lehte saab kasutada ainult administraator, kes tohib kandideerimisi kinnitada.",
+    "noElection": "Lisa kõigepealt valimised. Nimekirja võrreldakse ühe valimise kandideerimistega.",
+    "election": "Valimised",
+    "file": {
+      "label": "Nimekirja fail",
+      "hint": "CSV- või Exceli fail, kus igal real on üks kandidaat, kuni {maxMb} MB ja {maxRows} rida. Fail jääb sinu brauserisse. Selles olevaid isikutunnuseid kasutatakse ainult otsimiseks, neid ei salvestata ega logita. Esimesel real peavad olema veergude nimed.",
+      "wrongType": "Vali CSV- või Exceli fail (.xlsx).",
+      "unreadable": "Faili ei saanud lugeda. Ava see tabelarvutusprogrammis, salvesta .xlsx-failina ja proovi uuesti.",
+      "empty": "Failis pole päiserea all ühtegi rida."
+    },
+    "mapping": {
+      "title": "Mida veerud sisaldavad",
+      "hint": "Kontrolli pakutud veerge. Sinu valikud jäetakse selles seadmes järgmise nimekirja jaoks meelde, kuid mitte midagi nimekirjas olevate inimeste kohta.",
+      "none": "Pole nimekirjas",
+      "unnamed": "Veerg {column}",
+      "column": "{header} (näiteks {sample})",
+      "matchBy": "Võrdluse alus",
+      "matchByHint": "Kordumatu tunnus määrab kandidaadi üksi. Sünniaeg teeb seda ainult koos nimega. Ülejäänud andmed eristavad kandidaate, kellel need kattuvad.",
+      "compare": "Võrdle",
+      "comparing": "Võrdlemine…",
+      "problems": {
+        "people": "Vali veerg, mis näitab, kes iga kandidaat on (nimi või tunnus), ja kasuta seda võrdluse alusena.",
+        "constituency": "Vali valimisringkonna veerg. Neil valimistel on rohkem kui üks valimisringkond.",
+        "party": "Vali erakonna veerg. Neil valimistel peab igal kandideerimisel olema erakond."
+      }
+    },
+    "fields": {
+      "identity_code": "Isikukood",
+      "birth_date": "Sünniaeg",
+      "other": "Muu pangaga sisselogimise tunnus",
+      "external_id": "Väline ID",
+      "name": "Täisnimi",
+      "first_name": "Eesnimi",
+      "last_name": "Perekonnanimi",
+      "constituency": "Valimisringkond",
+      "party": "Üles seadnud erakond",
+      "symbol": "Kandidaadi number"
+    },
+    "criteria": {
+      "name": "Nimi"
+    },
+    "statuses": {
+      "choose": "Vali kandidaat",
+      "unknown": "Tundmatud kandidaadid",
+      "unknown_value": "Tundmatu valimisringkond või erakond",
+      "duplicate": "Nimekirjas mitu korda",
+      "differs": "Erineb nimekirjast",
+      "not_nominated": "Kandideerimine puudub",
+      "confirmable": "Saab kinnitada",
+      "published": "Juba kinnitatud"
+    },
+    "hints": {
+      "choose": "Ühtegi kandidaati ei leitud kindlalt. Vali, kelle kohta rida käib, või jäta see nii.",
+      "unknown": "Siin pole kedagi, kes sarnaneks real oleva inimesega. Vali kandidaat või loo uus.",
+      "unknown_value": "Määra ülal, millised need valimisringkonnad ja erakonnad siin on. Kui mõni puudub, lisa see kõigepealt valimistele.",
+      "duplicate": "Need read kordavad mõnda teist sama kandidaadi rida või on sellega vastuolus, seega neid ei kirjutata. Paranda nimekirja või võta valik tagasi.",
+      "differs": "Kandidaat kandideerib siin, kuid mitte nii, nagu nimekirjas kirjas.",
+      "not_nominated": "Nimekirja järgi need kandidaadid kandideerivad, kuid siin neil sellist kandideerimist pole.",
+      "confirmable": "Siinne kandideerimine vastab nimekirjale, kuid valijad seda veel ei näe.",
+      "published": "Midagi pole vaja teha: need kandideerimised on nimekirja järgi avaldatud."
+    },
+    "columns": {
+      "name": "Kandidaat",
+      "listed": "Nimekirjas",
+      "project": "Siin"
+    },
+    "rowNumber": "Rida {row}",
+    "notNominated": "Ei kandideeri",
+    "otherName": "Nimi erineb nimekirjast. Kontrolli, et tegu on sama inimesega.",
+    "waitingForParty": "Kandidaat on palunud erakonda, mida siin veel pole, seega ei saa kandideerimist nimekirjast kinnitada. Lahenda kõigepealt taotlus:",
+    "partyWaiting": "Kandidaadi erakond on palunud liitu, mida siin veel pole, seega valijad kandideerimist ei näe. Lahenda kõigepealt taotlus:",
+    "differences": {
+      "none": "puudub",
+      "constituency": "Valimisringkond: siin {now}, nimekirjas {listed}",
+      "party": "Erakond: siin {now}, nimekirjas {listed}",
+      "symbol": "Kandidaadi number: siin {now}, nimekirjas {listed}"
+    },
+    "unknownValue": {
+      "constituency": "Valimisringkonda pole nendel valimistel.",
+      "party": "Erakonda pole selles projektis."
+    },
+    "choose": {
+      "this": "See inimene",
+      "thisFor": "See inimene: {candidate}, rida {name}",
+      "other": "Vali või loo",
+      "otherFor": "Vali või loo kandidaat: {name}",
+      "undo": "Võta valik tagasi",
+      "undoFor": "Võta valik tagasi: {name}",
+      "willCreate": "Uus kandidaat: {name}",
+      "moved": "{name} on nüüd jaotises „{section}“.",
+      "movedMany": "Kandidaadid on {count} rea jaoks heaks kiidetud. Read liikusid teistesse jaotistesse.",
+      "acceptAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Nõustu 1 tõenäolise kandidaadiga",
+            "count=*": "Nõustu {count} tõenäolise kandidaadiga"
+          }
+        }
+      ],
+      "title": "Kes on {name}?",
+      "candidate": "Kandidaat",
+      "createHint": "Kui inimest siin veel pole, loo nimekirjas oleva nimega kandidaat. See salvestatakse koos teiste puuduvate kandideerimistega, kui sa need lisad.",
+      "create": "Loo uue kandidaadina"
+    },
+    "actions": {
+      "confirm": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Kinnita 1 kandideerimine",
+            "count=*": "Kinnita {count} kandideerimist"
+          }
+        }
+      ],
+      "correct": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Paranda ja kinnita 1 kandideerimine",
+            "count=*": "Paranda ja kinnita {count} kandideerimist"
+          }
+        }
+      ],
+      "add": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Lisa 1 kandideerimine",
+            "count=*": "Lisa {count} kandideerimist"
+          }
+        }
+      ],
+      "confirmBody": "Need kandidaadid avaldatakse: valijad näevad neid, kui valimiskompass on avatud. Kinnitatakse ka kandideerimiste veel kinnitamata kandidaadid, erakonnad, fraktsioonid ja liidud.",
+      "correctBody": "Kandideerimised muudetakse nimekirja järgi ja avaldatakse: valijad näevad neid, kui valimiskompass on avatud. Kinnitatakse ka nende veel kinnitamata kandidaadid ja erakonnad.",
+      "addBody": "Kandideerimised lisatakse nimekirja järgi. Siin juba olevate kandidaatide kandideerimised avaldatakse: valijad näevad neid, kui valimiskompass on avatud.",
+      "createBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Luuakse 1 uus kinnitamata kandidaat. Selle saab hiljem nimekirjast kinnitada.",
+            "count=*": "Luuakse {count} uut kinnitamata kandidaati. Need saab hiljem nimekirjast kinnitada."
+          }
+        }
+      ]
+    },
+    "selected": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 valitud",
+          "count=*": "{count} valitud"
+        }
+      }
+    ],
+    "selectAll": "Vali kõik kuvatud read",
+    "more": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Näita veel 1",
+          "count=*": "Näita veel {count}"
+        }
+      }
+    ],
+    "summary": "Ridu nimekirjas: {rows}. Juba kinnitatud: {confirmed}.",
+    "compareFailed": "Nimekirja ei saanud võrrelda. Proovi uuesti.",
+    "writeFailed": "Muudatusi ei saanud salvestada. Proovi uuesti.",
+    "writeRefused": "{name}: {reason} Seetõttu ei muudetud ühtegi koos sellega salvestatavat rida.",
+    "partlyWritten": "{refusal} Enne seda salvestati: {count}.",
+    "written": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 kandideerimine salvestati.",
+          "count=*": "{count} kandideerimist salvestati."
+        }
+      }
+    ],
+    "unidentified": {
+      "identity_code": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 siinsel kandidaadil pole veel isikukoodi",
+            "count=*": "{count} siinsel kandidaadil pole veel isikukoodi"
+          }
+        }
+      ],
+      "birth_date": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 siinsel kandidaadil pole veel sünniaega",
+            "count=*": "{count} siinsel kandidaadil pole veel sünniaega"
+          }
+        }
+      ],
+      "other": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 siinsel kandidaadil pole veel sellist tunnust",
+            "count=*": "{count} siinsel kandidaadil pole veel sellist tunnust"
+          }
+        }
+      ],
+      "hint": "Nad pole pangaga sisse loginud pärast seda, kui neid andmeid hakati säilitama, seega saab nende ridu võrrelda ainult muude andmete alusel. Pärast järgmist sisselogimist saab kasutada ka seda."
+    },
+    "values": {
+      "title": "Valimisringkonnad ja erakonnad, mille nimekirjas olevat nime siin ei tunta",
+      "hint": "Määra, mis igaüks siin on. Valik jäetakse selles seadmes järgmise nimekirja jaoks meelde ja seda saab siin muuta.",
+      "constituency": "Valimisringkond „{text}“ (ridu: {count})",
+      "party": "Erakond „{text}“ (ridu: {count})",
+      "unset": "Valimata",
+      "noParty": "Erakonnata"
+    },
+    "absent": {
+      "title": "Pole nimekirjas",
+      "hint": "Need kandideerimised on siin olemas, kuid ükski nimekirja rida neile ei vasta. Need jäävad samaks, kui sa neid ei vali.",
+      "none": "Kõik siinsed kandideerimised on nimekirjas.",
+      "unconfirm": "Eemalda kinnitus",
+      "unconfirmBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandideerimine ei ole enam avaldatud, seega valijad seda ei näe. See jääb siia alles ja selle saab uuesti kinnitada.",
+            "count=*": "{count} kandideerimist ei ole enam avaldatud, seega valijad neid ei näe. Need jäävad siia alles ja need saab uuesti kinnitada."
+          }
+        }
+      ]
+    },
+    "leave": {
+      "title": "Kas lahkuda võrdlusest?",
+      "body": "Osa sinu valitud kandidaate pole veel salvestatud. Kui lahkud, lähevad valikud kaotsi ja nimekirja tuleb uuesti võrrelda.",
+      "confirm": "Lahku"
+    },
+    "jump": "Mine tulemuse osa juurde"
+  }
+}

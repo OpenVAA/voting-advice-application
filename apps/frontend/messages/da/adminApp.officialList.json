@@ -1,0 +1,256 @@
+{
+  "adminApp.officialList": {
+    "title": "Officiel opstillingsliste",
+    "intro": "Sammenlign valgmyndighedens offentliggjorte liste med opstillingerne her, og bekræft, ret eller tilføj dem. Intet ændres, før du vælger det.",
+    "noPermission": "Kun en administrator, der må bekræfte opstillinger, kan bruge denne side.",
+    "noElection": "Tilføj først et valg. En liste sammenlignes med opstillingerne til ét valg.",
+    "election": "Valg",
+    "file": {
+      "label": "Listefil",
+      "hint": "En CSV- eller Excel-fil med én kandidat pr. række, højst {maxMb} MB og {maxRows} rækker. Filen bliver i din browser. Dens personlige identifikatorer slås kun op og bliver aldrig gemt eller logført. Den første række skal indeholde kolonnernes navne.",
+      "wrongType": "Vælg en CSV- eller Excel-fil (.xlsx).",
+      "unreadable": "Filen kunne ikke læses. Åbn den i et regneark, gem den som .xlsx, og prøv igen.",
+      "empty": "Filen har ingen rækker under overskriften."
+    },
+    "mapping": {
+      "title": "Hvad kolonnerne indeholder",
+      "hint": "Kontrollér de foreslåede kolonner. Dine valg huskes på denne enhed til næste liste, men intet om personerne på listen.",
+      "none": "Ikke på listen",
+      "unnamed": "Kolonne {column}",
+      "column": "{header} (for eksempel {sample})",
+      "matchBy": "Match efter",
+      "matchByHint": "En unik identifikator matcher en kandidat alene. En fødselsdato gør det kun sammen med navnet. De øvrige oplysninger skelner mellem kandidater, der har disse til fælles.",
+      "compare": "Sammenlign",
+      "comparing": "Sammenligner…",
+      "problems": {
+        "people": "Vælg en kolonne, der viser, hvem hver kandidat er, et navn eller en identifikator, og match efter den.",
+        "constituency": "Vælg kolonnen med valgkreds. Dette valg har mere end én valgkreds.",
+        "party": "Vælg kolonnen med parti. Hver opstilling til dette valg skal have et parti."
+      }
+    },
+    "fields": {
+      "identity_code": "Personnummer",
+      "birth_date": "Fødselsdato",
+      "other": "En anden identifikator fra banklogin",
+      "external_id": "Eksternt id",
+      "name": "Fulde navn",
+      "first_name": "Fornavn",
+      "last_name": "Efternavn",
+      "constituency": "Valgkreds",
+      "party": "Opstillende parti",
+      "symbol": "Valgsymbol"
+    },
+    "criteria": {
+      "name": "Navn"
+    },
+    "statuses": {
+      "choose": "Vælg kandidaten",
+      "unknown": "Ukendte kandidater",
+      "unknown_value": "Ukendt valgkreds eller parti",
+      "duplicate": "På listen mere end én gang",
+      "differs": "Afviger fra listen",
+      "not_nominated": "Ingen opstilling her",
+      "confirmable": "Kan bekræftes",
+      "published": "Allerede bekræftet"
+    },
+    "hints": {
+      "choose": "Ingen kandidat matcher med sikkerhed. Vælg, hvem rækken handler om, eller lad den være.",
+      "unknown": "Ingen her ligner personen i rækken. Vælg en kandidat, eller opret en ny.",
+      "unknown_value": "Angiv ovenfor, hvad disse valgkredse og partier er her. Hvis en mangler, skal du først tilføje den til valget.",
+      "duplicate": "Disse rækker gentager eller modsiger en anden række om den samme kandidat, så de skrives ikke. Ret listen, eller fortryd et valg.",
+      "differs": "Kandidaten er opstillet her, men ikke som listen siger.",
+      "not_nominated": "Listen opstiller disse kandidater, men de har ingen sådan opstilling her.",
+      "confirmable": "Opstillingen her er som på listen, men vælgerne kan ikke se den endnu.",
+      "published": "Intet at gøre: Disse opstillinger er offentliggjort, som listen siger."
+    },
+    "columns": {
+      "name": "Kandidat",
+      "listed": "På listen",
+      "project": "Her"
+    },
+    "rowNumber": "Række {row}",
+    "notNominated": "Ikke opstillet",
+    "otherName": "Navnet afviger fra listen. Kontrollér, at det er den samme person.",
+    "waitingForParty": "Kandidaten har bedt om et parti, der ikke findes her endnu, så opstillingen kan ikke bekræftes fra listen. Tag først stilling til anmodningen:",
+    "partyWaiting": "Kandidatens parti har bedt om en alliance, der ikke findes her endnu, så vælgerne kan ikke se opstillingen. Tag først stilling til anmodningen:",
+    "differences": {
+      "none": "ingen",
+      "constituency": "Valgkreds: {now} her, {listed} på listen",
+      "party": "Parti: {now} her, {listed} på listen",
+      "symbol": "Valgsymbol: {now} her, {listed} på listen"
+    },
+    "unknownValue": {
+      "constituency": "Valgkredsen findes ikke i dette valg.",
+      "party": "Partiet findes ikke i dette projekt."
+    },
+    "choose": {
+      "this": "Denne person",
+      "thisFor": "Denne person: {candidate} for {name}",
+      "other": "Vælg eller opret",
+      "otherFor": "Vælg eller opret en kandidat for {name}",
+      "undo": "Fortryd valget",
+      "undoFor": "Fortryd valget for {name}",
+      "willCreate": "Ny kandidat: {name}",
+      "moved": "{name} er nu under “{section}”.",
+      "movedMany": "Kandidater er godkendt for {count} rækker. Rækkerne er flyttet til andre afsnit.",
+      "acceptAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Godkend 1 sandsynlig kandidat",
+            "count=*": "Godkend {count} sandsynlige kandidater"
+          }
+        }
+      ],
+      "title": "Hvem er {name}?",
+      "candidate": "Kandidat",
+      "createHint": "Hvis personen ikke findes her endnu, kan du oprette en kandidat med navnet på listen. Den skrives sammen med de andre manglende opstillinger, når du tilføjer dem.",
+      "create": "Opret som ny kandidat"
+    },
+    "actions": {
+      "confirm": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Bekræft 1 opstilling",
+            "count=*": "Bekræft {count} opstillinger"
+          }
+        }
+      ],
+      "correct": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Ret og bekræft 1 opstilling",
+            "count=*": "Ret og bekræft {count} opstillinger"
+          }
+        }
+      ],
+      "add": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Tilføj 1 opstilling",
+            "count=*": "Tilføj {count} opstillinger"
+          }
+        }
+      ],
+      "confirmBody": "Disse kandidater offentliggøres: Vælgerne kan se dem, når valgtesten er åben. En kandidat, et parti, en fraktion eller en alliance bag opstillingerne, der endnu ikke er bekræftet, bekræftes også.",
+      "correctBody": "Opstillingerne ændres til det, listen siger, og offentliggøres: Vælgerne kan se dem, når valgtesten er åben. En kandidat eller et parti bag dem, der endnu ikke er bekræftet, bekræftes også.",
+      "addBody": "Opstillingerne tilføjes, som listen siger. Opstillinger for kandidater, der allerede findes her, offentliggøres: Vælgerne kan se dem, når valgtesten er åben.",
+      "createBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ny kandidat oprettes uden at blive bekræftet. Kandidaten kan bekræftes fra listen bagefter.",
+            "count=*": "{count} nye kandidater oprettes uden at blive bekræftet. De kan bekræftes fra listen bagefter."
+          }
+        }
+      ]
+    },
+    "selected": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 valgt",
+          "count=*": "{count} valgt"
+        }
+      }
+    ],
+    "selectAll": "Vælg alle viste rækker",
+    "more": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Vis 1 mere",
+          "count=*": "Vis {count} mere"
+        }
+      }
+    ],
+    "summary": "Rækker på listen: {rows}. Allerede bekræftet: {confirmed}.",
+    "compareFailed": "Listen kunne ikke sammenlignes. Prøv igen.",
+    "writeFailed": "Ændringerne kunne ikke gemmes. Prøv igen.",
+    "writeRefused": "{name}: {reason} Derfor blev ingen af de rækker, der gemmes sammen med den, ændret.",
+    "partlyWritten": "{refusal} Gemt inden da: {count}.",
+    "written": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 opstilling blev gemt.",
+          "count=*": "{count} opstillinger blev gemt."
+        }
+      }
+    ],
+    "unidentified": {
+      "identity_code": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandidat her har endnu ikke noget personnummer",
+            "count=*": "{count} kandidater her har endnu ikke noget personnummer"
+          }
+        }
+      ],
+      "birth_date": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandidat her har endnu ikke nogen fødselsdato",
+            "count=*": "{count} kandidater her har endnu ikke nogen fødselsdato"
+          }
+        }
+      ],
+      "other": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandidat her har endnu ikke en sådan identifikator",
+            "count=*": "{count} kandidater her har endnu ikke en sådan identifikator"
+          }
+        }
+      ],
+      "hint": "De har ikke logget ind med deres bank, siden oplysningen begyndte at blive gemt, så deres rækker kan kun matches efter de øvrige oplysninger. De matches efter den, når de har logget ind næste gang."
+    },
+    "values": {
+      "title": "Valgkredse og partier, hvis navne på listen ikke er kendt her",
+      "hint": "Angiv, hvad hver af dem er her. Valget huskes på denne enhed til næste liste og kan ændres her.",
+      "constituency": "Valgkreds “{text}” (rækker: {count})",
+      "party": "Parti “{text}” (rækker: {count})",
+      "unset": "Ikke valgt",
+      "noParty": "Intet parti"
+    },
+    "absent": {
+      "title": "Ikke på listen",
+      "hint": "Disse opstillinger findes her, men ingen række på listen matcher dem. De forbliver, som de er, medmindre du vælger dem.",
+      "none": "Alle opstillinger her er på listen.",
+      "unconfirm": "Fjern bekræftelsen",
+      "unconfirmBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 opstilling er ikke længere offentliggjort, så vælgerne kan ikke se den. Den bliver her og kan bekræftes igen.",
+            "count=*": "{count} opstillinger er ikke længere offentliggjort, så vælgerne kan ikke se dem. De bliver her og kan bekræftes igen."
+          }
+        }
+      ]
+    },
+    "leave": {
+      "title": "Forlad sammenligningen?",
+      "body": "Nogle af de kandidater, du har valgt, er ikke gemt endnu. Hvis du forlader siden, går dine valg tabt, og listen skal sammenlignes igen.",
+      "confirm": "Forlad"
+    },
+    "jump": "Gå til en del af resultatet"
+  }
+}
