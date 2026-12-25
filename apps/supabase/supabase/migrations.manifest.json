@@ -228,6 +228,54 @@
     {
       "file": "00056_logo_and_favicon_without_alt.sql",
       "sha256": "ff36649194eebcf231e3cec78b3f85cd60205d8f1806371a198ba09290470210"
+    },
+    {
+      "file": "00057_content_row_versions.sql",
+      "sha256": "d7c2fe1785285518194060d1d66e348060a26a7f9fb6ffc3d1594a881ce09c09"
+    },
+    {
+      "file": "00058_admin_structure.sql",
+      "sha256": "3fe9dbf91d3c7628dac4a07a509233ee219607257006070ec73e2eebf850a991"
+    },
+    {
+      "file": "00059_admin_entities.sql",
+      "sha256": "2acbaa740bcbc4001aa7a8acdc8340fe9e418093a3a0431a7f7f3dd41d5dedef"
+    },
+    {
+      "file": "00060_admin_nominations_and_invitations.sql",
+      "sha256": "d0430156137ce0acb6548834c7a4de94a9556f7ab5290493b879b2db60d24dbc"
+    },
+    {
+      "file": "00061_admin_entity_import.sql",
+      "sha256": "c0aaa94a925f12b6b127a7c051e7d22b77589693cd1251cbe222422be6c5af29"
+    },
+    {
+      "file": "00062_admin_settings.sql",
+      "sha256": "15ca23b862be8b29003e7dd745867dcf8c1e4460e49297cff5e41aacee588f41"
+    },
+    {
+      "file": "00063_admin_text_overrides.sql",
+      "sha256": "2b9e2630aeb8d4b21091a81b647e1677ceee8052b03ab80270e75f1c18d845e9"
+    },
+    {
+      "file": "00064_admin_contestant_filters.sql",
+      "sha256": "0e04a9f54edf29c0e754ba2e68b1bd0dfaf5f75900e6d976166b47d660522906"
+    },
+    {
+      "file": "00065_admin_mailings.sql",
+      "sha256": "f177e771fff1ee39f2d6087ca5de4e3939c1c2df5ccf560fdb97381c9db32f32"
+    },
+    {
+      "file": "00066_official_nomination_list.sql",
+      "sha256": "f489ead8c987b35b288b376d64061b7cdb583112c818390084b317545ee82417"
+    },
+    {
+      "file": "00067_nominations_under_confirmed_parents.sql",
+      "sha256": "5649fe92a3e0728030001c1063fd33547187644ad9de820c843d25db23fc27a6"
+    },
+    {
+      "file": "00068_drop_resolve_email_variables.sql",
+      "sha256": "2edfd3d036862d3784073c28c3a8bd30c7aebc01fd4ca17d56057629e810f82e"
     }
   ]
 }

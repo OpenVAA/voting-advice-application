@@ -282,6 +282,28 @@ const NON_PROJECT_SCOPED_TABLES = {
  * parent status to a caller who holds `project.edit_nominations` on that project, only when the
  * entity lies in that project, so it is held to check 4.
  *
+ * `admin_create_mailing`, `admin_save_mailing`, `admin_delete_mailing`, `admin_list_mailings`,
+ * `admin_get_mailing`, `admin_stop_mailing` and `admin_continue_mailing` write, read and control the
+ * mass mails of one project. Each takes the project as its first argument, refuses with 42501 a
+ * caller without `project.edit_entities` on it, and reaches only that project's mailings, so each
+ * is held to check 4.
+ *
+ * `admin_save_app_settings`, `admin_save_project_settings` and `admin_save_text_overrides` save the
+ * settings and the reworded texts of one project. Each takes the project as a required argument,
+ * refuses with 42501 a caller without `project.edit_app_settings` on it, or without
+ * `project.edit_project_settings` for the project's own settings, and touches no other project's
+ * row, so each is held to check 4.
+ *
+ * `admin_official_list_data`, `admin_match_identifiers` and `admin_apply_official_list` compare an
+ * official nomination list with one project and write the choices made from it. Each takes the
+ * project as its first argument, refuses with 42501 a caller who may not confirm its nominations,
+ * and reaches only that project's rows, so each is held to check 4.
+ *
+ * `admin_save_nomination`, `admin_delete_nomination`, `admin_create_contestant`, `admin_create_codes`
+ * and `admin_invitation_counts` set nominations and invite people in one project. Each takes the
+ * project as its first argument, refuses with 42501 a caller without the permission on it, and
+ * reads and writes only that project's rows, so each is held to check 4.
+ *
  * `admin_nomination_actions` applies a batch of nomination and name-change decisions in one project.
  * It refuses with 42501 a caller who does not hold `project.edit_entities` on it, and answers
  * `forbidden` for each nomination action of a caller who does not also hold `nomination.confirm`
@@ -331,6 +353,23 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `bulk_import`, and refuses a caller who does not hold `project.edit_questions` on it. It takes the
  * project as a required argument, refuses an item that names a project, and stamps that project on
  * every item it writes, so it is held to check 4.
+ *
+ * `admin_save_structure_row`, `admin_structure_deletion`, `admin_delete_structure_row` and
+ * `admin_import_structure` read and write the elections, constituency groups and constituencies of one
+ * project, and refuse a caller who does not hold `project.edit_structure` on it. Each takes the project
+ * as a required argument and touches no row outside it, so each is held to check 4.
+ *
+ * `admin_save_entity`, `admin_entity_deletion` and `admin_delete_entity` read and write the
+ * organizations, candidates, factions and alliances of one project, and refuse a caller who does not hold
+ * `project.edit_entities` on it. Each takes the project as a required argument and touches no row outside
+ * it, so each is held to check 4.
+ *
+ * `admin_entity_reach` tells which candidates and organizations of one project have an account or an open
+ * invitation, `admin_import_entities` writes an import of the entities of one project with their answers,
+ * nominations and invitations, and `admin_import_project` writes its structure, its questions and its
+ * entities together. Each refuses a caller without the permissions of what it reads or writes on that
+ * project, takes the project as a required argument and touches no row outside it, so each is held to
+ * check 4.
  *
  * `update_entity_properties` writes the names, image, colour and confirmation of the one candidate
  * or organization named by its type and id. It takes no project: it runs with the caller's own
@@ -397,12 +436,40 @@ const PROJECT_SCOPED_RPCS = {
   get_entity_nominations: 'requires p_project_id',
   get_nomination_parent_options: 'requires p_project_id',
   admin_get_nomination_panel: 'requires p_project_id',
+  admin_save_nomination: 'requires p_project_id',
+  admin_delete_nomination: 'requires p_project_id',
+  admin_create_contestant: 'requires p_project_id',
+  admin_create_codes: 'requires p_project_id',
+  admin_invitation_counts: 'requires p_project_id',
   admin_nomination_actions: 'requires p_project_id',
   admin_pending_tasks: 'requires p_project_id',
   admin_question_answer_counts: 'requires p_project_id',
   admin_reorder_questions: 'requires p_project_id',
   admin_question_answers_fit: 'requires p_project_id',
   admin_import_questions: 'requires p_project_id',
+  admin_save_structure_row: 'requires p_project_id',
+  admin_structure_deletion: 'requires p_project_id',
+  admin_delete_structure_row: 'requires p_project_id',
+  admin_import_structure: 'requires p_project_id',
+  admin_save_entity: 'requires p_project_id',
+  admin_entity_deletion: 'requires p_project_id',
+  admin_delete_entity: 'requires p_project_id',
+  admin_entity_reach: 'requires p_project_id',
+  admin_import_entities: 'requires p_project_id',
+  admin_import_project: 'requires p_project_id',
+  admin_save_app_settings: 'requires p_project_id',
+  admin_save_project_settings: 'requires p_project_id',
+  admin_save_text_overrides: 'requires p_project_id',
+  admin_create_mailing: 'requires p_project_id',
+  admin_save_mailing: 'requires p_project_id',
+  admin_delete_mailing: 'requires p_project_id',
+  admin_list_mailings: 'requires p_project_id',
+  admin_get_mailing: 'requires p_project_id',
+  admin_stop_mailing: 'requires p_project_id',
+  admin_continue_mailing: 'requires p_project_id',
+  admin_official_list_data: 'requires p_project_id',
+  admin_match_identifiers: 'requires p_project_id',
+  admin_apply_official_list: 'requires p_project_id',
   fail_stale_admin_jobs: 'requires p_project_id',
   admin_pending_tasks_across:
     'scoped-by-identity: a project list, each entry kept only where user_can grants project.edit_entities',
@@ -462,17 +529,16 @@ const PROJECT_SCOPED_RPCS = {
  * whichever file invokes it.
  *
  * `identity-callback` reads no project from its environment and acts in the project its request
- * names. `account-access`, `send-email` and `contestant-admin` serve a request only for a project
- * they serve: in `single` mode the one project `PUBLIC_PROJECT_ID` names, in `host` mode every
- * project with a verified primary host, and for the operations of `contestant-admin` that build no
- * link also an unarchived project that has none. In `host` mode the project the request names is the
- * only thing that chooses the project, so every call carries it. The one request that names no
- * project, an Admin App recovery sent to `account-access` from a page that names none, is served as
- * the deployment in `host` mode and is chosen inside the same invocation, which carries the project
+ * names. `account-access` and `contestant-admin` serve a request only for a project they serve: in
+ * `single` mode the one project `PUBLIC_PROJECT_ID` names, in `host` mode every project with a
+ * verified primary host, and for the operations of `contestant-admin` that build no link also an
+ * unarchived project that has none. In `host` mode the project the request names is the only thing
+ * that chooses the project, so every call carries it. The one request that names no project, an
+ * Admin App recovery sent to `account-access` from a page that names none, is served as the
+ * deployment in `host` mode and is chosen inside the same invocation, which carries the project
  * term for every other call.
  */
 const PROJECT_SCOPED_EDGE_FUNCTIONS = {
-  'send-email': 'requires a project term',
   'account-access': 'requires a project term',
   'contestant-admin': 'requires a project term',
   'identity-callback': 'requires a project term'
@@ -495,8 +561,18 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/dataProvider/supabaseDataProvider.ts`,
   `${ADAPTER_DIR}/dataWriter/supabaseDataWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/adminRpcOutcome.ts`,
+  `${ADAPTER_DIR}/adminWriter/contestantAdminFunction.ts`,
+  `${ADAPTER_DIR}/adminWriter/contestantFilters.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseCollectionAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseProjectAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseEntityAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseImportAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseMailingAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseNominationAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseOfficialListAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseSettingsAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseStructureAdminWriter.ts`,
   `${ADAPTER_DIR}/feedbackWriter/supabaseFeedbackWriter.ts`,
   `${ADAPTER_DIR}/supportWriter/supabaseSupportWriter.ts`,
   `${ADAPTER_DIR}/pageSize.ts`,

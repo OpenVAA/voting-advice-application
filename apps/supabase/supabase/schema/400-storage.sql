@@ -16,6 +16,7 @@
 -- - storage_path_can() - may this caller do this verb to this path; the storage layer's authority decision, delegated to user_can
 -- - storage_path_is_public() - whether the object at a path is anon-readable; the tables' visibility rule, asked of a path
 -- - private.platform_request() - the base URL and the key header of a request the database sends to the platform's own API
+-- - private.edge_function_request() - queue one request to an Edge Function
 -- - delete_storage_object() - delete one whitelisted object via the Storage API (pg_net)
 -- - referenced_storage_paths() - the object paths a row still references
 -- - cleanup_entity_storage_files() - AFTER DELETE trigger for entity tables
@@ -32,7 +33,7 @@ WITH
 --------------------------------------------------------------------------------
 -- storage_config: the platform's URL and the secret key of the requests the database sends
 --
--- One row per setting: `key` names it, `supabase_url` or `secret_key`, and `value` holds it. private.platform_request reads both, for the pg_net cleanup triggers, which call the Storage API, and for private.support_notify_enqueue (513-support-ticket-rpcs.sql), which calls the support-notify Edge Function. `secret_key` holds a key with the service role's access: a secret key (`sb_secret_...`) or a legacy service-role JWT. seed.sql writes the local stack's two rows, with the local legacy service-role JWT. A deployment's are written by the bootstrap script `infra/scripts/bootstrap.sql`, with the project's own Supabase URL and secret key.
+-- One row per setting: `key` names it, `supabase_url` or `secret_key`, and `value` holds it. private.platform_request reads both, for the pg_net cleanup triggers, which call the Storage API, and for private.edge_function_request, which private.support_notify_enqueue (513-support-ticket-rpcs.sql) and private.mailing_run (521-admin-mailing-rpcs.sql) call an Edge Function through. `secret_key` holds a key with the service role's access: a secret key (`sb_secret_...`) or a legacy service-role JWT. seed.sql writes the local stack's two rows, with the local legacy service-role JWT. A deployment's are written by the bootstrap script `infra/scripts/bootstrap.sql`, with the project's own Supabase URL and secret key.
 --------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.storage_config (key text PRIMARY KEY, value text NOT NULL);
 
@@ -701,6 +702,52 @@ $$;
 -- PostgreSQL gives PUBLIC EXECUTE on every new function, and the blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, so the REVOKE names every role.
 REVOKE
 EXECUTE ON FUNCTION private.platform_request ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- private.edge_function_request: queue one request to an Edge Function
+--
+-- Queues `POST <storage_config.supabase_url>/functions/v1/<p_function>` with p_body through pg_net, which sends it once the transaction commits, so a transaction rolled back sends nothing. The key header is private.platform_request's. The body sits in pg_net's queue, so a caller puts ids in it and no personal data.
+--
+-- A missing `supabase_url` or `secret_key` row, or any pg_net error, raises a WARNING that names the function and queues nothing: the caller's own write goes on.
+--
+-- The request carries the service role's key, so no API role may execute this: only definer functions call it, as the owner.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.edge_function_request (
+  p_function text,
+  p_body jsonb,
+  p_timeout_ms integer
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_base_url text;
+  v_headers jsonb;
+BEGIN
+  SELECT r.base_url, r.headers INTO v_base_url, v_headers FROM private.platform_request() r;
+  IF v_base_url IS NULL THEN
+    RAISE WARNING 'Request to % skipped: missing supabase_url or secret_key in storage_config', p_function;
+    RETURN;
+  END IF;
+
+  PERFORM net.http_post(
+    url := v_base_url || '/functions/v1/' || p_function,
+    body := p_body,
+    headers := jsonb_build_object('Content-Type', 'application/json') || v_headers,
+    timeout_milliseconds := p_timeout_ms
+  );
+EXCEPTION
+  WHEN OTHERS THEN
+    RAISE WARNING 'Request to % failed for %: %', p_function, p_body, SQLERRM;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.edge_function_request (text, jsonb, integer)
 FROM
   PUBLIC,
   anon,

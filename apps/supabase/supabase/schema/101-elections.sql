@@ -38,6 +38,11 @@ CREATE TRIGGER set_updated_at
 BEFORE UPDATE ON public.elections FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
 
+-- A write that names `updated_at` must name the stored one; the name sorts before `set_updated_at`, which then stores the new version.
+CREATE TRIGGER enforce_row_version
+BEFORE UPDATE OF updated_at ON public.elections FOR EACH ROW
+EXECUTE FUNCTION public.enforce_row_version ();
+
 CREATE TABLE public.constituency_groups (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   project_id uuid NOT NULL REFERENCES public.projects (id) ON DELETE CASCADE,
@@ -66,6 +71,11 @@ CREATE TABLE public.constituency_groups (
 CREATE TRIGGER set_updated_at
 BEFORE UPDATE ON public.constituency_groups FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
+
+-- A write that names `updated_at` must name the stored one; the name sorts before `set_updated_at`, which then stores the new version.
+CREATE TRIGGER enforce_row_version
+BEFORE UPDATE OF updated_at ON public.constituency_groups FOR EACH ROW
+EXECUTE FUNCTION public.enforce_row_version ();
 
 CREATE TABLE public.constituencies (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -99,6 +109,11 @@ CREATE TABLE public.constituencies (
 CREATE TRIGGER set_updated_at
 BEFORE UPDATE ON public.constituencies FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
+
+-- A write that names `updated_at` must name the stored one; the name sorts before `set_updated_at`, which then stores the new version.
+CREATE TRIGGER enforce_row_version
+BEFORE UPDATE OF updated_at ON public.constituencies FOR EACH ROW
+EXECUTE FUNCTION public.enforce_row_version ();
 
 CREATE TABLE public.constituency_group_constituencies (
   constituency_group_id uuid NOT NULL REFERENCES public.constituency_groups (id) ON DELETE CASCADE,

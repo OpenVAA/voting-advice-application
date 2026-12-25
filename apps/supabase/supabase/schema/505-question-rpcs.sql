@@ -6,6 +6,10 @@
 -- - admin_reorder_questions() - store a new arrangement of the project's categories and questions in one call, writing only the order keys of the rows that move, for a caller who edits the project's questions
 -- - admin_question_answers_fit() - whether the stored answers of each submitted question fit its submitted type, choices and settings, read-only, for a caller who edits the project's questions
 -- - admin_import_questions() - write an import of the project's categories and questions through bulk_import in one version-checked call, for a caller who edits the project's questions
+--
+-- Depends on:
+-- - 103-questions.sql, 105-answers.sql, 301-auth-functions.sql, 501-bulk-operations.sql (bulk_import)
+-- - 514-structure-rpcs.sql (private.import_versions_checked, called by admin_import_questions when it runs)
 --------------------------------------------------------------------------------
 -- get_questions RPC: returns question categories and questions in a single round trip
 --
@@ -441,10 +445,7 @@ CREATE OR REPLACE FUNCTION public.admin_import_questions (p_project_id uuid, p_d
 SET
   search_path = '' AS $$
 DECLARE
-  v_entry jsonb;
   v_item jsonb;
-  v_found boolean;
-  v_stored timestamptz;
   v_question record;
   v_categories jsonb := '[]'::jsonb;
   v_questions jsonb := '[]'::jsonb;
@@ -453,27 +454,7 @@ BEGIN
     RAISE EXCEPTION 'admin_import_questions: not allowed' USING ERRCODE = '42501';
   END IF;
 
-  IF p_data IS NULL OR jsonb_typeof(p_data) <> 'object' THEN
-    RAISE EXCEPTION 'admin_import_questions: the data must be a JSON object' USING ERRCODE = '22023';
-  END IF;
-  IF EXISTS (
-    SELECT 1
-    FROM jsonb_each(p_data) AS c(key, value)
-    WHERE c.key NOT IN ('question_categories', 'questions')
-      OR jsonb_typeof(c.value) <> 'array'
-  ) THEN
-    RAISE EXCEPTION 'admin_import_questions: the data holds only question_categories and questions arrays' USING ERRCODE = '22023';
-  END IF;
-  IF EXISTS (
-    SELECT 1
-    FROM jsonb_each(p_data) AS c(key, value)
-    CROSS JOIN jsonb_array_elements(c.value) AS i(value)
-    WHERE jsonb_typeof(i.value) <> 'object'
-      OR jsonb_typeof(i.value -> 'external_id') IS DISTINCT FROM 'string'
-      OR i.value ->> 'external_id' = ''
-  ) THEN
-    RAISE EXCEPTION 'admin_import_questions: each item must be an object with a text external_id' USING ERRCODE = '22023';
-  END IF;
+  PERFORM private.import_versions_checked(p_project_id, p_data, p_versions, '{"question_categories": "category", "questions": "question"}'::jsonb);
   IF EXISTS (
     SELECT 1
     FROM jsonb_each(p_data) AS c(key, value)
@@ -516,66 +497,6 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'admin_import_questions: elections and constituencies must be arrays of {"external_id"}' USING ERRCODE = '22023';
   END IF;
-
-  IF p_versions IS NULL OR jsonb_typeof(p_versions) <> 'array' THEN
-    RAISE EXCEPTION 'admin_import_questions: the versions must be a JSON array' USING ERRCODE = '22023';
-  END IF;
-  IF EXISTS (
-    SELECT 1
-    FROM jsonb_array_elements(p_versions) AS e(value)
-    WHERE jsonb_typeof(e.value) <> 'object'
-      OR jsonb_typeof(e.value -> 'kind') IS DISTINCT FROM 'string'
-      OR e.value ->> 'kind' NOT IN ('category', 'question')
-      OR jsonb_typeof(e.value -> 'external_id') IS DISTINCT FROM 'string'
-      OR COALESCE(jsonb_typeof(e.value -> 'updated_at'), 'absent') NOT IN ('string', 'null')
-  ) THEN
-    RAISE EXCEPTION 'admin_import_questions: each version must be {"kind", "external_id", "updated_at"}' USING ERRCODE = '22023';
-  END IF;
-  BEGIN
-    PERFORM (e.value ->> 'updated_at')::timestamptz
-    FROM jsonb_array_elements(p_versions) AS e(value)
-    WHERE jsonb_typeof(e.value -> 'updated_at') = 'string';
-  EXCEPTION WHEN data_exception THEN
-    RAISE EXCEPTION 'admin_import_questions: each version must be a timestamp' USING ERRCODE = '22023';
-  END;
-  IF EXISTS (
-    SELECT 1
-    FROM jsonb_each(p_data) AS c(key, value)
-    CROSS JOIN jsonb_array_elements(c.value) AS i(value)
-    WHERE NOT EXISTS (
-      SELECT 1
-      FROM jsonb_array_elements(p_versions) AS e(value)
-      WHERE e.value ->> 'kind' = CASE c.key WHEN 'question_categories' THEN 'category' ELSE 'question' END
-        AND e.value ->> 'external_id' = i.value ->> 'external_id'
-    )
-  ) THEN
-    RAISE EXCEPTION 'admin_import_questions: each item must have a version' USING ERRCODE = '22023';
-  END IF;
-
-  PERFORM 1 FROM public.question_categories WHERE project_id = p_project_id ORDER BY id FOR UPDATE;
-  PERFORM 1 FROM public.questions WHERE project_id = p_project_id ORDER BY id FOR UPDATE;
-
-  FOR v_entry IN SELECT e.value FROM jsonb_array_elements(p_versions) AS e(value)
-  LOOP
-    IF v_entry ->> 'kind' = 'category' THEN
-      SELECT qc.updated_at INTO v_stored
-      FROM public.question_categories qc
-      WHERE qc.project_id = p_project_id
-        AND qc.external_id = v_entry ->> 'external_id';
-    ELSE
-      SELECT q.updated_at INTO v_stored
-      FROM public.questions q
-      WHERE q.project_id = p_project_id
-        AND q.external_id = v_entry ->> 'external_id';
-    END IF;
-    v_found := FOUND;
-    IF (jsonb_typeof(v_entry -> 'updated_at') = 'null' AND v_found)
-       OR (jsonb_typeof(v_entry -> 'updated_at') = 'string'
-           AND (NOT v_found OR v_stored IS DISTINCT FROM (v_entry ->> 'updated_at')::timestamptz)) THEN
-      RAISE EXCEPTION 'admin_import_questions: % % changed since the preview', v_entry ->> 'kind', v_entry ->> 'external_id'
-        USING ERRCODE = 'OV007';
-    END IF;
-  END LOOP;
 
   -- A JSON null in place of a scope list is the client's cleared value, written as `[]`, meaning all, as bulk_import writes it.
   SELECT COALESCE(jsonb_object_agg(c.key, (

@@ -21,6 +21,7 @@
 -- - email_invitation_hold() - which hold an open invitation of a project has on an address: one the project would honour, one it would not, or none
 -- - invitation_code_claimant_email() - the claimant's address of a used code, under an attempt limit
 -- - private.identity_match_values - the `identity_match_value` each account's app metadata holds, indexed for identity_account_find
+-- - private.identity_identifiers, private.identifier_key(), identity_identifiers_store() - the personal identifiers an identity provider gave, for matching an official nomination list
 -- - private.sync_identity_match_value() - the trigger on auth.users that keeps private.identity_match_values
 -- - identity_account_find() - the account an identity provider's identity resolves to, by its match value or its placeholder address
 -- - identity_entity_find_or_create() - the entity an identity provider's user registered in a project, found or created
@@ -93,7 +94,7 @@ service_role;
 --
 -- An object creates or updates a nomination; an invitation never deletes one. For a parent of kind `entity`, the parent's nomination at the contest is asked of `private.parent_nomination_resolved`, which refuses a parent of another project and creates the parent's bare, unconfirmed row where it holds none. A new nomination is then inserted with its parent set and without `confirmed`, which the INSERT column grant leaves out, so it starts unconfirmed, and an object that states it confirmed is confirmed by an UPDATE of the new row. An object with an `id` whose values all equal the stored row's is not written; otherwise one UPDATE writes every column at its target, the stated confirmation included. The custom data is the stated object written over the stored one, then `other` sets the requested name, `entity` and `none` remove it, and `keep` leaves it, as `private.nomination_parent_target` states for both nomination writers.
 --
--- Every UPDATE reads back the confirmation it wrote. Row-level security refuses an UPDATE without an error, and enforce_nomination_confirmation turns off the confirmation of a row that a caller without `nomination.confirm` edits; so an UPDATE that affects no row, a parent's nomination that cannot be found after it was created, and a confirmation read back other than the one stated each raise SQLSTATE 42501 with `<label> could not be written as stated`. A caller without `nomination.confirm` that states a new nomination confirmed meets enforce_nomination_confirmation's own refusal.
+-- Every UPDATE reads back the confirmation it wrote. Row-level security refuses an UPDATE without an error, and enforce_nomination_confirmation turns off the confirmation of a row that a caller without `nomination.confirm` edits; so an UPDATE that affects no row, a parent's nomination that cannot be found after it was created, and a confirmation read back other than the one stated each raise SQLSTATE 42501 with `<label> could not be written as stated`. Confirming a nomination under a parent that is not confirmed, a parent the call created included, is refused with SQLSTATE OV018. A caller without `nomination.confirm` that states a new nomination confirmed meets enforce_nomination_confirmation's own refusal.
 --
 -- Where an election's nomination shape requires a candidate's nomination to have a parent or a requested name, `validate_nomination_parent_required` judges it when the transaction ends. A call that wrote a nomination forces that constraint after its last item and sets it back to deferred, so the refusal (SQLSTATE 23514) is raised inside the call. A call that wrote none leaves the rows an earlier statement of the caller's transaction left pending to the end of the transaction.
 --
@@ -551,6 +552,10 @@ BEGIN
             external_id = v_target ->> 'external_id'
         WHERE n.id = v_row_id
         RETURNING n.confirmed INTO v_row_confirmed;
+        IF FOUND AND (v_target ->> 'confirmed')::boolean AND NOT v_row_confirmed AND private.nomination_ready(v_target_parent) IS FALSE THEN
+          RAISE EXCEPTION 'create_invitations: % is confirmed under a parent that is not', v_label
+            USING ERRCODE = 'OV018';
+        END IF;
         -- Row-level security hides a row without an error, and a caller without nomination.confirm has its edit unconfirmed: either is a statement not written as stated.
         IF NOT FOUND OR v_row_confirmed IS DISTINCT FROM (v_target ->> 'confirmed')::boolean THEN
           RAISE EXCEPTION 'create_invitations: % could not be written as stated', v_label
@@ -1578,6 +1583,92 @@ FROM
   anon,
   authenticated,
   service_role;
+
+--------------------------------------------------------------------------------
+-- identity_identifiers: what an identity provider said of an account's holder that an official nomination list can name
+--
+-- One row per account and kind: `identity_code`, the personal identity code; `birth_date`; `other`, any other identifier a provider's configuration names. `value` is as the provider sent it. `match_key` is what a list's value is compared with, so that notations of one identifier are equal. An account that signed in before the provider's identifiers were kept has no row until its next sign-in. The rows go with the account.
+--
+-- Personal data. Only identity_identifiers_store below, admin_identifier_reveal (508-admin-contestant-service-rpcs.sql) and admin_match_identifiers (522-official-list-rpcs.sql) touch it: row-level security is enabled with no policy and every API role's privileges are revoked. The reveal alone answers a value; a match of admin_match_identifiers confirms the value asked, and each of the two records whose identifiers it told.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.identifier_key (p_value text) RETURNS text LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  -- Letters and digits alone: a separator, a space or a dash of any kind is notation.
+  SELECT NULLIF(regexp_replace(upper(normalize(p_value, NFKC)), '[^0-9A-Z]', '', 'g'), '');
+$$;
+
+CREATE TABLE private.identity_identifiers (
+  user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  kind public.identity_identifier_kind NOT NULL,
+  value text NOT NULL,
+  match_key text GENERATED ALWAYS AS (private.identifier_key (value)) STORED,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, kind)
+);
+
+CREATE INDEX idx_identity_identifiers_match_key ON private.identity_identifiers (kind, match_key);
+
+ALTER TABLE private.identity_identifiers ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE private.identity_identifiers
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- identity_identifiers_store: keep the identifiers an identity provider's sign-in gave
+--
+-- p_identifiers is `{ "<kind>": <text> }`, each text of 1 to 64 characters. A given kind replaces the stored one, and a kind left out keeps it. p_match_value is the identity's match value, which the account must hold.
+--
+-- Refusals, each with nothing written and no value in the message: 22023 for another shape, 42501 for an account that does not hold the match value.
+--
+-- SECURITY DEFINER; the service role alone may execute it, for the identity-callback Edge Function.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.identity_identifiers_store (
+  p_user_id uuid,
+  p_match_value text,
+  p_identifiers jsonb
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF jsonb_typeof(p_identifiers) IS DISTINCT FROM 'object' OR EXISTS (
+    SELECT 1
+    FROM jsonb_each(p_identifiers) AS i (kind, value)
+    WHERE i.kind <> ALL (enum_range(NULL::public.identity_identifier_kind)::text[])
+      OR jsonb_typeof(i.value) <> 'string'
+      OR length(i.value #>> '{}') NOT BETWEEN 1 AND 64
+  ) THEN
+    RAISE EXCEPTION 'identity_identifiers_store: the identifiers have the wrong shape' USING ERRCODE = '22023';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM private.identity_match_values m WHERE m.user_id = p_user_id AND m.match_value = p_match_value
+  ) THEN
+    RAISE EXCEPTION 'identity_identifiers_store: the account is not of the identity' USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO private.identity_identifiers AS i (user_id, kind, value)
+  SELECT p_user_id, g.kind::public.identity_identifier_kind, g.value FROM jsonb_each_text(p_identifiers) AS g (kind, value)
+  ON CONFLICT (user_id, kind) DO UPDATE
+  SET value = EXCLUDED.value, updated_at = now()
+  WHERE i.value <> EXCLUDED.value;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.identifier_key (text),
+public.identity_identifiers_store (uuid, text, jsonb)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.identity_identifiers_store (uuid, text, jsonb) TO service_role;
 
 --------------------------------------------------------------------------------
 -- identity_account_find: the account an identity provider's identity resolves to

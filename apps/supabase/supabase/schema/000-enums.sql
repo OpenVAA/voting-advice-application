@@ -10,6 +10,7 @@
 -- - storage_verb - the read/write split storage_path_can maps to two different permissions
 -- - nomination_shape - which of the four nomination flows an election runs; the type of elections.nomination_shape
 -- - nomination_admission - what a nomination shape answers for one entity type; the type nomination_shape_rule returns
+-- - identity_identifier_kind - the kinds of personal identifier an identity provider gives
 CREATE TYPE public.question_type AS ENUM(
   'text',
   'number',
@@ -92,3 +93,6 @@ CREATE TYPE public.project_status AS ENUM('active', 'suspended', 'archived');
 
 -- How a host of public.project_domains came to name its project: `subdomain` is one label under the deployment's tenant zone, and `custom` is any other host.
 CREATE TYPE public.project_domain_kind AS ENUM('subdomain', 'custom');
+
+-- The kinds of personal identifier an identity provider gives of an account's holder; the type of private.identity_identifiers.kind (506-invitation-rpcs.sql).
+CREATE TYPE public.identity_identifier_kind AS ENUM('identity_code', 'birth_date', 'other');
