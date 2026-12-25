@@ -1,0 +1,156 @@
+{
+  "adminApp.structure": {
+    "elections": {
+      "title": "Valimised",
+      "intro": "Projekti valimised. Valimised toimuvad nende jaoks valitud valimisringkonnarühmade valimisringkondades.",
+      "newTitle": "Lisa valimised",
+      "editTitle": "Muuda valimisi: {name}",
+      "untitled": "Pealkirjata valimised",
+      "kind": "Valimised",
+      "deleteBody": "Valimised kustutatakse jäädavalt."
+    },
+    "constituencyGroups": {
+      "title": "Valimisringkonnarühmad",
+      "intro": "Valimisringkonnarühmas on sama liiki valimisringkonnad, näiteks omavalitsused. Valimised toimuvad nende jaoks valitud rühmade valimisringkondades.",
+      "newTitle": "Lisa valimisringkonnarühm",
+      "editTitle": "Muuda valimisringkonnarühma: {name}",
+      "untitled": "Pealkirjata valimisringkonnarühm",
+      "kind": "Valimisringkonnarühm",
+      "deleteBody": "Rühm kustutatakse jäädavalt. Selle valimisringkonnad jäävad alles."
+    },
+    "constituencies": {
+      "title": "Valimisringkonnad",
+      "intro": "Piirkonnad, kus kandidaadid ja erakonnad kandideerivad. Valimisringkond kuulub valimiste juurde ainult siis, kui see on mõnes nende valimiste valimisringkonnarühmas.",
+      "newTitle": "Lisa valimisringkond",
+      "editTitle": "Muuda valimisringkonda: {name}",
+      "untitled": "Pealkirjata valimisringkond",
+      "kind": "Valimisringkond",
+      "deleteBody": "Valimisringkond kustutatakse jäädavalt."
+    },
+    "fields": {
+      "name": "Nimi",
+      "shortName": "Lühinimi",
+      "info": "Kirjeldus",
+      "position": "Asukoht",
+      "positionHint": "Väiksemad arvud näidatakse enne.",
+      "startDate": "Esimene hääletuspäev",
+      "startDateHint": "Jäta tühjaks, kui hääletatakse ainult valimispäeval.",
+      "startAfterEnd": "Esimene hääletuspäev ei saa olla pärast valimispäeva.",
+      "date": "Valimispäev",
+      "shape": "Kes kandideerivad",
+      "multipleRounds": "Valimistel on mitu vooru",
+      "currentRound": "Praegune voor",
+      "currentRoundHint": "Täisarv, vähemalt 1. Uued kandideerimised lisatakse sellesse vooru.",
+      "groups": "Valimisringkonnarühmad",
+      "groupsHint": "Valimised toimuvad nende rühmade valimisringkondades.",
+      "constituencies": "Valimisringkonnad",
+      "keywords": "Otsingusõnad",
+      "keywordsHint": "Muud sõnad, mille järgi valija valimisringkonna leiab, näiteks külad. Eralda sõnad komadega.",
+      "parent": "Kuulub valimisringkonda",
+      "parentHint": "Suurem valimisringkond, mille osa see on, kui selline on olemas."
+    },
+    "nominationShapes": {
+      "organizationOnly": "Ainult erakonnad ja valimisliidud",
+      "candidateOnly": "Ainult kandidaadid",
+      "organizationList": "Kandidaadid erakondade nimekirjades",
+      "organizationListAndIndependents": "Kandidaadid erakondade nimekirjades ja üksikkandidaadid"
+    },
+    "deletion": {
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Koos sellega kustutatakse 1 kandideerimine.",
+            "count=*": "Koos sellega kustutatakse {count} kandideerimist."
+          }
+        }
+      ],
+      "electionLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Need eemaldatakse 1 valimisringkonnarühmast. Rühm jääb alles.",
+            "count=*": "Need eemaldatakse {count} valimisringkonnarühmast. Rühmad jäävad alles."
+          }
+        }
+      ],
+      "groupLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 valimised kaotavad rühma ja selle valimisringkonnad.",
+            "count=*": "{count} valimised kaotavad rühma ja selle valimisringkonnad."
+          }
+        }
+      ],
+      "constituencyLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "See eemaldatakse 1 valimisringkonnarühmast.",
+            "count=*": "See eemaldatakse {count} valimisringkonnarühmast."
+          }
+        }
+      ],
+      "members": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 valimisringkond ei kuulu enam rühma.",
+            "count=*": "{count} valimisringkonda ei kuulu enam rühma."
+          }
+        }
+      ],
+      "nested": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 selle osaks olev valimisringkond ei kuulu enam suuremasse valimisringkonda.",
+            "count=*": "{count} selle osaks olevat valimisringkonda ei kuulu enam suuremasse valimisringkonda."
+          }
+        }
+      ],
+      "scopes": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 küsimus või teema ei kehti enam siin, vaid ainult muude valitute puhul.",
+            "count=*": "{count} küsimust või teemat ei kehti enam siin, vaid ainult muude valitute puhul."
+          }
+        }
+      ],
+      "stranded": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rühma ei saa kustutada: 1 kandideerimise valimisringkond sõltub sellest.",
+            "count=*": "Rühma ei saa kustutada: {count} kandideerimise valimisringkond sõltub sellest."
+          }
+        }
+      ],
+      "sole": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Kustutada ei saa: 1 küsimus või teema kehtib ainult siin. Muuda enne, kus küsimus või teema kehtib.",
+            "count=*": "Kustutada ei saa: {count} küsimust või teemat kehtib ainult siin. Muuda enne, kus need kehtivad."
+          }
+        }
+      ]
+    },
+    "transfer": {
+      "exportScope": "Failis on projekti kõik valimised, valimisringkonnarühmad ja valimisringkonnad, olenemata sellest, mida filtrid näitavad.",
+      "cycle": "Midagi ei imporditud: valimisringkond muutuks iseenda osaks. Kontrolli suurema valimisringkonna veergu.",
+      "nominations": "Midagi ei imporditud: salvestatud kandideerimised on vastuolus valimiste või valimisringkonnarühma muudatusega."
+    }
+  }
+}

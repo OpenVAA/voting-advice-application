@@ -1,0 +1,140 @@
+{
+  "adminApp.collections": {
+    "list": {
+      "add": "Dobäisetzen",
+      "import": "Importéieren",
+      "export": "Exportéieren",
+      "searchPlaceholder": "Numm oder extern ID",
+      "total": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Keng Zeilen",
+            "count=1": "1 Zeil",
+            "count=*": "{total} Zeilen"
+          }
+        }
+      ],
+      "empty": "Hei ass nach näischt.",
+      "noResults": "Näischt entsprécht der Sich an de Filteren.",
+      "loadFailed": "D’Lëscht konnt net geluede ginn. Luet d’Säit nei, fir et nach eng Kéier ze probéieren.",
+      "imported": "Import gespäichert: {created} erstallt, {updated} aktualiséiert.",
+      "exported": "{fileName} exportéiert.",
+      "created": "D’Zeil gouf derbäigesat.",
+      "deleted": "D’Zeil gouf geläscht."
+    },
+    "editor": {
+      "save": "Späicheren",
+      "saveAgain": "Nach eng Kéier späicheren",
+      "saved": "D’Ännerunge si gespäichert.",
+      "delete": "Läschen",
+      "deleteTitle": "{name} läschen?",
+      "writeFailed": "D’Ännerung konnt net gespäichert ginn. Luet d’Säit nei a probéiert nach eng Kéier.",
+      "inUse": "Et kann net geläscht ginn, soulaang eppes anescht am Projet et benotzt.",
+      "notFound": "Et gëtt et net méi. Et ka sinn, datt een et geläscht huet.",
+      "externalId": "Extern ID",
+      "externalIdHint": "Gëtt beim Import an Export benotzt. Si kann net geännert ginn.",
+      "externalIdNewHint": "Gëtt beim Import an Export benotzt a kann duerno net geännert ginn. Loosst d’Feld eidel, fir eng erstallt ze kréien.",
+      "yes": "Jo",
+      "no": "Nee",
+      "notSet": "Net gesat",
+      "refusedValue": "D’Datebank huet e Wäert refuséiert. Kontrolléiert d’Felder a späichert nach eng Kéier.",
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "D’Ännerung gouf net gespäichert: 1 gespäichert Nominatioun widdersprécht hir. Ännert oder läscht als éischt d’Nominatioun.",
+            "count=*": "D’Ännerung gouf net gespäichert: {count} gespäichert Nominatioune widderspriechen hir. Ännert oder läscht se als éischt."
+          }
+        }
+      ],
+      "nominationIn": "{nominee}, {constituency}",
+      "moreNominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "an 1 weider",
+            "count=*": "an {count} weiderer"
+          }
+        }
+      ],
+      "deleteChanged": "Wat d’Läschen bewierkt, huet sech geännert. Kontrolléiert et, ier Dir läscht.",
+      "deleteAlone": "Soss ännert sech näischt.",
+      "none": "Keng"
+    },
+    "errors": {
+      "missing": "Fëllt dëst Feld aus.",
+      "missingLanguage": "Schreift den Text an der Sprooch: {language}.",
+      "tooLong": "Kierzt den Text: héchstens {max} Zeechen.",
+      "invalid": "De Wäert huet net déi richteg Form.",
+      "unknownReference": "E puer vun de Choixe gehéieren net zu dësem Projet. Luet d’Säit nei a wielt nach eng Kéier.",
+      "duplicateExternalId": "Eng aner Zeil vum Projet huet dës extern ID schonn.",
+      "cycle": "De Walbezierk géif en Deel vu sech selwer ginn. Wielt en aneren.",
+      "invalidImage": "De Fichier ass keen akzeptéiert Bild oder en ass ze grouss."
+    },
+    "transfer": {
+      "exportTitle": "An eng Datei exportéieren",
+      "exportScope": "D’Datei enthält all Zeile vum Projet, egal wat d’Filteren uweisen.",
+      "importTitle": "Aus enger Datei importéieren",
+      "importIntro": "D’Zeile ginn iwwer d’extern ID de gespäicherten zougeuerdnet. Eng Zeil mat enger neier externer ID gëtt erstallt; eng passend Zeil gëtt aktualiséiert. Eidel Zellen loossen déi gespäichert Wäerter onverännert, an et gëtt näischt geläscht.",
+      "checking": "D’Datei gëtt mat de gespäicherten Zeile verglach…",
+      "checkFailed": "D’Datei konnt net mat de gespäicherten Zeile verglach ginn, an et gouf näischt importéiert. Probéiert nach eng Kéier.",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "All gespäichert Zeil ass an der Datei.",
+            "count=1": "1 gespäichert Zeil ass net an der Datei. Si bleift onverännert: en Import läscht ni eppes.",
+            "count=*": "{count} gespäichert Zeile sinn net an der Datei. Si bleiwen onverännert: en Import läscht ni eppes."
+          }
+        }
+      ],
+      "noChanges": "D’Datei entsprécht de gespäicherten Zeilen: en Import géif näischt änneren.",
+      "serverCheckPending": "D’Datei gëtt mat de gespäicherten Zeile verglach, soubal dës Feeler korrigéiert sinn.",
+      "reasonNothing": "Et gëtt näischt ze importéieren: d’Datei entsprécht de gespäicherten Zeilen.",
+      "stale": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Et gouf näischt importéiert: déi gespäichert Zeilen hu sech no der Kontroll geännert. Kontrolléiert d’Datei nach eng Kéier, fir déi aktuell Ännerungen ze gesinn.",
+            "count=1": "Et gouf näischt importéiert: 1 vun dësen Zeilen huet sech no der Kontroll geännert. Kontrolléiert d’Datei nach eng Kéier, fir déi aktuell Ännerungen ze gesinn.",
+            "count=*": "Et gouf näischt importéiert: {count} vun dësen Zeilen hu sech no der Kontroll geännert. Kontrolléiert d’Datei nach eng Kéier, fir déi aktuell Ännerungen ze gesinn."
+          }
+        }
+      ],
+      "refusedInvalid": "Et gouf näischt importéiert: d’Datebank huet e Wäert refuséiert. Kontrolléiert d’Datei nach eng Kéier, fir ze gesinn, wéi eng Zeilen.",
+      "refusedForbidden": "Et gouf näischt importéiert: Dir hutt net méi d’Recht, dës Zeilen z’änneren.",
+      "created": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Keng Zeilen erstallt",
+            "count=1": "1 Zeil erstallt",
+            "count=*": "{count} Zeilen erstallt"
+          }
+        }
+      ],
+      "storedUnservedLocales": "Déi gespäichert Zeilen hunn och Text op {languages}, déi dëse Projet net benotzt. En gëtt hei net gewisen, an den Import léisst en onverännert.",
+      "notAnObject": "D’Datei ass keen Export vun dëser App: hiren Inhalt ass keen JSON-Objet.",
+      "unsupportedFormat": "D’Datei ass keen Export vun dësen Zeilen.",
+      "unknownKind": "D’Kolonn kind nennt keng Zort Zeil, déi dësen Import hëlt.",
+      "cellNotAllowed": "Eng Zeil vun der Zort {kind} kann a dëser Kolonn kee Wäert hunn.",
+      "refused": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Zeil",
+            "count=*": "{count} Zeilen"
+          }
+        }
+      ]
+    }
+  }
+}

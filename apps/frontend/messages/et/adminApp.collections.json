@@ -1,0 +1,140 @@
+{
+  "adminApp.collections": {
+    "list": {
+      "add": "Lisa",
+      "import": "Impordi",
+      "export": "Ekspordi",
+      "searchPlaceholder": "Nimi või väline tunnus",
+      "total": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ridu pole",
+            "count=1": "1 rida",
+            "count=*": "{total} rida"
+          }
+        }
+      ],
+      "empty": "Siin pole veel midagi.",
+      "noResults": "Miski ei vasta otsingule ja filtritele.",
+      "loadFailed": "Loendit ei õnnestunud laadida. Laadi leht uuesti.",
+      "imported": "Import salvestatud: {created} loodud, {updated} uuendatud.",
+      "exported": "Eksporditud faili {fileName}.",
+      "created": "Rida on lisatud.",
+      "deleted": "Rida on kustutatud."
+    },
+    "editor": {
+      "save": "Salvesta",
+      "saveAgain": "Salvesta uuesti",
+      "saved": "Muudatused on salvestatud.",
+      "delete": "Kustuta",
+      "deleteTitle": "Kas kustutada {name}?",
+      "writeFailed": "Muudatust ei õnnestunud salvestada. Laadi leht uuesti ja proovi uuesti.",
+      "inUse": "Seda ei saa kustutada, kuni miski muu projektis seda kasutab.",
+      "notFound": "Seda pole enam olemas. Keegi võis selle kustutada.",
+      "externalId": "Väline tunnus",
+      "externalIdHint": "Kasutatakse importimisel ja eksportimisel. Seda ei saa muuta.",
+      "externalIdNewHint": "Kasutatakse importimisel ja eksportimisel ning seda ei saa hiljem muuta. Jäta tühjaks, et see loodaks sinu eest.",
+      "yes": "Jah",
+      "no": "Ei",
+      "notSet": "Määramata",
+      "refusedValue": "Andmebaas lükkas ühe väärtuse tagasi. Kontrolli välju ja salvesta uuesti.",
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Muudatust ei salvestatud: 1 salvestatud kandideerimine on sellega vastuolus. Muuda või eemalda enne see kandideerimine.",
+            "count=*": "Muudatust ei salvestatud: {count} salvestatud kandideerimist on sellega vastuolus. Muuda või eemalda need enne."
+          }
+        }
+      ],
+      "nominationIn": "{nominee}, {constituency}",
+      "moreNominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "ja veel 1",
+            "count=*": "ja veel {count}"
+          }
+        }
+      ],
+      "deleteChanged": "Kustutamise tagajärjed on muutunud. Vaata need enne kustutamist üle.",
+      "deleteAlone": "Midagi muud ei muutu.",
+      "none": "Puuduvad"
+    },
+    "errors": {
+      "missing": "Täida see väli.",
+      "missingLanguage": "Kirjuta tekst keeles: {language}.",
+      "tooLong": "Lühenda teksti: kuni {max} märki.",
+      "invalid": "Väärtus pole õigel kujul.",
+      "unknownReference": "Mõned valikud ei kuulu sellesse projekti. Laadi leht uuesti ja vali uuesti.",
+      "duplicateExternalId": "Projekti teisel real on see väline tunnus juba olemas.",
+      "cycle": "Valimisringkond muutuks iseenda osaks. Vali mõni muu.",
+      "invalidImage": "Fail ei ole lubatud pilt või on see liiga suur."
+    },
+    "transfer": {
+      "exportTitle": "Ekspordi faili",
+      "exportScope": "Fail sisaldab kõiki projekti ridu, olenemata sellest, mida filtrid näitavad.",
+      "importTitle": "Impordi failist",
+      "importIntro": "Read seotakse salvestatud ridadega välise tunnuse järgi. Uue välise tunnusega rida luuakse; vastav rida uuendatakse. Tühjad lahtrid jätavad salvestatud väärtused muutmata ja midagi ei kustutata.",
+      "checking": "Faili võrreldakse salvestatud ridadega…",
+      "checkFailed": "Faili ei õnnestunud salvestatud ridadega võrrelda ja midagi ei imporditud. Proovi uuesti.",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Kõik salvestatud read on failis.",
+            "count=1": "1 salvestatud rida pole failis. See jäetakse muutmata: import ei kustuta kunagi midagi.",
+            "count=*": "{count} salvestatud rida pole failis. Need jäetakse muutmata: import ei kustuta kunagi midagi."
+          }
+        }
+      ],
+      "noChanges": "Fail vastab salvestatud ridadele: selle importimine ei muudaks midagi.",
+      "serverCheckPending": "Faili võrreldakse salvestatud ridadega, kui need vead on parandatud.",
+      "reasonNothing": "Pole midagi importida: fail vastab salvestatud ridadele.",
+      "stale": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Midagi ei imporditud: salvestatud read muutusid pärast kontrolli. Kontrolli faili uuesti, et näha praeguseid muudatusi.",
+            "count=1": "Midagi ei imporditud: 1 neist ridadest muutus pärast kontrolli. Kontrolli faili uuesti, et näha praeguseid muudatusi.",
+            "count=*": "Midagi ei imporditud: {count} neist ridadest muutusid pärast kontrolli. Kontrolli faili uuesti, et näha praeguseid muudatusi."
+          }
+        }
+      ],
+      "refusedInvalid": "Midagi ei imporditud: andmebaas lükkas mõne väärtuse tagasi. Kontrolli faili uuesti, et näha, millised read.",
+      "refusedForbidden": "Midagi ei imporditud: sul pole enam õigust neid ridu muuta.",
+      "created": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ühtegi rida ei loodud",
+            "count=1": "1 rida loodud",
+            "count=*": "{count} rida loodud"
+          }
+        }
+      ],
+      "storedUnservedLocales": "Salvestatud ridadel on teksti ka keeltes {languages}, mida see projekt ei kasuta. Seda siin ei näidata ja import jätab selle muutmata.",
+      "notAnObject": "Fail ei ole selle rakenduse eksport: selle sisu ei ole JSON-objekt.",
+      "unsupportedFormat": "Fail ei ole nende ridade eksport.",
+      "unknownKind": "Veerg kind ei nimeta reatüüpi, mida see import vastu võtab.",
+      "cellNotAllowed": "Real, mille tüüp on {kind}, ei saa selles veerus väärtust olla.",
+      "refused": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 rida",
+            "count=*": "{count} rida"
+          }
+        }
+      ]
+    }
+  }
+}
