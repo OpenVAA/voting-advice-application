@@ -12,6 +12,7 @@ List all nominations in the application.
   import { buildParentFilters } from '#lib/contexts/voter/filters/buildParentFilters.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { EntityList, EntityListControls } from '#lib/dynamic-components/entityList/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { ucFirst } from '#lib/utils/text/ucFirst.ts';
 
@@ -55,7 +56,9 @@ List all nominations in the application.
       <HeroEmoji emoji={t('dynamic.nominations.heroEmoji')} />
     </figure>
   {/snippet}
-  <p class="text-center">{@html sanitizeHtml(t('dynamic.nominations.content'))}</p>
+  <p class="text-center" lang={overrideLang('dynamic.nominations.content')}>
+    {@html sanitizeHtml(t('dynamic.nominations.content'))}
+  </p>
   {#snippet fullWidth()}
     <div class="bg-base-300 flex min-h-[120vh] flex-col items-center" data-testid="voter-nominations-container">
       <div class="pb-safelgb pl-safemdl pr-safemdr match-w-xl:px-0 w-full max-w-xl">

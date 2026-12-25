@@ -41,8 +41,7 @@ function party(id: Id, candidates: Array<ReturnType<typeof candidate>>, ownAnswe
     id,
     objectType: OBJECT_TYPE.OrganizationNomination,
     answers: ownAnswers,
-    hasFactions: false,
-    candidateNominations: candidates,
+    allCandidateNominations: candidates,
     entity: {
       getAnswer: (q: AnyQuestionVariant) => (ownAnswers[q.id] ? q.ensureAnswer(ownAnswers[q.id]!) : undefined)
     }

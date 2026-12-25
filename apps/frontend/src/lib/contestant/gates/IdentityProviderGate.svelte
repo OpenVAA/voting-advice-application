@@ -54,6 +54,7 @@ None.
   import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
   import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
   import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { isBlankText } from '#lib/utils/localizedText.ts';
   import { refreshAll } from '$app/navigation';
@@ -270,7 +271,10 @@ None.
   {#if hasForm}
     <form id={formId} method="POST" novalidate onsubmit={handleSubmit} class="gap-md flex w-full flex-col">
       {#if asksName}
-        <p class="text-center" id={nameNoteId}>
+        <p
+          class="text-center"
+          id={nameNoteId}
+          lang={overrideLang('dynamic.contestantAppBasicInfo.identity.name.editable.organization')}>
           {t('dynamic.contestantAppBasicInfo.identity.name.editable.organization')}
         </p>
         <Input

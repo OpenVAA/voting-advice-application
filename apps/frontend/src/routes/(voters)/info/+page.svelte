@@ -20,6 +20,7 @@ Displays information about the elections in the VAA.
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
 
   const ctx = getAppContext();
   const { getRoute, t } = ctx;
@@ -41,7 +42,10 @@ Displays information about the elections in the VAA.
 {/snippet}
 
 <MainContent title={t('info.title')} hero={hero.inFigure ? pageHero : undefined}>
-  <Markdown text={t('dynamic.info.content')} data-testid="voter-info-content" />
+  <Markdown
+    text={t('dynamic.info.content')}
+    lang={overrideLang('dynamic.info.content')}
+    data-testid="voter-info-content" />
 
   {#if ctx.dataRoot.elections}
     <div class="items-stretch" data-testid="voter-info-election-list">
@@ -51,7 +55,7 @@ Displays information about the elections in the VAA.
         {/if}
         <p>{info}</p>
         {#if date && ctx.appSettings.info.showElectionDate}
-          <p>{t('dynamic.info.dateInfo', { electionDate: date })}</p>
+          <p lang={overrideLang('dynamic.info.dateInfo')}>{t('dynamic.info.dateInfo', { electionDate: date })}</p>
         {/if}
       {/each}
     </div>

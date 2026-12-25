@@ -44,7 +44,8 @@
         "candidate": "Fakultativ. Är Nummer um Walziedel, wann Dir eng hutt. Maximal 50 Zeechen.",
         "organization": "Fakultativ. D’Symbol oder d’Nummer vun Ärer Partei um Walziedel, wann si eent huet. Maximal 50 Zeechen."
       },
-      "title": "Detailer vun den Nominatiounen"
+      "title": "Detailer vun den Nominatiounen",
+      "lockedNote": "Ënner dëser Nominatioun goufe Kandidat*inne confirméiert, dofir kann se hei net méi geännert ginn. Kontaktéiert de Support, wann se geännert muss ginn."
     },
     "edit": "Änneren",
     "elections": {

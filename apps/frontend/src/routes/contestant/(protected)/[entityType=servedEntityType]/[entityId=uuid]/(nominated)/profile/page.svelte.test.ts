@@ -347,6 +347,7 @@ const NOMINATION: EntityNomination = {
   electionRound: 1,
   electionSymbol: '77',
   confirmed: true,
+  confirmedUnder: 0,
   customData: null,
   updatedAt: '2026-10-01T12:00:00+00:00',
   writable: true

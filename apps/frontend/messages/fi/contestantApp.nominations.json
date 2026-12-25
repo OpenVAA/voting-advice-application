@@ -44,7 +44,8 @@
         "candidate": "Vapaaehtoinen. Numerosi äänestyslipussa, jos sinulla on sellainen. Enintään 50 merkkiä.",
         "organization": "Vapaaehtoinen. Puolueesi vaalisymboli tai numero äänestyslipussa, jos sillä on sellainen. Enintään 50 merkkiä."
       },
-      "title": "Ehdokkuuksien tiedot"
+      "title": "Ehdokkuuksien tiedot",
+      "lockedNote": "Tämän ehdokkuuden alla on vahvistettuja ehdokkaita, joten sitä ei voi enää muuttaa täällä. Ota yhteyttä tukeen, jos sitä pitää muuttaa."
     },
     "edit": "Muokkaa",
     "elections": {

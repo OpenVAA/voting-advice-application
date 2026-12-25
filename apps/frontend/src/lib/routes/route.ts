@@ -188,6 +188,22 @@ export const ROUTE = {
   // Admin App
   /** The Admin App's home, the protected root. Built on a page whose URL names a project it keeps that project; built with none it is `/admin`. */
   AdminAppHome: ADMIN_PROT,
+  /** The export and import of the whole project as one file. */
+  AdminAppProjectFile: `${ADMIN_PROT}/project-file`,
+  /** The settings of the project and its apps, by group. */
+  AdminAppSettings: `${ADMIN_PROT}/settings`,
+  /** One group of settings, named by its id. */
+  AdminAppSettingsGroup: `${ADMIN_PROT}/settings/[group]`,
+  /** The mass mails: the list, newest first. */
+  AdminAppMailings: `${ADMIN_PROT}/mailings`,
+  /** One mass mail: its texts, preview and sending. */
+  AdminAppMailing: `${ADMIN_PROT}/mailings/[id=uuid]`,
+  /** The comparison of the project's nominations with an official list. */
+  AdminAppOfficialList: `${ADMIN_PROT}/official-list`,
+  /** The texts of the apps and their emails: the list, searched and filtered by the address bar's query, and their export and import. */
+  AdminAppTexts: `${ADMIN_PROT}/texts`,
+  /** One text, named by its message key. */
+  AdminAppText: `${ADMIN_PROT}/texts/[textKey]`,
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
   AdminAppQuestionInfoGeneration: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,
@@ -195,6 +211,22 @@ export const ROUTE = {
   AdminAppContestants: `${ADMIN_PROT}/contestants`,
   /** One contestant's page: the entity's fields, its accounts, invitations and history, and the actions an administrator takes on them. */
   AdminAppContestant: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]/[entityId=uuid]`,
+  /** Every stored field, the image and the answers of one candidate or party. */
+  AdminAppContestantEdit: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]/[entityId=uuid]/edit`,
+  /** A new candidate or party. */
+  AdminAppContestantNew: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]/new`,
+  /** The alliances: the list, searched, sorted and paged by the address bar's query. */
+  AdminAppAlliances: `${ADMIN_PROT}/alliances`,
+  /** A new alliance. */
+  AdminAppAllianceNew: `${ADMIN_PROT}/alliances/new`,
+  /** One alliance. */
+  AdminAppAlliance: `${ADMIN_PROT}/alliances/[id=uuid]`,
+  /** The factions: the list, searched, sorted and paged by the address bar's query. */
+  AdminAppFactions: `${ADMIN_PROT}/factions`,
+  /** A new faction. */
+  AdminAppFactionNew: `${ADMIN_PROT}/factions/new`,
+  /** One faction. */
+  AdminAppFaction: `${ADMIN_PROT}/factions/[id=uuid]`,
   /** The pending-tasks queue: requested parties and alliances, unconfirmed parties and nominations, and name changes that wait for an administrator, filtered, searched and paged by the address bar's query. */
   AdminAppPendingTasks: `${ADMIN_PROT}/pending-tasks`,
   /** The support queue: the project's support tickets, filtered, searched and paged by the address bar's query, and one ticket opened from it. */
@@ -209,6 +241,24 @@ export const ROUTE = {
   AdminAppQuestionCategoryNew: `${ADMIN_PROT}/questions/categories/new`,
   /** One question category: its localized names and description, its type and its scope. */
   AdminAppQuestionCategory: `${ADMIN_PROT}/questions/categories/[categoryId=uuid]`,
+  /** The elections: the list, searched, sorted and paged by the address bar's query, and the export and import of the electoral structure. */
+  AdminAppElections: `${ADMIN_PROT}/elections`,
+  /** A new election. */
+  AdminAppElectionNew: `${ADMIN_PROT}/elections/new`,
+  /** One election. */
+  AdminAppElection: `${ADMIN_PROT}/elections/[id=uuid]`,
+  /** The constituency groups: the list, searched, sorted and paged by the address bar's query, and the export and import of the electoral structure. */
+  AdminAppConstituencyGroups: `${ADMIN_PROT}/constituency-groups`,
+  /** A new constituency group. */
+  AdminAppConstituencyGroupNew: `${ADMIN_PROT}/constituency-groups/new`,
+  /** One constituency group. */
+  AdminAppConstituencyGroup: `${ADMIN_PROT}/constituency-groups/[id=uuid]`,
+  /** The constituencies: the list, searched, sorted and paged by the address bar's query, and the export and import of the electoral structure. */
+  AdminAppConstituencies: `${ADMIN_PROT}/constituencies`,
+  /** A new constituency. */
+  AdminAppConstituencyNew: `${ADMIN_PROT}/constituencies/new`,
+  /** One constituency. */
+  AdminAppConstituency: `${ADMIN_PROT}/constituencies/[id=uuid]`,
   /** The branding editor: the project's colours, font, logos, favicon and front page images. */
   AdminAppBranding: `${ADMIN_PROT}/branding`,
   /** The one dispatcher of a downstream's Admin pages: `extPage` names the page registered under the overlay's `admin/pages/`, `extRest` is the rest of the path, which the page reads itself. */

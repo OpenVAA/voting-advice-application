@@ -44,7 +44,8 @@
         "candidate": "Optional. Your number on the ballot, if you have one. At most 50 characters.",
         "organization": "Optional. Your party’s symbol or number on the ballot, if it has one. At most 50 characters."
       },
-      "title": "Nomination details"
+      "title": "Nomination details",
+      "lockedNote": "Candidates have been confirmed under this nomination, so it can no longer be changed here. Contact support if it needs to change."
     },
     "edit": "Edit",
     "elections": {

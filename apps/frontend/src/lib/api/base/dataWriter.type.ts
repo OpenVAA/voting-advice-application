@@ -530,6 +530,10 @@ export type EntityNomination = {
    */
   confirmed: boolean;
   /**
+   * How many confirmed nominations there are under it, at any depth, such as those of a party's candidates. A confirmed nomination with any is changed by an administrator alone.
+   */
+  confirmedUnder: number;
+  /**
    * The nomination's custom data as stored, or `null` when it holds none.
    */
   customData: Record<string, unknown> | null;
@@ -590,7 +594,7 @@ export type DesiredNomination = {
  * What `setEntityNominations` resolves to, discriminated by `type`.
  * - `saved`: the entity's nominations are the ones given. `inserted`, `updated`, `deleted` and `unchanged` count the entity's own nominations, a nomination moved to another constituency once under `deleted` and once under `inserted`; `parentsCreated` counts the nominations created for the entities named as parents.
  * - `refused`: the backend refused the write for the `reason` named, and nothing of the call was stored.
- *   - `changed`: the entity's nominations are no longer those the set was computed from: one was created, moved, edited or removed since they were read.
+ *   - `changed`: the entity's nominations are no longer those the set was computed from: one was created, moved, edited or removed since they were read, or one below them was confirmed.
  *   - `hasCandidates`: a nomination the write removes, or moves to another constituency, has other nominations listed under it.
  *   - `tooManyPending`: the write would create a parent's nomination while the caller already holds the most unconfirmed ones a caller may.
  *   - `answersLocked`: the project's `access.contestantEditing` is `locked`, and the caller may not edit the project's nominations.

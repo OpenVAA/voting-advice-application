@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ROUTE } from '#lib/routes/route.ts';
 import { BatchSchema, parseBatch } from './batch.schema';
 import { MAX_BATCH_EVENTS } from './constants';
-import { VALID_EVENTS } from './events.fixtures';
+import { inBatches, VALID_EVENTS } from './events.fixtures';
 
 /** A route id the pageview allowlist lists. */
 const LISTED_ROUTE = ROUTE.ResultEntity;
@@ -30,10 +30,12 @@ describe('parseBatch', () => {
     expect(result).toEqual({ ok: true, routeId: LISTED_ROUTE, locale: 'en', events, dropped: 0 });
   });
 
-  it('accepts every sample in one batch', () => {
-    const result = parseBatch(body(Object.values(VALID_EVENTS)));
-    expect(result.ok && result.dropped).toBe(0);
-    expect(result.ok && result.events.length).toBe(Object.keys(VALID_EVENTS).length);
+  it('accepts every sample, in batches of the most events one may hold', () => {
+    for (const events of inBatches(Object.values(VALID_EVENTS))) {
+      const result = parseBatch(body(events));
+      expect(result.ok && result.dropped).toBe(0);
+      expect(result.ok && result.events.length).toBe(events.length);
+    }
   });
 
   it('keeps the valid events and counts the invalid one when one event among three is bad', () => {

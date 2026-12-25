@@ -44,7 +44,8 @@
         "candidate": "Valikuline. Sinu number hääletussedelil, kui sul see on. Kuni 50 tähemärki.",
         "organization": "Valikuline. Sinu erakonna sümbol või number hääletussedelil, kui sellel see on. Kuni 50 tähemärki."
       },
-      "title": "Kandideerimiste andmed"
+      "title": "Kandideerimiste andmed",
+      "lockedNote": "Selle kandideerimise all on kinnitatud kandidaate, seega ei saa seda siin enam muuta. Kui seda on vaja muuta, võta ühendust kasutajatoega."
     },
     "edit": "Muuda",
     "elections": {

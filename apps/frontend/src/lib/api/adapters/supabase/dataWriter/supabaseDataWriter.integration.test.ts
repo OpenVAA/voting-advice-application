@@ -753,6 +753,7 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter against the local database', (
           electionRound: 1,
           electionSymbol: '7',
           confirmed: false,
+          confirmedUnder: 0,
           customData: null,
           updatedAt: expect.any(String),
           writable: true,
@@ -789,6 +790,7 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter against the local database', (
           electionRound: 1,
           electionSymbol: '',
           confirmed: true,
+          confirmedUnder: 0,
           customData: NOMINATION_CUSTOM_DATA,
           updatedAt: expect.any(String),
           writable: true

@@ -16,6 +16,7 @@ const nominationWithParent = {
   custom_data: { requestedParentOrganization: 'A party' },
   updated_at: '2026-10-01T12:00:00.123456+00:00',
   writable: true,
+  confirmed_under: 0,
   parent: { entity_type: 'organization', entity_id: 'org-1', name: { en: 'The Party' }, short_name: { en: 'TP' } }
 };
 
@@ -32,6 +33,7 @@ const nominationWithoutParent = {
   custom_data: null,
   updated_at: '2026-10-02T08:30:00+00:00',
   writable: false,
+  confirmed_under: 0,
   parent: null
 };
 

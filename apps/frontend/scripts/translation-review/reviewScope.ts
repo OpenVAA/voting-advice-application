@@ -122,6 +122,7 @@ export const MAIL_NAMES: Readonly<Record<string, string>> = {
   SIGN_IN_MAIL_TEMPLATES: 'sign-in',
   RECOVERY_MAIL_TEMPLATES: 'recovery',
   ADDRESS_CONFIRMATION_MAIL_TEMPLATES: 'address confirmation',
+  ANNOUNCEMENT_MAIL_TEMPLATES: 'announcement',
   ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES: 'address-change notice',
   REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES: 'request-outcome notice'
 };

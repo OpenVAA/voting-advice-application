@@ -27,6 +27,10 @@ export type AppCustomization = {
    */
   translationOverrides?: Record<TranslationKey, string>;
   /**
+   * The locale of each translation override that is written in another one than the customization is read in, by key.
+   */
+  translationOverrideLocales?: Record<string, string>;
+  /**
    * An `Array` of FAQs for the Contestant App.
    */
   contestantAppFAQ?: Array<{ question: string; answer: string }>;

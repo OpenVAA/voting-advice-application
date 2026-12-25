@@ -1,4 +1,4 @@
-import type { FeatureKeyword } from '@openvaa/app-shared';
+import type { FeatureKeyword, GrantPermission } from '@openvaa/app-shared';
 import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
 import type { IdentityProviderArrival } from '#contestant/gates/gates.ts';
 import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
@@ -65,6 +65,8 @@ declare global {
       // Admin App
       /** The feature keywords known to be disabled for the project, from the protected load; the Admin App does not link to their pages. */
       disabledFeatures?: ReadonlyArray<FeatureKeyword>;
+      /** The admin's permissions on the project, from the protected load, or `null` when they could not be read; the Admin App does not link to a page that needs one the admin lacks. */
+      permissions?: ReadonlyArray<GrantPermission> | null;
       /** The projects the Admin App's project selection offers, from the protected load while a selection is registered, or `null` when they could not be read. */
       projectChoices?: ReadonlyArray<ProjectChoice> | null;
     }

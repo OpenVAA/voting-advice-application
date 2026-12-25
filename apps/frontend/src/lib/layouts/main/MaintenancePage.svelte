@@ -26,6 +26,7 @@ Below the content, a button opens the support form.
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import type { MaintenancePageProps } from './MaintenancePage.type';
@@ -60,7 +61,9 @@ Below the content, a button opens the support form.
 
   <!-- Main content -->
   {#if effectiveContent}
-    <div class="flex w-full max-w-xl flex-col items-center text-center">
+    <div
+      class="flex w-full max-w-xl flex-col items-center text-center"
+      lang={content ? undefined : overrideLang('dynamic.maintenance.content')}>
       {@html sanitizeHtml(effectiveContent)}
     </div>
   {/if}

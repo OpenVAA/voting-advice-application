@@ -3,8 +3,21 @@
  *
  * The object is checked against `Record<EventName, WireEvent>`, so a name added to the vocabulary without a sample here does not compile. Every sample carries each optional attribute its event admits, so that a test which breaks one attribute starts from a value where that attribute is present.
  */
+import { MAX_BATCH_EVENTS } from './constants';
 import type { ExceptionEvent } from './analyticsEvent.type';
 import type { EventName, WireEvent } from './events.schema';
+
+/**
+ * Split events into lists that one batch may each hold, since the vocabulary has more names than a batch holds events.
+ *
+ * @param events - The events, in order.
+ * @returns The lists, in order.
+ */
+export function inBatches<TEvent>(events: ReadonlyArray<TEvent>): Array<Array<TEvent>> {
+  return Array.from({ length: Math.ceil(events.length / MAX_BATCH_EVENTS) }, (_, i) =>
+    events.slice(i * MAX_BATCH_EVENTS, (i + 1) * MAX_BATCH_EVENTS)
+  );
+}
 
 /** A fixed UUIDv7, used as the visit id of every sample that may carry one. */
 export const SAMPLE_VISIT_ID = '01234567-89ab-7001-8203-040506070809';
@@ -30,6 +43,30 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { group: 'colors', action: 'save' }
   },
+  adminContestants_codesCreated: {
+    name: 'adminContestants_codesCreated',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { entityType: 'candidate', created: 25 }
+  },
+  adminContestants_linkMade: {
+    name: 'adminContestants_linkMade',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { entityType: 'candidate', mail: 'sign-in', action: 'copy' }
+  },
+  adminMailing_started: {
+    name: 'adminMailing_started',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { kind: 'message', entityType: 'organization', recipients: 140 }
+  },
+  adminOfficialList_saved: {
+    name: 'adminOfficialList_saved',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { written: 12 }
+  },
   adminQuestions_exported: {
     name: 'adminQuestions_exported',
     ago: 200,
@@ -42,6 +79,31 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { created: 3, updated: 12 }
   },
+  adminRow_saved: {
+    name: 'adminRow_saved',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { collection: 'elections', action: 'save' }
+  },
+  adminRows_exported: {
+    name: 'adminRows_exported',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { transfer: 'structure', format: 'xlsx' }
+  },
+  adminRows_imported: {
+    name: 'adminRows_imported',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { transfer: 'entities', created: 3, updated: 12 }
+  },
+  adminSettings_saved: {
+    name: 'adminSettings_saved',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { group: 'results' }
+  },
+  adminTexts_saved: { name: 'adminTexts_saved', ago: 200, visitId: SAMPLE_VISIT_ID, attributes: { action: 'save' } },
   answer: {
     name: 'answer',
     ago: 1_500,

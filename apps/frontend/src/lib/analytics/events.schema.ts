@@ -9,7 +9,7 @@
  *
  * `name`, `ago` (the event's age in whole milliseconds when the batch is sent; the relay subtracts it from its own receive time) and `attributes`. Every event but the pageview may also carry `visitId`, which must be a UUIDv7. The pageview never has a `visitId` member, and its route id and locale are those of the batch it travels in.
  */
-import { REGISTRATION_MODES } from '@openvaa/app-shared';
+import { CONTESTANT_LINK_MAILS, REGISTRATION_MODES, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
 import { CLIENT_ERROR_KINDS } from '#lib/clientErrors/clientErrorReport.ts';
@@ -32,11 +32,26 @@ const IdSchema = z.string().regex(ID_PATTERN);
 /** The four entity types, taken from the values `@openvaa/data` declares. */
 const EntityTypeSchema = z.enum(ENTITY_TYPE);
 
+/** The entity types a contestant may be, taken from the values `@openvaa/app-shared` declares. */
+const ContestantTypeSchema = z.enum(SERVED_ENTITY_TYPES);
+
 /** The ways a contestant may register, taken from the values `@openvaa/app-shared` declares. */
 const RegistrationModeSchema = z.enum(REGISTRATION_MODES);
 
 /** How many answers a results event may report. */
 const NumAnswersSchema = z.number().int().min(0).max(10_000);
+
+/** How many rows an administrator's action wrote. */
+const RowCountSchema = z.number().int().min(0).max(10_000);
+
+/** How many people or contestants an administrator's action reached. */
+const PeopleCountSchema = z.number().int().min(0).max(1_000_000);
+
+/** The file formats an administrator may export. */
+const ExportFormatSchema = z.enum(['xlsx', 'csv', 'json']);
+
+/** The exports and imports that the Admin App's shared Import and Export buttons serve, by what the file holds. */
+const TransferSchema = z.enum(['structure', 'entities', 'project', 'texts']);
 
 /** The position of a question in the voter's question sequence. */
 const QuestionIndexSchema = z.number().int().min(0).max(10_000);
@@ -145,20 +160,106 @@ export const EventSchema = z.discriminatedUnion('name', [
       action: z.enum(['save', 'move', 'remove', 'reset'])
     })
   }),
+  /** An administrator made registration codes: how many. */
+  z.strictObject({
+    name: z.literal('adminContestants_codesCreated'),
+    ...COMMON,
+    attributes: z.strictObject({ entityType: ContestantTypeSchema, created: PeopleCountSchema })
+  }),
+  /** An administrator mailed or copied a password reset or sign-in link for one contestant. */
+  z.strictObject({
+    name: z.literal('adminContestants_linkMade'),
+    ...COMMON,
+    attributes: z.strictObject({
+      entityType: ContestantTypeSchema,
+      mail: z.enum(CONTESTANT_LINK_MAILS),
+      action: z.enum(['send', 'copy'])
+    })
+  }),
+  /** An administrator started a mass mail or an announcement to the invited: to how many recipients. */
+  z.strictObject({
+    name: z.literal('adminMailing_started'),
+    ...COMMON,
+    attributes: z.strictObject({
+      kind: z.enum(['message', 'announcement']),
+      entityType: ContestantTypeSchema,
+      recipients: PeopleCountSchema
+    })
+  }),
+  /** An administrator wrote changes from the official list to the nominations: how many. */
+  z.strictObject({
+    name: z.literal('adminOfficialList_saved'),
+    ...COMMON,
+    attributes: z.strictObject({ written: RowCountSchema })
+  }),
   /** An administrator downloaded the project's questions, in one of the export formats. */
   z.strictObject({
     name: z.literal('adminQuestions_exported'),
     ...COMMON,
-    attributes: z.strictObject({ format: z.enum(['xlsx', 'csv', 'json']) })
+    attributes: z.strictObject({ format: ExportFormatSchema })
   }),
   /** An administrator's question import landed: how many categories and questions it created and how many it updated. */
   z.strictObject({
     name: z.literal('adminQuestions_imported'),
     ...COMMON,
+    attributes: z.strictObject({ created: RowCountSchema, updated: RowCountSchema })
+  }),
+  /** An administrator's create, save or deletion of one row of a described collection landed: in which collection. */
+  z.strictObject({
+    name: z.literal('adminRow_saved'),
+    ...COMMON,
     attributes: z.strictObject({
-      created: z.number().int().min(0).max(10_000),
-      updated: z.number().int().min(0).max(10_000)
+      collection: z.enum([
+        'elections',
+        'constituency_groups',
+        'constituencies',
+        'organizations',
+        'candidates',
+        'factions',
+        'alliances'
+      ]),
+      action: z.enum(['create', 'save', 'delete'])
     })
+  }),
+  /** An administrator downloaded an export from the shared Export button. */
+  z.strictObject({
+    name: z.literal('adminRows_exported'),
+    ...COMMON,
+    attributes: z.strictObject({ transfer: TransferSchema, format: ExportFormatSchema })
+  }),
+  /** An administrator's import from the shared Import button landed: how many rows it created and how many it updated. */
+  z.strictObject({
+    name: z.literal('adminRows_imported'),
+    ...COMMON,
+    attributes: z.strictObject({ transfer: TransferSchema, created: RowCountSchema, updated: RowCountSchema })
+  }),
+  /** An administrator's save of one group of the project's settings landed. */
+  z.strictObject({
+    name: z.literal('adminSettings_saved'),
+    ...COMMON,
+    attributes: z.strictObject({
+      group: z.enum([
+        'project',
+        'languages',
+        'contact',
+        'access',
+        'questions',
+        'matching',
+        'results',
+        'entity-details',
+        'pages',
+        'header',
+        'notifications',
+        'survey',
+        'analytics'
+      ])
+    })
+  }),
+  /** An administrator's rewording of a text, or removal of texts the apps no longer have, landed. */
+  z.strictObject({
+    name: z.literal('adminTexts_saved'),
+    ...COMMON,
+    attributes: z.strictObject({ action: z.enum(['save', 'remove']) })
   }),
   z.strictObject({
     name: z.literal('answer'),
@@ -378,7 +479,7 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them, which entity they looked at in the results or opened from the results preview and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id. Nor is the administrator's branding change (`adminBranding_saved`), which carries a group and an action and no colour, font, file, address or text. Nor is `share`, which says how the front page's link was shared, never a result page's, and carries no address, app or recipient. Nor is the support form's `support_error`, which says only why a request could not be filed and carries no category, text, address or reference.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them, which entity they looked at in the results or opened from the results preview and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id. Nor is the administrator's branding change (`adminBranding_saved`), which carries a group and an action and no colour, font, file, address or text. Nor are the administrator's other events: a row, settings or text edit (`adminRow_saved`, `adminSettings_saved`, `adminTexts_saved`) carries the collection, settings group or kind of action; an export or import (`adminRows_exported`, `adminRows_imported`) what the file holds and its format or two counts; and the work with contestants (`adminContestants_codesCreated`, `adminContestants_linkMade`, `adminMailing_started`, `adminOfficialList_saved`) an entity type, a kind or a count. None carries an id, name, address, code, link, value or wording. Nor is `share`, which says how the front page's link was shared, never a result page's, and carries no address, app or recipient. Nor is the support form's `support_error`, which says only why a request could not be filed and carries no category, text, address or reference.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',

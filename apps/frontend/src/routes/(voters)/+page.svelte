@@ -21,6 +21,7 @@ The frontpage of the app for voters. Below the links to Info and About it lists 
   import { IntroSteps } from '#lib/dynamic-components/introSteps/index.ts';
   import { PartnerLogoStrip } from '#lib/dynamic-components/partnerLogoStrip/index.ts';
   import { SurveyBanner } from '#lib/dynamic-components/survey/banner/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { introContinueRoute } from '#lib/routes/index.ts';
   import type { PageData } from './$types';
 
@@ -64,7 +65,7 @@ The frontpage of the app for voters. Below the links to Info and About it lists 
 
   <Button variant="main" href={startHref} text={t('dynamic.frontPage.startButton')} data-testid="voter-home-start" />
 
-  <p class="mt-lg text-center">
+  <p class="mt-lg text-center" lang={overrideLang('dynamic.frontPage.ingress')}>
     {t('dynamic.frontPage.ingress', {
       electionDate: new Date()
     })}

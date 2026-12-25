@@ -14,6 +14,10 @@
  *
  * It also holds that a navigation from a page with no project into a project is made a full load in the page's locale, and no other navigation is.
  *
+ * It also holds that a project open to voters with no elections shows the error screen everywhere but in the Admin App, where they are added, in the Contestant App and on the confirm page of mailed links.
+ *
+ * It also holds that maintenance closes every page but those of the Admin App, where it is ended, and the confirm page.
+ *
  * It also holds that the error screen, shown in place of the page when the app's data could not be read, offers the support form.
  */
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
@@ -324,5 +328,45 @@ describe('the error screen', () => {
     expect(support?.tagName).toBe('BUTTON');
     support!.click();
     expect(openSupportModal).toHaveBeenCalledExactlyOnceWith({ failure: 'read-failure', entity: undefined });
+  });
+
+  it.each([
+    [ROUTE.AdminAppElections, true],
+    [ROUTE.AdminAppLogin, true],
+    [ROUTE.AuthConfirm, true],
+    [ROUTE.ContestantAppHome, true],
+    [ROUTE.ContestantAppRegister, true],
+    [ROUTE.Home, false]
+  ])('on %s, a project open to voters with no elections shows the page: %s', (routeId, shown) => {
+    teardown?.();
+    (appContextHolder.current as { appSettings: object }).appSettings = {
+      access: {},
+      header: { background: 'base-300' }
+    };
+    setPage(routeId, {}, '/');
+    const mounted = mountLayout({ ...LAYOUT_DATA, projectId: '11111111-1111-4111-8111-111111111111' });
+    teardown = mounted.teardown;
+    expect(mounted.target.querySelector('[data-testid="page"]') !== null).toBe(shown);
+  });
+});
+
+describe('maintenance', () => {
+  it.each([
+    [ROUTE.AdminAppSettings, true],
+    [ROUTE.AdminAppLogin, true],
+    [ROUTE.AuthConfirm, true],
+    [ROUTE.Home, false],
+    [ROUTE.ContestantAppHome, false]
+  ])('on %s, a project under maintenance shows the page: %s', (routeId, shown) => {
+    teardown?.();
+    (appContextHolder.current as { appSettings: object }).appSettings = {
+      projectClosed: true,
+      access: { underMaintenance: true },
+      header: { background: 'base-300' }
+    };
+    setPage(routeId, {}, '/');
+    const mounted = mountLayout(LAYOUT_DATA);
+    teardown = mounted.teardown;
+    expect(mounted.target.querySelector('[data-testid="page"]') !== null).toBe(shown);
   });
 });

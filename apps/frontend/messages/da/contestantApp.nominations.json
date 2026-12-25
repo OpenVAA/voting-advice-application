@@ -44,7 +44,8 @@
         "candidate": "Valgfrit. Dit nummer på stemmesedlen, hvis du har et. Højst 50 tegn.",
         "organization": "Valgfrit. Dit partis symbol eller nummer på stemmesedlen, hvis det har et. Højst 50 tegn."
       },
-      "title": "Oplysninger om opstillingerne"
+      "title": "Oplysninger om opstillingerne",
+      "lockedNote": "Der er bekræftet kandidater under denne opstilling, så den kan ikke længere ændres her. Kontakt support, hvis den skal ændres."
     },
     "edit": "Rediger",
     "elections": {

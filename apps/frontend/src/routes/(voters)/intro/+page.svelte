@@ -23,6 +23,7 @@ Shown after the front page in the voter app, unless `frontPage.skipIntro` sends 
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { IntroSteps } from '#lib/dynamic-components/introSteps/index.ts';
   import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { introContinueRoute } from '#lib/routes/index.ts';
   import type { PageData } from './$types';
 
@@ -40,7 +41,11 @@ Shown after the front page in the voter app, unless `frontPage.skipIntro` sends 
 {/snippet}
 
 <MainContent title={t('dynamic.intro.title')} hero={hero.inFigure ? pageHero : undefined} data-testid="voter-intro">
-  <Markdown text={t('dynamic.intro.ingress')} class="text-center not-last:mb-16" data-testid="voter-intro-ingress" />
+  <Markdown
+    text={t('dynamic.intro.ingress')}
+    lang={overrideLang('dynamic.intro.ingress')}
+    class="text-center not-last:mb-16"
+    data-testid="voter-intro-ingress" />
   {#if voterCtx.appSettings.intro.showSteps}
     <IntroSteps nominationCounts={data.nominationCounts} data-testid="voter-intro-steps" />
   {/if}
