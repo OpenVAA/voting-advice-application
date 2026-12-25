@@ -14,6 +14,7 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
 
 ### Properties
 
+- `entityType`: the contestant's type.
 - `invitations`: the invitations.
 - `modes`: the ways of inviting that the project allows.
 - `issuedCode`: Bindable. The registration code just made, or `null`. Dismissing it sets it to `null`.
@@ -27,7 +28,7 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
 ### Usage
 
 ```tsx
-<InvitationList {invitations} modes={['email', 'code']} bind:issuedCode contestantName="Anna Aalto" inviteInputId="invite" issuedCodeInputId="issued-code" {submit} />
+<InvitationList entityType="candidate" {invitations} modes={['email', 'code']} bind:issuedCode contestantName="Anna Aalto" inviteInputId="invite" issuedCodeInputId="issued-code" {submit} />
 ```
 -->
 
@@ -46,6 +47,7 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
   import type { InvitationListProps } from './InvitationList.type';
 
   let {
+    entityType,
     invitations,
     modes,
     issuedCode = $bindable(null),
@@ -120,7 +122,8 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
             {#if invitation.email}
               · <span class="break-all" data-testid="admin-contestant-invitation-email">{invitation.email}</span>
             {/if}
-            · <span data-testid="admin-contestant-invitation-state">{t(STATE_KEYS[invitation.state])}</span>
+            ·
+            <span data-testid="admin-contestant-invitation-state">{t(STATE_KEYS[invitation.state])}</span>
           </p>
           <p class="text-sm">
             {t('adminApp.contestants.invitation.created', { date: dateOf(invitation.created_at) })} ·
@@ -165,6 +168,7 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
             {#if invitation.kind === 'email' && invitation.state === 'open'}
               <div class="gap-sm flex flex-wrap">
                 <ContestantLinkButtons
+                  {entityType}
                   target={{ invitationId: invitation.id }}
                   {contestantName}
                   {noLinkReasonId}

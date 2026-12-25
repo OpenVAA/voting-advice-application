@@ -48,11 +48,11 @@
     },
     "total": [
       {
-        "declarations": ["input count"],
+        "declarations": ["input count", "input total"],
         "selectors": ["count"],
         "match": {
           "count=1": "1 teksti",
-          "count=*": "{count} tekstiä"
+          "count=*": "{total} tekstiä"
         }
       }
     ],
@@ -85,6 +85,7 @@
       "shipped": "Alkuperäinen teksti:",
       "useShipped": "Käytä alkuperäistä",
       "useShippedOf": "Käytä alkuperäistä: {language}",
+      "shownInstead": "Tekstiä ei ole muutettu tällä kielellä, joten käyttäjät näkevät projektin oman tekstin toisella kielellä: {language}.",
       "parameters": "Sovellus täyttää kohdat {names}. Säilytä ne sellaisinaan missä tahansa kohdassa lausetta.",
       "forms": "Tällä tekstillä on useita muotoja, esimerkiksi yksi yksikölle ja toinen monikolle. Muuta vain sisimpien aaltosulkeiden välissä olevia sanoja ja säilytä muoto other.",
       "brokenStored": "Tässä tekstissä on virhe, ja sovellukset voivat näyttää sen väärin tai näyttää alkuperäisen."
@@ -108,11 +109,11 @@
       "importIntro": "Valitse tältä sivulta viety tiedosto. Vain alkuperäisistä poikkeavat tekstit tallennetaan, ja näet muutokset ennen tallennusta.",
       "absent": [
         {
-          "declarations": ["input count"],
+          "declarations": ["input count", "input total"],
           "selectors": ["count"],
           "match": {
             "count=1": "1 teksti ei ole tiedostossa ja säilyy ennallaan.",
-            "count=*": "{count} tekstiä ei ole tiedostossa, ja ne säilyvät ennallaan."
+            "count=*": "{total} tekstiä ei ole tiedostossa, ja ne säilyvät ennallaan."
           }
         }
       ],

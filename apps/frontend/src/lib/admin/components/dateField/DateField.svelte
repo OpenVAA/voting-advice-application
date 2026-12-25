@@ -40,7 +40,9 @@ A labelled date without a time, typed part by part or chosen from a calendar.
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
-  import { closeOnEscape, POPUP_CLASS, popupTarget } from '../popup';
+  import { localizeAnnouncement } from './localizeAnnouncement';
+  import { FieldMessages, RequiredMark } from '../formField';
+  import { closeOnEscape, POPUP_CLASS, POPUP_CONTENT_PROPS, popupTarget } from '../popup';
   import type { DateValue } from '@internationalized/date';
   import type { DateFieldProps } from './DateField.type';
 
@@ -62,6 +64,9 @@ A labelled date without a time, typed part by part or chosen from a calendar.
     id = uid,
     ...restProps
   }: DateFieldProps = $props();
+
+  /** What the library announces before a date chosen in the calendar. */
+  const SELECTED = 'Selected Date: ';
 
   const hintId = $derived(`${id}-hint`);
   const errorId = $derived(`${id}-error`);
@@ -91,6 +96,8 @@ A labelled date without a time, typed part by part or chosen from a calendar.
   }
 
   function commit(next: DateValue | undefined): void {
+    // The library has just announced a day chosen in the calendar, also when it is the same day.
+    localizeAnnouncement(announcementText);
     const iso = next?.toString() ?? '';
     if (iso === value) return;
     value = iso;
@@ -102,6 +109,12 @@ A labelled date without a time, typed part by part or chosen from a calendar.
   function clear(): void {
     commit(undefined);
     document.getElementById(id)?.focus();
+  }
+
+  /** An announcement of the library with its English words replaced. */
+  function announcementText(text: string): string {
+    if (!text.startsWith(SELECTED)) return text;
+    return t('adminApp.components.dateField.selected', { date: text.slice(SELECTED.length) });
   }
 
   /** The attributes of an editable part, with the library's English names replaced. */
@@ -138,9 +151,7 @@ A labelled date without a time, typed part by part or chosen from a calendar.
     {disabled}>
     <DatePicker.Label class="font-bold">
       {label}
-      {#if required}
-        <span class="small-info font-normal" aria-hidden="true">{t('common.required')}</span>
-      {/if}
+      {#if required}<RequiredMark />{/if}
     </DatePicker.Label>
     <DatePicker.Input class="input min-h-touch vaa-control-edge w-full max-w-[20rem] gap-0 pe-0">
       {#snippet children({ segments })}
@@ -176,10 +187,9 @@ A labelled date without a time, typed part by part or chosen from a calendar.
     </DatePicker.Input>
     <DatePicker.Portal to={popupTarget(container)}>
       <DatePicker.Content
-        class={cn(POPUP_CLASS, 'p-md')}
-        sideOffset={4}
-        collisionPadding={8}
-        preventScroll={false}
+        class={cn(POPUP_CLASS, 'p-md overflow-y-auto')}
+        {...POPUP_CONTENT_PROPS}
+        style="max-height: var(--bits-popover-content-available-height)"
         role="dialog"
         aria-label={label}>
         <DatePicker.Calendar>
@@ -196,7 +206,7 @@ A labelled date without a time, typed part by part or chosen from a calendar.
               </DatePicker.NextButton>
             </DatePicker.Header>
             {#each months as month (month.value.toString())}
-              <DatePicker.Grid class="w-full border-collapse" aria-label={label}>
+              <DatePicker.Grid class="w-[19.25rem] max-w-full table-fixed border-collapse" aria-label={label}>
                 <DatePicker.GridHead>
                   <DatePicker.GridRow>
                     {#each weekdays as weekday, index (index)}
@@ -210,7 +220,7 @@ A labelled date without a time, typed part by part or chosen from a calendar.
                       {#each week as day (day.toString())}
                         <DatePicker.Cell date={day} month={month.value} class="p-0 text-center">
                           <DatePicker.Day
-                            class="min-h-touch min-w-touch hover:bg-base-300 focus-visible:outline-primary data-selected:bg-primary data-selected:text-primary-content data-disabled:text-secondary flex cursor-pointer items-center justify-center rounded-md focus-visible:outline-2 data-disabled:cursor-not-allowed data-outside-month:invisible data-today:font-bold data-today:underline" />
+                            class="min-h-touch hover:bg-base-300 focus-visible:outline-primary data-selected:bg-primary data-selected:text-primary-content data-disabled:text-secondary flex w-full cursor-pointer items-center justify-center rounded-md focus-visible:outline-2 data-disabled:cursor-not-allowed data-outside-month:invisible data-today:font-bold data-today:underline" />
                         </DatePicker.Cell>
                       {/each}
                     </DatePicker.GridRow>
@@ -226,12 +236,5 @@ A labelled date without a time, typed part by part or chosen from a calendar.
   {#if name && !disabled}
     <input type="hidden" {name} value={value ?? ''} />
   {/if}
-  {#if hint}
-    <p id={hintId} class="small-info">{hint}</p>
-  {/if}
-  {#if error}
-    <p id={errorId} class="text-error gap-xs flex items-start text-sm">
-      <Icon name="warning" size="sm" aria-hidden="true" />{error}
-    </p>
-  {/if}
+  <FieldMessages {id} {hint} {error} />
 </div>

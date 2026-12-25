@@ -18,7 +18,8 @@
       "apply": "Anvend",
       "constituency": "Valgkreds",
       "active": "Filtre i brug",
-      "remove": "Fjern filter: {filter}"
+      "remove": "Fjern filter: {filter}",
+      "value": "{field}: {value}"
     },
     "groups": {
       "people": "Personer og beskeder",

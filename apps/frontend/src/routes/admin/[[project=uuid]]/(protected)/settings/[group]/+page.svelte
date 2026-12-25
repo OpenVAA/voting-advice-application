@@ -2,15 +2,20 @@
 
 # Admin settings group
 
-The form of one group of the project's settings. The page of the project's own settings also shows what only an administrator of its account changes. A save of the languages loads the page anew, because the address and the app's own language list depend on them.
+The form of one group of the project's settings. The page of the project's own settings also shows what only an administrator of its account changes. A save of the languages loads the page anew, because the address and the app's own language list depend on them; the page then says that it was saved. Each save that lands sends `adminSettings_saved` with its `group`.
 -->
 
 <script lang="ts">
   import { FEATURE_KEYWORDS } from '@openvaa/app-shared';
+  import { onMount, untrack } from 'svelte';
+  import { takeOutcome } from '#lib/admin/collections/components/index.ts';
+  import { withOutcome } from '#lib/admin/collections/withOutcome.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { SettingsForm } from '#lib/admin/settings/components/index.ts';
   import { groupOf } from '#lib/admin/settings/settingsFields.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { page } from '$app/state';
   import type { SettingsReply } from '#lib/server/admin/settingsPages.ts';
@@ -18,8 +23,11 @@ The form of one group of the project's settings. The page of the project's own s
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
-  // `t` and `getRoute` are stable references.
-  const { t, getRoute } = getAdminContext();
+  // `t`, `getRoute` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, getRoute, track } = ctx;
+
+  const announcer = createLiveAnnouncer();
 
   const reply = $derived(form as (SettingsReply & { href?: string }) | null);
   const group = $derived(groupOf(page.params.group ?? '')!);
@@ -32,7 +40,17 @@ The form of one group of the project's settings. The page of the project's own s
   }
 
   $effect(() => {
-    if (reply?.type === 'saved' && reply.href) window.location.assign(reply.href);
+    if (reply?.type !== 'saved') return;
+    untrack(() => track('adminSettings_saved', { group: group.id }));
+    const { href } = reply;
+    if (href) window.location.assign(withOutcome(href, 'saved'));
+    else untrack(() => announcer.announce(t('adminApp.collections.editor.saved')));
+  });
+
+  /** Whether the page was loaded anew after a save. */
+  let saved = $state(false);
+  onMount(() => {
+    saved = takeOutcome() === 'saved';
   });
 </script>
 
@@ -50,8 +68,12 @@ The form of one group of the project's settings. The page of the project's own s
       text={t('adminApp.settings.title')}
       data-testid="admin-settings-back" />
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="admin-settings-announcer">
-      {reply?.type === 'saved' ? t('adminApp.collections.editor.saved') : ''}
+      {announcer.message}
     </div>
+    <StatusBanner
+      tone="success"
+      message={saved && !reply ? t('adminApp.collections.editor.saved') : ''}
+      data-testid="admin-settings-saved" />
     {#if data.settings}
       {#key data.settings.version}
         <SettingsForm {group} data={data.settings} form={reply} cancelHref={listHref} />
@@ -72,7 +94,8 @@ The form of one group of the project's settings. The page of the project's own s
             <dd>
               {features === null
                 ? t('adminApp.settings.account.unknown')
-                : features.map(featureName).join(', ') || t('adminApp.collections.editor.none')}
+                : new Intl.ListFormat(ctx.locale, { style: 'short', type: 'unit' }).format(features.map(featureName)) ||
+                  t('adminApp.collections.editor.none')}
             </dd>
           </dl>
         </section>

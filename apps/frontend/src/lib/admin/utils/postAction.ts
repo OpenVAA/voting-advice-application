@@ -7,7 +7,7 @@ import type { ActionResult } from '$app/forms';
  * @param fields - The fields to post.
  * @returns What the action answered, or null when the request itself failed.
  */
-export async function postAction(action: string, fields: Record<string, string>): Promise<ActionResult | null> {
+export async function postAction(action: string, fields: Record<string, string | Blob>): Promise<ActionResult | null> {
   const body = new FormData();
   for (const [key, value] of Object.entries(fields)) body.set(key, value);
   try {

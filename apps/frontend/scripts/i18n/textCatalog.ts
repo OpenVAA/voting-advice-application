@@ -3,32 +3,16 @@ import path from 'node:path';
 import { icuTemplateOf } from './icuTemplate.ts';
 import { readLocaleCatalog } from './messageCatalog.ts';
 import {
-  ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES,
-  ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
-  ADMIN_RECOVERY_MAIL_TEMPLATES,
-  ADMIN_SIGN_IN_MAIL_TEMPLATES,
-  ANNOUNCEMENT_MAIL_TEMPLATES,
   APP_NAME_KEY,
+  MAIL_TEMPLATES,
   MAX_APP_NAME_LENGTH,
   MAX_SENTENCE_LENGTH,
-  MAX_SUBJECT_LENGTH,
-  RECOVERY_MAIL_TEMPLATES,
-  REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES,
-  SIGN_IN_MAIL_TEMPLATES
+  MAX_SUBJECT_LENGTH
 } from '../../../supabase/supabase/functions/_shared/mailTemplates.ts';
 import type { CatalogText, TextCatalog } from '../../src/lib/admin/texts/catalog.type.ts';
 
-/** The shipped sentences of each account mail, by the name its overrides carry. */
-const MAIL_TEMPLATES: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>> = {
-  signIn: SIGN_IN_MAIL_TEMPLATES,
-  recovery: RECOVERY_MAIL_TEMPLATES,
-  addressConfirmation: ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
-  adminSignIn: ADMIN_SIGN_IN_MAIL_TEMPLATES,
-  adminRecovery: ADMIN_RECOVERY_MAIL_TEMPLATES,
-  announcement: ANNOUNCEMENT_MAIL_TEMPLATES,
-  addressChangeNotice: ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES,
-  requestOutcomeNotice: REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES
-};
+/** The sentences of one mail, by locale. */
+type MailTemplates = Readonly<Partial<Record<string, Readonly<Record<string, string>>>>>;
 
 /**
  * Reads every text of the applications that a project can reword: the messages of the compiled inlang project, a deployment's own rewordings and additions included, and the sentences of the account mails.
@@ -57,7 +41,7 @@ export function readTextCatalog(frontendDir: string, project: string): TextCatal
   // The app name is also the start of every account mail's subject.
   Object.assign(catalog[APP_NAME_KEY] ?? {}, { maxLength: MAX_APP_NAME_LENGTH, singleLine: true });
 
-  for (const [mail, byLocale] of Object.entries(MAIL_TEMPLATES))
+  for (const [mail, byLocale] of Object.entries<MailTemplates>(MAIL_TEMPLATES))
     for (const locale of locales)
       for (const [part, text] of Object.entries(byLocale[locale] ?? {}))
         add(`accountAccess.${mail}.${part}`, locale, text, {

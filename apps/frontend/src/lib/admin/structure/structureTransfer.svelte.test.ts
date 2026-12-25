@@ -6,14 +6,14 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createImportSession } from '#lib/admin/collections/import/importSession.svelte.ts';
 import { exportBlob } from '#lib/admin/collections/import/writeExportFile.ts';
-import { checkImport, commitImport, exportRows } from '#lib/server/admin/collectionPages.ts';
+import { checkImport, commitImport, exportRows } from '#lib/server/admin/transferPages.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import { STRUCTURE_TRANSFER } from './structure';
 import { fakeWriter, VERSION_1 } from '../collections/fixtures/sampleCollection';
 import type { ImportPostAction, ImportSession } from '#lib/admin/collections/import/importSession.svelte.ts';
 import type { CollectionRow } from '#lib/api/adminWriter.ts';
-import type { CommitWriter } from '#lib/server/admin/collectionPages.ts';
+import type { CommitWriter } from '#lib/server/admin/transferPages.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;

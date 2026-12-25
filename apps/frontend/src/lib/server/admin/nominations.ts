@@ -8,49 +8,24 @@
  */
 
 import { NominationInputSchema } from '@openvaa/app-shared';
-import { DEFAULT_NOMINATION_SHAPE, ENTITY_TYPE } from '@openvaa/data';
+import { DEFAULT_NOMINATION_SHAPE, ENTITY_TYPE, isNominableInShape } from '@openvaa/data';
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
-import { admits } from '#lib/admin/nominations/nominationDraft.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import { badInput, forbidden, internalError } from './actionFailures';
 import { jsonFieldOf, versionOf } from './formFields';
 import { adminFormAction } from './requireAdminAction';
-import type { NominationPanelElement } from '@openvaa/app-shared';
 import type { EntityType, NominationShape } from '@openvaa/data';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { NominationRefusal } from '#lib/admin/nominations/labels.ts';
-import type { NominationChoices, NominationParent } from '#lib/admin/nominations/nominationDraft.ts';
+import type {
+  EntityNominationsData,
+  NominationChoices,
+  NominationParent
+} from '#lib/admin/nominations/nominationDraft.ts';
 import type { AdminWriter, CollectionTable } from '#lib/api/adminWriter.ts';
 
 const LOG_PREFIX = '[Admin App nominations]';
-
-/** What an entity's page is given of its nominations. `nominations` and `choices` are null when they could not be read. */
-export type EntityNominations = {
-  nominations: Array<NominationPanelElement> | null;
-  choices: NominationChoices | null;
-  /** Whether the caller may add, edit and remove nominations. */
-  mayEdit: boolean;
-  /** Whether the caller may confirm them. */
-  mayConfirm: boolean;
-};
-
-const NameSchema = z.record(z.string(), z.string()).nullable();
-const IdsSchema = z.array(z.string()).nullable();
-const ElectionRowSchema = z.object({
-  id: z.string(),
-  name: NameSchema,
-  nomination_shape: z.string().nullable(),
-  constituency_group_ids: IdsSchema,
-  multiple_rounds: z.boolean().nullable(),
-  current_round: z.number().nullable()
-});
-const GroupRowSchema = z.object({ id: z.string(), constituency_ids: IdsSchema });
-const NamedRowSchema = z.object({
-  id: z.string(),
-  name: NameSchema,
-  organization_id: z.string().nullable().optional()
-});
 
 /**
  * Read an entity's nominations and what they can be made of.
@@ -62,7 +37,7 @@ export async function readEntityNominations(
   writer: AdminWriter,
   type: EntityType,
   id: string
-): Promise<EntityNominations> {
+): Promise<EntityNominationsData> {
   const [panel, choices, mayEdit, mayConfirm] = await Promise.all([
     writer.getNominationPanel(type, id),
     readNominationChoices(writer, type),
@@ -96,7 +71,7 @@ export async function readNominationChoices(writer: AdminWriter, type: EntityTyp
   if (!elections || !groups || !constituencies || !organizations || !factions || !alliances) return null;
 
   const members = new Map(groups.map((group) => [group.id, group.constituency_ids ?? []]));
-  const partyNames = new Map(organizations.map(({ id, name }) => [id, name]));
+  const organizationNames = new Map(organizations.map(({ id, name }) => [id, name]));
   return {
     elections: elections
       .map(({ id, name, nomination_shape, constituency_group_ids, multiple_rounds, current_round }) => ({
@@ -107,7 +82,7 @@ export async function readNominationChoices(writer: AdminWriter, type: EntityTyp
         round: current_round ?? 1,
         multipleRounds: multiple_rounds === true
       }))
-      .filter(({ shape }) => admits(shape, type)),
+      .filter(({ shape }) => isNominableInShape(shape, type)),
     constituencies: Object.fromEntries(constituencies.map(({ id, name }) => [id, name])),
     parents: [
       ...organizations.map(({ id, name }): NominationParent => ({ type: 'organization', id, name })),
@@ -115,12 +90,29 @@ export async function readNominationChoices(writer: AdminWriter, type: EntityTyp
         type: 'faction',
         id,
         name,
-        of: partyNames.get(organization_id ?? '') ?? null
+        of: organizationNames.get(organization_id ?? '') ?? null
       })),
       ...alliances.map(({ id, name }): NominationParent => ({ type: 'alliance', id, name }))
     ]
   };
 }
+
+const NameSchema = z.record(z.string(), z.string()).nullable();
+const IdsSchema = z.array(z.string()).nullable();
+const ElectionRowSchema = z.object({
+  id: z.string(),
+  name: NameSchema,
+  nomination_shape: z.string().nullable(),
+  constituency_group_ids: IdsSchema,
+  multiple_rounds: z.boolean().nullable(),
+  current_round: z.number().nullable()
+});
+const GroupRowSchema = z.object({ id: z.string(), constituency_ids: IdsSchema });
+const NamedRowSchema = z.object({
+  id: z.string(),
+  name: NameSchema,
+  organization_id: z.string().nullable().optional()
+});
 
 /** Every row of a table as the choices need it, or null when it could not be read. */
 async function read<TRow>(

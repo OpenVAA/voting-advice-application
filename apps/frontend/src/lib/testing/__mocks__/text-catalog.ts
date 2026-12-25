@@ -14,6 +14,7 @@ export const TEXT_CATALOG: TextCatalog = {
   'privacy.date': {
     shipped: { en: 'Given {day, date, ::yMMd}.', fi: 'Annettu {day, date, ::yMMd}.', sv: 'Gavs {day, date, ::yMMd}.' }
   },
+  'dynamic.appName': { shipped: { en: 'Election Compass', fi: 'Vaalikone', sv: 'Valkompassen' } },
   'contestantApp.start': { shipped: { en: 'Start', fi: 'Aloita', sv: 'Börja' } },
   'accountAccess.signIn.subject': {
     shipped: { en: "{appName}: here's your link", fi: '{appName}: linkkisi', sv: '{appName}: din länk' },

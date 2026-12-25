@@ -7,7 +7,7 @@
     "election": "Valimised",
     "file": {
       "label": "Nimekirja fail",
-      "hint": "CSV- või Exceli fail, kus igal real on üks kandidaat, kuni {maxMb} MB ja {maxRows} rida. Fail jääb sinu brauserisse. Selles olevaid isikutunnuseid kasutatakse ainult otsimiseks, neid ei salvestata ega logita.",
+      "hint": "CSV- või Exceli fail, kus igal real on üks kandidaat, kuni {maxMb} MB ja {maxRows} rida. Fail jääb sinu brauserisse. Selles olevaid isikutunnuseid kasutatakse ainult otsimiseks, neid ei salvestata ega logita. Esimesel real peavad olema veergude nimed.",
       "wrongType": "Vali CSV- või Exceli fail (.xlsx).",
       "unreadable": "Faili ei saanud lugeda. Ava see tabelarvutusprogrammis, salvesta .xlsx-failina ja proovi uuesti.",
       "empty": "Failis pole päiserea all ühtegi rida."
@@ -49,9 +49,9 @@
       "unknown_value": "Tundmatu valimisringkond või erakond",
       "duplicate": "Nimekirjas mitu korda",
       "differs": "Erineb nimekirjast",
-      "missing": "Kandideerimine puudub",
+      "not_nominated": "Kandideerimine puudub",
       "confirmable": "Saab kinnitada",
-      "confirmed": "Juba kinnitatud"
+      "published": "Juba kinnitatud"
     },
     "hints": {
       "choose": "Ühtegi kandidaati ei leitud kindlalt. Vali, kelle kohta rida käib, või jäta see nii.",
@@ -59,9 +59,9 @@
       "unknown_value": "Määra ülal, millised need valimisringkonnad ja erakonnad siin on. Kui mõni puudub, lisa see kõigepealt valimistele.",
       "duplicate": "Need read kordavad mõnda teist sama kandidaadi rida või on sellega vastuolus, seega neid ei kirjutata. Paranda nimekirja või võta valik tagasi.",
       "differs": "Kandidaat kandideerib siin, kuid mitte nii, nagu nimekirjas kirjas.",
-      "missing": "Nimekirja järgi need kandidaadid kandideerivad, kuid siin neil sellist kandideerimist pole.",
+      "not_nominated": "Nimekirja järgi need kandidaadid kandideerivad, kuid siin neil sellist kandideerimist pole.",
       "confirmable": "Siinne kandideerimine vastab nimekirjale, kuid valijad seda veel ei näe.",
-      "confirmed": "Midagi pole vaja teha: valijad näevad neid kandideerimisi nimekirja järgi."
+      "published": "Midagi pole vaja teha: need kandideerimised on nimekirja järgi avaldatud."
     },
     "columns": {
       "name": "Kandidaat",
@@ -71,6 +71,8 @@
     "rowNumber": "Rida {row}",
     "notNominated": "Ei kandideeri",
     "otherName": "Nimi erineb nimekirjast. Kontrolli, et tegu on sama inimesega.",
+    "waitingForParty": "Kandidaat on palunud erakonda, mida siin veel pole, seega ei saa kandideerimist nimekirjast kinnitada. Lahenda kõigepealt taotlus:",
+    "partyWaiting": "Kandidaadi erakond on palunud liitu, mida siin veel pole, seega valijad kandideerimist ei näe. Lahenda kõigepealt taotlus:",
     "differences": {
       "none": "puudub",
       "constituency": "Valimisringkond: siin {now}, nimekirjas {listed}",
@@ -89,6 +91,8 @@
       "undo": "Võta valik tagasi",
       "undoFor": "Võta valik tagasi: {name}",
       "willCreate": "Uus kandidaat: {name}",
+      "moved": "{name} on nüüd jaotises „{section}“.",
+      "movedMany": "Kandidaadid on {count} rea jaoks heaks kiidetud. Read liikusid teistesse jaotistesse.",
       "acceptAll": [
         {
           "declarations": ["input count"],
@@ -135,9 +139,9 @@
           }
         }
       ],
-      "confirmBody": "Valijad näevad neid kandidaate kohe. Kinnitatakse ka kandideerimiste veel kinnitamata kandidaadid, erakonnad, fraktsioonid ja liidud.",
-      "correctBody": "Kandideerimised muudetakse nimekirja järgi ja valijad näevad neid kohe. Kinnitatakse ka nende veel kinnitamata kandidaadid ja erakonnad.",
-      "addBody": "Kandideerimised lisatakse nimekirja järgi. Siin juba olevate kandidaatide kandideerimised kinnitatakse, nii et valijad näevad neid kohe.",
+      "confirmBody": "Need kandidaadid avaldatakse: valijad näevad neid, kui valimiskompass on avatud. Kinnitatakse ka kandideerimiste veel kinnitamata kandidaadid, erakonnad, fraktsioonid ja liidud.",
+      "correctBody": "Kandideerimised muudetakse nimekirja järgi ja avaldatakse: valijad näevad neid, kui valimiskompass on avatud. Kinnitatakse ka nende veel kinnitamata kandidaadid ja erakonnad.",
+      "addBody": "Kandideerimised lisatakse nimekirja järgi. Siin juba olevate kandidaatide kandideerimised avaldatakse: valijad näevad neid, kui valimiskompass on avatud.",
       "createBody": [
         {
           "declarations": ["input count"],
@@ -219,8 +223,8 @@
       "hint": "Nad pole pangaga sisse loginud pärast seda, kui neid andmeid hakati säilitama, seega saab nende ridu võrrelda ainult muude andmete alusel. Pärast järgmist sisselogimist saab kasutada ka seda."
     },
     "values": {
-      "title": "Teise nimega valimisringkonnad ja erakonnad",
-      "hint": "Määra, mis igaüks siin on. Valik jäetakse selles seadmes järgmise nimekirja jaoks meelde.",
+      "title": "Valimisringkonnad ja erakonnad, mille nimekirjas olevat nime siin ei tunta",
+      "hint": "Määra, mis igaüks siin on. Valik jäetakse selles seadmes järgmise nimekirja jaoks meelde ja seda saab siin muuta.",
       "constituency": "Valimisringkond „{text}“ (ridu: {count})",
       "party": "Erakond „{text}“ (ridu: {count})",
       "unset": "Valimata",
@@ -236,11 +240,16 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Valijad ei näe enam 1 kandideerimist. See jääb siia alles ja selle saab uuesti kinnitada.",
-            "count=*": "Valijad ei näe enam {count} kandideerimist. Need jäävad siia alles ja need saab uuesti kinnitada."
+            "count=1": "1 kandideerimine ei ole enam avaldatud, seega valijad seda ei näe. See jääb siia alles ja selle saab uuesti kinnitada.",
+            "count=*": "{count} kandideerimist ei ole enam avaldatud, seega valijad neid ei näe. Need jäävad siia alles ja need saab uuesti kinnitada."
           }
         }
       ]
+    },
+    "leave": {
+      "title": "Kas lahkuda võrdlusest?",
+      "body": "Osa sinu valitud kandidaate pole veel salvestatud. Kui lahkud, lähevad valikud kaotsi ja nimekirja tuleb uuesti võrrelda.",
+      "confirm": "Lahku"
     },
     "jump": "Mine tulemuse osa juurde"
   }

@@ -9,16 +9,10 @@ import {
 } from '#lib/admin/questions/import/planPolicy.ts';
 import { questionSafetyIssues } from '#lib/admin/questions/questionSafety.ts';
 import type { InterchangeQuestion } from '@openvaa/app-shared';
-import type { ImportStoredRows } from '#lib/admin/collections/import/importPlan.type.ts';
+import type { ImportIssue, ImportPlan, ImportStoredRows } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { ImportRules } from '#lib/admin/collections/import/planImport.ts';
 import type { ItemIssue } from '#lib/admin/collections/import/planRows.ts';
-import type {
-  ImportIssue,
-  ImportPlan,
-  ImportPlanRow,
-  ImportStoredSnapshot,
-  PlanQuestionImportInput
-} from '#lib/admin/questions/import/importPlan.type.ts';
+import type { ImportStoredSnapshot, PlanQuestionImportInput } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { QuestionSafetyCode } from '#lib/admin/questions/questionSafety.ts';
 
 /**
@@ -65,7 +59,7 @@ export const QUESTION_CHANGE_ORDER: ReadonlyArray<string> = [
  *
  * A created or updated question also passes the voter-safety rule. The question import's own steps follow in this order: the server's verdicts, the categories the import creates, the status and the order keys; the semantic confirmation is decided last, for the updates.
  * @param input - The patch, the stored rows, the answer counts, the server's verdicts and the project's locales.
- * @returns The plan.
+ * @returns The plan. Its summary also counts the categories the import creates because a question names them (`autoCategories`) and the questions it creates as drafts (`drafts`).
  */
 export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
   const plan = planImport({
@@ -76,9 +70,23 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
     defaultLocale: input.defaultLocale,
     rules: questionRules(input)
   });
-  const rows = plan.rows as Array<ImportPlanRow>;
-  const summary = { ...plan.summary, autoCategories: rows.filter(({ kind }) => kind === 'autoCategory').length };
-  return { ...plan, rows, summary } as ImportPlan;
+  return { ...plan, summary: { ...plan.summary, ...questionCounts(plan) } };
+}
+
+/**
+ * What the summary of a plan with categories and questions counts besides its rows' outcomes.
+ * @param plan - The plan.
+ */
+export function questionCounts({ rows, commit }: Pick<ImportPlan, 'rows' | 'commit'>) {
+  const created = new Set(
+    rows.filter(({ kind, outcome }) => kind === 'question' && outcome === 'create').map(({ externalId }) => externalId)
+  );
+  return {
+    autoCategories: rows.filter(({ kind }) => kind === 'autoCategory').length,
+    drafts: (commit?.items.questions ?? []).filter(
+      ({ external_id, draft }) => draft === true && created.has(external_id)
+    ).length
+  };
 }
 
 /**
@@ -105,8 +113,7 @@ export function questionRules(input: PlanQuestionImportInput) {
     },
     confirm: (rows) => {
       for (const { row, merged } of rows)
-        if (row.kind === 'question' && typeof merged.category === 'string')
-          (row as ImportPlanRow).categoryExternalId = merged.category;
+        if (row.kind === 'question' && typeof merged.category === 'string') row.reference = merged.category;
       semanticConfirmation(rows, input);
     }
   } satisfies ImportRules;

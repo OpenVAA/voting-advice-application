@@ -33,6 +33,10 @@ export type EditorFormProps = Omit<SvelteHTMLElements['form'], 'children' | 'ons
    */
   conflict?: boolean;
   /**
+   * Whether the form posts only what was edited, so that a save over a newer version keeps the other changes in it. The conflict message then says so. @default false
+   */
+  editsOnly?: boolean;
+  /**
    * Called once the page's data has been read again from the conflict's Reload.
    */
   onReload?: () => void;

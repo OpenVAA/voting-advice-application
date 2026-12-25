@@ -27,37 +27,17 @@
           }
         }
       ],
-      "sent": [
+      "started": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 Message gouf geschéckt.",
-            "count=*": "{count} Message goufen geschéckt."
+            "count=1": "De Message gëtt un 1 Adress geschéckt. Verfollegt d’Schécken ënner „Massemailen“.",
+            "count=*": "De Message gëtt un {count} Adresse geschéckt. Verfollegt d’Schécken ënner „Massemailen“."
           }
         }
       ],
-      "stopped": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Eppes ass schifgaang, nodeems 1 Message geschéckt gouf. Probéiert nach eng Kéier, fir weiderzefueren: kee kritt de Message zweemol.",
-            "count=*": "Eppes ass schifgaang, nodeems {count} Message geschéckt goufen. Probéiert nach eng Kéier, fir weiderzefueren: kee kritt de Message zweemol."
-          }
-        }
-      ],
-      "title": "Invitatiounen per E-Mail ukënnegen",
-      "unsent": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 Message konnt net geschéckt ginn.",
-            "count=*": "{count} Message konnten net geschéckt ginn."
-          }
-        }
-      ]
+      "title": "Invitatiounen per E-Mail ukënnegen"
     },
     "bulk": {
       "clear": "Auswiel läschen",
@@ -89,20 +69,20 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Ee Kandidat kritt säin eegene Registréierungscode. De Code gëtt als Tabell erofgelueden; et gëtt näischt geschéckt.",
-            "count=*": "{count} Kandidate kréien all hiren eegene Registréierungscode. D’Coden ginn als eng Tabell erofgelueden; et gëtt näischt geschéckt."
+            "count=1": "Ee Kandidat kritt säin eegene Registréierungscode. De Code gëtt als Tabell erofgelueden; et gëtt näischt geschéckt. E Kandidat mat engem Kont oder enger opener E-Mail-Invitatioun kritt kee Code.",
+            "count=*": "{count} Kandidate kréien all hiren eegene Registréierungscode. D’Coden ginn als eng Tabell erofgelueden; et gëtt näischt geschéckt. E Kandidat mat engem Kont oder enger opener E-Mail-Invitatioun kritt kee Code."
           }
         }
       ],
       "confirm": "Erstellen an eroflueden",
-      "existing": "E Kandidat mat enger opener Invitatioun",
+      "existing": "E Kandidat mat engem net benotzte Registréierungscode",
       "left": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 Kandidat huet schonn e Kont oder eng Invitatioun a krut kee Code.",
-            "count=*": "{count} Kandidaten hu schonn e Kont oder eng Invitatioun a kruten kee Code."
+            "count=1": "1 Kandidat krut kee Code, well en schonn e Kont oder eng Invitatioun huet oder well et en net méi gëtt.",
+            "count=*": "{count} Kandidate kruten kee Code, well si schonn e Kont oder eng Invitatioun hunn oder well et si net méi gëtt."
           }
         }
       ],
@@ -118,8 +98,8 @@
       ],
       "none": "Et goufe keng Code erstallt.",
       "progress": "{done} vun {total} fäerdeg",
-      "replace": "Kritt en neie Code, an net benotzt al Coden funktionéieren net méi",
-      "skip": "Behält se a kritt keen neie Code",
+      "replace": "Kritt en neie Code, an deen ale funktionéiert net méi",
+      "skip": "Behält en a kritt keen neie Code",
       "stopped": "Eppes ass schifgaang no {done} vun {total} Kandidaten. Déi bis elo erstallte Coden goufen erofgelueden. Probéiert nach eng Kéier, fir mam Rescht weiderzefueren: den nächste Fichier enthält all d’Coden.",
       "title": "Registréierungscoden erstellen",
       "warning": "D’Coden kënnen net nach eng Kéier gewise ginn. Haalt de Fichier sécher: jiddereen, deen e Code huet, ka sech als dee Kandidat aschreiwen."

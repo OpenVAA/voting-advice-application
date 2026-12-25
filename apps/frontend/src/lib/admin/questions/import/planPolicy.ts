@@ -8,7 +8,7 @@ import { needsConfirmation, semanticDiff } from '#lib/admin/questions/semanticDi
 import type { AdminQuestionRow, InterchangeQuestion } from '@openvaa/app-shared';
 import type { ImportItem } from '#lib/admin/collections/import/importValues.ts';
 import type { PlanningRow } from '#lib/admin/collections/import/planRows.ts';
-import type { PlanQuestionImportInput } from '#lib/admin/questions/import/importPlan.type.ts';
+import type { PlanQuestionImportInput, QuestionConfirmation } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
 import type { CategoryType } from '#lib/admin/questions/semanticDiff.ts';
 
@@ -323,6 +323,6 @@ export function semanticConfirmation(rows: ReadonlyArray<PlanningRow>, input: Pl
     });
     const counts = Object.hasOwn(input.counts, planned.row.externalId) ? input.counts[planned.row.externalId] : null;
     if (needsConfirmation(changes, counts ? counts.candidates + counts.organizations : null))
-      planned.row.confirm = { changes, counts };
+      planned.row.confirm = { changes, counts } satisfies QuestionConfirmation;
   }
 }

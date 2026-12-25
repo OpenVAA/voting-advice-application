@@ -44,7 +44,7 @@ function formOf(fields: Record<string, unknown>): FormData {
 describe('loadTexts', () => {
   it('lists every text with its state, and counts what needs a look', async () => {
     const { page } = await list('');
-    expect(page).toMatchObject({ total: 6, pageCount: 1, broken: 1, unused: ['gone.key'] });
+    expect(page).toMatchObject({ total: 7, pageCount: 1, broken: 1, unused: ['gone.key'] });
     expect(page!.rows.slice(0, 2)).toEqual([
       { key: 'common.next', app: 'voter', locale: 'en', text: 'Next', changed: ['fi'], broken: [] },
       { key: 'common.greeting', app: 'voter', locale: 'en', text: 'Hi', changed: ['en'], broken: ['en'] }
@@ -64,6 +64,13 @@ describe('loadTexts', () => {
     const { page } = await list(query);
     expect(page!.rows.map(({ key }) => key)).toEqual(keys);
     expect(page!.rows[0]?.locale).toBe(locale);
+  });
+
+  it('lists a dynamic text as people see it: the project’s own in another language before the shipped one', async () => {
+    overrides = { 'dynamic.appName': { fi: 'Oma kone' }, 'common.next': { fi: 'Eteenpäin' } };
+    const rows = (await list('')).page!.rows;
+    expect(rows.find(({ key }) => key === 'dynamic.appName')).toMatchObject({ locale: 'fi', text: 'Oma kone' });
+    expect(rows.find(({ key }) => key === 'common.next')).toMatchObject({ locale: 'en', text: 'Next' });
   });
 
   it('shows the words around what was searched for, without tags', async () => {
@@ -187,6 +194,17 @@ describe('the export and import', () => {
     });
   });
 
+  it('exports the shipped text where a language has none of its own, of a dynamic text too', async () => {
+    overrides = { 'dynamic.appName': { fi: 'Oma kone' } };
+    expect(await read({ options: ['voter'] } as never)).toMatchObject({
+      document: {
+        texts: expect.arrayContaining([
+          { external_id: 'dynamic.appName', text: { en: 'Election Compass', fi: 'Oma kone' } }
+        ])
+      }
+    });
+  });
+
   it('gives an import the texts its file names, and no other', async () => {
     const patch = { texts: ['common.next', 'gone.key'].map((external_id) => ({ item: { external_id } })) };
     const reply = (await read({ patch } as never)) as unknown as {
@@ -198,7 +216,7 @@ describe('the export and import', () => {
         updated_at: '{"en":null,"fi":"Eteenpäin"}'
       }
     ]);
-    expect(reply.stored.context).toEqual({ texts: { 'common.next': TEXT_CATALOG['common.next'] }, total: 6 });
+    expect(reply.stored.context).toEqual({ texts: { 'common.next': TEXT_CATALOG['common.next'] }, total: 7 });
   });
 
   it('stores what differs from the shipped texts and removes what was cleared', async () => {

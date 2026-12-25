@@ -107,4 +107,11 @@ describe('settingEffects', () => {
     expect(effects('access', wide, narrow)).toEqual(['maintenance', 'contestantAppOff', 'locked', 'registration']);
     expect(effects('access', narrow, wide)).toEqual([]);
   });
+
+  it('says what counting without consent does, only when it begins', () => {
+    const key = 'analytics.consentMode';
+    expect(effects('analytics', { [key]: null }, { [key]: 'free' })).toEqual(['consentFree']);
+    expect(effects('analytics', { [key]: 'free' }, { [key]: 'free' })).toEqual([]);
+    expect(effects('analytics', { [key]: 'free' }, { [key]: 'gated' })).toEqual([]);
+  });
 });

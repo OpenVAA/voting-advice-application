@@ -21,6 +21,7 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
   import { localeNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { refreshAll } from '$app/navigation';
   import MailingSend from './MailingSend.svelte';
   import { VARIABLE_LABELS } from '../labels';
   import type { MailingTemplates, MassMailVariable } from '@openvaa/app-shared';
@@ -43,6 +44,15 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
 
   const names = $derived(localeNames(LOCALE_CODES, ctx.locale));
   const conflict = $derived(form?.type === 'changed' && form.version !== mailing.updated_at ? form.version : undefined);
+  /** Whether the draft was sent since the page read it, so that its texts cannot be saved. */
+  const started = $derived(form?.type === 'started');
+  const refusal = $derived(
+    started
+      ? t('adminApp.mailings.refusals.notFound')
+      : form?.type === 'error'
+        ? t('adminApp.collections.editor.writeFailed')
+        : undefined
+  );
   const dirty = $derived(JSON.stringify(templates) !== JSON.stringify(saved));
   const written = Object.values(saved).some(({ subject, body }) => subject || body);
 
@@ -63,6 +73,15 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
   }
 </script>
 
+{#snippet reload()}
+  <Button
+    type="button"
+    class="w-auto"
+    text={t('adminApp.components.editorForm.reload')}
+    onclick={() => void refreshAll()}
+    data-testid="admin-mailing-started-reload" />
+{/snippet}
+
 <div class="gap-xl flex flex-col">
   <EditorForm
     testIdPrefix="admin-mailing"
@@ -71,7 +90,8 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
     version={conflict ?? mailing.updated_at}
     conflict={conflict !== undefined}
     saved={form?.type === 'saved'}
-    refusal={form?.type === 'error' ? t('adminApp.collections.editor.writeFailed') : undefined}
+    {refusal}
+    refusalAction={started ? reload : undefined}
     reply={form}
     status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved'), key: form } : undefined}>
     <input type="hidden" name="templates" value={JSON.stringify(templates)} />

@@ -3,8 +3,9 @@ import { defineCollectionTransfer } from '#lib/admin/collections/collectionTrans
 import { ALLIANCES, CANDIDATES, FACTIONS, ORGANIZATIONS } from './entities';
 import { entityRules } from './import/entityRules';
 import type { ExportOption, OwnMessage, TransferTexts } from '#lib/admin/collections/import/importDescription.type.ts';
-import type { ImportIssue } from '#lib/admin/collections/import/importPlan.type.ts';
+import type { ImportIssue, ImportNotice } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { TranslationKey } from '#types/index.ts';
+import type { EntityIssueCode, EntityNoticeCode } from './import/entityImportCodes';
 import type { EntityImportContext } from './import/entityImportContext';
 
 /**
@@ -49,7 +50,7 @@ function own(key: TranslationKey): OwnMessage<ImportIssue> {
   return { key, params: ({ params }) => ({ ...params }) };
 }
 
-/** The words that the rules of entities add. */
+/** The words that the rules of entities add. Every code is listed, so a new code fails to compile until it is mapped. */
 export const ENTITY_TRANSFER_TEXTS = {
   issues: {
     nomination_ambiguous: own('adminApp.entities.transfer.issues.nomination_ambiguous'),
@@ -72,7 +73,7 @@ export const ENTITY_TRANSFER_TEXTS = {
     },
     invitation_email_off: own('adminApp.entities.transfer.issues.invitation_email_off'),
     invitation_code_off: own('adminApp.entities.transfer.issues.invitation_code_off')
-  },
+  } satisfies Record<EntityIssueCode, OwnMessage<ImportIssue>>,
   notices: {
     nominationsKept: {
       key: 'adminApp.entities.transfer.notices.nominationsKept',
@@ -81,12 +82,25 @@ export const ENTITY_TRANSFER_TEXTS = {
     invitationsSkipped: {
       key: 'adminApp.entities.transfer.notices.invitationsSkipped',
       params: ({ params }) => ({ count: params.count })
+    },
+    parentsCreated: {
+      key: 'adminApp.import.notices.parentsCreated',
+      params: ({ params }, { locale }) => ({
+        count: params.count,
+        ids: new Intl.ListFormat(locale, { type: 'conjunction' }).format(params.ids as Array<string>)
+      })
     }
-  },
+  } satisfies Record<EntityNoticeCode, OwnMessage<ImportNotice>>,
   refusals: { refusedAnswers: 'adminApp.import.commit.refusedAnswers' },
   result: {
     nominations: 'adminApp.entities.transfer.result.nominations',
     invited: 'adminApp.entities.transfer.result.invited'
+  },
+  pendingParents: 'adminApp.entities.transfer.pendingParents',
+  codes: {
+    warning: 'adminApp.entities.transfer.codes.warning',
+    failed: 'adminApp.entities.transfer.codes.failed',
+    download: 'adminApp.entities.transfer.codes.download'
   }
 } satisfies Partial<TransferTexts>;
 

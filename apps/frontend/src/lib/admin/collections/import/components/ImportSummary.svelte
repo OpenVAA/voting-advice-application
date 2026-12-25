@@ -80,7 +80,7 @@ The summary band of an import's preview: what the import would do, counted.
   </dl>
   {#if !serverCheckPending}
     <p class="small-info" data-testid="admin-import-absent">
-      {t(texts.sentences.absent, { count: absentCount })}
+      {t(texts.sentences.absent, { count: absentCount, total: numberFormat.format(absentCount) })}
     </p>
   {/if}
   {#if serverCheckPending}

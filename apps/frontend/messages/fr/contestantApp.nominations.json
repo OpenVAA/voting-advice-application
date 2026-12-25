@@ -32,7 +32,10 @@
     },
     "details": {
       "changeSelection": "Modifier la sélection",
-      "confirmedNote": "Cette candidature est confirmée. Si vous la modifiez, un administrateur devra la confirmer à nouveau, et les électeur·rice·s ne la verront pas d’ici là.",
+      "confirmedNote": {
+        "candidate": "Cette candidature est confirmée. Si vous la modifiez, un administrateur devra la confirmer à nouveau, et les électeur·rice·s ne la verront pas d’ici là.",
+        "organization": "Cette candidature est confirmée. Si vous la modifiez, un administrateur devra la confirmer à nouveau, et les électeur·rice·s ne la verront pas d’ici là. Les candidat·e·s qui y sont rattaché·e·s sont masqué·e·s aussi."
+      },
       "ingress": "Vérifiez les détails de chaque candidature. Rien n’est enregistré tant que vous n’avez pas continué.",
       "keep": "Conserver cette candidature",
       "newNote": "Cette candidature est nouvelle. Un administrateur doit la confirmer, et les électeur·rice·s ne la verront pas d’ici là.",

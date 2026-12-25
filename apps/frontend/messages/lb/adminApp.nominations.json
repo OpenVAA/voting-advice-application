@@ -1,9 +1,14 @@
 {
   "adminApp.nominations": {
     "add": "Kandidatur derbäisetzen",
+    "choicesFailed": "D’Walen an d’Parteie konnten net geliess ginn, dofir kënne Kandidaturen elo net derbäigesat oder geännert ginn. Luet d’Säit nei.",
     "chooseElection": "Wielt eng Wal",
     "confirmedHint": "D’Wieler gesinn nëmme bestätegt Kandidaturen.",
     "edit": "Kandidatur änneren",
+    "editUnconfirms": {
+      "candidate": "D’Späicheren hëlt d’Bestätegung ewech: d’Wieler gesinn d’Kandidatur net, bis en Administrateur se nei bestätegt.",
+      "organization": "D’Späicheren hëlt d’Bestätegung ewech: d’Wieler gesinn d’Kandidatur net, bis en Administrateur se nei bestätegt. D’Kandidaten, déi drënner nominéiert sinn, ginn och verstoppt."
+    },
     "empty": "Et gëtt nach keng Kandidaturen.",
     "errors": {
       "constituency": "Wielt de Wahlbezierk.",
@@ -44,6 +49,8 @@
     "round": "Ronn",
     "save": "Kandidatur späicheren",
     "saved": "D’Kandidatur gouf gespäichert.",
+    "savedUnconfirmed": "D’Kandidatur gouf gespäichert an ass net méi bestätegt. D’Wieler gesinn se net, bis en Administrateur se nei bestätegt.",
+    "savedUnconfirmedWithParents": "D’Kandidatur gouf gespäichert an ass net méi bestätegt. D’Wieler gesinn se net, bis en Administrateur se nei bestätegt. Eng net bestätegt Kandidatur gouf fir dat derbäigesat, wouzou si gehéiert.",
     "savedWithParents": "D’Kandidatur gouf gespäichert, an eng net bestätegt Kandidatur gouf fir dat derbäigesat, wouzou si gehéiert."
   }
 }

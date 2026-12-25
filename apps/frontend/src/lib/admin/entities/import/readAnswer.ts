@@ -1,5 +1,5 @@
 import { isPlainObject } from '@openvaa/app-shared';
-import { getEffectiveSelectionBounds, QUESTION_TYPE } from '@openvaa/data';
+import { getDefaultSelectionBounds, getEffectiveSelectionBounds, QUESTION_TYPE } from '@openvaa/data';
 import type { ImportQuestion } from './entityImportContext';
 
 /**
@@ -40,7 +40,7 @@ export function readAnswer({ type, choices, min, max }: ImportQuestion, value: u
         choices.length,
         min,
         max,
-        type === QUESTION_TYPE.MultipleChoiceCategorical ? { min: 1, max: choices.length } : undefined
+        getDefaultSelectionBounds(type, choices.length)
       );
       return ids.length >= bounds.min && ids.length <= bounds.max ? ids : undefined;
     }

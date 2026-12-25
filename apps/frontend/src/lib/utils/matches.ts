@@ -1,5 +1,5 @@
 import { ENTITY_TYPE } from '@openvaa/data';
-import { unwrapEntity } from './entities';
+import { oneNominationPerEntity, unwrapEntity } from './entities';
 import { compareMaybeWrappedEntities } from './sorting';
 import type { Id } from '@openvaa/core';
 import type {
@@ -51,7 +51,7 @@ export function findNomination({
 }
 
 /**
- * A utility function to find the `CandidateNomination`s of an `OrganizationNomination`, including those on its factions, in the match tree.
+ * A utility function to find the `CandidateNomination`s of an `OrganizationNomination`, including those on its factions, in the match tree. A candidate nominated both directly and on a faction is found once.
  * @param matches - The possible `MatchTree`.
  * @param nomination - The `OrganizationNomination` whose children to find.
  * @param locale - The locale whose collation breaks ties between equal matches.
@@ -59,7 +59,7 @@ export function findNomination({
  */
 export function findCandidateNominations({
   matches,
-  nomination: { allCandidateNominations: candidateNominations },
+  nomination,
   locale
 }: {
   matches?: MatchTree;
@@ -67,6 +67,7 @@ export function findCandidateNominations({
   locale: string;
 }): Array<CandidateNomination | Match<CandidateNomination, QuestionCategory>> {
   const compare = compareMaybeWrappedEntities(locale);
+  const candidateNominations = oneNominationPerEntity(nomination.allCandidateNominations);
   if (!matches) return candidateNominations.sort(compare);
 
   // Try to find matches for all of the candidateNominations

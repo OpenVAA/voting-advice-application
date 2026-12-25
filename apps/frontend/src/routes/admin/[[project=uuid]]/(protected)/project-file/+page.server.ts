@@ -2,7 +2,7 @@
 
 import { PROJECT_TRANSFER } from '#lib/admin/project/projectTransfer.ts';
 import { transferActions } from '#lib/server/admin/collectionRoutes.ts';
-import { projectReader } from '#lib/server/admin/projectTransfer.ts';
+import { projectReader } from '#lib/server/admin/projectReader.ts';
 
 export const actions = transferActions(
   PROJECT_TRANSFER,

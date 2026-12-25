@@ -16,6 +16,10 @@
       }
     ],
     "noSubject": "Ei vielä otsikkoa",
+    "announcement": {
+      "name": "Ilmoitus kutsuista",
+      "text": "Tämä on valmis viesti sähköpostilla kutsutuille. Se kertoo sovelluksen nimen ja mistä kirjautumislinkin voi pyytää."
+    },
     "deleted": "Luonnos poistettiin.",
     "columns": {
       "subject": "Otsikko",
@@ -59,7 +63,7 @@
       "show": "Näytä haku"
     },
     "editor": {
-      "title": "Viesti monelle",
+      "title": "Joukkopostitus",
       "save": "Tallenna ja esikatsele",
       "languages": "Jokainen saa viestin omalla kielellään, jos se on kirjoitettu sillä kielellä, muuten kielellä {language}. Se on pakollinen, muut kielet ovat valinnaisia.",
       "subject": "Otsikko: {language}",
@@ -67,7 +71,7 @@
     },
     "variables": {
       "title": "Henkilökohtaiset tiedot tekstissä",
-      "hint": "Paina jotakin lisätäksesi sen tekstiin kohdistimen kohdalle. Sen tilalle tulee kunkin henkilön oma tieto.",
+      "hint": "Paina jotakin lisätäksesi sen tekstiin kohdistimen kohdalle. Sen tilalle tulee kunkin henkilön oma tieto. Jos jollakulla on useita asettamisia, vaalit, vaalipiiri ja puolue otetaan vain yhdestä: siitä, joka vastaa ryhmän haussa käytettyjä vaaleja, vaalipiiriä tai puoluetta, muuten yhdestä ensimmäisten vaalien asettamisesta.",
       "firstName": "Etunimi",
       "lastName": "Sukunimi",
       "organization": "Puolue",
@@ -122,6 +126,7 @@
         }
       ],
       "languages": "Henkilöitä kielittäin: {languages}.",
+      "languageCount": "{language}: {count}",
       "unreached": [
         {
           "declarations": ["input count"],
@@ -181,7 +186,7 @@
         }
       ],
       "consequence": "Lähetettyä viestiä ei voi perua. Lähetys jatkuu, vaikka sulkisit sivun, ja jokainen saa viestin kerran.",
-      "changed": "Mitään ei lähetetty, koska ryhmä tai jokin sen tieto on muuttunut laskemisen jälkeen. Viesti olisi mennyt näin monelle: {before}. Nyt se menee näin monelle: {now}. Tarkista ja lähetä uudelleen."
+      "changed": "Mitään ei lähetetty, koska ryhmä, jokin sen tieto tai tekstit ovat muuttuneet laskemisen jälkeen. Viesti olisi mennyt näin monelle: {before}. Nyt se menee näin monelle: {now}. Tarkista ja lähetä uudelleen."
     },
     "refusals": {
       "notFound": "Viestiä ei löytynyt tai se on jo lähetetty. Lataa sivu uudelleen.",
@@ -189,6 +194,7 @@
       "noAddress": "Omalla tililläsi ei ole osoitetta, johon testin voisi lähettää.",
       "empty": "Viestille ei ole vastaanottajia.",
       "limit": "Tälle päivälle jäljellä olevat viestit eivät riitä. Valitse pienempi ryhmä tai lähetä huomenna.",
+      "changed": "Mitään ei lähetetty, koska ryhmä on muuttunut laskemisen jälkeen. Sulje tämä ja aloita uudelleen.",
       "failure": "Jokin meni pieleen. Yritä uudelleen."
     },
     "progress": {
@@ -227,7 +233,8 @@
         "failed": "sähköpostipalvelin ei ottanut viestiä vastaan",
         "incomplete": "tekstissä käytetty henkilökohtainen tieto puuttui",
         "gone": "osoite poistettiin ennen vuoroa",
-        "unknown": "lähetys keskeytyi, joten ei tiedetä, lähtikö viesti"
+        "unknown": "lähetys keskeytyi, joten ei tiedetä, lähtikö viesti",
+        "withCode": "{problem} ({code})"
       }
     },
     "delete": {

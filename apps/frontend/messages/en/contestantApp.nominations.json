@@ -32,7 +32,10 @@
     },
     "details": {
       "changeSelection": "Change the selection",
-      "confirmedNote": "This nomination is confirmed. If you change it, an administrator must confirm it again, and voters do not see it until then.",
+      "confirmedNote": {
+        "candidate": "This nomination is confirmed. If you change it, an administrator must confirm it again, and voters do not see it until then.",
+        "organization": "This nomination is confirmed. If you change it, an administrator must confirm it again, and voters do not see it until then. The candidates nominated under it are hidden too."
+      },
       "ingress": "Check the details of each nomination. Nothing is saved until you continue.",
       "keep": "Keep this nomination",
       "newNote": "This nomination is new. An administrator must confirm it, and voters do not see it until then.",

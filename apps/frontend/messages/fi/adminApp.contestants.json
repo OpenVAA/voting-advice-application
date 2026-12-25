@@ -76,8 +76,7 @@
         "label": "Kirjautumislinkki",
         "resetBody": "Kuka tahansa, jolla on tämä linkki, voi asettaa uuden salasanan ja kirjautua ehdokkaana {contestant}. Käsittele sitä kuin salasanaa: anna se vain hänelle luotettavaa kanavaa pitkin. Linkki toimii kerran ja vain siihen asti, kunnes uudempi linkki luodaan.",
         "resetLabel": "Salasanan vaihtolinkki",
-        "show": "Näytä linkki",
-        "title": "Kopioi kirjautumislinkki"
+        "show": "Näytä linkki"
       },
       "createInvitation": {
         "body": "Kutsu luodaan osoitteelle. Lähetä kirjautumislinkki toimittaaksesi sen.",
@@ -94,7 +93,10 @@
         "title": "Uusi kutsu"
       },
       "unconfirm": {
-        "body": "Äänestäjät eivät enää näe ehdokasta {contestant} sovelluksessa, ennen kuin hänet vahvistetaan uudelleen.",
+        "body": {
+          "candidate": "Äänestäjät eivät enää näe ehdokasta {contestant} sovelluksessa, ennen kuin hänet vahvistetaan uudelleen.",
+          "organization": "Äänestäjät eivät enää näe puoluetta {contestant} eivätkä sen alle asetettuja ehdokkaita sovelluksessa, ennen kuin puolue vahvistetaan uudelleen."
+        },
         "title": "Poista vahvistus"
       }
     },
@@ -185,6 +187,8 @@
       "none": "Linkille ei ole osoitetta. Avaa ehdokkaan sivu ja lähetä kutsu.",
       "open": "Lähetä linkki",
       "openFor": "Lähetä linkki: {name}",
+      "resetSentTo": "{name}: Salasanan vaihtolinkki lähetettiin.",
+      "sentTo": "{name}: Kirjautumislinkki lähetettiin.",
       "title": "Lähetä tai kopioi linkki: {name}"
     },
     "loadFailed": "Ehdokkaita ei voitu ladata. Yritä uudelleen.",
@@ -235,7 +239,10 @@
           "title": "Vahvista kaikki asettamiset"
         },
         "unconfirm": {
-          "body": "Äänestäjät eivät enää näe ehdokasta {contestant} vaalissa {election}, {constituency}, ennen kuin asettaminen vahvistetaan uudelleen.",
+          "body": {
+            "candidate": "Äänestäjät eivät enää näe ehdokasta {contestant} vaalissa {election}, {constituency}, ennen kuin asettaminen vahvistetaan uudelleen.",
+            "organization": "Äänestäjät eivät enää näe puoluetta {contestant} vaalissa {election}, {constituency}, ennen kuin asettaminen vahvistetaan uudelleen. Myös siellä sen alle asetetut ehdokkaat piilotetaan."
+          },
           "title": "Poistetaanko tämän asettamisen vahvistus?"
         }
       },

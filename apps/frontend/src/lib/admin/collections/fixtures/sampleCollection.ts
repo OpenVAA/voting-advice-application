@@ -17,7 +17,6 @@ export const SAMPLE_FORMAT = defineInterchangeFormat({
   collections: {
     alliances: defineInterchangeCollection({
       kind: 'sample',
-      key: 'samples',
       fields: {
         external_id: field.externalId(),
         name: field.required(field.localized()),
@@ -78,7 +77,7 @@ export const SAMPLES = defineAdminCollection({
 export const SAMPLE_TRANSFER = defineCollectionTransfer({
   format: SAMPLE_FORMAT,
   collections: [SAMPLES],
-  fileSlug: 'samples'
+  fileSlug: 'structure'
 });
 
 export const NORTH = '00000000-0000-4000-8000-00000000c001';
@@ -142,8 +141,8 @@ export const SAMPLE_DELETION = {
   links: 1,
   constituencies: 0,
   scopes: 0,
-  strandedNominations: 0,
-  soleScopes: 0
+  stranded_nominations: 0,
+  sole_scopes: 0
 };
 
 /** A writer over `rows` whose writes succeed. */

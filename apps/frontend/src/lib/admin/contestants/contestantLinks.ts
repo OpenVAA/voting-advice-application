@@ -1,4 +1,4 @@
-import { refusalKey } from './labels';
+import { actionProblem } from './labels';
 import type { ContestantLinkMail } from '@openvaa/app-shared';
 import type { ContestantLinkTarget } from '#lib/api/adminWriter.ts';
 import type { TranslationKey } from '#types/index.ts';
@@ -28,15 +28,5 @@ export function linkMailOf(target: ContestantLinkTarget): ContestantLinkMail {
  */
 export function copiedLink(result: ActionResult | null): { link: string } | { problem: TranslationKey } {
   if (result?.type === 'success' && typeof result.data?.link === 'string') return { link: result.data.link };
-  return { problem: linkProblem(result) };
-}
-
-/**
- * The message that says why a link was not made or sent.
- * @param result - The action's answer, or null when the request itself failed.
- */
-export function linkProblem(result: ActionResult | null): TranslationKey {
-  if (result?.type === 'failure' && (result.status === 401 || result.status === 403))
-    return 'adminApp.contestants.refusals.forbidden';
-  return refusalKey(result?.type === 'failure' ? result.data?.reason : undefined);
+  return { problem: actionProblem(result) };
 }

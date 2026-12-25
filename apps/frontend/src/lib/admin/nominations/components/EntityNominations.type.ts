@@ -1,19 +1,12 @@
-import type { NominationPanelElement } from '@openvaa/app-shared';
-import type { EntityType } from '@openvaa/data';
-import type { NominationChoices } from '../nominationDraft';
+import type { AdminCollection } from '#lib/admin/collections/collectionDescription.ts';
+import type { CollectionRow } from '#lib/api/adminWriter.ts';
+import type { EntityNominationsData } from '../nominationDraft';
 
 export type EntityNominationsProps = {
   /** What the page's load read of the nominations. */
-  data: {
-    nominations: Array<NominationPanelElement> | null;
-    choices: NominationChoices | null;
-    mayEdit: boolean;
-    mayConfirm: boolean;
-  };
-  /** The entity's type. */
-  type: EntityType;
-  /** The entity's name. */
-  name: string;
-  /** Whether the entity is confirmed. */
-  confirmed: boolean;
+  data: EntityNominationsData;
+  /** The entity's collection. */
+  collection: AdminCollection;
+  /** The entity's stored row. */
+  row: CollectionRow;
 };

@@ -257,7 +257,7 @@ const CANCEL = '[data-testid="contestant-nomination-cancel"]';
 const KEYS = {
   confirmed: 'common.confirmed',
   pending: 'contestantApp.nominations.state.pending',
-  confirmedNote: 'contestantApp.nominations.details.confirmedNote',
+  confirmedNote: 'contestantApp.nominations.details.confirmedNote.organization',
   newNote: 'contestantApp.nominations.details.newNote',
   removedNote: 'contestantApp.nominations.details.removedNote',
   removedConfirmedNote: 'contestantApp.nominations.details.removedConfirmedNote',

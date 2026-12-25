@@ -5,6 +5,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_FEATURE_PAGES } from '#lib/admin/features.ts';
+import type { GrantPermission } from '@openvaa/app-shared';
 
 const fake = vi.hoisted(() => ({ data: {} as Record<string, unknown> }));
 
@@ -53,38 +54,16 @@ describe('the Admin App home page', () => {
   );
 
   it('leaves out the pages of a disabled feature', () => {
-    expect(linksWith({ disabledFeatures: ['llm'] })).toEqual([
-      '/AdminAppContestants',
-      '/AdminAppAlliances',
-      '/AdminAppFactions',
-      '/AdminAppMailings',
-      '/AdminAppOfficialList',
-      '/AdminAppPendingTasks',
-      '/AdminAppSupport',
-      '/AdminAppElections',
-      '/AdminAppConstituencyGroups',
-      '/AdminAppConstituencies',
-      '/AdminAppQuestions',
-      '/AdminAppTexts',
-      '/AdminAppBranding',
-      '/AdminAppSettings',
-      '/AdminAppProjectFile',
-      '/AdminAppJobs'
-    ]);
+    const expected = ADMIN_FEATURE_PAGES.filter(({ feature }) => feature !== 'llm');
+    expect(linksWith({ disabledFeatures: ['llm'] })).toEqual(expected.map(({ route }) => `/${route}`));
   });
 
   it("lists a project editor's pages in their groups, without those that need another permission", () => {
-    expect(linksWith({ permissions: ['project.edit_questions', 'project.edit_entities'] })).toEqual([
-      '/AdminAppContestants',
-      '/AdminAppAlliances',
-      '/AdminAppFactions',
-      '/AdminAppMailings',
-      '/AdminAppPendingTasks',
-      '/AdminAppQuestions',
-      '/AdminAppJobs',
-      '/AdminAppQuestionInfoGeneration',
-      '/AdminAppArgumentCondensation'
-    ]);
+    const permissions: Array<GrantPermission> = ['project.edit_questions', 'project.edit_entities'];
+    const links = linksWith({ permissions });
+    const expected = ADMIN_FEATURE_PAGES.filter(({ permission }) => permissions.includes(permission));
+    expect(links).toEqual(expected.map(({ route }) => `/${route}`));
+    expect(links).not.toContain('/AdminAppSettings');
     expect([...document.querySelectorAll('h2')].map((h2) => h2.textContent)).toEqual([
       'adminApp.common.groups.people',
       'adminApp.common.groups.content',

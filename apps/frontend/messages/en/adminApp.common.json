@@ -18,7 +18,8 @@
       "apply": "Apply",
       "constituency": "Constituency",
       "active": "Filters in use",
-      "remove": "Remove filter: {filter}"
+      "remove": "Remove filter: {filter}",
+      "value": "{field}: {value}"
     },
     "groups": {
       "people": "People and messages",

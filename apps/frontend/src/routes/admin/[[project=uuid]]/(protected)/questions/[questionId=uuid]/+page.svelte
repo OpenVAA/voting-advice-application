@@ -13,6 +13,7 @@ One question's editor: its texts in every project locale, its type, choices and 
   import { categoryTitle, questionTitle } from '#lib/admin/questions/labels.ts';
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -79,6 +80,15 @@ One question's editor: its texts in every project locale, its type, choices and 
     return `${saved} ${t('adminApp.questions.editor.movedCategory', { category })}`;
   });
 
+  /** The outcome as it is shown, made anew for every reply. */
+  const status = $derived(outcome ? { message: outcome, key: form ?? reloadedUnder ?? created } : undefined);
+
+  const announcer = createLiveAnnouncer();
+  $effect(() => {
+    const message = status?.message ?? '';
+    untrack(() => announcer.announce(message));
+  });
+
   async function announceReload(): Promise<void> {
     reloadedUnder = { reply: form };
     await tick();
@@ -109,7 +119,7 @@ One question's editor: its texts in every project locale, its type, choices and 
       aria-live="polite"
       aria-atomic="true"
       data-testid="admin-question-editor-announcer">
-      {outcome}
+      {announcer.message}
     </div>
     <!-- bind: keep — formHost is a $state single ref; Save question is found in it to return focus after a save -->
     <div bind:this={formHost}>
@@ -127,7 +137,7 @@ One question's editor: its texts in every project locale, its type, choices and 
             constituencies={scopeChoices.constituencies}
             form={editorForm}
             onreload={announceReload}
-            status={outcome ? { message: outcome, key: form ?? reloadedUnder ?? created } : undefined} />
+            {status} />
         {/key}
       {/if}
     </div>

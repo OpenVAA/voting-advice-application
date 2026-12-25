@@ -296,7 +296,7 @@ export default [
     }
   },
   // The component library guard: only the Admin App's kit imports the library, so that it stays out of the voter's download and every page uses the kit's styling and accessibility.
-  // It uses the typescript-eslint rule of the same shape, because a second `no-restricted-imports` block would replace the arrays above for these files. A dynamic `import()` is not seen here; `scripts/assert-voter-bundle.mjs` reads the build.
+  // It uses the typescript-eslint rule of the same shape, because a second `no-restricted-imports` block would replace the arrays above for these files. A dynamic `import()` is not seen here; `scripts/check-voter-bundle.mjs` reads the build.
   {
     files: ['src/**/*.{ts,js,mjs,cjs,svelte}'],
     ignores: ['src/lib/admin/components/**'],

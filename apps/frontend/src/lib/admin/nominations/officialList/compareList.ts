@@ -16,13 +16,15 @@ import type {
   StoredCandidate,
   StoredNomination,
   Suggestion,
-  ValueChoices
+  ValueChoices,
+  ValueField,
+  ValueText
 } from './officialList.type';
 
 /**
  * The comparison of an official list with the project. Pure: nothing is read or written, and the same input gives the same answer.
  *
- * A row is matched with a candidate exactly when an identifier names one candidate alone: an identity code, another identifier or an external id by itself, a birth date only together with the name. Anything less, or an identifier whose holder has quite another name, gives likely candidates for a person to choose from.
+ * A row is matched with a candidate exactly when an identifier names one candidate alone: an identity code, another identifier or an external id by itself, a birth date only together with the name. Anything less, or an identifier whose holder has quite another name, gives likely candidates for a person to choose from. The one exception: a name alone also matches when exactly one likely candidate's published nomination equals the row, since nothing is left to write for it.
  */
 
 /** How many likely candidates a row shows. */
@@ -50,16 +52,20 @@ type Resolved = Pick<ComparedRow, 'candidate' | 'suggestions' | 'otherName' | 'c
 export function compareList(input: CompareInput): ListComparison {
   const { rows, data, choices, valueChoices } = input;
   const lookUps = {
-    constituency: valueLookUp(data.constituencies, valueChoices.constituency),
-    party: valueLookUp(data.organizations, valueChoices.party)
+    constituency: valueLookUp(data.constituencies, valueChoices.constituency, false),
+    party: valueLookUp(data.organizations, valueChoices.party, !data.election.parent_required)
   };
-  const unknownTexts = { constituency: new Map<string, UnknownText>(), party: new Map<string, UnknownText>() };
+  const valueTexts = { constituency: new Map<string, ValueText>(), party: new Map<string, ValueText>() };
   const nominationsOf = Map.groupBy(data.nominations, ({ candidate_id }) => candidate_id);
   const resolve = candidateResolver(input, nominationsOf);
 
   const compared = rows.map((row): ComparedRow => {
-    const { target, unknownValues } = targetOf(row, data, lookUps);
-    for (const field of unknownValues) countText(unknownTexts[field], row[field] ?? '');
+    const { target, unknownValues, found } = targetOf(row, data, lookUps);
+    for (const field of ['constituency', 'party'] as const) {
+      const value = found[field];
+      if (value && (value.id === undefined || value.chosen))
+        countText(valueTexts[field], row[field] ?? '', value.chosen ? value.id : undefined);
+    }
     const resolved = resolve(row, target, choices[row.index]);
     return { row, target, unknownValues, differences: [], status: 'unknown', ...resolved };
   });
@@ -74,7 +80,7 @@ export function compareList(input: CompareInput): ListComparison {
     row.status = row.create
       ? row.unknownValues.length
         ? 'unknown_value'
-        : 'missing'
+        : 'not_nominated'
       : row.suggestions.length
         ? 'choose'
         : 'unknown';
@@ -93,9 +99,9 @@ export function compareList(input: CompareInput): ListComparison {
   return {
     rows: compared,
     absent,
-    unknownTexts: {
-      constituency: [...unknownTexts.constituency.values()],
-      party: [...unknownTexts.party.values()]
+    valueTexts: {
+      constituency: [...valueTexts.constituency.values()],
+      party: [...valueTexts.party.values()]
     }
   };
 }
@@ -123,7 +129,7 @@ function settleCandidate(
     else {
       claimed.add(equal.id);
       row.nomination = equal;
-      row.status = equal.public ? 'confirmed' : 'confirmable';
+      row.status = equal.public ? 'published' : 'confirmable';
     }
   }
   if (rest.length > 1) {
@@ -144,7 +150,7 @@ function settleCandidate(
         a.differences.length - b.differences.length
     );
   if (!closest) {
-    row.status = 'missing';
+    row.status = 'not_nominated';
     return;
   }
   claimed.add(closest.nomination.id);
@@ -165,10 +171,19 @@ function differencesOf(nomination: StoredNomination, target: RowTarget): Array<R
   return differences;
 }
 
-type LookUp = (text: string) => string | undefined;
+/** What a text of the list names: an id, an empty one for no party or none, and whether an administrator chose it. */
+type FoundValue = { id?: string; chosen?: boolean };
+type LookUp = (text: string) => FoundValue;
 
-/** Find a constituency or party by any of its names or its external id, or as an administrator chose. A text that two have names none. */
-function valueLookUp(items: OfficialListData['organizations'], chosen: Readonly<Record<string, string>>): LookUp {
+/**
+ * Find a constituency or party by any of its names or its external id, or as an administrator chose. A text that two have names none.
+ * @param mayBeNone - Whether the choice of none counts.
+ */
+function valueLookUp(
+  items: OfficialListData['organizations'],
+  choices: Readonly<Record<string, string>>,
+  mayBeNone: boolean
+): LookUp {
   const known = new Set(items.map(({ id }) => id));
   const byKey = new Map<string, Set<string>>();
   for (const { id, name, short_name, external_id } of items)
@@ -178,10 +193,10 @@ function valueLookUp(items: OfficialListData['organizations'], chosen: Readonly<
     }
   return (text) => {
     const key = textKey(text);
-    const choice = Object.hasOwn(chosen, key) ? chosen[key] : undefined;
-    if (choice === '' || (choice !== undefined && known.has(choice))) return choice;
+    const choice = Object.hasOwn(choices, key) ? choices[key] : undefined;
+    if (choice !== undefined && (choice === '' ? mayBeNone : known.has(choice))) return { id: choice, chosen: true };
     const ids = byKey.get(key);
-    return ids?.size === 1 ? [...ids][0] : undefined;
+    return { id: ids?.size === 1 ? [...ids][0] : undefined };
   };
 }
 
@@ -189,21 +204,28 @@ function valueLookUp(items: OfficialListData['organizations'], chosen: Readonly<
 function targetOf(
   row: ListRow,
   { constituencies, election }: OfficialListData,
-  lookUps: { constituency: LookUp; party: LookUp }
-): Pick<ComparedRow, 'target' | 'unknownValues'> {
-  const constituencyId =
+  lookUps: Record<ValueField, LookUp>
+): Pick<ComparedRow, 'target' | 'unknownValues'> & { found: Partial<Record<ValueField, FoundValue>> } {
+  const constituency: FoundValue =
     row.constituency === undefined && constituencies.length === 1
-      ? constituencies[0].id
+      ? { id: constituencies[0].id }
       : lookUps.constituency(row.constituency ?? '');
-  const party = row.party ? lookUps.party(row.party) : row.party === undefined ? undefined : '';
-  const partyUnknown = (row.party && party === undefined) || (party === '' && election.parent_required);
+  // A blank cell is no party, unless every nomination needs one.
+  const party: FoundValue | undefined =
+    row.party === undefined ? undefined : row.party || election.parent_required ? lookUps.party(row.party) : { id: '' };
+  const found = { constituency, party };
   const unknownValues: ComparedRow['unknownValues'] = [];
-  if (!constituencyId) unknownValues.push('constituency');
-  if (partyUnknown) unknownValues.push('party');
-  if (!constituencyId || partyUnknown) return { unknownValues };
+  if (!constituency.id) unknownValues.push('constituency');
+  if (party && party.id === undefined) unknownValues.push('party');
+  if (!constituency.id || unknownValues.length) return { unknownValues, found };
   return {
-    target: { constituencyId, organizationId: party === '' ? null : party, symbol: row.symbol || undefined },
-    unknownValues
+    target: {
+      constituencyId: constituency.id,
+      organizationId: party?.id === '' ? null : party?.id,
+      symbol: row.symbol || undefined
+    },
+    unknownValues,
+    found
   };
 }
 
@@ -307,13 +329,11 @@ export function fullNameOf({ first_name, last_name }: Pick<StoredCandidate, 'fir
   return `${first_name ?? ''} ${last_name ?? ''}`.trim();
 }
 
-type UnknownText = ListComparison['unknownTexts']['party'][number];
-
-function countText(texts: Map<string, UnknownText>, text: string): void {
+function countText(texts: Map<string, ValueText>, text: string, chosen: string | undefined): void {
   const key = textKey(text);
   const known = texts.get(key);
   if (known) known.count++;
-  else texts.set(key, { key, text, count: 1 });
+  else texts.set(key, { key, text, count: 1, chosen });
 }
 
 /** The one candidate of a row that agrees with it on everything the list is matched by, for whom a person may accept many rows at once. */
@@ -322,8 +342,21 @@ export function strongSuggestionOf({ status, suggestions }: ComparedRow): string
 }
 
 /** Whether a row's status offers a change of the project. */
-export function isWritable({ status, create, row }: ComparedRow): boolean {
-  return status === 'confirmable' || status === 'differs' || (status === 'missing' && (!create || Boolean(row.name)));
+export function isWritable(compared: ComparedRow): boolean {
+  const { status, create, row } = compared;
+  if (status === 'not_nominated') return !create || Boolean(row.name);
+  if (waitsForParty(compared)) return false;
+  return status === 'differs' || (status === 'confirmable' && !partyWaits(compared));
+}
+
+/** Whether the candidate has asked for a party that is not in the project, and the list says nothing of it. Such a nomination cannot be confirmed until the request is decided. */
+export function waitsForParty({ nomination, target }: ComparedRow): boolean {
+  return Boolean(nomination?.waiting && !nomination.organization_id && target?.organizationId === undefined);
+}
+
+/** Whether the party the candidate stays under has itself asked for an alliance that is not in the project. Its nomination cannot be confirmed until the request is decided, so the candidate's is not public before that. */
+export function partyWaits({ nomination, differences }: ComparedRow): boolean {
+  return Boolean(nomination?.waiting && nomination.organization_id && !differences.includes('party'));
 }
 
 /**
@@ -337,12 +370,12 @@ export function changeOf(compared: ComparedRow, electionId: string): OfficialLis
     return { action: 'confirm', id: nomination.id, version: nomination.updated_at };
   if (!target) return undefined;
   const organizationId = target.organizationId === undefined ? nomination?.organization_id : target.organizationId;
-  const unmoved = nomination && !differences.includes('constituency') && !differences.includes('party');
+  const sameParent = nomination && !differences.includes('party');
   const written = {
     election_id: electionId,
     constituency_id: target.constituencyId,
     election_symbol: target.symbol ?? nomination?.election_symbol ?? null,
-    parent: unmoved
+    parent: sameParent
       ? ({ kind: 'keep' } as const)
       : organizationId
         ? ({ kind: 'entity', entity_type: 'organization', entity_id: organizationId } as const)

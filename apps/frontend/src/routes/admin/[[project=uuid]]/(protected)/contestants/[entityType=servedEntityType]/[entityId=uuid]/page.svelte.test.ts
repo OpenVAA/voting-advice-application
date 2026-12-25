@@ -14,6 +14,7 @@ function t(key: string, params?: Record<string, unknown>): string {
 
 const context = {
   t,
+  track: vi.fn(),
   getRoute: { current: () => '/admin/contestants' },
   get locale() {
     return 'en';
@@ -168,6 +169,22 @@ describe('the contestant page', () => {
     const field = target.querySelector<HTMLInputElement>('[data-testid="admin-contestant-issued-code-value"]');
     expect(field?.value).toBe('ABCD-1234');
     expect(document.activeElement).toBe(field);
+  });
+
+  it.each([
+    ['sendLink', 'linkSent', 'adminContestants_linkMade', { mail: 'sign-in', action: 'send' }],
+    ['sendLink', 'resetSent', 'adminContestants_linkMade', { mail: 'recovery', action: 'send' }],
+    ['createCode', 'codeCreated', 'adminContestants_codesCreated', { created: 1 }]
+  ])('sends the event of %s once it answers %s, and none for a refusal', async (action, notice, event, attributes) => {
+    context.track.mockClear();
+    render();
+    const { submit } = mocks.enhanced.at(-1)!;
+    const callback = (await submit({ action: new URL(`http://localhost/?/${action}`) })) as Callback;
+    const update = vi.fn(async () => undefined);
+    await callback({ result: { type: 'failure', status: 422, data: { type: 'refused', reason: 'mode' } }, update });
+    expect(context.track).not.toHaveBeenCalled();
+    await callback({ result: { type: 'success', status: 200, data: { type: 'done', notice } }, update });
+    expect(context.track.mock.calls).toEqual([[event, { entityType: 'candidate', ...attributes }]]);
   });
 
   describe('outcomes', () => {

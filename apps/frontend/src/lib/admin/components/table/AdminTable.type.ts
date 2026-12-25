@@ -1,5 +1,6 @@
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { ListSort } from '#lib/admin/utils/listQuery.ts';
 import type { PaginationProps } from './Pagination.type';
 
 /**
@@ -51,11 +52,11 @@ export type AdminTableSort = {
   /**
    * The column and the direction the rows are in, or undefined for their own order.
    */
-  current?: { column: string; direction: 'ascending' | 'descending' };
+  current?: ListSort;
   /**
    * The address of the list sorted by a column.
    */
-  href: (sort: { column: string; direction: 'ascending' | 'descending' }) => string;
+  href: (sort: ListSort) => string;
 };
 
 /**

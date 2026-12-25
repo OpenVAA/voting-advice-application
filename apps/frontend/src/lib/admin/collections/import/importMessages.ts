@@ -96,19 +96,20 @@ export function changeLabel(change: FieldChange, ctx: ImportMessageContext): str
 }
 
 /**
- * The file line of a parsed file: its name with its format and JSON version, its CSV separator and number of rows, or the number of rows of an XLSX workbook.
+ * The file line of a parsed file: its name with its file format and JSON version, its CSV separator and number of rows, or the number of rows of an XLSX workbook.
  * @param read - The facts of the parsed file.
  * @param ctx - The translation function.
  * @returns The sentence.
  */
 export function fileLine(
-  read: Pick<Extract<ImportFileRead, { type: 'parsed' }>, 'fileName' | 'format' | 'version' | 'separator' | 'rows'>,
+  read: Pick<Extract<ImportFileRead, { type: 'parsed' }>, 'fileName' | 'fileFormat' | 'version' | 'separator' | 'rows'>,
   ctx: ImportMessageContext
 ): string {
   const { t } = ctx;
-  if (read.format === 'json')
+  if (read.fileFormat === 'json')
     return t('adminApp.import.file.readJson', { fileName: read.fileName, version: read.version });
-  if (read.format === 'xlsx') return t('adminApp.import.file.readXlsx', { fileName: read.fileName, rows: read.rows });
+  if (read.fileFormat === 'xlsx')
+    return t('adminApp.import.file.readXlsx', { fileName: read.fileName, rows: read.rows });
   const separator: TranslationKey =
     read.separator === 'semicolon'
       ? 'adminApp.import.file.separatorSemicolon'

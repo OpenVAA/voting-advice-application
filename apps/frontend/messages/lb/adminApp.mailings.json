@@ -16,6 +16,10 @@
       }
     ],
     "noSubject": "Nach kee Betreff",
+    "announcement": {
+      "name": "Ukënnegung vun den Invitatiounen",
+      "text": "Dat ass de fixe Message un d’Leit, déi per E-Mail invitéiert goufen. En nennt d’App a seet, wou een e Login-Link ufreet."
+    },
     "deleted": "De Entworf gouf geläscht.",
     "columns": {
       "subject": "Betreff",
@@ -59,7 +63,7 @@
       "show": "D’Sich weisen"
     },
     "editor": {
-      "title": "E-Mail u vill Leit",
+      "title": "Massemail",
       "save": "Späicheren a virkucken",
       "languages": "Jidderee kritt d’E-Mail a senger eegener Sprooch, wann se an där Sprooch geschriwwen ass, soss op {language}. {language} ass néideg, déi aner sinn optional.",
       "subject": "Betreff: {language}",
@@ -67,7 +71,7 @@
     },
     "variables": {
       "title": "Perséinlech Informatiounen am Text",
-      "hint": "Dréckt op eng, fir se do anzesetzen, wou de Cursor am Text steet. Si gëtt duerch d’Informatioun vun all Persoun ersat.",
+      "hint": "Dréckt op eng, fir se do anzesetzen, wou de Cursor am Text steet. Si gëtt duerch d’Informatioun vun all Persoun ersat. Wann een e puer Kandidature huet, kommen d’Wal, de Walbezierk an d’Partei nëmmen aus enger dovun: där, déi zu der Wal, dem Walbezierk oder der Partei passt, mat deenen de Grupp gesicht gouf, soss aus enger vun der éischter Wal.",
       "firstName": "Virnumm",
       "lastName": "Familljennumm",
       "organization": "Partei",
@@ -122,6 +126,7 @@
         }
       ],
       "languages": "Leit no Sprooch: {languages}.",
+      "languageCount": "{language}: {count}",
       "unreached": [
         {
           "declarations": ["input count"],
@@ -181,7 +186,7 @@
         }
       ],
       "consequence": "Eng geschéckt E-Mail kann net zréckgeholl ginn. D’Schécke geet weider, och wann Dir dës Säit zoumaacht, a jidderee kritt d’E-Mail eemol.",
-      "changed": "Näischt gouf geschéckt, well de Grupp oder eng Informatioun doran zënter dem Zielen geännert huet. D’E-Mail wier u sou vill Leit gaangen: {before}. Elo geet se un: {now}. Kontrolléiert et a schéckt nach eng Kéier."
+      "changed": "Näischt gouf geschéckt, well de Grupp, eng Informatioun doran oder d’Texter zënter dem Zielen geännert hunn. D’E-Mail wier u sou vill Leit gaangen: {before}. Elo geet se un: {now}. Kontrolléiert et a schéckt nach eng Kéier."
     },
     "refusals": {
       "notFound": "D’E-Mail gouf net fonnt oder ass scho geschéckt ginn. Luet d’Säit nei.",
@@ -189,6 +194,7 @@
       "noAddress": "Ären eegene Kont huet keng Adress, un déi den Test geschéckt kéint ginn.",
       "empty": "Et gëtt keen, un deen d’E-Mail geschéckt ka ginn.",
       "limit": "D’E-Mailen, déi fir haut iwwreg sinn, ginn net duer. Wielt e méi klenge Grupp oder schéckt se muer.",
+      "changed": "Näischt gouf geschéckt, well de Grupp zënter dem Zielen geännert huet. Maacht dëst zou a fänkt nei un.",
       "failure": "Eppes ass schifgaang. Probéiert w.e.g. nach eng Kéier."
     },
     "progress": {
@@ -227,7 +233,8 @@
         "failed": "de Mailserver huet d’E-Mail net ugeholl",
         "incomplete": "eng perséinlech Informatioun aus dem Text huet gefeelt",
         "gone": "d’Adress gouf ewechgeholl, ier se drukoumen",
-        "unknown": "d’Schécke gouf ënnerbrach, dofir ass net bekannt, ob d’E-Mail geschéckt gouf"
+        "unknown": "d’Schécke gouf ënnerbrach, dofir ass net bekannt, ob d’E-Mail geschéckt gouf",
+        "withCode": "{problem} ({code})"
       }
     },
     "delete": {

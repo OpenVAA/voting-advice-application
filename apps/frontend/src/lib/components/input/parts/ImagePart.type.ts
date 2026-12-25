@@ -11,10 +11,6 @@ export type ImagePartProps = {
    */
   id: string;
   /**
-   * The name the file is submitted under in a form. @default undefined
-   */
-  name?: string;
-  /**
    * The label shown beside the preview, and used as the preview image's alternative text.
    */
   label: string;
@@ -55,6 +51,8 @@ export type ImagePartProps = {
   accept?: string;
   /** How the preview fits its square. @default 'cover' */
   fit?: 'cover' | 'contain';
+  /** The name the chosen file is posted under. */
+  name?: string;
   /** The id of the form the file input belongs to. */
   form?: string;
   /**

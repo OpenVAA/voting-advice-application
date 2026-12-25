@@ -16,6 +16,7 @@
 <script lang="ts">
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { formatDateTime } from '#lib/admin/utils/formatDateTime.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
@@ -95,9 +96,7 @@
     return t('adminApp.jobs.durationValue', { minutes, seconds });
   }
 
-  const startTime = $derived(
-    new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(job.startTime))
-  );
+  const startTime = $derived(formatDateTime(job.startTime, ctx.locale));
 
   const abortingProgress = $derived(new Intl.NumberFormat(ctx.locale, { style: 'percent' }).format(job.progress));
 </script>

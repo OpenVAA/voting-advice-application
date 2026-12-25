@@ -21,6 +21,7 @@ See `+page.ts` for possible redirects.
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { Warning } from '#lib/components/warning/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { filterPersistent } from '#lib/routes/filterPersistent.ts';
   import { fewNominationTypesOf, isVoterAppPath, parseParams, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
   import { goto } from '$app/navigation';
@@ -144,6 +145,14 @@ See `+page.ts` for possible redirects.
         : getRoute.current({ route: 'Questions', constituencyId })
     );
   }
+
+  const ingress = $derived(
+    useSingleGroup
+      ? 'dynamic.constituencies.ingress.singleGroup'
+      : elections.length > 1
+        ? 'dynamic.constituencies.ingress.multipleElections'
+        : 'dynamic.constituencies.ingress.singleElection'
+  );
 </script>
 
 <MainContent title={t('constituencies.title')}>
@@ -154,13 +163,7 @@ See `+page.ts` for possible redirects.
   {/snippet}
 
   {#if elections.length}
-    <p class="text-center">
-      {useSingleGroup
-        ? t('dynamic.constituencies.ingress.singleGroup')
-        : elections.length > 1
-          ? t('dynamic.constituencies.ingress.multipleElections')
-          : t('dynamic.constituencies.ingress.singleElection')}
-    </p>
+    <p class="text-center" lang={overrideLang(ingress)}>{t(ingress)}</p>
 
     <ConstituencySelector
       {elections}

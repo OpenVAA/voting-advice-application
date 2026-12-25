@@ -135,8 +135,7 @@ describe('matchState with ranking questions', () => {
       id,
       objectType: OBJECT_TYPE.OrganizationNomination,
       answers: {},
-      hasFactions: false,
-      candidateNominations: candidates,
+      allCandidateNominations: candidates,
       entity: { getAnswer: () => undefined }
     };
   }

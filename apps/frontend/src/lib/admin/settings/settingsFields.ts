@@ -5,6 +5,7 @@ import {
   dynamicSettings,
   FEW_NOMINATIONS_ENTITY_TYPES,
   FEW_NOMINATIONS_PLACEMENTS,
+  getPath,
   ORGANIZATION_MATCHING_METHODS,
   staticSettings,
   SURVEY_PLACEMENTS,
@@ -12,12 +13,15 @@ import {
   VISIT_ID_MODES
 } from '@openvaa/app-shared';
 import type {
+  EntityDetailsContent,
   GrantPermission,
   HeaderBackground,
+  ParentEntityDetailsContent,
   QuestionWeightPresetName,
   RESULTS_SECTIONS,
   ResultsPreviewContent
 } from '@openvaa/app-shared';
+import type { EventAttributes } from '#lib/analytics/events.schema.ts';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
@@ -25,7 +29,7 @@ import type { TranslationKey } from '#types/index.ts';
  */
 
 /** What a setting holds, which decides its control and its check. */
-export type SettingKind =
+export type SettingType =
   | 'boolean'
   /** On, off, or as the app decides when nothing is stored. The options are named `true` and `false`. */
   | 'autoBoolean'
@@ -36,7 +40,7 @@ export type SettingKind =
   | 'email'
   | 'senderName'
   | 'choice'
-  | 'list'
+  | 'choiceList'
   | 'localized'
   /** The id of a constituency group. */
   | 'constituencyGroup'
@@ -55,7 +59,7 @@ export type SettingKind =
 export type SettingField = {
   /** Where the setting is stored. */
   path: ReadonlyArray<string>;
-  kind: SettingKind;
+  type: SettingType;
   label: TranslationKey;
   hint?: TranslationKey;
   /** The words of each value of a choice, a list or card contents, in the order the app takes them. */
@@ -71,7 +75,7 @@ export type SettingField = {
 
 /** One page of settings. */
 export type SettingsGroup = {
-  id: string;
+  id: EventAttributes<'adminSettings_saved'>['group'];
   /** Whether the fields are members of the stored app settings or columns of the project. */
   store: 'app' | 'project';
   permission: GrantPermission;
@@ -90,18 +94,18 @@ const ENTITY_WORDS = {
 const CANDIDATE_TABS = {
   info: 'adminApp.settings.options.info',
   opinions: 'adminApp.settings.options.opinions'
-} as const satisfies Record<string, TranslationKey>;
+} as const satisfies Record<EntityDetailsContent, TranslationKey>;
 
 const ORGANIZATION_TABS = {
   info: 'adminApp.settings.options.info',
   children: 'adminApp.settings.options.members.organization',
   opinions: 'adminApp.settings.options.opinions'
-} as const satisfies Record<string, TranslationKey>;
+} as const satisfies Record<EntityDetailsContent | ParentEntityDetailsContent, TranslationKey>;
 
 const ALLIANCE_TABS = {
   ...ORGANIZATION_TABS,
   children: 'adminApp.settings.options.members.alliance'
-} as const satisfies Record<string, TranslationKey>;
+} as const satisfies Record<EntityDetailsContent | ParentEntityDetailsContent, TranslationKey>;
 
 const CANDIDATE_CARD = { submatches: 'adminApp.settings.options.submatches' } as const satisfies Record<
   string,
@@ -136,35 +140,40 @@ function wordsOf<TValue extends string>(
   ) as Record<TValue, TranslationKey>;
 }
 
+/** The path of a setting that has a label of its own. */
+type FieldPath = TranslationKey extends infer TKey
+  ? TKey extends `adminApp.settings.fields.${infer TPath}`
+    ? TPath
+    : never
+  : never;
+
+/** An app setting whose label is named by its path. */
+function appField(path: FieldPath, type: SettingType, rest: Partial<SettingField> = {}): SettingField {
+  return {
+    path: path.split('.'),
+    type,
+    label: `adminApp.settings.fields.${path}`,
+    ...rest
+  };
+}
+
+/** What every group of app settings has in common. */
+const APP_GROUP = { store: 'app', permission: 'project.edit_app_settings' } as const;
+
 /** The fields of one app's notification. */
 function notificationFields(app: 'voterApp' | 'contestantApp'): Array<SettingField> {
   return [
-    {
-      path: ['notifications', app, 'show'],
-      kind: 'boolean',
-      label: `adminApp.settings.fields.notifications.${app}.show`
-    },
-    {
-      path: ['notifications', app, 'title'],
-      kind: 'localized',
-      label: `adminApp.settings.fields.notifications.${app}.title`,
-      maxLength: 200
-    },
-    {
-      path: ['notifications', app, 'content'],
-      kind: 'localized',
-      label: `adminApp.settings.fields.notifications.${app}.content`,
+    appField(`notifications.${app}.show`, 'boolean'),
+    appField(`notifications.${app}.title`, 'localized', { maxLength: 200 }),
+    appField(`notifications.${app}.content`, 'localized', {
       hint: 'adminApp.settings.fields.notifications.contentHint',
       multiline: true,
       maxLength: 5000
-    },
-    {
-      path: ['notifications', app, 'icon'],
-      kind: 'choice',
-      label: `adminApp.settings.fields.notifications.${app}.icon`,
+    }),
+    appField(`notifications.${app}.icon`, 'choice', {
       options: NOTIFICATION_ICONS,
       unset: 'adminApp.settings.options.icons.important'
-    }
+    })
   ];
 }
 
@@ -196,10 +205,10 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
     title: 'adminApp.settings.groups.project.title',
     intro: 'adminApp.settings.groups.project.intro',
     fields: [
-      { path: ['name'], kind: 'text', label: 'adminApp.settings.fields.project.name', required: true, maxLength: 200 },
+      { path: ['name'], type: 'text', label: 'adminApp.settings.fields.project.name', required: true, maxLength: 200 },
       {
         path: ['open_for_voters'],
-        kind: 'boolean',
+        type: 'boolean',
         label: 'adminApp.settings.fields.project.open',
         hint: 'adminApp.settings.fields.project.openHint'
       }
@@ -212,10 +221,10 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
     title: 'adminApp.settings.groups.languages.title',
     intro: 'adminApp.settings.groups.languages.intro',
     fields: [
-      { path: ['locales'], kind: 'locales', label: 'adminApp.settings.fields.project.locales', required: true },
+      { path: ['locales'], type: 'locales', label: 'adminApp.settings.fields.project.locales', required: true },
       {
         path: ['default_locale'],
-        kind: 'defaultLocale',
+        type: 'defaultLocale',
         label: 'adminApp.settings.fields.project.defaultLocale',
         hint: 'adminApp.settings.fields.project.defaultLocaleHint',
         required: true
@@ -224,484 +233,218 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
   },
   {
     id: 'contact',
-    store: 'app',
-    permission: 'project.edit_app_settings',
+    ...APP_GROUP,
     title: 'adminApp.settings.groups.contact.title',
     intro: 'adminApp.settings.groups.contact.intro',
     fields: [
-      {
-        path: ['admin', 'email'],
-        kind: 'email',
-        label: 'adminApp.settings.fields.admin.email',
-        hint: 'adminApp.settings.fields.admin.emailHint'
-      },
-      {
-        path: ['mail', 'senderName'],
-        kind: 'senderName',
-        label: 'adminApp.settings.fields.mail.senderName',
-        hint: 'adminApp.settings.fields.mail.senderNameHint'
-      }
+      appField('admin.email', 'email', { hint: 'adminApp.settings.fields.admin.emailHint' }),
+      appField('mail.senderName', 'senderName', { hint: 'adminApp.settings.fields.mail.senderNameHint' })
     ]
   },
   {
     id: 'access',
-    store: 'app',
-    permission: 'project.edit_app_settings',
+    ...APP_GROUP,
     title: 'adminApp.settings.groups.access.title',
     intro: 'adminApp.settings.groups.access.intro',
     fields: [
-      {
-        path: ['access', 'underMaintenance'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.access.underMaintenance',
-        hint: 'adminApp.settings.fields.access.underMaintenanceHint'
-      },
-      {
-        path: ['access', 'contestantApp'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.access.contestantApp',
-        hint: 'adminApp.settings.fields.access.contestantAppHint'
-      },
-      {
-        path: ['access', 'contestantEditing'],
-        kind: 'choice',
-        label: 'adminApp.settings.fields.access.contestantEditing',
-        options: wordsOf(CONTESTANT_EDITING_VALUES, 'editing')
-      },
-      {
-        path: ['contestantApp', 'servedEntityTypes'],
-        kind: 'registration',
-        label: 'adminApp.settings.fields.contestantApp.servedEntityTypes',
+      appField('access.underMaintenance', 'boolean', { hint: 'adminApp.settings.fields.access.underMaintenanceHint' }),
+      appField('access.contestantApp', 'boolean', { hint: 'adminApp.settings.fields.access.contestantAppHint' }),
+      appField('access.contestantEditing', 'choice', { options: wordsOf(CONTESTANT_EDITING_VALUES, 'editing') }),
+      appField('contestantApp.servedEntityTypes', 'registration', {
         hint: 'adminApp.settings.fields.contestantApp.servedEntityTypesHint'
-      },
+      }),
       {
         path: ['contestantApp', 'questions', 'hideVideo'],
-        kind: 'boolean',
+        type: 'boolean',
         label: 'adminApp.settings.fields.contestantApp.hideVideo'
       },
       {
         path: ['contestantApp', 'questions', 'hideHero'],
-        kind: 'boolean',
+        type: 'boolean',
         label: 'adminApp.settings.fields.contestantApp.hideHero'
       }
     ]
   },
   {
     id: 'questions',
-    store: 'app',
-    permission: 'project.edit_app_settings',
+    ...APP_GROUP,
     title: 'adminApp.settings.groups.questions.title',
     intro: 'adminApp.settings.groups.questions.intro',
     fields: [
-      {
-        path: ['elections', 'disallowSelection'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.elections.disallowSelection',
+      appField('elections.disallowSelection', 'boolean', {
         hint: 'adminApp.settings.fields.elections.disallowSelectionHint'
-      },
-      {
-        path: ['elections', 'startFromConstituencyGroup'],
-        kind: 'constituencyGroup',
-        label: 'adminApp.settings.fields.elections.startFromConstituencyGroup',
+      }),
+      appField('elections.startFromConstituencyGroup', 'constituencyGroup', {
         hint: 'adminApp.settings.fields.elections.startFromConstituencyGroupHint'
-      },
-      {
-        path: ['elections', 'showElectionTags'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.elections.showElectionTags'
-      },
+      }),
+      appField('elections.showElectionTags', 'boolean'),
       ...FEW_NOMINATIONS_ENTITY_TYPES.map((type): SettingField => ({
         path: ['elections', 'fewNominationsWarning', 'thresholds', type],
-        kind: 'number',
+        type: 'number',
         min: 1,
         label: `adminApp.settings.fields.elections.fewNominationsWarning.${type}`,
         hint: 'adminApp.settings.fields.elections.fewNominationsWarning.hint'
       })),
-      {
-        path: ['elections', 'fewNominationsWarning', 'showIn'],
-        kind: 'list',
-        label: 'adminApp.settings.fields.elections.fewNominationsWarning.showIn',
+      appField('elections.fewNominationsWarning.showIn', 'choiceList', {
         options: wordsOf(FEW_NOMINATIONS_PLACEMENTS, 'fewPlacement')
-      },
-      {
-        path: ['questions', 'questionsIntro', 'show'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.questions.questionsIntro.show'
-      },
-      {
-        path: ['questions', 'questionsIntro', 'allowCategorySelection'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.questions.questionsIntro.allowCategorySelection',
+      }),
+      appField('questions.questionsIntro.show', 'boolean'),
+      appField('questions.questionsIntro.allowCategorySelection', 'boolean', {
         hint: 'adminApp.settings.fields.questions.questionsIntro.allowCategorySelectionHint'
-      },
-      {
-        path: ['questions', 'categoryIntros', 'show'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.questions.categoryIntros.show'
-      },
-      {
-        path: ['questions', 'categoryIntros', 'allowSkip'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.questions.categoryIntros.allowSkip'
-      },
+      }),
+      appField('questions.categoryIntros.show', 'boolean'),
+      appField('questions.categoryIntros.allowSkip', 'boolean'),
       {
         path: ['questions', 'interactiveInfo', 'enabled'],
-        kind: 'boolean',
+        type: 'boolean',
         label: 'adminApp.settings.fields.questions.interactiveInfo'
       },
-      {
-        path: ['questions', 'showCategoryTags'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.questions.showCategoryTags'
-      },
-      {
-        path: ['questions', 'showResultsLink'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.questions.showResultsLink'
-      },
-      {
-        path: ['questions', 'showQuestionNumber'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.questions.showQuestionNumber'
-      },
-      {
-        path: ['questions', 'showArgumentsInBasicInfo'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.questions.showArgumentsInBasicInfo'
-      },
-      {
-        path: ['questions', 'autoAdvance'],
-        kind: 'autoBoolean',
-        label: 'adminApp.settings.fields.questions.autoAdvance',
+      appField('questions.showCategoryTags', 'boolean'),
+      appField('questions.showResultsLink', 'boolean'),
+      appField('questions.showQuestionNumber', 'boolean'),
+      appField('questions.showArgumentsInBasicInfo', 'boolean'),
+      appField('questions.autoAdvance', 'autoBoolean', {
         options: {
           true: 'adminApp.settings.options.autoAdvance.on',
           false: 'adminApp.settings.options.autoAdvance.off'
         },
         unset: 'adminApp.settings.options.autoAdvance.auto'
-      },
-      {
-        path: ['questions', 'resultsPreview', 'enabled'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.questions.resultsPreview.enabled',
+      }),
+      appField('questions.resultsPreview.enabled', 'boolean', {
         hint: 'adminApp.settings.fields.questions.resultsPreview.enabledHint'
-      },
-      {
-        path: ['questions', 'resultsPreview', 'entityType'],
-        kind: 'choice',
-        label: 'adminApp.settings.fields.questions.resultsPreview.entityType',
+      }),
+      appField('questions.resultsPreview.entityType', 'choice', {
         options: { candidate: ENTITY_WORDS.candidate, organization: ENTITY_WORDS.organization }
-      },
-      {
-        path: ['questions', 'resultsPreview', 'numResults'],
-        kind: 'number',
+      }),
+      appField('questions.resultsPreview.numResults', 'number', {
         min: 1,
-        label: 'adminApp.settings.fields.questions.resultsPreview.numResults',
         hint: 'adminApp.settings.fields.questions.resultsPreview.numResultsHint'
-      },
-      {
-        path: ['questions', 'resultsPreview', 'minimumAnswers'],
-        kind: 'number',
+      }),
+      appField('questions.resultsPreview.minimumAnswers', 'number', {
         min: 0,
-        label: 'adminApp.settings.fields.questions.resultsPreview.minimumAnswers',
         hint: 'adminApp.settings.fields.questions.resultsPreview.minimumAnswersHint'
-      },
-      {
-        path: ['questions', 'resultsPreview', 'electionId'],
-        kind: 'election',
-        label: 'adminApp.settings.fields.questions.resultsPreview.electionId',
+      }),
+      appField('questions.resultsPreview.electionId', 'election', {
         hint: 'adminApp.settings.fields.questions.resultsPreview.electionIdHint'
-      },
-      {
-        path: ['questions', 'resultsPreview', 'contents'],
-        kind: 'list',
-        label: 'adminApp.settings.fields.questions.resultsPreview.contents',
-        options: PREVIEW_CONTENTS
-      },
-      {
-        path: ['questions', 'resultsPreview', 'initiallyOpen'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.questions.resultsPreview.initiallyOpen'
-      }
+      }),
+      appField('questions.resultsPreview.contents', 'choiceList', { options: PREVIEW_CONTENTS }),
+      appField('questions.resultsPreview.initiallyOpen', 'boolean')
     ]
   },
   {
     id: 'matching',
-    store: 'app',
-    permission: 'project.edit_app_settings',
+    ...APP_GROUP,
     title: 'adminApp.settings.groups.matching.title',
     intro: 'adminApp.settings.groups.matching.intro',
     fields: [
-      {
-        path: ['matching', 'minimumAnswers'],
-        kind: 'number',
+      appField('matching.minimumAnswers', 'number', {
         min: 1,
-        label: 'adminApp.settings.fields.matching.minimumAnswers',
         hint: 'adminApp.settings.fields.matching.minimumAnswersHint'
-      },
-      {
-        path: ['matching', 'organizationMatching'],
-        kind: 'choice',
-        label: 'adminApp.settings.fields.matching.organizationMatching',
+      }),
+      appField('matching.organizationMatching', 'choice', {
         options: wordsOf(ORGANIZATION_MATCHING_METHODS, 'matching')
-      },
-      {
-        path: ['matching', 'distanceMetric'],
-        kind: 'choice',
-        label: 'adminApp.settings.fields.matching.distanceMetric',
-        options: wordsOf(DISTANCE_METRIC_NAMES, 'distance')
-      },
-      {
-        path: ['matching', 'questionWeights'],
-        kind: 'choice',
-        label: 'adminApp.settings.fields.matching.questionWeights',
-        options: QUESTION_WEIGHT_WORDS
-      },
-      {
-        path: ['entities', 'hideIfMissingAnswers', 'candidate'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.entities.hideIfMissingAnswers.candidate'
-      },
-      {
-        path: ['entities', 'hideIfMissingAnswers', 'organization'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.entities.hideIfMissingAnswers.organization'
-      }
+      }),
+      appField('matching.distanceMetric', 'choice', { options: wordsOf(DISTANCE_METRIC_NAMES, 'distance') }),
+      appField('matching.questionWeights', 'choice', { options: QUESTION_WEIGHT_WORDS }),
+      appField('entities.hideIfMissingAnswers.candidate', 'boolean'),
+      appField('entities.hideIfMissingAnswers.organization', 'boolean')
     ]
   },
   {
     id: 'results',
-    store: 'app',
-    permission: 'project.edit_app_settings',
+    ...APP_GROUP,
     title: 'adminApp.settings.groups.results.title',
     intro: 'adminApp.settings.groups.results.intro',
     fields: [
-      {
-        path: ['results', 'sections'],
-        kind: 'list',
-        required: true,
-        label: 'adminApp.settings.fields.results.sections',
-        options: ENTITY_WORDS
-      },
-      {
-        path: ['results', 'cardContents', 'candidate'],
-        kind: 'cardContents',
-        label: 'adminApp.settings.fields.results.cardContents.candidate',
-        options: CANDIDATE_CARD
-      },
-      {
-        path: ['results', 'cardContents', 'organization'],
-        kind: 'cardContents',
-        label: 'adminApp.settings.fields.results.cardContents.organization',
-        options: ORGANIZATION_CARD
-      },
-      {
-        path: ['results', 'cardContents', 'alliance'],
-        kind: 'cardContents',
-        label: 'adminApp.settings.fields.results.cardContents.alliance',
-        options: ALLIANCE_CARD
-      },
-      {
-        path: ['results', 'showFeedbackPopup'],
-        kind: 'number',
-        min: 0,
-        label: 'adminApp.settings.fields.results.showFeedbackPopup',
-        hint: 'adminApp.settings.fields.results.popupHint'
-      },
-      {
-        path: ['entities', 'showAllNominations'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.entities.showAllNominations'
-      }
+      appField('results.sections', 'choiceList', { required: true, options: ENTITY_WORDS }),
+      appField('results.cardContents.candidate', 'cardContents', { options: CANDIDATE_CARD }),
+      appField('results.cardContents.organization', 'cardContents', { options: ORGANIZATION_CARD }),
+      appField('results.cardContents.alliance', 'cardContents', { options: ALLIANCE_CARD }),
+      appField('results.showFeedbackPopup', 'number', { min: 0, hint: 'adminApp.settings.fields.results.popupHint' }),
+      appField('entities.showAllNominations', 'boolean')
     ]
   },
   {
     id: 'entity-details',
-    store: 'app',
-    permission: 'project.edit_app_settings',
+    ...APP_GROUP,
     title: 'adminApp.settings.groups.entityDetails.title',
     intro: 'adminApp.settings.groups.entityDetails.intro',
     fields: [
-      {
-        path: ['entityDetails', 'contents', 'candidate'],
-        kind: 'list',
-        required: true,
-        label: 'adminApp.settings.fields.entityDetails.contents.candidate',
-        options: CANDIDATE_TABS
-      },
-      {
-        path: ['entityDetails', 'contents', 'organization'],
-        kind: 'list',
-        required: true,
-        label: 'adminApp.settings.fields.entityDetails.contents.organization',
-        options: ORGANIZATION_TABS
-      },
-      {
-        path: ['entityDetails', 'contents', 'alliance'],
-        kind: 'list',
-        required: true,
-        label: 'adminApp.settings.fields.entityDetails.contents.alliance',
-        options: ALLIANCE_TABS
-      },
-      {
-        path: ['entityDetails', 'showMissingElectionSymbol', 'candidate'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.entityDetails.showMissingElectionSymbol.candidate'
-      },
-      {
-        path: ['entityDetails', 'showMissingElectionSymbol', 'organization'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.entityDetails.showMissingElectionSymbol.organization'
-      },
-      {
-        path: ['entityDetails', 'showMissingAnswers', 'candidate'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.entityDetails.showMissingAnswers.candidate'
-      },
-      {
-        path: ['entityDetails', 'showMissingAnswers', 'organization'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.entityDetails.showMissingAnswers.organization'
-      }
+      appField('entityDetails.contents.candidate', 'choiceList', { required: true, options: CANDIDATE_TABS }),
+      appField('entityDetails.contents.organization', 'choiceList', { required: true, options: ORGANIZATION_TABS }),
+      appField('entityDetails.contents.alliance', 'choiceList', { required: true, options: ALLIANCE_TABS }),
+      appField('entityDetails.showMissingElectionSymbol.candidate', 'boolean'),
+      appField('entityDetails.showMissingElectionSymbol.organization', 'boolean'),
+      appField('entityDetails.showMissingAnswers.candidate', 'boolean'),
+      appField('entityDetails.showMissingAnswers.organization', 'boolean')
     ]
   },
   {
     id: 'pages',
-    store: 'app',
-    permission: 'project.edit_app_settings',
+    ...APP_GROUP,
     title: 'adminApp.settings.groups.pages.title',
     intro: 'adminApp.settings.groups.pages.intro',
     fields: [
-      {
-        path: ['frontPage', 'showSteps'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.frontPage.showSteps'
-      },
-      {
-        path: ['frontPage', 'skipIntro'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.frontPage.skipIntro'
-      },
-      {
-        path: ['intro', 'showSteps'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.intro.showSteps'
-      },
-      {
-        path: ['about', 'showOrganizationMatching'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.about.showOrganizationMatching'
-      },
-      {
-        path: ['about', 'showSource'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.about.showSource'
-      },
-      {
-        path: ['info', 'showElectionDate'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.info.showElectionDate'
-      },
-      {
-        path: ['video', 'waitingLoop'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.video.waitingLoop'
-      },
-      {
-        path: ['video', 'startMode'],
-        kind: 'choice',
-        label: 'adminApp.settings.fields.video.startMode',
-        options: wordsOf(VIDEO_START_MODES, 'startMode')
-      }
+      appField('frontPage.showSteps', 'boolean'),
+      appField('frontPage.skipIntro', 'boolean'),
+      appField('intro.showSteps', 'boolean'),
+      appField('about.showOrganizationMatching', 'boolean'),
+      appField('about.showSource', 'boolean'),
+      appField('info.showElectionDate', 'boolean'),
+      appField('video.waitingLoop', 'boolean'),
+      appField('video.startMode', 'choice', { options: wordsOf(VIDEO_START_MODES, 'startMode') })
     ]
   },
   {
     id: 'header',
-    store: 'app',
-    permission: 'project.edit_app_settings',
+    ...APP_GROUP,
     title: 'adminApp.settings.groups.header.title',
     intro: 'adminApp.settings.groups.header.intro',
     fields: [
-      { path: ['header', 'showFeedback'], kind: 'boolean', label: 'adminApp.settings.fields.header.showFeedback' },
-      { path: ['header', 'showHelp'], kind: 'boolean', label: 'adminApp.settings.fields.header.showHelp' },
-      { path: ['header', 'showShare'], kind: 'boolean', label: 'adminApp.settings.fields.header.showShare' },
-      {
-        path: ['header', 'background'],
-        kind: 'choice',
-        label: 'adminApp.settings.fields.header.background',
-        options: HEADER_BACKGROUND_WORDS
-      }
+      appField('header.showFeedback', 'boolean'),
+      appField('header.showHelp', 'boolean'),
+      appField('header.showShare', 'boolean'),
+      appField('header.background', 'choice', { options: HEADER_BACKGROUND_WORDS })
     ]
   },
   {
     id: 'notifications',
-    store: 'app',
-    permission: 'project.edit_app_settings',
+    ...APP_GROUP,
     title: 'adminApp.settings.groups.notifications.title',
     intro: 'adminApp.settings.groups.notifications.intro',
     fields: [...notificationFields('voterApp'), ...notificationFields('contestantApp')]
   },
   {
     id: 'survey',
-    store: 'app',
-    permission: 'project.edit_app_settings',
+    ...APP_GROUP,
     title: 'adminApp.settings.groups.survey.title',
     intro: 'adminApp.settings.groups.survey.intro',
     fields: [
-      {
-        path: ['survey', 'linkTemplate'],
-        kind: 'url',
-        label: 'adminApp.settings.fields.survey.linkTemplate',
+      appField('survey.linkTemplate', 'url', {
         hint: 'adminApp.settings.fields.survey.linkTemplateHint',
         maxLength: 2000
-      },
-      {
-        path: ['survey', 'showIn'],
-        kind: 'list',
-        label: 'adminApp.settings.fields.survey.showIn',
-        options: wordsOf(SURVEY_PLACEMENTS, 'placement')
-      },
-      {
-        path: ['results', 'showSurveyPopup'],
-        kind: 'number',
-        min: 0,
-        label: 'adminApp.settings.fields.results.showSurveyPopup',
-        hint: 'adminApp.settings.fields.results.popupHint'
-      }
+      }),
+      appField('survey.showIn', 'choiceList', { options: wordsOf(SURVEY_PLACEMENTS, 'placement') }),
+      appField('results.showSurveyPopup', 'number', { min: 0, hint: 'adminApp.settings.fields.results.popupHint' })
     ]
   },
   {
     id: 'analytics',
-    store: 'app',
-    permission: 'project.edit_app_settings',
+    ...APP_GROUP,
     title: 'adminApp.settings.groups.analytics.title',
     intro: 'adminApp.settings.groups.analytics.intro',
     fields: [
-      {
-        path: ['analytics', 'enabled'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.analytics.enabled',
-        hint: 'adminApp.settings.fields.analytics.enabledHint'
-      },
-      {
-        path: ['analytics', 'trackEvents'],
-        kind: 'boolean',
-        label: 'adminApp.settings.fields.analytics.trackEvents',
-        hint: 'adminApp.settings.fields.analytics.trackEventsHint'
-      },
-      {
-        path: ['analytics', 'consentMode'],
-        kind: 'choice',
-        label: 'adminApp.settings.fields.analytics.consentMode',
+      appField('analytics.enabled', 'boolean', { hint: 'adminApp.settings.fields.analytics.enabledHint' }),
+      appField('analytics.trackEvents', 'boolean', { hint: 'adminApp.settings.fields.analytics.trackEventsHint' }),
+      appField('analytics.consentMode', 'choice', {
+        hint: 'adminApp.settings.fields.analytics.consentModeHint',
         options: wordsOf(CONSENT_MODES, 'consent'),
         unset: 'adminApp.settings.options.deployment'
-      },
-      {
-        path: ['analytics', 'visitIdMode'],
-        kind: 'choice',
-        label: 'adminApp.settings.fields.analytics.visitIdMode',
+      }),
+      appField('analytics.visitIdMode', 'choice', {
         options: wordsOf(VISIT_ID_MODES, 'visitId'),
         unset: 'adminApp.settings.options.deployment'
-      }
+      })
     ]
   }
 ];
@@ -730,18 +473,7 @@ export const APP_SETTING_FIELDS: ReadonlyArray<SettingField> = SETTINGS_GROUPS.f
 ).flatMap(({ fields }) => fields);
 
 /** The value an app setting has while none is stored; undefined for none. */
-export function defaultOf({ path, kind }: Pick<SettingField, 'path' | 'kind'>): unknown {
-  const value = memberAt({ ...dynamicSettings, admin: { email: staticSettings.admin.email } }, path) ?? undefined;
-  return kind === 'boolean' ? value === true : value;
-}
-
-/** The member of an object at a path; undefined when there is none. */
-export function memberAt(object: unknown, path: ReadonlyArray<string>): unknown {
-  return path.reduce<unknown>(
-    (value, key) =>
-      value !== null && typeof value === 'object' && Object.hasOwn(value, key)
-        ? (value as Record<string, unknown>)[key]
-        : undefined,
-    object
-  );
+export function defaultOf({ path, type }: Pick<SettingField, 'path' | 'type'>): unknown {
+  const value = getPath({ ...dynamicSettings, admin: { email: staticSettings.admin.email } }, path) ?? undefined;
+  return type === 'boolean' ? value === true : value;
 }

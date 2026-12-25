@@ -12,7 +12,7 @@ import type { ImportIssue, ImportNotice, ImportPlan, ImportPlanRow } from './imp
 /** The sentences that name the collections, by their place in the dialogs. */
 export type TransferSentences = {
   exportTitle: TranslationKey;
-  /** What the file holds; the count of each collection's rows is a parameter under the collection's `key`. */
+  /** What the file holds; its parameters are the export dialog's `counts`. */
   exportScope: TranslationKey;
   importTitle: TranslationKey;
   importIntro: TranslationKey;
@@ -81,8 +81,21 @@ export type TransferTexts = {
   summary?: Readonly<Record<string, TranslationKey>>;
   /** The counts the reply of a commit adds, in the order they are shown; each takes `count`. */
   result?: Readonly<Record<string, TranslationKey>>;
+  /** The nominations an export leaves out because they ask for a parent the project does not have; needed only where a file holds nominations. Takes `count`. */
+  pendingParents?: TranslationKey;
+  /** The registration codes a commit makes; needed only where an import can invite. */
+  codes?: CodesTexts;
   /** The confirmation of changes to rows in use; needed only where a plan asks for one. The label takes `count`. */
   confirm?: { intro: TranslationKey; label: TranslationKey; hint: TranslationKey; reason: TranslationKey };
+};
+
+/** The words of the registration codes an import made. */
+export type CodesTexts = {
+  /** That the codes are gone once the dialog closes; takes `count`. */
+  warning: TranslationKey;
+  /** That the file of the codes could not be made. */
+  failed: TranslationKey;
+  download: TranslationKey;
 };
 
 /** What a plan is made from. `TChecked` is the data of the check action's reply. */
@@ -123,18 +136,16 @@ export type TransferDescription<TChecked extends object = object> = {
   fileSlug: string;
   /** What the admin chooses that the export holds. Without it the export holds everything. */
   exportOptions?: ReadonlyArray<ExportOption>;
-  /** The file formats of the export and the import, the first chosen at first. @defaultValue all */
-  fileFormats?: ReadonlyArray<TransferFileFormat>;
+  /** Whether the export and the import take JSON files alone. @defaultValue false */
+  jsonOnly?: boolean;
   /** @defaultValue `IMPORT_LIMITS` */
   limits?: ImportLimits;
   /** Plan an import over the reply of the check action. */
   plan(input: PlanImportInput<TChecked>): ImportPlan;
-  /** The row that an updated row's meta line names besides itself, such as the category a question is in. */
+  /** How an updated row's meta line names the row its `reference` holds, such as the category a question is in. */
   rowReference?: {
-    /** The external id of the row it names, or `undefined` for none. */
-    of: (row: ImportPlanRow) => string | undefined;
     /**
-     * The display names of the rows it may name, by external id.
+     * The display names of the rows that a row may refer to, by external id.
      * @param checked - The data of the check action's reply, or `null` before it.
      * @param plan - The plan.
      * @param text - The text of a localized value in the UI locale.

@@ -1,9 +1,14 @@
 {
   "adminApp.nominations": {
     "add": "Lisää asettaminen",
+    "choicesFailed": "Vaaleja ja puolueita ei voitu lukea, joten asettamisia ei voi nyt lisätä eikä muuttaa. Lataa sivu uudelleen.",
     "chooseElection": "Valitse vaali",
     "confirmedHint": "Äänestäjät näkevät vain vahvistetut asettamiset.",
     "edit": "Muokkaa asettamista",
+    "editUnconfirms": {
+      "candidate": "Tallentaminen poistaa vahvistuksen: äänestäjät eivät näe asettamista ennen kuin ylläpitäjä vahvistaa sen uudelleen.",
+      "organization": "Tallentaminen poistaa vahvistuksen: äänestäjät eivät näe asettamista ennen kuin ylläpitäjä vahvistaa sen uudelleen. Myös sen alle asetetut ehdokkaat piilotetaan."
+    },
     "empty": "Asettamisia ei vielä ole.",
     "errors": {
       "constituency": "Valitse vaalipiiri.",
@@ -44,6 +49,8 @@
     "round": "Kierros",
     "save": "Tallenna asettaminen",
     "saved": "Asettaminen tallennettiin.",
+    "savedUnconfirmed": "Asettaminen tallennettiin, eikä se ole enää vahvistettu. Äänestäjät eivät näe sitä ennen kuin ylläpitäjä vahvistaa sen uudelleen.",
+    "savedUnconfirmedWithParents": "Asettaminen tallennettiin, eikä se ole enää vahvistettu. Äänestäjät eivät näe sitä ennen kuin ylläpitäjä vahvistaa sen uudelleen. Sille, jonka alle se kuuluu, lisättiin vahvistamaton asettaminen.",
     "savedWithParents": "Asettaminen tallennettiin, ja sille, jonka alle se kuuluu, lisättiin vahvistamaton asettaminen."
   }
 }

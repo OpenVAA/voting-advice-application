@@ -37,6 +37,21 @@ describe('mergeAnswers', () => {
     expect(answers.motto.value).toEqual({ en: 'Onwards', fi: 'Ylös' });
   });
 
+  it('keeps every stored translation when the file gives a text question plain text', () => {
+    const { answers } = merge({ motto: { value: 'Upwards' } });
+    expect(answers.motto.value).toEqual({ en: 'Upwards', fi: 'Eteenpäin' });
+  });
+
+  it('keeps a stored plain text when the file gives one language', () => {
+    const { answers } = merge({ motto: { value: { fi: 'Ylös' } } }, { motto: { value: 'Onwards' } });
+    expect(answers.motto.value).toEqual({ en: 'Onwards', fi: 'Ylös' });
+  });
+
+  it('keeps the stored text of a language the project does not serve', () => {
+    const { answers } = merge({ motto: { value: 'Upwards' } }, { motto: { value: { en: 'Onwards', sv: 'Framåt' } } });
+    expect(answers.motto.value).toEqual({ en: 'Upwards', sv: 'Framåt' });
+  });
+
   it('removes an answer, or one locale of its comment, by the clear token', () => {
     expect(merge({ q1: CLEAR }).answers).toEqual({ motto: STORED.motto });
     expect(merge({ q1: { info: { fi: CLEAR } } }).answers.q1.info).toEqual({ en: 'Because' });

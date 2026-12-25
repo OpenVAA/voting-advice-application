@@ -25,7 +25,7 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
 
 <script lang="ts">
   import { CollectionList } from '#lib/admin/components/collectionList/index.ts';
-  import { contestantDisplayName } from '#lib/admin/contestants/contestantDisplayName.ts';
+  import { contestantRowName } from '#lib/admin/contestants/contestantDisplayName.ts';
   import { ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -33,8 +33,9 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
   import ContestantLinkDialog from './ContestantLinkDialog.svelte';
   import NominationCell from './NominationCell.svelte';
   import type { ContestantListRow } from '@openvaa/app-shared';
+  import type { Snippet } from 'svelte';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
-  import type { ContestantColumn } from '../columns';
+  import type { ContestantColumn, ContestantFieldColumn } from '../columns';
   import type { ContestantListProps } from './ContestantList.type';
 
   let { type, columns, onLinkSent, ...restProps }: ContestantListProps = $props();
@@ -44,12 +45,7 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
   const { t, getRoute } = ctx;
 
   function nameOf(row: ContestantListRow): string {
-    return contestantDisplayName(
-      type,
-      { firstName: row.first_name, lastName: row.last_name, name: row.name, shortName: row.short_name },
-      ctx.locale,
-      t('adminApp.contestants.noName')
-    );
+    return contestantRowName(type, row, ctx.locale, t('adminApp.contestants.noName'));
   }
 
   function headerOf(column: ContestantColumn): string {
@@ -76,56 +72,39 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
     new Map(columns.flatMap((column) => (column.kind === 'nomination' ? [[column.electionId, column] as const] : [])))
   );
 
-  const tableColumns: Array<AdminColumn<ContestantListRow>> = $derived(
-    columns.map((column, index) => {
+  const tableColumns: Array<AdminColumn<ContestantListRow>> = $derived.by(() => {
+    const cells: Record<ContestantFieldColumn['kind'], Snippet<[ContestantListRow]>> = {
+      name: nameCell,
+      state: stateCell,
+      confirmed: confirmedCell,
+      email: emailCell,
+      links: linksCell,
+      identifier: identifierCell,
+      externalId: externalIdCell
+    };
+    return columns.map((column, index) => {
       const header = headerOf(column);
       const sticky = index === 0;
-      switch (column.kind) {
-        case 'name':
-          return { id: column.kind, header, sticky, rowHeader: true, cell: nameCell };
-        case 'state':
-          return { id: column.kind, header, sticky, cell: stateCell, cellTestId: 'admin-contestants-cell-state' };
-        case 'confirmed':
-          return {
-            id: column.kind,
-            header,
-            sticky,
-            cell: confirmedCell,
-            cellTestId: 'admin-contestants-cell-confirmed'
-          };
-        case 'email':
-          return { id: column.kind, header, sticky, cell: emailCell, cellTestId: 'admin-contestants-cell-email' };
-        case 'links':
-          return { id: column.kind, header, sticky, cell: linksCell, cellTestId: 'admin-contestants-cell-links' };
-        case 'identifier':
-          return {
-            id: column.kind,
-            header,
-            sticky,
-            cell: identifierCell,
-            cellTestId: 'admin-contestants-cell-identifier'
-          };
-        case 'externalId':
-          return {
-            id: column.kind,
-            header,
-            sticky,
-            cell: externalIdCell,
-            cellTestId: 'admin-contestants-cell-externalId'
-          };
-        case 'nomination':
-          return {
-            id: column.electionId,
-            header,
-            sticky,
-            cell: nominationCell,
-            headerTestId: 'admin-contestants-nomination-header',
-            cellTestId: 'admin-contestants-nomination-cell',
-            cellClass: 'whitespace-nowrap'
-          };
-      }
-    })
-  );
+      if (column.kind === 'nomination')
+        return {
+          id: column.electionId,
+          header,
+          sticky,
+          cell: nominationCell,
+          headerTestId: 'admin-contestants-nomination-header',
+          cellTestId: 'admin-contestants-nomination-cell',
+          cellClass: 'whitespace-nowrap'
+        };
+      const { kind } = column;
+      return {
+        id: kind,
+        header,
+        sticky,
+        cell: cells[kind],
+        ...(kind === 'name' ? { rowHeader: true } : { cellTestId: `admin-contestants-cell-${kind}` })
+      };
+    });
+  });
 </script>
 
 {#snippet nameCell(row: ContestantListRow)}
@@ -167,7 +146,7 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
 
 {#snippet identifierCell(row: ContestantListRow)}{firstIdentifier(row)}{/snippet}
 
-{#snippet externalIdCell(row: ContestantListRow)}{row.external_id ?? ''}{/snippet}
+{#snippet externalIdCell(row: ContestantListRow)}{row.external_id}{/snippet}
 
 <CollectionList
   {...restProps}

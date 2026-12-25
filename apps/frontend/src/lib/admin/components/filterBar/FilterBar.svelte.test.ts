@@ -8,6 +8,7 @@ import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { FilterBarProps, FilterField } from './FilterBar.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
+  if (key === 'adminApp.common.filters.value') return `${params?.field} = ${params?.value}`;
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
@@ -132,11 +133,11 @@ describe('FilterBar', () => {
     const target = render({ kept: { tab: 'two' }, fields: fields({ q: 'a', status: 'all', area: 's' }) });
     const links = [...byTestId('x-filters-active')!.querySelectorAll('a')];
     expect(links.map((link) => link.textContent?.trim())).toEqual([
-      'adminApp.common.search.label: a',
-      'Status: All',
-      'Area: South'
+      'adminApp.common.search.label = a',
+      'Status = All',
+      'Area = South'
     ]);
-    expect(links[2].getAttribute('aria-label')).toBe('adminApp.common.filters.remove{"filter":"Area: South"}');
+    expect(links[2].getAttribute('aria-label')).toBe('adminApp.common.filters.remove{"filter":"Area = South"}');
     expect(links[2].getAttribute('href')).toBe('/list?tab=two&q=a&status=all');
     expect(byTestId('x-filters-clear')?.getAttribute('href')).toBe('/list?tab=two');
     await expectNoAxeViolations(target);

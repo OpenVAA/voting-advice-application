@@ -115,8 +115,7 @@ The body of an import's preview: what the file would change, row by row, and the
   );
 
   function referenceNameOf(row: ImportPlanRow): string | undefined {
-    const reference = description.rowReference?.of(row);
-    return reference ? referenceNames[reference] : undefined;
+    return row.reference ? referenceNames[row.reference] : undefined;
   }
 
   function handleRemoveLinks(event: Event): void {

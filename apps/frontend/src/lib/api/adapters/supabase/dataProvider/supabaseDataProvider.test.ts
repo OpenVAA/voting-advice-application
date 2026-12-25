@@ -1532,7 +1532,7 @@ describe('SupabaseDataProvider', () => {
       expect(issues.every((issue) => issue.split('.')[0] === 'pages')).toBe(true);
     });
 
-    it('gives the translationOverrides of the locale alone, never one stored in another language', async () => {
+    it('gives an interface text of the locale alone, and a dynamic one in another language with its locale', async () => {
       mockSupabase._mockResponses['app_settings'] = {
         data: {
           customization: {
@@ -1540,7 +1540,9 @@ describe('SupabaseDataProvider', () => {
               'common.appTitle': { en: 'My VAA', fi: 'Minun VAA' },
               'common.startButton': { en: 'Start', fi: 'Aloita' },
               'common.next': { en: 'Onwards' },
-              'common.previous': { en: 'Back', fi: '' }
+              'common.previous': { en: 'Back', fi: '' },
+              'dynamic.appName': { en: 'Compass', sv: 'Kompass' },
+              'dynamic.about.title': { en: 'About', fi: 'Tietoa' }
             }
           }
         },
@@ -1560,7 +1562,13 @@ describe('SupabaseDataProvider', () => {
 
       // reason: tests use string literals not in the strict TranslationKey union; index access requires the same key type
       const overrides = result.translationOverrides as Record<string, string> | undefined;
-      expect(overrides).toEqual({ 'common.appTitle': 'Minun VAA', 'common.startButton': 'Aloita' });
+      expect(overrides).toEqual({
+        'common.appTitle': 'Minun VAA',
+        'common.startButton': 'Aloita',
+        'dynamic.appName': 'Compass',
+        'dynamic.about.title': 'Tietoa'
+      });
+      expect(result.translationOverrideLocales).toEqual({ 'dynamic.appName': 'en' });
     });
 
     it('localizes contestantAppFAQ question and answer fields', async () => {
@@ -4068,6 +4076,97 @@ describe('SupabaseDataProvider', () => {
 
       expect(nom?.parentNominationId).toBeNull();
       expect(nom?.parentNominationType).toBeUndefined();
+    });
+
+    describe('provided to a DataRoot', () => {
+      const allianceNomRow = {
+        ...orgNomRow,
+        id: 'n5',
+        entity_type: 'alliance',
+        organization_id: null,
+        alliance_id: 'al1',
+        entity_id: 'al1',
+        entity_answers: null
+      };
+      const factionNomRow = {
+        ...orgNomRow,
+        id: 'n4',
+        entity_type: 'faction',
+        organization_id: null,
+        faction_id: 'f1',
+        entity_id: 'f1',
+        entity_answers: null,
+        parent_nomination_id: 'n3'
+      };
+      const factionCandidateNomRow = { ...baseCandidateNomRow, parent_nomination_id: 'n4' };
+      /** A candidate no other row concerns, which every case must still provide. */
+      const independentNomRow = {
+        ...baseCandidateNomRow,
+        id: 'n9',
+        candidate_id: 'c9',
+        entity_id: 'c9',
+        parent_nomination_id: null
+      };
+
+      /** Provide the rows as the voter app does, with the independent candidate beside them. */
+      async function provide(rows: Array<Record<string, unknown>>): Promise<DataRoot> {
+        mockSupabase._mockRpcResponses['get_nominations'] = { data: [...rows, independentNomRow], error: null };
+        const { entities, nominations } = await provider.getNominationData();
+        const root = new DataRoot();
+        root.update(() => {
+          root.provideEntityData(entities);
+          root.provideNominationData(nominations);
+        });
+        expect(root.getCandidateNomination('n9').entity.id).toBe('c9');
+        return root;
+      }
+
+      it('holds a published faction with its candidates', async () => {
+        const root = await provide([orgNomRow, factionNomRow, factionCandidateNomRow]);
+        const faction = root.getFactionNomination('n4');
+        expect(faction.list.id).toBe('n3');
+        expect(faction.candidateNominations.map(({ id }) => id)).toEqual(['n1']);
+        expect(root.getOrganizationNomination('n3').allCandidateNominations.map(({ id }) => id)).toEqual(['n1']);
+      });
+
+      it('leaves out a faction with no candidate and keeps its party', async () => {
+        const root = await provide([orgNomRow, factionNomRow]);
+        expect(root.factionNominations).toEqual([]);
+        const party = root.getOrganizationNomination('n3');
+        expect(party.hasFactions).toBe(false);
+        expect(party.factionNominations).toEqual([]);
+      });
+
+      it('leaves out a faction whose party is not in the result, and clears the parent of its candidate', async () => {
+        const root = await provide([factionNomRow, factionCandidateNomRow]);
+        expect(root.factionNominations).toEqual([]);
+        expect(root.getCandidateNomination('n1').parentNomination).toBeNull();
+      });
+
+      it('leaves out an alliance with no visible party', async () => {
+        const root = await provide([allianceNomRow, orgNomRow]);
+        expect(root.allianceNominations).toEqual([]);
+        expect(root.getOrganizationNomination('n3').allianceNomination).toBeNull();
+      });
+
+      it('holds an alliance with a party', async () => {
+        const root = await provide([allianceNomRow, { ...orgNomRow, parent_nomination_id: 'n5' }]);
+        expect(root.getAllianceNomination('n5').organizationNominations.map(({ id }) => id)).toEqual(['n3']);
+      });
+
+      it('leaves out every nomination that cannot stand, and only those', async () => {
+        const root = await provide([
+          allianceNomRow,
+          orgNomRow,
+          factionNomRow,
+          factionCandidateNomRow,
+          { ...factionNomRow, id: 'n6', faction_id: 'f2', entity_id: 'f2' },
+          { ...factionNomRow, id: 'n7', faction_id: 'f3', entity_id: 'f3', parent_nomination_id: 'hidden' }
+        ]);
+        expect(root.allianceNominations).toEqual([]);
+        expect(root.factionNominations.map(({ id }) => id)).toEqual(['n4']);
+        expect(root.getOrganizationNomination('n3').factionNominations.map(({ id }) => id)).toEqual(['n4']);
+      });
     });
 
     it('entity and nomination images are converted via parseStoredImage', async () => {

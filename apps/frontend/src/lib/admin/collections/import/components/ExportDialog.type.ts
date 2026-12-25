@@ -3,12 +3,20 @@ import type { TransferDescription, TransferFileFormat } from '../importDescripti
 import type { ExportedReply } from '../importPlan.type';
 import type { ImportPostAction } from '../importSession.svelte';
 
-/** What an export saved: the file's name and format, and the reply it was made from. */
-export type ExportOutcome = { fileName: string; format: TransferFileFormat; reply: ExportedReply };
+/** What an export saved: the file's name and file format, and the reply it was made from. */
+export type ExportOutcome = { fileName: string; fileFormat: TransferFileFormat; reply: ExportedReply };
 
 export type ExportDialogProps = Omit<
   AdminDialogProps,
-  'title' | 'children' | 'actions' | 'confirmLabel' | 'onConfirm' | 'confirmTestId' | 'autofocusId'
+  | 'title'
+  | 'children'
+  | 'actions'
+  | 'confirmLabel'
+  | 'onConfirm'
+  | 'confirmDisabled'
+  | 'confirmDisabledReasonId'
+  | 'confirmTestId'
+  | 'autofocusId'
 > & {
   /**
    * The export.
@@ -23,11 +31,11 @@ export type ExportDialogProps = Omit<
    */
   locales: ReadonlyArray<string>;
   /**
-   * The number of rows of each collection, by the collection's `key`, which the scope sentence states.
+   * The numbers of rows that the scope sentence states, by the name of its message parameter.
    */
   counts: Readonly<Record<string, number>>;
   /**
-   * Called once the download has started, before the dialog closes.
+   * Called once the download has started, before the dialog closes, or stays open to say that the file is too large to import.
    */
   onExported?: (outcome: ExportOutcome) => void;
 };

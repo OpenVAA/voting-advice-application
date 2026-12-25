@@ -16,36 +16,8 @@ import type { TextCatalog } from './catalog.type';
 /** What an import of texts reads besides the texts: the shipped texts that the file names, and how many there are of all. */
 export type TextImportContext = { texts: TextCatalog; total: number };
 
-/** The rules of an import of texts. */
-function textRules({ patch, checked: { stored } }: PlanImportInput<Pick<CheckedReply, 'stored'>>): ImportRules {
-  const { texts } = stored.context as TextImportContext;
-  const named = (patch as unknown as { texts: Array<{ item: { external_id: string } }> }).texts;
-  const unknown = [...new Set(named.map(({ item }) => item.external_id))].filter((key) => !Object.hasOwn(texts, key));
-  return {
-    itemIssues: ({ row, merged, stored: before }) => {
-      if (!before) return [];
-      const shown = before.item.text as Record<string, string>;
-      return Object.entries((merged.text ?? {}) as Record<string, string>)
-        .filter(([locale, text]) => text !== shown[locale])
-        .flatMap(([locale, text]) =>
-          textProblems(text, locale, texts[row.externalId]).map(({ code, params }) => ({
-            code,
-            path: ['text', locale],
-            params
-          }))
-        );
-    },
-    // A text the apps no longer have may still be in a sheet that a translator returns after an update.
-    complete: (rows) => rows.filter(({ stored: known }) => known),
-    fileNotices: () =>
-      unknown.length > 0
-        ? [{ code: 'unknownTexts', params: { count: unknown.length, keys: unknown.slice(0, 10).join(', ') } }]
-        : []
-  };
-}
-
 /** The export and import of the applications' texts. */
-export const TEXT_TRANSFER: CollectionTransfer = {
+export const TEXT_TRANSFER: CollectionTransfer<'texts'> = {
   format: TEXT_FORMAT,
   actions: TRANSFER_ACTIONS,
   fileSlug: 'texts',
@@ -57,7 +29,7 @@ export const TEXT_TRANSFER: CollectionTransfer = {
   })),
   plan: (input) => {
     const { checked, ...rest } = input;
-    const plan = planImport({ ...rest, format: TEXT_FORMAT, stored: checked.stored, rules: textRules(input) });
+    const plan = planImport({ ...rest, format: TEXT_FORMAT, stored: checked.stored, rules: textImportRules(input) });
     const { texts, total } = checked.stored.context as TextImportContext;
     return { ...plan, absentCount: total - Object.keys(texts).length };
   },
@@ -89,3 +61,31 @@ export const TEXT_TRANSFER: CollectionTransfer = {
     notices: { unknownTexts: { key: 'adminApp.texts.transfer.unknownTexts', params: ({ params }) => params } }
   }
 };
+
+/** The rules of an import of texts. */
+function textImportRules({ patch, checked: { stored } }: PlanImportInput<Pick<CheckedReply, 'stored'>>): ImportRules {
+  const { texts } = stored.context as TextImportContext;
+  const named = (patch as unknown as { texts: Array<{ item: { external_id: string } }> }).texts;
+  const unknown = [...new Set(named.map(({ item }) => item.external_id))].filter((key) => !Object.hasOwn(texts, key));
+  return {
+    itemIssues: ({ row, merged, stored: before }) => {
+      if (!before) return [];
+      const shown = before.item.text as Record<string, string>;
+      return Object.entries((merged.text ?? {}) as Record<string, string>)
+        .filter(([locale, text]) => text !== shown[locale])
+        .flatMap(([locale, text]) =>
+          textProblems(text, locale, texts[row.externalId]).map(({ code, params }) => ({
+            code,
+            path: ['text', locale],
+            params
+          }))
+        );
+    },
+    // A text the apps no longer have may still be in a sheet that a translator returns after an update.
+    complete: (rows) => rows.filter(({ stored: known }) => known),
+    fileNotices: () =>
+      unknown.length > 0
+        ? [{ code: 'unknownTexts', params: { count: unknown.length, keys: unknown.slice(0, 10).join(', ') } }]
+        : []
+  };
+}

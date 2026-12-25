@@ -1,6 +1,7 @@
 /** One mass mail: its texts and `save`, `preview`, `test` and `start` of a draft, `stop` and `continue` of one under way, and `delete` of a draft, which goes to the list. */
 
 import { redirect } from '@sveltejs/kit';
+import { MAILING_DEPENDENCY } from '#lib/admin/mailings/mailingDependency.ts';
 import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -16,7 +17,8 @@ import {
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import type { RequestEvent } from './$types';
 
-export async function load({ fetch, locals, params, parent }) {
+export async function load({ depends, fetch, locals, params, parent }) {
+  depends(MAILING_DEPENDENCY);
   return { mail: await loadMailing(createAdminWriter({ fetch, locals }), await parent(), params.id) };
 }
 

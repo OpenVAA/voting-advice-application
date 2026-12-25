@@ -1,9 +1,14 @@
 {
   "adminApp.nominations": {
     "add": "Add nomination",
+    "choicesFailed": "The elections and parties could not be read, so nominations cannot be added or changed now. Load the page again.",
     "chooseElection": "Choose an election",
     "confirmedHint": "Voters see only confirmed nominations.",
     "edit": "Edit nomination",
+    "editUnconfirms": {
+      "candidate": "Saving removes the confirmation: voters do not see the nomination until an administrator confirms it again.",
+      "organization": "Saving removes the confirmation: voters do not see the nomination until an administrator confirms it again. The candidates nominated under it are hidden too."
+    },
     "empty": "There are no nominations yet.",
     "errors": {
       "constituency": "Choose the constituency.",
@@ -44,6 +49,8 @@
     "round": "Round",
     "save": "Save nomination",
     "saved": "The nomination was saved.",
+    "savedUnconfirmed": "The nomination was saved, and it is no longer confirmed. Voters do not see it until an administrator confirms it again.",
+    "savedUnconfirmedWithParents": "The nomination was saved, and it is no longer confirmed. Voters do not see it until an administrator confirms it again. An unconfirmed nomination was added for what it is under.",
     "savedWithParents": "The nomination was saved, and an unconfirmed nomination was added for what it is under."
   }
 }

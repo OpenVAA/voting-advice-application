@@ -19,19 +19,6 @@ export interface ContestantListFilters {
   party?: string;
 }
 
-/** The database's key of each filter. */
-const FILTER_FIELDS = {
-  state: 'account_state',
-  lastSignIn: 'last_sign_in',
-  confirmed: 'confirmed',
-  nominated: 'nominated',
-  infoMissing: 'required_info_missing',
-  unanswered: 'unanswered',
-  election: 'election_id',
-  constituency: 'constituency_id',
-  party: 'organization_id'
-} as const satisfies Record<keyof ContestantListFilters, string>;
-
 /**
  * The filters under the database's keys.
  * @param filters - The filters as the list query holds them.
@@ -53,3 +40,16 @@ export function contestantFiltersOf(fields: Readonly<Record<string, unknown>>): 
     Object.entries(FILTER_FIELDS).flatMap(([key, field]) => (fields[field] == null ? [] : [[key, fields[field]]]))
   );
 }
+
+/** The database's key of each filter. */
+const FILTER_FIELDS = {
+  state: 'account_state',
+  lastSignIn: 'last_sign_in',
+  confirmed: 'confirmed',
+  nominated: 'nominated',
+  infoMissing: 'required_info_missing',
+  unanswered: 'unanswered',
+  election: 'election_id',
+  constituency: 'constituency_id',
+  party: 'organization_id'
+} as const satisfies Record<keyof ContestantListFilters, string>;

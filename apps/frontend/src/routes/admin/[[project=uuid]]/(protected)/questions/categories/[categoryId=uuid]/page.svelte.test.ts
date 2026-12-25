@@ -4,6 +4,7 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { AdminQuestionCategoryRow } from '@openvaa/app-shared';
@@ -95,6 +96,11 @@ function byTestId(root: ParentNode, testId: string): HTMLElement | null {
   return root.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
 }
 
+/** Wait until the live region holds a text, which it takes a delay to be given. */
+async function announced(announcer: HTMLElement, text: string): Promise<void> {
+  await vi.waitFor(() => expect(announcer.textContent?.trim()).toBe(text), { timeout: 3 * ANNOUNCEMENT_DELAY_MS });
+}
+
 describe('the category page', () => {
   it('names the category in its title, links back to the questions and keeps an empty announcer mounted outside the form', async () => {
     const { target } = render();
@@ -113,16 +119,16 @@ describe('the category page', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('says the category was saved, announced and above Save category', () => {
+  it('says the category was saved, announced and above Save category', async () => {
     const { target } = render({ type: 'saved', version: VERSION });
     const saved = `${Q}.category.saved{"category":"Economy"}`;
-    expect(byTestId(target, 'admin-question-category-announcer')?.textContent?.trim()).toBe(saved);
+    await announced(byTestId(target, 'admin-question-category-announcer')!, saved);
     const status = byTestId(target, 'admin-question-category-status')!;
     expect(status.closest('[data-testid="admin-question-category-form"]')).not.toBeNull();
     expect(status.textContent?.trim()).toBe(saved);
   });
 
-  it('keeps the same announcer when a save remounts the form with the new version', () => {
+  it('keeps the same announcer when a save remounts the form with the new version, and announces a second save', async () => {
     const { target, props } = render();
     const announcer = byTestId(target, 'admin-question-category-announcer')!;
     const form = byTestId(target, 'admin-question-category-form');
@@ -131,7 +137,12 @@ describe('the category page', () => {
     flushSync();
     expect(byTestId(target, 'admin-question-category-form')).not.toBe(form);
     expect(byTestId(target, 'admin-question-category-announcer')).toBe(announcer);
-    expect(announcer.textContent?.trim()).toBe(`${Q}.category.saved{"category":"Economy"}`);
+    const saved = `${Q}.category.saved{"category":"Economy"}`;
+    await announced(announcer, saved);
+    props.form = { type: 'saved', version: NEWER };
+    flushSync();
+    expect(announcer.textContent?.trim()).toBe('');
+    await announced(announcer, saved);
   });
 
   it('remounts the form with the stored values when the category has a new version', () => {

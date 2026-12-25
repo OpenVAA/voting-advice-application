@@ -10,6 +10,7 @@ The form a candidate or a party is created with, its first nomination and an inv
   import { CollectionEditor } from '#lib/admin/collections/components/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { CopyableValue } from '#lib/admin/contestants/components/index.ts';
   import { invitationModes } from '#lib/admin/contestants/invitationModes.ts';
   import { contestantListHref } from '#lib/admin/contestants/listQuery.ts';
@@ -18,6 +19,7 @@ The form a candidate or a party is created with, its first nomination and an inv
   import { draftOf, missingFields, nominationInput } from '#lib/admin/nominations/nominationDraft.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { isEmailLike } from '#lib/utils/email.ts';
   import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
   import type { InvitationMode } from '#lib/admin/contestants/invitationModes.ts';
   import type { NominationDraftField } from '#lib/admin/nominations/nominationDraft.ts';
@@ -52,8 +54,7 @@ The form a candidate or a party is created with, its first nomination and an inv
 
   function check(): Array<ErrorSummaryItem> {
     missing = draft.election && data.choices ? missingFields(draft, data.choices, params.entityType) : [];
-    emailError =
-      mode === 'email' && !/^[^\s@]+@[^\s@]+$/.test(email.trim()) ? t('adminApp.invitations.emailMissing') : undefined;
+    emailError = mode === 'email' && !isEmailLike(email) ? t('adminApp.invitations.emailMissing') : undefined;
     return [
       ...missing.map((field) => ({
         fieldId: `${nominationId}-${field}`,
@@ -82,6 +83,12 @@ The form a candidate or a party is created with, its first nomination and an inv
         <input type="hidden" name="nomination" value={JSON.stringify(nominationInput(draft, data.mayConfirm))} />
       {/if}
     </fieldset>
+  {:else if data.choicesFailed}
+    <StatusBanner
+      mode="alert"
+      tone="error"
+      message={t('adminApp.nominations.choicesFailed')}
+      data-testid="admin-nomination-choices-failed" />
   {/if}
   <fieldset class="gap-md flex flex-col" data-testid="admin-new-contestant-invitation">
     <legend class="text-md mb-sm font-bold">{t('adminApp.invitations.title')}</legend>

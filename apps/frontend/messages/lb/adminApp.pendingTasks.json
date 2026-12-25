@@ -221,11 +221,11 @@
       "approve": "Guttheeschen",
       "approvePrompt": "D'Nummännerung guttheeschen?",
       "confirm": "Bestätegen",
-      "confirmNominationBody": "D'Wieler gesinn d'Nominatioun, soubal de Kandidat a seng Partei bestätegt sinn.",
+      "confirmNominationBody": "D'Wieler gesinn d'Nominatioun, soubal de Kandidat bestätegt ass, an och d'Partei an d'Allianz, wou d'Nominatioun eventuell drënner steet, mat hiren Nominatiounen.",
       "confirmNominationPrompt": "Dës Nominatioun bestätegen?",
       "confirmPartyBody": {
         "alliance": "D'Nominatioun vun der Allianz an dëser Wal an dësem Wahlbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Allianz selwer bestätegt ass.",
-        "party": "D'Nominatioun vun der Partei an dëser Wal an dësem Wahlbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Partei selwer bestätegt ass."
+        "party": "D'Nominatioun vun der Partei an dëser Wal an dësem Wahlbezierk gëtt bestätegt. D'Wieler gesinn se, soubal och d'Partei selwer, an hir Allianz, wann et eng gëtt, bestätegt sinn."
       },
       "confirmPartyPrompt": {
         "alliance": "Dës Allianz bestätegen?",

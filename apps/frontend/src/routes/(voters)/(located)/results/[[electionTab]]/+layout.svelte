@@ -31,6 +31,7 @@ Sibling tracking concerns:
   import { Markdown } from '#lib/components/markdown/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { buildListRoute, narrowEntityPlural, pluralForEntityType, ROUTE } from '#lib/routes/index.ts';
   import { markdownLink } from '#lib/utils/markdown.ts';
   import { DELAY } from '#lib/utils/timing.ts';
@@ -138,7 +139,10 @@ Sibling tracking concerns:
     hero={hero.inFigure ? pageHero : undefined}>
     <div class="mb-xl text-center" data-testid="voter-results-ingress">
       {#if voterCtx.resultsAvailable}
-        <Markdown text={t('dynamic.results.ingress.results')} class="not-last:mb-16" />
+        <Markdown
+          text={t('dynamic.results.ingress.results')}
+          lang={overrideLang('dynamic.results.ingress.results')}
+          class="not-last:mb-16" />
       {:else}
         <Markdown
           text={t('dynamic.results.ingress.browse', {
@@ -147,10 +151,11 @@ Sibling tracking concerns:
               getRoute.current('Questions')
             )
           })}
+          lang={overrideLang('dynamic.results.ingress.browse')}
           class="not-last:mb-16" />
       {/if}
       {#if electionsWithNominations.length > 1}
-        <p>{t('dynamic.results.multipleElections')}</p>
+        <p lang={overrideLang('dynamic.results.multipleElections')}>{t('dynamic.results.multipleElections')}</p>
       {/if}
     </div>
 

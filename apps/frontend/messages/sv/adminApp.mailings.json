@@ -16,6 +16,10 @@
       }
     ],
     "noSubject": "Inget ämne än",
+    "announcement": {
+      "name": "Meddelande om inbjudningar",
+      "text": "Det här är det färdiga meddelandet till dem som har bjudits in med e-post. Det nämner appen och säger var man ber om en inloggningslänk."
+    },
     "deleted": "Utkastet raderades.",
     "columns": {
       "subject": "Ämne",
@@ -59,7 +63,7 @@
       "show": "Visa sökningen"
     },
     "editor": {
-      "title": "Mejl till många",
+      "title": "Massutskick",
       "save": "Spara och förhandsgranska",
       "languages": "Varje person får mejlet på sitt eget språk om det är skrivet på det språket, annars på {language}. {language} behövs, de andra är valfria.",
       "subject": "Ämne: {language}",
@@ -67,7 +71,7 @@
     },
     "variables": {
       "title": "Personliga uppgifter i texten",
-      "hint": "Tryck på en för att lägga till den där markören står i texten. Varje persons egen uppgift sätts in i dess ställe.",
+      "hint": "Tryck på en för att lägga till den där markören står i texten. Varje persons egen uppgift sätts in i dess ställe. För den som har flera nomineringar hämtas val, valkrets och parti från bara en av dem: den som motsvarar det val, den valkrets eller det parti som gruppen söktes fram med, annars en från det första valet.",
       "firstName": "Förnamn",
       "lastName": "Efternamn",
       "organization": "Parti",
@@ -122,6 +126,7 @@
         }
       ],
       "languages": "Personer per språk: {languages}.",
+      "languageCount": "{language}: {count}",
       "unreached": [
         {
           "declarations": ["input count"],
@@ -181,7 +186,7 @@
         }
       ],
       "consequence": "Ett skickat mejl kan inte tas tillbaka. Utskicket fortsätter även om du stänger sidan, och varje person får mejlet en gång.",
-      "changed": "Inget skickades, eftersom gruppen eller en uppgift i den har ändrats sedan du räknade. Mejlet skulle ha gått till så här många: {before}. Nu går det till: {now}. Kontrollera och skicka igen."
+      "changed": "Inget skickades, eftersom gruppen, en uppgift i den eller texterna har ändrats sedan du räknade. Mejlet skulle ha gått till så här många: {before}. Nu går det till: {now}. Kontrollera och skicka igen."
     },
     "refusals": {
       "notFound": "Mejlet hittades inte eller har redan skickats. Ladda om sidan.",
@@ -189,6 +194,7 @@
       "noAddress": "Ditt eget konto har ingen adress som testet kan skickas till.",
       "empty": "Det finns ingen att skicka mejlet till.",
       "limit": "De mejl som är kvar i dag räcker inte. Välj en mindre grupp eller skicka i morgon.",
+      "changed": "Inget skickades, eftersom gruppen har ändrats sedan den räknades. Stäng och börja om.",
       "failure": "Något gick fel. Försök igen."
     },
     "progress": {
@@ -227,7 +233,8 @@
         "failed": "mejlservern tog inte emot mejlet",
         "incomplete": "en personlig uppgift som texten använder saknades",
         "gone": "adressen togs bort innan det blev deras tur",
-        "unknown": "utskicket avbröts, så det är inte känt om mejlet skickades"
+        "unknown": "utskicket avbröts, så det är inte känt om mejlet skickades",
+        "withCode": "{problem} ({code})"
       }
     },
     "delete": {

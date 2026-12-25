@@ -1,22 +1,26 @@
 import {
-  CodesReplySchema,
   ContestantCreatedReplySchema,
   InvitationAudienceSchema,
+  InvitationCodesReplySchema,
+  MailingStartSchema,
   NominationSavedReplySchema
 } from '@openvaa/app-shared';
 import { isInvalidValue, reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
+import { contestantAdminResult } from './contestantAdminFunction';
 import { SupabaseEntityAdminWriter } from './supabaseEntityAdminWriter';
 import type {
-  CodeOutcome,
+  ContestantAdminResults,
   ContestantInvitationInput,
   ExistingInvitationChoice,
   InvitationAudience,
+  InvitationCodeOutcome,
   NominationInput,
   ServedEntityType
 } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { Json } from '@openvaa/supabase-types';
 import type { AdminRpcRefusal } from './adminRpcOutcome';
+import type { ContestantAdminOutcome } from './contestantAdminFunction';
 
 /** The refusals of a nomination that its contest gives. `parent-required` and `shape`: the election's nomination shape; `listed`: others are listed under it where it was; `duplicate`: the entity has the same nomination already. */
 export type NominationContestRefusal = { type: 'parent-required' | 'shape' | 'listed' | 'duplicate' };
@@ -40,7 +44,8 @@ export type CreateContestantOutcome =
   | AdminRpcRefusal;
 
 /** The outcome of making codes, one entry per entity asked for. */
-export type CreateCodesOutcome = { type: 'success'; codes: Array<CodeOutcome> } | { type: 'mode' } | AdminRpcRefusal;
+export type CreateCodesOutcome =
+  { type: 'success'; codes: Array<InvitationCodeOutcome> } | { type: 'mode' } | AdminRpcRefusal;
 
 /** The outcome of asking whom an announcement reaches. */
 export type InvitationAudienceOutcome = { type: 'success'; audience: InvitationAudience } | AdminRpcRefusal;
@@ -146,7 +151,7 @@ export class SupabaseNominationAdminWriter extends SupabaseEntityAdminWriter {
   /**
    * Give entities an invitation with a registration code each. The codes are in the answer alone and are never logged.
    * @param type - The entities' type.
-   * @param ids - Up to `MAX_CODES_PER_CALL` different entities.
+   * @param ids - Up to `MAX_INVITATION_CODES_PER_CALL` different entities.
    * @param existing - What an entity that can already be reached gets.
    */
   async createCodes(
@@ -164,7 +169,7 @@ export class SupabaseNominationAdminWriter extends SupabaseEntityAdminWriter {
       reportRpcFailure('admin_create_codes', error.code);
       return rpcRefusalOf(error, ['modeNotAllowed', 'forbidden', 'invalid']);
     }
-    const reply = CodesReplySchema.safeParse(data);
+    const reply = InvitationCodesReplySchema.safeParse(data);
     if (!reply.success) return reportAnswerFailure('admin_create_codes', reply.error);
     return { type: 'success', codes: reply.data };
   }
@@ -175,17 +180,35 @@ export class SupabaseNominationAdminWriter extends SupabaseEntityAdminWriter {
    * @param ids - Up to `MAX_ANNOUNCED_ENTITIES` entities.
    */
   async getInvitationAudience(type: ServedEntityType, ids: ReadonlyArray<string>): Promise<InvitationAudienceOutcome> {
-    const { data, error } = await this.supabase.rpc('admin_invitation_audience', {
+    const { data, error } = await this.supabase.rpc('admin_invitation_counts', {
       p_project_id: this.projectId,
       p_entity_type: type,
       p_ids: [...ids]
     });
     if (error) {
-      reportRpcFailure('admin_invitation_audience', error.code);
+      reportRpcFailure('admin_invitation_counts', error.code);
       return rpcRefusalOf(error, ['forbidden', 'invalid']);
     }
     const reply = InvitationAudienceSchema.safeParse(data);
-    if (!reply.success) return reportAnswerFailure('admin_invitation_audience', reply.error);
+    if (!reply.success) return reportAnswerFailure('admin_invitation_counts', reply.error);
     return { type: 'success', audience: reply.data };
+  }
+
+  /**
+   * Start a mail that tells the people invited by email to edit the given entities where to ask for a sign-in link. Called again with the same request id, it answers for the mail already started, so nobody is mailed twice.
+   * @param type - The entities' type.
+   * @param ids - Up to `MAX_ANNOUNCED_ENTITIES` entities.
+   * @param requestId - The announcement's id, new for each announcement. The mailing it starts has the same id.
+   */
+  async announceInvitations(
+    type: ServedEntityType,
+    ids: ReadonlyArray<string>,
+    requestId: string
+  ): Promise<ContestantAdminOutcome<ContestantAdminResults['announce']>> {
+    return contestantAdminResult(this, 'announce', MailingStartSchema, {
+      entity_type: type,
+      entity_ids: ids,
+      request_id: requestId
+    });
   }
 }

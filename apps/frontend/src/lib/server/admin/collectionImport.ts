@@ -5,7 +5,7 @@
 import { collectionsOf, IMPORT_MAX_ITEMS } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
-import type { InterchangeCollection, InterchangeFormat, InterchangeIssue } from '@openvaa/app-shared';
+import type { InterchangeFormat, InterchangeIssue } from '@openvaa/app-shared';
 import type { ImportPlan, ImportRowVersion, RefusedRow } from '#lib/admin/collections/import/importPlan.type.ts';
 
 /**
@@ -21,26 +21,27 @@ export type PostedCommit = {
 /**
  * The schema of the versions a commit posts.
  * @param format - The interchange format, whose kinds the versions name.
- * @returns The schema, which holds at most the format's item limit for each of its collections, and as many again for the rows of its records.
+ * @returns The schema, which holds at most the format's item limit for each of its collections, and as many again for the nominations that its entities carry.
  */
 export function rowVersionsSchema(format: InterchangeFormat) {
   const collections = collectionsOf(format).map(([, collection]) => collection);
-  const kinds = [...collections.map(({ kind }) => kind), ...recordKinds(collections)];
-  return z
-    .array(
-      z.strictObject({
-        kind: z.enum(kinds),
-        external_id: z.string().min(1),
-        updated_at: z.string().min(1).nullable()
-      }) satisfies z.ZodType<ImportRowVersion>
-    )
-    .max(IMPORT_MAX_ITEMS * kinds.length);
+  const ofCollection = z.strictObject({
+    kind: z.enum(collections.map(({ kind }) => kind)),
+    external_id: z.string().min(1),
+    updated_at: z.string().min(1).nullable()
+  });
+  const hasNominations = collections.some(({ recordKeys }) => recordKeys.includes('nominations'));
+  const version: z.ZodType<ImportRowVersion> = hasNominations
+    ? z.union([ofCollection, NominationVersionSchema])
+    : ofCollection;
+  return z.array(version).max(IMPORT_MAX_ITEMS * (collections.length + (hasNominations ? 1 : 0)));
 }
 
-/** The kinds of the rows that the collections' records are stored as. */
-function recordKinds(collections: ReadonlyArray<InterchangeCollection>): Array<string> {
-  return collections.some(({ recordKeys }) => recordKeys.includes('nominations')) ? ['nomination'] : [];
-}
+const NominationVersionSchema = z.strictObject({
+  kind: z.literal('nomination'),
+  id: z.string().min(1),
+  updated_at: z.string().min(1)
+}) satisfies z.ZodType<ImportRowVersion>;
 
 /** The schema of the confirmed external ids a commit posts. */
 export const ConfirmedIdsSchema = z.array(z.string()).max(IMPORT_MAX_ITEMS);
@@ -109,8 +110,8 @@ export function refusedRows<TRow extends RefusedRow>(items: Array<TRow>) {
 
 /** How many rows' versions differ between the plan's row versions and the posted ones. */
 function differingVersions(planned: ReadonlyArray<ImportRowVersion>, posted: ReadonlyArray<ImportRowVersion>): number {
-  function keyOf({ kind, external_id }: ImportRowVersion): string {
-    return `${kind}:${external_id}`;
+  function keyOf(version: ImportRowVersion): string {
+    return `${version.kind}:${'id' in version ? version.id : version.external_id}`;
   }
   const plannedVersions = new Map(planned.map((entry) => [keyOf(entry), entry.updated_at]));
   const postedVersions = new Map(posted.map((entry) => [keyOf(entry), entry.updated_at]));

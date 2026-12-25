@@ -10,11 +10,13 @@
 import {
   OFFICIAL_LIST_MAX_CHANGES,
   OFFICIAL_LIST_MAX_ROWS,
+  OFFICIAL_LIST_MAX_VALUE_LENGTH,
   OfficialListChangeSchema,
   PERSONAL_IDENTIFIER_KINDS
 } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { z } from 'zod';
+import { pagePermission } from '#lib/admin/features.ts';
 import { t } from '#lib/i18n/index.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import { adminRpcFailure, badInput } from './actionFailures';
@@ -32,7 +34,7 @@ export type OfficialListPageData = { mayConfirm: boolean; list: OfficialListData
 const LOG_PREFIX = '[Admin App official list]';
 
 const KindSchema = z.enum(PERSONAL_IDENTIFIER_KINDS);
-const ValuesSchema = z.array(z.string().max(64)).max(OFFICIAL_LIST_MAX_ROWS);
+const ValuesSchema = z.array(z.string().max(OFFICIAL_LIST_MAX_VALUE_LENGTH)).max(OFFICIAL_LIST_MAX_ROWS);
 const ChangesSchema = z.array(OfficialListChangeSchema).min(1).max(OFFICIAL_LIST_MAX_CHANGES);
 
 /**
@@ -44,7 +46,7 @@ export async function loadOfficialList(
   { admitted, permissions }: PageAccess,
   params: URLSearchParams
 ): Promise<OfficialListPageData> {
-  if (!admitted || (permissions && !permissions.includes('nomination.confirm')))
+  if (!admitted || (permissions && !permissions.includes(pagePermission('AdminAppOfficialList'))))
     return { mayConfirm: false, list: null };
   const election = params.get('election') ?? undefined;
   if (election && !isCanonicalUuid(election)) error(404, t('error.404'));

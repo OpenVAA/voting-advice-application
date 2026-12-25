@@ -1,4 +1,4 @@
-import { bulkImportItems, collectionsOf, isClearToken, issuesFromZod } from '@openvaa/app-shared';
+import { bulkImportItems, collectionsOf, entriesOf, isClearToken, issuesFromZod } from '@openvaa/app-shared';
 import { changeShape, fieldChanges, fieldOfRef, isUnchanged } from './fieldChanges';
 import { mergeItem } from './mergeItem';
 import { addCellNotices, locateIssue } from './planRows';
@@ -65,8 +65,11 @@ export type ImportRules = {
    * @param rows - Every row.
    */
   confirm?: (rows: ReadonlyArray<PlanningRow>) => void;
-  /** The notices about the file as a whole, asked once every row is planned. */
-  fileNotices?: () => ReadonlyArray<ImportNotice>;
+  /**
+   * The notices about the file as a whole, asked once every row has its changes and its outcome.
+   * @param rows - Every row.
+   */
+  fileNotices?: (rows: ReadonlyArray<PlanningRow>) => ReadonlyArray<ImportNotice>;
   /**
    * What the commit writes for a row, when it is not the item as the shared planner makes it.
    * @param planned - The row, which is created or updated.
@@ -123,9 +126,9 @@ export function planImport({
   );
   /** How many items of the file name each external id, by collection. */
   const fileIds = new Map(
-    collections.map(([name, { key }]) => {
+    collections.map(([name]) => {
       const counts = new Map<string, number>();
-      for (const { item } of entriesOf(patch, key))
+      for (const { item } of entriesOf(patch, name))
         counts.set(item.external_id, (counts.get(item.external_id) ?? 0) + 1);
       return [name, counts];
     })
@@ -214,20 +217,20 @@ export function planImport({
   }
 
   const fileRows = collections.flatMap(([name, collection]) =>
-    entriesOf(patch, collection.key).map((entry) => planEntry(name, collection, entry))
+    entriesOf(patch, name).map((entry) => planEntry(name, collection, entry))
   );
   const planning = rules.complete?.(fileRows) ?? fileRows;
   addCellNotices(format, planning, stored.items, defaultLocale);
-  const fileNotices = [...attachParseNotices(planning, patch.notices), ...(rules.fileNotices?.() ?? [])];
-  if (stored.unservedLocales?.length)
-    fileNotices.push({ code: 'storedUnservedLocales', params: { languages: [...stored.unservedLocales] } });
-
   for (const { row, stored: storedEntry, merged, recordPairs } of planning) {
     row.changes = fieldChanges(shape, storedEntry?.item, merged, { ...options, recordPairs });
     row.outcome =
       row.issues.length > 0 ? 'error' : !storedEntry ? 'create' : row.changes.length === 0 ? 'unchanged' : 'update';
   }
   rules.confirm?.(planning);
+
+  const fileNotices = [...attachParseNotices(planning, patch.notices), ...(rules.fileNotices?.(planning) ?? [])];
+  if (stored.unservedLocales?.length)
+    fileNotices.push({ code: 'storedUnservedLocales', params: { languages: [...stored.unservedLocales] } });
 
   const rows = planning.map(({ row }) => row);
   const absentCount = collections.reduce((sum, [name]) => {
@@ -256,11 +259,6 @@ export function planImport({
 
 function keysOf(keys: KeysByCollection | undefined, collection: string): ReadonlyArray<string> | undefined {
   return typeof keys === 'function' ? keys(collection) : keys;
-}
-
-/** The entries of a patch under a collection's key. */
-function entriesOf(patch: AnyImportPatch, key: string): ReadonlyArray<ImportEntry<AnyInterchangeItem>> {
-  return (patch as unknown as Record<string, ReadonlyArray<ImportEntry<AnyInterchangeItem>>>)[key];
 }
 
 /** A required key the merge left absent as `invalid_type`, the code a missing value answers, whatever its schema (an enum answers `invalid_value`). */

@@ -1,5 +1,5 @@
 import { translate } from '#lib/i18n/index.ts';
-import type { LocalizedString, ServedEntityType } from '@openvaa/app-shared';
+import type { ContestantListRow, LocalizedString, ServedEntityType } from '@openvaa/app-shared';
 
 /** The names a contestant can hold: a candidate's person names, an organization's localized name and short name. */
 export interface ContestantNames {
@@ -35,4 +35,31 @@ export function contestantDisplayName(
           .join(' ')
       : translate(names.name, locale).trim() || translate(names.shortName, locale).trim();
   return text || noName;
+}
+
+/**
+ * The {@link contestantDisplayName} of a row of the contestant list.
+ * @param type - The entity type of the row.
+ * @param row - The row's names.
+ * @param locale - The locale.
+ * @param noName - The text for a contestant without a name.
+ * @returns The name.
+ */
+export function contestantRowName(
+  type: ServedEntityType,
+  {
+    first_name,
+    last_name,
+    name,
+    short_name
+  }: Pick<ContestantListRow, 'first_name' | 'last_name' | 'name' | 'short_name'>,
+  locale: string | null | undefined,
+  noName: string
+): string {
+  return contestantDisplayName(
+    type,
+    { firstName: first_name, lastName: last_name, name, shortName: short_name },
+    locale,
+    noName
+  );
 }

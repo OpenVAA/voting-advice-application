@@ -221,11 +221,11 @@
       "approve": "Godkänn",
       "approvePrompt": "Godkänna namnbytet?",
       "confirm": "Bekräfta",
-      "confirmNominationBody": "Väljarna ser nomineringen när kandidaten och dess parti har bekräftats.",
+      "confirmNominationBody": "Väljarna ser nomineringen när kandidaten har bekräftats, och även det parti och den valallians som nomineringen eventuellt hör under, med deras nomineringar.",
       "confirmNominationPrompt": "Bekräfta den här nomineringen?",
       "confirmPartyBody": {
         "alliance": "Valalliansens nominering i detta val och denna valkrets bekräftas. Väljarna ser den när valalliansen själv har bekräftats.",
-        "party": "Partiets nominering i detta val och denna valkrets bekräftas. Väljarna ser den när partiet självt har bekräftats."
+        "party": "Partiets nominering i detta val och denna valkrets bekräftas. Väljarna ser den när också partiet självt, och dess valallians om det har en, har bekräftats."
       },
       "confirmPartyPrompt": {
         "alliance": "Bekräfta den här valalliansen?",

@@ -1,9 +1,14 @@
 {
   "adminApp.nominations": {
     "add": "Lägg till nominering",
+    "choicesFailed": "Valen och partierna kunde inte läsas, så nomineringar kan inte läggas till eller ändras nu. Ladda om sidan.",
     "chooseElection": "Välj ett val",
     "confirmedHint": "Väljarna ser bara bekräftade nomineringar.",
     "edit": "Redigera nominering",
+    "editUnconfirms": {
+      "candidate": "När du sparar tas bekräftelsen bort: väljarna ser inte nomineringen förrän en administratör bekräftar den igen.",
+      "organization": "När du sparar tas bekräftelsen bort: väljarna ser inte nomineringen förrän en administratör bekräftar den igen. Kandidaterna som är nominerade under den döljs också."
+    },
     "empty": "Det finns inga nomineringar ännu.",
     "errors": {
       "constituency": "Välj valkretsen.",
@@ -44,6 +49,8 @@
     "round": "Omgång",
     "save": "Spara nominering",
     "saved": "Nomineringen sparades.",
+    "savedUnconfirmed": "Nomineringen sparades och är inte längre bekräftad. Väljarna ser den inte förrän en administratör bekräftar den igen.",
+    "savedUnconfirmedWithParents": "Nomineringen sparades och är inte längre bekräftad. Väljarna ser den inte förrän en administratör bekräftar den igen. En obekräftad nominering lades till för det den hör under.",
     "savedWithParents": "Nomineringen sparades, och en obekräftad nominering lades till för det den hör under."
   }
 }

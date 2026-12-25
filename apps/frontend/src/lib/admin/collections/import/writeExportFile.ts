@@ -1,6 +1,7 @@
 import { flattenTable, writeCsv } from '@openvaa/app-shared';
 import { writeXlsxBlob } from './xlsx';
 import type { InterchangeFormat, TableExpansion } from '@openvaa/app-shared';
+import type { TransferFileFormat } from './importDescription.type';
 
 /**
  * The browser's writing of an export file: its name, its content in the chosen format and the download that saves it.
@@ -34,7 +35,7 @@ export type ExportTableOptions = {
 export function exportFileName(
   projectName: string | null,
   slug: string,
-  ext: 'json' | 'csv' | 'xlsx',
+  ext: TransferFileFormat,
   now: Date,
   timeZone?: string
 ): string {
@@ -72,7 +73,7 @@ function isoDate(now: Date, timeZone?: string): string {
 export async function exportBlob(
   interchange: InterchangeFormat,
   document: object,
-  fileFormat: 'json' | 'csv' | 'xlsx',
+  fileFormat: TransferFileFormat,
   options?: ExportTableOptions
 ): Promise<Blob> {
   if (fileFormat === 'json') return new Blob([JSON.stringify(document, null, 2) + '\n'], { type: 'application/json' });

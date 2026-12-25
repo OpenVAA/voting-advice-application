@@ -6,8 +6,8 @@ The nominations of an entity on its page in the Admin App: each one's election, 
 
 - With `choices`, a nomination is added, edited and removed in a dialog. One that others are listed under cannot be removed, and the dialog says so.
 
-- With `mayConfirm` and `submit`, each row has its symbol in a form posted to `saveNominationSymbol`, and Confirm or Remove confirmation, asked inline beside the row with what voters will see, posted to `setNominationConfirmed`. A row whose parent is still requested offers no confirm: a note says the request is resolved in Pending tasks first, and links to the queue narrowed to that request. Confirm all, asked in a dialog, posts every unconfirmed row without a pending request to `confirmAllNominations`.
-- Every form carries the version each row was read at, so a write over a newer nomination is refused. After such a refusal (`changed` set) the panel says so in visible text, the page's status line being what announces it, and the page gives it the nominations as they now are.
+- With `mayConfirm` and `rowForms`, each row of a contestant's panel has its symbol in a form posted to `saveNominationSymbol`, and Confirm or Remove confirmation, asked inline beside the row with what voters will see, posted to `setNominationConfirmed`. A row whose parent is still requested offers no confirm: a note says the request is resolved in Pending tasks first, and links to the queue narrowed to that request. Confirm all, asked in a dialog, posts every unconfirmed row without a pending request to `confirmAllNominations`.
+- Every form carries the version each row was read at, so a write over a newer nomination is refused. After such a refusal (`rowForms.changed` set) the panel says so in visible text, the page's status line being what announces it, and the page gives it the nominations as they now are.
 - Without `mayConfirm` the panel is read-only and says so.
 
 ### Properties
@@ -18,16 +18,14 @@ The nominations of an entity on its page in the Admin App: each one's election, 
 - `entityType`: the entity's type; a candidate's parent is a party, an organization's an alliance, and an alliance has none.
 - `contestantName`: the entity's name, which the confirmations name.
 - `choices`: what a nomination can be made of, for a caller who may add, edit and remove them.
-- `pendingTasksHref`: the address of the Pending tasks queue narrowed to a nomination's requested parent, by nomination.
-- `changed`: whether the last write was refused because a nomination had changed.
-- `submit`: the enhance callback of every form. Without it, a nomination is confirmed and given its symbol in the dialog alone.
+- `rowForms`: the forms on each row, which only a contestant's page has: `submit`, the enhance callback of every form; `pendingTasksHref`, the address of the Pending tasks queue narrowed to a nomination's requested parent, by nomination; and `changed`, whether the last write was refused because a nomination had changed. Without it, a nomination is confirmed and given its symbol in the dialog alone.
 - `onSaved`: called with a sentence that says so after a nomination was added, edited or removed and the page's data read again.
 - Any valid attributes of a `<section>` element.
 
 ### Usage
 
 ```tsx
-<NominationsPanel {nominations} {entityConfirmed} {mayConfirm} {entityType} {contestantName} {pendingTasksHref} {choices} {changed} {submit} {onSaved} />
+<NominationsPanel {nominations} {entityConfirmed} {mayConfirm} {entityType} {contestantName} {choices} rowForms={{ submit, pendingTasksHref, changed }} {onSaved} />
 ```
 -->
 
@@ -58,10 +56,8 @@ The nominations of an entity on its page in the Admin App: each one's election, 
     mayConfirm,
     entityType,
     contestantName,
-    pendingTasksHref,
     choices,
-    changed = false,
-    submit,
+    rowForms,
     onSaved,
     ...restProps
   }: NominationsPanelProps = $props();
@@ -79,9 +75,11 @@ The nominations of an entity on its page in the Admin App: each one's election, 
     none: 'adminApp.contestants.nominations.status.none'
   } as const satisfies Record<NominationPanelElement['parent_status'], TranslationKey>;
 
-  /** Whether each row has its own forms. The words of those forms are a contestant's. */
-  const quickType = $derived(
-    mayConfirm && submit && (entityType === 'candidate' || entityType === 'organization') ? entityType : null
+  /** The row forms with the contestant's type, by which their words are chosen, or null when the rows have none. */
+  const quickForms = $derived(
+    mayConfirm && rowForms && (entityType === 'candidate' || entityType === 'organization')
+      ? { ...rowForms, type: entityType }
+      : null
   );
 
   /** The unconfirmed rows a confirm can be sent for: those without a pending parent request. */
@@ -134,7 +132,7 @@ The nominations of an entity on its page in the Admin App: each one's election, 
   data-testid="admin-contestant-nominations">
   <h2 id="{uid}-title" tabindex="-1">{t('adminApp.contestants.nominations.title')}</h2>
 
-  {#if changed}
+  {#if rowForms?.changed}
     <StatusBanner
       mode="static"
       tone="warning"
@@ -170,9 +168,9 @@ The nominations of an entity on its page in the Admin App: each one's election, 
           {#key nomination.updated_at}
             <dl class="gap-x-md gap-y-xs grid grid-cols-[auto_1fr]">
               <dt class="font-bold">{t('adminApp.contestants.nominations.fields.election')}</dt>
-              <dd>{translate(nomination.election_name, ctx.locale)}</dd>
+              <dd id="{uid}-election-{nomination.id}">{translate(nomination.election_name, ctx.locale)}</dd>
               <dt class="font-bold">{t('adminApp.contestants.nominations.fields.constituency')}</dt>
-              <dd>{translate(nomination.constituency_name, ctx.locale)}</dd>
+              <dd id="{uid}-constituency-{nomination.id}">{translate(nomination.constituency_name, ctx.locale)}</dd>
               {#if (nomination.election_round ?? 1) > 1}
                 <dt class="font-bold">{t('adminApp.nominations.round')}</dt>
                 <dd data-testid="admin-nomination-row-round">{nomination.election_round}</dd>
@@ -183,7 +181,7 @@ The nominations of an entity on its page in the Admin App: each one's election, 
                 <dt class="font-bold">{t('adminApp.contestants.nominations.fields.status')}</dt>
                 <dd data-testid="admin-contestant-nomination-status">{t(STATUS_KEYS[nomination.parent_status])}</dd>
               {/if}
-              {#if !quickType}
+              {#if !quickForms}
                 <dt class="font-bold">{t('adminApp.contestants.nominations.fields.symbol')}</dt>
                 <dd>{nomination.election_symbol ?? t('adminApp.contestants.nominations.noSymbol')}</dd>
               {/if}
@@ -193,11 +191,11 @@ The nominations of an entity on its page in the Admin App: each one's election, 
               </dd>
             </dl>
 
-            {#if quickType}
+            {#if quickForms}
               <form
                 method="POST"
                 action="?/saveNominationSymbol"
-                use:enhance={submit}
+                use:enhance={quickForms.submit}
                 class="gap-sm flex flex-wrap items-end"
                 data-testid="admin-contestant-nomination-symbol">
                 <input type="hidden" name="nominationId" value={nomination.id} />
@@ -219,8 +217,8 @@ The nominations of an entity on its page in the Admin App: each one's election, 
 
               {#if nomination.parent_status === 'requested' && !nomination.confirmed}
                 <p data-testid="admin-contestant-nomination-requested">
-                  {t(`adminApp.contestants.nominations.requestPending.${quickType}`)}
-                  <a class="link" href={pendingTasksHref?.(nomination)}
+                  {t(`adminApp.contestants.nominations.requestPending.${quickForms.type}`)}
+                  <a class="link" href={quickForms.pendingTasksHref(nomination)}
                     >{t('adminApp.contestants.nominations.openPendingTasks')}</a>
                 </p>
               {:else}
@@ -228,7 +226,7 @@ The nominations of an entity on its page in the Admin App: each one's election, 
                 <form
                   method="POST"
                   action="?/setNominationConfirmed"
-                  use:enhance={submit}
+                  use:enhance={quickForms.submit}
                   bind:this={confirmForms[nomination.id]}
                   class="hidden">
                   <input type="hidden" name="nominationId" value={nomination.id} />
@@ -257,9 +255,9 @@ The nominations of an entity on its page in the Admin App: each one's election, 
                     <p>
                       {t(
                         nomination.confirmed
-                          ? 'adminApp.contestants.nominations.dialogs.unconfirm.body'
+                          ? `adminApp.contestants.nominations.dialogs.unconfirm.body.${quickForms.type}`
                           : entityConfirmed
-                            ? `adminApp.contestants.nominations.dialogs.confirm.bodyVisible.${quickType}`
+                            ? `adminApp.contestants.nominations.dialogs.confirm.bodyVisible.${quickForms.type}`
                             : 'adminApp.contestants.nominations.dialogs.confirm.bodyHidden',
                         placeParams(nomination)
                       )}
@@ -273,12 +271,16 @@ The nominations of an entity on its page in the Admin App: each one's election, 
             <div class="gap-sm flex flex-wrap">
               <Button
                 type="button"
+                id="{uid}-edit-{nomination.id}"
+                aria-labelledby="{uid}-edit-{nomination.id} {uid}-election-{nomination.id} {uid}-constituency-{nomination.id}"
                 text={t('adminApp.nominations.edit')}
                 class="w-auto"
                 onclick={() => nominationDialog?.open(nomination)}
                 data-testid="admin-nomination-edit" />
               <Button
                 type="button"
+                id="{uid}-remove-{nomination.id}"
+                aria-labelledby="{uid}-remove-{nomination.id} {uid}-election-{nomination.id} {uid}-constituency-{nomination.id}"
                 text={t('adminApp.nominations.remove')}
                 color="warning"
                 class="w-auto"
@@ -290,11 +292,11 @@ The nominations of an entity on its page in the Admin App: each one's election, 
       {/each}
     </ul>
 
-    {#if quickType && confirmable.length > 0}
+    {#if quickForms && confirmable.length > 0}
       <form
         method="POST"
         action="?/confirmAllNominations"
-        use:enhance={submit}
+        use:enhance={quickForms.submit}
         bind:this={confirmAllForm}
         class="hidden">
         <input
@@ -319,8 +321,8 @@ The nominations of an entity on its page in the Admin App: each one's election, 
         <p data-testid="admin-contestant-nominations-confirm-all-body">
           {t(
             entityConfirmed
-              ? `adminApp.contestants.nominations.dialogs.confirmAll.bodyVisible.${quickType}`
-              : `adminApp.contestants.nominations.dialogs.confirmAll.bodyHidden.${quickType}`,
+              ? `adminApp.contestants.nominations.dialogs.confirmAll.bodyVisible.${quickForms.type}`
+              : `adminApp.contestants.nominations.dialogs.confirmAll.bodyHidden.${quickForms.type}`,
             { contestant: contestantName, count: confirmable.length }
           )}
         </p>

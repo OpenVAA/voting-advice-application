@@ -347,7 +347,7 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
   it(
     '5. importing the file again changes nothing',
     async () => {
-      expect(await importInto(B, exported)).toEqual({ type: 'unchanged' });
+      expect(await importInto(B, exported)).toEqual({ type: 'unchanged', leftOutLinks: 0, notices: [] });
     },
     HANG_GUARD_MS
   );

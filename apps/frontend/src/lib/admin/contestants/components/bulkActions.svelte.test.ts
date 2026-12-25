@@ -1,5 +1,5 @@
 /**
- * The contestant list's actions on many: which contestants they are done to, the codes in one file with what already exists kept through a failure on the way, and the announcement sent under one request until nobody is left.
+ * The contestant list's actions on many: which contestants they are done to, the codes in one file with what already exists kept through a failure on the way or a closed dialog, and the announcement started under one request.
  */
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -13,12 +13,13 @@ function t(key: string, params?: Record<string, unknown>): string {
 }
 
 const mocks = vi.hoisted(() => ({
+  track: vi.fn(),
   postAction: vi.fn(),
   goto: vi.fn(),
   writeXlsxBlob: vi.fn(async (_header: unknown, _rows: Array<Array<string>>) => new Blob()),
   downloadBlob: vi.fn()
 }));
-vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en' }) }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en', track: mocks.track }) }));
 vi.mock('#lib/contexts/admin/index.ts', () => ({
   getAdminContext: () => ({ t, locale: 'en', getRoute: { current: ({ id }: { id: string }) => `/mailings/${id}` } })
 }));
@@ -99,11 +100,18 @@ async function press(testId: string): Promise<void> {
 function count(): string | null {
   return byTestId('admin-contestants-bulk-count')!.textContent;
 }
+async function cancel(dialog: HTMLElement): Promise<void> {
+  const button = [...dialog.querySelectorAll('button')].find(
+    ({ textContent }) => textContent?.trim() === 'common.cancel'
+  );
+  button!.click();
+  await vi.waitFor(() => flushSync());
+}
 function code(id: string) {
   return { id, outcome: 'created', invitation_id: 'i', code: `CODE-${id}` };
 }
 function codes(...ids: Array<string>) {
-  return { type: 'success', data: { codes: ids.map(code), projectName: 'Example' } };
+  return { type: 'success', data: { codes: ids.map(code), contestants: ids.map(row), projectName: 'Example' } };
 }
 
 describe('the selection', () => {
@@ -116,11 +124,15 @@ describe('the selection', () => {
 
   it('takes every match in place of the ticked rows and ticks the page, until the search or a tick changes', async () => {
     const { state } = render(['a'], { total: 3 });
-    mocks.postAction.mockResolvedValue({ type: 'success', data: { contestants: ['a', 'b', 'c'].map(row) } });
+    mocks.postAction.mockResolvedValue({ type: 'success', data: { ids: ['a', 'b', 'c'] } });
+    const selectAll = byTestId('admin-contestants-bulk-all')!;
+    selectAll.focus();
     await press('admin-contestants-bulk-all');
     await vi.waitFor(() => expect(count()).toContain('"count":3'));
     expect(mocks.postAction).toHaveBeenCalledWith('collectContestants', { query: '?q=a' });
-    expect(byTestId('admin-contestants-bulk-all')).toBeNull();
+    expect(selectAll.isConnected).toBe(true);
+    expect(selectAll.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(selectAll);
     expect(state.rows.map(({ id }) => id)).toEqual(['a', 'b']);
     state.rows = ['a'].map(row);
     flushSync();
@@ -139,6 +151,25 @@ describe('the selection', () => {
     await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledWith('/mailings/m'));
   });
 
+  it('keeps the clear button in place once it has cleared', async () => {
+    render(['a']);
+    const clear = byTestId('admin-contestants-bulk-clear')!;
+    clear.focus();
+    await press('admin-contestants-bulk-clear');
+    expect(count()).toContain('"count":0');
+    expect(clear.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(clear);
+  });
+
+  it('says that the caller is not allowed when the session or the access has ended', async () => {
+    render(['a'], { total: 3 });
+    mocks.postAction.mockResolvedValue({ type: 'failure', status: 403, data: { type: 'error' } });
+    for (const action of ['all', 'mail']) {
+      await press(`admin-contestants-bulk-${action}`);
+      await vi.waitFor(() => expect(count()).toBe('adminApp.contestants.refusals.forbidden'));
+    }
+  });
+
   it('can be written a mail in a project that allows no way of registering', async () => {
     render(['a', 'b'], { modes: [] });
     mocks.postAction.mockResolvedValue({ type: 'success', data: { id: 'm' } });
@@ -154,7 +185,11 @@ describe('the registration codes', () => {
     await expectNoAxeViolations(document.body);
     mocks.postAction.mockResolvedValueOnce(codes('a', 'b')).mockResolvedValueOnce({
       type: 'success',
-      data: { codes: [{ id: 'c', outcome: 'account', invitation_id: null, code: null }], projectName: 'Example' }
+      data: {
+        codes: [{ id: 'c', outcome: 'account', invitation_id: null, code: null }],
+        contestants: ['c'].map(row),
+        projectName: 'Example'
+      }
     });
     await press('admin-codes-confirm');
     await vi.waitFor(() => expect(onDone).toHaveBeenCalledOnce());
@@ -165,6 +200,9 @@ describe('the registration codes', () => {
       ['B L', 'x-b', 'CODE-b']
     ]);
     expect(onDone.mock.calls[0][0]).toContain('codes.left{"count":1}');
+    expect(mocks.track.mock.calls).toEqual([
+      ['adminContestants_codesCreated', { entityType: 'candidate', created: 2 }]
+    ]);
   });
 
   it('are kept after a failure on the way, and the next press goes on with the rest', async () => {
@@ -175,11 +213,49 @@ describe('the registration codes', () => {
     await vi.waitFor(() => expect(mocks.downloadBlob).toHaveBeenCalledOnce());
     await vi.waitFor(() => expect(document.body.textContent).toContain('codes.stopped{"done":2,"total":3}'));
     expect(onDone).not.toHaveBeenCalled();
+    expect(mocks.track).not.toHaveBeenCalled();
     mocks.postAction.mockResolvedValueOnce(codes('c'));
     await press('admin-codes-confirm');
     await vi.waitFor(() => expect(onDone).toHaveBeenCalledOnce());
     expect(mocks.postAction).toHaveBeenLastCalledWith('createCodes', expect.objectContaining({ ids: '["c"]' }));
     expect(mocks.writeXlsxBlob.mock.calls[1][1]).toHaveLength(3);
+  });
+
+  it('go on with the rest after a stopped run was closed and opened again, and start over for others', async () => {
+    const { state } = render(['a', 'b', 'c']);
+    await press('admin-contestants-bulk-codes');
+    mocks.postAction.mockResolvedValueOnce(codes('a', 'b')).mockResolvedValueOnce(null);
+    await press('admin-codes-confirm');
+    const dialog = byTestId('admin-codes-dialog')!;
+    await vi.waitFor(() => expect(dialog.textContent).toContain('codes.stopped'));
+    await cancel(dialog);
+    await press('admin-contestants-bulk-codes');
+    expect(byTestId('admin-codes-progress')!.textContent).toContain('"done":2,"total":3');
+    mocks.postAction.mockResolvedValueOnce(null);
+    await press('admin-codes-confirm');
+    await vi.waitFor(() => expect(dialog.textContent).toContain('codes.stopped'));
+    expect(mocks.postAction).toHaveBeenLastCalledWith('createCodes', expect.objectContaining({ ids: '["c"]' }));
+
+    await cancel(dialog);
+    state.rows = ['a'].map(row);
+    flushSync();
+    await press('admin-contestants-bulk-codes');
+    expect(byTestId('admin-codes-progress')!.textContent?.trim()).toBe('');
+  });
+
+  it('are kept when the file could not be made, and the next press makes it', async () => {
+    const { onDone } = render(['a']);
+    await press('admin-contestants-bulk-codes');
+    mocks.postAction.mockResolvedValueOnce(codes('a'));
+    mocks.writeXlsxBlob.mockRejectedValueOnce(new Error('No memory'));
+    await press('admin-codes-confirm');
+    const dialog = byTestId('admin-codes-dialog')!;
+    await vi.waitFor(() => expect(dialog.textContent).toContain('adminApp.entities.transfer.codes.failed'));
+    expect(onDone).not.toHaveBeenCalled();
+    await press('admin-codes-confirm');
+    await vi.waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+    expect(mocks.postAction).toHaveBeenCalledOnce();
+    expect(mocks.downloadBlob).toHaveBeenCalledOnce();
   });
 });
 
@@ -200,19 +276,77 @@ describe('the announcement', () => {
     await expectNoAxeViolations(document.body);
   });
 
-  it('is sent under one request until nobody is left, and says how many it reached', async () => {
+  it('is started once and says how many addresses it is being sent to', async () => {
     const { onDone } = render(['a', 'b']);
     mocks.postAction
       .mockResolvedValueOnce(audience(1))
-      .mockResolvedValueOnce({ type: 'success', data: { mailed: 25, failed: 0, more: true } })
-      .mockResolvedValueOnce({ type: 'success', data: { mailed: 4, failed: 1, more: false } });
+      .mockResolvedValueOnce({ type: 'success', data: { recipients: 29 } });
     await press('admin-contestants-bulk-announce');
     await vi.waitFor(() => expect(byTestId('admin-announce-left')).not.toBeNull());
     await press('admin-announce-confirm');
     await vi.waitFor(() => expect(onDone).toHaveBeenCalledOnce());
-    expect(onDone.mock.calls[0][0]).toContain('sent{"count":29}');
-    expect(onDone.mock.calls[0][0]).toContain('unsent{"count":1}');
-    const sent = mocks.postAction.mock.calls.filter(([action]) => action === 'announce');
-    expect(new Set(sent.map(([, { requestId }]) => requestId)).size).toBe(1);
+    expect(onDone.mock.calls[0][0]).toBe('adminApp.invitations.announce.started{"count":29}');
+    expect(mocks.track.mock.calls).toEqual([
+      ['adminMailing_started', { kind: 'announcement', entityType: 'candidate', recipients: 29 }]
+    ]);
+    expect(mocks.postAction.mock.calls.filter(([action]) => action === 'announce')).toHaveLength(1);
+  });
+
+  it('stays open with the reason of a refusal, and the next press asks under the same request', async () => {
+    const { onDone } = render(['a', 'b']);
+    mocks.postAction
+      .mockResolvedValueOnce(audience(1))
+      .mockResolvedValueOnce({ type: 'failure', status: 422, data: { reason: 'limit' } })
+      .mockResolvedValueOnce({ type: 'failure', status: 422, data: { reason: 'changed' } })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ type: 'success', data: { recipients: 1 } });
+    await press('admin-contestants-bulk-announce');
+    await vi.waitFor(() => expect(byTestId('admin-announce-left')).not.toBeNull());
+    await press('admin-announce-confirm');
+    const dialog = byTestId('admin-announce-dialog')!;
+    await vi.waitFor(() => expect(dialog.textContent).toContain('adminApp.mailings.refusals.limit'));
+    expect(onDone).not.toHaveBeenCalled();
+    expect(mocks.track).not.toHaveBeenCalled();
+    await expectNoAxeViolations(document.body);
+    await press('admin-announce-confirm');
+    await vi.waitFor(() => expect(dialog.textContent).toContain('adminApp.mailings.refusals.changed'));
+    await press('admin-announce-confirm');
+    await vi.waitFor(() => expect(dialog.textContent).toContain('adminApp.contestants.refusals.failure'));
+    await press('admin-announce-confirm');
+    await vi.waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+    const asked = mocks.postAction.mock.calls.filter(([action]) => action === 'announce');
+    expect(asked).toHaveLength(4);
+    expect(new Set(asked.map(([, { requestId }]) => requestId)).size).toBe(1);
+  });
+
+  it('asks under the same request after a failed one was closed and opened again', async () => {
+    render(['a', 'b']);
+    mocks.postAction
+      .mockResolvedValueOnce(audience(1))
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(audience(1))
+      .mockResolvedValueOnce({ type: 'success', data: { recipients: 1 } });
+    const dialog = byTestId('admin-announce-dialog')!;
+    for (const answered of [2, 4]) {
+      await press('admin-contestants-bulk-announce');
+      await vi.waitFor(() => expect(byTestId('admin-announce-left')).not.toBeNull());
+      await press('admin-announce-confirm');
+      await vi.waitFor(() => expect(mocks.postAction).toHaveBeenCalledTimes(answered));
+      if (answered === 2) {
+        await vi.waitFor(() => expect(dialog.textContent).toContain('adminApp.contestants.refusals.failure'));
+        await cancel(dialog);
+      }
+    }
+    const asked = mocks.postAction.mock.calls.filter(([action]) => action === 'announce');
+    expect(new Set(asked.map(([, { requestId }]) => requestId)).size).toBe(1);
+  });
+
+  it('says that the caller is not allowed to count the addresses', async () => {
+    render(['a']);
+    mocks.postAction.mockResolvedValueOnce({ type: 'failure', status: 403, data: { type: 'error' } });
+    await press('admin-contestants-bulk-announce');
+    await vi.waitFor(() =>
+      expect(byTestId('admin-announce-dialog')!.textContent).toContain('adminApp.contestants.refusals.forbidden')
+    );
   });
 });

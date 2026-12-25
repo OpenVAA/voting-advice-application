@@ -376,11 +376,11 @@ describe('CategoryForm', () => {
     await settle();
     expect(requestSubmit).toHaveBeenCalledTimes(1);
     const form = mocks.enhanced.at(-1)!.form;
-    expect(new FormData(form).get('confirmed')).toBe('true');
+    expect(new FormData(form).get('saveConfirmed')).toBe('true');
     const second = await submit();
     expect(second.cancelled).toBe(false);
     await settle();
-    expect(new FormData(form).get('confirmed')).toBeNull();
+    expect(new FormData(form).get('saveConfirmed')).toBeNull();
     expect((await submit()).cancelled).toBe(true);
   });
 
@@ -392,7 +392,7 @@ describe('CategoryForm', () => {
     byTestId(dialog!, 'admin-question-category-type-change-confirm')!.click();
     await settle();
     expect(requestSubmit).toHaveBeenCalledTimes(1);
-    expect(new FormData(mocks.enhanced.at(-1)!.form).get('confirmed')).toBe('true');
+    expect(new FormData(mocks.enhanced.at(-1)!.form).get('saveConfirmed')).toBe('true');
   });
 
   it('says what a published category, and the questions in it, lack when a save would leave it not ready', async () => {

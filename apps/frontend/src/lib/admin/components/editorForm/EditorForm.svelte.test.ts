@@ -144,6 +144,14 @@ describe('EditorForm', () => {
     await expectNoAxeViolations(document.body);
   });
 
+  it.each([
+    [false, 'adminApp.components.editorForm.conflict'],
+    [true, 'adminApp.components.editorForm.conflictEditsOnly']
+  ])('says what a save over the newer version does, with editsOnly %s', async (editsOnly, message) => {
+    await render({ version: 'v2', conflict: true, editsOnly });
+    expect(part('x-conflict')?.querySelector('span')?.textContent).toBe(message);
+  });
+
   it('lists the errors of a refused save and moves focus to them on each refusal', async () => {
     await render({ errors: [{ fieldId: 'f', message: 'Wrong' }], resubmittable: true });
     expect(isIdle()).toBe(false);
@@ -168,13 +176,13 @@ describe('EditorForm', () => {
     const posted: Array<boolean> = [];
     const form = part('x-form') as HTMLFormElement;
     form.requestSubmit = () => {
-      posted.push(new FormData(form).has('confirmed'));
+      posted.push(new FormData(form).has('saveConfirmed'));
       expect(submit().stopped).toBe(false);
     };
     await component!.submitConfirmed();
     await settle();
     expect(posted).toEqual([true]);
-    expect(new FormData(form).has('confirmed')).toBe(false);
+    expect(new FormData(form).has('saveConfirmed')).toBe(false);
   });
 
   it('holds a navigation while there are unsaved changes, but not its own Cancel', async () => {

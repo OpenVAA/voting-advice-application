@@ -57,7 +57,9 @@ function posted(): Record<string, string> {
 describe('TextForm', () => {
   it('fills each language with the text the apps show', async () => {
     await render('common.next', { fi: 'Eteenpäin' });
-    expect(posted()).toEqual({ en: 'Next', fi: 'Eteenpäin' });
+    expect(byTestId<HTMLTextAreaElement>('admin-text-en')!.value).toBe('Next');
+    expect(byTestId<HTMLTextAreaElement>('admin-text-fi')!.value).toBe('Eteenpäin');
+    expect(posted()).toEqual({});
     expect(byTestId('admin-text-fi')!.lang).toBe('fi');
     expect(byTestId('admin-text-en-shipped')).toBeNull();
     expect(byTestId('admin-text-fi-shipped')!.textContent).toContain('Seuraava');
@@ -69,9 +71,29 @@ describe('TextForm', () => {
     byTestId('admin-text-fi-reset')!.click();
     await tick();
     flushSync();
-    expect(posted().fi).toBe('Seuraava');
+    expect(posted()).toEqual({ fi: 'Seuraava' });
     expect(document.activeElement).toBe(byTestId('admin-text-fi'));
     expect(byTestId('admin-text-fi-reset')).toBeNull();
+  });
+
+  it('says in which language people see a dynamic text that a language does not have, as the form stands', async () => {
+    await render('dynamic.appName', { fi: 'Oma kone' });
+    expect(byTestId('admin-text-en-instead')!.textContent).toContain('{"language":"Finnish"}');
+    expect(byTestId('admin-text-en')!.getAttribute('aria-describedby')).toContain(
+      byTestId('admin-text-en-instead')!.id
+    );
+    expect(byTestId('admin-text-fi-instead')).toBeNull();
+    await expectNoAxeViolations(document.body);
+
+    byTestId('admin-text-fi-reset')!.click();
+    await tick();
+    flushSync();
+    expect(byTestId('admin-text-en-instead')).toBeNull();
+  });
+
+  it('says nothing of another language for an interface text', async () => {
+    await render('common.next', { fi: 'Eteenpäin' });
+    expect(byTestId('admin-text-en-instead')).toBeNull();
   });
 
   it('names the parameters and explains a text with forms', async () => {
@@ -107,6 +129,15 @@ describe('TextForm', () => {
 
   it('says that somebody else changed the text', async () => {
     await render('common.next', {}, { type: 'changed', version: '{"en":"Go","fi":null}' });
-    expect(byTestId('admin-text-conflict')).not.toBeNull();
+    expect(byTestId('admin-text-conflict')?.textContent).toContain('editorForm.conflictEditsOnly');
+  });
+
+  it('posts only the languages edited, so that another one stays as somebody else left it', async () => {
+    await render('common.next', {}, { type: 'changed', version: '{"en":"Go","fi":null}' });
+    const field = byTestId<HTMLTextAreaElement>('admin-text-fi')!;
+    field.value = 'Eteenpäin';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    expect(posted()).toEqual({ fi: 'Eteenpäin' });
   });
 });

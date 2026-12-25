@@ -48,11 +48,11 @@
     },
     "total": [
       {
-        "declarations": ["input count"],
+        "declarations": ["input count", "input total"],
         "selectors": ["count"],
         "match": {
           "count=1": "1 text",
-          "count=*": "{count} texts"
+          "count=*": "{total} texts"
         }
       }
     ],
@@ -85,6 +85,7 @@
       "shipped": "Original text:",
       "useShipped": "Use the original",
       "useShippedOf": "Use the original: {language}",
+      "shownInstead": "This text is not reworded in this language, so people see the project’s own text in another language: {language}.",
       "parameters": "The app fills in {names}. Keep them as they are, wherever they fit in the sentence.",
       "forms": "This text has several forms, such as one for a single item and one for many. Change only the words inside the inner braces, and keep the form named other.",
       "brokenStored": "This text has a problem, and the apps may show it wrongly or show the original."
@@ -108,11 +109,11 @@
       "importIntro": "Choose a file exported from this page. Only the texts that differ from the originals are stored, and you see the changes before anything is saved.",
       "absent": [
         {
-          "declarations": ["input count"],
+          "declarations": ["input count", "input total"],
           "selectors": ["count"],
           "match": {
             "count=1": "1 text is not in the file and stays as it is.",
-            "count=*": "{count} texts are not in the file and stay as they are."
+            "count=*": "{total} texts are not in the file and stay as they are."
           }
         }
       ],

@@ -6,6 +6,7 @@
 
 import { NominationInputSchema } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
+import { withOutcome } from '#lib/admin/collections/withOutcome.ts';
 import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
 import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
@@ -27,7 +28,7 @@ const route = collectionNewRoute(
 
 export async function load(event: PageServerLoadEvent) {
   const { admitted } = await event.parent();
-  if (!admitted) return { ...(await route.load(event)), choices: null, mayConfirm: false };
+  if (!admitted) return { ...(await route.load(event)), choices: null, choicesFailed: false, mayConfirm: false };
   const writer = createAdminWriter(event);
   const [editor, choices, mayNominate, mayConfirm] = await Promise.all([
     route.load(event),
@@ -35,7 +36,12 @@ export async function load(event: PageServerLoadEvent) {
     writer.callerMayOnProject('project.edit_nominations'),
     writer.callerMayOnProject('nomination.confirm')
   ]);
-  return { ...editor, choices: mayNominate ? choices : null, mayConfirm };
+  return {
+    ...editor,
+    choices: mayNominate ? choices : null,
+    choicesFailed: mayNominate && choices === null,
+    mayConfirm
+  };
 }
 
 export const actions = {
@@ -57,7 +63,7 @@ export const actions = {
       project: params.project,
       locale: getLocale()
     });
-    redirect(303, `${href}?created=${encodeURIComponent(reply.id)}`);
+    redirect(303, withOutcome(href, 'created'));
   })
 } satisfies Actions;
 

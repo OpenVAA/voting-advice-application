@@ -15,7 +15,7 @@ The dialog that exports every category and question of the project as one file: 
 
 ### Events
 
-- `adminQuestions_exported`: sent with the chosen `format` once the download has started.
+- `adminQuestions_exported`: sent with the chosen file format as `format` once the download has started.
 
 ### Bindable functions
 
@@ -38,8 +38,8 @@ The dialog that exports every category and question of the project as one file: 
   import { ExportDialog } from '#lib/admin/collections/import/components/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { QUESTION_TRANSFER } from '../questionTransfer';
+  import type { QuestionInterchange } from '@openvaa/app-shared';
   import type { ExportOutcome } from '#lib/admin/collections/import/components/index.ts';
-  import type { ExportedReply } from '../importPlan.type';
   import type { ExportDialogProps } from './ExportDialog.type';
 
   let { onExported, ...restProps }: ExportDialogProps = $props();
@@ -54,10 +54,15 @@ The dialog that exports every category and question of the project as one file: 
     dialog?.openModal();
   }
 
-  function handleExported({ fileName, format, reply }: ExportOutcome): void {
-    track('adminQuestions_exported', { format });
-    const { categories, questions, imageCount } = reply as ExportedReply;
-    onExported?.({ fileName, categories, questions, imageCount });
+  function handleExported({ fileName, fileFormat, reply }: ExportOutcome): void {
+    track('adminQuestions_exported', { format: fileFormat });
+    const { question_categories, questions } = reply.document as QuestionInterchange;
+    onExported?.({
+      fileName,
+      categories: question_categories.length,
+      questions: questions.length,
+      imageCount: reply.imageCount
+    });
   }
 </script>
 

@@ -1,15 +1,9 @@
-import type {
-  LocalizedString,
-  OfficialListChange,
-  OfficialListData,
-  PersonalIdentifierKind
-} from '@openvaa/app-shared';
+import { PERSONAL_IDENTIFIER_KINDS } from '@openvaa/app-shared';
+import type { OfficialListChange, OfficialListData, PersonalIdentifierKind } from '@openvaa/app-shared';
 
 /** What a column of an official list can hold. A person's name is in one column, or in two. */
 export const LIST_FIELDS = [
-  'identity_code',
-  'birth_date',
-  'other',
+  ...PERSONAL_IDENTIFIER_KINDS,
   'external_id',
   'name',
   'first_name',
@@ -22,9 +16,7 @@ export type ListField = (typeof LIST_FIELDS)[number];
 
 /** What a row can be matched with a candidate by. */
 export const LIST_CRITERIA = [
-  'identity_code',
-  'birth_date',
-  'other',
+  ...PERSONAL_IDENTIFIER_KINDS,
   'external_id',
   'name',
   'constituency',
@@ -64,10 +56,10 @@ export type ValueChoices = { constituency: Readonly<Record<string, string>>; par
 
 /**
  * What the comparison says of a row:
- * - `confirmed`: a nomination equal to the row is published;
+ * - `published`: a nomination equal to the row is public, and so is everything it stands under;
  * - `confirmable`: one is stored, and it, the candidate or their party is not confirmed;
  * - `differs`: the candidate's nomination differs from the row;
- * - `missing`: the candidate is not nominated;
+ * - `not_nominated`: the candidate has no such nomination in the project;
  * - `choose`: nobody is matched exactly and there are likely candidates;
  * - `unknown`: nobody is like the row's person;
  * - `unknown_value`: the row's constituency or party is not in the project;
@@ -79,9 +71,9 @@ export const ROW_STATUSES = [
   'unknown_value',
   'duplicate',
   'differs',
-  'missing',
+  'not_nominated',
   'confirmable',
-  'confirmed'
+  'published'
 ] as const;
 export type RowStatus = (typeof ROW_STATUSES)[number];
 
@@ -113,7 +105,7 @@ export type ComparedRow = {
   differences: Array<RowDifference>;
   suggestions: Array<Suggestion>;
   /** The fields whose text is not in the project. */
-  unknownValues: Array<'constituency' | 'party'>;
+  unknownValues: Array<ValueField>;
   /** Whether the matched candidate's name shares no word with the row's. */
   otherName: boolean;
   /** Whether the row is to become a new candidate. */
@@ -124,8 +116,22 @@ export type ListComparison = {
   rows: Array<ComparedRow>;
   /** The stored nominations no row is of, but for those of likely candidates of a row nobody is chosen for yet. */
   absent: Array<{ nomination: StoredNomination; candidate: StoredCandidate }>;
-  /** The texts of the list that name no constituency or party, with how many rows have each. */
-  unknownTexts: Record<'constituency' | 'party', Array<{ key: string; text: string; count: number }>>;
+  /** The texts of the list whose constituency or party an administrator chooses. */
+  valueTexts: Record<ValueField, Array<ValueText>>;
 };
 
-export type { LocalizedString, OfficialListChange, OfficialListData };
+/** The fields of a row that name something of the project. */
+export type ValueField = keyof ValueChoices;
+
+/** A text of the list that names no constituency or party by itself. */
+export type ValueText = {
+  /** The text's `textKey`. */
+  key: string;
+  text: string;
+  /** How many rows have the text. */
+  count: number;
+  /** What was chosen for it: an id, or an empty string for no party. Undefined while nothing is. */
+  chosen?: string;
+};
+
+export type { OfficialListChange, OfficialListData };

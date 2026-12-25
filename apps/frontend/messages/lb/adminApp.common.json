@@ -18,7 +18,8 @@
       "apply": "Uwenden",
       "constituency": "Wahlbezierk",
       "active": "Aktiv Filteren",
-      "remove": "Filter ewechhuelen: {filter}"
+      "remove": "Filter ewechhuelen: {filter}",
+      "value": "{field}: {value}"
     },
     "groups": {
       "people": "Persounen a Messagen",

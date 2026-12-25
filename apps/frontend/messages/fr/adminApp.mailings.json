@@ -16,6 +16,10 @@
       }
     ],
     "noSubject": "Pas encore d’objet",
+    "announcement": {
+      "name": "Annonce des invitations",
+      "text": "Il s’agit du message fixe envoyé aux personnes invitées par e-mail. Il nomme l’application et indique où demander un lien de connexion."
+    },
     "deleted": "Le brouillon a été supprimé.",
     "columns": {
       "subject": "Objet",
@@ -59,7 +63,7 @@
       "show": "Afficher la recherche"
     },
     "editor": {
-      "title": "E-mail à plusieurs destinataires",
+      "title": "Envoi groupé",
       "save": "Enregistrer et prévisualiser",
       "languages": "Chaque personne reçoit l’e-mail dans sa langue s’il est écrit dans cette langue, sinon dans la langue suivante : {language}. Celle-ci est nécessaire, les autres sont facultatives.",
       "subject": "Objet : {language}",
@@ -67,7 +71,7 @@
     },
     "variables": {
       "title": "Informations personnelles dans le texte",
-      "hint": "Appuyez sur l’une d’elles pour l’ajouter à l’endroit du curseur dans le texte. Elle est remplacée par l’information propre à chaque personne.",
+      "hint": "Appuyez sur l’une d’elles pour l’ajouter à l’endroit du curseur dans le texte. Elle est remplacée par l’information propre à chaque personne. Pour une personne qui a plusieurs candidatures, l’élection, la circonscription et le parti proviennent d’une seule d’entre elles : celle qui correspond à l’élection, à la circonscription ou au parti utilisés pour rechercher le groupe, sinon une candidature de la première élection.",
       "firstName": "Prénom",
       "lastName": "Nom",
       "organization": "Parti",
@@ -122,6 +126,7 @@
         }
       ],
       "languages": "Personnes par langue : {languages}.",
+      "languageCount": "{language} : {count}",
       "unreached": [
         {
           "declarations": ["input count"],
@@ -181,7 +186,7 @@
         }
       ],
       "consequence": "Un e-mail envoyé ne peut pas être repris. L’envoi se poursuit même si vous fermez cette page, et chaque personne reçoit l’e-mail une seule fois.",
-      "changed": "Rien n’a été envoyé, car le groupe ou une information du groupe a changé depuis le décompte. Nombre de destinataires avant : {before}. Nombre actuel : {now}. Vérifiez et envoyez de nouveau."
+      "changed": "Rien n’a été envoyé, car le groupe, une information du groupe ou les textes ont changé depuis le décompte. Nombre de destinataires avant : {before}. Nombre actuel : {now}. Vérifiez et envoyez de nouveau."
     },
     "refusals": {
       "notFound": "L’e-mail est introuvable ou a déjà été envoyé. Rechargez la page.",
@@ -189,6 +194,7 @@
       "noAddress": "Votre propre compte n’a pas d’adresse à laquelle envoyer le test.",
       "empty": "Il n’y a personne à qui envoyer l’e-mail.",
       "limit": "Le nombre d’e-mails restant pour aujourd’hui ne suffit pas. Choisissez un groupe plus petit ou envoyez-le demain.",
+      "changed": "Rien n’a été envoyé, car le groupe a changé depuis le décompte. Fermez cette fenêtre et recommencez.",
       "failure": "Une erreur s’est produite. Veuillez réessayer."
     },
     "progress": {
@@ -227,7 +233,8 @@
         "failed": "le serveur de messagerie n’a pas accepté l’e-mail",
         "incomplete": "une information personnelle utilisée dans le texte manquait",
         "gone": "l’adresse a été supprimée avant son tour",
-        "unknown": "l’envoi a été interrompu : on ne sait pas si l’e-mail a été envoyé"
+        "unknown": "l’envoi a été interrompu : on ne sait pas si l’e-mail a été envoyé",
+        "withCode": "{problem} ({code})"
       }
     },
     "delete": {

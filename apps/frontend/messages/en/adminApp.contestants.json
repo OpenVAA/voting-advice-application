@@ -76,8 +76,7 @@
         "label": "Sign-in link",
         "resetBody": "Anyone who has this link can set a new password and sign in as {contestant}. Treat it like a password: give it only to them, through a channel you trust. It works once, and only until a newer link is made.",
         "resetLabel": "Password reset link",
-        "show": "Show the link",
-        "title": "Copy sign-in link"
+        "show": "Show the link"
       },
       "createInvitation": {
         "body": "The invitation is created for the address. Send the sign-in link to deliver it.",
@@ -94,7 +93,10 @@
         "title": "Reissue invitation"
       },
       "unconfirm": {
-        "body": "Voters will no longer see {contestant} in the app until they are confirmed again.",
+        "body": {
+          "candidate": "Voters will no longer see {contestant} in the app until they are confirmed again.",
+          "organization": "Voters will no longer see {contestant}, or the candidates nominated under it, in the app until it is confirmed again."
+        },
         "title": "Remove confirmation"
       }
     },
@@ -185,6 +187,8 @@
       "none": "There is no address a link could be sent to. Open the contestant’s page to invite one.",
       "open": "Send a link",
       "openFor": "Send a link: {name}",
+      "resetSentTo": "{name}: The password reset link was sent.",
+      "sentTo": "{name}: The sign-in link was sent.",
       "title": "Send or copy a link: {name}"
     },
     "loadFailed": "The contestants could not be loaded. Please try again.",
@@ -235,7 +239,10 @@
           "title": "Confirm all nominations"
         },
         "unconfirm": {
-          "body": "Voters will no longer see {contestant} in {election}, {constituency}, until the nomination is confirmed again.",
+          "body": {
+            "candidate": "Voters will no longer see {contestant} in {election}, {constituency}, until the nomination is confirmed again.",
+            "organization": "Voters will no longer see {contestant} in {election}, {constituency}, until the nomination is confirmed again. The candidates nominated under it there are hidden too."
+          },
           "title": "Remove the confirmation of this nomination?"
         }
       },

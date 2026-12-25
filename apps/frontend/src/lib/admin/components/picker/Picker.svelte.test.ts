@@ -2,10 +2,10 @@
  * `Picker.svelte`: searching, choosing by keyboard and pointer, the windowed list, the posted values, the chips and what closes the list.
  */
 
-import { flushSync, mount, tick, unmount } from 'svelte';
+import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
-import { mockLayout } from '../popup/popup.testUtils';
+import { mockLayout, press, settle } from '../popup/popup.testUtils';
 import type { PickerOption, PickerProps } from './Picker.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -33,14 +33,6 @@ afterEach(async () => {
   await settle();
 });
 
-/** Let the library's ticks and timers run. */
-async function settle(): Promise<void> {
-  flushSync();
-  await tick();
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  flushSync();
-}
-
 function render(props: Partial<PickerProps>, target: HTMLElement = document.body): HTMLElement {
   const host = target.appendChild(document.createElement('div'));
   const component = mount(Picker, {
@@ -65,13 +57,6 @@ function posted(host: HTMLElement): Array<string> {
   return [...host.querySelectorAll<HTMLInputElement>('input[type="hidden"][name="area"]')].map(({ value }) => value);
 }
 
-async function press(key: string): Promise<KeyboardEvent> {
-  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-  (document.activeElement ?? document.body).dispatchEvent(event);
-  await settle();
-  return event;
-}
-
 async function type(text: string): Promise<void> {
   box().value = text;
   box().dispatchEvent(new InputEvent('input', { bubbles: true }));
@@ -80,10 +65,10 @@ async function type(text: string): Promise<void> {
 
 describe('Picker', () => {
   it('names the text box and ties the hint and the error to it', async () => {
-    const host = render({ hint: 'A hint', error: 'Choose one', required: true });
+    const host = render({ hint: 'A hint', error: 'Choose one', required: true, 'aria-describedby': 'note' });
     expect(host.querySelector('label[for="p"]')?.textContent).toContain('Area');
     expect(box().getAttribute('role')).toBe('combobox');
-    expect(box().getAttribute('aria-describedby')).toBe('p-hint p-error');
+    expect(box().getAttribute('aria-describedby')).toBe('p-hint p-error note');
     expect(box().getAttribute('aria-invalid')).toBe('true');
     expect(box().getAttribute('aria-required')).toBe('true');
     await expectNoAxeViolations(host);

@@ -7,7 +7,7 @@ The form of one group of settings: an `EditorForm` with the control of every set
 - **Defaults:** a setting whose value is not the default shows the default and a button that returns to it.
 - **Contradictions:** what the values contradict, in each other or in the project, is said at the setting that fixes it, as the values change. None of it keeps the form from being saved.
 - **Effects:** a save that does more than change the setting, such as opening the project to voters, first says what it does and asks.
-- **Two admins:** a save of a setting that somebody else has changed since says so, as `EditorForm` does.
+- **Two admins:** a save of a group that somebody else has changed since says so, as `EditorForm` does. Only what the admin edited is posted, so saving again leaves the other settings, and the other languages of a text, as they are now.
 
 ### Properties
 
@@ -18,20 +18,22 @@ The form of one group of settings: an `EditorForm` with the control of every set
 -->
 
 <script lang="ts">
-  import { REGISTRATION_MODES, staticSettings } from '@openvaa/app-shared';
+  import { REGISTRATION_MODES, supportedLocaleCodes } from '@openvaa/app-shared';
   import { tick, untrack } from 'svelte';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EditorForm } from '#lib/admin/components/editorForm/index.ts';
+  import { sortedOptions } from '#lib/admin/components/picker/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { localeName, localeNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
+  import { idRefs } from '#lib/utils/components.ts';
   import SettingControl from './SettingControl.svelte';
   import { settingControlId, settingId } from './settingControlId';
   import { settingEffects, settingWarnings } from '../settingsAdvice';
   import { defaultOf, keyOf } from '../settingsFields';
-  import { initialValues, questionOf, sameSetting, servedTypesOf, valuesByKey } from '../settingsForm';
+  import { editedValues, initialValues, questionOf, sameSetting, servedTypesOf, valuesByKey } from '../settingsForm';
   import type { LocalizedString } from '@openvaa/app-shared';
   import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
   import type { PickerOption } from '#lib/admin/components/picker/index.ts';
@@ -47,12 +49,10 @@ The form of one group of settings: an `EditorForm` with the control of every set
   const { t } = ctx;
 
   const LOCALE_CODES = projectLocales();
-  const POOL = staticSettings.supportedLocales.map(({ code }) => code);
+  const POOL = supportedLocaleCodes();
 
   /** The values the form is mounted with. The page mounts it again for every new version of the settings. */
-  const initial = untrack(() =>
-    initialValues(group, valuesByKey(JSON.parse(data.version) as Array<StoredMember>), POOL)
-  );
+  const initial = untrack(() => valuesOf(data.version));
   let values = $state.raw<SettingValues>({ ...initial });
   /** How many times each setting was returned to its default, which mounts a control that keeps its own text again. */
   let returned = $state<Record<string, number>>({});
@@ -61,7 +61,13 @@ The form of one group of settings: an `EditorForm` with the control of every set
   let effectsDialog = $state<ConfirmDialog | undefined>();
 
   const conflict = $derived(form?.type === 'changed' && form.version !== data.version ? form.version : undefined);
-  const effects = $derived(settingEffects(group, initial, values));
+  /** What a save posts: only what the admin edited, so that it leaves the settings that somebody else changed. */
+  const edited = $derived(editedValues(group, initial, values, LOCALE_CODES));
+  /** What a save leads to, told from the newest values known. */
+  const effects = $derived.by(() => {
+    const current = conflict === undefined ? initial : valuesOf(conflict);
+    return settingEffects(group, current, { ...current, ...edited });
+  });
   const warnings = $derived(group.store === 'app' ? settingWarnings({ ...data.values, ...values }, data.facts) : []);
 
   const choices = $derived<SettingChoices>({
@@ -80,16 +86,22 @@ The form of one group of settings: an `EditorForm` with the control of every set
     })
   );
 
+  /** The values in effect of a version of the group's stored members. */
+  function valuesOf(version: string): SettingValues {
+    return initialValues(group, valuesByKey(JSON.parse(version) as Array<StoredMember>), POOL);
+  }
+
   function languages(codes: ReadonlyArray<string>): Array<{ code: string; name: string }> {
     const names = localeNames(codes, ctx.locale);
     return codes.map((code) => ({ code, name: names[code] }));
   }
 
   function rowOptions(rows: Readonly<Record<string, LocalizedString | null>>): Array<PickerOption> {
-    const collator = new Intl.Collator(ctx.locale, { numeric: true });
-    return Object.entries(rows)
-      .map(([value, name]) => ({ value, label: translate(name, ctx.locale) || value }))
-      .sort((a, b) => collator.compare(a.label, b.label));
+    const options = Object.entries(rows).map(([value, name]) => ({
+      value,
+      label: translate(name, ctx.locale) || value
+    }));
+    return sortedOptions(options, ctx.locale);
   }
 
   function errorOn(field: SettingField): string | undefined {
@@ -98,7 +110,7 @@ The form of one group of settings: an `EditorForm` with the control of every set
       case undefined:
         return undefined;
       case 'missing':
-        return field.kind === 'localized'
+        return field.type === 'localized'
           ? t('adminApp.collections.errors.missingLanguage', { language: localeName(LOCALE_CODES[0], ctx.locale) })
           : t('adminApp.collections.errors.missing');
       case 'tooLong':
@@ -114,12 +126,12 @@ The form of one group of settings: an `EditorForm` with the control of every set
             : 'adminApp.settings.errors.surveyLink'
         );
       case 'invalid':
-        switch (field.kind) {
+        switch (field.type) {
           case 'url':
           case 'email':
           case 'senderName':
           case 'number':
-            return t(`adminApp.settings.errors.${field.kind}`);
+            return t(`adminApp.settings.errors.${field.type}`);
           default:
             return t('adminApp.collections.errors.invalid');
         }
@@ -140,25 +152,35 @@ The form of one group of settings: an `EditorForm` with the control of every set
     return group.store === 'app' && !sameSetting(field, values[keyOf(field)], defaultOf(field) ?? null);
   }
 
+  /** The ids of what is said below a setting's control. */
+  function notesOf(field: SettingField): string | undefined {
+    const id = settingId(keyOf(field));
+    return idRefs(warningOn(field) ? `${id}-warning` : undefined, differs(field) ? `${id}-default` : undefined);
+  }
+
   /** A setting's default in words. */
   function defaultText(field: SettingField): string {
     function word(option: string): string {
       return field.options?.[option] ? t(field.options[option]) : option;
     }
 
+    function listOf(words: Array<string>): string {
+      return new Intl.ListFormat(ctx.locale, { style: 'short', type: 'unit' }).format(words);
+    }
+
     const value = defaultOf(field);
     const none = t('adminApp.collections.editor.none');
-    switch (field.kind) {
+    switch (field.type) {
       case 'boolean':
         return t(value === true ? 'adminApp.collections.editor.yes' : 'adminApp.collections.editor.no');
       case 'choice':
       case 'autoBoolean':
         return value ? word(String(value)) : field.unset ? t(field.unset) : none;
-      case 'list':
-        return ((value ?? []) as Array<string>).map(word).join(', ') || none;
+      case 'choiceList':
+        return listOf(((value ?? []) as Array<string>).map(word)) || none;
       case 'cardContents':
         return (
-          ((value ?? []) as CardContentsValue).map((item) => word(questionOf(item) ?? String(item))).join(', ') || none
+          listOf(((value ?? []) as CardContentsValue).map((item) => word(questionOf(item) ?? String(item)))) || none
         );
       case 'registration':
         return servedTypesOf(value as RegistrationValue)
@@ -167,9 +189,12 @@ The form of one group of settings: an `EditorForm` with the control of every set
             const words = REGISTRATION_MODES.filter((mode) => modes.includes(mode)).map((mode) =>
               t(`adminApp.settings.options.registration.${mode}`)
             );
-            return `${t(`adminApp.settings.registration.${type}`)}: ${words.join(', ') || t('adminApp.settings.registration.noModes')}`;
+            return t('adminApp.settings.registration.summary', {
+              type: t(`adminApp.settings.registration.${type}`),
+              modes: listOf(words) || t('adminApp.settings.registration.noModes')
+            });
           })
-          .join('. ');
+          .join(' ');
       default:
         return value === undefined ? none : String(value);
     }
@@ -204,12 +229,13 @@ The form of one group of settings: an `EditorForm` with the control of every set
   check={checkEffects}
   version={conflict ?? data.version}
   conflict={conflict !== undefined}
+  editsOnly
   saved={form?.type === 'saved'}
   errors={summaryItems}
   refusal={form?.type === 'error' ? t('adminApp.collections.editor.writeFailed') : undefined}
   reply={form}
   status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved'), key: form } : undefined}>
-  <input type="hidden" name="values" value={JSON.stringify(values)} />
+  <input type="hidden" name="values" value={JSON.stringify(edited)} />
   <div class="gap-xl flex flex-col">
     {#each group.fields as field (keyOf(field))}
       {@const key = keyOf(field)}
@@ -221,9 +247,14 @@ The form of one group of settings: an `EditorForm` with the control of every set
             onChange={(value) => setValue(key, value)}
             id={settingId(key)}
             error={errorOn(field)}
+            describedBy={notesOf(field)}
             {choices} />
         {/key}
-        <StatusBanner tone="warning" message={warningOn(field)} data-testid="admin-setting-{key}-warning" />
+        <StatusBanner
+          tone="warning"
+          message={warningOn(field)}
+          messageId="{settingId(key)}-warning"
+          data-testid="admin-setting-{key}-warning" />
         {#if differs(field)}
           <div class="gap-md flex flex-wrap items-baseline">
             <p class="small-info" id="{settingId(key)}-default" data-testid="admin-setting-{key}-default">

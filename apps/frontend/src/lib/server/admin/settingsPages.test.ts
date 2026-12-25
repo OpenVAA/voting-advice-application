@@ -118,6 +118,13 @@ describe('loadSettingsGroup', () => {
     const data = await loadSettingsGroup(writerWith(), ADMIN, 'project');
     expect(data?.account).toEqual({ status: 'active', features: ['llm'], host: null });
   });
+
+  it.each(['project', 'matching'])('reads the rows of a group once: %s', async (id) => {
+    const writer = writerWith();
+    await loadSettingsGroup(writer, ADMIN, id);
+    expect(writer.getStoredSettings).toHaveBeenCalledOnce();
+    expect(writer.getProjectSettings).toHaveBeenCalledTimes(id === 'project' ? 1 : 0);
+  });
 });
 
 describe('saveSettings', () => {
@@ -128,6 +135,24 @@ describe('saveSettings', () => {
     expect(writer.saveAppSettings).toHaveBeenCalledExactlyOnceWith(
       Object.keys(MATCHING).map((key) => ({ path: key.split('.') })),
       [{ path: ['matching', 'minimumAnswers'], value: 8 }]
+    );
+  });
+
+  it('leaves alone a setting that somebody else changed and the form does not post', async () => {
+    const writer = writerWith();
+    const form = new FormData();
+    form.set(
+      'expectedVersion',
+      JSON.stringify([
+        { path: ['name'], value: 'Vote' },
+        { path: ['open_for_voters'], value: true }
+      ])
+    );
+    form.set('values', JSON.stringify({ name: 'Vote 2027' }));
+    expect(await saveSettings(writer, 'project', form, ['en'])).toEqual({ type: 'saved' });
+    expect(writer.saveProjectSettings).toHaveBeenCalledExactlyOnceWith(
+      { name: 'Vote', open_for_voters: true },
+      { name: 'Vote 2027' }
     );
   });
 

@@ -1,4 +1,4 @@
-import { allowedParentTypes, ENTITY_TYPE, isNominableInShape } from '@openvaa/data';
+import { allowedParentTypes, ENTITY_TYPE } from '@openvaa/data';
 import type { LocalizedString, NominationInput, NominationPanelElement } from '@openvaa/app-shared';
 import type { EntityType, NominationShape } from '@openvaa/data';
 
@@ -19,7 +19,7 @@ export type NominationElection = {
   multipleRounds: boolean;
 };
 
-/** An entity to be nominated under. `of`: the party of a faction. */
+/** An entity to be nominated under. `of`: the organization of a faction. */
 export type NominationParent = {
   type: EntityType;
   id: string;
@@ -32,6 +32,16 @@ export type NominationChoices = {
   elections: Array<NominationElection>;
   constituencies: Record<string, LocalizedString | null>;
   parents: Array<NominationParent>;
+};
+
+/** What an entity's page is given of its nominations. `nominations` and `choices` are null when they could not be read. */
+export type EntityNominationsData = {
+  nominations: Array<NominationPanelElement> | null;
+  choices: NominationChoices | null;
+  /** Whether the caller may add, edit and remove nominations. */
+  mayEdit: boolean;
+  /** Whether the caller may confirm them. */
+  mayConfirm: boolean;
 };
 
 /** The choices made so far. An empty text is no choice, and `parent` is a {@link parentValue} or {@link KEEP_PARENT}. */
@@ -78,13 +88,8 @@ export function draftOf(nomination?: NominationPanelElement): NominationDraft {
   };
 }
 
-/** Whether an election with a nomination shape admits a type of entity. */
-export function admits(shape: NominationShape, type: EntityType): boolean {
-  return isNominableInShape(shape, type);
-}
-
 /**
- * The types of parent an administrator chooses among, and whether one must be chosen. A candidate can also be nominated under a faction of a party. A faction's parent is the party it belongs to, which nobody chooses.
+ * The types of parent an administrator chooses among, and whether one must be chosen. A candidate can also be nominated under a faction of an organization. A faction's parent is the organization it belongs to, which nobody chooses.
  * @param shape - The election's nomination shape.
  * @param type - The nominated entity's type.
  */
@@ -93,9 +98,7 @@ export function parentRule(
   type: EntityType
 ): { types: ReadonlyArray<EntityType>; required: boolean } {
   if (!shape || type === ENTITY_TYPE.Faction) return { types: [], required: false };
-  const { types, required } = allowedParentTypes(shape, type);
-  const withFactions = type === ENTITY_TYPE.Candidate && types.length > 0 && admits(shape, ENTITY_TYPE.Faction);
-  return { types: withFactions ? [...types, ENTITY_TYPE.Faction] : types, required };
+  return allowedParentTypes(shape, type, { factions: true });
 }
 
 /** The election a draft names. */

@@ -32,7 +32,10 @@
     },
     "details": {
       "changeSelection": "Muuda valikut",
-      "confirmedNote": "See kandidatuur on kinnitatud. Kui sa seda muudad, peab administraator selle uuesti kinnitama ja valijad seda seni ei näe.",
+      "confirmedNote": {
+        "candidate": "See kandidatuur on kinnitatud. Kui sa seda muudad, peab administraator selle uuesti kinnitama ja valijad seda seni ei näe.",
+        "organization": "See kandidatuur on kinnitatud. Kui sa seda muudad, peab administraator selle uuesti kinnitama ja valijad seda seni ei näe. Peidetakse ka selle all kandideerivad kandidaadid."
+      },
       "ingress": "Kontrolli iga kandidatuuri andmeid. Enne jätkamist ei salvestata midagi.",
       "keep": "Säilita see kandidatuur",
       "newNote": "See kandidatuur on uus. Administraator peab selle kinnitama ja valijad seda seni ei näe.",

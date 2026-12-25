@@ -35,6 +35,19 @@
         }
       ],
       "unservedLocales": "Tekst på {languages}, som dette projekt ikke bruger, udelades af filen. Hvis filen importeres senere, bevares den gemte tekst.",
+      "reasonNothingChosen": "Vælg mindst én slags rækker at eksportere.",
+      "answersOmitted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 svar udelades af filen: dets spørgsmål er en kladde eller mangler et eksternt id.",
+            "count=*": "{count} svar udelades af filen: deres spørgsmål er kladder eller mangler et eksternt id."
+          }
+        }
+      ],
+      "tooManyRows": "Filen bliver fuldstændig, men den har {count} rækker, og én import tager højst {maxRows}. Del filen op, før du importerer den.",
+      "tooLarge": "Filen er downloadet og fuldstændig, men den er større end de {maxMb} MB, som én import tager. Del den op, før du importerer den.",
       "download": "Hent fil",
       "done": [
         {
@@ -120,8 +133,6 @@
         "hintJson": "En JSON-fil eksporteret fra denne side. Højst {maxMb} MB og {maxRows} rækker i alt."
       },
       "check": "Kontrollér fil",
-      "checking": "Filen sammenlignes med de gemte spørgsmål…",
-      "checkFailed": "Filen kunne ikke kontrolleres mod de gemte spørgsmål, og intet blev importeret. Prøv igen.",
       "chooseAnother": "Vælg en anden fil",
       "previewRegion": "Rækker i filen",
       "commit": "Importér ændringer"
@@ -130,6 +141,7 @@
       "missing": "Vælg en fil at importere.",
       "wrongType": "Vælg en JSON-, CSV- eller Excel-fil.",
       "tooLarge": "Filen er større end {maxMb} MB. Del den op i mindre filer.",
+      "tooLargeToSend": "Filens indhold er for stort til at sende til serveren. Del den op i mindre filer.",
       "tooManyRows": "Filen har mere end {maxRows} rækker. Del den op i mindre filer.",
       "empty": "Filen er tom.",
       "readJson": "{fileName}: JSON, formatversion {version}.",
@@ -158,9 +170,7 @@
             "count=*": "{count} gemte kategorier og spørgsmål er ikke i filen. De lades uændrede: en import sletter eller afpublicerer aldrig."
           }
         }
-      ],
-      "noChanges": "Filen svarer til de gemte spørgsmål: en import af den ville ikke ændre noget.",
-      "serverCheckPending": "Filen kontrolleres mod de gemte spørgsmål, når disse fejl er rettet."
+      ]
     },
     "sections": {
       "errors": "Fejl ({count})",
@@ -254,13 +264,22 @@
       "autoCategory": "Opretter kladdekategorien {category}, som projektet ikke har. Nærmeste eksisterende: {closest}. Ret filen, og vælg den igen for at bruge den.",
       "autoCategoryNoMatch": "Opretter kladdekategorien {category}, som projektet ikke har. Projektet har ingen kategori med et lignende eksternt id.",
       "unservedLocales": "Filen har tekst på {languages}, som dette projekt ikke bruger. Den importeres ikke.",
-      "storedUnservedLocales": "De gemte spørgsmål har også tekst på {languages}, som dette projekt ikke bruger. Den vises ikke her, og importen lader den være uændret.",
       "sortOrderAppended": "Placeres sidst i {category}.",
       "sortOrderAppendedCategory": "Placeres efter den sidste kategori.",
       "digitsId": "Det eksterne id {id} består kun af cifre, og det gemte {stored} adskiller sig kun ved foranstillede nuller. Et regneark kan have fjernet dem, så denne række opretter et nyt element i stedet for at opdatere {stored}.",
       "decimalComma": "{value} blev læst som tallet {number}.",
       "scientificId": "Det eksterne id {id} ligner et tal, som et regneark har omskrevet, f.eks. 1.23E+15. Kontrollér, at det er det id, du mente.",
       "clearOnEmptyStored": "{field} er allerede tom, så {token} ændrer intet.",
+      "parentsCreated": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "{ids} har ingen opstilling der endnu. Der oprettes en ubekræftet.",
+            "count=*": "Disse partier, fraktioner eller valgalliancer har ingen opstilling der endnu. Der oprettes en ubekræftet for hver: {ids}."
+          }
+        }
+      ],
       "linksKept": "{field}: i filen mangler {ids}. De gemte links bevares.",
       "linksRemoved": "{field}: i filen mangler {ids}, så disse links fjernes."
     },
@@ -304,38 +323,14 @@
           }
         }
       ],
-      "reasonNothing": "Der er intet at importere: filen svarer til de gemte spørgsmål.",
       "reasonConfirm": "Sæt først flueben i bekræftelsen for de besvarede spørgsmål.",
-      "stale": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Intet blev importeret: kategorierne og spørgsmålene ændrede sig efter kontrollen. Kontrollér filen igen for at se de aktuelle ændringer.",
-            "count=1": "Intet blev importeret: 1 af disse kategorier og spørgsmål ændrede sig efter kontrollen. Kontrollér filen igen for at se de aktuelle ændringer.",
-            "count=*": "Intet blev importeret: {count} af disse kategorier og spørgsmål ændrede sig efter kontrollen. Kontrollér filen igen for at se de aktuelle ændringer."
-          }
-        }
-      ],
       "recheck": "Kontrollér filen igen",
       "refusedAnswers": "Intet blev importeret: en ændring ville gøre allerede afgivne svar ugyldige. Kontrollér filen igen for at se hvilke rækker.",
       "refusedInvalid": "Intet blev importeret: databasen afviste et spørgsmåls valgmuligheder, grænser eller kategori. Kontrollér filen igen for at se hvilke rækker.",
-      "refusedForbidden": "Intet blev importeret: du har ikke længere tilladelse til at redigere projektets spørgsmål.",
       "failed": "Intet blev importeret på grund af en fejl. Prøv igen."
     },
     "result": {
       "done": "Importen er gemt.",
-      "created": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Ingen kategorier eller spørgsmål oprettet",
-            "count=1": "1 kategori eller spørgsmål oprettet",
-            "count=*": "{count} kategorier og spørgsmål oprettet"
-          }
-        }
-      ],
       "updated": [
         {
           "declarations": ["input count"],

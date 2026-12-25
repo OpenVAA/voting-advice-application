@@ -5,7 +5,7 @@
  *
  * The reorder action: runs the admin gate before the form is read, refuses an `order` field that is missing, not JSON or not a reorder payload with 400 `invalid` before any write, and answers the writer's outcome as a code: saved as `reordered`, stale with 409, forbidden with 403, invalid with 400 and a failure with 500 `failed`.
  *
- * The delete actions: each runs the admin gate before the form is read, refuses a malformed id with 400 before any write, and answers the writer's outcome as a code; a category that still holds questions is refused as `notEmpty` with 422.
+ * The delete actions: each runs the admin gate before the form is read, refuses a malformed id with 400 before any write, and answers the writer's outcome as a code; a category that still holds questions is refused as `inUse` with 422.
  *
  * @vitest-environment node
  */
@@ -482,11 +482,11 @@ describe('the delete actions', () => {
     expect(mocks.deleteQuestionCategory).toHaveBeenCalledWith(CATEGORY_ID);
   });
 
-  it('refuses a category that still holds questions with 422 notEmpty', async () => {
-    mocks.deleteQuestionCategory.mockResolvedValue({ type: 'notEmpty' });
+  it('refuses a category that still holds questions with 422 inUse', async () => {
+    mocks.deleteQuestionCategory.mockResolvedValue({ type: 'inUse' });
     expect(await post('deleteCategory', { id: CATEGORY_ID })).toMatchObject({
       status: 422,
-      data: { type: 'refused', reason: 'notEmpty' }
+      data: { type: 'refused', reason: 'inUse' }
     });
   });
 
@@ -561,7 +561,7 @@ describe('the reorder action', () => {
 
 describe('the export and import actions', () => {
   it('are registered on the page', () => {
-    for (const name of ['exportQuestions', 'checkImport', 'commitImport'])
+    for (const name of ['exportRows', 'checkImport', 'commitImport'])
       expect(actions).toHaveProperty(name, expect.any(Function));
   });
 
@@ -583,7 +583,7 @@ describe('the export and import actions', () => {
       }
     };
     const registered = actions as unknown as Record<string, (event: unknown) => Promise<unknown>>;
-    for (const name of ['exportQuestions', 'checkImport', 'commitImport'])
+    for (const name of ['exportRows', 'checkImport', 'commitImport'])
       expect(await registered[name](event)).toMatchObject({ status: 403 });
     expect(order).toEqual(['gate', 'gate', 'gate']);
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();

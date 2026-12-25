@@ -2,7 +2,7 @@
 
 # Admin mass mails
 
-The mails written to many contestants, the newest first: drafts, those being sent and those that ended. A new one is started from the contestant list, where its recipients are chosen.
+The mails to many contestants, the newest first: drafts, those being sent and those that ended, announcements of invitations among them. A new one is started from the contestant list, where its recipients are chosen.
 -->
 
 <script lang="ts">
@@ -12,8 +12,9 @@ The mails written to many contestants, the newest first: drafts, those being sen
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { MAILING_STATUS_LABELS } from '#lib/admin/mailings/labels.ts';
-  import { mailingProgress } from '#lib/admin/mailings/mailingProgress.ts';
   import { MAILING_QUERY } from '#lib/admin/mailings/mailingQuery.ts';
+  import { mailingTally } from '#lib/admin/mailings/mailingTally.ts';
+  import { formatDateTime } from '#lib/admin/utils/formatDateTime.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { translate } from '#lib/i18n/index.ts';
@@ -33,8 +34,6 @@ The mails written to many contestants, the newest first: drafts, those being sen
     if (takeOutcome() === 'deleted') status = { text: t('adminApp.mailings.deleted') };
   });
 
-  const time = $derived(new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'medium', timeStyle: 'short' }));
-
   const columns: Array<AdminColumn<MailingSummary>> = $derived([
     { id: 'subject', header: t('adminApp.mailings.columns.subject'), cell: subjectCell, rowHeader: true },
     { id: 'to', header: t('adminApp.mailings.columns.to'), cell: toCell },
@@ -43,9 +42,11 @@ The mails written to many contestants, the newest first: drafts, those being sen
   ]);
 </script>
 
-{#snippet subjectCell({ id, subject }: MailingSummary)}
+{#snippet subjectCell({ id, kind, subject }: MailingSummary)}
   <a class="link" href={getRoute.current({ route: 'AdminAppMailing', id })}>
-    {translate(subject, ctx.locale) || t('adminApp.mailings.noSubject')}
+    {kind === 'announcement'
+      ? t('adminApp.mailings.announcement.name')
+      : translate(subject, ctx.locale) || t('adminApp.mailings.noSubject')}
   </a>
 {/snippet}
 
@@ -54,7 +55,7 @@ The mails written to many contestants, the newest first: drafts, those being sen
 {/snippet}
 
 {#snippet stateCell({ status, counts }: MailingSummary)}
-  {@const { sent, total } = mailingProgress(counts)}
+  {@const { sent, total } = mailingTally(counts)}
   {t(MAILING_STATUS_LABELS[status])}
   {#if status !== 'draft'}
     <span class="small-info block">{t('adminApp.mailings.progress.sent', { sent, total })}</span>
@@ -63,7 +64,7 @@ The mails written to many contestants, the newest first: drafts, those being sen
 
 {#snippet authorCell({ author, started_at, created_at }: MailingSummary)}
   {author ?? '–'}
-  <span class="small-info block">{time.format(new Date(started_at ?? created_at))}</span>
+  <span class="small-info block">{formatDateTime(started_at ?? created_at, ctx.locale)}</span>
 {/snippet}
 
 <AdminPage title={t('adminApp.mailings.title')}>

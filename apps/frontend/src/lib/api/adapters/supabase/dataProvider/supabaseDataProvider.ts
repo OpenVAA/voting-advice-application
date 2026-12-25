@@ -16,6 +16,7 @@ import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { parseAnswers } from '#lib/api/utils/parseAnswers.ts';
+import { projectTextOf } from '#lib/i18n/projectText.ts';
 import { contrastBackgroundsOf, ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
@@ -490,7 +491,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   /**
    * Validate a stored customization and derive its application shape.
    *
-   * The value is validated by {@link parseStoredCustomization}, which drops only the members the schema rejects. String fields, translation overrides and FAQ entries are then localized, storage image and font paths become absolute URLs (the content page heroes' through their per-locale files), and the theme is derived in both schemes. A theme that fails its contrast check, or that `deriveTheme` cannot derive for any other reason, is dropped alone and reported once, so the build-time theme applies and every other member still loads.
+   * The value is validated by {@link parseStoredCustomization}, which drops only the members the schema rejects. String fields and FAQ entries are then localized, translation overrides are resolved by {@link projectTextOf}, storage image and font paths become absolute URLs (the content page heroes' through their per-locale files), and the theme is derived in both schemes. A theme that fails its contrast check, or that `deriveTheme` cannot derive for any other reason, is dropped alone and reported once, so the build-time theme applies and every other member still loads.
    * @param raw - The unvalidated stored customization.
    * @param options - The locale to localize into.
    * @returns The application customization.
@@ -520,15 +521,18 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     result.font = parseStoredFont(stored.font, context.supabaseUrl);
     if (stored.theme) result.theme = deriveStoredTheme(stored.theme);
 
-    // A text is overridden only in the locales it is stored in: in any other, the application's own text in that locale is nearer than an override in another language.
     if (stored.translationOverrides) {
       const localized: Record<string, string> = {};
-      for (const [key, val] of Object.entries(stored.translationOverrides)) {
-        const text = val[localeOptions.locale];
-        if (text) localized[key] = text;
+      const otherLocales: Record<string, string> = {};
+      for (const [key, own] of Object.entries(stored.translationOverrides)) {
+        const shown = projectTextOf(key, own, localeOptions);
+        if (!shown) continue;
+        localized[key] = shown.text;
+        if (shown.locale !== localeOptions.locale) otherLocales[key] = shown.locale;
       }
       // reason: `TranslationKey` is a generated frontend union while the stored keys are arbitrary strings, so this narrowing cannot be decided here and no schema can validate it.
       result.translationOverrides = localized as Record<TranslationKey, string>;
+      result.translationOverrideLocales = otherLocales;
     }
 
     // Localize FAQ entries
@@ -826,9 +830,11 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       }
     }
 
+    const placed = withoutUnplaceable(nominations as Array<InternalFlatNomination>);
+
     // Reverse-fill the parent → children id arrays. The nomination constructors populate these only for nested input (e.g. `org.data.candidates = [...]`), while the flat schema sets only the child → parent edge (`parent_nomination_id`). Without the fill, `OrganizationNomination.candidateNominationIds` is undefined, `hasCandidates` is false, and the default `hideIfMissingAnswers.candidate` setting hides every organization. Every edge type is filled: candidates of organizations and factions, factions of organizations, and organizations of alliances.
     const childIdsByParentAndType = new Map<string, Map<string, Array<string>>>();
-    for (const child of nominations as Array<InternalFlatNomination>) {
+    for (const child of placed) {
       if (!child.parentNominationId) continue;
       let typeMap = childIdsByParentAndType.get(child.parentNominationId);
       if (!typeMap) {
@@ -842,7 +848,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       }
       ids.push(child.id);
     }
-    for (const parent of nominations as Array<InternalFlatNomination>) {
+    for (const parent of placed) {
       const typeMap = childIdsByParentAndType.get(parent.id);
       if (!typeMap) continue;
       const candIds = typeMap.get(ENTITY_TYPE.Candidate);
@@ -860,7 +866,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     }
 
     return {
-      nominations,
+      nominations: placed as Array<AnyNominationVariantPublicData>,
       entities: Array.from(entityMap.values())
     };
   }
@@ -1025,4 +1031,29 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
 
     return { categories, questions };
   }
+}
+
+/**
+ * Leave out the nominations the data model cannot hold, which would make it refuse all of them: a faction's whose parent is not in the result or which has no candidate, and an alliance's which has no organization. They are what an administrator gets by confirming a faction or an alliance before the nominations around it. A nomination under one left out keeps its place and loses its parent.
+ * @param nominations - Every nomination of the result, its parent cleared when the result does not hold it.
+ * @returns The nominations to provide, in the same order.
+ */
+function withoutUnplaceable(nominations: ReadonlyArray<InternalFlatNomination>): Array<InternalFlatNomination> {
+  const childTypes = new Set(
+    nominations.map(({ parentNominationId, entityType }) => `${parentNominationId}:${entityType}`)
+  );
+  function isPlaceable({ id, entityType, parentNominationId }: InternalFlatNomination): boolean {
+    if (entityType === ENTITY_TYPE.Faction)
+      return !!parentNominationId && childTypes.has(`${id}:${ENTITY_TYPE.Candidate}`);
+    if (entityType === ENTITY_TYPE.Alliance) return childTypes.has(`${id}:${ENTITY_TYPE.Organization}`);
+    return true;
+  }
+  const leftOut = new Set(nominations.filter((nomination) => !isPlaceable(nomination)).map(({ id }) => id));
+  return nominations
+    .filter(({ id }) => !leftOut.has(id))
+    .map((nomination) =>
+      nomination.parentNominationId && leftOut.has(nomination.parentNominationId)
+        ? { ...nomination, parentNominationId: null, parentNominationType: undefined }
+        : nomination
+    );
 }

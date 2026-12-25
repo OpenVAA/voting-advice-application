@@ -7,11 +7,12 @@ Which column of a read official list holds what, and what its rows are matched w
 ### Properties
 
 - `table`: the read file.
-- `mapping`: which column holds what, bindable.
-- `criteria`: what the rows are matched by, bindable.
+- `mapping`: which column holds what.
+- `criteria`: what the rows are matched by.
 - `partyNeeded`: whether every nomination of the election needs a party.
 - `constituencyNeeded`: whether the election has several constituencies.
 - `busy`: whether the comparison is being made.
+- `onChange`: called with the mapping and the criteria when either is changed.
 - `onCompare`: called when the comparison is asked for.
 -->
 
@@ -24,15 +25,8 @@ Which column of a read official list holds what, and what its rows are matched w
   import type { ListCriterion, ListField } from '../officialList.type';
   import type { ListMappingProps } from './ListMapping.type';
 
-  let {
-    table,
-    mapping = $bindable(),
-    criteria = $bindable(),
-    partyNeeded,
-    constituencyNeeded,
-    busy,
-    onCompare
-  }: ListMappingProps = $props();
+  let { table, mapping, criteria, partyNeeded, constituencyNeeded, busy, onChange, onCompare }: ListMappingProps =
+    $props();
 
   const { t } = getAppContext();
   const uid = $props.id();
@@ -50,12 +44,14 @@ Which column of a read official list holds what, and what its rows are matched w
 
   /** Give a field a column, taking it from the field that had it. A field new to the list is matched by at once. */
   function setColumn(field: ListField, value: string): void {
-    const next = Object.fromEntries(
+    const others = Object.fromEntries(
       Object.entries(mapping).filter(([other, column]) => other !== field && `${column}` !== value)
     );
-    const before = new Set(offered);
-    mapping = value === '' ? next : { ...next, [field]: Number(value) };
-    criteria = criteriaOf(mapping).filter((criterion) => !before.has(criterion) || criteria.includes(criterion));
+    const next = value === '' ? others : { ...others, [field]: Number(value) };
+    onChange({
+      mapping: next,
+      criteria: criteriaOf(next).filter((criterion) => !offered.includes(criterion) || criteria.includes(criterion))
+    });
   }
 
   function columnLabel(column: number): string {
@@ -94,12 +90,11 @@ Which column of a read official list holds what, and what its rows are matched w
     testId: `admin-list-criterion-${criterion}`
   }))}
   selected={criteria}
-  onChange={(selected) => (criteria = selected as Array<ListCriterion>)}
+  onChange={(selected) => onChange({ mapping, criteria: selected as Array<ListCriterion> })}
   data-testid="admin-list-criteria" />
 
-{#if problem}
-  <p id={reasonId} role="status" data-testid="admin-list-problem">{problem}</p>
-{/if}
+<!-- Mounted while empty too, so that a screen reader announces the text put in it. -->
+<p id={reasonId} role="status" data-testid="admin-list-problem">{problem}</p>
 <Button
   type="button"
   variant="main"

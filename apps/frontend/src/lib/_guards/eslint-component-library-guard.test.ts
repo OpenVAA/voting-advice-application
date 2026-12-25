@@ -40,7 +40,7 @@ describe('the component library guard', () => {
     expect(await messagesOf('lib/admin/utils/__probe__.ts', code)).toHaveLength(1);
   });
 
-  it.each([['lib/admin/components/popover/__probe__.ts'], ['lib/admin/components/popover/__probe__.svelte']])(
+  it.each([['lib/admin/components/picker/__probe__.ts'], ['lib/admin/components/picker/__probe__.svelte']])(
     'allows the library in the kit, in %s',
     async (file) => {
       expect(await messagesOf(file, POPOVER)).toEqual([]);

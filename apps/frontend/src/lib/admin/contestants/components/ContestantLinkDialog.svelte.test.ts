@@ -5,12 +5,16 @@
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { ContestantLinkChoices } from '../contestantLinks';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
-vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t }) }));
+const track = vi.fn();
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  getAppContext: () => ({ t, track: (...args: Array<unknown>) => track(...args) })
+}));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t }) }));
 
 const postAction = vi.fn();
@@ -42,6 +46,7 @@ afterAll(() => restoreDialogs());
 beforeEach(() => {
   postAction.mockReset();
   onSent.mockReset();
+  track.mockReset();
 });
 afterEach(() => teardown());
 
@@ -94,6 +99,7 @@ describe('ContestantLinkDialog', () => {
     expect(privileged.textContent).toContain('adminApp.contestants.account.privileged');
     expect(invitation.querySelectorAll('button')).toHaveLength(2);
     expect(invitation.textContent).not.toContain('Reset');
+    await expectNoAxeViolations(document.body);
   });
 
   it('closes and says what was sent', async () => {
@@ -106,11 +112,14 @@ describe('ContestantLinkDialog', () => {
       userId: 'u1',
       mail: 'recovery'
     });
-    expect(onSent).toHaveBeenCalledWith('Anna Aalto: adminApp.contestants.notices.resetSent');
+    expect(onSent).toHaveBeenCalledWith('adminApp.contestants.links.resetSentTo{"name":"Anna Aalto"}');
     expect(target.querySelector('dialog')?.open).toBe(false);
+    expect(track.mock.calls).toEqual([
+      ['adminContestants_linkMade', { entityType: 'candidate', mail: 'recovery', action: 'send' }]
+    ]);
   });
 
-  it('shows a copied link under the warning, and drops it when the dialog closes', async () => {
+  it('warns before it makes a link, moves focus to the link, and drops it when the dialog closes', async () => {
     const target = await open(choices());
     postAction.mockResolvedValueOnce({
       type: 'success',
@@ -118,13 +127,26 @@ describe('ContestantLinkDialog', () => {
       data: { type: 'link', link: 'https://a.test/l' }
     });
     await press(all(target, 'copy-sign-in')[1]);
+    expect(postAction).toHaveBeenCalledTimes(1);
+    expect(target.textContent).toContain('dialogs.copyLink.body');
+    const [show] = all(target, 'show');
+    expect(document.activeElement).toBe(show);
+    await press(show);
     expect(postAction).toHaveBeenLastCalledWith('copyLink', {
       entityType: 'candidate',
       entityId: 'c1',
       invitationId: 'i1'
     });
-    expect((all(target, 'copied-value')[0] as HTMLInputElement).value).toBe('https://a.test/l');
-    expect(target.textContent).toContain('dialogs.copyLink.body');
+    const field = all(target, 'copied-value')[0] as HTMLInputElement;
+    expect(field.value).toBe('https://a.test/l');
+    await expectNoAxeViolations(document.body);
+    expect(track.mock.calls).toEqual([
+      ['adminContestants_linkMade', { entityType: 'candidate', mail: 'sign-in', action: 'copy' }]
+    ]);
+    expect(document.activeElement).toBe(field);
+    expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toContain(
+      'dialogs.copyLink.body'
+    );
     await press(all(target, 'close')[0]);
     expect(all(target, 'copied-value')).toEqual([]);
     expect(onSent).not.toHaveBeenCalled();
@@ -138,8 +160,22 @@ describe('ContestantLinkDialog', () => {
     expect(target.querySelector('dialog')?.open).toBe(true);
   });
 
+  it('says that it waits for the recipients, and moves focus from Close to the first button among them', async () => {
+    const { promise, resolve } = Promise.withResolvers<unknown>();
+    const target = await open(promise);
+    const status = target.querySelector('[role="status"]')!;
+    expect(status.textContent).toContain('common.loading');
+    all(target, 'close')[0].focus();
+    resolve(choices());
+    await settle();
+    expect(status.isConnected).toBe(true);
+    expect(status.textContent?.trim()).toBe('');
+    expect(document.activeElement).toBe(all(target, 'send-recovery')[0]);
+  });
+
   it('says so when there is no one to send to, no Contestant App or no answer', async () => {
-    expect(all(await open(choices({ accounts: [], invitations: [] })), 'none')).toHaveLength(1);
+    const [none] = all(await open(choices({ accounts: [], invitations: [] })), 'none');
+    expect(none.parentElement?.getAttribute('role')).toBe('status');
     teardown();
     const noApp = await open(choices({ contestantApp: false }));
     expect(all(noApp, 'no-app')).toHaveLength(1);

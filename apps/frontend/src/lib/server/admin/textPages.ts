@@ -11,12 +11,15 @@ import { TEXT_FORMAT } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { TEXT_CATALOG } from 'virtual:openvaa/text-catalog';
 import { z } from 'zod';
+import { pagePermission } from '#lib/admin/features.ts';
 import { changedTexts, expectedTexts, storedTextsOf } from '#lib/admin/texts/storedTexts.ts';
 import { TEXT_QUERY } from '#lib/admin/texts/textQuery.ts';
 import { appOfText, textProblems } from '#lib/admin/texts/textRules.ts';
 import { pageCount } from '#lib/admin/utils/urlList.ts';
 import { t } from '#lib/i18n/index.ts';
+import { projectTextOf } from '#lib/i18n/projectText.ts';
 import { adminRpcFailure, badInput, internalError } from './actionFailures';
+import { mayRead } from './collectionPages';
 import { jsonFieldOf } from './formFields';
 import type { CatalogText } from '#lib/admin/texts/catalog.type.ts';
 import type { StoredTexts } from '#lib/admin/texts/storedTexts.ts';
@@ -24,13 +27,14 @@ import type { TextQuery } from '#lib/admin/texts/textQuery.ts';
 import type { TextApp, TextProblem } from '#lib/admin/texts/textRules.ts';
 import type { TextImportContext } from '#lib/admin/texts/textTransfer.ts';
 import type { AdminWriter, TextOverrides } from '#lib/api/adminWriter.ts';
-import type { CommitWriter, PageAccess } from './collectionPages';
+import type { PageAccess } from './collectionPages';
 import type { StoredReader } from './storedRows';
+import type { CommitWriter } from './transferPages';
 
 /** The writer's methods over texts. */
 export type TextWriter = Pick<AdminWriter, 'getStoredCustomization' | 'saveTextOverrides'>;
 
-/** One text in the list: an excerpt of what the apps show in `locale`, and in which of the project's languages the text is the project's own or breaks a rule. */
+/** One text in the list: an excerpt of what the apps show, written in `locale`, and in which of the project's languages the text is the project's own or breaks a rule. */
 export type TextRow = {
   key: string;
   /** Null for a key the apps no longer have. */
@@ -101,7 +105,7 @@ export async function loadTexts(
   uiLocale: string
 ): Promise<TextListData> {
   const query = TEXT_QUERY.parse(params);
-  if (!mayRead(access)) return { query, page: null, error: false };
+  if (!mayRead(access, pagePermission('AdminAppTexts'))) return { query, page: null, error: false };
   const stored = await readTexts(writer);
   if (!stored) return { query, page: null, error: true };
 
@@ -118,7 +122,7 @@ export async function loadTexts(
     if (query.app && app !== query.app) return [];
     if (query.state === 'changed' && !locales.some((locale) => own?.[locale])) return [];
     if (query.state === 'broken' && !broken.get(key)?.length) return [];
-    const texts = app ? order.map((locale) => [locale, shownText(key, own, locale)]) : Object.entries(own);
+    const texts = app ? order.map((locale) => visibleText(key, own, locale, locales)) : Object.entries(own);
     const shown =
       !sought || searchable(key).includes(sought) ? texts[0] : texts.find(([, text]) => matches(text, sought));
     if (!shown) return [];
@@ -161,7 +165,7 @@ export async function loadText(
   key: string,
   locales: ReadonlyArray<string>
 ): Promise<TextData | null> {
-  if (!mayRead(access)) return null;
+  if (!mayRead(access, pagePermission('AdminAppTexts'))) return null;
   const stored = await readTexts(writer);
   if (!stored) error(500, t('error.500'));
   const text = shippedOf(key);
@@ -174,7 +178,7 @@ export async function loadText(
  * Save one text: only the languages the form changes, against the texts it was loaded with. A text that breaks a rule is refused unless it is stored so already.
  * @param writer - The admin's writer.
  * @param key - The key the address names.
- * @param form - `values`, the texts by locale, and `expectedVersion`, the project's own texts the form was loaded with, both as JSON.
+ * @param form - `values`, the edited texts by locale, and `expectedVersion`, the project's own texts the form was loaded with, both as JSON.
  * @param locales - The project's locales, the default first.
  */
 export async function saveText(writer: TextWriter, key: string, form: FormData, locales: ReadonlyArray<string>) {
@@ -234,7 +238,7 @@ export async function removeUnusedTexts(writer: TextWriter, form: FormData) {
 }
 
 /**
- * What reads the texts of an export, those of the apps the admin chose, or of an import, those its file names. Each is the text the apps show; its version is the project's own texts of the key.
+ * What reads the texts of an export, those of the apps the admin chose, or of an import, those its file names. Each is the project's own text, else the shipped one, in every language on its own; its version is the project's own texts of the key.
  * @param writer - The admin's writer.
  * @param locales - The project's locales, the default first.
  */
@@ -277,7 +281,11 @@ export async function importTexts(
   { items, versions }: Parameters<CommitWriter>[0]
 ): ReturnType<CommitWriter> {
   const expected: TextOverrides = Object.fromEntries(
-    versions.map(({ external_id, updated_at }) => [external_id, VersionSchema.parse(JSON.parse(updated_at ?? '{}'))])
+    versions.flatMap((version) =>
+      'external_id' in version
+        ? [[version.external_id, VersionSchema.parse(JSON.parse(version.updated_at ?? '{}'))]]
+        : []
+    )
   );
   const changes: TextOverrides = Object.fromEntries(
     items.texts.map(({ external_id: key, text }) => {
@@ -291,12 +299,6 @@ export async function importTexts(
   return outcome.type === 'saved' ? { type: 'imported', created: 0, updated: items.texts.length } : outcome;
 }
 
-/** Whether the texts may be read. An unread list of permissions leaves it to the database. */
-function mayRead({ admitted, permissions }: PageAccess): boolean {
-  if (admitted && permissions && !permissions.includes('project.edit_app_settings')) error(403, t('error.403'));
-  return admitted;
-}
-
 /** The project's own texts, or null when they could not be read. */
 async function readTexts(writer: TextWriter): Promise<StoredTexts | null> {
   const read = await writer.getStoredCustomization();
@@ -307,7 +309,18 @@ function shippedOf(key: string): CatalogText | null {
   return Object.hasOwn(TEXT_CATALOG, key) ? TEXT_CATALOG[key] : null;
 }
 
-/** The text an app shows: the project's own, else the shipped one. */
+/** What people see in a locale, and the locale it is written in: the project's own text, for some keys also one in another language, else the shipped one. */
+function visibleText(
+  key: string,
+  own: Readonly<Record<string, string>> | undefined,
+  locale: string,
+  locales: ReadonlyArray<string>
+): [string, string] {
+  const shown = projectTextOf(key, own, { locale, defaultLocale: locales[0], locales });
+  return shown ? [shown.locale, shown.text] : [locale, shownText(key, own, locale)];
+}
+
+/** The text that is a locale's own: the project's, else the shipped one. */
 function shownText(key: string, own: Readonly<Record<string, string>> | undefined, locale: string): string {
   return own?.[locale] ?? TEXT_CATALOG[key].shipped[locale] ?? '';
 }

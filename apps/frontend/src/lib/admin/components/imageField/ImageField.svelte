@@ -22,7 +22,7 @@ An image of an Admin form: the shared image `Input` with the stored or the chose
 
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { MAX_IMAGE_BYTES } from '#lib/admin/imageUpload.ts';
+  import { MAX_IMAGE_BYTES, removalName } from '#lib/admin/imageUpload.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -78,6 +78,6 @@ An image of an Admin form: the shared image `Input` with the stored or the chose
       imageAction={removeButton} />
   {/key}
   {#if url && !image}
-    <input type="hidden" name="{name}.remove" value="true" />
+    <input type="hidden" name={removalName(name)} value="true" />
   {/if}
 </div>

@@ -48,11 +48,11 @@
     },
     "total": [
       {
-        "declarations": ["input count"],
+        "declarations": ["input count", "input total"],
         "selectors": ["count"],
         "match": {
           "count=1": "1 tekst",
-          "count=*": "{count} teksti"
+          "count=*": "{total} teksti"
         }
       }
     ],
@@ -85,6 +85,7 @@
       "shipped": "Algne tekst:",
       "useShipped": "Kasuta algset",
       "useShippedOf": "Kasuta algset: {language}",
+      "shownInstead": "Teksti ei ole selles keeles ümber sõnastatud, seega näevad kasutajad projekti enda teksti teises keeles: {language}.",
       "parameters": "Rakendus täidab kohad {names}. Jäta need muutmata, ükskõik kus need lauses on.",
       "forms": "Sellel tekstil on mitu vormi, näiteks üks ainsuse ja teine mitmuse jaoks. Muuda ainult sisemiste looksulgude vahel olevaid sõnu ja säilita vorm other.",
       "brokenStored": "See tekst on vigane ja rakendused võivad näidata seda valesti või näidata algset."
@@ -108,11 +109,11 @@
       "importIntro": "Vali sellelt lehelt eksporditud fail. Salvestatakse ainult algsest erinevad tekstid ja näed muudatusi enne salvestamist.",
       "absent": [
         {
-          "declarations": ["input count"],
+          "declarations": ["input count", "input total"],
           "selectors": ["count"],
           "match": {
             "count=1": "1 teksti failis pole ja see jääb muutmata.",
-            "count=*": "{count} teksti failis pole ja need jäävad muutmata."
+            "count=*": "{total} teksti failis pole ja need jäävad muutmata."
           }
         }
       ],

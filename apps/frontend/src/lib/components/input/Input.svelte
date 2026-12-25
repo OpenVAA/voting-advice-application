@@ -111,6 +111,7 @@ Multilingual features are only available if the `locales` store contains more th
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { toHexColor } from '#lib/utils/color/toHexColor.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
+  import { isEmailLike } from '#lib/utils/email.ts';
   import { checkUrl } from '#lib/utils/links.ts';
   import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
   import { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
@@ -182,9 +183,6 @@ Multilingual features are only available if the `locales` store contains more th
 
   const uid = $props.id();
   const effectiveId = $derived(id ?? uid);
-
-  // reason: pragmatic regex catches obvious typos; server-side does final validation. The 3 disjoint [^\s@]+ groups have no nested quantifiers, so this regex is ReDoS-safe by construction.
-  const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -465,7 +463,7 @@ Multilingual features are only available if the `locales` store contains more th
       if (currentValue === '') {
         value = '';
       } else {
-        if (!EMAIL_REGEX.test(currentValue)) return handleError('components.input.error.invalidEmail');
+        if (!isEmailLike(currentValue)) return handleError('components.input.error.invalidEmail');
         value = currentValue;
       }
 
@@ -795,7 +793,6 @@ Multilingual features are only available if the `locales` store contains more th
   {:else if type === 'image'}
     <ImagePart
       id={effectiveId}
-      name={restProps.name ?? undefined}
       {label}
       {value}
       {isLoading}
@@ -807,6 +804,7 @@ Multilingual features are only available if the `locales` store contains more th
       action={imageAction}
       {accept}
       fit={imageFit}
+      name={restProps.name ?? undefined}
       {form}
       onChange={handleChange} />
 

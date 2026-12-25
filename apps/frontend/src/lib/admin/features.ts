@@ -193,6 +193,18 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<AdminFeaturePage> = [
 ];
 
 /**
+ * The permission a page of the Admin App needs, for a server load that checks it.
+ * @param route - The page's route.
+ * @returns The `permission` of its entry in `ADMIN_FEATURE_PAGES`.
+ * @throws For a route that is not in the list.
+ */
+export function pagePermission(route: Route): GrantPermission {
+  const page = ADMIN_FEATURE_PAGES.find((candidate) => candidate.route === route);
+  if (!page) throw new Error(`Not a page of ADMIN_FEATURE_PAGES: ${route}`);
+  return page.permission;
+}
+
+/**
  * The entries of `ADMIN_FEATURE_PAGES` offered to the caller.
  * @param access - The protected load's answer, usually `page.data`.
  * @returns The pages that need no disabled feature and no permission the caller is known to lack, in the same order.

@@ -23,10 +23,19 @@ const reportedUnformattable = new Set<string>();
 
 /**
  * Set the overrides of a locale in the current scope, replacing that locale's earlier ones. Called from the root `+layout.ts` after loading the app customization.
+ * @param locale - The locale the overrides are shown in.
+ * @param overrides - The overrides by key.
+ * @param textLocales - The locale of each override that is written in another one, by key.
  */
-export function setOverrides(locale: string, overrides: Record<string, unknown>): void {
+export function setOverrides(
+  locale: string,
+  overrides: Record<string, unknown>,
+  textLocales: Record<string, string> = {}
+): void {
   const scope = currentI18nScope();
-  if (scope) scope.overrides[locale] = flattenObject(overrides);
+  if (!scope) return;
+  scope.overrides[locale] = flattenObject(overrides);
+  scope.overrideLocales = { ...scope.overrideLocales, [locale]: textLocales };
 }
 
 /**
@@ -34,13 +43,22 @@ export function setOverrides(locale: string, overrides: Record<string, unknown>)
  */
 export function clearOverrides(): void {
   const scope = currentI18nScope();
-  if (scope) scope.overrides = {};
+  if (!scope) return;
+  scope.overrides = {};
+  scope.overrideLocales = {};
+}
+
+/**
+ * The `lang` of the element that shows the text of a key: the locale of an override that is written in another language than the page, else `undefined`.
+ */
+export function overrideLang(key: string): string | undefined {
+  return currentI18nScope()?.overrideLocales?.[getLocale()]?.[key];
 }
 
 /**
  * Get an override for a key, or undefined if no override exists.
  *
- * The override is an ICU message formatted with intl-messageformat; HTML tags in it are kept as literal text and ICU quoting is resolved, so `It''s` renders as `It's`. A plain or select argument the template names but `params` omits, or gives as `null` or `undefined`, renders as an empty string.
+ * The override is an ICU message formatted with intl-messageformat in the locale it is written in; HTML tags in it are kept as literal text and ICU quoting is resolved, so `It''s` renders as `It's`. A plain or select argument the template names but `params` omits, or gives as `null` or `undefined`, renders as an empty string.
  *
  * A template that cannot be parsed or formatted, or whose number, date, time or plural argument is missing, returns undefined, so the caller falls back to the compiled message. One that cannot be parsed or formatted is also logged at warn with its key, never with the params, once per locale, key and template.
  */
@@ -52,7 +70,7 @@ export function getOverride(key: string, params?: Record<string, unknown>): stri
   const template = overrides[key];
   let format: IntlMessageFormat;
   try {
-    format = new IntlMessageFormat(template, locale, undefined, { ignoreTag: true });
+    format = new IntlMessageFormat(template, overrideLang(key) ?? locale, undefined, { ignoreTag: true });
   } catch (err) {
     // A parse error describes the template alone, which is configuration, so its message is logged.
     return warnUnformattable(locale, key, template, err instanceof Error ? `${err.name}: ${err.message}` : String(err));

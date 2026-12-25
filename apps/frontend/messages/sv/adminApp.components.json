@@ -39,6 +39,7 @@
       "open": "Öppna kalendern: {field}",
       "clear": "Rensa: {field}",
       "empty": "Tom",
+      "selected": "Valt datum: {date}",
       "previousMonth": "Föregående månad",
       "nextMonth": "Nästa månad"
     },
@@ -48,6 +49,7 @@
     },
     "editorForm": {
       "conflict": "Det här ändrades efter att du öppnade det, av en annan administratör eller av ett bakgrundsjobb. Ladda om för att se den aktuella versionen, vilket kastar dina ändringar, eller spara igen för att ersätta den.",
+      "conflictEditsOnly": "Någon annan har ändrat något här efter att du öppnade sidan. Ladda om för att se den aktuella versionen, vilket kastar dina ändringar, eller spara igen: bara det du har ändrat sparas, och den andras övriga ändringar behålls.",
       "reload": "Ladda om",
       "leave": {
         "title": "Lämna utan att spara?",
@@ -69,6 +71,7 @@
       "notConfirmed": "Uppgifterna är inte bekräftade.",
       "noNomination": "Det finns ingen bekräftad nominering.",
       "parentNotConfirmed": "Partiet eller valalliansen som nomineringen hör till är inte bekräftad.",
+      "noneUnder": "Ingen kandidat eller inget parti med bekräftad nominering hör under den.",
       "notOpen": "Valkompassen är inte öppen för väljarna."
     }
   }

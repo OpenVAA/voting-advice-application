@@ -27,37 +27,17 @@
           }
         }
       ],
-      "sent": [
+      "started": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 besked blev sendt.",
-            "count=*": "{count} beskeder blev sendt."
+            "count=1": "Beskeden sendes til 1 adresse. Følg udsendelsen under Masseudsendelse.",
+            "count=*": "Beskeden sendes til {count} adresser. Følg udsendelsen under Masseudsendelse."
           }
         }
       ],
-      "stopped": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Noget gik galt, efter at 1 besked var sendt. Prøv igen for at fortsætte: ingen får beskeden to gange.",
-            "count=*": "Noget gik galt, efter at {count} beskeder var sendt. Prøv igen for at fortsætte: ingen får beskeden to gange."
-          }
-        }
-      ],
-      "title": "Giv besked om invitationer med e-mail",
-      "unsent": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 besked kunne ikke sendes.",
-            "count=*": "{count} beskeder kunne ikke sendes."
-          }
-        }
-      ]
+      "title": "Giv besked om invitationer med e-mail"
     },
     "bulk": {
       "clear": "Ryd markeringen",
@@ -89,20 +69,20 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Én kandidat får sin egen registreringskode. Koden downloades som et regneark; der sendes intet.",
-            "count=*": "{count} kandidater får hver sin registreringskode. Koderne downloades som ét regneark; der sendes intet."
+            "count=1": "Én kandidat får sin egen registreringskode. Koden downloades som et regneark; der sendes intet. En kandidat med en konto eller en åben e-mailinvitation får ingen kode.",
+            "count=*": "{count} kandidater får hver sin registreringskode. Koderne downloades som ét regneark; der sendes intet. En kandidat med en konto eller en åben e-mailinvitation får ingen kode."
           }
         }
       ],
       "confirm": "Opret og download",
-      "existing": "En kandidat med en åben invitation",
+      "existing": "En kandidat med en ubrugt registreringskode",
       "left": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 kandidat har allerede en konto eller en invitation og fik ingen kode.",
-            "count=*": "{count} kandidater har allerede en konto eller en invitation og fik ingen kode."
+            "count=1": "1 kandidat fik ingen kode, fordi vedkommende allerede har en konto eller en invitation eller ikke længere findes.",
+            "count=*": "{count} kandidater fik ingen kode, fordi de allerede har en konto eller en invitation eller ikke længere findes."
           }
         }
       ],
@@ -118,7 +98,7 @@
       ],
       "none": "Der blev ikke oprettet nogen koder.",
       "progress": "{done} af {total} færdige",
-      "replace": "Får en ny kode, og ubrugte gamle koder holder op med at virke",
+      "replace": "Får en ny kode, og den gamle holder op med at virke",
       "skip": "Beholder den og får ingen ny kode",
       "stopped": "Noget gik galt efter {done} af {total} kandidater. De koder, der nåede at blive oprettet, blev downloadet. Prøv igen for at fortsætte med resten: den næste fil indeholder alle koder.",
       "title": "Opret registreringskoder",

@@ -214,6 +214,7 @@
         "trackEvents": "Och zielen, wat d’Visiteure maachen",
         "trackEventsHint": "Ouni dëst ginn nëmmen d’Säitenopruff gezielt.",
         "consentMode": "Accord",
+        "consentModeHint": "Kläert déi legal Basis, ier Dir ouni Accord zielt.",
         "visitIdMode": "ID vun der Visitt"
       },
       "frontPage": {
@@ -325,6 +326,7 @@
     },
     "registration": {
       "noModes": "keng Aschreiwung méiglech",
+      "summary": "{type}: {modes}.",
       "candidate": "Kandidaten",
       "organization": "Parteien",
       "candidateModes": "Wéi sech d’Kandidaten aschreiwe kënnen",
@@ -341,9 +343,9 @@
           }
         }
       ],
-      "noCandidates": "D’Resultater weisen d’Kandidaten, mee keng Kandidatur vun engem Kandidat ass bestätegt.",
-      "noOrganizations": "D’Resultater weisen d’Parteien, mee keng Kandidatur vun enger Partei ass bestätegt.",
-      "noAlliances": "D’Resultater weisen d’Allianzen, mee keng Kandidatur vun enger Allianz ass bestätegt.",
+      "noCandidates": "D’Resultater weisen d’Kandidaten, mee d’Wieler gesi keen: e Kandidat, seng Kandidatur an alles, wourënner si steet, musse bestätegt sinn.",
+      "noOrganizations": "D’Resultater weisen d’Parteien, mee d’Wieler gesi keng: eng Partei, hir Kandidatur an alles, wourënner si steet, musse bestätegt sinn.",
+      "noAlliances": "D’Resultater weisen d’Allianzen, mee d’Wieler gesi keng: eng Allianz, hir Kandidatur an eng Partei drënner musse bestätegt sinn.",
       "cardQuestion": "D’Kaart weist d’Äntwert op eng Fro, déi et net méi gëtt. Huelt se ewech.",
       "constituencyGroup": "D’Grupp vu Wahlbezierker, déi hei gewielt ass, gëtt et net méi. Wielt eng aner oder keng.",
       "noRegistration": "D’Kandidaten-App ass op, mee kee ka sech aschreiwen: keng Aart vun Aschreiwung ass erlaabt.",
@@ -365,7 +367,8 @@
       "contestantAppOff": "D’Kandidaten an d’Parteie kënnen d’Kandidaten-App net méi benotzen an och net méi aschreiwen. Hir Äntwerte ginn behalen.",
       "locked": "D’Kandidaten an d’Parteie kënnen näischt méi änneren, a kee ka sech aschreiwen.",
       "registration": "Oppen Invitatioune vun enger Aart, déi Dir ewechgeholl hutt, ginn net méi, bis se nees erlaabt ass.",
-      "analyticsOff": "D’Benotzung vun den Appe gëtt net méi gezielt, och net d’Säitenopruff."
+      "analyticsOff": "D’Benotzung vun den Appe gëtt net méi gezielt, och net d’Säitenopruff.",
+      "consentFree": "D’Wieler ginn net no hirem Accord gefrot: wat si an der App maachen, gëtt ouni Nofro gezielt."
     },
     "errors": {
       "number": "Schreift eng ganz Zuel.",

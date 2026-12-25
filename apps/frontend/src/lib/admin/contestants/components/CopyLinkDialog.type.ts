@@ -1,6 +1,9 @@
+import type { ServedEntityType } from '@openvaa/app-shared';
 import type { ContestantLinkTarget } from '#lib/api/adminWriter.ts';
 
 export type CopyLinkDialogProps = {
+  /** The contestant's type. */
+  entityType: ServedEntityType;
   /** The account, with the kind of link it gets, or the invitation the link is for. */
   target: ContestantLinkTarget;
   /** The contestant's name, which the warning names. */

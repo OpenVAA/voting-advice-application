@@ -631,13 +631,13 @@ describe('QuestionForm — semantic-change confirmation', () => {
     expect(requestSubmit).toHaveBeenCalledTimes(1);
     const second = await submit();
     expect(second.cancelled).toBe(false);
-    expect(second.data.get('confirmed')).toBe('true');
+    expect(second.data.get('saveConfirmed')).toBe('true');
     const update = vi.fn(async () => undefined);
     await second.after?.({ update, result: { type: 'failure' } });
     expect(update).toHaveBeenCalledWith({ reset: false });
     const third = await submit();
     expect(third.cancelled).toBe(true);
-    expect(third.data.get('confirmed')).not.toBe('true');
+    expect(third.data.get('saveConfirmed')).not.toBe('true');
   });
 
   it('asks with the unknown-count sentence when the answers could not be counted', async () => {
@@ -696,7 +696,7 @@ describe('QuestionForm — semantic-change confirmation', () => {
     byTestId(dialog, 'admin-question-editor-confirm')!.click();
     await settle();
     expect(requestSubmit).toHaveBeenCalledTimes(1);
-    expect((await submit()).data.get('confirmed')).toBe('true');
+    expect((await submit()).data.get('saveConfirmed')).toBe('true');
   });
 });
 

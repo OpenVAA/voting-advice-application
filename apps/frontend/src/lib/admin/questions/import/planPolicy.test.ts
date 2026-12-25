@@ -8,7 +8,8 @@ import type {
   QuestionImportPatch,
   QuestionPatch
 } from '@openvaa/app-shared';
-import type { ImportPlan, ImportStoredSnapshot, PlanQuestionImportInput } from './importPlan.type';
+import type { ImportPlan } from '#lib/admin/collections/import/importPlan.type.ts';
+import type { ImportStoredSnapshot, PlanQuestionImportInput } from './importPlan.type';
 
 const LOCALES = ['en', 'fi'];
 const NAME = { en: 'Name', fi: 'Nimi' };
@@ -42,7 +43,7 @@ function plan(
 ): ImportPlan {
   const { stored = snapshot(), notices = [], ...rest } = extra;
   return planQuestionImport({
-    patch: { format_version: 1, categories, questions, notices },
+    patch: { format_version: 1, question_categories: categories, questions, notices },
     stored,
     counts: {},
     locales: LOCALES,
@@ -196,7 +197,7 @@ describe('a missing category is created as a draft', () => {
       code: 'autoCategory',
       params: { category: 'fx-cat-econmy', closest: 'fx-cat-economy' }
     });
-    expect(result.summary.autoCategories).toBe(1);
+    expect(result.summary).toMatchObject({ autoCategories: 1 });
     expect(result.summary.create).toBe(3);
   });
 
@@ -402,7 +403,7 @@ describe('the server verdicts', () => {
     const result = planQuestionImport({
       patch: {
         format_version: 1,
-        categories: [],
+        question_categories: [],
         questions: [entry({ external_id: 'fx-q-text', name: { fi: 'X' } })],
         notices: []
       },

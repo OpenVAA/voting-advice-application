@@ -35,6 +35,19 @@
         }
       ],
       "unservedLocales": "Le texte en {languages}, que ce projet n’utilise pas, est laissé hors du fichier. Importer le fichier plus tard conserve le texte enregistré.",
+      "reasonNothingChosen": "Choisissez au moins un type de lignes à exporter.",
+      "answersOmitted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 réponse est laissée hors du fichier : sa question est un brouillon ou n’a pas d’identifiant externe.",
+            "count=*": "{count} réponses sont laissées hors du fichier : leurs questions sont des brouillons ou n’ont pas d’identifiant externe."
+          }
+        }
+      ],
+      "tooManyRows": "Le fichier sera complet, mais il a {count} lignes et une importation en accepte {maxRows} au plus. Divisez le fichier avant de l’importer.",
+      "tooLarge": "Le fichier est téléchargé et complet, mais il dépasse les {maxMb} Mo qu’une importation accepte. Divisez-le avant de l’importer.",
       "download": "Télécharger le fichier",
       "done": [
         {
@@ -120,8 +133,6 @@
         "hintJson": "Un fichier JSON exporté depuis cette page. Au plus {maxMb} Mo et {maxRows} lignes au total."
       },
       "check": "Vérifier le fichier",
-      "checking": "Comparaison du fichier avec les questions enregistrées…",
-      "checkFailed": "Le fichier n’a pas pu être comparé aux questions enregistrées, et rien n’a été importé. Réessayez.",
       "chooseAnother": "Choisir un autre fichier",
       "previewRegion": "Lignes du fichier",
       "commit": "Importer les modifications"
@@ -130,6 +141,7 @@
       "missing": "Choisissez un fichier à importer.",
       "wrongType": "Choisissez un fichier JSON, CSV ou Excel.",
       "tooLarge": "Le fichier dépasse {maxMb} Mo. Divisez-le en fichiers plus petits.",
+      "tooLargeToSend": "Le contenu du fichier est trop volumineux pour être envoyé au serveur. Divisez-le en fichiers plus petits.",
       "tooManyRows": "Le fichier a plus de {maxRows} lignes. Divisez-le en fichiers plus petits.",
       "empty": "Le fichier est vide.",
       "readJson": "{fileName} : JSON, version de format {version}.",
@@ -158,9 +170,7 @@
             "count=*": "{count} catégories et questions enregistrées ne sont pas dans le fichier. Elles restent inchangées : une importation ne supprime ni ne dépublie jamais."
           }
         }
-      ],
-      "noChanges": "Le fichier correspond aux questions enregistrées : l’importer ne changerait rien.",
-      "serverCheckPending": "Le fichier sera comparé aux questions enregistrées une fois ces erreurs corrigées."
+      ]
     },
     "sections": {
       "errors": "Erreurs ({count})",
@@ -254,13 +264,22 @@
       "autoCategory": "Crée la catégorie en brouillon {category}, que le projet n’a pas. La plus proche existante : {closest}. Pour l’utiliser, modifiez le fichier et choisissez-le à nouveau.",
       "autoCategoryNoMatch": "Crée la catégorie en brouillon {category}, que le projet n’a pas. Le projet n’a aucune catégorie avec un identifiant externe similaire.",
       "unservedLocales": "Le fichier contient du texte en {languages}, que ce projet n’utilise pas. Il n’est pas importé.",
-      "storedUnservedLocales": "Les questions enregistrées ont aussi du texte en {languages}, que ce projet n’utilise pas. Il n’est pas affiché ici, et l’importation le conserve tel quel.",
       "sortOrderAppended": "Placée en dernier dans {category}.",
       "sortOrderAppendedCategory": "Placée après la dernière catégorie.",
       "digitsId": "L’identifiant externe {id} ne contient que des chiffres, et l’identifiant enregistré {stored} n’en diffère que par des zéros en tête. Un tableur les a peut-être supprimés : cette ligne crée donc un nouvel élément au lieu de mettre à jour {stored}.",
       "decimalComma": "{value} a été lu comme le nombre {number}.",
       "scientificId": "L’identifiant externe {id} ressemble à un nombre réécrit par un tableur, comme 1.23E+15. Vérifiez qu’il s’agit bien de l’identifiant voulu.",
       "clearOnEmptyStored": "{field} est déjà vide, donc {token} ne change rien.",
+      "parentsCreated": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "{ids} n’y a pas encore de candidature. Une candidature non confirmée est créée.",
+            "count=*": "Ces partis, factions ou alliances n’y ont pas encore de candidature. Une candidature non confirmée est créée pour chacun : {ids}."
+          }
+        }
+      ],
       "linksKept": "{field} : le fichier ne contient pas {ids}. Les liens enregistrés sont conservés.",
       "linksRemoved": "{field} : le fichier ne contient pas {ids}, donc ces liens sont supprimés."
     },
@@ -304,38 +323,14 @@
           }
         }
       ],
-      "reasonNothing": "Il n’y a rien à importer : le fichier correspond aux questions enregistrées.",
       "reasonConfirm": "Cochez d’abord la confirmation pour les questions ayant des réponses.",
-      "stale": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Rien n’a été importé : les catégories et questions ont changé après la vérification. Vérifiez à nouveau le fichier pour voir les modifications actuelles.",
-            "count=1": "Rien n’a été importé : 1 de ces catégories et questions a changé après la vérification. Vérifiez à nouveau le fichier pour voir les modifications actuelles.",
-            "count=*": "Rien n’a été importé : {count} de ces catégories et questions ont changé après la vérification. Vérifiez à nouveau le fichier pour voir les modifications actuelles."
-          }
-        }
-      ],
       "recheck": "Vérifier à nouveau le fichier",
       "refusedAnswers": "Rien n’a été importé : une modification rendrait invalides des réponses déjà données. Vérifiez à nouveau le fichier pour voir quelles lignes.",
       "refusedInvalid": "Rien n’a été importé : la base de données a refusé les choix, les limites ou la catégorie d’une question. Vérifiez à nouveau le fichier pour voir quelles lignes.",
-      "refusedForbidden": "Rien n’a été importé : vous n’avez plus l’autorisation de modifier les questions de ce projet.",
       "failed": "Rien n’a été importé à cause d’une erreur. Réessayez."
     },
     "result": {
       "done": "L’importation est enregistrée.",
-      "created": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Aucune catégorie ni question créée",
-            "count=1": "1 catégorie ou question créée",
-            "count=*": "{count} catégories et questions créées"
-          }
-        }
-      ],
       "updated": [
         {
           "declarations": ["input count"],

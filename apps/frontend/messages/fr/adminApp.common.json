@@ -18,7 +18,8 @@
       "apply": "Appliquer",
       "constituency": "Circonscription",
       "active": "Filtres actifs",
-      "remove": "Retirer le filtre : {filter}"
+      "remove": "Retirer le filtre : {filter}",
+      "value": "{field} : {value}"
     },
     "groups": {
       "people": "Personnes et messages",

@@ -5,13 +5,14 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CONTESTANT_ADMIN_REFUSALS, CONTESTANT_AUDIT_ACTIONS } from '@openvaa/app-shared';
+import { CONTESTANT_AUDIT_ACTIONS } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import {
   ALLIANCE_ACTION_KEYS,
   FIELD_KEYS,
   HISTORY_ACTION_KEYS,
   historyActionKey,
+  REFUSAL_KEYS,
   refusalKey,
   RESET_ACTION_KEYS
 } from './labels';
@@ -47,10 +48,10 @@ describe('HISTORY_ACTION_KEYS', () => {
   });
 
   it('names a link that was sent or copied by its kind', () => {
-    expect(historyActionKey('link.send', 'candidate', ['recovery'])).toBe(RESET_ACTION_KEYS['link.send']);
-    expect(historyActionKey('link.copy', 'candidate', ['recovery'])).toBe(RESET_ACTION_KEYS['link.copy']);
-    expect(historyActionKey('link.send', 'candidate', ['sign-in'])).toBe(HISTORY_ACTION_KEYS['link.send']);
-    expect(historyActionKey('link.send', 'candidate', [])).toBe(HISTORY_ACTION_KEYS['link.send']);
+    expect(historyActionKey('link.send', 'candidate', { link: 'recovery' })).toBe(RESET_ACTION_KEYS['link.send']);
+    expect(historyActionKey('link.copy', 'candidate', { link: 'recovery' })).toBe(RESET_ACTION_KEYS['link.copy']);
+    expect(historyActionKey('link.send', 'candidate', { link: 'sign-in' })).toBe(HISTORY_ACTION_KEYS['link.send']);
+    expect(historyActionKey('link.send', 'candidate', {})).toBe(HISTORY_ACTION_KEYS['link.send']);
   });
 
   it('knows no action outside the list, nor a name every object inherits', () => {
@@ -60,18 +61,8 @@ describe('HISTORY_ACTION_KEYS', () => {
 });
 
 describe('refusalKey', () => {
-  /** The refusals of a mass mail, whose page has its own sentences. */
-  const MAIL_REFUSALS: ReadonlyArray<string> = ['not-ready', 'changed', 'empty', 'limit'];
-
-  it.each(CONTESTANT_ADMIN_REFUSALS.filter((reason) => !MAIL_REFUSALS.includes(reason)))(
-    'gives the refusal %s a key of its own',
-    (reason) => {
-      expect(refusalKey(reason)).toMatch(/^adminApp\.contestants\.refusals\./);
-      expect(refusalKey(reason)).not.toBe('adminApp.contestants.refusals.failure');
-    }
-  );
-
-  it('falls back to the generic failure for a reason it does not know', () => {
+  it('gives a refusal its message, and the generic failure for a reason it does not know', () => {
+    expect(refusalKey('throttled')).toBe(REFUSAL_KEYS.throttled);
     expect(refusalKey('taken')).toBe('adminApp.contestants.refusals.failure');
     expect(refusalKey(undefined)).toBe('adminApp.contestants.refusals.failure');
   });

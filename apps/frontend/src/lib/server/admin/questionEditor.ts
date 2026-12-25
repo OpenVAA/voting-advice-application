@@ -179,7 +179,7 @@ export async function saveQuestionEdit(options: PostOptions & { id: string }): P
     targetCategoryType,
     locales
   });
-  const confirmed = form.get('confirmed') === 'true';
+  const confirmed = form.get('saveConfirmed') === 'true';
   if (!confirmed && needsConfirmation(semantic, answerTotal(totals)))
     return { status: 409, body: { type: 'confirm', changes: semantic, counts: totals } };
 

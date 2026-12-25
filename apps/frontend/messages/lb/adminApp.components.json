@@ -39,6 +39,7 @@
       "open": "Kalenner opmaachen: {field}",
       "clear": "Läschen: {field}",
       "empty": "Eidel",
+      "selected": "Gewielten Datum: {date}",
       "previousMonth": "Virege Mount",
       "nextMonth": "Nächste Mount"
     },
@@ -48,6 +49,7 @@
     },
     "editorForm": {
       "conflict": "Dëst gouf geännert, nodeems Dir et opgemaach hutt, vun engem aneren Administrateur oder vun enger Hannergrondaufgab. Luet nei, fir déi aktuell Versioun ze gesinn, wat Är Ännerunge verwerft, oder späichert nach eng Kéier, fir se ze ersetzen.",
+      "conflictEditsOnly": "Een aneren huet hei eppes geännert, nodeems Dir d’Säit opgemaach hutt. Luet nei, fir déi aktuell Versioun ze gesinn, wat Är Ännerunge verwerft, oder späichert nach eng Kéier: nëmmen dat, wat Dir geännert hutt, gëtt gespäichert, an déi aner Ännerunge vun där Persoun bleiwen erhalen.",
       "reload": "Nei lueden",
       "leave": {
         "title": "Ouni Späicheren erausgoen?",
@@ -69,6 +71,7 @@
       "notConfirmed": "D’Donnéeë sinn net bestätegt.",
       "noNomination": "Et gëtt keng bestätegt Kandidatur.",
       "parentNotConfirmed": "D’Partei oder d’Allianz, zu där d’Kandidatur gehéiert, ass net bestätegt.",
+      "noneUnder": "Kee Kandidat a keng Partei mat enger bestätegter Kandidatur gehéiert derzou.",
       "notOpen": "D’App ass net op fir d’Wieler."
     }
   }

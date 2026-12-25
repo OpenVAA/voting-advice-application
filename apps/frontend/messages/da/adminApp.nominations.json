@@ -1,9 +1,14 @@
 {
   "adminApp.nominations": {
     "add": "Tilføj opstilling",
+    "choicesFailed": "Valgene og partierne kunne ikke læses, så opstillinger kan ikke tilføjes eller ændres nu. Genindlæs siden.",
     "chooseElection": "Vælg et valg",
     "confirmedHint": "Vælgerne ser kun bekræftede opstillinger.",
     "edit": "Rediger opstilling",
+    "editUnconfirms": {
+      "candidate": "Når du gemmer, fjernes bekræftelsen: vælgerne ser ikke opstillingen, før en administrator bekræfter den igen.",
+      "organization": "Når du gemmer, fjernes bekræftelsen: vælgerne ser ikke opstillingen, før en administrator bekræfter den igen. De kandidater, der er opstillet under den, skjules også."
+    },
     "empty": "Der er ingen opstillinger endnu.",
     "errors": {
       "constituency": "Vælg valgkredsen.",
@@ -44,6 +49,8 @@
     "round": "Runde",
     "save": "Gem opstilling",
     "saved": "Opstillingen blev gemt.",
+    "savedUnconfirmed": "Opstillingen blev gemt og er ikke længere bekræftet. Vælgerne ser den ikke, før en administrator bekræfter den igen.",
+    "savedUnconfirmedWithParents": "Opstillingen blev gemt og er ikke længere bekræftet. Vælgerne ser den ikke, før en administrator bekræfter den igen. Der blev tilføjet en ubekræftet opstilling for det, den hører under.",
     "savedWithParents": "Opstillingen blev gemt, og der blev tilføjet en ubekræftet opstilling for det, den hører under."
   }
 }

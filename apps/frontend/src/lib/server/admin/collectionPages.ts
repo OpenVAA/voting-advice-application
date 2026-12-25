@@ -1,48 +1,39 @@
 /**
- * What the pages of a described collection do on the server: read the list and one row, create, save and delete a row, and export and import. Each function takes the description and the admin writer of the request, whose project is the adapter's and never one the browser names; none takes a request, so any server code can use them. The caller runs the admin gate first, as `adminFormAction` does.
+ * What the pages of a described collection do on the server: read the list and one row, and create, save and delete a row. Each function takes the description and the admin writer of the request, whose project is the adapter's and never one the browser names; none takes a request, so any server code can use them. The caller runs the admin gate first, as `adminFormAction` does.
  *
  * Every form action answers a fixed code, and a failed call is logged by its name alone:
  *
  * - `createRow`: `{ type: 'created', id, code }`, the code null but for a contestant invited by one, `fail(422, { type: 'invalid', errors, values })`, `fail(422, { type: 'refused', reason: 'invalid' })` for a value the database does not take, or with `parent-required`, `shape` or `mode` for a contestant's nomination or invitation, 403 or 500.
  * - `saveRow`: `{ type: 'saved', version }`, `fail(409, { type: 'changed', current })` for a row written since it was read, the two 422s of `createRow`, `fail(404, { type: 'refused', reason: 'not-found' })`, 400 without a version, 403 or 500.
  *   A save of the electoral structure or of a faction's organization also answers `fail(422, { type: 'refused', reason: 'nominations', nominations })` when stored nominations contradict it. A save of an entity takes its image and answers too, as `parseEntityForm` reads them.
- * - `previewDelete`: `{ type: 'deletion', deletion }`, or a refusal as `deleteRow` gives it.
- * - `deleteRow`: `{ type: 'deleted' }`, `fail(422, { type: 'refused', reason: 'inUse' })`, `fail(409, { type: 'refused', reason: 'changed' })` when the delete would do anything else than was shown, `fail(404, { type: 'refused', reason: 'not-found' })`, 403 or 500.
- * - `exportRows`: `{ type: 'exported', … }`, `fail(422, { type: 'refusedRows', items })` or 500.
- * - `checkImport`: `{ type: 'checked', stored }`, `fail(400, { type: 'invalid' })`, `fail(422, { type: 'refusedRows', items })` or 500.
- * - `commitImport`: `{ type: 'imported', created, updated }` with what the write adds, a refusal of `planRefusal`, `fail(422, { type: 'refusedInvalid' | 'refusedAnswers' | 'cycle' | 'nominations' })`, or a refusal as the check gives it.
+ * - `previewDelete`: `{ type: 'deletion', deletion }`, or the 404, 403 or 500 of `deleteRow`.
+ * - `deleteRow`: `{ type: 'deleted' }`, `fail(422, { type: 'deleteRefused', reason: 'inUse' })`, `fail(409, { type: 'deleteRefused', reason: 'changed' })` when the delete would do anything else than was shown, `fail(404, { type: 'refused', reason: 'not-found' })`, 403 or 500.
  */
 
-import { withUnservedText } from '@openvaa/app-shared';
+import { log } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
-import { z } from 'zod';
-import { hasAnswers } from '#lib/admin/collections/collectionDescription.ts';
+import { editsAnswers } from '#lib/admin/collections/collectionDescription.ts';
 import { changedColumns, newRowColumns, parseCollectionForm } from '#lib/admin/collections/collectionForm.ts';
-import { collectionListPage } from '#lib/admin/collections/collectionPage.ts';
-import { answerImageName, parseEntityForm } from '#lib/admin/collections/entityForm.ts';
+import { collectionListPage } from '#lib/admin/collections/collectionListPage.ts';
+import { answerImageName } from '#lib/admin/collections/entityForm.ts';
 import { RowDeletionSchema } from '#lib/api/adminWriter.ts';
 import { getLocale, t } from '#lib/i18n/index.ts';
-import { badInput, failed, forbidden, internalError } from './actionFailures';
-import { ConfirmedIdsSchema, planRefusal, refusedRows, rowVersionsSchema, stale } from './collectionImport';
+import { badInput, forbidden, internalError } from './actionFailures';
+import { parseEntityForm } from './entityForm';
 import { jsonFieldOf, versionOf } from './formFields';
-import { readStoredRows } from './storedRows';
-import type { AnyImportPatch, GrantPermission, LocalizedString } from '@openvaa/app-shared';
+import type { GrantPermission, LocalizedString } from '@openvaa/app-shared';
 import type { ReferenceNames } from '#lib/admin/collections/cellText.ts';
-import type { AdminCollection, CollectionQuery } from '#lib/admin/collections/collectionDescription.ts';
+import type { AdminCollection } from '#lib/admin/collections/collectionDescription.ts';
 import type {
   CollectionFormError,
   CollectionFormValues,
   ContradictingNominations
 } from '#lib/admin/collections/collectionForm.ts';
-import type { CollectionListPage } from '#lib/admin/collections/collectionPage.ts';
-import type { CollectionTransfer } from '#lib/admin/collections/collectionTransfer.ts';
-import type { EntityEditorData } from '#lib/admin/collections/components/CollectionEditor.type.ts';
 import type {
-  CheckedReply,
-  ExportedReply,
-  ImportCommit,
-  ImportedReply
-} from '#lib/admin/collections/import/importPlan.type.ts';
+  CollectionEditorData,
+  EntityEditorData
+} from '#lib/admin/collections/components/CollectionEditor.type.ts';
+import type { CollectionListData } from '#lib/admin/collections/components/CollectionPage.type.ts';
 import type {
   CollectionRow,
   createAdminWriter,
@@ -52,7 +43,6 @@ import type {
   NominationsRefusal
 } from '#lib/api/adminWriter.ts';
 import type { DPDataType } from '#lib/api/base/dataTypes.ts';
-import type { StoredRead, StoredReader } from './storedRows';
 
 /** The writer's methods over collections. */
 export type CollectionWriter = Pick<
@@ -69,52 +59,11 @@ export type CollectionWriter = Pick<
   | 'getProjectName'
 >;
 
-/** What a list page loads. `page` is null when nothing was read, `error` true when a read failed. */
-export type CollectionListData = { query: CollectionQuery; page: CollectionListPage | null; error: boolean };
-
-/** What an editor page loads: the row, null for a new one, the rows its fields can refer to, or null when nothing was read, and what the editor of an entity is given besides. */
-export type CollectionEditorData = {
-  row: CollectionRow | null;
-  references: ReferenceNames | null;
-  entity: EntityEditorData | null;
-};
-
 /** Reads the project's questions, for the editor of an entity that answers them. */
 export type QuestionReader = () => Promise<DPDataType['questions']>;
 
 /** Whether the parent load admits the user, and the user's permissions on the project, null when they could not be read; the database then decides. */
 export type PageAccess = { admitted: boolean; permissions?: ReadonlyArray<GrantPermission> | null };
-
-/** What writes an import's commit, in one transaction. */
-export type CommitWriter = (
-  commit: ImportCommit
-) => Promise<
-  | ImportedReply
-  | { type: 'changed' | 'invalid' | 'cycle' | 'nominations' | 'answersInvalidated' | 'forbidden' | 'failure' }
->;
-
-/** More than the options any export offers. */
-const MAX_EXPORT_OPTIONS = 20;
-
-/** The body of a check. */
-function checkSchema({ format }: CollectionTransfer) {
-  return z.strictObject({ patch: format.importSchema });
-}
-
-/** The body of a commit. */
-function commitSchema({ format }: CollectionTransfer) {
-  return z.strictObject({
-    patch: format.importSchema,
-    versions: rowVersionsSchema(format),
-    confirmed: ConfirmedIdsSchema,
-    removeLinks: z.boolean().optional()
-  });
-}
-
-/** The prefix of every record a collection's pages log. */
-function logPrefix({ name }: { name: string }): string {
-  return `[Admin App ${name}]`;
-}
 
 /**
  * Load one page of a collection's list.
@@ -130,8 +79,7 @@ export async function loadCollectionList(
   params: URLSearchParams
 ): Promise<CollectionListData> {
   const query = collection.query.parse(params);
-  if (!access.admitted) return { query, page: null, error: false };
-  requirePermission(collection, access);
+  if (!mayRead(access, collection.permission)) return { query, page: null, error: false };
   const [rows, names] = await Promise.all([
     writer.listCollectionRows(collection.name, collection.listColumns),
     readReferenceNames(collection, writer)
@@ -139,6 +87,17 @@ export async function loadCollectionList(
   if (rows.type !== 'success' || !names) return { query, page: null, error: true };
   const page = collectionListPage(collection, rows.rows, query, { t, locale: getLocale(), names });
   return { query, page, error: false };
+}
+
+/**
+ * Whether a page may be read. An unread list of permissions leaves it to the database.
+ * @param access - See {@link PageAccess}.
+ * @param permission - The permission the page needs.
+ * @throws A 403 for an admitted user known to lack the permission.
+ */
+export function mayRead({ admitted, permissions }: PageAccess, permission: GrantPermission): boolean {
+  if (admitted && permissions && !permissions.includes(permission)) error(403, t('error.403'));
+  return admitted;
 }
 
 /**
@@ -157,8 +116,7 @@ export async function loadCollectionEditor(
   id?: string,
   readQuestions?: QuestionReader
 ): Promise<CollectionEditorData> {
-  if (!access.admitted) return { row: null, references: null, entity: null };
-  requirePermission(collection, access);
+  if (!mayRead(access, collection.permission)) return { row: null, references: null, entity: null };
   const [read, references] = await Promise.all([
     id === undefined ? null : writer.getCollectionRow(collection.name, id, collection.rowColumns),
     readReferenceNames(collection, writer)
@@ -180,10 +138,15 @@ async function readEntity(
   row: CollectionRow | null,
   readQuestions?: QuestionReader
 ): Promise<EntityEditorData> {
-  const answered = row && hasAnswers(entity!) && readQuestions;
+  const answered = row && editsAnswers(entity!) && readQuestions;
   const [visibility, questions] = await Promise.all([
     writer.getVoterVisibility(name as EntityTable, row?.id),
-    answered ? readQuestions().catch(() => undefined) : null
+    answered
+      ? readQuestions().catch(() => {
+          log.error(`${logPrefix({ name })} The questions could not be read.`, { call: 'editor.questions' });
+          return undefined;
+        })
+      : null
   ]);
   if (visibility.type !== 'success' || questions === undefined) error(500, t('error.500'));
   const images: Array<[string, unknown]> = [
@@ -202,6 +165,11 @@ async function readEntity(
       })
     )
   };
+}
+
+/** The prefix of every record a collection's pages log. */
+export function logPrefix({ name }: { name: string }): string {
+  return `[Admin App ${name}]`;
 }
 
 /**
@@ -345,140 +313,17 @@ export async function deleteRow(collection: AdminCollection, writer: CollectionW
   const outcome = await writer.deleteCollectionRow(collection.name, id, expected);
   switch (outcome.type) {
     case 'changed':
-      return fail(409, { type: 'refused' as const, reason: 'changed' as const });
+      return fail(409, { type: 'deleteRefused' as const, reason: 'changed' as const });
     case 'deleted':
       return { type: 'deleted' as const };
-    case 'notEmpty':
-      return fail(422, { type: 'refused' as const, reason: 'inUse' as const });
+    case 'inUse':
+      return fail(422, { type: 'deleteRefused' as const, reason: 'inUse' as const });
     case 'not-found':
       return notFound();
     case 'forbidden':
       return forbidden();
     case 'failure':
       return internalError(logPrefix(collection), 'delete');
-  }
-}
-
-/**
- * Export every row of a transfer's collections as one interchange document.
- * @param transfer - The transfer.
- * @param writer - The admin's writer.
- * @param locales - The project's locales: stored text in any other is left out and its locales reported.
- * @param form - The posted form, whose `options` holds the JSON of the export options the admin chose; none for a transfer without options.
- * @param readRows - Reads the stored rows. @default the rows of the format's collections
- */
-export async function exportRows(
-  transfer: CollectionTransfer,
-  writer: CollectionWriter,
-  locales: ReadonlyArray<string>,
-  form?: FormData,
-  readRows: StoredReader = () => readStoredRows(transfer.format, writer, locales)
-) {
-  const options = jsonFieldOf(form?.get('options') ?? null, z.array(z.string()).max(MAX_EXPORT_OPTIONS)) ?? [];
-  const [read, projectName] = await Promise.all([readRows({ options }), writer.getProjectName()]);
-  if (read.type === 'refusedRows') return refusedRows(read.items);
-  if (read.type !== 'success') return failed(transferPrefix(transfer), 'export.read');
-  return {
-    type: 'exported',
-    document: read.document,
-    imageCount: read.imageCount,
-    unservedLocales: [...(read.stored.unservedLocales ?? [])],
-    projectName,
-    ...(read.pendingParents ? { pendingParents: read.pendingParents } : {})
-  } satisfies ExportedReply;
-}
-
-/**
- * Check an import: answer the stored rows the browser plans it against.
- * @param transfer - The transfer.
- * @param writer - The admin's writer.
- * @param form - The posted form, whose `payload` holds the JSON of `{ patch }`.
- * @param locales - The project's locales, the default first.
- * @param readRows - Reads the stored rows. @default the rows of the format's collections
- */
-export async function checkImport(
-  transfer: CollectionTransfer,
-  writer: CollectionWriter,
-  form: FormData,
-  locales: ReadonlyArray<string>,
-  readRows: StoredReader = () => readStoredRows(transfer.format, writer, locales)
-) {
-  const payload = jsonFieldOf(form.get('payload'), checkSchema(transfer));
-  if (!payload) return fail(400, { type: 'invalid' as const });
-  const read = await readRows({ patch: payload.patch as AnyImportPatch });
-  if (read.type === 'refusedRows') return refusedRows(read.items);
-  if (read.type !== 'success') return failed(transferPrefix(transfer), 'check.read');
-  return { type: 'checked', stored: read.stored } satisfies CheckedReply;
-}
-
-/**
- * Write a plan's commit, with the stored text in locales the project does not serve kept in every value it replaces.
- * @param transfer - The transfer.
- * @param commit - The plan's commit.
- * @param read - The stored rows the plan was made against.
- * @param locales - The project's locales, the default first.
- * @param write - Writes the commit in one transaction.
- */
-export function writePlan<TOutcome>(
-  transfer: CollectionTransfer,
-  commit: ImportCommit,
-  { unservedText }: Pick<Extract<StoredRead, { type: 'success' }>, 'unservedText'>,
-  locales: ReadonlyArray<string>,
-  write: (commit: ImportCommit) => Promise<TOutcome>
-): Promise<TOutcome> {
-  return write({ ...commit, items: withUnservedText(transfer.format, commit.items, unservedText, locales[0]) });
-}
-
-/**
- * Commit an import: plan it again on rows read now, compare the plan with what the admin previewed and confirmed, and write the server's own plan.
- * @param transfer - The transfer.
- * @param writer - The admin's writer.
- * @param form - The posted form, whose `payload` holds the JSON of `{ patch, versions, confirmed, removeLinks? }`.
- * @param locales - The project's locales, the default first.
- * @param write - Writes the commit in one transaction.
- * @param readRows - Reads the stored rows. @default the rows of the format's collections
- */
-export async function commitImport(
-  transfer: CollectionTransfer,
-  writer: CollectionWriter,
-  form: FormData,
-  locales: ReadonlyArray<string>,
-  write: CommitWriter,
-  readRows: StoredReader = () => readStoredRows(transfer.format, writer, locales)
-) {
-  const payload = jsonFieldOf(form.get('payload'), commitSchema(transfer));
-  if (!payload) return fail(400, { type: 'invalid' as const });
-  const patch = payload.patch as AnyImportPatch;
-  const read = await readRows({ patch });
-  if (read.type === 'refusedRows') return refusedRows(read.items);
-  if (read.type !== 'success') return failed(transferPrefix(transfer), 'commit.read');
-
-  const plan = transfer.plan({
-    patch,
-    checked: { stored: read.stored },
-    locales,
-    defaultLocale: locales[0],
-    removeLinks: payload.removeLinks
-  });
-  const refusal = planRefusal(plan, payload);
-  if (refusal) return refusal;
-  const outcome = await writePlan(transfer, plan.commit!, read, locales, write);
-  switch (outcome.type) {
-    case 'imported':
-      return outcome.codes?.length ? { ...outcome, projectName: await writer.getProjectName() } : outcome;
-    case 'changed':
-      return stale(0);
-    case 'invalid':
-      return fail(422, { type: 'refusedInvalid' as const });
-    case 'cycle':
-    case 'nominations':
-      return fail(422, { type: outcome.type });
-    case 'answersInvalidated':
-      return fail(422, { type: 'refusedAnswers' as const });
-    case 'forbidden':
-      return forbidden();
-    case 'failure':
-      return failed(transferPrefix(transfer), 'commit.write');
   }
 }
 
@@ -510,16 +355,6 @@ async function contradictingNominations(
 /** The ids of the rows that names were read of, by collection. */
 function idsOf(names: ReferenceNames): Record<string, ReadonlySet<string>> {
   return Object.fromEntries(Object.entries(names).map(([name, own]) => [name, new Set(Object.keys(own))]));
-}
-
-/** Refuse a page to a caller known to lack its permission. */
-function requirePermission({ permission }: AdminCollection, { permissions }: PageAccess): void {
-  if (permissions && !permissions.includes(permission)) error(403, t('error.403'));
-}
-
-/** The prefix of every record a transfer logs. */
-function transferPrefix({ fileSlug }: CollectionTransfer): string {
-  return logPrefix({ name: fileSlug });
 }
 
 /** A 422 for a form with errors. */

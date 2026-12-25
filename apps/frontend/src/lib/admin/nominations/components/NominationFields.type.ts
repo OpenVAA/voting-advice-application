@@ -12,6 +12,8 @@ export type NominationFieldsProps = {
   optional?: boolean;
   /** Whether the caller may confirm nominations. */
   mayConfirm: boolean;
+  /** Whether saving takes the stored nomination's confirmation away, as an edit by a caller who may not confirm does. The fields then say so. @default false */
+  loseConfirmation?: boolean;
   /** The name of the parent the stored nomination asks for, when it asks for one. */
   requested?: string;
   /** The fields that were left empty, which say so. */

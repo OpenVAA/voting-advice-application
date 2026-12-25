@@ -76,8 +76,7 @@
         "label": "Login-link",
         "resetBody": "Alle, der har dette link, kan vælge en ny adgangskode og logge ind som {contestant}. Behandl det som en adgangskode: giv det kun til dem, via en kanal du stoler på. Det virker én gang og kun indtil et nyere link oprettes.",
         "resetLabel": "Link til nulstilling af adgangskode",
-        "show": "Vis linket",
-        "title": "Kopiér login-link"
+        "show": "Vis linket"
       },
       "createInvitation": {
         "body": "Invitationen oprettes for adressen. Send login-linket for at levere den.",
@@ -94,7 +93,10 @@
         "title": "Forny invitation"
       },
       "unconfirm": {
-        "body": "Vælgerne ser ikke længere {contestant} i appen, før kandidaten bekræftes igen.",
+        "body": {
+          "candidate": "Vælgerne ser ikke længere {contestant} i appen, før kandidaten bekræftes igen.",
+          "organization": "Vælgerne ser ikke længere {contestant}, eller de kandidater, der er opstillet under partiet, i appen, før partiet bekræftes igen."
+        },
         "title": "Fjern bekræftelse"
       }
     },
@@ -185,6 +187,8 @@
       "none": "Der er ingen adresse, et link kan sendes til. Åbn kandidatens side for at invitere en.",
       "open": "Send et link",
       "openFor": "Send et link: {name}",
+      "resetSentTo": "{name}: Linket til nulstilling af adgangskoden blev sendt.",
+      "sentTo": "{name}: Login-linket blev sendt.",
       "title": "Send eller kopiér et link: {name}"
     },
     "loadFailed": "Kandidaterne kunne ikke indlæses. Prøv igen.",
@@ -235,7 +239,10 @@
           "title": "Bekræft alle opstillinger"
         },
         "unconfirm": {
-          "body": "Vælgerne ser ikke længere {contestant} i {election}, {constituency}, før opstillingen bekræftes igen.",
+          "body": {
+            "candidate": "Vælgerne ser ikke længere {contestant} i {election}, {constituency}, før opstillingen bekræftes igen.",
+            "organization": "Vælgerne ser ikke længere {contestant} i {election}, {constituency}, før opstillingen bekræftes igen. De kandidater, der er opstillet under partiet dér, skjules også."
+          },
           "title": "Fjern bekræftelsen af denne opstilling?"
         }
       },

@@ -18,7 +18,8 @@
       "apply": "Rakenda",
       "constituency": "Valimisringkond",
       "active": "Kasutusel filtrid",
-      "remove": "Eemalda filter: {filter}"
+      "remove": "Eemalda filter: {filter}",
+      "value": "{field}: {value}"
     },
     "groups": {
       "people": "Inimesed ja sõnumid",

@@ -424,14 +424,14 @@ The project's question categories in stored order, each with its questions, thei
     (count > 0 ? notDeletableDialog : deleteCategoryDialog)?.openModal();
   }
 
-  /** Delete the category of the open dialog. A `notEmpty` refusal closes the dialog and is explained in the alert banner; any other refusal is returned and shown inside the dialog. */
+  /** Delete the category of the open dialog. A `inUse` refusal closes the dialog and is explained in the alert banner; any other refusal is returned and shown inside the dialog. */
   async function confirmCategoryDelete(): Promise<string | void> {
     const pending = pendingCategoryDelete;
     if (!pending) return;
     const ids = list.sections.map((section) => section.category.id);
     const nextId = ids[ids.indexOf(pending.id) + 1];
     const result = await postAction('deleteCategory', { id: pending.id });
-    if (result?.type === 'failure' && result.status === 422 && result.data?.reason === 'notEmpty') {
+    if (result?.type === 'failure' && result.status === 422 && result.data?.reason === 'inUse') {
       await refreshAll();
       await tick();
       const count = (questionsByCategory.get(pending.id) ?? []).length;

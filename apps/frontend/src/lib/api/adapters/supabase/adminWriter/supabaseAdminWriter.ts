@@ -15,17 +15,14 @@ import {
   AdminQuestionRowSchema,
   ContestantAccountSummarySchema,
   ContestantAddressChangeSchema,
-  ContestantAdminEnvelopeSchema,
   ContestantIdentifierRevealSchema,
   ContestantLinkCopySchema,
   ContestantLinkSentSchema,
   ContestantListPageSchema,
+  ContestantMatchesSchema,
+  ContestantNameRowSchema,
   fetchAllRows,
   isPlainObject,
-  log,
-  MailingPreviewSchema,
-  MailingStartSchema,
-  MailingTestSchema,
   NominationActionsReplySchema,
   NominationPanelSchema,
   NotifyReplySchema,
@@ -36,7 +33,6 @@ import {
   QuestionAnswerCountsSchema,
   QuestionAnswersFitSchema,
   QuestionImportResultSchema,
-  SendEmailResultSchema,
   STORED_IMAGE_CACHE_CONTROL
 } from '@openvaa/app-shared';
 import { z } from 'zod';
@@ -49,18 +45,17 @@ import {
   rpcRefusalOf,
   versionedWriteOutcome
 } from './adminRpcOutcome';
+import { contestantAdminResult, invokeContestantAdmin } from './contestantAdminFunction';
 import { contestantFilterFields } from './contestantFilters';
 import { SupabaseOfficialListAdminWriter } from './supabaseOfficialListAdminWriter';
 import { pageOffset, PENDING_TASKS_PAGE_SIZE } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
-import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
 import {
   removePublicAssets,
   removeUploadedEntityImages,
   uploadEntityImage as uploadEntityImageFile
 } from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
-import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import { isRefusal } from '../utils/refusalCodes';
 import { parseStoredImage } from '../utils/storageUrl';
 import type {
@@ -74,11 +69,10 @@ import type {
   AdminQuestionInterchangeRow,
   AdminQuestionRow,
   ContestantAccountSummary,
-  ContestantAdminOperation,
-  ContestantAdminRefusal,
   ContestantAdminResults,
   ContestantLinkMail,
   ContestantListPage,
+  ContestantNameRow,
   LocalizedString,
   NominationAction,
   NominationActionResult,
@@ -89,15 +83,14 @@ import type {
   PendingTaskKind,
   PendingTasksPage,
   QuestionReorderPayload,
-  SendEmailResult,
   ServedEntityType,
   StoredCustomization,
   StoredImage
 } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { Enums, Json, TablesUpdate } from '@openvaa/supabase-types';
+import type { ImportCommit, ImportRowVersion } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { AdminFeature } from '#lib/admin/features.ts';
-import type { ImportCommit, ImportRowVersion } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   ListJobRecordsOptions,
@@ -108,8 +101,7 @@ import type {
 } from '#lib/api/base/dataWriter.type.ts';
 import type { JobInfo, JobMessage, JobMessageParams, JobStatus } from '#lib/server/admin/jobs/jobInfo.type.ts';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
-import type { EntityImageTable } from '../utils/entityImageUpload';
-import type { ParseSource } from '../utils/parseOutcome.type';
+import type { EntityTable } from '../utils/entityImageUpload';
 import type {
   AdminRpcRefusal,
   DeleteOutcome,
@@ -117,33 +109,8 @@ import type {
   RefusalType,
   VersionedWriteOutcome
 } from './adminRpcOutcome';
+import type { ContestantAdminOutcome } from './contestantAdminFunction';
 import type { ContestantListFilters } from './contestantFilters';
-
-/**
- * The event name a malformed or absent `send-email` result is reported under.
- *
- * A constant, never an interpolation: a downstream sink keys events on a stable message, and every varying value belongs in the attribute bag instead. It covers both non-`ok` outcomes because they are the same event from the operator's side: the function was invoked and did not report a usable outcome.
- */
-const SEND_EMAIL_PARSE_FAILURE_MESSAGE = 'A send-email result did not match its schema.';
-
-/**
- * Where the `send-email` result came from, for the failure record.
- *
- * {@link ParseSource} names a `table.column` because every other site in this adapter reads a JSONB column. This value is an Edge Function response, so the locator carries the function name in the same field, and one attribute bag shape serves every parse failure.
- */
-const SEND_EMAIL_SOURCE: ParseSource = { column: 'send-email' };
-
-/**
- * What {@link SupabaseAdminWriter.sendEmail} resolves to.
- *
- * The failure arm speaks the `type` discriminant of {@link DataApiActionResult}, which this class's other write methods already return. It is a union rather than a success shape with zeroed counts, so a caller has to read `type` before it can reach an outcome that was never verified.
- */
-export type SendEmailOutcome =
-  | { type: 'success'; sent: number; failed: number; results: SendEmailResult['results'] }
-  | { type: 'failure'; status?: number };
-
-/** The event name of a `contestant-admin` call that answered with no usable result. A constant, so a sink keys on it; the operation and the status go in the attributes. */
-const CONTESTANT_ADMIN_FAILURE_MESSAGE = 'A contestant-admin call did not answer with a usable result.';
 
 /** The event name of replaced branding files that could not be removed. */
 const ORPHAN_BRANDING_MESSAGE = 'Replaced branding files could not be removed.';
@@ -152,27 +119,24 @@ const ORPHAN_BRANDING_MESSAGE = 'Replaced branding files could not be removed.';
 const ADMIN_ENTITY_TABLES = {
   candidate: 'candidates',
   organization: 'organizations'
-} as const satisfies Record<ServedEntityType, EntityImageTable>;
+} as const satisfies Record<ServedEntityType, EntityTable>;
 
-/**
- * What a `contestant-admin` operation resolves to: its result spread into the `success` arm, a refusal with its reason, or a failure.
- *
- * A failure is an invocation that did not answer 2xx (`status` is then its HTTP status, when the client reported one), or an answer that did not match its schema. Nothing of the request or the answer is carried on it.
- */
-export type ContestantAdminOutcome<TOk extends object> =
-  | ({ type: 'success' } & TOk)
-  | { type: 'refused'; reason: ContestantAdminRefusal }
-  | { type: 'failure'; status?: number };
+/** The ids one request reads by, few enough that its address stays under the 8 KB the local API gateway takes. */
+const IDS_PER_READ = 100;
 
-/** What one list page is asked with. The page size is the Edge Function's and is never sent. */
-export interface ListContestantsOptions {
+/** A search of the contestant list. */
+export interface ContestantSearch {
   /** The entity type listed. */
   tab: ServedEntityType;
   /** The search text. */
   q?: string;
+  filters: ContestantListFilters;
+}
+
+/** What one list page is asked with. The page size is the Edge Function's and is never sent. */
+export interface ListContestantsOptions extends ContestantSearch {
   /** The page, from 1. */
   page: number;
-  filters: ContestantListFilters;
   /** The locale names are sorted in; the project's default when absent. */
   locale?: string;
 }
@@ -319,8 +283,8 @@ export type QuestionCategoryFields = AdminQuestionCategoryFields;
 /** The outcome of creating a question category: its id, or a refusal for the caller, or a failure. */
 export type CreateCategoryOutcome = { type: 'created'; id: string } | { type: 'forbidden' } | { type: 'failure' };
 
-/** The outcome of deleting a question category. `notEmpty`: questions still belong to it. */
-export type DeleteCategoryOutcome = DeleteOutcome | { type: 'notEmpty' };
+/** The outcome of deleting a question category. `inUse`: questions still belong to it. */
+export type DeleteCategoryOutcome = DeleteOutcome | { type: 'inUse' };
 
 /** The outcome of storing a new question order: `stale` when the categories or questions changed since the order was made. */
 export type AdminReorderOutcome =
@@ -445,13 +409,21 @@ const ProjectNameRowSchema = z.strictObject({ name: z.string() });
  * It provides the access point for:
  * - Question custom data operations (the merge_question_custom_data and merge_question_custom_data_locale RPCs)
  * - The admin job store (admin_jobs table)
- * - Email sending (send-email Edge Function)
  * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
  * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel and the parent list
  * - Question management: the draft-inclusive category and question reads, the answer counts, the version-guarded draft and category writes, category creation and the question and category deletes, and the reorder, which writes only the order keys of the rows that move; and for export and import, the full-column reads of every category and question, the external ids of the elections and constituencies, the project's name, the read-only answer-fit check and the one-transaction import
  * - The question editor: the question read with the editor's columns, the category list, the order key that places a new row last, question creation and the version-guarded question save
  *
- * The methods over the rows of a described collection are inherited from {@link SupabaseEntityAdminWriter}, those of the nominations, the entities' import, the settings and the mass mails from the classes that extend it, and those that administer projects and the support queue from the class that one extends.
+ * The rest is inherited from a chain of classes, one per subject, nearest last:
+ * - {@link SupabaseProjectAdminWriter}: projects and the support queue
+ * - {@link SupabaseCollectionAdminWriter}: the rows of a described collection
+ * - {@link SupabaseStructureAdminWriter}: the structure import and the names of nominations
+ * - {@link SupabaseEntityAdminWriter}: the entities' files and their visibility to voters
+ * - {@link SupabaseNominationAdminWriter}: nominations and invitations
+ * - {@link SupabaseImportAdminWriter}: the entities' import
+ * - {@link SupabaseSettingsAdminWriter}: settings and texts
+ * - {@link SupabaseMailingAdminWriter}: mass mails
+ * - {@link SupabaseOfficialListAdminWriter}: the official list
  *
  * TODO: Rename to something more descriptive (future requirement).
  */
@@ -616,64 +588,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
   }
 
   /**
-   * Send emails via the send-email Edge Function.
-   *
-   * Each template is `{ subject, body }`, the shape the function validates; it renders `body` as both the plain-text and the HTML part, escaping substituted values in the HTML one.
-   *
-   * The response is validated before `sent`, `failed` and `results` are read. `sent` and `failed` are absent from the dry-run branch, which sends nothing, so both default to zero.
-   *
-   * A response that fails validation, or an invocation that answers with no body at all, returns the failure arm of {@link SendEmailOutcome} and emits one structured record. A transport error throws instead, because it signals that nothing was attempted.
-   */
-  async sendEmail({
-    templates,
-    recipientUserIds,
-    from,
-    dryRun
-  }: {
-    templates: Record<string, { subject: string; body: string }>;
-    recipientUserIds: Array<string>;
-    from?: string;
-    dryRun?: boolean;
-  }): Promise<SendEmailOutcome> {
-    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
-      this.supabase.functions.invoke('send-email', {
-        body: {
-          templates,
-          recipient_user_ids: recipientUserIds,
-          // The Edge Function refuses an invocation naming a project other than the one its deployment serves, so the names rendered into these messages can only come from this project.
-          project_id: this.projectId,
-          from,
-          dry_run: dryRun
-        }
-      })
-    );
-
-    if (error) throw new Error(`send-email: ${error.message}`);
-
-    const outcome = parseWithPartialPreserve<SendEmailResult>(
-      SendEmailResultSchema,
-      data,
-      SEND_EMAIL_SOURCE,
-      SEND_EMAIL_PARSE_FAILURE_MESSAGE
-    );
-
-    if (outcome.status !== 'ok') {
-      // The helper reports a `malformed` outcome itself and stays silent for an `absent` one, which is right for a column and wrong for an invocation, so the `absent` record is emitted here. Either way exactly one record is emitted, carrying the function name, the issue paths and the refused key names, never the recipient addresses or message bodies the payload holds.
-      if (outcome.status === 'absent')
-        reportParseFailure(SEND_EMAIL_PARSE_FAILURE_MESSAGE, SEND_EMAIL_SOURCE, [], false);
-      // A partially preserved survivor is not reported as a success: its counts come from a response that did not validate as a whole.
-      return { type: 'failure' as const };
-    }
-
-    return {
-      type: 'success' as const,
-      sent: outcome.value.sent ?? 0,
-      failed: outcome.value.failed ?? 0,
-      results: outcome.value.results
-    };
-  }
-
-  /**
    * One page of the contestant list.
    * @param options - The list query and the locale names are sorted in.
    * @returns The page, or a refusal or a failure.
@@ -685,7 +599,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     filters,
     locale
   }: ListContestantsOptions): Promise<ContestantAdminOutcome<{ page: ContestantListPage }>> {
-    const outcome = await this.#invokeContestantAdmin('list', ContestantListPageSchema, {
+    const outcome = await invokeContestantAdmin(this, 'list', ContestantListPageSchema, {
       entity_type: tab,
       query: q ?? null,
       filters: contestantFilterFields(filters),
@@ -693,6 +607,62 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
       locale
     });
     return outcome.type === 'success' ? { type: 'success', page: outcome.result } : outcome;
+  }
+
+  /**
+   * The ids of every contestant a search of the list finds, on every page, in one answer.
+   * @param search - The list query without its page.
+   * @returns The ids, or a refusal or a failure.
+   */
+  async listContestantIds({
+    tab,
+    q,
+    filters
+  }: ContestantSearch): Promise<ContestantAdminOutcome<{ ids: Array<string> }>> {
+    return contestantAdminResult(this, 'matches', ContestantMatchesSchema, {
+      entity_type: tab,
+      query: q ?? null,
+      filters: contestantFilterFields(filters)
+    });
+  }
+
+  /**
+   * Read what names each of the given entities, those of the project that the admin can see.
+   * @param type - The entities' type.
+   * @param ids - The entities.
+   */
+  async listContestantNames(
+    type: ServedEntityType,
+    ids: ReadonlyArray<string>
+  ): Promise<{ type: 'success'; contestants: Array<ContestantNameRow> } | { type: 'failure' }> {
+    const reads = Array.from({ length: Math.ceil(ids.length / IDS_PER_READ) }, (_, index) =>
+      this.#readContestantNames(type, ids.slice(index * IDS_PER_READ, (index + 1) * IDS_PER_READ))
+    );
+    const contestants: Array<ContestantNameRow> = [];
+    for (const { data, error } of await Promise.all(reads)) {
+      if (error) {
+        reportRpcFailure(`${ADMIN_ENTITY_TABLES[type]}.select`, error.code);
+        return { type: 'failure' };
+      }
+      const parsed = z.array(ContestantNameRowSchema).safeParse(data);
+      if (!parsed.success) return reportAnswerFailure(`${ADMIN_ENTITY_TABLES[type]}.select`, parsed.error);
+      contestants.push(...parsed.data);
+    }
+    return { type: 'success', contestants };
+  }
+
+  /** One read of {@link listContestantNames}, the names the type does not have as null. */
+  async #readContestantNames(type: ServedEntityType, ids: ReadonlyArray<string>) {
+    if (type === 'candidate') {
+      const { data, error } = await this.scopedFrom('candidates')
+        .select('id, first_name, last_name, short_name, external_id')
+        .in('id', [...ids]);
+      return { data: data?.map((row) => ({ ...row, name: null })), error };
+    }
+    const { data, error } = await this.scopedFrom('organizations')
+      .select('id, name, short_name, external_id')
+      .in('id', [...ids]);
+    return { data: data?.map((row) => ({ ...row, first_name: null, last_name: null })), error };
   }
 
   /**
@@ -705,7 +675,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     type: ServedEntityType,
     id: string
   ): Promise<ContestantAdminOutcome<{ summary: ContestantAccountSummary }>> {
-    const outcome = await this.#invokeContestantAdmin('account', ContestantAccountSummarySchema, {
+    const outcome = await invokeContestantAdmin(this, 'account', ContestantAccountSummarySchema, {
       entity_type: type,
       entity_id: id
     });
@@ -724,12 +694,11 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     id: string,
     userId: string
   ): Promise<ContestantAdminOutcome<ContestantAdminResults['reveal']>> {
-    const outcome = await this.#invokeContestantAdmin('reveal', ContestantIdentifierRevealSchema, {
+    return contestantAdminResult(this, 'reveal', ContestantIdentifierRevealSchema, {
       entity_type: type,
       entity_id: id,
       user_id: userId
     });
-    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
   }
 
   /**
@@ -746,7 +715,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     userId: string,
     email: string
   ): Promise<ContestantAdminOutcome<{ email: string; noticeFailed: boolean; auditFailed: boolean }>> {
-    const outcome = await this.#invokeContestantAdmin('change-address', ContestantAddressChangeSchema, {
+    const outcome = await invokeContestantAdmin(this, 'change-address', ContestantAddressChangeSchema, {
       entity_type: type,
       entity_id: id,
       user_id: userId,
@@ -774,12 +743,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     id: string,
     target: ContestantLinkTarget
   ): Promise<ContestantAdminOutcome<{ mail: ContestantLinkMail }>> {
-    const outcome = await this.#invokeContestantAdmin(
-      'send-link',
-      ContestantLinkSentSchema,
-      linkBody(type, id, target)
-    );
-    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
+    return contestantAdminResult(this, 'send-link', ContestantLinkSentSchema, linkBody(type, id, target));
   }
 
   /**
@@ -794,12 +758,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     id: string,
     target: ContestantLinkTarget
   ): Promise<ContestantAdminOutcome<ContestantAdminResults['copy-link']>> {
-    const outcome = await this.#invokeContestantAdmin(
-      'copy-link',
-      ContestantLinkCopySchema,
-      linkBody(type, id, target)
-    );
-    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
+    return contestantAdminResult(this, 'copy-link', ContestantLinkCopySchema, linkBody(type, id, target));
   }
 
   /**
@@ -1033,7 +992,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     let mailed = 0;
     let failed = 0;
     for (;;) {
-      const outcome = await this.#invokeContestantAdmin('notify', NotifyReplySchema, { batch_id: batchId });
+      const outcome = await invokeContestantAdmin(this, 'notify', NotifyReplySchema, { batch_id: batchId });
       if (outcome.type !== 'success') {
         if (outcome.type === 'refused') reportRpcFailure('contestant-admin.notify', outcome.reason);
         return { type: 'failure' };
@@ -1042,71 +1001,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
       failed += outcome.result.failed;
       if (!outcome.result.more) return { type: 'success', mailed, failed };
     }
-  }
-
-  /**
-   * Mail the next people invited by email to edit the given entities where to ask for a sign-in link. Call it again with the same request id while it answers `more`: nobody is mailed twice for one.
-   * @param type - The entities' type.
-   * @param ids - Up to `MAX_ANNOUNCED_ENTITIES` entities.
-   * @param requestId - The announcement's id, new for each announcement.
-   */
-  async announceInvitations(
-    type: ServedEntityType,
-    ids: ReadonlyArray<string>,
-    requestId: string
-  ): Promise<ContestantAdminOutcome<ContestantAdminResults['announce']>> {
-    const outcome = await this.#invokeContestantAdmin('announce', NotifyReplySchema, {
-      entity_type: type,
-      entity_ids: ids,
-      request_id: requestId
-    });
-    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
-  }
-
-  /**
-   * Whom a saved draft would go to now, what keeps it from being sent, and one recipient's copy.
-   * @param id - The mailing.
-   * @param recipient - The recipient whose copy is shown, by its place among the preview's `people`.
-   */
-  async previewMailing(
-    id: string,
-    recipient: number
-  ): Promise<ContestantAdminOutcome<{ preview: ContestantAdminResults['mailing-preview'] }>> {
-    const outcome = await this.#invokeContestantAdmin('mailing-preview', MailingPreviewSchema, {
-      mailing_id: id,
-      recipient
-    });
-    return outcome.type === 'success' ? { type: 'success', preview: outcome.result } : outcome;
-  }
-
-  /**
-   * Mail one recipient's copy of a saved draft to the caller's own address.
-   * @param id - The mailing.
-   * @param recipient - The recipient, by its place among the preview's `people`.
-   */
-  async testMailing(
-    id: string,
-    recipient: number
-  ): Promise<ContestantAdminOutcome<ContestantAdminResults['mailing-test']>> {
-    const outcome = await this.#invokeContestantAdmin('mailing-test', MailingTestSchema, { mailing_id: id, recipient });
-    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
-  }
-
-  /**
-   * Send a draft to the recipients of its preview. The function sends nothing when the texts or the recipients have changed since.
-   * @param id - The mailing.
-   * @param preview - The `digest` and the `updated_at` of the preview that was confirmed.
-   */
-  async startMailing(
-    id: string,
-    preview: { digest: string; updated_at: string }
-  ): Promise<ContestantAdminOutcome<ContestantAdminResults['mailing-start']>> {
-    const outcome = await this.#invokeContestantAdmin('mailing-start', MailingStartSchema, {
-      mailing_id: id,
-      digest: preview.digest,
-      updated_at: preview.updated_at
-    });
-    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
   }
 
   /**
@@ -1640,13 +1534,13 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
   /**
    * Delete a question category of the project on the admin's own session under row-level security. A category that still holds questions is refused by the database.
    * @param id - The category.
-   * @returns `deleted`, `notEmpty` (23503) while questions belong to it, `not-found` when no such category is visible, `forbidden` (42501), or a failure.
+   * @returns `deleted`, `inUse` (23503) while questions belong to it, `not-found` when no such category is visible, `forbidden` (42501), or a failure.
    */
   async deleteQuestionCategory(id: string): Promise<DeleteCategoryOutcome> {
     const { data, error } = await this.scopedFrom('question_categories').delete().eq('id', id).select('id');
     if (error) {
       const refusal = rpcRefusalOf(error, ['referenced', 'forbidden']);
-      if (refusal.type !== 'notEmpty') reportRpcFailure('question_categories.delete', error.code);
+      if (refusal.type !== 'inUse') reportRpcFailure('question_categories.delete', error.code);
       return refusal;
     }
     return data.length > 0 ? { type: 'deleted' } : { type: 'not-found' };
@@ -1749,44 +1643,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     const category = AdminQuestionCategoryRowSchema.safeParse(data);
     if (!category.success) return reportAnswerFailure('question_categories.select', category.error);
     return { type: 'success', category: category.data };
-  }
-
-  /**
-   * Invoke one `contestant-admin` operation for this adapter's project and validate its answer.
-   *
-   * The project is set after the operation's own fields, so no field can name another one; the function refuses a project other than the one its deployment serves.
-   *
-   * The envelope is validated first, then the result by the operation's own schema, so a refusal never needs a result and a result is never read unvalidated.
-   * @param operation - The operation.
-   * @param resultSchema - The schema of the operation's result.
-   * @param fields - The operation's fields, under the function's keys.
-   * @returns The validated result, the refusal, or a failure.
-   */
-  async #invokeContestantAdmin<TResult>(
-    operation: ContestantAdminOperation,
-    resultSchema: z.ZodType<TResult>,
-    fields: Record<string, unknown>
-  ): Promise<
-    | { type: 'success'; result: TResult }
-    | { type: 'refused'; reason: ContestantAdminRefusal }
-    | { type: 'failure'; status?: number }
-  > {
-    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
-      this.supabase.functions.invoke('contestant-admin', {
-        body: { ...fields, operation, project_id: this.projectId }
-      })
-    );
-    if (error) {
-      const status = httpStatusOf(error);
-      log.warn(CONTESTANT_ADMIN_FAILURE_MESSAGE, { operation, status });
-      return status === undefined ? { type: 'failure' } : { type: 'failure', status };
-    }
-    const envelope = ContestantAdminEnvelopeSchema.safeParse(data);
-    if (!envelope.success) return reportAnswerFailure(`contestant-admin.${operation}`, envelope.error);
-    if (!envelope.data.ok) return { type: 'refused', reason: envelope.data.refused };
-    const result = resultSchema.safeParse(envelope.data.result);
-    if (!result.success) return reportAnswerFailure(`contestant-admin.${operation}`, result.error);
-    return { type: 'success', result: result.data };
   }
 
   /**
@@ -1922,17 +1778,6 @@ function linkBody(type: ServedEntityType, id: string, target: ContestantLinkTarg
   return 'userId' in target
     ? { entity_type: type, entity_id: id, user_id: target.userId, mail: target.mail }
     : { entity_type: type, entity_id: id, invitation_id: target.invitationId };
-}
-
-/**
- * The HTTP status of a failed Edge Function invocation, when the client reported one: a non-2xx answer carries its `Response` as `context`.
- * @param error - The invocation error.
- * @returns The status, or undefined for a transport failure.
- */
-function httpStatusOf(error: unknown): number | undefined {
-  if (typeof error !== 'object' || error === null || !('context' in error)) return undefined;
-  const { context } = error;
-  return typeof Response !== 'undefined' && context instanceof Response ? context.status : undefined;
 }
 
 /** The stored order keys of a project's categories and questions. */

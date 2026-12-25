@@ -16,6 +16,10 @@
       }
     ],
     "noSubject": "Teema puudub",
+    "announcement": {
+      "name": "Teade kutsetest",
+      "text": "See on valmis kiri e-postiga kutsutud inimestele. See nimetab rakenduse ja ütleb, kust sisselogimislinki küsida."
+    },
     "deleted": "Mustand kustutati.",
     "columns": {
       "subject": "Teema",
@@ -59,7 +63,7 @@
       "show": "Näita otsingut"
     },
     "editor": {
-      "title": "Kiri paljudele",
+      "title": "Massikiri",
       "save": "Salvesta ja vaata eelvaadet",
       "languages": "Igaüks saab kirja oma keeles, kui see on selles keeles kirjutatud, muidu järgmises keeles: {language}. See keel on vajalik, teised on valikulised.",
       "subject": "Teema: {language}",
@@ -67,7 +71,7 @@
     },
     "variables": {
       "title": "Isiklikud andmed tekstis",
-      "hint": "Vajuta ühele, et lisada see tekstis kursori kohale. Selle asemele pannakse iga inimese enda andmed.",
+      "hint": "Vajuta ühele, et lisada see tekstis kursori kohale. Selle asemele pannakse iga inimese enda andmed. Kui kellelgi on mitu kandideerimist, võetakse valimised, valimisringkond ja erakond ainult ühest: sellest, mis vastab rühma otsingus kasutatud valimistele, valimisringkonnale või erakonnale, muidu ühest esimeste valimiste kandideerimisest.",
       "firstName": "Eesnimi",
       "lastName": "Perekonnanimi",
       "organization": "Erakond",
@@ -122,6 +126,7 @@
         }
       ],
       "languages": "Inimesi keele järgi: {languages}.",
+      "languageCount": "{language}: {count}",
       "unreached": [
         {
           "declarations": ["input count"],
@@ -181,7 +186,7 @@
         }
       ],
       "consequence": "Saadetud kirja ei saa tagasi võtta. Saatmine jätkub ka siis, kui sulged selle lehe, ja igaüks saab kirja ühe korra.",
-      "changed": "Midagi ei saadetud, sest rühm või mõni selle andmetest on pärast loendamist muutunud. Kiri oleks läinud nii paljudele: {before}. Nüüd läheb see: {now}. Kontrolli ja saada uuesti."
+      "changed": "Midagi ei saadetud, sest rühm, mõni selle andmetest või tekstid on pärast loendamist muutunud. Kiri oleks läinud nii paljudele: {before}. Nüüd läheb see: {now}. Kontrolli ja saada uuesti."
     },
     "refusals": {
       "notFound": "Kirja ei leitud või see on juba saadetud. Laadi leht uuesti.",
@@ -189,6 +194,7 @@
       "noAddress": "Sinu kontol pole aadressi, kuhu proovikirja saata.",
       "empty": "Pole kedagi, kellele kirja saata.",
       "limit": "Tänaseks alles olevatest kirjadest ei piisa. Vali väiksem rühm või saada homme.",
+      "changed": "Midagi ei saadetud, sest rühm on pärast loendamist muutunud. Sulge see ja alusta uuesti.",
       "failure": "Midagi läks valesti. Proovi uuesti."
     },
     "progress": {
@@ -227,7 +233,8 @@
         "failed": "meiliserver ei võtnud kirja vastu",
         "incomplete": "tekstis kasutatud isiklik andmeväli puudus",
         "gone": "aadress eemaldati enne järjekorda",
-        "unknown": "saatmine katkes, seega pole teada, kas kiri saadeti"
+        "unknown": "saatmine katkes, seega pole teada, kas kiri saadeti",
+        "withCode": "{problem} ({code})"
       }
     },
     "delete": {

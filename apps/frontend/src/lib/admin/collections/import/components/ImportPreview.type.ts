@@ -4,7 +4,7 @@ import type { ImportPlan } from '../importPlan.type';
 import type { ImportParsedFile } from '../importSession.svelte';
 
 /** The facts of a parsed file its file line states. */
-export type ImportPreviewFile = Pick<ImportParsedFile, 'fileName' | 'format' | 'version' | 'separator' | 'rows'>;
+export type ImportPreviewFile = Pick<ImportParsedFile, 'fileName' | 'fileFormat' | 'version' | 'separator' | 'rows'>;
 
 export type ImportPreviewProps = SvelteHTMLElements['div'] & {
   /**

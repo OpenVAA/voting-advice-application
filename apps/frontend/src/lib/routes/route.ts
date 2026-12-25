@@ -194,12 +194,16 @@ export const ROUTE = {
   AdminAppSettings: `${ADMIN_PROT}/settings`,
   /** One group of settings, named by its id. */
   AdminAppSettingsGroup: `${ADMIN_PROT}/settings/[group]`,
+  /** The mass mails: the list, newest first. */
+  AdminAppMailings: `${ADMIN_PROT}/mailings`,
   /** One mass mail: its texts, preview and sending. */
   AdminAppMailing: `${ADMIN_PROT}/mailings/[id=uuid]`,
-  AdminAppMailings: `${ADMIN_PROT}/mailings`,
+  /** The comparison of the project's nominations with an official list. */
   AdminAppOfficialList: `${ADMIN_PROT}/official-list`,
-  AdminAppText: `${ADMIN_PROT}/texts/[id]`,
+  /** The texts of the apps and their emails: the list, searched and filtered by the address bar's query, and their export and import. */
   AdminAppTexts: `${ADMIN_PROT}/texts`,
+  /** One text, named by its message key. */
+  AdminAppText: `${ADMIN_PROT}/texts/[textKey]`,
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
   AdminAppQuestionInfoGeneration: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,

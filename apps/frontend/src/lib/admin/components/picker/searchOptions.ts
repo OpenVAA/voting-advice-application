@@ -1,9 +1,5 @@
+import { toSearchKey } from '#lib/utils/text/toSearchKey.ts';
 import type { PickerOption } from './Picker.type';
-
-/** A text without case and diacritics, so that `aland` finds `Åland`. */
-function toSearchKey(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
-}
 
 /**
  * Options prepared for searching, so that a long list is normalised once and not on every key press.

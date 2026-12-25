@@ -7,7 +7,7 @@
     "election": "Vaalit",
     "file": {
       "label": "Luettelotiedosto",
-      "hint": "CSV- tai Excel-tiedosto, jossa on yksi ehdokas rivillä, enintään {maxMb} Mt ja {maxRows} riviä. Tiedosto pysyy selaimessasi. Sen henkilötunnisteilla vain haetaan, eikä niitä tallenneta eikä kirjata lokiin.",
+      "hint": "CSV- tai Excel-tiedosto, jossa on yksi ehdokas rivillä, enintään {maxMb} Mt ja {maxRows} riviä. Tiedosto pysyy selaimessasi. Sen henkilötunnisteilla vain haetaan, eikä niitä tallenneta eikä kirjata lokiin. Ensimmäisellä rivillä on oltava sarakkeiden nimet.",
       "wrongType": "Valitse CSV- tai Excel-tiedosto (.xlsx).",
       "unreadable": "Tiedostoa ei voitu lukea. Avaa se taulukko-ohjelmassa, tallenna se .xlsx-muodossa ja yritä uudelleen.",
       "empty": "Tiedostossa ei ole rivejä otsikkorivin alla."
@@ -49,9 +49,9 @@
       "unknown_value": "Tuntematon vaalipiiri tai puolue",
       "duplicate": "Luettelossa useammin kuin kerran",
       "differs": "Poikkeaa luettelosta",
-      "missing": "Ehdokkuus puuttuu",
+      "not_nominated": "Ehdokkuus puuttuu",
       "confirmable": "Voidaan vahvistaa",
-      "confirmed": "Jo vahvistettu"
+      "published": "Jo vahvistettu"
     },
     "hints": {
       "choose": "Yksikään ehdokas ei täsmää varmasti. Valitse, ketä rivi koskee, tai jätä se silleen.",
@@ -59,9 +59,9 @@
       "unknown_value": "Kerro yllä, mitä nämä vaalipiirit ja puolueet ovat täällä. Jos jokin puuttuu, lisää se ensin vaaleihin.",
       "duplicate": "Nämä rivit toistavat toisen samaa ehdokasta koskevan rivin tai ovat ristiriidassa sen kanssa, joten niitä ei tallenneta. Korjaa luettelo tai peru valinta.",
       "differs": "Ehdokas on täällä ehdolla, mutta ei luettelon mukaisesti.",
-      "missing": "Luettelon mukaan nämä ehdokkaat ovat ehdolla, mutta täällä heillä ei ole tällaista ehdokkuutta.",
+      "not_nominated": "Luettelon mukaan nämä ehdokkaat ovat ehdolla, mutta täällä heillä ei ole tällaista ehdokkuutta.",
       "confirmable": "Ehdokkuus on täällä luettelon mukainen, mutta äänestäjät eivät vielä näe sitä.",
-      "confirmed": "Ei toimenpiteitä: äänestäjät näkevät nämä ehdokkuudet luettelon mukaisina."
+      "published": "Ei toimenpiteitä: nämä ehdokkuudet on julkaistu luettelon mukaisina."
     },
     "columns": {
       "name": "Ehdokas",
@@ -71,6 +71,8 @@
     "rowNumber": "Rivi {row}",
     "notNominated": "Ei ehdolla",
     "otherName": "Nimi poikkeaa luettelosta. Tarkista, että kyseessä on sama henkilö.",
+    "waitingForParty": "Ehdokas on pyytänyt puoluetta, jota täällä ei vielä ole, joten ehdokkuutta ei voi vahvistaa luettelosta. Ratkaise pyyntö ensin:",
+    "partyWaiting": "Ehdokkaan puolue on pyytänyt vaaliliittoa, jota täällä ei vielä ole, joten äänestäjät eivät näe ehdokkuutta. Ratkaise pyyntö ensin:",
     "differences": {
       "none": "ei mitään",
       "constituency": "Vaalipiiri: täällä {now}, luettelossa {listed}",
@@ -89,6 +91,8 @@
       "undo": "Peru valinta",
       "undoFor": "Peru valinta: {name}",
       "willCreate": "Uusi ehdokas: {name}",
+      "moved": "{name} on nyt osiossa ”{section}”.",
+      "movedMany": "Ehdokkaat hyväksyttiin {count} riville. Rivit siirtyivät toisiin osioihin.",
       "acceptAll": [
         {
           "declarations": ["input count"],
@@ -135,9 +139,9 @@
           }
         }
       ],
-      "confirmBody": "Äänestäjät näkevät nämä ehdokkaat heti. Myös ehdokkuuksien vielä vahvistamattomat ehdokkaat, puolueet, ryhmittymät ja vaaliliitot vahvistetaan.",
-      "correctBody": "Ehdokkuudet muutetaan luettelon mukaisiksi, ja äänestäjät näkevät ne heti. Myös niiden vielä vahvistamattomat ehdokkaat ja puolueet vahvistetaan.",
-      "addBody": "Ehdokkuudet lisätään luettelon mukaisina. Täällä jo olevien ehdokkaiden ehdokkuudet vahvistetaan, joten äänestäjät näkevät ne heti.",
+      "confirmBody": "Nämä ehdokkaat julkaistaan: äänestäjät näkevät heidät aina, kun vaalikone on avoinna. Myös ehdokkuuksien vielä vahvistamattomat ehdokkaat, puolueet, ryhmittymät ja vaaliliitot vahvistetaan.",
+      "correctBody": "Ehdokkuudet muutetaan luettelon mukaisiksi ja julkaistaan: äänestäjät näkevät ne aina, kun vaalikone on avoinna. Myös niiden vielä vahvistamattomat ehdokkaat ja puolueet vahvistetaan.",
+      "addBody": "Ehdokkuudet lisätään luettelon mukaisina. Täällä jo olevien ehdokkaiden ehdokkuudet julkaistaan: äänestäjät näkevät ne aina, kun vaalikone on avoinna.",
       "createBody": [
         {
           "declarations": ["input count"],
@@ -219,8 +223,8 @@
       "hint": "He eivät ole kirjautuneet pankkitunnuksilla sen jälkeen, kun tietoa alettiin säilyttää, joten heidän rivinsä voi täsmätä vain muiden tietojen perusteella. Seuraavan kirjautumisen jälkeen tietoa voi käyttää."
     },
     "values": {
-      "title": "Vaalipiirit ja puolueet, joilla on luettelossa toinen nimi",
-      "hint": "Kerro, mikä kukin on täällä. Valinta muistetaan tällä laitteella seuraavaa luetteloa varten.",
+      "title": "Vaalipiirit ja puolueet, joiden luettelossa olevaa nimeä ei tunneta täällä",
+      "hint": "Kerro, mikä kukin on täällä. Valinta muistetaan tällä laitteella seuraavaa luetteloa varten, ja sen voi muuttaa tässä.",
       "constituency": "Vaalipiiri ”{text}” (rivejä: {count})",
       "party": "Puolue ”{text}” (rivejä: {count})",
       "unset": "Ei valittu",
@@ -236,11 +240,16 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Äänestäjät eivät enää näe 1 ehdokkuutta. Se säilyy täällä, ja sen voi vahvistaa uudelleen.",
-            "count=*": "Äänestäjät eivät enää näe {count} ehdokkuutta. Ne säilyvät täällä, ja ne voi vahvistaa uudelleen."
+            "count=1": "1 ehdokkuus ei ole enää julkaistuna, joten äänestäjät eivät näe sitä. Se säilyy täällä, ja sen voi vahvistaa uudelleen.",
+            "count=*": "{count} ehdokkuutta ei ole enää julkaistuna, joten äänestäjät eivät näe niitä. Ne säilyvät täällä, ja ne voi vahvistaa uudelleen."
           }
         }
       ]
+    },
+    "leave": {
+      "title": "Poistutaanko vertailusta?",
+      "body": "Osaa valitsemistasi ehdokkaista ei ole vielä tallennettu. Jos poistut, valintasi menetetään ja luetteloa on verrattava uudelleen.",
+      "confirm": "Poistu"
     },
     "jump": "Siirry tuloksen osaan"
   }

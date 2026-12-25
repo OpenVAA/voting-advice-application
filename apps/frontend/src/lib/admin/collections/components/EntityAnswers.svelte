@@ -75,7 +75,14 @@ The info questions that apply to an entity's type, by category, each with the co
       .flatMap(({ questions }) => questions)
       .flatMap((question) => {
         const message = refused[question.id];
-        return message ? [{ fieldId: `${id}-${question.id}`, message: `${question.name}: ${message}` }] : [];
+        return message
+          ? [
+              {
+                fieldId: `${id}-${question.id}`,
+                message: t('components.input.errorWithLabel', { label: question.name, error: message })
+              }
+            ]
+          : [];
       });
   }
 

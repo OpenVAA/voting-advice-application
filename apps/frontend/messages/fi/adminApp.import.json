@@ -35,6 +35,19 @@
         }
       ],
       "unservedLocales": "Teksti kielillä {languages}, joita tämä projekti ei käytä, jätetään tiedostosta pois. Kun tiedosto tuodaan myöhemmin, tallennettu teksti säilyy.",
+      "reasonNothingChosen": "Valitse vähintään yksi vietävä rivityyppi.",
+      "answersOmitted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 vastaus jätetään pois tiedostosta: sen kysymys on luonnos tai siltä puuttuu ulkoinen tunniste.",
+            "count=*": "{count} vastausta jätetään pois tiedostosta: niiden kysymykset ovat luonnoksia tai niiltä puuttuu ulkoinen tunniste."
+          }
+        }
+      ],
+      "tooManyRows": "Tiedostosta tulee täydellinen, mutta siinä on {count} riviä ja yhteen tuontiin mahtuu enintään {maxRows}. Jaa tiedosto ennen kuin tuot sen.",
+      "tooLarge": "Tiedosto on ladattu ja täydellinen, mutta se on suurempi kuin yhden tuonnin enimmäiskoko {maxMb} Mt. Jaa se ennen kuin tuot sen.",
       "download": "Lataa tiedosto",
       "done": [
         {
@@ -120,8 +133,6 @@
         "hintJson": "Tältä sivulta viety JSON-tiedosto. Enintään {maxMb} Mt ja yhteensä {maxRows} riviä."
       },
       "check": "Tarkista tiedosto",
-      "checking": "Tiedostoa verrataan tallennettuihin kysymyksiin…",
-      "checkFailed": "Tiedostoa ei voitu tarkistaa tallennettuja kysymyksiä vasten, eikä mitään tuotu. Yritä uudelleen.",
       "chooseAnother": "Valitse toinen tiedosto",
       "previewRegion": "Tiedoston rivit",
       "commit": "Tuo muutokset"
@@ -130,6 +141,7 @@
       "missing": "Valitse tuotava tiedosto.",
       "wrongType": "Valitse JSON-, CSV- tai Excel-tiedosto.",
       "tooLarge": "Tiedosto on suurempi kuin {maxMb} Mt. Jaa se pienempiin tiedostoihin.",
+      "tooLargeToSend": "Tiedoston sisältö on liian suuri lähetettäväksi palvelimelle. Jaa se pienempiin tiedostoihin.",
       "tooManyRows": "Tiedostossa on yli {maxRows} riviä. Jaa se pienempiin tiedostoihin.",
       "empty": "Tiedosto on tyhjä.",
       "readJson": "{fileName}: JSON, muotoversio {version}.",
@@ -158,9 +170,7 @@
             "count=*": "{count} tallennettua kategoriaa ja kysymystä puuttuu tiedostosta. Ne jätetään ennalleen: tuonti ei koskaan poista eikä peru julkaisua."
           }
         }
-      ],
-      "noChanges": "Tiedosto vastaa tallennettuja kysymyksiä: sen tuominen ei muuttaisi mitään.",
-      "serverCheckPending": "Tiedosto tarkistetaan tallennettuja kysymyksiä vasten, kun nämä virheet on korjattu."
+      ]
     },
     "sections": {
       "errors": "Virheet ({count})",
@@ -254,13 +264,22 @@
       "autoCategory": "Luo luonnoskategorian {category}, jota projektissa ei ole. Lähin olemassa oleva: {closest}. Jos haluat käyttää sitä, muuta tiedostoa ja valitse se uudelleen.",
       "autoCategoryNoMatch": "Luo luonnoskategorian {category}, jota projektissa ei ole. Projektissa ei ole kategoriaa, jolla olisi samankaltainen ulkoinen tunniste.",
       "unservedLocales": "Tiedostossa on tekstiä kielillä {languages}, joita tämä projekti ei käytä. Sitä ei tuoda.",
-      "storedUnservedLocales": "Tallennetuissa kysymyksissä on tekstiä myös kielillä {languages}, joita tämä projekti ei käytä. Sitä ei näytetä tässä, ja tuonti säilyttää sen ennallaan.",
       "sortOrderAppended": "Sijoitetaan viimeiseksi kategoriaan {category}.",
       "sortOrderAppendedCategory": "Sijoitetaan viimeisen kategorian jälkeen.",
       "digitsId": "Ulkoinen tunniste {id} sisältää vain numeroita, ja tallennettu {stored} eroaa siitä vain alun nollien osalta. Taulukko-ohjelma on ehkä poistanut ne, joten tämä rivi luo uuden kohteen eikä päivitä kohdetta {stored}.",
       "decimalComma": "{value} luettiin lukuna {number}.",
       "scientificId": "Ulkoinen tunniste {id} näyttää luvulta, jonka taulukko-ohjelma on kirjoittanut uudelleen, esimerkiksi 1.23E+15. Tarkista, että se on tarkoittamasi tunniste.",
       "clearOnEmptyStored": "{field} on jo tyhjä, joten {token} ei muuta mitään.",
+      "parentsCreated": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Kohteella {ids} ei vielä ole siellä asettamista. Sille luodaan vahvistamaton asettaminen.",
+            "count=*": "Näillä puolueilla, ryhmittymillä tai vaaliliitoilla ei vielä ole siellä asettamista. Kullekin luodaan vahvistamaton asettaminen: {ids}."
+          }
+        }
+      ],
       "linksKept": "{field}: tiedostosta puuttuu {ids}. Tallennetut yhteydet säilyvät.",
       "linksRemoved": "{field}: tiedostosta puuttuu {ids}, joten yhteydet poistetaan."
     },
@@ -304,38 +323,14 @@
           }
         }
       ],
-      "reasonNothing": "Tuotavaa ei ole: tiedosto vastaa tallennettuja kysymyksiä.",
       "reasonConfirm": "Rastita ensin vastattujen kysymysten vahvistus.",
-      "stale": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Mitään ei tuotu: kategoriat ja kysymykset muuttuivat tarkistuksen jälkeen. Tarkista tiedosto uudelleen nähdäksesi nykyiset muutokset.",
-            "count=1": "Mitään ei tuotu: 1 näistä kategorioista ja kysymyksistä muuttui tarkistuksen jälkeen. Tarkista tiedosto uudelleen nähdäksesi nykyiset muutokset.",
-            "count=*": "Mitään ei tuotu: {count} näistä kategorioista ja kysymyksistä muuttui tarkistuksen jälkeen. Tarkista tiedosto uudelleen nähdäksesi nykyiset muutokset."
-          }
-        }
-      ],
       "recheck": "Tarkista tiedosto uudelleen",
       "refusedAnswers": "Mitään ei tuotu: muutos tekisi jo annetuista vastauksista virheellisiä. Tarkista tiedosto uudelleen nähdäksesi, mitkä rivit.",
       "refusedInvalid": "Mitään ei tuotu: tietokanta hylkäsi kysymyksen vastausvaihtoehdot, rajat tai kategorian. Tarkista tiedosto uudelleen nähdäksesi, mitkä rivit.",
-      "refusedForbidden": "Mitään ei tuotu: sinulla ei ole enää oikeutta muokata projektin kysymyksiä.",
       "failed": "Mitään ei tuotu virheen vuoksi. Yritä uudelleen."
     },
     "result": {
       "done": "Tuonti on tallennettu.",
-      "created": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Kategorioita tai kysymyksiä ei luotu",
-            "count=1": "1 kategoria tai kysymys luotu",
-            "count=*": "{count} kategoriaa ja kysymystä luotu"
-          }
-        }
-      ],
       "updated": [
         {
           "declarations": ["input count"],

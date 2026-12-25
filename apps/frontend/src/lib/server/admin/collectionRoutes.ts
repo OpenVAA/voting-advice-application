@@ -1,34 +1,34 @@
 /**
- * The loads and actions of a described collection's three pages, the list, the new row and one row, as each page's `+page.server.ts` exports them. They read the request and hand it to the functions of `collectionPages.ts`, whose answers they give; every action runs the admin gate first, as `adminFormAction` does.
+ * The loads and actions of a described collection's three pages, the list, the new row and one row, as each page's `+page.server.ts` exports them. They read the request and hand it to the functions of `collectionPages.ts`, whose answers they give, and a transfer's to those of `transferPages.ts`; every action runs the admin gate first, as `adminFormAction` does.
  *
  * A route that serves several collections gives a function from its parameters to the collection.
  */
 
 import { redirect } from '@sveltejs/kit';
+import { withOutcome } from '#lib/admin/collections/withOutcome.ts';
 import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
 import {
-  checkImport,
-  commitImport,
   createRow,
   deleteRow,
-  exportRows,
   loadCollectionEditor,
   loadCollectionList,
   previewDelete,
   saveRow
 } from './collectionPages';
 import { adminFormAction } from './requireAdminAction';
+import { checkImport, commitImport, exportRows } from './transferPages';
 import type { RequestEvent, ServerLoadEvent } from '@sveltejs/kit';
 import type { AdminCollection } from '#lib/admin/collections/collectionDescription.ts';
 import type { CollectionTransfer } from '#lib/admin/collections/collectionTransfer.ts';
 import type { ImportCommit } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { Route, RouteOptions } from '#lib/routes/index.ts';
-import type { CommitWriter, PageAccess } from './collectionPages';
+import type { PageAccess } from './collectionPages';
 import type { StoredReader } from './storedRows';
+import type { CommitWriter } from './transferPages';
 
 type Params = Partial<Record<string, string>>;
 type LoadEvent = ServerLoadEvent<Params, PageAccess & Record<string, unknown>>;
@@ -102,7 +102,7 @@ export function transferActions(transfer: CollectionTransfer, write: TransferWri
 }
 
 /**
- * The page a row is created on: its load and `save`, which redirects with `?created=<id>`.
+ * The page a row is created on: its load and `save`, which redirects with `?created`.
  * @param collection - The collection.
  * @param next - The page that opens after the create: the list, or a function from the new row's id and the route's parameters to the page.
  */
@@ -120,7 +120,7 @@ export function collectionNewRoute(
         const target = typeof next === 'function' ? next(reply.id, params) : { route: next };
         // A server action has no current page to carry params over from, so the project the URL names is passed on by hand.
         const href = buildRoute({ ...target, project: params.project, locale: getLocale() });
-        redirect(303, `${href}?created=${encodeURIComponent(reply.id)}`);
+        redirect(303, withOutcome(href, 'created'));
       })
     }
   };

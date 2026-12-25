@@ -1,28 +1,12 @@
-import type { LocalizedString } from '@openvaa/app-shared';
-
-/** A contestant that an action on many is done to: what names it in the file the action makes. */
-export type ContestantTarget = {
-  id: string;
-  first_name: string | null;
-  last_name: string | null;
-  name: LocalizedString | null;
-  short_name: LocalizedString | null;
-  external_id: string | null;
-};
+import type { ServedEntityType } from '@openvaa/app-shared';
 
 /**
- * The target a list row is.
- * @param row - The row, or anything with a target's members.
+ * What tells whether an action is asked for the same contestants as before, in whatever order they were selected.
+ * @param type - The contestants' type.
+ * @param ids - The contestants.
  */
-export function targetOf({
-  id,
-  first_name,
-  last_name,
-  name,
-  short_name,
-  external_id
-}: ContestantTarget): ContestantTarget {
-  return { id, first_name, last_name, name, short_name, external_id };
+export function selectionKey(type: ServedEntityType, ids: ReadonlyArray<string>): string {
+  return [type, ...[...ids].sort()].join();
 }
 
 /** The most contestants asked for codes in one request, so that a failure on the way leaves the codes made before it. */

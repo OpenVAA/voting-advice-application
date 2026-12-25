@@ -11,6 +11,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 
 ### Properties
 
+- `entityType`: the contestant's type.
 - `account`: the account.
 - `contestantName`: the contestant's name, which the confirmations name.
 - `revealed`: the full identifier and the personal identifiers the identity provider gave, once revealed.
@@ -21,7 +22,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 ### Usage
 
 ```tsx
-<AccountSummary {account} contestantName="Anna Aalto" revealed={revealed[account.user_id]} {submit} />
+<AccountSummary entityType="candidate" {account} contestantName="Anna Aalto" revealed={revealed[account.user_id]} {submit} />
 ```
 -->
 
@@ -38,7 +39,8 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
   import { preventImplicitSubmit, submitIfValid } from '../confirmedForm';
   import type { AccountSummaryProps } from './AccountSummary.type';
 
-  let { account, contestantName, revealed, noLinkReasonId, submit, ...restProps }: AccountSummaryProps = $props();
+  let { entityType, account, contestantName, revealed, noLinkReasonId, submit, ...restProps }: AccountSummaryProps =
+    $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -106,9 +108,9 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
       <dd data-testid="admin-contestant-account-identifier" class="break-all">{identifier}</dd>
     {/if}
     {#each PERSONAL_IDENTIFIER_KINDS as kind (kind)}
-      {#if revealed?.identifiers[kind]}
+      {#if revealed?.personal_identifiers[kind]}
         <dt class="font-bold">{t(`adminApp.contestants.account.identifiers.${kind}`)}</dt>
-        <dd data-testid="admin-contestant-account-{kind}">{revealed.identifiers[kind]}</dd>
+        <dd data-testid="admin-contestant-account-{kind}">{revealed.personal_identifiers[kind]}</dd>
       {/if}
     {/each}
   </dl>
@@ -159,6 +161,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
     <div class="gap-sm flex flex-wrap">
       {#each CONTESTANT_LINK_MAILS as mail (mail)}
         <ContestantLinkButtons
+          {entityType}
           target={{ userId: account.user_id, mail }}
           {contestantName}
           {noLinkReasonId}

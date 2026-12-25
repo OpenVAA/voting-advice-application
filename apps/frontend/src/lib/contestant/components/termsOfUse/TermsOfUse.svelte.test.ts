@@ -5,11 +5,14 @@
  *
  * 1. **Whether the section is shown** — the usage-data section is rendered when `trackEvents` is on and analytics is active, and not when either is off. The visitor's own Global Privacy Control signal does not hide it, because the terms are the same statement to every user. The four cases are each other's controls.
  * 2. **Which text it shows** — the consent-gated text, which names the opt-out box, in mode `gated`, and the consent-free text, which names none, in mode `free`. The two cases are each other's controls.
+ * 3. **The language of a text** — a dynamic text written in another language than the page carries that language, and one in the page's own carries none.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
+import { clearOverrides, setOverrides } from '#lib/i18n/overrides.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 import type { SendPolicyInput } from '#lib/contexts/app/tracking/sendPolicy.ts';
 
@@ -121,5 +124,17 @@ describe('TermsOfUse — the usage-data text', () => {
 
     expect(text.includes(shownKey), shownKey).toBe(true);
     expect(text.includes(hiddenKey), hiddenKey).toBe(false);
+  });
+});
+
+describe('the language of a text', () => {
+  it('is on the element of a text written in another language than the page', () => {
+    const key = 'dynamic.contestantAppPrivacy.registryStatement.title';
+    setOverrides(getLocale(), { [key]: 'Rekisteriseloste' }, { [key]: 'fi' });
+    teardown.push(clearOverrides);
+    box.policy = policyInput({ active: false, globalPrivacyControl: false });
+    renderText();
+    const languages = [...document.querySelectorAll('h2')].map((heading) => heading.getAttribute('lang'));
+    expect(languages).toEqual(['fi', null]);
   });
 });

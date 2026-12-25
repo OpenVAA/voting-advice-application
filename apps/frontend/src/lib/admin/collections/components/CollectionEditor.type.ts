@@ -14,7 +14,7 @@ export type CollectionEditorReply =
   | { type: 'invalid'; errors: Array<CollectionFormError>; values: CollectionFormValues }
   | { type: 'changed'; current: CollectionRow }
   | { type: 'saved'; version: string }
-  | { type: 'refused'; reason: 'not-found' | 'inUse' | 'invalid' | 'changed' }
+  | { type: 'refused'; reason: 'not-found' | 'invalid' }
   | { type: 'refused'; reason: 'parent-required' | 'shape' | 'mode' }
   | { type: 'refused'; reason: 'nominations'; nominations: ContradictingNominations }
   | { type: 'error'; error: string }
@@ -22,6 +22,7 @@ export type CollectionEditorReply =
   | { type: 'created'; id: string; code: string | null }
   | { type: 'deletion'; deletion: RowDeletion }
   | { type: 'deleted' }
+  | { type: 'deleteRefused'; reason: 'inUse' | 'changed' }
   | null
   | undefined;
 
@@ -57,15 +58,24 @@ export type EntityEditorData = {
   imageUrls: Readonly<Record<string, string>>;
 };
 
+/**
+ * What an editor page loads: the row, null for a new one, the rows its fields can refer to, or null when nothing was read, and what the editor of an entity is given besides.
+ */
+export type CollectionEditorData = {
+  row: CollectionRow | null;
+  references: ReferenceNames | null;
+  entity?: EntityEditorData | null;
+};
+
 export type CollectionEditorProps = Omit<AdminPageProps, 'title' | 'children'> & {
   /**
    * The collection.
    */
   collection: AdminCollection;
   /**
-   * What the page's load answered: the row, null for a new one, and the rows its fields can refer to, null when nothing was read, and for an entity what {@link EntityEditorData} tells.
+   * What the page's load answered.
    */
-  data: { row: CollectionRow | null; references: ReferenceNames | null; entity?: EntityEditorData | null };
+  data: CollectionEditorData;
   /**
    * What the page's `save` action last answered.
    */

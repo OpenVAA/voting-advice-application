@@ -14,57 +14,6 @@ import type {
   SaveCollectionRowOutcome
 } from './supabaseCollectionAdminWriter';
 
-/** The column of `nominations` that names an entity of each table. */
-const NOMINEE_COLUMNS = {
-  organizations: 'organization_id',
-  candidates: 'candidate_id',
-  factions: 'faction_id',
-  alliances: 'alliance_id'
-} as const satisfies Record<EntityTable, string>;
-
-/** The column an alliance's member organizations are read as, which its table does not have: the organizations nominated under the alliance. */
-const MEMBER_COLUMN = 'member_ids';
-
-/** The nominations read for the members of alliances. */
-const MemberNominationsSchema = z.array(
-  z.object({
-    id: z.string(),
-    alliance_id: z.string().nullable(),
-    organization_id: z.string().nullable(),
-    parent_nomination_id: z.string().nullable()
-  })
-);
-
-/** A nomination with those it is under. A candidate can be under a faction, that under an organization and that under an alliance. */
-type NominationWithParents = {
-  confirmed: boolean;
-  organizations?: { confirmed: boolean } | null;
-  factions?: { confirmed: boolean } | null;
-  alliances?: { confirmed: boolean } | null;
-  parent?: NominationWithParents | null;
-};
-
-const ConfirmedSchema = z.object({ confirmed: z.boolean() }).nullish();
-
-const NominationWithParentsSchema: z.ZodType<NominationWithParents> = z.object({
-  confirmed: z.boolean(),
-  organizations: ConfirmedSchema,
-  factions: ConfirmedSchema,
-  alliances: ConfirmedSchema,
-  get parent() {
-    return NominationWithParentsSchema.nullish();
-  }
-});
-
-/** The select list of a nomination with those it is under. */
-const PARENT_COLUMNS = 'confirmed, organizations(confirmed), factions(confirmed), alliances(confirmed)';
-const CONFIRMED_WITH_PARENTS = `confirmed, parent:parent_nomination_id(${PARENT_COLUMNS}, parent:parent_nomination_id(${PARENT_COLUMNS}, parent:parent_nomination_id(${PARENT_COLUMNS})))`;
-
-/** Whether a nomination, its nominee and all it is under are confirmed. */
-function isShown({ confirmed, organizations, factions, alliances, parent }: NominationWithParents): boolean {
-  return confirmed && !!(organizations ?? factions ?? alliances)?.confirmed && (!parent || isShown(parent));
-}
-
 /** The files of a save: the entity's image, and the answers that are images by question. */
 export type EntityFiles = { image?: File; answers?: Readonly<Record<string, File>> };
 
@@ -72,8 +21,13 @@ export type EntityFiles = { image?: File; answers?: Readonly<Record<string, File
 export type VoterVisibility = {
   /** Whether the project is open to voters. */
   open: boolean;
-  /** Whether the entity has a confirmed nomination: `none`, or `hidden` when every one is under a party or alliance voters do not see. */
-  nomination: 'none' | 'hidden' | 'shown';
+  /**
+   * Whether the entity has a nomination that voters see:
+   * - `none`: it has no confirmed one.
+   * - `hidden`: every confirmed one is under an organization, faction or alliance voters do not see.
+   * - `empty`: every one that is not hidden is a faction's without a candidate, or an alliance's without an organization, that voters see.
+   */
+  nomination: 'none' | 'hidden' | 'empty' | 'shown';
 };
 
 export type VoterVisibilityOutcome = { type: 'success'; visibility: VoterVisibility } | { type: 'failure' };
@@ -108,7 +62,7 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
     if (!hasMembers(table, columns)) return super.getCollectionRow(table, id, columns);
     const [read, members] = await Promise.all([
       super.getCollectionRow(table, id, withoutMembers(columns)),
-      this.#allianceMembers()
+      this.#allianceMembers(id)
     ]);
     if (read.type !== 'success') return read;
     if (members.type !== 'success') return members;
@@ -179,40 +133,46 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
   async getVoterVisibility(table: EntityTable, id?: string): Promise<VoterVisibilityOutcome> {
     const [open, nominations] = await Promise.all([
       this.supabase.rpc('project_open_for_voters', { p_project_id: this.projectId }),
-      id === undefined
-        ? { data: [], error: null }
-        : this.scopedFrom('nominations')
-            .select(CONFIRMED_WITH_PARENTS)
-            .eq(NOMINEE_COLUMNS[table], id)
-            .eq('confirmed', true)
+      id === undefined ? { data: [], error: null } : this.#confirmedNominations(table, id)
     ]);
     const error = open.error ?? nominations.error;
     if (error) {
       reportRpcFailure('voterVisibility', error.code);
       return { type: 'failure' };
     }
-    const parsed = NominationWithParentsSchema.array().safeParse(nominations.data);
+    const parsed = PlacedNominationSchema.array().safeParse(nominations.data);
     if (!parsed.success) return reportAnswerFailure('voterVisibility', parsed.error);
-    const nomination =
-      parsed.data.length === 0
-        ? 'none'
-        : parsed.data.some(({ parent }) => !parent || isShown(parent))
-          ? 'shown'
-          : 'hidden';
-    return { type: 'success', visibility: { open: open.data === true, nomination } };
+    return { type: 'success', visibility: { open: open.data === true, nomination: visibilityOf(parsed.data) } };
   }
 
-  /** The organizations nominated under each alliance, sorted. */
-  async #allianceMembers(): Promise<{ type: 'success'; of: Map<string, Array<string>> } | { type: 'failure' }> {
+  /** The confirmed nominations of an entity with those they are under and, for a faction or an alliance, the confirmed ones under them. */
+  #confirmedNominations(table: EntityTable, id: string) {
+    const query = this.scopedFrom('nominations')
+      .select(needsChildren(table) ? CONFIRMED_WITH_PARENTS_AND_CHILDREN : CONFIRMED_WITH_PARENTS)
+      .eq(NOMINEE_COLUMNS[table], id)
+      .eq('confirmed', true);
+    return needsChildren(table) ? query.eq('children.confirmed', true) : query;
+  }
+
+  /**
+   * The organizations nominated under each alliance, sorted.
+   * @param allianceId - The only alliance to read them of. Default: every alliance
+   */
+  async #allianceMembers(
+    allianceId?: string
+  ): Promise<{ type: 'success'; of: Map<string, Array<string>> } | { type: 'failure' }> {
     let rows: Array<unknown>;
     try {
       rows = await fetchAllRows<unknown>(
-        (from, to) =>
-          this.scopedFrom('nominations')
-            .select('id, alliance_id, organization_id, parent_nomination_id')
-            .or('alliance_id.not.is.null,and(organization_id.not.is.null,parent_nomination_id.not.is.null)')
+        (from, to) => {
+          const query = this.scopedFrom('nominations')
+            .select('organization_id, parent:parent_nomination_id!inner(alliance_id)')
+            .not('organization_id', 'is', null)
+            .not('parent.alliance_id', 'is', null);
+          return (allianceId === undefined ? query : query.eq('parent.alliance_id', allianceId))
             .order('id')
-            .range(from, to),
+            .range(from, to);
+        },
         { pageSize: SUPABASE_PAGE_SIZE, label: 'allianceMembers' }
       );
     } catch {
@@ -221,16 +181,15 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
     }
     const parsed = MemberNominationsSchema.safeParse(rows);
     if (!parsed.success) return reportAnswerFailure('nominations.select', parsed.error);
-    const allianceOf = new Map(parsed.data.flatMap(({ id, alliance_id }) => (alliance_id ? [[id, alliance_id]] : [])));
     const members = new Map<string, Set<string>>();
-    for (const { organization_id, parent_nomination_id } of parsed.data) {
-      const alliance = parent_nomination_id && allianceOf.get(parent_nomination_id);
-      if (!alliance || !organization_id) continue;
-      members.set(alliance, (members.get(alliance) ?? new Set()).add(organization_id));
-    }
+    for (const { organization_id, parent } of parsed.data)
+      members.set(parent.alliance_id, (members.get(parent.alliance_id) ?? new Set()).add(organization_id));
     return { type: 'success', of: new Map([...members].map(([id, ids]) => [id, [...ids].sort()])) };
   }
 }
+
+/** The column an alliance's member organizations are read as, which its table does not have: the organizations nominated under the alliance. */
+const MEMBER_COLUMN = 'member_ids';
 
 /** Whether a read asks for the members of alliances. */
 function hasMembers(table: CollectionTable, columns: ReadonlyArray<string>): boolean {
@@ -245,3 +204,73 @@ function withoutMembers(columns: ReadonlyArray<string>): Array<string> {
 function isEntityTable(table: CollectionTable): table is EntityTable {
   return Object.hasOwn(NOMINEE_COLUMNS, table);
 }
+
+/** The column of `nominations` that names an entity of each table. */
+const NOMINEE_COLUMNS = {
+  organizations: 'organization_id',
+  candidates: 'candidate_id',
+  factions: 'faction_id',
+  alliances: 'alliance_id'
+} as const satisfies Record<EntityTable, string>;
+
+/** A nomination with those it is under. A candidate can be under a faction, that under an organization and that under an alliance. */
+type NominationWithParents = {
+  confirmed: boolean;
+  organizations?: { confirmed: boolean } | null;
+  factions?: { confirmed: boolean } | null;
+  alliances?: { confirmed: boolean } | null;
+  parent?: NominationWithParents | null;
+};
+
+const ConfirmedSchema = z.object({ confirmed: z.boolean() }).nullish();
+
+const NominationWithParentsSchema: z.ZodType<NominationWithParents> = z.object({
+  confirmed: z.boolean(),
+  organizations: ConfirmedSchema,
+  factions: ConfirmedSchema,
+  alliances: ConfirmedSchema,
+  get parent() {
+    return NominationWithParentsSchema.nullish();
+  }
+});
+
+/** A confirmed nomination with those it is under. `children`: the confirmed nominations under it, read for a type that voters see only with one. */
+const PlacedNominationSchema = z.object({
+  parent: NominationWithParentsSchema.nullish(),
+  children: z.array(z.object({ candidates: ConfirmedSchema, organizations: ConfirmedSchema })).optional()
+});
+
+/** What an entity's confirmed nominations come to for voters. See {@link VoterVisibility}. */
+function visibilityOf(
+  nominations: ReadonlyArray<z.infer<typeof PlacedNominationSchema>>
+): VoterVisibility['nomination'] {
+  if (nominations.length === 0) return 'none';
+  const placed = nominations.filter(({ parent }) => !parent || isShown(parent));
+  if (placed.length === 0) return 'hidden';
+  return placed.some(
+    ({ children }) =>
+      !children || children.some(({ candidates, organizations }) => (candidates ?? organizations)?.confirmed)
+  )
+    ? 'shown'
+    : 'empty';
+}
+
+/** Whether a nomination, its nominee and all it is under are confirmed. */
+function isShown({ confirmed, organizations, factions, alliances, parent }: NominationWithParents): boolean {
+  return confirmed && !!(organizations ?? factions ?? alliances)?.confirmed && (!parent || isShown(parent));
+}
+
+/** Whether voters see a nomination of a table's entities only with one under it. */
+function needsChildren(table: EntityTable): boolean {
+  return table === 'factions' || table === 'alliances';
+}
+
+/** The select list of a nomination with those it is under. */
+const PARENT_COLUMNS = 'confirmed, organizations(confirmed), factions(confirmed), alliances(confirmed)';
+const CONFIRMED_WITH_PARENTS = `confirmed, parent:parent_nomination_id(${PARENT_COLUMNS}, parent:parent_nomination_id(${PARENT_COLUMNS}, parent:parent_nomination_id(${PARENT_COLUMNS})))`;
+const CONFIRMED_WITH_PARENTS_AND_CHILDREN = `${CONFIRMED_WITH_PARENTS}, children:nominations!parent_nomination_id(candidates(confirmed), organizations(confirmed))`;
+
+/** The nominations read for the members of alliances. */
+const MemberNominationsSchema = z.array(
+  z.object({ organization_id: z.string(), parent: z.object({ alliance_id: z.string() }) })
+);

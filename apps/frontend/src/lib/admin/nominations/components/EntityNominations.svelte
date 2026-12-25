@@ -7,33 +7,46 @@ The nominations of an alliance or a faction on its page, added, edited and remov
 ### Properties
 
 - `data`: what the page's load read of the nominations.
-- `type`, `name`, `confirmed`: the entity's type and name, and whether it is confirmed.
+- `collection`, `row`: the entity's collection and its stored row, which give its type, its name and whether it is confirmed.
 
 ### Usage
 
 ```tsx
-<EntityNominations data={data.nominations} type="alliance" {name} confirmed />
+<EntityNominations data={data.nominations} collection={ALLIANCES} row={data.row} />
 ```
 -->
 
 <script lang="ts">
+  import { rowName } from '#lib/admin/collections/cellText.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { NominationsPanel } from '#lib/admin/contestants/components/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
   import type { EntityNominationsProps } from './EntityNominations.type';
 
-  let { data, type, name, confirmed }: EntityNominationsProps = $props();
+  let { data, collection, row }: EntityNominationsProps = $props();
+
+  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAppContext();
+  const { t } = ctx;
 
   let status = $state.raw({ text: '' });
 </script>
 
 <div class="gap-md mt-lg flex flex-col">
+  {#if data.mayEdit && data.nominations && !data.choices}
+    <StatusBanner
+      mode="alert"
+      tone="error"
+      message={t('adminApp.nominations.choicesFailed')}
+      data-testid="admin-nomination-choices-failed" />
+  {/if}
   <NominationsPanel
     nominations={data.nominations}
     choices={data.mayEdit ? data.choices : null}
     mayConfirm={data.mayConfirm}
-    entityType={type}
-    contestantName={name}
-    entityConfirmed={confirmed}
+    entityType={collection.entity!.type}
+    contestantName={rowName(collection, row, { t, locale: ctx.locale, names: {} })}
+    entityConfirmed={row.confirmed === true}
     onSaved={(text) => (status = { text })} />
   <StatusBanner tone="success" message={status.text} dismissKey={status} data-testid="admin-nominations-status" />
 </div>

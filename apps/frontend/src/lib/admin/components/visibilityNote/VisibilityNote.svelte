@@ -9,13 +9,13 @@ Whether voters see an entity, and every reason why not. The note is announced po
 - `name`: the name of the entity.
 - `visibility`: what decides it besides the confirmation.
 - `confirmed`: whether the entity is, or would be, confirmed.
-- `pending`: whether the note tells what a change leads to. @default false
+- `prospective`: whether the note tells what a change leads to. @default false
 - Any valid attributes of a `<div>`.
 
 ### Usage
 
 ```tsx
-<VisibilityNote {name} {visibility} confirmed={checked} pending={checked !== row.confirmed} />
+<VisibilityNote {name} {visibility} confirmed={checked} prospective={checked !== row.confirmed} />
 ```
 -->
 
@@ -26,7 +26,7 @@ Whether voters see an entity, and every reason why not. The note is announced po
   import type { TranslationKey } from '#types/index.ts';
   import type { VisibilityNoteProps } from './VisibilityNote.type';
 
-  let { name, visibility, confirmed, pending = false, ...restProps }: VisibilityNoteProps = $props();
+  let { name, visibility, confirmed, prospective = false, ...restProps }: VisibilityNoteProps = $props();
 
   // `t` is a stable reference.
   const { t } = getAppContext();
@@ -36,13 +36,16 @@ Whether voters see an entity, and every reason why not. The note is announced po
     if (!confirmed) found.push('adminApp.components.visibilityNote.notConfirmed');
     if (visibility.nomination === 'none') found.push('adminApp.components.visibilityNote.noNomination');
     if (visibility.nomination === 'hidden') found.push('adminApp.components.visibilityNote.parentNotConfirmed');
+    if (visibility.nomination === 'empty') found.push('adminApp.components.visibilityNote.noneUnder');
     if (!visibility.open) found.push('adminApp.components.visibilityNote.notOpen');
     return found;
   });
   const statement = $derived.by((): TranslationKey => {
     if (reasons.length === 0)
-      return pending ? 'adminApp.components.visibilityNote.willSee' : 'adminApp.components.visibilityNote.see';
-    return pending ? 'adminApp.components.visibilityNote.willNotSee' : 'adminApp.components.visibilityNote.doNotSee';
+      return prospective ? 'adminApp.components.visibilityNote.willSee' : 'adminApp.components.visibilityNote.see';
+    return prospective
+      ? 'adminApp.components.visibilityNote.willNotSee'
+      : 'adminApp.components.visibilityNote.doNotSee';
   });
 </script>
 

@@ -36,6 +36,10 @@ export type SettingControlProps = {
    */
   error?: string;
   /**
+   * The ids of what else is said of the setting, such as its default, for the control's `aria-describedby`.
+   */
+  describedBy?: string;
+  /**
    * See {@link SettingChoices}.
    */
   choices: SettingChoices;

@@ -1,5 +1,5 @@
 /**
- * The contestant list's actions on many contestants: every match of a search is found over all its pages, codes are made for the posted ones and told once, and an announcement answers its counts.
+ * The contestant list's actions on many contestants: every match of a search is found, codes are made for the posted ones and told once, and an announcement answers its counts.
  *
  * @vitest-environment node
  */
@@ -10,7 +10,8 @@ import { contestantSelectionActions as actions } from './contestantSelection';
 import type { RequestEvent } from '@sveltejs/kit';
 
 const writer = {
-  listContestants: vi.fn(),
+  listContestantIds: vi.fn(),
+  listContestantNames: vi.fn(),
   createCodes: vi.fn(),
   getProjectName: vi.fn(),
   getInvitationAudience: vi.fn(),
@@ -27,19 +28,6 @@ function idOf(index: number): string {
 }
 const REQUEST = idOf(999);
 
-function row(index: number) {
-  return {
-    id: idOf(index),
-    first_name: `F${index}`,
-    last_name: 'L',
-    name: null,
-    short_name: null,
-    external_id: null,
-    accounts: [],
-    nominations: []
-  };
-}
-
 function post(action: keyof typeof actions, fields: Record<string, string>) {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) form.set(key, value);
@@ -49,34 +37,30 @@ function post(action: keyof typeof actions, fields: Record<string, string>) {
 beforeEach(() => {
   for (const mock of Object.values(writer)) mock.mockReset();
   writer.getProjectName.mockResolvedValue('Example election');
+  writer.listContestantNames.mockResolvedValue({ type: 'success', contestants: [] });
 });
 
 describe('collectContestants', () => {
-  it('reads every page of the search, and answers each contestant once with what names it', async () => {
-    writer.listContestants.mockImplementation(async ({ page }: { page: number }) => ({
-      type: 'success',
-      page: { total: 320, rows: [row(page), row(page + 1)] }
-    }));
-    const answer = await post('collectContestants', { query: '?tab=candidate&q=oak&page=3' });
-    expect(writer.listContestants.mock.calls.map(([query]) => query.page)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect(writer.listContestants).toHaveBeenCalledWith(expect.objectContaining({ q: 'oak', tab: 'candidate' }));
-    const { contestants } = answer as { contestants: Array<Record<string, unknown>> };
-    expect(contestants.map(({ id }) => id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map(idOf));
-    expect(contestants[0]).not.toHaveProperty('accounts');
+  it('answers the id of everyone the search finds, from one call', async () => {
+    writer.listContestantIds.mockResolvedValue({ type: 'success', ids: [idOf(1), idOf(2)] });
+    expect(await post('collectContestants', { query: '?tab=candidate&q=oak&page=3' })).toEqual({
+      type: 'collected',
+      ids: [idOf(1), idOf(2)]
+    });
+    expect(writer.listContestantIds).toHaveBeenCalledOnce();
+    expect(writer.listContestantIds).toHaveBeenCalledWith(expect.objectContaining({ q: 'oak', tab: 'candidate' }));
   });
 
-  it('refuses more than an announcement can name, and answers nothing partial after a failed page', async () => {
-    writer.listContestants.mockResolvedValueOnce({
-      type: 'success',
-      page: { total: MAX_ANNOUNCED_ENTITIES + 1, rows: [] }
-    });
+  it('takes as many as an announcement can name, refuses more, and answers 500 for a failed call', async () => {
+    const ids = Array.from({ length: MAX_ANNOUNCED_ENTITIES }, (_, index) => idOf(index));
+    writer.listContestantIds.mockResolvedValueOnce({ type: 'success', ids });
+    expect(await post('collectContestants', { query: '' })).toMatchObject({ type: 'collected' });
+    writer.listContestantIds.mockResolvedValueOnce({ type: 'success', ids: [...ids, idOf(ids.length)] });
     expect(await post('collectContestants', { query: '' })).toMatchObject({
       status: 422,
       data: { reason: 'too-many' }
     });
-    writer.listContestants
-      .mockResolvedValueOnce({ type: 'success', page: { total: 60, rows: [row(1)] } })
-      .mockResolvedValueOnce({ type: 'failure' });
+    writer.listContestantIds.mockResolvedValueOnce({ type: 'failure' });
     expect(await post('collectContestants', { query: '' })).toMatchObject({ status: 500 });
   });
 });
@@ -84,15 +68,27 @@ describe('collectContestants', () => {
 describe('createCodes', () => {
   const ids = JSON.stringify([idOf(1), idOf(2), idOf(1)]);
 
-  it('makes one for each different contestant and answers them with the project they are for', async () => {
+  it('makes one for each different contestant and answers them with who each is for and the project', async () => {
     const codes = [{ id: idOf(1), outcome: 'created', code: 'A' }];
+    const contestants = [{ id: idOf(1), first_name: 'F', last_name: 'L', name: null, external_id: 'candidate-1' }];
     writer.createCodes.mockResolvedValue({ type: 'success', codes });
+    writer.listContestantNames.mockResolvedValue({ type: 'success', contestants });
     expect(await post('createCodes', { entityType: 'candidate', ids, existing: 'skip' })).toEqual({
       type: 'codes',
       codes,
+      contestants,
       projectName: 'Example election'
     });
     expect(writer.createCodes).toHaveBeenCalledWith('candidate', [idOf(1), idOf(2)], 'skip');
+    expect(writer.listContestantNames).toHaveBeenCalledWith('candidate', [idOf(1), idOf(2)]);
+  });
+
+  it('makes no code when it cannot tell whom each would be for', async () => {
+    writer.listContestantNames.mockResolvedValue({ type: 'failure' });
+    expect(await post('createCodes', { entityType: 'candidate', ids, existing: 'skip' })).toMatchObject({
+      status: 500
+    });
+    expect(writer.createCodes).not.toHaveBeenCalled();
   });
 
   it('names a refused way of registering, and refuses a malformed or an overfull form before any write', async () => {
@@ -124,11 +120,15 @@ describe('getAudience and announce', () => {
     expect(await post('getAudience', fields)).toEqual({ type: 'audience', audience });
   });
 
-  it('announces under the posted request and says whether there are more', async () => {
-    writer.announceInvitations.mockResolvedValue({ type: 'success', mailed: 25, failed: 1, more: true });
-    expect(await post('announce', fields)).toEqual({ type: 'announced', mailed: 25, failed: 1, more: true });
+  it('announces under the posted request and says to how many addresses, or why not', async () => {
+    writer.announceInvitations.mockResolvedValue({ type: 'success', recipients: 26 });
+    expect(await post('announce', fields)).toEqual({ type: 'announced', recipients: 26 });
     expect(writer.announceInvitations).toHaveBeenCalledWith('organization', [idOf(1)], REQUEST);
     expect(await post('announce', { ...fields, requestId: 'x' })).toMatchObject({ status: 400 });
+    writer.announceInvitations.mockResolvedValue({ type: 'refused', reason: 'limit' });
+    expect(await post('announce', fields)).toMatchObject({ status: 422, data: { type: 'refused', reason: 'limit' } });
+    writer.announceInvitations.mockResolvedValue({ type: 'failure', status: 403 });
+    expect(await post('announce', fields)).toMatchObject({ status: 403 });
   });
 });
 

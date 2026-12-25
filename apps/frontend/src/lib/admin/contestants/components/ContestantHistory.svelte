@@ -32,14 +32,13 @@ The administrator actions recorded on a contestant, newest first: what was done,
   const ctx = getAppContext();
   const { t } = ctx;
 
-  function actionLabel({ action, fields }: ContestantHistoryEntry): string {
-    const key = historyActionKey(action, entityType, fields);
+  function actionLabel({ action, details }: ContestantHistoryEntry): string {
+    const key = historyActionKey(action, entityType, details);
     return key ? t(key) : action;
   }
 
-  /** The changed fields in words. A link's kind is part of its action's label. An entry on a nomination names it by its id, which says nothing to a reader and is left out. */
-  function fieldLabels({ action, fields }: ContestantHistoryEntry): string {
-    if (action === 'link.send' || action === 'link.copy') return '';
+  /** The changed fields in words. An entry on a nomination names it by its id, which says nothing to a reader and is left out. */
+  function fieldLabels({ fields }: ContestantHistoryEntry): string {
     return fields
       .filter((field) => !isCanonicalUuid(field))
       .map((field) => (Object.hasOwn(FIELD_KEYS, field) ? t(FIELD_KEYS[field]) : field))

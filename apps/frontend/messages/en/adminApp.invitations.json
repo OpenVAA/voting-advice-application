@@ -27,37 +27,17 @@
           }
         }
       ],
-      "sent": [
+      "started": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 message was sent.",
-            "count=*": "{count} messages were sent."
+            "count=1": "The message is being sent to 1 address. Follow it under Mass mail.",
+            "count=*": "The message is being sent to {count} addresses. Follow it under Mass mail."
           }
         }
       ],
-      "stopped": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Something went wrong after 1 message was sent. Try again to go on: nobody gets the message twice.",
-            "count=*": "Something went wrong after {count} messages were sent. Try again to go on: nobody gets the message twice."
-          }
-        }
-      ],
-      "title": "Announce invitations by email",
-      "unsent": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 message could not be sent.",
-            "count=*": "{count} messages could not be sent."
-          }
-        }
-      ]
+      "title": "Announce invitations by email"
     },
     "bulk": {
       "clear": "Clear the selection",
@@ -76,7 +56,7 @@
           }
         }
       ],
-      "tooMany": "{count} contestants selected. For this many at once, only a mail can be written."
+      "tooMany": "{count} contestants selected. For this many at once, only an email can be written."
     },
     "code": "With a registration code",
     "codeCreated": "The registration code was made. Copy it now: it cannot be shown again.",
@@ -89,20 +69,20 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "One contestant gets a registration code of their own. The code is downloaded as a spreadsheet; nothing is sent.",
-            "count=*": "{count} contestants each get a registration code of their own. The codes are downloaded as one spreadsheet; nothing is sent."
+            "count=1": "One contestant gets a registration code of their own. The code is downloaded as a spreadsheet; nothing is sent. A contestant with an account or an open invitation by email gets no code.",
+            "count=*": "{count} contestants each get a registration code of their own. The codes are downloaded as one spreadsheet; nothing is sent. A contestant with an account or an open invitation by email gets no code."
           }
         }
       ],
       "confirm": "Make and download",
-      "existing": "A contestant with an open invitation",
+      "existing": "A contestant with an unused registration code",
       "left": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 contestant already has an account or an invitation and got no code.",
-            "count=*": "{count} contestants already have an account or an invitation and got no code."
+            "count=1": "1 contestant got no code, because of an account or an invitation they already have, or because they no longer exist.",
+            "count=*": "{count} contestants got no code, because of an account or an invitation they already have, or because they no longer exist."
           }
         }
       ],
@@ -118,7 +98,7 @@
       ],
       "none": "No codes were made.",
       "progress": "{done} of {total} done",
-      "replace": "Gets a new code, and unused old codes stop working",
+      "replace": "Gets a new code, and the old one stops working",
       "skip": "Keeps it and gets no new code",
       "stopped": "Something went wrong after {done} of {total} contestants. The codes made so far were downloaded. Try again to go on with the rest: the next file holds every code.",
       "title": "Make registration codes",

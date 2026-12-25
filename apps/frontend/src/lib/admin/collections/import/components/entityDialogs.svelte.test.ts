@@ -9,7 +9,7 @@ import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { readXlsxRows } from '../xlsx';
 import type { TransferDescription } from '../importDescription.type';
-import type { ImportPlan } from '../importPlan.type';
+import type { ExportedReply, ImportPlan } from '../importPlan.type';
 import type { ImportPostAction } from '../importSession.svelte';
 import type * as WriteExportFile from '../writeExportFile';
 
@@ -40,11 +40,11 @@ afterEach(() => {
   downloadBlob.mockReset();
 });
 
-async function openExport(description: TransferDescription, pendingParents = 0) {
+async function openExport(description: TransferDescription, reply: Partial<ExportedReply> = {}) {
   const post = vi.fn<ImportPostAction>(async () => ({
     type: 'success',
     status: 200,
-    data: { type: 'exported', document: { candidates: [] }, projectName: 'P', pendingParents },
+    data: { type: 'exported', document: { candidates: [] }, imageCount: 0, projectName: 'P', ...reply },
     location: ''
   }));
   const dialog = mount(ExportDialog, {
@@ -52,11 +52,23 @@ async function openExport(description: TransferDescription, pendingParents = 0) 
     props: { description, postAction: post, locales: ['en'], counts: {} }
   });
   component = dialog;
+  flushSync();
   dialog.openModal();
   await vi.waitFor(() => expect(post).toHaveBeenCalled());
   await tick();
   flushSync();
   return post;
+}
+
+const TWO_CANDIDATES = {
+  organizations: [],
+  candidates: ['aino', 'otso'].map((external_id) => ({ external_id, first_name: external_id })),
+  factions: [],
+  alliances: []
+};
+
+function byTestId(testId: string): HTMLElement | null {
+  return document.querySelector(`[data-testid="${testId}"]`);
 }
 
 function checkbox(label: string): HTMLInputElement {
@@ -87,6 +99,38 @@ describe('the choice of what an export holds', () => {
     await tick();
     const button = document.querySelector<HTMLButtonElement>('[data-testid="admin-export-download"]')!;
     expect(button.disabled || button.getAttribute('aria-disabled') === 'true').toBe(true);
+    const reason = document.getElementById(button.getAttribute('aria-describedby')!);
+    expect(reason?.textContent).toBe('adminApp.import.export.reasonNothingChosen');
+    await expectNoAxeViolations(document.body);
+  });
+
+  it('counts the answers and the nominations the file leaves out', async () => {
+    await openExport(ENTITY_TRANSFER, { answersOmitted: 4, pendingParents: 2 });
+    expect(byTestId('admin-export-answers-omitted')?.textContent).toContain(
+      'adminApp.import.export.answersOmitted{"count":4}'
+    );
+    expect(byTestId('admin-export-pending-parents')?.textContent).toContain('{"count":2}');
+    await expectNoAxeViolations(document.body);
+  });
+
+  it('warns of a file with more rows than one import takes, before the download', async () => {
+    await openExport(
+      { ...ENTITY_TRANSFER, limits: { maxBytes: 1024 * 1024, maxRows: 1 } },
+      { document: TWO_CANDIDATES }
+    );
+    expect(byTestId('admin-export-too-many-rows')?.textContent).toContain('{"count":2,"maxRows":1}');
+    expect(byTestId('admin-export-too-large')).toBeNull();
+  });
+
+  it('downloads a file too large to import and stays open to say so, until another format is chosen', async () => {
+    await openExport({ ...ENTITY_TRANSFER, limits: { maxBytes: 1, maxRows: 5 } }, { document: TWO_CANDIDATES });
+    byTestId('admin-export-download')!.click();
+    await vi.waitFor(() => expect(byTestId('admin-export-too-large')).not.toBeNull());
+    expect(downloadBlob).toHaveBeenCalledOnce();
+    expect(document.querySelector('dialog')!.open).toBe(true);
+    document.querySelector<HTMLInputElement>('input[type="radio"][value="csv"]')!.click();
+    flushSync();
+    expect(byTestId('admin-export-too-large')).toBeNull();
   });
 
   it('offers no other format of a whole project, whose answers are chosen', async () => {
@@ -102,6 +146,7 @@ describe('ImportCodes', () => {
     component = mount(ImportCodes, {
       target: document.body,
       props: {
+        description: ENTITY_TRANSFER,
         codes: [{ type: 'candidate', external_id: 'aino', code: 'ABCD-EFGH' }],
         plan: {
           rows: [{ kind: 'candidate', externalId: 'aino', names: { file: { en: 'Aino Virtanen' } } }]

@@ -32,7 +32,10 @@
     },
     "details": {
       "changeSelection": "Muuta valintaa",
-      "confirmedNote": "Tämä ehdokkuus on vahvistettu. Jos muutat sitä, ylläpitäjän on vahvistettava se uudelleen, eivätkä äänestäjät näe sitä ennen sitä.",
+      "confirmedNote": {
+        "candidate": "Tämä ehdokkuus on vahvistettu. Jos muutat sitä, ylläpitäjän on vahvistettava se uudelleen, eivätkä äänestäjät näe sitä ennen sitä.",
+        "organization": "Tämä ehdokkuus on vahvistettu. Jos muutat sitä, ylläpitäjän on vahvistettava se uudelleen, eivätkä äänestäjät näe sitä ennen sitä. Myös sen alle asetetut ehdokkaat piilotetaan."
+      },
       "ingress": "Tarkista kunkin ehdokkuuden tiedot. Mitään ei tallenneta ennen kuin jatkat.",
       "keep": "Säilytä tämä ehdokkuus",
       "newNote": "Tämä ehdokkuus on uusi. Ylläpitäjän on vahvistettava se, eivätkä äänestäjät näe sitä ennen sitä.",

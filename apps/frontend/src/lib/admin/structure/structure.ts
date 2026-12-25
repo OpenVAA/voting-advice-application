@@ -39,7 +39,7 @@ export const ELECTIONS = defineAdminCollection({
       nominations: 'adminApp.structure.deletion.nominations',
       links: 'adminApp.structure.deletion.electionLinks',
       scopes: 'adminApp.structure.deletion.scopes',
-      soleScopes: 'adminApp.structure.deletion.sole'
+      sole_scopes: 'adminApp.structure.deletion.sole'
     }
   },
   fields: {
@@ -103,7 +103,7 @@ export const CONSTITUENCY_GROUPS = defineAdminCollection({
     deletion: {
       links: 'adminApp.structure.deletion.groupLinks',
       constituencies: 'adminApp.structure.deletion.members',
-      strandedNominations: 'adminApp.structure.deletion.stranded'
+      stranded_nominations: 'adminApp.structure.deletion.stranded'
     }
   },
   fields: {
@@ -133,7 +133,7 @@ export const CONSTITUENCIES = defineAdminCollection({
       links: 'adminApp.structure.deletion.constituencyLinks',
       constituencies: 'adminApp.structure.deletion.nested',
       scopes: 'adminApp.structure.deletion.scopes',
-      soleScopes: 'adminApp.structure.deletion.sole'
+      sole_scopes: 'adminApp.structure.deletion.sole'
     }
   },
   fields: {

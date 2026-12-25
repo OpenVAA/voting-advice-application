@@ -221,11 +221,11 @@
       "approve": "Approuver",
       "approvePrompt": "Approuver le changement de nom ?",
       "confirm": "Confirmer",
-      "confirmNominationBody": "Les électeurs voient la candidature dès que le candidat et son parti sont confirmés.",
+      "confirmNominationBody": "Les électeurs voient la candidature dès que le candidat est confirmé, ainsi que le parti et l’alliance auxquels elle est éventuellement rattachée, avec leurs candidatures.",
       "confirmNominationPrompt": "Confirmer cette candidature ?",
       "confirmPartyBody": {
         "alliance": "La candidature de l’alliance dans cette élection et cette circonscription est confirmée. Les électeurs la voient dès que l’alliance elle-même est confirmée.",
-        "party": "La candidature du parti dans cette élection et cette circonscription est confirmée. Les électeurs la voient dès que le parti lui-même est confirmé."
+        "party": "La candidature du parti dans cette élection et cette circonscription est confirmée. Les électeurs la voient dès que le parti lui-même, et son alliance s’il en a une, sont aussi confirmés."
       },
       "confirmPartyPrompt": {
         "alliance": "Confirmer cette alliance ?",

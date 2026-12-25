@@ -32,7 +32,10 @@
     },
     "details": {
       "changeSelection": "Ændr det valgte",
-      "confirmedNote": "Denne opstilling er bekræftet. Hvis du ændrer den, skal en administrator bekræfte den igen, og vælgerne kan ikke se den før da.",
+      "confirmedNote": {
+        "candidate": "Denne opstilling er bekræftet. Hvis du ændrer den, skal en administrator bekræfte den igen, og vælgerne kan ikke se den før da.",
+        "organization": "Denne opstilling er bekræftet. Hvis du ændrer den, skal en administrator bekræfte den igen, og vælgerne kan ikke se den før da. De kandidater, der er opstillet under den, skjules også."
+      },
       "ingress": "Kontrollér oplysningerne for hver opstilling. Intet gemmes, før du fortsætter.",
       "keep": "Behold denne opstilling",
       "newNote": "Denne opstilling er ny. En administrator skal bekræfte den, og vælgerne kan ikke se den før da.",

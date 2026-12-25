@@ -1,7 +1,7 @@
 import { StoredSettingsSchema } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { defaultOf, groupOf, keyOf, SETTINGS_GROUPS } from './settingsFields';
-import { initialValues, isUsable, settingChanges, storedMembersOf, valuesByKey } from './settingsForm';
+import { editedValues, initialValues, isUsable, settingChanges, storedMembersOf, valuesByKey } from './settingsForm';
 import type { SettingChanges, SettingsFormOptions, SettingValues, StoredMember } from './settingsForm';
 
 const POOL = ['en', 'fi', 'sv'];
@@ -54,6 +54,16 @@ describe('a form of settings', () => {
     const removal = { type: 'ok', changes: [{ path: ['matching', 'minimumAnswers'] }] };
     expect(changesOf('matching', stored, { 'matching.minimumAnswers': 5 })).toEqual(removal);
     expect(changesOf('matching', stored, { 'matching.minimumAnswers': null })).toEqual(removal);
+  });
+
+  it('leaves alone what somebody else changed after the form was filled', () => {
+    const group = groupOf('project')!;
+    const loaded = { name: 'Vote', open_for_voters: false };
+    const posted = editedValues(group, loaded, { ...loaded, name: 'Vote 2027' }, OPTIONS.locales);
+    expect(settingChanges(group, { ...loaded, open_for_voters: true }, posted, OPTIONS)).toEqual({
+      type: 'ok',
+      changes: [{ path: ['name'], value: 'Vote 2027' }]
+    });
   });
 
   it('does not check a value that was left as it was stored', () => {
@@ -179,6 +189,27 @@ describe('a form of settings', () => {
         changes: [{ path: ['notifications', 'voterApp', 'title'], value: { en: 'Hi', sv: 'Hej' } }]
       });
     });
+  });
+
+  it('leaves alone the other languages of a text', () => {
+    const group = groupOf('notifications')!;
+    const key = 'notifications.voterApp.title';
+    const other = 'notifications.voterApp.content';
+    const loaded = { [key]: { en: 'Hello', fi: 'Hei' }, [other]: { en: 'Text' } };
+    const posted = editedValues(group, loaded, { ...loaded, [key]: { en: 'Hi', fi: 'Hei' } }, OPTIONS.locales);
+    expect(posted).toEqual({ [key]: { en: 'Hi' } });
+    const newer = { 'notifications.voterApp.show': true, ...loaded, [key]: { en: 'Hello', fi: 'Moi' } };
+    expect(settingChanges(group, newer, posted, OPTIONS)).toEqual({
+      type: 'ok',
+      changes: [{ path: key.split('.'), value: { en: 'Hi', fi: 'Moi' } }]
+    });
+  });
+
+  it('posts every language of a text that is cleared', () => {
+    const group = groupOf('notifications')!;
+    const key = 'notifications.voterApp.title';
+    const loaded = { [key]: { en: 'Hello', fi: 'Hei', sv: 'Hej' } };
+    expect(editedValues(group, loaded, { [key]: null }, OPTIONS.locales)).toEqual({ [key]: { en: '', fi: '' } });
   });
 
   it('needs the link of a survey that is shown somewhere', () => {

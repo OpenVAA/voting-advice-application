@@ -3,7 +3,7 @@ import type { FieldChange } from './fieldChanges';
 import type { ImportItem } from './importValues';
 
 /**
- * What an import's planner reads and answers, whatever the collections: the stored rows, one outcome per row of the file, the notices, the confirmation set and the commit with its row versions. The browser's preview, the server's check and commit and the dialog's components share these types; a collection with rules of its own narrows them.
+ * What an import's planner reads and answers, whatever the collections: the stored rows, one outcome per row of the file, the notices, the confirmation set and the commit with its row versions. The browser's preview, the server's check and commit and the dialog's components share these types; a collection's own rules add codes, counts and what a row that needs confirmation says.
  */
 
 /** A stored row in its interchange form with its version, the string exactly as PostgREST delivered it, never passed through `Date`, so the commit can compare it in SQL. */
@@ -32,10 +32,10 @@ export type ImportStoredRows = {
 /**
  * One reason a row cannot be imported: an interchange issue, or one a collection's own rules add. `path` is the JSON path of the value (`[collection, position, …keys]`) or of the item alone when the offending value is stored; `row` and `column` locate it in a table file.
  */
-export type ImportIssue<TCode extends string = string> =
+export type ImportIssue =
   | InterchangeIssue
   | {
-      code: TCode;
+      code: string;
       path: ReadonlyArray<string | number>;
       row?: number;
       column?: string;
@@ -68,8 +68,8 @@ export const SHARED_NOTICE_CODES = [
 export type SharedNoticeCode = (typeof SHARED_NOTICE_CODES)[number];
 
 /** One notice, with the values its message needs and, in a table file, the column it concerns. */
-export type ImportNotice<TCode extends string = string> = {
-  code: TCode;
+export type ImportNotice = {
+  code: string;
   params: Record<string, unknown>;
   column?: string;
 };
@@ -86,6 +86,7 @@ export type ImportOutcome = 'create' | 'update' | 'unchanged' | 'error';
  * - `issues`: why it cannot be imported, non-empty exactly when the outcome is `error`.
  * - `notices`: what the admin should know about it.
  * - `confirm`: for an update the admin has to confirm, what it is about, which the collection's row details show.
+ * - `reference`: the external id of a row it belongs to after the import, such as a question's category.
  * - `names`: the name in the file and the stored name, for the row's title.
  */
 export type ImportPlanRow = {
@@ -97,15 +98,18 @@ export type ImportPlanRow = {
   issues: Array<ImportIssue>;
   notices: Array<ImportNotice>;
   confirm?: unknown;
+  reference?: string;
   names: { file?: LocalizedString; stored?: LocalizedString };
 };
 
-/** The version a commit expects of one row it touches: the stored `updated_at`, or `null` for an external id it creates, which must still be free. */
-export type ImportRowVersion<TKind extends string = string> = {
-  kind: TKind;
-  external_id: string;
-  updated_at: string | null;
-};
+/** The version a commit expects of one row it touches. */
+export type ImportRowVersion = CollectionRowVersion | NominationVersion;
+
+/** The version of a collection's row: the stored `updated_at`, or `null` for an external id the commit creates, which must still be free. */
+export type CollectionRowVersion = { kind: string; external_id: string; updated_at: string | null };
+
+/** The version of a stored nomination, which has no external id and is known by its row's id. */
+export type NominationVersion = { kind: 'nomination'; id: string; updated_at: string };
 
 /** An item of a commit: a whole item for a create, `external_id` and the changed values for an update, `null` for a cleared value. */
 export type ImportCommitItem = { external_id: string } & Record<string, unknown>;
@@ -149,19 +153,21 @@ export type ImportPlan = {
 };
 
 /** A stored row the interchange format cannot carry, named by its kind, its row id and the issue's code. */
-export type RefusedRow<TKind extends string = string> = { kind: TKind; id: string; code: string };
+export type RefusedRow = { kind: string; id: string; code: string };
 
 /**
  * The reply of an export: the interchange document, how many rows carry an image it leaves out, the locales of stored text it leaves out because the project does not serve them, and the project's name (null when it cannot be read).
  */
-export type ExportedReply<TDocument extends object = object> = {
+export type ExportedReply = {
   type: 'exported';
-  document: TDocument;
+  document: object;
   imageCount: number;
   unservedLocales: Array<string>;
   projectName: string | null;
   /** How many nominations the file leaves out because they ask for a parent the project does not have. */
   pendingParents?: number;
+  /** How many answers the file leaves out because their question is a draft or has no external id. */
+  answersOmitted?: number;
 };
 
 /** The reply of a check: the stored rows the browser plans against. */

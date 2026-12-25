@@ -1,3 +1,4 @@
+import { getCustomDataBounds } from '@openvaa/app-shared';
 import { DEFAULT_NOMINATION_SHAPE } from '@openvaa/data';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { NominationShape } from '@openvaa/data';
@@ -39,7 +40,7 @@ export type EntityImportAccess = {
 /**
  * The elections of a project by external id, from its elections and constituency groups as interchange items.
  */
-export function importElections(
+export function electionsByExternalId(
   elections: ReadonlyArray<ImportItem>,
   groups: ReadonlyArray<ImportItem>
 ): Record<string, ImportElection> {
@@ -63,25 +64,21 @@ export function importElections(
 /**
  * The questions of a project by external id, from its categories and questions as interchange items.
  */
-export function importQuestions(
+export function questionsByExternalId(
   categories: ReadonlyArray<ImportItem>,
   questions: ReadonlyArray<ImportItem>
 ): Record<string, ImportQuestion> {
   const drafts = new Set(categories.filter(({ draft }) => draft === true).map(({ external_id }) => external_id));
   return Object.fromEntries(
-    questions.map((question) => {
-      const { minSelections, maxSelections } = (question.custom_data ?? {}) as Record<string, unknown>;
-      return [
-        question.external_id as string,
-        {
-          type: question.type as string,
-          choices: ((question.choices ?? []) as Array<{ id: unknown }>).map(({ id }) => String(id)),
-          draft: question.draft === true || drafts.has(question.category as string),
-          ...(typeof minSelections === 'number' ? { min: minSelections } : {}),
-          ...(typeof maxSelections === 'number' ? { max: maxSelections } : {})
-        }
-      ];
-    })
+    questions.map((question) => [
+      question.external_id as string,
+      {
+        type: question.type as string,
+        choices: ((question.choices ?? []) as Array<{ id: unknown }>).map(({ id }) => String(id)),
+        draft: question.draft === true || drafts.has(question.category as string),
+        ...getCustomDataBounds(question.custom_data, { min: 'minSelections', max: 'maxSelections' })
+      }
+    ])
   );
 }
 
@@ -89,4 +86,8 @@ export function importQuestions(
 export type EntityImportContext = EntityImportAccess & {
   elections: Readonly<Record<string, ImportElection>>;
   questions: Readonly<Record<string, ImportQuestion>>;
+  /** The stored nominations of the entities that can be a parent, each as `nominationKey` gives it. */
+  nominated: ReadonlyArray<string>;
+  /** The external id of each stored faction's party, by the faction's. */
+  parties: Readonly<Record<string, string>>;
 };

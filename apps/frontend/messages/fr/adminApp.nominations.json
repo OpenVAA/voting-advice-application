@@ -1,9 +1,14 @@
 {
   "adminApp.nominations": {
     "add": "Ajouter une candidature",
+    "choicesFailed": "Les élections et les partis n’ont pas pu être lus : il est impossible d’ajouter ou de modifier des candidatures pour le moment. Rechargez la page.",
     "chooseElection": "Choisissez une élection",
     "confirmedHint": "Les électeurs ne voient que les candidatures confirmées.",
     "edit": "Modifier la candidature",
+    "editUnconfirms": {
+      "candidate": "L’enregistrement retire la confirmation : les électeurs ne voient pas la candidature tant qu’un administrateur ne l’a pas confirmée à nouveau.",
+      "organization": "L’enregistrement retire la confirmation : les électeurs ne voient pas la candidature tant qu’un administrateur ne l’a pas confirmée à nouveau. Les candidats qui y sont rattachés sont masqués aussi."
+    },
     "empty": "Il n’y a pas encore de candidatures.",
     "errors": {
       "constituency": "Choisissez la circonscription.",
@@ -44,6 +49,8 @@
     "round": "Tour",
     "save": "Enregistrer la candidature",
     "saved": "La candidature a été enregistrée.",
+    "savedUnconfirmed": "La candidature a été enregistrée et n’est plus confirmée. Les électeurs ne la voient pas tant qu’un administrateur ne l’a pas confirmée à nouveau.",
+    "savedUnconfirmedWithParents": "La candidature a été enregistrée et n’est plus confirmée. Les électeurs ne la voient pas tant qu’un administrateur ne l’a pas confirmée à nouveau. Une candidature non confirmée a été ajoutée pour ce à quoi elle est rattachée.",
     "savedWithParents": "La candidature a été enregistrée, et une candidature non confirmée a été ajoutée pour ce à quoi elle est rattachée."
   }
 }

@@ -17,7 +17,7 @@ import { badInput } from '#lib/server/admin/actionFailures.ts';
 import { transferActions } from '#lib/server/admin/collectionRoutes.ts';
 import { contestantAdminFailure, contestantLinkActions } from '#lib/server/admin/contestantLinks.ts';
 import { contestantSelectionActions } from '#lib/server/admin/contestantSelection.ts';
-import { entityReader } from '#lib/server/admin/entityTransfer.ts';
+import { entityReader } from '#lib/server/admin/entityReader.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { contestantAppOrigin } from '#lib/server/project/appOrigins.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
@@ -25,30 +25,29 @@ import type { ServedEntityType } from '@openvaa/app-shared';
 import type { ContestantLinkChoices } from '#lib/admin/contestants/contestantLinks.ts';
 import type { RequestEvent } from './$types';
 
-/**
- * What a contestant's links can be made for: `getLinkChoices` answers `{ type: 'choices', choices }` for the posted contestant, or a refusal as `contestantAdminFailure` does.
- */
-const getLinkChoices = adminFormAction(async ({ url }: RequestEvent, form, writer) => {
-  const contestant = contestantOf(form);
-  if (!contestant) return badInput();
-  const [outcome, origin] = await Promise.all([
-    writer.getContestantAccount(contestant.type, contestant.id),
-    contestantAppOrigin({ url, untrack: (read) => read() }, () => writer.getPrimaryHost())
-  ]);
-  if (outcome.type !== 'success') return contestantAdminFailure(outcome, '[Admin App contestants]', 'getLinkChoices');
-  const { accounts, invitations } = outcome.summary;
-  const choices: ContestantLinkChoices = {
-    accounts: accounts.map(({ user_id, email, privileged }) => ({ userId: user_id, email, privileged })),
-    invitations: invitations
-      .filter(({ kind, state }) => kind === 'email' && state === 'open')
-      .map(({ id, email }) => ({ id, email })),
-    contestantApp: origin !== null
-  };
-  return { type: 'choices' as const, choices };
-});
-
 export const actions = {
-  getLinkChoices,
+  /**
+   * What a contestant's links can be made for: `getLinkChoices` answers `{ type: 'choices', choices }` for the posted contestant, or a refusal as `contestantAdminFailure` does.
+   */
+  getLinkChoices: adminFormAction(async ({ url }: RequestEvent, form, writer) => {
+    const contestant = contestantOf(form);
+    if (!contestant) return badInput();
+    const [outcome, origin] = await Promise.all([
+      writer.getContestantAccount(contestant.type, contestant.id),
+      contestantAppOrigin({ url, untrack: (read) => read() }, () => writer.getPrimaryHost())
+    ]);
+    if (outcome.type !== 'success') return contestantAdminFailure(outcome, '[Admin App contestants]', 'getLinkChoices');
+    const { accounts, invitations } = outcome.summary;
+    const choices: ContestantLinkChoices = {
+      accounts: accounts.map(({ user_id, email, privileged }) => ({ userId: user_id, email, privileged })),
+      invitations: invitations
+        .filter(({ kind, state }) => kind === 'email' && state === 'open')
+        .map(({ id, email }) => ({ id, email })),
+      contestantApp: origin !== null
+    };
+    return { type: 'choices' as const, choices };
+  }),
+
   ...contestantLinkActions<RequestEvent>((_event, form) => contestantOf(form)),
   ...contestantSelectionActions,
   ...transferActions(ENTITY_TRANSFER, (writer, commit) => writer.importEntities(commit), entityReader)

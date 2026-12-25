@@ -27,37 +27,17 @@
           }
         }
       ],
-      "sent": [
+      "started": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 kiri saadeti.",
-            "count=*": "{count} kirja saadeti."
+            "count=1": "Kirja saadetakse 1 aadressile. Jälgi saatmist lehel „Massikirjad“.",
+            "count=*": "Kirja saadetakse {count} aadressile. Jälgi saatmist lehel „Massikirjad“."
           }
         }
       ],
-      "stopped": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Midagi läks valesti pärast 1 kirja saatmist. Jätkamiseks proovi uuesti: keegi ei saa kirja kaks korda.",
-            "count=*": "Midagi läks valesti pärast {count} kirja saatmist. Jätkamiseks proovi uuesti: keegi ei saa kirja kaks korda."
-          }
-        }
-      ],
-      "title": "Teata kutsetest e-postiga",
-      "unsent": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 kirja ei saanud saata.",
-            "count=*": "{count} kirja ei saanud saata."
-          }
-        }
-      ]
+      "title": "Teata kutsetest e-postiga"
     },
     "bulk": {
       "clear": "Tühista valik",
@@ -89,20 +69,20 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Üks kandidaat saab oma registreerimiskoodi. Kood laaditakse alla tabelina; midagi ei saadeta.",
-            "count=*": "{count} kandidaati saavad igaüks oma registreerimiskoodi. Koodid laaditakse alla ühe tabelina; midagi ei saadeta."
+            "count=1": "Üks kandidaat saab oma registreerimiskoodi. Kood laaditakse alla tabelina; midagi ei saadeta. Kontoga või avatud e-posti kutsega kandidaat koodi ei saa.",
+            "count=*": "{count} kandidaati saavad igaüks oma registreerimiskoodi. Koodid laaditakse alla ühe tabelina; midagi ei saadeta. Kontoga või avatud e-posti kutsega kandidaat koodi ei saa."
           }
         }
       ],
       "confirm": "Loo ja laadi alla",
-      "existing": "Avatud kutsega kandidaat",
+      "existing": "Kasutamata registreerimiskoodiga kandidaat",
       "left": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 kandidaadil on juba konto või kutse ja ta ei saanud koodi.",
-            "count=*": "{count} kandidaadil on juba konto või kutse ja nad ei saanud koodi."
+            "count=1": "1 kandidaat ei saanud koodi, sest tal on juba konto või kutse või teda pole enam olemas.",
+            "count=*": "{count} kandidaati ei saanud koodi, sest neil on juba konto või kutse või neid pole enam olemas."
           }
         }
       ],
@@ -118,7 +98,7 @@
       ],
       "none": "Ühtegi koodi ei loodud.",
       "progress": "{done}/{total} valmis",
-      "replace": "Saab uue koodi ja kasutamata vanad koodid lakkavad töötamast",
+      "replace": "Saab uue koodi ja vana kood lakkab töötamast",
       "skip": "Jätab selle alles ega saa uut koodi",
       "stopped": "Midagi läks valesti pärast {done}/{total} kandidaati. Seni loodud koodid laaditi alla. Ülejäänutega jätkamiseks proovi uuesti: järgmine fail sisaldab kõiki koode.",
       "title": "Loo registreerimiskoodid",

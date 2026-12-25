@@ -24,6 +24,7 @@ export {
   importProject,
   type ProjectExportOptions,
   type ProjectExportOutcome,
+  type ProjectImportNotice,
   type ProjectImportOptions,
   type ProjectImportOutcome
 } from '#lib/server/admin/projectContent.ts';

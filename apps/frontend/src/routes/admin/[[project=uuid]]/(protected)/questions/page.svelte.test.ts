@@ -1,7 +1,7 @@
 /**
  * The questions list page, mounted for real against fake contexts: Add category as the one main action and in the empty state, Add question then Edit category per header, Add question in an empty category's empty state, each question's name a link to its editor, the created banner; the categories in stored order with the total line, the filters shown by what the project holds and the constituency options narrowed by the chosen election, the filtered total and Clear filters, a submit navigating to the serialized filters, and the empty, no-result, load-failure and counts-failure states, each without an axe violation.
  *
- * Deleting: one Delete per row and one Delete category per header, each always enabled and described by its name; the delete-question dialog naming the answer counts, asking for the external id and offering Unpublish instead; with unknown counts a dialog that can only unpublish or close, while a question with no count entry has no answers; a category that still holds questions explained in a dialog with one Close; an empty category deleted through its dialog; focus placed on the category or next heading, or the total line after a question delete and Add category after the last category's; a `notEmpty` refusal in the alert banner; axe clean with each dialog open.
+ * Deleting: one Delete per row and one Delete category per header, each always enabled and described by its name; the delete-question dialog naming the answer counts, asking for the external id and offering Unpublish instead; with unknown counts a dialog that can only unpublish or close, while a question with no count entry has no answers; a category that still holds questions explained in a dialog with one Close; an empty category deleted through its dialog; focus placed on the category or next heading, or the total line after a question delete and Add category after the last category's; a `inUse` refusal in the alert banner; axe clean with each dialog open.
  *
  * Reordering: Reorder questions, absent with no category and disabled with its reason while a filter is set; reorder mode without the filters, the total line, Add category, any action or a name link, with the instructions, Save order disabled while nothing has moved, focus on the first category's Move down and axe clean; a move by button or by drop shown at once, announced and followed by focus; Save order posting the whole order once, holding every control while pending, then ending reorder mode; a failed or unreadable answer and a stale refusal keeping the arrangement in an alert, the stale one with Reload questions; Discard new order without a dialog; the leave guard's dialog and the browser's own unload prompt only while the order is changed.
  *
@@ -1022,7 +1022,7 @@ describe('deleting on the questions list page', () => {
 
   it('closes the dialog and explains in the alert banner when the category gained a question meanwhile', async () => {
     const target = render({ counts: ALL_COUNTS, categories: [...CATEGORIES, category('cc', 3)] });
-    stubFetch({ type: 'failure', status: 422, data: { type: 'refused', reason: 'notEmpty' } });
+    stubFetch({ type: 'failure', status: 422, data: { type: 'refused', reason: 'inUse' } });
     reloadWith({
       counts: ALL_COUNTS,
       categories: [...CATEGORIES, category('cc', 3)],
@@ -1447,7 +1447,7 @@ function stubActions(replies: Record<string, unknown>) {
   return fetchMock;
 }
 
-/** The project's export as `exportQuestions` answers it. */
+/** The project's export as `exportRows` answers it. */
 function exportedReply(imageCount: number) {
   return {
     type: 'success',
@@ -1456,9 +1456,7 @@ function exportedReply(imageCount: number) {
       type: 'exported',
       document: importFixture().exported,
       imageCount,
-      projectName: 'Project',
-      categories: 2,
-      questions: 3
+      projectName: 'Project'
     }
   };
 }
@@ -1537,14 +1535,14 @@ describe('importing and exporting on the questions list page', () => {
 
   it('opens the export dialog from Export, which reads the export, and returns focus to Export when it closes', async () => {
     const target = render();
-    const fetchMock = stubActions({ exportQuestions: exportedReply(0) });
+    const fetchMock = stubActions({ exportRows: exportedReply(0) });
     const exportButton = byTestId(target, 'admin-questions-export') as HTMLButtonElement;
     exportButton.focus();
     exportButton.click();
     await settle();
     const dialog = byTestId(document, 'admin-export-dialog') as HTMLDialogElement;
     expect(dialog.open).toBe(true);
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['?/exportQuestions']);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['?/exportRows']);
     expect(dialog.textContent).toContain('adminApp.import.export.scope{"categories":2,"questions":3}');
     await expectNoAxeViolations(document.body);
     dialog.querySelector<HTMLButtonElement>(`button[aria-label="${CLOSE_DIALOG}"]`)!.click();
@@ -1593,7 +1591,7 @@ describe('importing and exporting on the questions list page', () => {
 
   it('says in the page banner which file was exported, with the images it left out', async () => {
     const target = render();
-    stubActions({ exportQuestions: exportedReply(2) });
+    stubActions({ exportRows: exportedReply(2) });
     byTestId(target, 'admin-questions-export')!.focus();
     byTestId(target, 'admin-questions-export')!.click();
     await settle();
@@ -1609,9 +1607,10 @@ describe('importing and exporting on the questions list page', () => {
       expect(dialog.open).toBe(false);
     });
     const fileName = mocks.downloadBlob.mock.calls[0][1] as string;
+    const { question_categories, questions } = importFixture().exported;
     expect(fileName).toMatch(/\.xlsx$/);
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
-      `adminApp.import.export.done${JSON.stringify({ fileName, categories: 2, questions: 3 })} adminApp.import.export.doneImages{"count":2}`
+      `adminApp.import.export.done${JSON.stringify({ fileName, categories: question_categories.length, questions: questions.length })} adminApp.import.export.doneImages{"count":2}`
     );
     expect(mocks.refreshAll).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(byTestId(target, 'admin-questions-export'));

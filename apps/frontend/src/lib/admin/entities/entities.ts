@@ -6,7 +6,7 @@ import type { AdminCollection, AdminCollectionField } from '#lib/admin/collectio
 /**
  * The entities in the Admin App: the organizations, candidates, factions and alliances of a project, each a described collection. The contestant list and page show organizations and candidates with their accounts and nominations; the pages made from these descriptions edit every stored field.
  *
- * Custom data, nominations, answers and invitations are moved by an import and an export only; the pages have editors of their own for the last three.
+ * The fields of `editor` are the ones the form shows. Nominations, answers and invitations have editors of their own on the pages, and custom data is changed through an import alone. All four are among `fields` because an import and an export name them.
  */
 
 /** The fields that the four collections share. */
@@ -31,7 +31,7 @@ const CONTESTANT_FIELDS = {
 /** What every entity's delete can take with it, or be stopped by. */
 const SHARED_DELETION = {
   nominations: 'adminApp.structure.deletion.nominations',
-  listedNominations: 'adminApp.entities.deletion.listed'
+  listed_nominations: 'adminApp.entities.deletion.listed'
 } as const;
 
 /** What the delete of an entity that has editors of its own takes with it besides. */

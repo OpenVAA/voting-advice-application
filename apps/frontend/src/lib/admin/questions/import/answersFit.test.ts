@@ -17,7 +17,7 @@ function stored(externalId: string): InterchangeQuestion {
 function patchOf(...items: Array<QuestionPatch>): QuestionImportPatch {
   return {
     format_version: 1,
-    categories: [],
+    question_categories: [],
     questions: items.map((item, position) => ({ item, source: { position, columns: {}, empty: [] }, paths: [] })),
     notices: []
   };

@@ -39,7 +39,8 @@ export const ROUTE_PARAMS = [
   'id',
   'jobId',
   'project',
-  'questionId'
+  'questionId',
+  'textKey'
 ] as const;
 
 export type RouteParam = (typeof ROUTE_PARAMS)[number];

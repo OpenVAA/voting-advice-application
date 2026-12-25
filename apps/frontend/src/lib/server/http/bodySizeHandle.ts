@@ -13,7 +13,7 @@ const ENTITY_SAVE_ACTIONS: ReadonlySet<string> = new Set(['?/save']);
 /** The Admin App's actions held only to `BODY_SIZE_LIMIT`, by route id: the imports, the branding uploads and the image uploads. */
 const UNCAPPED_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
   [ROUTE.AdminAppBranding]: new Set(['?/saveFont', '?/saveImage', '?/savePartnerLogo', '?/savePageHero']),
-  [ROUTE.AdminAppQuestions]: new Set(['?/exportQuestions', '?/checkImport', '?/commitImport']),
+  [ROUTE.AdminAppQuestions]: TRANSFER_ACTIONS,
   [ROUTE.AdminAppElections]: TRANSFER_ACTIONS,
   [ROUTE.AdminAppConstituencyGroups]: TRANSFER_ACTIONS,
   [ROUTE.AdminAppConstituencies]: TRANSFER_ACTIONS,

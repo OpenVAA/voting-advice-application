@@ -20,6 +20,7 @@ import type { CollectionRow, CollectionTable, createAdminWriter } from '#lib/api
  * - `unservedText`: the stored text in locales the project does not serve, which the document leaves out.
  * - `imageCount`: how many rows carry an image, which the document leaves out.
  * - `pendingParents`: how many nominations the document leaves out because they ask for a parent the project does not have.
+ * - `answersOmitted`: how many answers the document leaves out because their question is a draft or has no external id.
  */
 export type StoredRead =
   | {
@@ -29,6 +30,7 @@ export type StoredRead =
       unservedText: StoredUnservedText;
       imageCount: number;
       pendingParents?: number;
+      answersOmitted?: number;
     }
   | StoredReadRefusal;
 
@@ -95,7 +97,7 @@ export async function readStoredRows(
   if (completed && completed.type !== 'success') return completed;
 
   const read = interchangeFromStoredRows(format, {
-    rows: Object.fromEntries(collections.map(([name, { key }]) => [key, rows[name] as Array<StoredInterchangeRow>])),
+    rows: rows as Record<string, Array<StoredInterchangeRow>>,
     externalIds: Object.fromEntries([...outside].map((name) => [name, idToExternalId(rows[name])])),
     locales,
     unservedLocales: 'drop'

@@ -1,9 +1,11 @@
-import type { ContestantInvitationDetail } from '@openvaa/app-shared';
+import type { ContestantInvitationDetail, ServedEntityType } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { SubmitFunction } from '$app/forms';
 import type { InvitationMode } from '../invitationModes';
 
 export type InvitationListProps = SvelteHTMLElements['div'] & {
+  /** The contestant's type. */
+  entityType: ServedEntityType;
   /** The invitations of the contestant. */
   invitations: ReadonlyArray<ContestantInvitationDetail>;
   /** The ways of inviting that the project allows. */

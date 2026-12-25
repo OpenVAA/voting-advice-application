@@ -6,12 +6,14 @@ One question category's form: its names, description, type and scope. A save sta
 -->
 
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { CategoryForm } from '#lib/admin/questions/components/index.ts';
   import { categoryTitle } from '#lib/admin/questions/labels.ts';
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import type { ActionData, PageData } from './$types';
 
@@ -28,9 +30,18 @@ One question category's form: its names, description, type and scope. A save sta
     data.category ? categoryTitle(data.category, ctx.locale, t) : t('adminApp.questions.category.untitled')
   );
 
-  const saved = $derived(
-    form?.type === 'saved' ? t('adminApp.questions.category.saved', { category: categoryName }) : ''
+  /** The outcome of the last save, made anew for every reply. */
+  const status = $derived(
+    form?.type === 'saved'
+      ? { message: t('adminApp.questions.category.saved', { category: categoryName }), key: form }
+      : undefined
   );
+
+  const announcer = createLiveAnnouncer();
+  $effect(() => {
+    const message = status?.message ?? '';
+    untrack(() => announcer.announce(message));
+  });
 </script>
 
 {#snippet scopeFailed()}
@@ -56,7 +67,7 @@ One question category's form: its names, description, type and scope. A save sta
       aria-live="polite"
       aria-atomic="true"
       data-testid="admin-question-category-announcer">
-      {saved}
+      {announcer.message}
     </div>
     {#if !scopeChoices}
       {@render scopeFailed()}
@@ -69,7 +80,7 @@ One question category's form: its names, description, type and scope. A save sta
           elections={scopeChoices.elections}
           constituencies={scopeChoices.constituencies}
           {form}
-          status={saved ? { message: saved, key: form } : undefined} />
+          {status} />
       {/key}
     {/if}
   </div>

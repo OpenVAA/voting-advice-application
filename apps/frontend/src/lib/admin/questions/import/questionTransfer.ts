@@ -1,15 +1,16 @@
 import { QUESTION_FORMAT } from '@openvaa/app-shared';
+import { TRANSFER_ACTIONS, TRANSFER_SENTENCES } from '#lib/admin/collections/collectionTransfer.ts';
 import { planQuestionImport } from '#lib/admin/questions/import/planQuestionImport.ts';
+import { questionPlanInput } from '#lib/admin/questions/import/questionContext.ts';
 import { readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
 import QuestionImportRowDetails from './components/QuestionImportRowDetails.svelte';
-import type { QuestionImportPatch } from '@openvaa/app-shared';
-import type { TransferDescription, TransferTexts } from '#lib/admin/collections/import/importDescription.type.ts';
-import type { ImportPlanRow as BaseImportPlanRow } from '#lib/admin/collections/import/importPlan.type.ts';
+import type { LocalizedString } from '@openvaa/app-shared';
+import type { CollectionTransfer } from '#lib/admin/collections/collectionTransfer.ts';
+import type { TransferTexts } from '#lib/admin/collections/import/importDescription.type.ts';
 import type {
-  CheckedReply,
   ImportPlanIssueCode,
-  ImportPlanRow,
-  QUESTION_NOTICE_CODES
+  QUESTION_NOTICE_CODES,
+  QuestionImportContext
 } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
 import type { TranslationKey } from '#types/index.ts';
@@ -17,9 +18,6 @@ import type { TranslationKey } from '#types/index.ts';
 /**
  * The description of the question export and import: the format, the page's form actions, the planner and the words that name categories and questions.
  */
-
-/** What the check action answers of an import of questions. */
-export type QuestionChecked = Pick<CheckedReply, 'stored' | 'counts' | 'answersFit'>;
 
 /** The label of each item key, apart from `name`, whose label depends on the kind of item. */
 const FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
@@ -102,21 +100,13 @@ const NOTICES = {
 /** The words of the question export and import. */
 export const QUESTION_TRANSFER_TEXTS: TransferTexts = {
   sentences: {
+    ...TRANSFER_SENTENCES,
     exportTitle: 'adminApp.import.export.title',
     exportScope: 'adminApp.import.export.scope',
     importTitle: 'adminApp.import.import.title',
     importIntro: 'adminApp.import.import.intro',
-    checking: 'adminApp.import.import.checking',
-    checkFailed: 'adminApp.import.import.checkFailed',
     absent: 'adminApp.import.summary.absent',
-    noChanges: 'adminApp.import.summary.noChanges',
-    serverCheckPending: 'adminApp.import.summary.serverCheckPending',
-    reasonNothing: 'adminApp.import.commit.reasonNothing',
-    stale: 'adminApp.import.commit.stale',
     refusedInvalid: 'adminApp.import.commit.refusedInvalid',
-    refusedForbidden: 'adminApp.import.commit.refusedForbidden',
-    created: 'adminApp.import.result.created',
-    storedUnservedLocales: 'adminApp.import.notices.storedUnservedLocales',
     not_an_object: 'adminApp.import.issues.not_an_object',
     unsupported_format: 'adminApp.import.issues.unsupported_format',
     unknown_kind: 'adminApp.import.issues.unknown_kind',
@@ -164,25 +154,18 @@ export const QUESTION_TRANSFER_TEXTS: TransferTexts = {
 };
 
 /** The question export and import. */
-export const QUESTION_TRANSFER: TransferDescription<QuestionChecked> = {
+export const QUESTION_TRANSFER: CollectionTransfer = {
   format: QUESTION_FORMAT,
-  actions: { export: 'exportQuestions', check: 'checkImport', commit: 'commitImport' },
+  actions: TRANSFER_ACTIONS,
   fileSlug: 'questions',
-  plan: ({ patch, checked, locales, defaultLocale }) =>
-    planQuestionImport({
-      patch: patch as unknown as QuestionImportPatch,
-      stored: checked.stored,
-      counts: checked.counts,
-      answersFit: checked.answersFit,
-      locales,
-      defaultLocale
-    }),
+  plan: (input) => planQuestionImport(questionPlanInput(input, input.checked.stored.context as QuestionImportContext)),
   rowReference: {
-    of: (row: BaseImportPlanRow) => (row.kind === 'question' ? (row as ImportPlanRow).categoryExternalId : undefined),
     names: (checked, plan, text) => {
       const names: Record<string, string> = {};
-      for (const { item } of checked?.stored.categories ?? [])
-        names[item.external_id] = text(item.name) || item.external_id;
+      for (const { item } of checked?.stored.items.question_categories ?? []) {
+        const id = String(item.external_id);
+        names[id] = text(item.name as LocalizedString | undefined) || id;
+      }
       for (const { kind, names: own, externalId } of plan.rows) {
         const name = kind === 'question' ? '' : text(own.file);
         if (name) names[externalId] = name;

@@ -76,7 +76,7 @@ The dialog that imports the rows of described collections from a file, one step 
   const HEADING_ID = `${uid}-step`;
   const REASON_ID = `${uid}-commit-reason`;
   const limits = $derived(description.limits ?? IMPORT_LIMITS);
-  const jsonOnly = $derived(!!description.fileFormats);
+  const jsonOnly = $derived(!!description.jsonOnly);
   const localeNames = $derived(projectLocaleNames(ctx.locale));
 
   const STEP_KEYS: Readonly<Record<ImportStep, TranslationKey>> = {
@@ -296,7 +296,7 @@ The dialog that imports the rows of described collections from a file, one step 
       </ul>
     </StatusBanner>
     {#if session.codes.length && session.plan}
-      <ImportCodes codes={session.codes} plan={session.plan} projectName={session.projectName} />
+      <ImportCodes {description} codes={session.codes} plan={session.plan} projectName={session.projectName} />
     {/if}
   {/if}
 

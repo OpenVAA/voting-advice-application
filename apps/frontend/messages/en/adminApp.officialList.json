@@ -7,7 +7,7 @@
     "election": "Election",
     "file": {
       "label": "List file",
-      "hint": "A CSV or Excel file with one candidate per row, up to {maxMb} MB and {maxRows} rows. The file stays in your browser. Its personal identifiers are only looked up, never stored or logged.",
+      "hint": "A CSV or Excel file with one candidate per row, up to {maxMb} MB and {maxRows} rows. The file stays in your browser. Its personal identifiers are only looked up, never stored or logged. The first row must hold the names of the columns.",
       "wrongType": "Choose a CSV or Excel (.xlsx) file.",
       "unreadable": "The file could not be read. Open it in a spreadsheet program, save it as .xlsx and try again.",
       "empty": "The file has no rows below its header."
@@ -49,9 +49,9 @@
       "unknown_value": "Unknown constituency or party",
       "duplicate": "Listed more than once",
       "differs": "Differs from the list",
-      "missing": "No nomination here",
+      "not_nominated": "No nomination here",
       "confirmable": "Can be confirmed",
-      "confirmed": "Already confirmed"
+      "published": "Already confirmed"
     },
     "hints": {
       "choose": "No candidate is matched for certain. Choose who the row is about, or leave it.",
@@ -59,9 +59,9 @@
       "unknown_value": "Say above what these constituencies and parties are here. If one is missing, add it to the election first.",
       "duplicate": "These rows repeat or contradict another row about the same candidate, so they are not written. Correct the list, or undo a choice.",
       "differs": "The candidate is nominated here, but not as the list says.",
-      "missing": "The list nominates these candidates, but they have no such nomination here.",
+      "not_nominated": "The list nominates these candidates, but they have no such nomination here.",
       "confirmable": "The nomination here is as the list says, but voters do not see it yet.",
-      "confirmed": "Nothing to do: voters see these nominations as the list says."
+      "published": "Nothing to do: these nominations are published as the list says."
     },
     "columns": {
       "name": "Candidate",
@@ -71,6 +71,8 @@
     "rowNumber": "Row {row}",
     "notNominated": "Not nominated",
     "otherName": "The name differs from the list. Check that this is the same person.",
+    "waitingForParty": "The candidate has asked for a party that is not here yet, so the nomination cannot be confirmed from the list. Decide the request first:",
+    "partyWaiting": "The candidate’s party has asked for an alliance that is not here yet, so voters do not see the nomination. Decide the request first:",
     "differences": {
       "none": "none",
       "constituency": "Constituency: {now} here, {listed} in the list",
@@ -89,6 +91,8 @@
       "undo": "Undo the choice",
       "undoFor": "Undo the choice for {name}",
       "willCreate": "New candidate: {name}",
+      "moved": "{name} is now under “{section}”.",
+      "movedMany": "Candidates accepted for {count} rows. The rows have moved to other sections.",
       "acceptAll": [
         {
           "declarations": ["input count"],
@@ -135,9 +139,9 @@
           }
         }
       ],
-      "confirmBody": "Voters see these candidates at once. A candidate, party, faction or alliance of the nominations that is not confirmed yet is confirmed too.",
-      "correctBody": "The nominations are changed to what the list says and voters see them at once. A candidate or party of theirs that is not confirmed yet is confirmed too.",
-      "addBody": "The nominations are added as the list says. Those of candidates who are already here are confirmed, so voters see them at once.",
+      "confirmBody": "These candidates are published: voters see them whenever the Voter App is open. A candidate, party, faction or alliance of the nominations that is not confirmed yet is confirmed too.",
+      "correctBody": "The nominations are changed to what the list says and published: voters see them whenever the Voter App is open. A candidate or party of theirs that is not confirmed yet is confirmed too.",
+      "addBody": "The nominations are added as the list says. Those of candidates who are already here are published: voters see them whenever the Voter App is open.",
       "createBody": [
         {
           "declarations": ["input count"],
@@ -219,8 +223,8 @@
       "hint": "They have not signed in with their bank since these began to be kept, so their rows can only be matched by the other details. They are matched by it after their next sign-in."
     },
     "values": {
-      "title": "Constituencies and parties the list calls something else",
-      "hint": "Say what each is here. The choice is remembered on this device for the next list.",
+      "title": "Constituencies and parties whose names in the list are not known here",
+      "hint": "Say what each is here. The choice is remembered on this device for the next list, and can be changed here.",
       "constituency": "Constituency “{text}” (rows: {count})",
       "party": "Party “{text}” (rows: {count})",
       "unset": "Not chosen",
@@ -236,11 +240,16 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Voters no longer see 1 nomination. It is kept here and can be confirmed again.",
-            "count=*": "Voters no longer see {count} nominations. They are kept here and can be confirmed again."
+            "count=1": "1 nomination is no longer published, so voters cannot see it. It is kept here and can be confirmed again.",
+            "count=*": "{count} nominations are no longer published, so voters cannot see them. They are kept here and can be confirmed again."
           }
         }
       ]
+    },
+    "leave": {
+      "title": "Leave the comparison?",
+      "body": "Some of the candidates you chose have not been written yet. If you leave, your choices are lost and the list has to be compared again.",
+      "confirm": "Leave"
     },
     "jump": "Go to a part of the result"
   }

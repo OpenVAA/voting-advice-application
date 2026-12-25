@@ -17,5 +17,5 @@ export type VisibilityNoteProps = Omit<SvelteHTMLElements['div'], 'children' | '
   /**
    * Whether the note tells what a change leads to rather than what holds now. @default false
    */
-  pending?: boolean;
+  prospective?: boolean;
 };

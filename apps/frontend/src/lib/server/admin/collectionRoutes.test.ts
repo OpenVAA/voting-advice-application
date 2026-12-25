@@ -83,7 +83,7 @@ describe('the pages of a described collection', () => {
     const valid = { 'name.en': 'Oak', status: 'open' };
     await expect(
       inProject(async () => create.actions.save(eventOf({ project: PROJECT_ID }, valid)))
-    ).rejects.toMatchObject({ status: 303, location: `/admin/${PROJECT_ID}/elections?created=new` });
+    ).rejects.toMatchObject({ status: 303, location: `/admin/${PROJECT_ID}/elections?created` });
     expect(await inProject(async () => create.actions.save(eventOf({}, {})))).toMatchObject({ status: 422 });
   });
 
@@ -108,6 +108,6 @@ describe('the pages of a described collection', () => {
     }));
     await expect(
       inProject(async () => added.actions.save(eventOf(entity, { 'name.en': 'Oak', status: 'open' })))
-    ).rejects.toMatchObject({ status: 303, location: '/admin/contestants/candidate/new/edit?created=new' });
+    ).rejects.toMatchObject({ status: 303, location: '/admin/contestants/candidate/new/edit?created' });
   });
 });

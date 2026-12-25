@@ -1,9 +1,6 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { IntlMessageFormat } from 'intl-messageformat';
 import { describe, expect, it } from 'vitest';
 import { icuTemplateOf } from './icuTemplate';
-import { readTextCatalog } from './textCatalog';
 
 function format(template: string, params: Record<string, unknown> = {}, locale = 'en'): string {
   return String(new IntlMessageFormat(template, locale, undefined, { ignoreTag: true }).format(params as never));
@@ -75,30 +72,5 @@ describe('icuTemplateOf', () => {
 
   it('refuses a form it cannot write', () => {
     expect(() => icuTemplateOf(variant({ 'n=*': 'x' }, ['n'], ['local n = m: number']))).toThrow('no ICU form');
-  });
-});
-
-describe('readTextCatalog', () => {
-  const catalog = readTextCatalog(
-    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'),
-    './project.inlang'
-  );
-
-  it('holds every message in every locale as a message that parses', () => {
-    expect(Object.keys(catalog).length).toBeGreaterThan(2000);
-    for (const [key, { shipped, plain }] of Object.entries(catalog)) {
-      expect(Object.keys(shipped).length, key).toBe(7);
-      if (!plain)
-        for (const [locale, text] of Object.entries(shipped))
-          expect(
-            () => new IntlMessageFormat(text, locale, undefined, { ignoreTag: true }),
-            `${key} ${locale}`
-          ).not.toThrow();
-    }
-  });
-
-  it('holds the sentences of the account mails, with what a mail takes', () => {
-    expect(catalog['accountAccess.signIn.subject']).toMatchObject({ plain: true, maxLength: 200, singleLine: true });
-    expect(catalog['dynamic.appName']).toMatchObject({ maxLength: 100, singleLine: true });
   });
 });

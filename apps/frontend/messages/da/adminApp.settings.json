@@ -214,6 +214,7 @@
         "trackEvents": "Tæl også, hvad de besøgende gør",
         "trackEventsHint": "Uden dette tælles kun sidevisninger.",
         "consentMode": "Samtykke",
+        "consentModeHint": "Afklar retsgrundlaget, før du tæller uden samtykke.",
         "visitIdMode": "Besøgs-id"
       },
       "frontPage": {
@@ -325,6 +326,7 @@
     },
     "registration": {
       "noModes": "ingen måde at registrere sig på",
+      "summary": "{type}: {modes}.",
       "candidate": "Kandidater",
       "organization": "Partier",
       "candidateModes": "Hvordan kandidater kan registrere sig",
@@ -341,9 +343,9 @@
           }
         }
       ],
-      "noCandidates": "Resultaterne viser kandidater, men ingen kandidats opstilling er bekræftet.",
-      "noOrganizations": "Resultaterne viser partier, men intet partis opstilling er bekræftet.",
-      "noAlliances": "Resultaterne viser valgalliancer, men ingen alliances opstilling er bekræftet.",
+      "noCandidates": "Resultaterne viser kandidater, men vælgerne ser ingen: en kandidat, kandidatens opstilling og alt, hvad den hører under, skal være bekræftet.",
+      "noOrganizations": "Resultaterne viser partier, men vælgerne ser ingen: et parti, dets opstilling og alt, hvad den hører under, skal være bekræftet.",
+      "noAlliances": "Resultaterne viser valgalliancer, men vælgerne ser ingen: en alliance, dens opstilling og et parti under den skal være bekræftet.",
       "cardQuestion": "Kortet viser svaret på et spørgsmål, der ikke længere findes. Fjern det.",
       "constituencyGroup": "Den valgte valgkredsgruppe findes ikke længere. Vælg en anden eller ingen.",
       "noRegistration": "Kandidatappen er åben, men ingen kan registrere sig: ingen registreringsmåde er tilladt.",
@@ -365,7 +367,8 @@
       "contestantAppOff": "Kandidater og partier kan ikke længere bruge kandidatappen eller registrere sig. Deres svar beholdes.",
       "locked": "Kandidater og partier kan ikke længere ændre noget, og ingen kan registrere sig.",
       "registration": "Åbne invitationer af en slags, du har fjernet, virker ikke, før den er tilladt igen.",
-      "analyticsOff": "Brugen af apperne tælles ikke længere, heller ikke sidevisninger."
+      "analyticsOff": "Brugen af apperne tælles ikke længere, heller ikke sidevisninger.",
+      "consentFree": "Vælgerne bliver ikke bedt om samtykke: det, de gør i appen, tælles uden at spørge."
     },
     "errors": {
       "number": "Skriv et helt tal.",

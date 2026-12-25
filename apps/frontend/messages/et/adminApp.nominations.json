@@ -1,9 +1,14 @@
 {
   "adminApp.nominations": {
     "add": "Lisa kandideerimine",
+    "choicesFailed": "Valimisi ja erakondi ei saanud lugeda, seega ei saa kandideerimisi praegu lisada ega muuta. Laadi leht uuesti.",
     "chooseElection": "Vali valimised",
     "confirmedHint": "Valijad näevad ainult kinnitatud kandideerimisi.",
     "edit": "Muuda kandideerimist",
+    "editUnconfirms": {
+      "candidate": "Salvestamine eemaldab kinnituse: valijad ei näe kandideerimist enne, kui administraator selle uuesti kinnitab.",
+      "organization": "Salvestamine eemaldab kinnituse: valijad ei näe kandideerimist enne, kui administraator selle uuesti kinnitab. Peidetakse ka selle all kandideerivad kandidaadid."
+    },
     "empty": "Kandideerimisi veel pole.",
     "errors": {
       "constituency": "Vali valimisringkond.",
@@ -44,6 +49,8 @@
     "round": "Voor",
     "save": "Salvesta kandideerimine",
     "saved": "Kandideerimine salvestati.",
+    "savedUnconfirmed": "Kandideerimine salvestati ja see ei ole enam kinnitatud. Valijad ei näe seda enne, kui administraator selle uuesti kinnitab.",
+    "savedUnconfirmedWithParents": "Kandideerimine salvestati ja see ei ole enam kinnitatud. Valijad ei näe seda enne, kui administraator selle uuesti kinnitab. Sellele, mille alla see kuulub, lisati kinnitamata kandideerimine.",
     "savedWithParents": "Kandideerimine salvestati ja sellele, mille alla see kuulub, lisati kinnitamata kandideerimine."
   }
 }

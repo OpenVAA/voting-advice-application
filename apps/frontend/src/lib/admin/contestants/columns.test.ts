@@ -9,8 +9,7 @@ describe('contestantColumns', () => {
   it('lists the fixed columns, then one nomination column per election in sort order', () => {
     const columns = contestantColumns('candidate', {
       elections: [E2, E1],
-      electionFilter: undefined,
-      anyExternalId: false
+      electionFilter: undefined
     });
     expect(columns.map((column) => column.kind)).toEqual([
       'name',
@@ -19,6 +18,7 @@ describe('contestantColumns', () => {
       'email',
       'links',
       'identifier',
+      'externalId',
       'nomination',
       'nomination'
     ]);
@@ -31,8 +31,7 @@ describe('contestantColumns', () => {
   it('places an election with no sort order last', () => {
     const columns = contestantColumns('candidate', {
       elections: [UNORDERED, E2, E1],
-      electionFilter: undefined,
-      anyExternalId: false
+      electionFilter: undefined
     });
     expect(columns.filter((column) => column.kind === 'nomination').map((column) => column.electionId)).toEqual([
       'e1',
@@ -42,25 +41,12 @@ describe('contestantColumns', () => {
   });
 
   it('shows only the filtered election', () => {
-    const columns = contestantColumns('candidate', { elections: [E2, E1], electionFilter: 'e2', anyExternalId: false });
+    const columns = contestantColumns('candidate', { elections: [E2, E1], electionFilter: 'e2' });
     expect(columns.filter((column) => column.kind === 'nomination').map((column) => column.electionId)).toEqual(['e2']);
   });
 
-  it('adds the external id column after the identifier when any row has one', () => {
-    const columns = contestantColumns('candidate', { elections: [], electionFilter: undefined, anyExternalId: true });
-    expect(columns.map((column) => column.kind)).toEqual([
-      'name',
-      'state',
-      'confirmed',
-      'email',
-      'links',
-      'identifier',
-      'externalId'
-    ]);
-  });
-
   it("labels a candidate's parent as its party and an organization's as its alliance", () => {
-    const options = { elections: [E1], electionFilter: undefined, anyExternalId: false };
+    const options = { elections: [E1], electionFilter: undefined };
     function parentOf(type: 'candidate' | 'organization') {
       const column = contestantColumns(type, options).find((candidate) => candidate.kind === 'nomination');
       return column?.kind === 'nomination' ? column.parentLabel : undefined;
@@ -70,7 +56,7 @@ describe('contestantColumns', () => {
   });
 
   it('serves no column for an alliance or a faction', () => {
-    const options = { elections: [E1], electionFilter: undefined, anyExternalId: true };
+    const options = { elections: [E1], electionFilter: undefined };
     expect(contestantColumns('alliance', options)).toEqual([]);
     expect(contestantColumns('faction', options)).toEqual([]);
   });

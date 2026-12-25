@@ -1,5 +1,5 @@
-import { readCsv } from '@openvaa/app-shared';
-import { IMPORT_LIMITS } from '#lib/admin/collections/import/readImportFile.ts';
+import { OFFICIAL_LIST_MAX_ROWS, readCsv } from '@openvaa/app-shared';
+import { IMPORT_LIMITS, importFileFormatOf } from '#lib/admin/collections/import/readImportFile.ts';
 import { readXlsxRows, XLSX_MIME_TYPE } from '#lib/admin/collections/import/xlsx.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { ListTable } from './officialList.type';
@@ -17,17 +17,21 @@ export type ListFileRead =
  * A CSV file may be in UTF-8 or in the encoding a western European spreadsheet program saves by default. A date cell of a workbook is read as `YYYY-MM-DD`. Blank rows are left out.
  */
 export async function readListFile(file: File): Promise<ListFileRead> {
-  const { maxBytes, maxRows } = IMPORT_LIMITS;
-  const isCsv = /\.csv$/i.test(file.name) || file.type === 'text/csv';
-  if (!isCsv && !/\.xlsx$/i.test(file.name) && file.type !== XLSX_MIME_TYPE)
-    return { type: 'refused', key: 'adminApp.officialList.file.wrongType' };
+  const { maxBytes } = IMPORT_LIMITS;
+  const format = importFileFormatOf(file);
+  if (format !== 'csv' && format !== 'xlsx') return { type: 'refused', key: 'adminApp.officialList.file.wrongType' };
   if (file.size > maxBytes)
     return { type: 'refused', key: 'adminApp.import.file.tooLarge', params: { maxMb: maxBytes / 1024 / 1024 } };
-  const table = isCsv ? readCsvTable(new Uint8Array(await file.arrayBuffer())) : await readWorkbookTable(file);
+  const table =
+    format === 'csv' ? readCsvTable(new Uint8Array(await file.arrayBuffer())) : await readWorkbookTable(file);
   if (!table) return { type: 'refused', key: 'adminApp.officialList.file.unreadable' };
   if (table.rows.length === 0) return { type: 'refused', key: 'adminApp.officialList.file.empty' };
-  if (table.rows.length > maxRows)
-    return { type: 'refused', key: 'adminApp.import.file.tooManyRows', params: { maxRows } };
+  if (table.rows.length > OFFICIAL_LIST_MAX_ROWS)
+    return {
+      type: 'refused',
+      key: 'adminApp.import.file.tooManyRows',
+      params: { maxRows: OFFICIAL_LIST_MAX_ROWS }
+    };
   return { type: 'read', table };
 }
 

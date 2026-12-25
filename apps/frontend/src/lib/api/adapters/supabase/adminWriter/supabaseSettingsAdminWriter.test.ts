@@ -25,6 +25,93 @@ const CHANGES = [{ path: ['matching', 'minimumAnswers'], value: 8 }];
 
 afterEach(() => vi.restoreAllMocks());
 
+describe('getNominatedTypes', () => {
+  const TABLES = {
+    candidate: 'candidates',
+    organization: 'organizations',
+    faction: 'factions',
+    alliance: 'alliances'
+  } as const;
+
+  /** A confirmed nomination, named by its type. */
+  function nomination(type: keyof typeof TABLES, parent: string | null = null, confirmed = true) {
+    return {
+      id: type,
+      entity_type: type,
+      parent_nomination_id: parent,
+      candidates: null,
+      organizations: null,
+      factions: null,
+      alliances: null,
+      [TABLES[type]]: { confirmed }
+    };
+  }
+
+  function writerReading(data: Array<unknown> | null, error: { code: string; message: string } | null = null) {
+    const eq = vi.fn();
+    const builder = {
+      select: () => builder,
+      eq: (...args: Array<unknown>) => (eq(...args), builder),
+      order: () => builder,
+      range: async () => ({ data, error })
+    };
+    const writer = new SupabaseAdminWriter({
+      fetch: vi.fn(),
+      client: { from: () => builder },
+      projectId: TEST_PROJECT_ID
+    } as unknown as SupabaseAdapterConfig);
+    return { writer, eq };
+  }
+
+  const NONE = { candidate: false, organization: false, alliance: false };
+
+  it.each([
+    [
+      'everything is confirmed',
+      [
+        nomination('candidate', 'faction'),
+        nomination('faction', 'organization'),
+        nomination('organization', 'alliance'),
+        nomination('alliance')
+      ],
+      { candidate: true, organization: true, alliance: true }
+    ],
+    ['a candidate is under nothing', [nomination('candidate')], { ...NONE, candidate: true }],
+    ['the candidate is not confirmed', [nomination('candidate', null, false)], NONE],
+    [
+      'the party of a candidate is not confirmed',
+      [nomination('candidate', 'organization'), nomination('organization', null, false)],
+      NONE
+    ],
+    ['the nomination of the party of a candidate is not confirmed', [nomination('candidate', 'organization')], NONE],
+    [
+      'the alliance above the party of a candidate is not confirmed',
+      [
+        nomination('candidate', 'organization'),
+        nomination('organization', 'alliance'),
+        nomination('alliance', null, false)
+      ],
+      NONE
+    ],
+    [
+      'no party of an alliance is confirmed',
+      [nomination('alliance'), nomination('organization', 'alliance', false)],
+      NONE
+    ],
+    ['nothing is nominated', [], NONE]
+  ])('answers what voters see when %s', async (_, rows, nominated) => {
+    const { writer, eq } = writerReading(rows);
+    expect(await writer.getNominatedTypes()).toEqual({ type: 'success', nominated });
+    expect(eq).toHaveBeenCalledWith('confirmed', true);
+  });
+
+  it('answers a failed read as a failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { writer } = writerReading(null, { code: 'XX000', message: 'failed' });
+    expect(await writer.getNominatedTypes()).toEqual({ type: 'failure' });
+  });
+});
+
 describe('saving settings', () => {
   it('names the project, what was read and what changes', async () => {
     const { writer, rpc } = writerAnswering(null);

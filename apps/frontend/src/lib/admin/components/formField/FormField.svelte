@@ -47,12 +47,11 @@ One labelled control of an Admin form: the label, the control, an optional hint 
 -->
 
 <script lang="ts">
-  import { Icon } from '#lib/components/icon/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
+  import FieldMessages from './FieldMessages.svelte';
+  import RequiredMark from './RequiredMark.svelte';
   import type { FormFieldControlElement, FormFieldProps } from './FormField.type';
 
-  const { t } = getAppContext();
   const uid = $props.id();
 
   let {
@@ -110,16 +109,12 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         bind:checked
         onfocus={handleFocus} />
       {label}
-      {#if required}
-        <span class="small-info font-normal" aria-hidden="true">{t('common.required')}</span>
-      {/if}
+      {#if required}<RequiredMark />{/if}
     </label>
   {:else}
     <label for={id} class={cn('font-bold', labelClass)}>
       {label}
-      {#if required}
-        <span class="small-info font-normal" aria-hidden="true">{t('common.required')}</span>
-      {/if}
+      {#if required}<RequiredMark />{/if}
     </label>
     {#if type === 'select'}
       <select
@@ -170,12 +165,5 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         onfocus={handleFocus} />
     {/if}
   {/if}
-  {#if hint}
-    <p id={hintId} class="small-info">{hint}</p>
-  {/if}
-  {#if error}
-    <p id={errorId} class="text-error gap-xs flex items-start text-sm">
-      <Icon name="warning" size="sm" aria-hidden="true" />{error}
-    </p>
-  {/if}
+  <FieldMessages {id} {hint} {error} />
 </div>

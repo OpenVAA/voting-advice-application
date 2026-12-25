@@ -214,6 +214,7 @@
         "trackEvents": "Loenda ka külastajate tegevusi",
         "trackEventsHint": "Ilma selleta loendatakse ainult lehevaatamisi.",
         "consentMode": "Nõusolek",
+        "consentModeHint": "Enne nõusolekuta loendamist tee selgeks selle õiguslik alus.",
         "visitIdMode": "Külastuse tunnus"
       },
       "frontPage": {
@@ -325,6 +326,7 @@
     },
     "registration": {
       "noModes": "registreerumisviisi pole",
+      "summary": "{type}: {modes}.",
       "candidate": "Kandidaadid",
       "organization": "Erakonnad",
       "candidateModes": "Kuidas kandidaadid saavad registreeruda",
@@ -341,9 +343,9 @@
           }
         }
       ],
-      "noCandidates": "Tulemustes on kandidaadid, kuid ühegi kandidaadi kandideerimine ei ole kinnitatud.",
-      "noOrganizations": "Tulemustes on erakonnad, kuid ühegi erakonna kandideerimine ei ole kinnitatud.",
-      "noAlliances": "Tulemustes on valimisliidud, kuid ühegi valimisliidu kandideerimine ei ole kinnitatud.",
+      "noCandidates": "Tulemustes on kandidaadid, kuid valijad ei näe ühtegi: kandidaat, tema kandideerimine ja kõik, mille alla see kuulub, peavad olema kinnitatud.",
+      "noOrganizations": "Tulemustes on erakonnad, kuid valijad ei näe ühtegi: erakond, selle kandideerimine ja kõik, mille alla see kuulub, peavad olema kinnitatud.",
+      "noAlliances": "Tulemustes on valimisliidud, kuid valijad ei näe ühtegi: valimisliit, selle kandideerimine ja mõni selle alla kuuluv erakond peavad olema kinnitatud.",
       "cardQuestion": "Kaart näitab vastust küsimusele, mida enam ei ole. Eemalda see.",
       "constituencyGroup": "Siin valitud valimisringkondade rühma enam ei ole. Vali teine või jäta valimata.",
       "noRegistration": "Kandidaadirakendus on avatud, kuid keegi ei saa registreeruda: ühtegi registreerimisviisi ei ole lubatud.",
@@ -365,7 +367,8 @@
       "contestantAppOff": "Kandidaadid ja erakonnad ei saa enam kandidaadirakendust kasutada ega registreeruda. Nende vastused jäävad alles.",
       "locked": "Kandidaadid ja erakonnad ei saa enam midagi muuta ning keegi ei saa registreeruda.",
       "registration": "Eemaldatud liiki avatud kutsed ei tööta, kuni see liik on taas lubatud.",
-      "analyticsOff": "Rakenduste kasutust, ka lehevaatamisi, enam ei loendata."
+      "analyticsOff": "Rakenduste kasutust, ka lehevaatamisi, enam ei loendata.",
+      "consentFree": "Valijatelt nõusolekut ei küsita: nende tegevust rakenduses loendatakse küsimata."
     },
     "errors": {
       "number": "Kirjuta täisarv.",

@@ -56,14 +56,15 @@ export function parseSupportQuery(params: URLSearchParams): SupportQuery {
 }
 
 /**
- * Write the Support page's query as URL search parameters, leaving out every key at its default; the default status is `all` when the query opens a ticket. An opened ticket is written as `ticket` alone, since it sets the search itself.
+ * The address of the Support page for a query, leaving out every key at its default; the default status is `all` when the query opens a ticket. An opened ticket is written as `ticket` alone, since it sets the search itself.
  *
  * {@link parseSupportQuery} reads the result back to the same query.
+ * @param pathname - The page's path.
  * @param query - The query.
- * @returns The parameters, empty when every key is at its default.
+ * @returns The path alone when every key is at its default, else the path with the search part.
  */
-export function supportQueryParams({ status, q, ...query }: SupportQuery): URLSearchParams {
-  return QUERY.toParams({
+export function supportHref(pathname: string, { status, q, ...query }: SupportQuery): string {
+  return QUERY.href(pathname, {
     ...query,
     status: status === defaultStatus(query.ticket) ? undefined : status,
     q: query.ticket ? undefined : q

@@ -14,7 +14,7 @@ import type { CardContentsValue, RegistrationValue, SettingValues } from './sett
 export type SettingsFacts = {
   /** How many opinion questions voters can be asked. */
   opinionQuestions: number;
-  /** Whether the project has a confirmed nomination of each type. */
+  /** Whether voters can find entities of each type in the results. */
   nominated: Record<ResultsSection, boolean>;
   /** The project's constituency groups, elections and questions, by id. */
   constituencyGroups: Readonly<Record<string, unknown>>;
@@ -137,6 +137,8 @@ function effectsOf(field: SettingField, before: unknown, after: unknown): Array<
         : [];
     case 'analytics.enabled':
       return before === true && after === false ? [{ message: 'adminApp.settings.effects.analyticsOff' }] : [];
+    case 'analytics.consentMode':
+      return before !== 'free' && after === 'free' ? [{ message: 'adminApp.settings.effects.consentFree' }] : [];
     default:
       return [];
   }

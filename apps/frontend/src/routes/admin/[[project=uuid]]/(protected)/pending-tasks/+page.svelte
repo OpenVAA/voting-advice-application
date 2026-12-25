@@ -12,7 +12,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 - The resolve dialog is the page's, not the row's, so that a dialog still open after the queue reloads, such as one reporting a logo that was not saved, outlives its row. A created party's logo is posted to `?/uploadPartyImage` after the create.
 - The nomination rows ask the right to resolve nominations and the name changes the right to decide names: a user with only one sees the actions and the checkboxes of only those rows, and the bulk actions leave the other rows out. A user who may read the queue but resolve none of it, or none of the kind the view is narrowed to, is told so, and sees no checkbox and no action.
 - An unconfirmed party that is itself not confirmed says so, with a link to the party's page: confirming its nomination does not confirm the party.
-- An empty queue says that there are no pending tasks; a search or filter that finds nothing, or a page past the last, says that nothing matches; a queue that could not be read says so.
+- An empty queue says that there are no pending tasks; a search or filter that finds nothing says that nothing matches; a page past the last says that it is empty and links to the first page; a queue that could not be read says so.
 -->
 
 <script lang="ts">
@@ -30,18 +30,14 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     RowActions
   } from '#lib/admin/pendingTasks/components/index.ts';
   import { acceptEffectKey, isAllianceRow, QUEUE_KIND_KEYS, rowKindKey } from '#lib/admin/pendingTasks/labels.ts';
-  import {
-    parsePendingTasksQuery,
-    pendingTasksPageCount,
-    serializePendingTasksQuery
-  } from '#lib/admin/pendingTasks/listQuery.ts';
+  import { PENDING_TASKS_QUERY, pendingTasksPageCount } from '#lib/admin/pendingTasks/listQuery.ts';
   import { mayResolveAny, mayResolveRow } from '#lib/admin/pendingTasks/resolveRights.ts';
   import { namesText, nameText, rowSubject } from '#lib/admin/pendingTasks/subject.ts';
   import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
-  import { listHref } from '#lib/admin/utils/urlList.ts';
+  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
-  import { applyAction, deserialize, enhance } from '$app/forms';
+  import { applyAction, enhance } from '$app/forms';
   import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import type {
@@ -156,7 +152,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   const selection = createRowSelection<PendingTask>({
     rows: () => queuePage?.rows ?? [],
     rowId: (row) => row.id,
-    queryKey: () => serializePendingTasksQuery(data.query),
+    queryKey: () => PENDING_TASKS_QUERY.serialize(data.query),
     label: (row) =>
       t('adminApp.pendingTasks.select.row', {
         subject: rowSubject(row, ctx.locale, t('adminApp.pendingTasks.noName'))
@@ -247,21 +243,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 
   /** Upload a created party's logo. Whether it was saved; a failure is answered, never thrown. */
   async function uploadPartyImage(id: string, version: string, file: File): Promise<boolean> {
-    try {
-      const body = new FormData();
-      body.set('id', id);
-      body.set('expectedVersion', version);
-      body.set('image', file);
-      const response = await fetch('?/uploadPartyImage', {
-        method: 'POST',
-        body,
-        headers: { 'x-sveltekit-action': 'true' }
-      });
-      const result = deserialize(await response.text());
-      return result.type === 'success' && result.data?.type === 'saved';
-    } catch {
-      return false;
-    }
+    const result = await postAction('uploadPartyImage', { id, expectedVersion: version, image: file });
+    return result?.type === 'success' && result.data?.type === 'saved';
   }
 
   /** Remove the report and move focus to the queue's table, or to the page's heading when the queue shows no table. */
@@ -330,7 +313,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 
   /** The address of the queue for `query`. */
   function queueHref(query: PendingTasksQuery): string {
-    return listHref(page.url.pathname, serializePendingTasksQuery(query));
+    return PENDING_TASKS_QUERY.href(page.url.pathname, query);
   }
 </script>
 
@@ -494,7 +477,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 
     <CollectionList
       testIdPrefix="admin-pending-tasks"
-      filters={{ fields: filterFields, href: (params) => queueHref(parsePendingTasksQuery(params)) }}
+      filters={{ fields: filterFields, href: (params) => queueHref(PENDING_TASKS_QUERY.parse(params)) }}
       rows={queuePage?.rows}
       total={queuePage?.total}
       totalText={t('adminApp.pendingTasks.pager.total', { total: queuePage?.total ?? 0 })}

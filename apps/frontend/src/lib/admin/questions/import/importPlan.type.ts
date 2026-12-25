@@ -1,29 +1,14 @@
-import { SHARED_NOTICE_CODES } from '#lib/admin/collections/import/importPlan.type.ts';
 import type {
   AdminQuestionEditorRow,
-  BulkImportQuestionCategoryItem,
-  BulkImportQuestionItem,
   InterchangeCategory,
   InterchangeQuestion,
-  QuestionImportPatch,
-  QuestionInterchange
+  QuestionImportPatch
 } from '@openvaa/app-shared';
-import type {
-  ExportedReply as BaseExportedReply,
-  ImportedReply as BaseImportedReply,
-  ImportIssue as BaseImportIssue,
-  ImportNotice as BaseImportNotice,
-  ImportPlan as BaseImportPlan,
-  ImportPlanRow as BaseImportPlanRow,
-  ImportRowVersion as BaseRowVersion,
-  ImportSummaryCounts,
-  RefusedRow as BaseRefusedRow
-} from '#lib/admin/collections/import/importPlan.type.ts';
 import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
 import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 
 /**
- * What the question import adds to the shared import's contract: the snapshot of the stored rows, the answer counts and the server's verdicts its planner reads, the codes of its own rules, and the shared plan narrowed to categories and questions.
+ * What the question import adds to the shared import's contract: the snapshot of the stored rows, the answer counts and the server's verdicts its planner reads, the codes of its own rules, and what a row that needs confirmation says.
  */
 
 /**
@@ -41,6 +26,18 @@ export type ImportStoredSnapshot = {
   scope: { elections: Record<string, string>; constituencies: Record<string, string> };
   unservedLocales?: Array<string>;
 };
+
+/**
+ * What an import of questions reads of the stored categories and questions besides their items, in the items' order.
+ * - `scope`, `counts`, `answersFit`: see {@link ImportStoredSnapshot} and {@link PlanQuestionImportInput}.
+ * - `categories`: each category's row id and status.
+ * - `editorRows`: each question as the editor's row.
+ */
+export type QuestionImportContext = Pick<PlanQuestionImportInput, 'counts' | 'answersFit'> &
+  Pick<ImportStoredSnapshot, 'scope'> & {
+    categories: ReadonlyArray<{ id: string; draft: boolean }>;
+    editorRows: ReadonlyArray<AdminQuestionEditorRow>;
+  };
 
 /**
  * The input of the planner.
@@ -78,9 +75,6 @@ export const IMPORT_PLAN_ISSUE_CODES = [
 /** An issue code the planner adds. */
 export type ImportPlanIssueCode = (typeof IMPORT_PLAN_ISSUE_CODES)[number];
 
-/** One reason a row cannot be imported. */
-export type ImportIssue = BaseImportIssue<ImportPlanIssueCode>;
-
 /**
  * The notice codes the question import adds to the shared ones.
  * - `draftIgnored`: an updated row's `draft` cell differs from its stored status, which it keeps.
@@ -101,75 +95,5 @@ export const QUESTION_NOTICE_CODES = [
   'sortOrderAppendedCategory'
 ] as const;
 
-/** Every notice code of a question import's plan. */
-export const IMPORT_NOTICE_CODES = [...SHARED_NOTICE_CODES, ...QUESTION_NOTICE_CODES] as const;
-
-/** A notice code. */
-export type ImportNoticeCode = (typeof IMPORT_NOTICE_CODES)[number];
-
-/** One notice. */
-export type ImportNotice = BaseImportNotice<ImportNoticeCode>;
-
-/** The kind of a plan row: a category or question of the file, or a category the import creates because a question names it. */
-export type ImportPlanRowKind = 'category' | 'question' | 'autoCategory';
-
-/**
- * One row of a plan.
- * - `confirm`: for an update of an answered question whose change alters what its answers mean, the changes and the answer counts.
- * - `categoryExternalId`: a question's category after the import.
- */
-export type ImportPlanRow = Omit<BaseImportPlanRow, 'kind' | 'issues' | 'notices' | 'confirm'> & {
-  kind: ImportPlanRowKind;
-  issues: Array<ImportIssue>;
-  notices: Array<ImportNotice>;
-  confirm?: { changes: Array<SemanticChange>; counts: AnswerTotal | null };
-  categoryExternalId?: string;
-};
-
-/** The version a commit expects of one row it touches. */
-export type ImportRowVersion = BaseRowVersion<'category' | 'question'>;
-
-/** The values of a bulk import item made optional and clearable, as an update carries only what changes and `null` for a cleared value. */
-type CommitItem<TItem extends { external_id: string }> = { external_id: string } & {
-  [TKey in Exclude<keyof TItem, 'external_id'>]?: TItem[TKey] | null;
-};
-
-/** A category of a commit: a whole item for a create, `external_id` and the changed values for an update. */
-export type ImportCommitCategoryItem = CommitItem<BulkImportQuestionCategoryItem>;
-
-/** A question of a commit: a whole item for a create, `external_id` and the changed values for an update. */
-export type ImportCommitQuestionItem = CommitItem<BulkImportQuestionItem>;
-
-/** What a commit writes: the shared commit with the items of `bulk_import`, categories first. */
-export type ImportCommit = {
-  items: { question_categories: Array<ImportCommitCategoryItem>; questions: Array<ImportCommitQuestionItem> };
-  versions: Array<ImportRowVersion>;
-  confirmed: Array<string>;
-};
-
-/** The plan of an import. `summary.autoCategories` counts the categories the import creates because a question names them. */
-export type ImportPlan = Omit<BaseImportPlan, 'rows' | 'fileNotices' | 'summary' | 'commit'> & {
-  rows: Array<ImportPlanRow>;
-  fileNotices: Array<ImportNotice>;
-  summary: ImportSummaryCounts & { autoCategories: number };
-  commit: ImportCommit | null;
-};
-
-/** A stored row the interchange format cannot carry. */
-export type RefusedRow = BaseRefusedRow<'category' | 'question'>;
-
-/** The reply of the `exportQuestions` action, with the two row counts. */
-export type ExportedReply = BaseExportedReply<QuestionInterchange> & { categories: number; questions: number };
-
-/**
- * The reply of the `checkImport` action: the stored rows the browser plans against, the answer counts by question external id (null for a question that could not be counted) and the database's verdict by external id on whether the stored answers still fit.
- */
-export type CheckedReply = {
-  type: 'checked';
-  stored: ImportStoredSnapshot;
-  counts: Record<string, AnswerTotal | null>;
-  answersFit: Record<string, boolean>;
-};
-
-/** The reply of the `commitImport` action, with the categories created because a question names them and the questions created as drafts. */
-export type ImportedReply = BaseImportedReply & { autoCategories: number; drafts: number };
+/** What the admin confirms of an updated question with answers: the changes that alter what the answers mean, and the answer counts, `null` when they could not be read. */
+export type QuestionConfirmation = { changes: Array<SemanticChange>; counts: AnswerTotal | null };

@@ -29,11 +29,10 @@ The project's support tickets, oldest first, in one table: each ticket's referen
     DEFAULT_SUPPORT_STATUS,
     parseSupportQuery,
     SUPPORT_STATUS_FILTERS,
-    supportPageCount,
-    supportQueryParams
+    supportHref,
+    supportPageCount
   } from '#lib/admin/support/listQuery.ts';
   import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
-  import { listHref } from '#lib/admin/utils/urlList.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { CATEGORY_KEYS } from '#lib/support/labels.ts';
   import { FOCUS_ON_NAV_SELECTOR } from '#lib/utils/focusNavigationTarget.ts';
@@ -124,7 +123,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   const selection = createRowSelection<SupportTicketRow>({
     rows: () => queuePage?.rows ?? [],
     rowId: (row) => row.id,
-    queryKey: () => supportQueryParams(data.query).toString(),
+    queryKey: () => supportHref('', data.query),
     label: (row) => t('adminApp.support.select.row', { reference: row.reference }),
     selectAllLabel: () => t('adminApp.support.select.all')
   });
@@ -246,8 +245,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
 
   /** The address of the queue for `query`. */
   function queueHref(query: SupportQuery): string {
-    const search = supportQueryParams(query).toString();
-    return listHref(page.url.pathname, search ? `?${search}` : '?');
+    return supportHref(page.url.pathname, query);
   }
 </script>
 

@@ -7,7 +7,7 @@ import { controlMailing, loadMailing, loadMailings, previewMailing, saveMailing,
 import type { MailingWriter } from './mailingPages';
 
 const ADMIN = { admitted: true, permissions: null };
-const MAILING = { id: 'm', entity_type: 'candidate', updated_at: 'v2', group: { ids: 3 } };
+const MAILING = { id: 'm', entity_type: 'candidate', status: 'draft', updated_at: 'v2', group: { ids: 3 } };
 
 const writer = {
   listMailings: vi.fn(),
@@ -80,6 +80,12 @@ describe('saveMailing', () => {
     expect(await save(texts)).toMatchObject({ status: 409, data: { type: 'changed', version: 'v2' } });
   });
 
+  it('says that the mail was sent since the form was loaded', async () => {
+    writer.saveMailing.mockResolvedValue({ type: 'changed' });
+    writer.getMailing.mockResolvedValue({ type: 'success', mailing: { ...MAILING, status: 'sending' } });
+    expect(await save(texts)).toMatchObject({ status: 409, data: { type: 'started' } });
+  });
+
   it.each([
     ['a language the project does not have', { sv: texts.en }],
     ['a subject that is too long', { en: { subject: 'x'.repeat(201), body: 'Text' } }],
@@ -93,14 +99,15 @@ describe('saveMailing', () => {
 describe('the sending', () => {
   it('starts what was confirmed and passes on why it was refused', async () => {
     writer.startMailing.mockResolvedValueOnce({ type: 'success', recipients: 7 });
-    const form = formOf({ digest: 'd', updatedAt: 'v' });
+    const form = formOf({ digest: 'd', updatedAt: 'v', recipients: '7' });
     expect(await startMailing(asWriter, 'm', form)).toEqual({ type: 'started', recipients: 7 });
-    expect(writer.startMailing).toHaveBeenCalledWith('m', { digest: 'd', updated_at: 'v' });
+    expect(writer.startMailing).toHaveBeenCalledWith('m', { digest: 'd', updated_at: 'v', recipients: 7 });
     writer.startMailing.mockResolvedValueOnce({ type: 'refused', reason: 'changed' });
     expect(await startMailing(asWriter, 'm', form)).toMatchObject({ status: 422, data: { reason: 'changed' } });
     writer.startMailing.mockResolvedValueOnce({ type: 'failure', status: 403 });
     expect(await startMailing(asWriter, 'm', form)).toMatchObject({ status: 403 });
     expect(await startMailing(asWriter, 'm', formOf({}))).toMatchObject({ status: 400 });
+    expect(await startMailing(asWriter, 'm', formOf({ digest: 'd', updatedAt: 'v' }))).toMatchObject({ status: 400 });
   });
 
   it('previews the copy of the recipient asked for', async () => {

@@ -53,7 +53,6 @@ export const ICONS = {
   login: ['material', 'login'],
   logout: ['material', 'logout'],
   mail: ['material', 'mail'],
-  more: ['material', 'more_vert'],
   moveDown: ['material', 'arrow_downward_alt'],
   moveUp: ['material', 'arrow_upward_alt'],
   menu: ['material', 'menu'],

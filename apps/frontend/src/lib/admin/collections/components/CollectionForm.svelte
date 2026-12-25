@@ -2,12 +2,11 @@
 
 # Collection form
 
-The form of `CollectionEditor`: an `EditorForm` with one control for every field the collection's description names, chosen by the field's type, then the fields it can only show, for a stored entity its image and its answers to the info questions, the external id, and Delete for a stored row.
+The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for every field the collection's description names, then the fields it can only show, for a stored entity its image and its answers to the info questions, the external id, and Delete for a stored row.
 
 - A new row's external id may be given, and is made when it is left empty; a stored one is shown read-only.
-- A row that others refer to is not deleted, and the dialog says so.
 - A save that stored nominations contradict lists them.
-- Delete first asks what it does. The dialog lists what goes with the row, and asks for the row's name when nominations, answers or accounts do. A row that something else depends on alone is not offered for deletion.
+- Delete opens `CollectionDelete`, and a banner below it says why a row is not offered for deletion.
 - Beside an entity's Confirmed box stands whether voters see it, or will once the change is saved, and if not why.
 
 ### Properties
@@ -24,65 +23,44 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
 -->
 
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
-  import { ColorField } from '#lib/admin/components/colorField/index.ts';
-  import { DateField } from '#lib/admin/components/dateField/index.ts';
-  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { untrack } from 'svelte';
   import { EditorForm } from '#lib/admin/components/editorForm/index.ts';
-  import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
   import { ImageField } from '#lib/admin/components/imageField/index.ts';
-  import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
-  import { Picker } from '#lib/admin/components/picker/index.ts';
+  import { sortedOptions } from '#lib/admin/components/picker/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { VisibilityNote } from '#lib/admin/components/visibilityNote/index.ts';
   import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
+  import CollectionDelete from './CollectionDelete.svelte';
+  import CollectionField from './CollectionField.svelte';
   import EntityAnswers from './EntityAnswers.svelte';
-  import { withOutcome } from './outcomeParameter';
   import { rowName } from '../cellText';
-  import { choiceValuesOf, columnOf, isRequired } from '../collectionDescription';
+  import { columnOf } from '../collectionDescription';
+  import { withOutcome } from '../withOutcome';
   import type { StoredAnswers } from '@openvaa/app-shared';
   import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
   import type { PickerOption } from '#lib/admin/components/picker/index.ts';
-  import type { CollectionTable, DeletionCount, NominationName, RowDeletion } from '#lib/api/adminWriter.ts';
+  import type { CollectionTable, NominationName } from '#lib/api/adminWriter.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { ActionResult } from '$app/forms';
   import type { CollectionFormError } from '../collectionForm';
   import type { CollectionFormProps } from './CollectionEditor.type';
 
   let { collection, row, references, entity, form, listHref, cancelHref, referenceHref, extra }: CollectionFormProps =
     $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
-  const { t } = ctx;
+  const { t, track } = ctx;
 
   const uid = $props.id();
 
-  /** The counts of a delete that change something else, and those that stand in its way. */
-  const CHANGING_COUNTS: ReadonlyArray<DeletionCount> = [
-    'nominations',
-    'links',
-    'constituencies',
-    'scopes',
-    'answers',
-    'factions',
-    'accounts',
-    'invitations'
-  ];
-  const BLOCKING_COUNTS: ReadonlyArray<DeletionCount> = ['strandedNominations', 'soleScopes', 'listedNominations'];
-  /** The counts that make a delete ask for the row's name. */
-  const GRAVE_COUNTS: ReadonlyArray<DeletionCount> = ['nominations', 'answers', 'accounts'];
-
-  /** The message of each way a save is refused with no field to name. A save never answers `inUse` or `changed` of a delete. */
+  /** The message of each way a save is refused with no field to name. */
   const REFUSAL_KEYS = {
     invalid: 'adminApp.collections.editor.refusedValue',
     'not-found': 'adminApp.collections.editor.notFound',
-    inUse: 'adminApp.collections.editor.inUse',
-    changed: 'adminApp.collections.editor.notFound',
     'parent-required': 'adminApp.nominations.errors.parent',
     shape: 'adminApp.nominations.refusals.shape',
     mode: 'adminApp.invitations.modeRefused'
@@ -102,11 +80,6 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
       ])
     );
   });
-
-  /** The values of the controls that hold a list or a picked value. */
-  let lists = $state<Record<string, Array<string>>>(
-    untrack(() => Object.fromEntries(collection.editor.map((key) => [key, listOf(initial[key])])))
-  );
 
   /** Whether the last save was refused over a version newer than the one the page shows. */
   const conflict = $derived(
@@ -146,21 +119,9 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
 
   let editor = $state<EditorForm | undefined>();
   let answers = $state<EntityAnswers | undefined>();
-  let deleteDialog = $state<ConfirmDialog | undefined>();
-  let deleted = false;
-  /** What the delete does, as last shown. */
-  let deletion = $state<RowDeletion | undefined>();
+  let deletion = $state<CollectionDelete | undefined>();
   /** Why the row is not offered for deletion. */
   let deleteRefusal = $state('');
-  let previewing = $state(false);
-
-  function listOf(value: unknown): Array<string> {
-    return Array.isArray(value) ? value.map(String) : typeof value === 'string' && value ? [value] : [];
-  }
-
-  function textOf(value: unknown): string {
-    return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-  }
 
   function idOf(key: string): string {
     return `${uid}-${key}`;
@@ -204,11 +165,10 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
 
   /** The rows a reference can name, by name, without the row itself. */
   function referenceOptions(to: string): Array<PickerOption> {
-    const collator = new Intl.Collator(ctx.locale, { numeric: true });
-    return Object.entries(references[to] ?? {})
+    const options = Object.entries(references[to] ?? {})
       .filter(([value]) => to !== collection.name || value !== row?.id)
-      .map(([value, text]) => ({ value, label: translate(text, ctx.locale) || value }))
-      .sort((a, b) => collator.compare(a.label, b.label));
+      .map(([value, text]) => ({ value, label: translate(text, ctx.locale) || value }));
+    return sortedOptions(options, ctx.locale);
   }
 
   /** A nomination that contradicts the save, by who is nominated and where. */
@@ -218,67 +178,10 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
     return place ? t('adminApp.collections.editor.nominationIn', { nominee, constituency: place }) : nominee;
   }
 
-  /** A count of a delete; zero for one that its collection does not have. */
-  function countOf(deletion: RowDeletion, key: DeletionCount): number {
-    return (deletion as Partial<Record<DeletionCount, number>>)[key] ?? 0;
-  }
-
-  /** The words of the given counts of a delete, for those that are not zero. */
-  function deletionTexts(deletion: RowDeletion, keys: ReadonlyArray<DeletionCount>): Array<string> {
-    return keys.flatMap((key) => {
-      const text = collection.texts.deletion[key];
-      const count = countOf(deletion, key);
-      return text && count > 0 ? [t(text, { count })] : [];
-    });
-  }
-
-  /** Ask what the delete does. Answers whether the row may be deleted; `deleteRefusal` says why not. */
-  async function preview(): Promise<boolean> {
-    deleteRefusal = '';
-    const result = await postAction('previewDelete', {});
-    if (result?.type !== 'success' || !result.data) {
-      deleteRefusal = refusalOf(result);
-      return false;
-    }
-    const counts = result.data.deletion as RowDeletion;
-    deletion = counts;
-    deleteRefusal = deletionTexts(counts, BLOCKING_COUNTS).join(' ');
-    return !deleteRefusal;
-  }
-
-  async function askToDelete(): Promise<void> {
-    if (previewing) return;
-    previewing = true;
-    const offered = await preview();
-    previewing = false;
-    if (!offered) return;
-    await tick();
-    deleteDialog?.openModal();
-  }
-
-  async function remove(): Promise<string | void> {
-    const result = await postAction('delete', { expected: JSON.stringify(deletion) });
-    if (result?.type === 'success') {
-      deleted = true;
-      return;
-    }
-    if (result?.type === 'failure' && result.data?.reason === 'changed')
-      return (await preview()) ? t('adminApp.collections.editor.deleteChanged') : deleteRefusal;
-    return refusalOf(result);
-  }
-
   /** Keep a save from leaving out an entry that a control refused, and from being sent with the page's own fields wrong. */
   function checkEntries(): 'invalid' | undefined {
     refusedEntries = [...(extra?.check?.() ?? []), ...(answers?.refusedEntries() ?? [])];
     return refusedEntries.length > 0 ? 'invalid' : undefined;
-  }
-
-  /** Why a delete or its preview was refused. */
-  function refusalOf(result: ActionResult | null): string {
-    const reason = result?.type === 'failure' ? result.data?.reason : undefined;
-    if (reason === 'inUse') return t('adminApp.collections.editor.inUse');
-    if (reason === 'not-found') return t('adminApp.collections.editor.notFound');
-    return t('adminApp.collections.editor.writeFailed');
   }
 </script>
 
@@ -300,7 +203,7 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
 <!-- The rows a derived field names, each linked to its page. -->
 {#snippet referenceList(key: string)}
   {@const to = collection.interchange.fields[key].reference!.to}
-  {@const ids = listOf(row![columnOf(collection.interchange, key)])}
+  {@const ids = (row![columnOf(collection.interchange, key)] ?? []) as Array<string>}
   {#if ids.length > 0}
     <ul class="ps-lg list-disc" aria-labelledby={idOf(key)}>
       {#each ids as id (id)}
@@ -342,105 +245,24 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
   <div class="gap-lg flex flex-col">
     {#each collection.editor as key (key)}
       {@const field = collection.interchange.fields[key]}
-      {@const words = collection.fields[key]}
-      {@const shared = {
-        id: idOf(key),
-        label: t(words.label),
-        hint: words.hint && t(words.hint),
-        error: errorOn(key)
-      }}
-      {@const required = isRequired(field)}
-      {@const testId = `${collection.testId}-field-${key}`}
-      {#if field.type === 'localized'}
-        <LocalizedField
-          {...shared}
-          name={key}
-          {locales}
-          values={(initial[key] ?? {}) as Record<string, string>}
-          multiline={words.multiline}
-          {required}
-          maxlength={words.maxLength}
-          testIdPrefix={testId} />
-      {:else if field.type === 'choiceList'}
-        <CheckboxGroup
-          id={shared.id}
-          legend={shared.label}
-          hint={shared.hint}
-          error={shared.error}
-          name={key}
-          options={choiceValuesOf(field).map((value, index) => ({
-            value,
-            label: t(words.options![value]),
-            id: index === 0 ? `${shared.id}-first` : undefined
-          }))}
-          bind:selected={lists[key]}
-          data-testid={testId} />
-      {:else if field.type === 'referenceList'}
-        <Picker
-          {...shared}
-          type="multiple"
-          name={key}
-          options={referenceOptions(field.reference!.to)}
-          {required}
-          bind:value={lists[key]}
-          onChange={() => editor?.refresh()}
-          inputTestId={testId} />
-      {:else if field.type === 'reference'}
-        <Picker
-          {...shared}
-          name={key}
-          options={referenceOptions(field.reference!.to)}
-          {required}
-          value={lists[key][0] ?? ''}
-          onChange={() => editor?.refresh()}
-          inputTestId={testId} />
-      {:else if field.type === 'date'}
-        <DateField
-          {...shared}
-          name={key}
-          {required}
-          value={textOf(initial[key])}
-          onChange={() => editor?.refresh()}
-          data-testid={testId} />
-      {:else if field.type === 'boolean'}
-        <FormField {...shared} type="checkbox" name={key} checked={initial[key] === true} data-testid={testId} />
-        {#if key === 'confirmed' && entity}
-          <VisibilityNote
-            name={name || t(collection.entity!.newName)}
-            visibility={entity.visibility}
-            {confirmed}
-            pending={!row || confirmed !== row.confirmed}
-            data-testid="{collection.testId}-visibility" />
-        {/if}
-      {:else if field.type === 'color'}
-        <ColorField
-          id={shared.id}
-          name={key}
-          label={shared.label}
-          hint={shared.hint}
-          value={initial[key] as { normal?: string; dark?: string } | null | undefined}
-          error={codeOn(key) === 'invalidDark' ? undefined : shared.error}
-          darkError={codeOn(key) === 'invalidDark' ? shared.error : undefined}
-          data-testid={testId} />
-      {:else if field.type === 'choice'}
-        <FormField {...shared} type="select" name={key} {required} value={textOf(initial[key])} data-testid={testId}>
-          {#if !required || !initial[key]}
-            <option value="">{t('adminApp.collections.editor.notSet')}</option>
-          {/if}
-          {#each choiceValuesOf(field) as value (value)}
-            <option {value}>{t(words.options![value])}</option>
-          {/each}
-        </FormField>
-      {:else}
-        <FormField
-          {...shared}
-          type={field.type === 'number' ? 'number' : words.multiline ? 'textarea' : 'text'}
-          name={key}
-          {required}
-          step={field.type === 'number' ? 'any' : undefined}
-          maxlength={words.maxLength}
-          value={textOf(initial[key])}
-          data-testid={testId} />
+      <CollectionField
+        id={idOf(key)}
+        name={key}
+        {field}
+        words={collection.fields[key]}
+        initial={initial[key]}
+        options={field.reference && referenceOptions(field.reference.to)}
+        {locales}
+        error={errorOn(key)}
+        errorInDark={codeOn(key) === 'invalidDark'}
+        data-testid="{collection.testId}-field-{key}" />
+      {#if key === 'confirmed' && entity}
+        <VisibilityNote
+          name={name || t(collection.entity!.newName)}
+          visibility={entity.visibility}
+          {confirmed}
+          prospective={!row || confirmed !== row.confirmed}
+          data-testid="{collection.testId}-visibility" />
       {/if}
     {/each}
 
@@ -492,7 +314,7 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
           : 'adminApp.collections.editor.externalIdNewHint'
       )}
       error={errorOn('external_id')}
-      value={textOf(initial.external_id)}
+      value={(initial.external_id ?? '') as string}
       readonly={!!row?.external_id}
       data-testid="{collection.testId}-field-external_id" />
 
@@ -504,7 +326,7 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
         color="warning"
         class="w-auto self-start"
         text={t('adminApp.collections.editor.delete')}
-        onclick={askToDelete}
+        onclick={() => deletion?.ask()}
         data-testid="{collection.testId}-delete" />
       <StatusBanner
         mode="alert"
@@ -516,27 +338,14 @@ The form of `CollectionEditor`: an `EditorForm` with one control for every field
 </EditorForm>
 
 {#if row}
-  <!-- bind: keep — deleteDialog is a $state single ref; opened from the form's Delete -->
-  <ConfirmDialog
-    bind:this={deleteDialog}
-    destructive
-    title={t('adminApp.collections.editor.deleteTitle', { name })}
-    confirmLabel={t('adminApp.collections.editor.delete')}
-    typeToConfirm={deletion && GRAVE_COUNTS.some((key) => countOf(deletion!, key) > 0) ? name : undefined}
-    onConfirm={remove}
-    onClose={() => {
-      if (deleted) editor?.leave(withOutcome(listHref, 'deleted'));
-    }}
-    confirmTestId="{collection.testId}-delete-confirm">
-    <p>{t(collection.texts.deleteBody)}</p>
-    {#if deletion}
-      <ul class="ps-lg list-disc" data-testid="{collection.testId}-deletion">
-        {#each deletionTexts(deletion, CHANGING_COUNTS) as text (text)}
-          <li>{text}</li>
-        {:else}
-          <li>{t('adminApp.collections.editor.deleteAlone')}</li>
-        {/each}
-      </ul>
-    {/if}
-  </ConfirmDialog>
+  <!-- bind: keep — deletion is a $state single ref; the form's Delete asks it, and the banner above it shows why a row is not offered -->
+  <CollectionDelete
+    bind:this={deletion}
+    {collection}
+    rowName={name}
+    bind:refusal={deleteRefusal}
+    onDeleted={() => {
+      track('adminRow_saved', { collection: collection.name, action: 'delete' });
+      editor?.leave(withOutcome(listHref, 'deleted'));
+    }} />
 {/if}

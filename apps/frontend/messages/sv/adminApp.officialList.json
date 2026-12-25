@@ -7,7 +7,7 @@
     "election": "Val",
     "file": {
       "label": "Listfil",
-      "hint": "En CSV- eller Excelfil med en kandidat per rad, högst {maxMb} MB och {maxRows} rader. Filen stannar i din webbläsare. Dess personliga identifierare används bara för sökning och sparas eller loggas aldrig.",
+      "hint": "En CSV- eller Excelfil med en kandidat per rad, högst {maxMb} MB och {maxRows} rader. Filen stannar i din webbläsare. Dess personliga identifierare används bara för sökning och sparas eller loggas aldrig. Den första raden måste innehålla kolumnernas namn.",
       "wrongType": "Välj en CSV- eller Excelfil (.xlsx).",
       "unreadable": "Filen kunde inte läsas. Öppna den i ett kalkylprogram, spara den som .xlsx och försök igen.",
       "empty": "Filen har inga rader under rubrikraden."
@@ -49,9 +49,9 @@
       "unknown_value": "Okänd valkrets eller okänt parti",
       "duplicate": "Finns med flera gånger",
       "differs": "Avviker från listan",
-      "missing": "Ingen nominering här",
+      "not_nominated": "Ingen nominering här",
       "confirmable": "Kan bekräftas",
-      "confirmed": "Redan bekräftad"
+      "published": "Redan bekräftad"
     },
     "hints": {
       "choose": "Ingen kandidat matchar säkert. Välj vem raden gäller eller lämna den.",
@@ -59,9 +59,9 @@
       "unknown_value": "Ange ovan vad dessa valkretsar och partier är här. Om någon saknas, lägg först till den i valet.",
       "duplicate": "De här raderna upprepar eller motsäger en annan rad om samma kandidat, så de skrivs inte. Rätta listan eller ångra ett val.",
       "differs": "Kandidaten är nominerad här, men inte så som listan anger.",
-      "missing": "Listan nominerar dessa kandidater, men de har ingen sådan nominering här.",
+      "not_nominated": "Listan nominerar dessa kandidater, men de har ingen sådan nominering här.",
       "confirmable": "Nomineringen här stämmer med listan, men väljarna ser den inte ännu.",
-      "confirmed": "Inget att göra: väljarna ser dessa nomineringar så som listan anger."
+      "published": "Inget att göra: dessa nomineringar är publicerade så som listan anger."
     },
     "columns": {
       "name": "Kandidat",
@@ -71,6 +71,8 @@
     "rowNumber": "Rad {row}",
     "notNominated": "Inte nominerad",
     "otherName": "Namnet avviker från listan. Kontrollera att det är samma person.",
+    "waitingForParty": "Kandidaten har bett om ett parti som inte finns här ännu, så nomineringen kan inte bekräftas från listan. Ta först ställning till begäran:",
+    "partyWaiting": "Kandidatens parti har bett om en allians som inte finns här ännu, så väljarna ser inte nomineringen. Ta först ställning till begäran:",
     "differences": {
       "none": "ingen",
       "constituency": "Valkrets: {now} här, {listed} i listan",
@@ -89,6 +91,8 @@
       "undo": "Ångra valet",
       "undoFor": "Ångra valet för {name}",
       "willCreate": "Ny kandidat: {name}",
+      "moved": "{name} finns nu under ”{section}”.",
+      "movedMany": "Kandidater har godtagits för {count} rader. Raderna har flyttats till andra avsnitt.",
       "acceptAll": [
         {
           "declarations": ["input count"],
@@ -135,9 +139,9 @@
           }
         }
       ],
-      "confirmBody": "Väljarna ser dessa kandidater direkt. Kandidater, partier, fraktioner och allianser bakom nomineringarna som inte har bekräftats ännu bekräftas också.",
-      "correctBody": "Nomineringarna ändras till det som listan anger och väljarna ser dem direkt. Deras kandidater och partier som inte har bekräftats ännu bekräftas också.",
-      "addBody": "Nomineringarna läggs till så som listan anger. De som gäller kandidater som redan finns här bekräftas, så väljarna ser dem direkt.",
+      "confirmBody": "Dessa kandidater publiceras: väljarna ser dem när valkompassen är öppen. Kandidater, partier, fraktioner och allianser bakom nomineringarna som inte har bekräftats ännu bekräftas också.",
+      "correctBody": "Nomineringarna ändras till det som listan anger och publiceras: väljarna ser dem när valkompassen är öppen. Deras kandidater och partier som inte har bekräftats ännu bekräftas också.",
+      "addBody": "Nomineringarna läggs till så som listan anger. De som gäller kandidater som redan finns här publiceras: väljarna ser dem när valkompassen är öppen.",
       "createBody": [
         {
           "declarations": ["input count"],
@@ -219,8 +223,8 @@
       "hint": "De har inte loggat in med sin bank sedan uppgiften började sparas, så deras rader kan bara matchas efter de andra uppgifterna. Den kan användas efter nästa inloggning."
     },
     "values": {
-      "title": "Valkretsar och partier med andra namn i listan",
-      "hint": "Ange vad var och en är här. Valet sparas på den här enheten till nästa lista.",
+      "title": "Valkretsar och partier vars namn i listan inte är kända här",
+      "hint": "Ange vad var och en är här. Valet sparas på den här enheten till nästa lista och kan ändras här.",
       "constituency": "Valkrets ”{text}” (rader: {count})",
       "party": "Parti ”{text}” (rader: {count})",
       "unset": "Inte valt",
@@ -236,11 +240,16 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Väljarna ser inte längre 1 nominering. Den finns kvar här och kan bekräftas igen.",
-            "count=*": "Väljarna ser inte längre {count} nomineringar. De finns kvar här och kan bekräftas igen."
+            "count=1": "1 nominering är inte längre publicerad, så väljarna ser den inte. Den finns kvar här och kan bekräftas igen.",
+            "count=*": "{count} nomineringar är inte längre publicerade, så väljarna ser dem inte. De finns kvar här och kan bekräftas igen."
           }
         }
       ]
+    },
+    "leave": {
+      "title": "Lämna jämförelsen?",
+      "body": "En del av kandidaterna du har valt har inte sparats ännu. Om du lämnar går dina val förlorade och listan måste jämföras igen.",
+      "confirm": "Lämna"
     },
     "jump": "Gå till en del av resultatet"
   }

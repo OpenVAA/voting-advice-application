@@ -24,7 +24,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { contestantColumns } from '#lib/admin/contestants/columns.ts';
   import { ContestantBulkActions, ContestantList } from '#lib/admin/contestants/components/index.ts';
-  import { contestantDisplayName } from '#lib/admin/contestants/contestantDisplayName.ts';
+  import { contestantRowName } from '#lib/admin/contestants/contestantDisplayName.ts';
   import { invitationModes } from '#lib/admin/contestants/invitationModes.ts';
   import { ACCOUNT_STATE_KEYS, LAST_SIGN_IN_KEYS, UNANSWERED_KEYS } from '#lib/admin/contestants/labels.ts';
   import {
@@ -43,6 +43,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   import type { ContestantListRow, ServedEntityType } from '@openvaa/app-shared';
   import type { FilterField } from '#lib/admin/components/filterBar/index.ts';
   import type { ContestantListQuery } from '#lib/admin/contestants/listQuery.ts';
+  import type { TranslationKey } from '#types/index.ts';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -74,15 +75,29 @@ The project's candidates and parties, one tab each, searched, filtered and paged
     listPage
       ? contestantColumns(data.query.tab, {
           elections: listPage.elections,
-          electionFilter: data.query.filters.election,
-          anyExternalId: listPage.rows.some((row) => !!row.external_id)
+          electionFilter: data.query.filters.election
         })
       : []
   );
 
-  /** A filter that is on, off or not set, as its field holds it. */
-  function flag(value: boolean | undefined): 'yes' | 'no' | undefined {
-    return value === undefined ? undefined : value ? 'yes' : 'no';
+  /** The field of a filter that is on, off or not set. */
+  function flagField(
+    name: string,
+    label: TranslationKey,
+    value: boolean | undefined,
+    yes: TranslationKey,
+    no: TranslationKey
+  ): FilterField {
+    return {
+      type: 'select',
+      name,
+      label: t(label),
+      value: value === undefined ? undefined : value ? 'yes' : 'no',
+      options: [
+        { value: 'yes', label: t(yes) },
+        { value: 'no', label: t(no) }
+      ]
+    };
   }
 
   const filterFields = $derived.by((): Array<FilterField> => {
@@ -103,36 +118,27 @@ The project's candidates and parties, one tab each, searched, filtered and paged
         value: filters.lastSignIn,
         options: CONTESTANT_LAST_SIGN_INS.map((value) => ({ value, label: t(LAST_SIGN_IN_KEYS[value]) }))
       },
-      {
-        type: 'select',
-        name: 'confirmed',
-        label: t('adminApp.contestants.filters.confirmed'),
-        value: flag(filters.confirmed),
-        options: [
-          { value: 'yes', label: t('adminApp.contestants.confirmed.yes') },
-          { value: 'no', label: t('adminApp.contestants.confirmed.no') }
-        ]
-      },
-      {
-        type: 'select',
-        name: 'nominated',
-        label: t('adminApp.contestants.nominations.title'),
-        value: flag(filters.nominated),
-        options: [
-          { value: 'yes', label: t('adminApp.contestants.filters.nominatedYes') },
-          { value: 'no', label: t('adminApp.contestants.filters.nominatedNo') }
-        ]
-      },
-      {
-        type: 'select',
-        name: 'infoMissing',
-        label: t('adminApp.contestants.filters.requiredInfo'),
-        value: flag(filters.infoMissing),
-        options: [
-          { value: 'yes', label: t('adminApp.contestants.filters.infoMissing') },
-          { value: 'no', label: t('adminApp.contestants.filters.infoComplete') }
-        ]
-      },
+      flagField(
+        'confirmed',
+        'adminApp.contestants.filters.confirmed',
+        filters.confirmed,
+        'adminApp.contestants.confirmed.yes',
+        'adminApp.contestants.confirmed.no'
+      ),
+      flagField(
+        'nominated',
+        'adminApp.contestants.nominations.title',
+        filters.nominated,
+        'adminApp.contestants.filters.nominatedYes',
+        'adminApp.contestants.filters.nominatedNo'
+      ),
+      flagField(
+        'infoMissing',
+        'adminApp.contestants.filters.requiredInfo',
+        filters.infoMissing,
+        'adminApp.contestants.filters.infoMissing',
+        'adminApp.contestants.filters.infoComplete'
+      ),
       {
         type: 'select',
         name: 'unanswered',
@@ -181,12 +187,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
     queryKey: () => page.url.search,
     label: (row) =>
       t('adminApp.invitations.bulk.selectRow', {
-        name: contestantDisplayName(
-          data.query.tab,
-          { firstName: row.first_name, lastName: row.last_name, name: row.name, shortName: row.short_name },
-          ctx.locale,
-          t('adminApp.contestants.noName')
-        )
+        name: contestantRowName(data.query.tab, row, ctx.locale, t('adminApp.contestants.noName'))
       }),
     selectAllLabel: () => t('adminApp.invitations.bulk.selectPage')
   });

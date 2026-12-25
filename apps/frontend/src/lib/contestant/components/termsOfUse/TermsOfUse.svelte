@@ -7,6 +7,8 @@ After the two dynamic texts it shows a section on usage data, `privacy.usageData
 
 Accesses `AppContext`: `appSettings` and `analyticsPolicy`.
 
+A dynamic text shown in another language than the page carries that language as its `lang`.
+
 ### Usage
 
 ```tsx
@@ -17,6 +19,7 @@ Accesses `AppContext`: `appSettings` and `analyticsPolicy`.
 <script lang="ts">
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
 
   ////////////////////////////////////////////////////////////////////
@@ -45,16 +48,20 @@ Accesses `AppContext`: `appSettings` and `analyticsPolicy`.
 
 {#if t('dynamic.contestantAppPrivacy.registryStatement.title') && registryStatement}
   <section>
-    <h2>{t('dynamic.contestantAppPrivacy.registryStatement.title')}</h2>
-    <div class="prose">
+    <h2 lang={overrideLang('dynamic.contestantAppPrivacy.registryStatement.title')}>
+      {t('dynamic.contestantAppPrivacy.registryStatement.title')}
+    </h2>
+    <div class="prose" lang={overrideLang('dynamic.contestantAppPrivacy.registryStatement.content')}>
       {@html sanitizeHtml(registryStatement)}
     </div>
   </section>
 {/if}
 {#if t('dynamic.contestantAppPrivacy.otherTermsOfUse.title') && termsOfUse}
   <section>
-    <h2>{t('dynamic.contestantAppPrivacy.otherTermsOfUse.title')}</h2>
-    <div class="prose">
+    <h2 lang={overrideLang('dynamic.contestantAppPrivacy.otherTermsOfUse.title')}>
+      {t('dynamic.contestantAppPrivacy.otherTermsOfUse.title')}
+    </h2>
+    <div class="prose" lang={overrideLang('dynamic.contestantAppPrivacy.otherTermsOfUse.content')}>
       {@html sanitizeHtml(termsOfUse)}
     </div>
   </section>

@@ -16,6 +16,10 @@ The page on which a row of a described collection is created or edited: its titl
 - `children`: what the page shows below the form.
 - The other properties of `AdminPage`, apart from `title`.
 
+### Tracking events
+
+- `adminRow_saved`: sent with the `collection` and the `action`: `create` when the page is opened after a row was added, `save` for each save that lands and, by the form, `delete` for a deletion.
+
 ### Usage
 
 ```tsx
@@ -24,10 +28,11 @@ The page on which a row of a described collection is created or edited: its titl
 -->
 
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import CollectionForm from './CollectionForm.svelte';
   import { takeOutcome } from './outcomeParameter';
@@ -37,9 +42,9 @@ The page on which a row of a described collection is created or edited: its titl
   let { collection, data, form, listHref, back, referenceHref, extra, children, ...restProps }: CollectionEditorProps =
     $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
-  const { t } = ctx;
+  const { t, track } = ctx;
 
   const title = $derived(
     data.row
@@ -53,6 +58,18 @@ The page on which a row of a described collection is created or edited: its titl
   let created = $state(false);
   onMount(() => {
     created = takeOutcome() === 'created';
+    if (created) track('adminRow_saved', { collection: collection.name, action: 'create' });
+  });
+
+  const announcer = createLiveAnnouncer();
+  $effect(() => {
+    const message = form?.type === 'saved' ? t('adminApp.collections.editor.saved') : '';
+    untrack(() => announcer.announce(message));
+  });
+
+  $effect(() => {
+    if (form?.type !== 'saved') return;
+    untrack(() => track('adminRow_saved', { collection: collection.name, action: 'save' }));
   });
 </script>
 
@@ -71,7 +88,7 @@ The page on which a row of a described collection is created or edited: its titl
       aria-live="polite"
       aria-atomic="true"
       data-testid="{collection.testId}-announcer">
-      {form?.type === 'saved' ? t('adminApp.collections.editor.saved') : ''}
+      {announcer.message}
     </div>
     <StatusBanner
       tone="success"

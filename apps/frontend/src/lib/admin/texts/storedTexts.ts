@@ -1,3 +1,4 @@
+import { isPlainObject } from '@openvaa/app-shared';
 import type { CatalogText } from './catalog.type';
 
 /** The texts a project has of its own, by locale, by key. */
@@ -54,5 +55,5 @@ export function changedTexts(
 }
 
 function asObject(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  return isPlainObject(value) ? value : {};
 }

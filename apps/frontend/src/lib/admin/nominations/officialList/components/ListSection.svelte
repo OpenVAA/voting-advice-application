@@ -8,28 +8,28 @@ The rows of an official list that share a state, with what can be done about the
 
 - `status`: the state the rows have in common. The section's id is `official-list-` and the state.
 - `rows`: the rows.
-- `data`: what the list was compared with.
-- `choices`: what was chosen, by the row's place.
-- `busy`: whether a write is under way.
-- `onChoose`: called with the choices for rows.
-- `onPick`: called to open the choice among all candidates.
+- `labels`: the names of what the list was compared with.
+- `choices`: what was chosen, by the row's index in the list.
+- `busy`: whether a comparison or a write is under way.
+- `onChoose`: called with the choices for rows and the first one's place in the section.
+- `onPick`: called to open the choice among all candidates, with the row and its place in the section.
 - `onWrite`: writes the given rows.
 -->
 
 <script lang="ts">
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
-  import { SelectionBar } from '#lib/admin/components/selection/index.ts';
+  import { createRowSelection, SelectionBar } from '#lib/admin/components/selection/index.ts';
   import { AdminTable } from '#lib/admin/components/table/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { translate } from '#lib/i18n/index.ts';
-  import { fullNameOf, isWritable, namePartsOf, strongSuggestionOf } from '../compareList';
+  import { isWritable, namePartsOf, partyWaits, strongSuggestionOf, waitsForParty } from '../compareList';
+  import { rowNameOf } from '../listLabels';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { ComparedRow, RowDifference, RowStatus } from '../officialList.type';
   import type { ListSectionProps } from './ListSection.type';
 
-  let { status, rows, data, choices, busy, onChoose, onPick, onWrite }: ListSectionProps = $props();
+  let { status, rows, labels, choices, busy, onChoose, onPick, onWrite }: ListSectionProps = $props();
 
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
@@ -45,25 +45,26 @@ The rows of an official list that share a state, with what can be done about the
       body: 'adminApp.officialList.actions.confirmBody'
     },
     differs: { button: 'adminApp.officialList.actions.correct', body: 'adminApp.officialList.actions.correctBody' },
-    missing: { button: 'adminApp.officialList.actions.add', body: 'adminApp.officialList.actions.addBody' }
+    not_nominated: { button: 'adminApp.officialList.actions.add', body: 'adminApp.officialList.actions.addBody' }
   };
 
   const uid = $props.id();
   const headingId = `${uid}-heading`;
   let shown = $state(STEP);
-  let picked = $state.raw<ReadonlySet<string>>(new Set());
   let dialog = $state<ConfirmDialog | undefined>();
 
-  const names = $derived({
-    constituency: new Map(data.constituencies.map((item) => [item.id, nameOf(item)])),
-    party: new Map(data.organizations.map((item) => [item.id, nameOf(item)]))
-  });
-  const candidates = $derived(new Map(data.candidates.map((candidate) => [candidate.id, candidate])));
-  const nominations = $derived(Map.groupBy(data.nominations, ({ candidate_id }) => candidate_id));
+  const numberFormat = $derived(new Intl.NumberFormat(ctx.locale));
   const action = $derived(ACTIONS[status]);
   const writable = $derived(rows.filter(isWritable));
-  const selected = $derived(writable.filter(({ row }) => picked.has(`${row.index}`)));
-  const chosen = $derived(selected.length ? selected : writable);
+  const selection = createRowSelection<ComparedRow>({
+    rows: () => rows,
+    rowId: ({ row }) => String(row.index),
+    queryKey: () => status,
+    label: rowName,
+    selectAllLabel: () => t('adminApp.officialList.selectAll'),
+    isSelectable: isWritable
+  });
+  const chosen = $derived(selection.rows.length ? selection.rows : writable);
   const creates = $derived(chosen.filter(({ create }) => create).length);
   const strong = $derived(
     rows.flatMap((compared) => {
@@ -78,30 +79,15 @@ The rows of an official list that share a state, with what can be done about the
     { id: 'project', header: t('adminApp.officialList.columns.project'), cell: projectCell }
   ]);
 
-  function nameOf({ name, short_name }: { name: object | null; short_name: object | null }): string {
-    return translate(name as never, ctx.locale) || translate(short_name as never, ctx.locale) || '–';
-  }
-
   function rowName({ row }: ComparedRow): string {
-    return row.name || t('adminApp.officialList.rowNumber', { row: row.index + 1 });
-  }
-
-  /** A candidate's nominations in one line, which tells two of one name apart. */
-  function nominationLine(candidateId: string): string {
-    const lines = (nominations.get(candidateId) ?? []).map(({ constituency_id, organization_id }) =>
-      [names.constituency.get(constituency_id ?? ''), names.party.get(organization_id ?? '')].filter(Boolean).join(', ')
-    );
-    return lines.join('; ') || t('adminApp.officialList.notNominated');
+    return rowNameOf(row, t);
   }
 
   function differenceText({ nomination, target }: ComparedRow, difference: RowDifference): string {
     const none = t('adminApp.officialList.differences.none');
     const [now, listed] = {
-      constituency: [
-        names.constituency.get(nomination?.constituency_id ?? ''),
-        names.constituency.get(target?.constituencyId ?? '')
-      ],
-      party: [names.party.get(nomination?.organization_id ?? ''), names.party.get(target?.organizationId ?? '')],
+      constituency: [labels.valueName(nomination?.constituency_id), labels.valueName(target?.constituencyId)],
+      party: [labels.valueName(nomination?.organization_id), labels.valueName(target?.organizationId)],
       symbol: [nomination?.election_symbol, target?.symbol]
     }[difference];
     return t(`adminApp.officialList.differences.${difference}`, { now: now || none, listed: listed || none });
@@ -118,9 +104,8 @@ The rows of an official list that share a state, with what can be done about the
 {/snippet}
 
 {#snippet candidateLink(id: string)}
-  {@const candidate = candidates.get(id)}
   <a class="link" href={getRoute.current({ route: 'AdminAppContestant', entityType: 'candidate', entityId: id })}>
-    {(candidate && fullNameOf(candidate)) || '–'}
+    {labels.candidateName(id)}
   </a>
 {/snippet}
 
@@ -138,6 +123,12 @@ The rows of an official list that share a state, with what can be done about the
     {#each compared.differences as difference (difference)}
       <span data-testid="admin-list-difference">{differenceText(compared, difference)}</span>
     {/each}
+    {#if waitsForParty(compared) || partyWaits(compared)}
+      <span data-testid="admin-list-waiting">
+        {t(`adminApp.officialList.${waitsForParty(compared) ? 'waitingForParty' : 'partyWaiting'}`)}
+        <a class="link" href={getRoute.current('AdminAppPendingTasks')}>{t('adminApp.pendingTasks.title')}</a>
+      </span>
+    {/if}
     {#each compared.unknownValues as field (field)}
       <span>{t(`adminApp.officialList.unknownValue.${field}`)}</span>
     {/each}
@@ -145,17 +136,19 @@ The rows of an official list that share a state, with what can be done about the
       <div class="gap-sm flex flex-wrap items-center" data-testid="admin-list-suggestion">
         <span>
           {@render candidateLink(candidateId)}
-          <span class="small-info block">{nominationLine(candidateId)}</span>
+          <span class="small-info block">
+            {labels.nominationLine(candidateId) || t('adminApp.officialList.notNominated')}
+          </span>
         </span>
         <Button
           type="button"
           class="w-auto"
           text={t('adminApp.officialList.choose.this')}
           aria-label={t('adminApp.officialList.choose.thisFor', {
-            candidate: fullNameOf(candidates.get(candidateId) ?? { first_name: null, last_name: null }),
+            candidate: labels.candidateName(candidateId),
             name: rowName(compared)
           })}
-          onclick={() => onChoose({ [compared.row.index]: { candidateId } })}
+          onclick={() => onChoose({ [compared.row.index]: { candidateId } }, rows.indexOf(compared))}
           data-testid="admin-list-choose" />
       </div>
     {/each}
@@ -165,7 +158,7 @@ The rows of an official list that share a state, with what can be done about the
         class="w-auto"
         text={t('adminApp.officialList.choose.undo')}
         aria-label={t('adminApp.officialList.choose.undoFor', { name: rowName(compared) })}
-        onclick={() => onChoose({ [compared.row.index]: undefined })}
+        onclick={() => onChoose({ [compared.row.index]: undefined }, rows.indexOf(compared))}
         data-testid="admin-list-undo" />
     {:else if status === 'choose' || status === 'unknown'}
       <Button
@@ -173,7 +166,7 @@ The rows of an official list that share a state, with what can be done about the
         class="w-auto"
         text={t('adminApp.officialList.choose.other')}
         aria-label={t('adminApp.officialList.choose.otherFor', { name: rowName(compared) })}
-        onclick={() => onPick(compared)}
+        onclick={() => onPick(compared, rows.indexOf(compared))}
         data-testid="admin-list-pick" />
     {/if}
   </div>
@@ -185,7 +178,9 @@ The rows of an official list that share a state, with what can be done about the
   aria-labelledby={headingId}
   data-testid="admin-list-section-{status}">
   <div>
-    <h2 id={headingId}>{t(`adminApp.officialList.statuses.${status}`)} ({rows.length})</h2>
+    <h2 id={headingId} tabindex="-1">
+      {t(`adminApp.officialList.statuses.${status}`)} ({numberFormat.format(rows.length)})
+    </h2>
     <p>{t(`adminApp.officialList.hints.${status}`)}</p>
   </div>
 
@@ -195,14 +190,14 @@ The rows of an official list that share a state, with what can be done about the
       class="w-auto self-start"
       icon="checkAll"
       text={t('adminApp.officialList.choose.acceptAll', { count: strong.length })}
-      onclick={() => onChoose(Object.fromEntries(strong))}
+      onclick={() => onChoose(Object.fromEntries(strong), 0)}
       data-testid="admin-list-accept-all" />
   {/if}
 
   {#if action && writable.length}
     <SelectionBar
       label={t(`adminApp.officialList.statuses.${status}`)}
-      count={t('adminApp.officialList.selected', { count: selected.length })}
+      count={t('adminApp.officialList.selected', { count: selection.rows.length })}
       testId="admin-list-selection">
       <Button
         type="button"
@@ -221,7 +216,7 @@ The rows of an official list that share a state, with what can be done about the
       confirmTestId="admin-list-write-confirm"
       onConfirm={async () => {
         const refusal = await onWrite(chosen);
-        if (!refusal) picked = new Set();
+        if (!refusal) selection.clear();
         return refusal;
       }}>
       <p>{t(action.body)}</p>
@@ -238,13 +233,7 @@ The rows of an official list that share a state, with what can be done about the
     caption={t(`adminApp.officialList.statuses.${status}`)}
     regionLabel={t(`adminApp.officialList.statuses.${status}`)}
     rowTestId="admin-list-row"
-    selection={action && {
-      selected: picked,
-      label: rowName,
-      selectAllLabel: t('adminApp.officialList.selectAll'),
-      isSelectable: isWritable,
-      onChange: (next) => (picked = next)
-    }} />
+    selection={action && selection.table} />
   {#if rows.length > shown}
     <Button
       type="button"

@@ -1,8 +1,18 @@
 import { isNomination } from '@openvaa/data';
 import { isMatch } from '@openvaa/matching';
 import type { MaybeWrappedEntity } from '@openvaa/core';
-import type { AnyEntityVariant, NominationVariant } from '@openvaa/data';
+import type { AnyEntityVariant, AnyNominationVariant, NominationVariant } from '@openvaa/data';
 import type { Match } from '@openvaa/matching';
+
+/**
+ * Keep the first nomination of each entity, where the nominations stand for the entities: a candidate can be nominated both directly under a party and under one of its factions.
+ */
+export function oneNominationPerEntity<TNomination extends AnyNominationVariant>(
+  nominations: ReadonlyArray<TNomination>
+): Array<TNomination> {
+  const seen = new Set<TNomination['entity']>();
+  return nominations.filter(({ entity }) => !seen.has(entity) && seen.add(entity));
+}
 
 /**
  * Parse a `MaybeWrappedEntity` into `Entity` and possible `Match` and `Nomination`.

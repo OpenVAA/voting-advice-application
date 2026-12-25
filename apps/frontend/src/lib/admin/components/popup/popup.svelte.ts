@@ -1,10 +1,17 @@
 /**
- * What every popup of the kit shares: where it is rendered, who takes Escape and how its surface looks.
+ * What every popup of the kit shares: where it is rendered and placed, who takes Escape and how its surface looks.
  */
 
 /** The look of a popup's surface. */
 export const POPUP_CLASS =
   'vaa-control-edge rounded-lg bg-base-100 text-base-content z-50 max-w-[calc(100vw-2rem)] shadow-lg';
+
+/** The look of an item that the arrow keys move to. The outline marks the active one, since the fill alone has too little contrast. */
+export const POPUP_ITEM_CLASS =
+  'gap-sm px-sm py-xs min-h-touch flex cursor-pointer items-center rounded-md outline-none data-highlighted:bg-base-300 data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-primary data-highlighted:outline-solid';
+
+/** Where a popup is placed by its trigger. The page behind it stays scrollable. */
+export const POPUP_CONTENT_PROPS = { sideOffset: 4, collisionPadding: 8, preventScroll: false } as const;
 
 /**
  * The element a popup is rendered into: the modal dialog that holds its trigger, else the page's body.

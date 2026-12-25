@@ -16,6 +16,10 @@
       }
     ],
     "noSubject": "Intet emne endnu",
+    "announcement": {
+      "name": "Besked om invitationer",
+      "text": "Dette er den faste besked til dem, der er inviteret med e-mail. Den nævner appen og fortæller, hvor man beder om et loginlink."
+    },
     "deleted": "Kladden blev slettet.",
     "columns": {
       "subject": "Emne",
@@ -59,7 +63,7 @@
       "show": "Vis søgningen"
     },
     "editor": {
-      "title": "Mail til mange",
+      "title": "Masseudsendelse",
       "save": "Gem og se eksempel",
       "languages": "Hver person får mailen på sit eget sprog, når den er skrevet på det sprog, ellers på {language}. {language} er nødvendigt, de andre er valgfrie.",
       "subject": "Emne: {language}",
@@ -67,7 +71,7 @@
     },
     "variables": {
       "title": "Personlige oplysninger i teksten",
-      "hint": "Tryk på en for at tilføje den, hvor markøren står i teksten. Hver persons egen oplysning sættes ind i stedet.",
+      "hint": "Tryk på en for at tilføje den, hvor markøren står i teksten. Hver persons egen oplysning sættes ind i stedet. For en person med flere opstillinger hentes valg, valgkreds og parti kun fra én af dem: den, der svarer til det valg, den valgkreds eller det parti, som gruppen blev søgt frem med, ellers en fra det første valg.",
       "firstName": "Fornavn",
       "lastName": "Efternavn",
       "organization": "Parti",
@@ -122,6 +126,7 @@
         }
       ],
       "languages": "Personer efter sprog: {languages}.",
+      "languageCount": "{language}: {count}",
       "unreached": [
         {
           "declarations": ["input count"],
@@ -181,7 +186,7 @@
         }
       ],
       "consequence": "En sendt mail kan ikke trækkes tilbage. Udsendelsen fortsætter, selv om du lukker siden, og hver person får mailen én gang.",
-      "changed": "Intet blev sendt, fordi gruppen eller en oplysning i den er ændret, siden du talte. Mailen ville være gået til så mange personer: {before}. Nu går den til: {now}. Kontrollér det, og send igen."
+      "changed": "Intet blev sendt, fordi gruppen, en oplysning i den eller teksterne er ændret, siden du talte. Mailen ville være gået til så mange personer: {before}. Nu går den til: {now}. Kontrollér det, og send igen."
     },
     "refusals": {
       "notFound": "Mailen blev ikke fundet, eller den er allerede sendt. Genindlæs siden.",
@@ -189,6 +194,7 @@
       "noAddress": "Din egen konto har ingen adresse, testen kan sendes til.",
       "empty": "Der er ingen at sende mailen til.",
       "limit": "Der er ikke mails nok tilbage i dag. Vælg en mindre gruppe, eller send den i morgen.",
+      "changed": "Intet blev sendt, fordi gruppen er ændret, siden den blev talt. Luk dette, og begynd forfra.",
       "failure": "Noget gik galt. Prøv igen."
     },
     "progress": {
@@ -227,7 +233,8 @@
         "failed": "mailserveren tog ikke imod mailen",
         "incomplete": "en personlig oplysning, som teksten nævner, manglede",
         "gone": "adressen blev fjernet, før det blev deres tur",
-        "unknown": "udsendelsen blev afbrudt, så det vides ikke, om mailen blev sendt"
+        "unknown": "udsendelsen blev afbrudt, så det vides ikke, om mailen blev sendt",
+        "withCode": "{problem} ({code})"
       }
     },
     "delete": {

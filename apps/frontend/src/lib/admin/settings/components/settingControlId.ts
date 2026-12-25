@@ -13,10 +13,10 @@ export function settingId(key: string): string {
  */
 export function settingControlId(field: SettingField, locale: string): string {
   const id = settingId(keyOf(field));
-  switch (field.kind) {
+  switch (field.type) {
     case 'localized':
       return `${id}-${locale}`;
-    case 'list':
+    case 'choiceList':
     case 'locales':
     case 'cardContents':
     case 'registration':

@@ -29,7 +29,7 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
 
 ### Callbacks
 
-- `onConfirm`: called by the primary button; a string result is a refusal, anything else closes the dialog.
+- `onConfirm`: called by the primary button; a string result is a refusal, `false` keeps the dialog open without one, anything else closes the dialog.
 - `onOpen`, `onClose`: called when the dialog opens and closes.
 
 ### Snippet Props
@@ -123,7 +123,7 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
     refusal = '';
     attempt += 1;
     const result: AdminDialogConfirmResult = onConfirm();
-    let outcome: void | string;
+    let outcome: Awaited<AdminDialogConfirmResult>;
     if (result instanceof Promise) {
       internalPending = true;
       try {
@@ -135,7 +135,7 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
       outcome = result;
     }
     if (typeof outcome === 'string' && outcome) refusal = outcome;
-    else closeModal();
+    else if (outcome !== false) closeModal();
   }
 </script>
 

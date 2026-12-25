@@ -39,6 +39,7 @@
       "open": "Avaa kalenteri: {field}",
       "clear": "Tyhjennä: {field}",
       "empty": "Tyhjä",
+      "selected": "Valittu päivä: {date}",
       "previousMonth": "Edellinen kuukausi",
       "nextMonth": "Seuraava kuukausi"
     },
@@ -48,6 +49,7 @@
     },
     "editorForm": {
       "conflict": "Tätä muutettiin sen jälkeen, kun avasit sen, joko toisen ylläpitäjän tai taustatyön toimesta. Lataa nykyinen versio, jolloin muutoksesi hylätään, tai tallenna uudelleen korvataksesi sen.",
+      "conflictEditsOnly": "Joku muu on muuttanut täällä jotakin sen jälkeen, kun avasit sivun. Lataa nykyinen versio, jolloin muutoksesi hylätään, tai tallenna uudelleen: vain sinun muutoksesi tallennetaan, ja muut hänen tekemänsä muutokset säilyvät.",
       "reload": "Lataa uudelleen",
       "leave": {
         "title": "Poistutaanko tallentamatta?",
@@ -69,6 +71,7 @@
       "notConfirmed": "Tietoja ei ole vahvistettu.",
       "noNomination": "Vahvistettua ehdokkuutta ei ole.",
       "parentNotConfirmed": "Puoluetta tai vaaliliittoa, jonka listalla ehdokkuus on, ei ole vahvistettu.",
+      "noneUnder": "Sen alla ei ole ehdokasta tai puoluetta, jonka asettaminen on vahvistettu.",
       "notOpen": "Vaalikone ei ole avoinna äänestäjille."
     }
   }

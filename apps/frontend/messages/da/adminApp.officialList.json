@@ -7,7 +7,7 @@
     "election": "Valg",
     "file": {
       "label": "Listefil",
-      "hint": "En CSV- eller Excel-fil med én kandidat pr. række, højst {maxMb} MB og {maxRows} rækker. Filen bliver i din browser. Dens personlige identifikatorer slås kun op og bliver aldrig gemt eller logført.",
+      "hint": "En CSV- eller Excel-fil med én kandidat pr. række, højst {maxMb} MB og {maxRows} rækker. Filen bliver i din browser. Dens personlige identifikatorer slås kun op og bliver aldrig gemt eller logført. Den første række skal indeholde kolonnernes navne.",
       "wrongType": "Vælg en CSV- eller Excel-fil (.xlsx).",
       "unreadable": "Filen kunne ikke læses. Åbn den i et regneark, gem den som .xlsx, og prøv igen.",
       "empty": "Filen har ingen rækker under overskriften."
@@ -49,9 +49,9 @@
       "unknown_value": "Ukendt valgkreds eller parti",
       "duplicate": "På listen mere end én gang",
       "differs": "Afviger fra listen",
-      "missing": "Ingen opstilling her",
+      "not_nominated": "Ingen opstilling her",
       "confirmable": "Kan bekræftes",
-      "confirmed": "Allerede bekræftet"
+      "published": "Allerede bekræftet"
     },
     "hints": {
       "choose": "Ingen kandidat matcher med sikkerhed. Vælg, hvem rækken handler om, eller lad den være.",
@@ -59,9 +59,9 @@
       "unknown_value": "Angiv ovenfor, hvad disse valgkredse og partier er her. Hvis en mangler, skal du først tilføje den til valget.",
       "duplicate": "Disse rækker gentager eller modsiger en anden række om den samme kandidat, så de skrives ikke. Ret listen, eller fortryd et valg.",
       "differs": "Kandidaten er opstillet her, men ikke som listen siger.",
-      "missing": "Listen opstiller disse kandidater, men de har ingen sådan opstilling her.",
+      "not_nominated": "Listen opstiller disse kandidater, men de har ingen sådan opstilling her.",
       "confirmable": "Opstillingen her er som på listen, men vælgerne kan ikke se den endnu.",
-      "confirmed": "Intet at gøre: Vælgerne ser disse opstillinger, som listen siger."
+      "published": "Intet at gøre: Disse opstillinger er offentliggjort, som listen siger."
     },
     "columns": {
       "name": "Kandidat",
@@ -71,6 +71,8 @@
     "rowNumber": "Række {row}",
     "notNominated": "Ikke opstillet",
     "otherName": "Navnet afviger fra listen. Kontrollér, at det er den samme person.",
+    "waitingForParty": "Kandidaten har bedt om et parti, der ikke findes her endnu, så opstillingen kan ikke bekræftes fra listen. Tag først stilling til anmodningen:",
+    "partyWaiting": "Kandidatens parti har bedt om en alliance, der ikke findes her endnu, så vælgerne kan ikke se opstillingen. Tag først stilling til anmodningen:",
     "differences": {
       "none": "ingen",
       "constituency": "Valgkreds: {now} her, {listed} på listen",
@@ -89,6 +91,8 @@
       "undo": "Fortryd valget",
       "undoFor": "Fortryd valget for {name}",
       "willCreate": "Ny kandidat: {name}",
+      "moved": "{name} er nu under “{section}”.",
+      "movedMany": "Kandidater er godkendt for {count} rækker. Rækkerne er flyttet til andre afsnit.",
       "acceptAll": [
         {
           "declarations": ["input count"],
@@ -135,9 +139,9 @@
           }
         }
       ],
-      "confirmBody": "Vælgerne kan se disse kandidater med det samme. En kandidat, et parti, en fraktion eller en alliance bag opstillingerne, der endnu ikke er bekræftet, bekræftes også.",
-      "correctBody": "Opstillingerne ændres til det, listen siger, og vælgerne kan se dem med det samme. En kandidat eller et parti bag dem, der endnu ikke er bekræftet, bekræftes også.",
-      "addBody": "Opstillingerne tilføjes, som listen siger. Opstillinger for kandidater, der allerede findes her, bekræftes, så vælgerne kan se dem med det samme.",
+      "confirmBody": "Disse kandidater offentliggøres: Vælgerne kan se dem, når kandidattesten er åben. En kandidat, et parti, en fraktion eller en alliance bag opstillingerne, der endnu ikke er bekræftet, bekræftes også.",
+      "correctBody": "Opstillingerne ændres til det, listen siger, og offentliggøres: Vælgerne kan se dem, når kandidattesten er åben. En kandidat eller et parti bag dem, der endnu ikke er bekræftet, bekræftes også.",
+      "addBody": "Opstillingerne tilføjes, som listen siger. Opstillinger for kandidater, der allerede findes her, offentliggøres: Vælgerne kan se dem, når kandidattesten er åben.",
       "createBody": [
         {
           "declarations": ["input count"],
@@ -219,8 +223,8 @@
       "hint": "De har ikke logget ind med deres bank, siden oplysningen begyndte at blive gemt, så deres rækker kan kun matches efter de øvrige oplysninger. De matches efter den, når de har logget ind næste gang."
     },
     "values": {
-      "title": "Valgkredse og partier med andre navne på listen",
-      "hint": "Angiv, hvad hver af dem er her. Valget huskes på denne enhed til næste liste.",
+      "title": "Valgkredse og partier, hvis navne på listen ikke er kendt her",
+      "hint": "Angiv, hvad hver af dem er her. Valget huskes på denne enhed til næste liste og kan ændres her.",
       "constituency": "Valgkreds “{text}” (rækker: {count})",
       "party": "Parti “{text}” (rækker: {count})",
       "unset": "Ikke valgt",
@@ -236,11 +240,16 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Vælgerne kan ikke længere se 1 opstilling. Den bliver her og kan bekræftes igen.",
-            "count=*": "Vælgerne kan ikke længere se {count} opstillinger. De bliver her og kan bekræftes igen."
+            "count=1": "1 opstilling er ikke længere offentliggjort, så vælgerne kan ikke se den. Den bliver her og kan bekræftes igen.",
+            "count=*": "{count} opstillinger er ikke længere offentliggjort, så vælgerne kan ikke se dem. De bliver her og kan bekræftes igen."
           }
         }
       ]
+    },
+    "leave": {
+      "title": "Forlad sammenligningen?",
+      "body": "Nogle af de kandidater, du har valgt, er ikke gemt endnu. Hvis du forlader siden, går dine valg tabt, og listen skal sammenlignes igen.",
+      "confirm": "Forlad"
     },
     "jump": "Gå til en del af resultatet"
   }

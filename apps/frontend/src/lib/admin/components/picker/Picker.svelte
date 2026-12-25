@@ -21,6 +21,7 @@ A labelled field for choosing one or several of many options by typing part of t
 - `placeholder`, `hint`, `error`: the empty text box's text, and the sentences below the control.
 - `required`, `disabled`: whether something must be chosen, and whether the picker cannot be used. Default: `false`
 - `id`, `inputTestId`: the id and the `data-testid` of the text box.
+- `aria-describedby`: more ids describing the text box, such as a note the caller shows after it; added after the hint's and the error's.
 - Any valid attributes of a `<div>` element, given to the wrapper.
 
 ### Keyboard
@@ -44,9 +45,10 @@ A labelled field for choosing one or several of many options by typing part of t
   import { tick } from 'svelte';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { concatClass, idRefs } from '#lib/utils/components.ts';
+  import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { createOptionSearch } from './searchOptions';
-  import { closeOnEscape, POPUP_CLASS, popupTarget } from '../popup';
+  import { FieldMessages, RequiredMark } from '../formField';
+  import { closeOnEscape, POPUP_CLASS, POPUP_CONTENT_PROPS, POPUP_ITEM_CLASS, popupTarget } from '../popup';
   import type { PickerOption, PickerProps } from './Picker.type';
 
   /** How many matches the list renders at first and adds each time it is scrolled near its end. */
@@ -71,6 +73,7 @@ A labelled field for choosing one or several of many options by typing part of t
     disabled = false,
     id = uid,
     inputTestId,
+    'aria-describedby': describedByProp = undefined,
     ...restProps
   }: PickerProps = $props();
 
@@ -165,7 +168,7 @@ A labelled field for choosing one or several of many options by typing part of t
     disabled={item.disabled}
     aria-setsize={matches.length}
     aria-posinset={index + 1}
-    class="gap-sm px-sm py-xs min-h-touch data-highlighted:bg-base-300 data-disabled:text-secondary flex cursor-pointer items-center rounded-md data-disabled:cursor-not-allowed">
+    class={cn(POPUP_ITEM_CLASS, 'data-disabled:text-secondary data-disabled:cursor-not-allowed')}>
     {#snippet children({ selected })}
       <span class="w-24 shrink-0" aria-hidden="true">
         {#if selected}<Icon name="check" size="sm" />{/if}
@@ -198,7 +201,8 @@ A labelled field for choosing one or several of many options by typing part of t
           aria-describedby={idRefs(
             type === 'multiple' && values.length ? chosenId : undefined,
             hint ? hintId : undefined,
-            error ? errorId : undefined
+            error ? errorId : undefined,
+            describedByProp
           )}
           data-testid={inputTestId} />
       {/snippet}
@@ -225,9 +229,7 @@ A labelled field for choosing one or several of many options by typing part of t
   <Combobox.Portal to={popupTarget(container)}>
     <Combobox.Content
       class="{POPUP_CLASS} p-xs max-h-[min(20rem,var(--bits-combobox-content-available-height))] w-[var(--bits-combobox-anchor-width)] min-w-[12rem] overflow-y-auto"
-      sideOffset={4}
-      collisionPadding={8}
-      preventScroll={false}
+      {...POPUP_CONTENT_PROPS}
       aria-label={label}>
       {#snippet child({ props, wrapperProps })}
         <div {...wrapperProps}>
@@ -253,9 +255,7 @@ A labelled field for choosing one or several of many options by typing part of t
 <div {...concatClass(restProps, 'flex flex-col gap-xs')} bind:this={container}>
   <label for={id} class="font-bold">
     {label}
-    {#if required}
-      <span class="small-info font-normal" aria-hidden="true">{t('common.required')}</span>
-    {/if}
+    {#if required}<RequiredMark />{/if}
   </label>
   {#if type === 'multiple'}
     <Combobox.Root type="multiple" {...rootProps} bind:value={() => values, commit}>{@render control()}</Combobox.Root>
@@ -297,12 +297,5 @@ A labelled field for choosing one or several of many options by typing part of t
       {/if}
     </ul>
   {/if}
-  {#if hint}
-    <p id={hintId} class="small-info">{hint}</p>
-  {/if}
-  {#if error}
-    <p id={errorId} class="text-error gap-xs flex items-start text-sm">
-      <Icon name="warning" size="sm" aria-hidden="true" />{error}
-    </p>
-  {/if}
+  <FieldMessages {id} {hint} {error} />
 </div>

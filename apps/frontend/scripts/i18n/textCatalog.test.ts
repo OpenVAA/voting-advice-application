@@ -18,8 +18,12 @@ describe('readTextCatalog', () => {
   });
 
   it('has the sentences of the account mails, with what a mail takes', () => {
-    expect(catalog['accountAccess.signIn.subject']).toMatchObject({ plain: true, singleLine: true });
-    expect(catalog['dynamic.appName']).toMatchObject({ singleLine: true });
+    expect(catalog['accountAccess.signIn.subject']).toMatchObject({
+      plain: true,
+      maxLength: expect.any(Number),
+      singleLine: true
+    });
+    expect(catalog['dynamic.appName']).toMatchObject({ maxLength: expect.any(Number), singleLine: true });
     expect(catalog['dynamic.appName'].plain).toBeUndefined();
   });
 

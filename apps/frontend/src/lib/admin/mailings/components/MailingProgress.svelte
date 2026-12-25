@@ -2,7 +2,7 @@
 
 # Mailing progress
 
-How far a mass mail has come, who was not sent it and why, and what was written. While it is under way, the page's data is read again every few seconds. The sending itself does not need the page.
+How far a mass mail has come, who was not sent it and why, and what was written, or for an announcement what its fixed message says. While it is under way, the page's data is read again every few seconds. The sending itself does not need the page.
 
 - **Stop** sends no more; what was sent stays sent.
 - **Continue** is offered when the sending has stood still for some minutes. Nobody gets a second copy.
@@ -13,18 +13,21 @@ How far a mass mail has come, who was not sent it and why, and what was written.
 -->
 
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { ProgressBar } from '#lib/admin/components/jobs/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { contestantDisplayName } from '#lib/admin/contestants/contestantDisplayName.ts';
+  import { formatDateTime } from '#lib/admin/utils/formatDateTime.ts';
   import { localeName, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { refreshAll } from '$app/navigation';
+  import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
+  import { invalidate, refreshAll } from '$app/navigation';
   import { MAILING_STATUS_LABELS, RECIPIENT_PROBLEM_LABELS } from '../labels';
-  import { mailingProgress } from '../mailingProgress';
+  import { MAILING_DEPENDENCY } from '../mailingDependency';
+  import { mailingTally } from '../mailingTally';
   import type { Mailing } from '@openvaa/app-shared';
   import type { MailingProgressProps } from './MailingProgress.type';
 
@@ -40,19 +43,20 @@ How far a mass mail has come, who was not sent it and why, and what was written.
   let continuing = $state(false);
   let problem = $state.raw({ text: '' });
 
-  const progress = $derived(mailingProgress(mailing.counts));
-  const unsent = $derived(progress.failed + (mailing.counts.incomplete ?? 0));
+  const tally = $derived(mailingTally(mailing.counts));
+  /** The texts as sent: in the project's languages first, then in those it no longer offers. */
   const templates = $derived(
-    projectLocales().flatMap((code) => (mailing.templates[code] ? [{ code, ...mailing.templates[code] }] : []))
+    [...new Set([...projectLocales(), ...Object.keys(mailing.templates)])].flatMap((code) =>
+      mailing.templates[code] ? [{ code, ...mailing.templates[code] }] : []
+    )
   );
-  const time = $derived(new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'medium', timeStyle: 'short' }));
 
   onMount(() => {
     let reading = false;
     const timer = setInterval(async () => {
       if (mailing.status !== 'sending' || reading || document.hidden) return;
       reading = true;
-      await refreshAll().catch(() => undefined);
+      await invalidate(MAILING_DEPENDENCY).catch(() => undefined);
       reading = false;
     }, POLL_MS);
     return () => clearInterval(timer);
@@ -67,6 +71,11 @@ How far a mass mail has come, who was not sent it and why, and what was written.
     );
   }
 
+  function problemOf({ status, code }: Mailing['problems'][number]): string {
+    const problem = t(RECIPIENT_PROBLEM_LABELS[status]);
+    return code ? t('adminApp.mailings.progress.problems.withCode', { problem, code }) : problem;
+  }
+
   async function control(action: 'stop' | 'continue'): Promise<string | void> {
     const result = await postAction(action, {});
     // A mailing that is no longer under way has ended by itself, which the page then shows.
@@ -79,18 +88,21 @@ How far a mass mail has come, who was not sent it and why, and what was written.
     continuing = true;
     problem = { text: (await control('continue')) ?? '' };
     continuing = false;
+    await tick();
+    // The Continue button, which had focus, is gone with its banner.
+    if (mailing.status !== 'sending' || !mailing.stalled) focusNavigationTarget();
   }
 </script>
 
 <div class="gap-lg flex flex-col">
   <div>
-    <p class="text-lg font-bold" role="status" data-testid="admin-mailing-state">
+    <p class="text-lg font-bold" data-testid="admin-mailing-state">
       {t(MAILING_STATUS_LABELS[mailing.status])}
     </p>
     {#if mailing.started_at}
       <p class="small-info" data-testid="admin-mailing-started">
         {t('adminApp.mailings.progress.started', {
-          time: time.format(new Date(mailing.started_at)),
+          time: formatDateTime(mailing.started_at, ctx.locale),
           author: mailing.author ?? '–'
         })}
       </p>
@@ -98,17 +110,17 @@ How far a mass mail has come, who was not sent it and why, and what was written.
   </div>
   <div>
     <ProgressBar
-      progress={progress.share}
-      label={t('adminApp.mailings.progress.sent', { sent: progress.sent, total: progress.total })}
+      progress={tally.share}
+      label={t('adminApp.mailings.progress.sent', { sent: tally.sent, total: tally.total })}
       data-testid="admin-mailing-progress" />
-    {#if unsent > 0}
+    {#if tally.unsent > 0}
       <p class="mt-sm" data-testid="admin-mailing-unsent">
-        {t('adminApp.mailings.progress.unsent', { count: unsent })}
+        {t('adminApp.mailings.progress.unsent', { count: tally.unsent })}
       </p>
     {/if}
-    {#if mailing.status === 'stopped' && progress.waiting > 0}
+    {#if mailing.status === 'stopped' && tally.waiting > 0}
       <p class="mt-sm" data-testid="admin-mailing-never">
-        {t('adminApp.mailings.progress.never', { count: progress.waiting })}
+        {t('adminApp.mailings.progress.never', { count: tally.waiting })}
       </p>
     {/if}
   </div>
@@ -141,10 +153,10 @@ How far a mass mail has come, who was not sent it and why, and what was written.
   {#if mailing.problems.length > 0}
     <section aria-labelledby="admin-mailing-problems-title">
       <h2 class="mb-sm" id="admin-mailing-problems-title">{t('adminApp.mailings.progress.problems.title')}</h2>
-      {#if mailing.problems.length < unsent}
+      {#if mailing.problems.length < tally.unsent}
         <p class="small-info">{t('adminApp.mailings.progress.problems.first', { count: mailing.problems.length })}</p>
       {/if}
-      <ul class="ml-lg list-disc" data-testid="admin-mailing-problem-list">
+      <ul class="ps-lg list-disc" data-testid="admin-mailing-problem-list">
         {#each mailing.problems as person, i (i)}
           <li>
             <a
@@ -153,23 +165,27 @@ How far a mass mail has come, who was not sent it and why, and what was written.
                 route: 'AdminAppContestant',
                 entityType: mailing.entity_type,
                 entityId: person.entity_id
-              })}>{nameOf(person)}</a
-            >: {t(RECIPIENT_PROBLEM_LABELS[person.status])}{person.code ? ` (${person.code})` : ''}
+              })}>{nameOf(person)}</a>
+            <span class="small-info block">{problemOf(person)}</span>
           </li>
         {/each}
       </ul>
     </section>
   {/if}
-  <section class="gap-md flex flex-col" aria-labelledby="admin-mailing-texts-title">
-    <h2 id="admin-mailing-texts-title">{t('adminApp.mailings.progress.texts')}</h2>
-    {#each templates as { code, subject, body } (code)}
-      <article class="border-base-300 p-md rounded-md border" data-testid="admin-mailing-text-{code}">
-        <h3 class="mb-sm">{localeName(code, ctx.locale)}</h3>
-        <p class="mb-md font-bold" lang={code}>{subject}</p>
-        <p class="break-words whitespace-pre-wrap" lang={code}>{body}</p>
-      </article>
-    {/each}
-  </section>
+  {#if mailing.kind === 'announcement'}
+    <p data-testid="admin-mailing-announcement">{t('adminApp.mailings.announcement.text')}</p>
+  {:else}
+    <section class="gap-md flex flex-col" aria-labelledby="admin-mailing-texts-title">
+      <h2 id="admin-mailing-texts-title">{t('adminApp.mailings.progress.texts')}</h2>
+      {#each templates as { code, subject, body } (code)}
+        <article class="border-base-300 p-md rounded-lg border" data-testid="admin-mailing-text-{code}">
+          <h3 class="mb-sm">{localeName(code, ctx.locale)}</h3>
+          <p class="mb-md font-bold" lang={code}>{subject}</p>
+          <p class="break-words whitespace-pre-wrap" lang={code}>{body}</p>
+        </article>
+      {/each}
+    </section>
+  {/if}
 </div>
 
 <!-- bind: keep — stopDialog is a $state single ref; Stop opens it imperatively -->
@@ -179,6 +195,10 @@ How far a mass mail has come, who was not sent it and why, and what was written.
   title={t('adminApp.mailings.progress.stopTitle')}
   confirmLabel={t('adminApp.mailings.progress.stop')}
   onConfirm={() => control('stop')}
+  onClose={() => {
+    // The Stop button, which would get focus back, is gone.
+    if (mailing.status !== 'sending') focusNavigationTarget();
+  }}
   confirmTestId="admin-mailing-stop-confirm">
   <p>{t('adminApp.mailings.progress.stopConsequence')}</p>
 </ConfirmDialog>

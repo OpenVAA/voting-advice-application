@@ -1,27 +1,17 @@
-import { isClearToken } from '@openvaa/app-shared';
-import { ENTITY_TYPE } from '@openvaa/data';
+import { isClearToken, MAX_ELECTION_SYMBOL_LENGTH } from '@openvaa/app-shared';
+import { isNominableInShape } from '@openvaa/data';
 import { isEmptyValue } from '#lib/admin/collections/import/importValues.ts';
-import { admits, parentRule } from '#lib/admin/nominations/nominationDraft.ts';
+import { parentRule } from '#lib/admin/nominations/nominationDraft.ts';
+import { PARENT_KEYS } from './entityCollections';
 import type { EntityType } from '@openvaa/data';
 import type { StoredRecord } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { ImportItem } from '#lib/admin/collections/import/importValues.ts';
-import type { ItemIssue } from '#lib/admin/collections/import/planRows.ts';
+import type { EntityIssue } from './entityImportCodes';
 import type { ImportElection } from './entityImportContext';
 
 /**
  * The nominations of one entity of an import joined with its stored ones. An import adds and changes nominations and never removes one.
  */
-
-/** The parents a nomination of each type of entity can name, by the key that names them. A faction stands under its own party, which its row tells. */
-export const PARENT_KEYS: Readonly<Record<EntityType, ReadonlyArray<EntityType>>> = {
-  [ENTITY_TYPE.Candidate]: [ENTITY_TYPE.Organization, ENTITY_TYPE.Faction],
-  [ENTITY_TYPE.Organization]: [ENTITY_TYPE.Alliance],
-  [ENTITY_TYPE.Faction]: [],
-  [ENTITY_TYPE.Alliance]: []
-};
-
-/** The longest election symbol the database takes. */
-const MAX_SYMBOL_LENGTH = 50;
 
 /** What a merge of nominations reads. */
 export type NominationMergeInput = {
@@ -47,7 +37,7 @@ export type NominationMerge = {
   nominations: Array<ImportItem>;
   pairs: Array<number | undefined>;
   kept: number;
-  issues: Array<ItemIssue>;
+  issues: Array<EntityIssue>;
 };
 
 /**
@@ -64,7 +54,7 @@ export function mergeNominations({
   elections,
   mayConfirm
 }: NominationMergeInput): NominationMerge {
-  const issues: Array<ItemIssue> = [];
+  const issues: Array<EntityIssue> = [];
   const parentKeys = PARENT_KEYS[type];
   const completed = given.map((nomination) => withContest(nomination, type, elections));
   const free = new Set(stored.keys());
@@ -132,10 +122,20 @@ export function mergeNominations({
 }
 
 /** Whether two nominations say the same. */
-export function isSameNomination(a: ImportItem, b: ImportItem): boolean {
+function isSameNomination(a: ImportItem, b: ImportItem): boolean {
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((key) =>
     key === 'confirmed' ? (a[key] ?? false) === (b[key] ?? false) : a[key] === b[key]
   );
+}
+
+/**
+ * An entity's nomination in one contest, as one value.
+ * @param type - The entity's type.
+ * @param externalId - The entity's external id.
+ * @param nomination - A nomination in the contest, by external ids.
+ */
+export function nominationKey(type: EntityType, externalId: string, nomination: ImportItem): string {
+  return JSON.stringify([type, externalId, contestOf(nomination)]);
 }
 
 /** A nomination's election, constituency and round, as one value. */
@@ -150,7 +150,7 @@ function withContest(
   elections: Readonly<Record<string, ImportElection>>
 ): ImportItem {
   const possible = isEmptyValue(nomination.election)
-    ? Object.keys(elections).filter((id) => admits(elections[id].shape, type))
+    ? Object.keys(elections).filter((id) => isNominableInShape(elections[id].shape, type))
     : [nomination.election as string];
   const election = possible.length === 1 ? possible[0] : undefined;
   const { constituencies = [], round } = (election === undefined ? undefined : elections[election]) ?? {};
@@ -191,15 +191,15 @@ function nominationIssues(
     requestsParent: boolean;
     mayConfirm: boolean;
   }
-): Array<ItemIssue> {
-  const issues: Array<ItemIssue> = [];
+): Array<EntityIssue> {
+  const issues: Array<EntityIssue> = [];
   const symbol = nomination.election_symbol;
-  if (typeof symbol === 'string' && symbol.length > MAX_SYMBOL_LENGTH)
-    issues.push({ code: 'symbol_too_long', path: ['election_symbol'], params: { max: MAX_SYMBOL_LENGTH } });
+  if (typeof symbol === 'string' && symbol.length > MAX_ELECTION_SYMBOL_LENGTH)
+    issues.push({ code: 'symbol_too_long', path: ['election_symbol'], params: { max: MAX_ELECTION_SYMBOL_LENGTH } });
   if (!mayConfirm && (nomination.confirmed ?? false) !== (before?.confirmed ?? false))
     issues.push({ code: 'confirm_not_allowed', path: ['confirmed'] });
   if (!election) return issues;
-  if (!admits(election.shape, type))
+  if (!isNominableInShape(election.shape, type))
     return [...issues, { code: 'nomination_not_admitted', path: ['election'], params: { id: nomination.election } }];
   const { constituency } = nomination;
   if (typeof constituency === 'string' && !election.constituencies.includes(constituency))

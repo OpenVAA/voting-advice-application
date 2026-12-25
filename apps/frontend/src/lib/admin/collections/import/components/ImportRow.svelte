@@ -91,7 +91,7 @@ One row of an import's preview, as a card in a list.
           ? t('adminApp.import.row.meta', { kind: kindName, externalId: row.externalId, location })
           : [kindName, location].join(SEPARATOR);
     const { rowReference } = description;
-    const reference = rowReference?.of(row);
+    const { reference } = row;
     if (!rowReference || !reference || row.outcome !== 'update') return base;
     const { key, params } = rowReference.text(referenceName ?? reference);
     return [base, t(key, params)].join(SEPARATOR);

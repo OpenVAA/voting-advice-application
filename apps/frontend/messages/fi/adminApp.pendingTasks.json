@@ -221,11 +221,11 @@
       "approve": "Hyväksy",
       "approvePrompt": "Hyväksytäänkö nimenmuutos?",
       "confirm": "Vahvista",
-      "confirmNominationBody": "Äänestäjät näkevät ehdokasasettelun, kun ehdokas ja sen puolue on vahvistettu.",
+      "confirmNominationBody": "Äänestäjät näkevät ehdokasasettelun, kun ehdokas on vahvistettu, samoin kuin puolue ja vaaliliitto, joiden alle se mahdollisesti kuuluu, ja niiden ehdokasasettelut.",
       "confirmNominationPrompt": "Vahvistetaanko tämä ehdokasasettelu?",
       "confirmPartyBody": {
         "alliance": "Vaaliliiton ehdokasasettelu tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun itse vaaliliitto on vahvistettu.",
-        "party": "Puolueen ehdokasasettelu tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun itse puolue on vahvistettu."
+        "party": "Puolueen ehdokasasettelu tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun myös itse puolue ja sen vaaliliitto, jos sillä on sellainen, on vahvistettu."
       },
       "confirmPartyPrompt": {
         "alliance": "Vahvistetaanko tämä vaaliliitto?",

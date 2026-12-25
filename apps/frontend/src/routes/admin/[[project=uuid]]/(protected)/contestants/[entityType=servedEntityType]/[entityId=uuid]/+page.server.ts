@@ -5,7 +5,7 @@
  *
  * Every action is an `adminFormAction`, which opens with the admin gate before the form is read and before a writer is built. The form is then parsed with explicit checks, and the writer's outcome is mapped to one of these answers:
  *
- * - `{ type: 'saved', version }` for an entity write, `{ type: 'done', … }` for the other writes and `{ type: 'revealed', userId, value }` for a revealed identifier;
+ * - `{ type: 'saved', version }` for an entity write, `{ type: 'done', … }` for the other writes and `{ type: 'revealed', userId, value, personal_identifiers }` for a revealed identifier;
  * - for a nomination write, `{ type: 'done', notice, nominations }` or, for a Confirm all of which only some landed, `{ type: 'partial', results, nominations }`, with the nominations read afresh;
  * - `fail(409, { type: 'changed', current })` when the entity was written since the page read it, with the entity as it now is, and `fail(409, { type: 'changed', nominations })` when a nomination was;
  * - `fail(422, { type: 'nominationRefused', outcome, nominations })` for a nomination write the database refused for another reason;
@@ -14,7 +14,7 @@
  *
  * `saveNomination` and `deleteNomination` answer as `nominationActions` says, `sendLink` and `copyLink` as `contestantLinkActions` does.
  *
- * A registration code and a revealed identifier are each returned in one answer only and are never logged.
+ * A registration code, a revealed identifier and the personal identifiers beside it are each returned in one answer only and are never logged.
  */
 
 import { log, MAX_ELECTION_SYMBOL_LENGTH, VersionedIdsSchema } from '@openvaa/app-shared';
@@ -186,7 +186,12 @@ export const actions = {
     if (!userId) return badInput();
     const outcome = await writer.revealIdentifier(type, id, userId);
     if (outcome.type !== 'success') return contestantAdminFailure(outcome, LOG_PREFIX, 'reveal');
-    return { type: 'revealed' as const, userId, value: outcome.value, identifiers: outcome.identifiers };
+    return {
+      type: 'revealed' as const,
+      userId,
+      value: outcome.value,
+      personal_identifiers: outcome.personal_identifiers
+    };
   }),
 
   ...nominationActions<RequestEvent>(target),

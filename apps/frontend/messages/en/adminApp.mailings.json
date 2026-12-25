@@ -1,21 +1,25 @@
 {
   "adminApp.mailings": {
     "title": "Mass mail",
-    "intro": "Mails written to many candidates or parties at once. Choose the recipients in the contestant list, for example those who have not answered any question, and start the mail there.",
+    "intro": "Emails written to many candidates or parties at once. Choose the recipients in the contestant list, for example those who have not answered any question, and start the email there.",
     "choose": "Choose recipients",
-    "write": "Write a mail",
-    "empty": "No mail has been written yet.",
+    "write": "Write an email",
+    "empty": "No email has been written yet.",
     "total": [
       {
         "declarations": ["input count"],
         "selectors": ["count"],
         "match": {
-          "count=1": "1 mail",
-          "count=*": "{count} mails"
+          "count=1": "1 email",
+          "count=*": "{count} emails"
         }
       }
     ],
     "noSubject": "No subject yet",
+    "announcement": {
+      "name": "Announcement of invitations",
+      "text": "This is the fixed message to people invited by email. It names the application and says where to ask for a sign-in link."
+    },
     "deleted": "The draft was deleted.",
     "columns": {
       "subject": "Subject",
@@ -53,21 +57,21 @@
         ]
       },
       "search": {
-        "candidate": "To every candidate that the search finds when the mail is sent.",
-        "organization": "To every party that the search finds when the mail is sent."
+        "candidate": "To every candidate that the search finds when the email is sent.",
+        "organization": "To every party that the search finds when the email is sent."
       },
       "show": "Show the search"
     },
     "editor": {
-      "title": "Mail to many",
+      "title": "Mass mail",
       "save": "Save and preview",
-      "languages": "Each person gets the mail in their own language when it is written in that language, otherwise in {language}. {language} is needed, the others are optional.",
+      "languages": "Each person gets the email in their own language when it is written in that language, otherwise in {language}. {language} is needed, the others are optional.",
       "subject": "Subject: {language}",
       "body": "Message: {language}"
     },
     "variables": {
       "title": "Personal details in the text",
-      "hint": "Press one to add it where the cursor is in the text. Each person’s own detail is put in its place.",
+      "hint": "Press one to add it where the cursor is in the text. Each person’s own detail is put in its place. The election, constituency and party of somebody with several nominations come from only one of them: the one that matches the election, constituency or party the group was searched by, otherwise one from the first election.",
       "firstName": "First name",
       "lastName": "Last name",
       "organization": "Party",
@@ -78,14 +82,14 @@
       "appUrl": "Link to sign in"
     },
     "problems": {
-      "defaultMissing": "The mail needs a subject and a message in this language: {language}.",
+      "defaultMissing": "The email needs a subject and a message in this language: {language}.",
       "halfWritten": "The subject or the message is missing: {language}.",
       "unknownVariable": "There is no such personal detail: {variable} ({language}).",
       "needsAccount": "Some recipients have been invited but have no account yet, so {variable} cannot be used ({language}). Remove it, or choose only people with an account."
     },
     "send": {
       "title": "Preview and send",
-      "saveFirst": "Save the texts to see whom the mail goes to and to send it.",
+      "saveFirst": "Save the texts to see whom the email goes to and to send it.",
       "counting": "Counting the recipients…",
       "outdated": "Somebody else has changed the texts since this page was opened. Reload the page to see them.",
       "contestants": {
@@ -115,13 +119,14 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "The mail goes to nobody.",
-            "count=1": "The mail goes to 1 person.",
-            "count=*": "The mail goes to {count} people."
+            "count=0": "The email goes to nobody.",
+            "count=1": "The email goes to 1 person.",
+            "count=*": "The email goes to {count} people."
           }
         }
       ],
       "languages": "People by language: {languages}.",
+      "languageCount": "{language}: {count}",
       "unreached": [
         {
           "declarations": ["input count"],
@@ -152,10 +157,10 @@
           }
         }
       ],
-      "limit": "{left} of {limit} mails a day are left for this project.",
+      "limit": "{left} of {limit} emails a day are left for this project.",
       "recipient": "Show the copy of",
-      "copy": "The mail as this person gets it",
-      "noCopy": "This person would not get the mail: a personal detail that the text names is missing for them, or the texts are not complete.",
+      "copy": "The email as this person gets it",
+      "noCopy": "This person would not get the email: a personal detail that the text names is missing for them, or the texts are not complete.",
       "countAgain": "Count again",
       "test": "Send this copy to me",
       "tested": "A test copy was sent to {email}.",
@@ -165,8 +170,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Send the mail to 1 person?",
-            "count=*": "Send the mail to {count} people?"
+            "count=1": "Send the email to 1 person?",
+            "count=*": "Send the email to {count} people?"
           }
         }
       ],
@@ -180,15 +185,16 @@
           }
         }
       ],
-      "consequence": "A sent mail cannot be taken back. The sending goes on even if you close this page, and each person gets the mail once.",
-      "changed": "Nothing was sent, because the group or a detail in it has changed since you counted. The mail would have gone to this many people: {before}. It now goes to: {now}. Check it and send again."
+      "consequence": "A sent email cannot be taken back. The sending goes on even if you close this page, and each person gets the email once.",
+      "changed": "Nothing was sent, because the group, a detail in it or the texts have changed since you counted. The email would have gone to this many people: {before}. It now goes to: {now}. Check it and send again."
     },
     "refusals": {
-      "notFound": "The mail was not found, or it has already been sent. Reload the page.",
+      "notFound": "The email was not found, or it has already been sent. Reload the page.",
       "notReady": "Correct the texts before sending.",
       "noAddress": "Your own account has no address the test could be sent to.",
-      "empty": "There is nobody to send the mail to.",
-      "limit": "The mails left for today are not enough. Choose a smaller group, or send it tomorrow.",
+      "empty": "There is nobody to send the email to.",
+      "limit": "The emails left for today are not enough. Choose a smaller group, or send it tomorrow.",
+      "changed": "Nothing was sent, because the group has changed since it was counted. Close this and start again.",
       "failure": "Something went wrong. Please try again."
     },
     "progress": {
@@ -215,19 +221,20 @@
           }
         }
       ],
-      "stalled": "The sending has stood still for some minutes. Continue it: nobody gets the mail twice.",
+      "stalled": "The sending has stood still for some minutes. Continue it: nobody gets the email twice.",
       "continue": "Continue sending",
       "stop": "Stop sending",
-      "stopTitle": "Stop sending the mail?",
-      "stopConsequence": "The people whose turn has not come do not get the mail, and this mail cannot be started again. What was sent stays sent.",
+      "stopTitle": "Stop sending the email?",
+      "stopConsequence": "The people whose turn has not come do not get the email, and this email cannot be started again. What was sent stays sent.",
       "texts": "What was written",
       "problems": {
         "title": "Not sent or not certain",
         "first": "The first {count} are listed.",
-        "failed": "the mail server did not take the mail",
+        "failed": "the mail server did not take the email",
         "incomplete": "a personal detail that the text names was missing",
         "gone": "the address was removed before their turn",
-        "unknown": "the sending was interrupted, so it is not known whether the mail was sent"
+        "unknown": "the sending was interrupted, so it is not known whether the email was sent",
+        "withCode": "{problem} ({code})"
       }
     },
     "delete": {

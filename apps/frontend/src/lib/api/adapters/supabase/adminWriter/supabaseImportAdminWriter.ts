@@ -7,7 +7,11 @@ import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { Json } from '@openvaa/supabase-types';
 import type { PostgrestError } from '@supabase/supabase-js';
-import type { ImportCommit, ImportRowVersion } from '#lib/admin/collections/import/importPlan.type.ts';
+import type {
+  CollectionRowVersion,
+  ImportCommit,
+  ImportRowVersion
+} from '#lib/admin/collections/import/importPlan.type.ts';
 import type { InvitationMode } from '#lib/admin/contestants/invitationModes.ts';
 import type { AdminRpcRefusal } from './adminRpcOutcome';
 import type { NominationsRefusal } from './supabaseCollectionAdminWriter';
@@ -157,6 +161,6 @@ async function importOutcome(
 }
 
 /** Whether a version is of a row of a collection. A nomination's version goes with the nomination in its entity's item. */
-function isRowOfCollection({ kind }: ImportRowVersion): boolean {
-  return kind !== 'nomination';
+function isRowOfCollection(version: ImportRowVersion): version is CollectionRowVersion {
+  return 'external_id' in version;
 }

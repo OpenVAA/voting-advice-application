@@ -48,6 +48,17 @@ The dialog in which an administrator adds a nomination to an entity or edits one
   let draft = $state.raw(draftOf());
   let missing = $state<Array<NominationDraftField>>([]);
 
+  /** Whether a save takes the stored nomination's confirmation away. */
+  const loseConfirmation = $derived(!mayConfirm && stored?.confirmed === true);
+
+  const SAVED_KEYS = {
+    saved: { alone: 'adminApp.nominations.saved', withParents: 'adminApp.nominations.savedWithParents' },
+    unconfirmed: {
+      alone: 'adminApp.nominations.savedUnconfirmed',
+      withParents: 'adminApp.nominations.savedUnconfirmedWithParents'
+    }
+  } as const;
+
   export function open(nomination?: NominationPanelElement): void {
     stored = nomination;
     draft = draftOf(nomination);
@@ -71,7 +82,9 @@ The dialog in which an administrator adds a nomination to an entity or edits one
       return t(nominationRefusalKey(data));
     }
     await refreshAll();
-    onSaved(t(result.data?.parentsCreated ? 'adminApp.nominations.savedWithParents' : 'adminApp.nominations.saved'));
+    onSaved(
+      t(SAVED_KEYS[loseConfirmation ? 'unconfirmed' : 'saved'][result.data?.parentsCreated ? 'withParents' : 'alone'])
+    );
   }
 </script>
 
@@ -88,6 +101,7 @@ The dialog in which an administrator adds a nomination to an entity or edits one
     {type}
     bind:draft
     {mayConfirm}
+    {loseConfirmation}
     requested={stored?.parent_status === 'requested' ? parentName(stored, ctx.locale) : undefined}
     {missing}
     id={uid}

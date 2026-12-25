@@ -35,6 +35,19 @@
         }
       ],
       "unservedLocales": "Text in {languages}, which this project does not use, is left out of the file. Importing the file later keeps the stored text.",
+      "reasonNothingChosen": "Choose at least one kind of rows to export.",
+      "answersOmitted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 answer is left out of the file: its question is a draft or has no external id.",
+            "count=*": "{count} answers are left out of the file: their questions are drafts or have no external id."
+          }
+        }
+      ],
+      "tooManyRows": "The file will be complete, but it has {count} rows and one import takes at most {maxRows}. Split the file before you import it.",
+      "tooLarge": "The file was downloaded and is complete, but it is larger than the {maxMb} MB one import takes. Split it before you import it.",
       "download": "Download file",
       "done": [
         {
@@ -120,8 +133,6 @@
         "hintJson": "A JSON file exported from this page. At most {maxMb} MB and {maxRows} rows in all."
       },
       "check": "Check file",
-      "checking": "Comparing the file with the stored questions…",
-      "checkFailed": "The file could not be checked against the stored questions, and nothing was imported. Try again.",
       "chooseAnother": "Choose another file",
       "previewRegion": "Rows in the file",
       "commit": "Import changes"
@@ -130,6 +141,7 @@
       "missing": "Choose a file to import.",
       "wrongType": "Choose a JSON, CSV or Excel file.",
       "tooLarge": "The file is larger than {maxMb} MB. Split it into smaller files.",
+      "tooLargeToSend": "The content of the file is too large to send to the server. Split it into smaller files.",
       "tooManyRows": "The file has more than {maxRows} rows. Split it into smaller files.",
       "empty": "The file is empty.",
       "readJson": "{fileName}: JSON, format version {version}.",
@@ -158,9 +170,7 @@
             "count=*": "{count} stored categories and questions are not in the file. They are left unchanged: an import never deletes or unpublishes."
           }
         }
-      ],
-      "noChanges": "The file matches the stored questions: importing it would change nothing.",
-      "serverCheckPending": "The file is checked against the stored questions once these errors are fixed."
+      ]
     },
     "sections": {
       "errors": "Errors ({count})",
@@ -254,13 +264,22 @@
       "autoCategory": "Creates the draft category {category}, which the project does not have. Closest existing: {closest}. To use that one, change the file and choose it again.",
       "autoCategoryNoMatch": "Creates the draft category {category}, which the project does not have. The project has no category with a similar external id.",
       "unservedLocales": "The file has text in {languages}, which this project does not use. It is not imported.",
-      "storedUnservedLocales": "The stored questions also have text in {languages}, which this project does not use. It is not shown here, and importing keeps it unchanged.",
       "sortOrderAppended": "Placed last in {category}.",
       "sortOrderAppendedCategory": "Placed after the last category.",
       "digitsId": "The external id {id} is only digits, and the stored {stored} differs only by leading zeros. A spreadsheet may have removed them, so this row creates a new item instead of updating {stored}.",
       "decimalComma": "{value} was read as the number {number}.",
       "scientificId": "The external id {id} looks like a number a spreadsheet rewrote, such as 1.23E+15. Check that it is the id you meant.",
       "clearOnEmptyStored": "{field} is already empty, so {token} changes nothing.",
+      "parentsCreated": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "{ids} has no nomination there yet. An unconfirmed one is created for it.",
+            "count=*": "These parties, factions or alliances have no nomination there yet. An unconfirmed one is created for each: {ids}."
+          }
+        }
+      ],
       "linksKept": "{field}: the file leaves out {ids}. The stored links are kept.",
       "linksRemoved": "{field}: the file leaves out {ids}, so the links are removed."
     },
@@ -304,38 +323,14 @@
           }
         }
       ],
-      "reasonNothing": "There is nothing to import: the file matches the stored questions.",
       "reasonConfirm": "Tick the confirmation for the answered questions first.",
-      "stale": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Nothing was imported: the categories and questions changed after the check. Check the file again to see the current changes.",
-            "count=1": "Nothing was imported: 1 of these categories and questions changed after the check. Check the file again to see the current changes.",
-            "count=*": "Nothing was imported: {count} of these categories and questions changed after the check. Check the file again to see the current changes."
-          }
-        }
-      ],
       "recheck": "Check the file again",
       "refusedAnswers": "Nothing was imported: a change would make answers already given invalid. Check the file again to see which rows.",
       "refusedInvalid": "Nothing was imported: the database refused a question's choices, limits or category. Check the file again to see which rows.",
-      "refusedForbidden": "Nothing was imported: you no longer have permission to edit this project's questions.",
       "failed": "Nothing was imported because of an error. Try again."
     },
     "result": {
       "done": "The import is saved.",
-      "created": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "No categories or questions created",
-            "count=1": "1 category or question created",
-            "count=*": "{count} categories and questions created"
-          }
-        }
-      ],
       "updated": [
         {
           "declarations": ["input count"],

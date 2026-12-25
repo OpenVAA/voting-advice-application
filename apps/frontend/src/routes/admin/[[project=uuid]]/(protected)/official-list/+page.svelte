@@ -22,6 +22,14 @@ Compares the official list of an election's candidates with its nominations, and
   const { t } = ctx;
 
   const list = $derived(data.list);
+  /** The election the select shows. */
+  let electionId = $derived(list?.election.id);
+
+  /** Go to an election's list, and put the select back when the page held the navigation. */
+  async function openElection(id: string): Promise<void> {
+    await goto(`?election=${id}`, { reset: false });
+    electionId = list?.election.id;
+  }
 </script>
 
 <AdminPage title={t('adminApp.officialList.title')}>
@@ -39,8 +47,8 @@ Compares the official list of an election's candidates with its nominations, and
         <FormField
           type="select"
           label={t('adminApp.officialList.election')}
-          value={list.election.id}
-          onchange={(event) => goto(`?election=${event.currentTarget.value}`, { reset: false })}
+          bind:value={electionId}
+          onchange={(event) => void openElection(event.currentTarget.value)}
           data-testid="admin-list-election">
           {#each list.elections as { id, name } (id)}
             <option value={id}>{translate(name, ctx.locale) || '–'}</option>

@@ -24,15 +24,20 @@ const FILE = new File(['x'], 'a.png', { type: 'image/png' });
 
 type Answer = { data: unknown; error: { code: string } | null };
 
-/** A writer whose queries are answered by table and whose calls by `rpcAnswer`. */
+/** A writer whose queries are answered by table and whose calls by `rpcAnswer`. `queried`: every method called on a query, with the table. */
 function writerAnswering(rpcAnswer: Answer, tables: Record<string, Answer> = {}) {
   const rpc = vi.fn(async (_name: string, _args: Record<string, unknown>) => rpcAnswer);
+  const queried = vi.fn<(table: string, method: string, ...args: Array<unknown>) => void>();
   function from(table: string) {
     const answer = tables[table];
     const chain: Record<string, unknown> = {
       then: (resolve: (value: Answer) => unknown) => Promise.resolve(answer).then(resolve)
     };
-    for (const method of ['select', 'eq', 'or', 'order', 'range', 'maybeSingle']) chain[method] = () => chain;
+    for (const method of ['select', 'eq', 'not', 'order', 'range', 'maybeSingle'])
+      chain[method] = (...args: Array<unknown>) => {
+        queried(table, method, ...args);
+        return chain;
+      };
     return chain;
   }
   const writer = new SupabaseAdminWriter({
@@ -40,7 +45,7 @@ function writerAnswering(rpcAnswer: Answer, tables: Record<string, Answer> = {})
     client: { rpc, from },
     projectId: TEST_PROJECT_ID
   } as unknown as SupabaseAdapterConfig);
-  return { writer, rpc };
+  return { writer, rpc, queried };
 }
 
 beforeEach(() => {
@@ -84,14 +89,7 @@ describe('saveCollectionRow with files', () => {
 
 describe('the members of an alliance', () => {
   it('are the organizations nominated under it, each once', async () => {
-    const none = { alliance_id: null, organization_id: null, parent_nomination_id: null };
-    const nominations = [
-      { ...none, id: 'n1', alliance_id: ID },
-      { ...none, id: 'n2', organization_id: 'o2', parent_nomination_id: 'n1' },
-      { ...none, id: 'n3', organization_id: 'o1', parent_nomination_id: 'n1' },
-      { ...none, id: 'n4', organization_id: 'o1', parent_nomination_id: 'n1' },
-      { ...none, id: 'n5', organization_id: 'o3', parent_nomination_id: 'elsewhere' }
-    ];
+    const nominations = ['o2', 'o1', 'o1'].map((organization_id) => ({ organization_id, parent: { alliance_id: ID } }));
     const row = { id: ID, external_id: 'a-1', updated_at: VERSION };
     const other = { ...row, id: 'other' };
     const nominated = { data: nominations, error: null };
@@ -109,6 +107,7 @@ describe('the members of an alliance', () => {
         { ...other, member_ids: null }
       ]
     });
+    expect(list.queried).not.toHaveBeenCalledWith('nominations', 'eq', 'parent.alliance_id', expect.anything());
     const one = writerAnswering(
       { data: null, error: null },
       {
@@ -119,6 +118,7 @@ describe('the members of an alliance', () => {
     expect(await one.writer.getCollectionRow('alliances', ID, ['member_ids'])).toMatchObject({
       row: { member_ids: ['o1', 'o2'] }
     });
+    expect(one.queried).toHaveBeenCalledWith('nominations', 'eq', 'parent.alliance_id', ID);
   });
 });
 
@@ -156,6 +156,29 @@ describe('getVoterVisibility', () => {
       type: 'success',
       visibility: { open: true, nomination }
     });
+  });
+
+  it.each([
+    ['a faction with a confirmed candidate', 'factions', [{ candidates: { confirmed: true } }], true, 'shown'],
+    ['a faction without a candidate', 'factions', [], true, 'empty'],
+    [
+      'a faction whose only candidate is not confirmed',
+      'factions',
+      [{ candidates: { confirmed: false } }],
+      true,
+      'empty'
+    ],
+    ['a faction under an unconfirmed party', 'factions', [{ candidates: { confirmed: true } }], false, 'hidden'],
+    ['an alliance with a confirmed party', 'alliances', [{ organizations: { confirmed: true } }], null, 'shown'],
+    ['an alliance without a confirmed party', 'alliances', [{ organizations: { confirmed: false } }], null, 'empty']
+  ] as const)('answers %s', async (_, table, children, partyConfirmed, nomination) => {
+    const parent = partyConfirmed === null ? null : party(partyConfirmed);
+    const { writer, queried } = writerAnswering(
+      { data: true, error: null },
+      { nominations: { data: [{ confirmed: true, parent, children }], error: null } }
+    );
+    expect(await writer.getVoterVisibility(table, ID)).toMatchObject({ visibility: { nomination } });
+    expect(queried).toHaveBeenCalledWith('nominations', 'eq', 'children.confirmed', true);
   });
 
   it('reads no nomination for a new entity, and is null for a failed read', async () => {

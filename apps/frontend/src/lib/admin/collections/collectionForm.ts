@@ -57,12 +57,6 @@ export type CollectionFormResult =
 /** A form without errors. */
 export type ParsedCollectionForm = Extract<CollectionFormResult, { type: 'ok' }>;
 
-/** The colours a colour field holds, the first of them required for the other. */
-export const COLOR_PARTS = ['normal', 'dark'] as const;
-
-/** The number of random characters in a generated external id. */
-const EXTERNAL_ID_LENGTH = 10;
-
 /**
  * Read a posted editor form.
  * @param collection - The collection.
@@ -116,6 +110,9 @@ export function newRowColumns(
     external_id: externalId ?? randomId(`${collection.interchange.kind}-`, EXTERNAL_ID_LENGTH)
   };
 }
+
+/** The number of random characters in a generated external id. */
+const EXTERNAL_ID_LENGTH = 10;
 
 /**
  * The columns a save changes, each merged over the stored row, so that a locale the form does not carry is kept. An external id is set only where the row has none.
@@ -185,6 +182,9 @@ function postedValue(
       return (textOf(form.get(key)) ?? '').trim();
   }
 }
+
+/** The colours a colour field holds, the first of them required for the other. */
+export const COLOR_PARTS = ['normal', 'dark'] as const;
 
 /** The value of a posted field, `null` for none, or what is wrong with it. */
 function readValue(

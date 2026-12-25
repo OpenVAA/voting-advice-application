@@ -1,3 +1,4 @@
+import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
 import { isKeyOf } from '#lib/admin/utils/isKeyOf.ts';
 import type {
   ContestantAccountState,
@@ -9,6 +10,7 @@ import type {
 } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { TranslationKey } from '#types/index.ts';
+import type { ActionResult } from '$app/forms';
 
 /**
  * The message keys of the contestant page, for the values its data carries in their hyphenated or dotted form.
@@ -59,23 +61,25 @@ export const UNANSWERED_KEYS: Readonly<Record<ContestantUnanswered, TranslationK
   all: 'adminApp.contestants.filters.unansweredCounts.all'
 };
 
-/** What each kind of link is called: on the buttons that send and copy one, beside a copied one, and once it was sent. */
+/** What each kind of link is called: on the buttons that send and copy one, beside a copied one, and once it was sent, to the contestant named with `sentTo`. */
 export const LINK_KEYS: Readonly<
-  Record<ContestantLinkMail, Record<'send' | 'copy' | 'label' | 'warning' | 'sent', TranslationKey>>
+  Record<ContestantLinkMail, Record<'send' | 'copy' | 'label' | 'warning' | 'sent' | 'sentTo', TranslationKey>>
 > = {
   recovery: {
     send: 'adminApp.contestants.actions.sendReset',
     copy: 'adminApp.contestants.actions.copyReset',
     label: 'adminApp.contestants.dialogs.copyLink.resetLabel',
     warning: 'adminApp.contestants.dialogs.copyLink.resetBody',
-    sent: 'adminApp.contestants.notices.resetSent'
+    sent: 'adminApp.contestants.notices.resetSent',
+    sentTo: 'adminApp.contestants.links.resetSentTo'
   },
   'sign-in': {
     send: 'adminApp.contestants.actions.sendLink',
     copy: 'adminApp.contestants.actions.copyLink',
     label: 'adminApp.contestants.dialogs.copyLink.label',
     warning: 'adminApp.contestants.dialogs.copyLink.body',
-    sent: 'adminApp.contestants.notices.linkSent'
+    sent: 'adminApp.contestants.notices.linkSent',
+    sentTo: 'adminApp.contestants.links.sentTo'
   }
 };
 
@@ -150,20 +154,30 @@ export function refusalKey(reason: unknown): TranslationKey {
 }
 
 /**
+ * The message key that says why an action on contestants did not do what it was asked.
+ * @param result - The action's answer, or null when the request itself failed.
+ * @returns The key.
+ */
+export function actionProblem(result: ActionResult | null): TranslationKey {
+  if (result && actionRefusal(result) === 'forbidden') return 'adminApp.contestants.refusals.forbidden';
+  return refusalKey(result?.type === 'failure' ? result.data?.reason : undefined);
+}
+
+/**
  * The label key of an audit action, or `undefined` for an action this list does not know.
  * @param action - The action as the history carries it.
  * @param entityType - The type of the entity the entry was recorded on.
- * @param fields - The entry's fields, which hold the kind of link for a link action.
+ * @param details - The entry's details, whose `link` is the kind of link of a link action.
  * @returns The key, or `undefined`.
  */
 export function historyActionKey(
   action: string,
   entityType: EntityType,
-  fields: ReadonlyArray<string> = []
+  details: Readonly<Record<string, unknown>> = {}
 ): TranslationKey | undefined {
   if (!isKeyOf(HISTORY_ACTION_KEYS, action)) return undefined;
   return (
-    (fields.includes('recovery') ? RESET_ACTION_KEYS[action] : undefined) ??
+    (details.link === 'recovery' ? RESET_ACTION_KEYS[action] : undefined) ??
     (entityType === 'alliance' ? ALLIANCE_ACTION_KEYS[action] : undefined) ??
     HISTORY_ACTION_KEYS[action]
   );

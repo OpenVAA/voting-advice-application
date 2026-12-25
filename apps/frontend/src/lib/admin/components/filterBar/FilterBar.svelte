@@ -73,10 +73,14 @@ The search and the filters of an Admin App list as one form, with the ones in us
 
   /** A field and its applied value as text. */
   function textOf(field: FilterField): string {
-    if (field.type === 'search') return `${labelOf(field)}: ${field.value}`;
+    if (field.type === 'search') return withValue(labelOf(field), field.value ?? '');
     const applied = Object.fromEntries(fields.map(({ name, value }) => [name, value ?? '']));
     const option = optionsOf(field, applied).find(({ value }) => value === field.value);
-    return option ? `${field.label}: ${option.label}` : field.label;
+    return option ? withValue(field.label, option.label) : field.label;
+  }
+
+  function withValue(field: string, value: string): string {
+    return t('adminApp.common.filters.value', { field, value });
   }
 
   /** The address without the field's value. */

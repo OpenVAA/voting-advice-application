@@ -221,7 +221,7 @@ function recordChanges(
   });
 }
 
-/** The changed answers and comments, by question. */
+/** The changed answers and comments, by question. A plain answer beside text by locale is text in the default locale, as a comment is. */
 function answerChanges(
   field: string,
   before: unknown,
@@ -231,7 +231,9 @@ function answerChanges(
   const from = (isPlainObject(before) ? before : {}) as Record<string, ImportItem | undefined>;
   const to = (isPlainObject(after) ? after : {}) as Record<string, ImportItem | undefined>;
   return [...new Set([...Object.keys(from), ...Object.keys(to)])].flatMap((question) => {
-    const values = [canonical(from[question]?.value), canonical(to[question]?.value)];
+    let values = [canonical(from[question]?.value), canonical(to[question]?.value)];
+    if (values.some(isPlainObject))
+      values = values.map((value) => (typeof value === 'string' ? { [options.defaultLocale]: value } : value));
     return [
       ...(isEqualJson(values[0], values[1]) ? [] : [change({ at: 'answer', field, question }, values[0], values[1])]),
       ...localeChanges(

@@ -221,11 +221,11 @@
       "approve": "Kinnita muudatus",
       "approvePrompt": "Kas kinnitada nimemuutus?",
       "confirm": "Kinnita",
-      "confirmNominationBody": "Valijad näevad kandideerimist, kui kandidaat ja tema erakond on kinnitatud.",
+      "confirmNominationBody": "Valijad näevad kandideerimist, kui kandidaat on kinnitatud ning kinnitatud on ka erakond ja valimisliit, mille alla kandideerimine võib kuuluda, koos nende kandideerimistega.",
       "confirmNominationPrompt": "Kas kinnitada see kandideerimine?",
       "confirmPartyBody": {
         "alliance": "Valimisliidu kandideerimine nendel valimistel ja selles valimisringkonnas kinnitatakse. Valijad näevad seda, kui valimisliit ise on kinnitatud.",
-        "party": "Erakonna kandideerimine nendel valimistel ja selles valimisringkonnas kinnitatakse. Valijad näevad seda, kui erakond ise on kinnitatud."
+        "party": "Erakonna kandideerimine nendel valimistel ja selles valimisringkonnas kinnitatakse. Valijad näevad seda, kui ka erakond ise ja selle valimisliit, kui see on olemas, on kinnitatud."
       },
       "confirmPartyPrompt": {
         "alliance": "Kas kinnitada see valimisliit?",

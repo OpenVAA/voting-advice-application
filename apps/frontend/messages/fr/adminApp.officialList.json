@@ -7,7 +7,7 @@
     "election": "Élection",
     "file": {
       "label": "Fichier de la liste",
-      "hint": "Un fichier CSV ou Excel avec un candidat par ligne, {maxMb} Mo et {maxRows} lignes au maximum. Le fichier reste dans votre navigateur. Ses identifiants personnels servent uniquement à la recherche : ils ne sont ni enregistrés ni journalisés.",
+      "hint": "Un fichier CSV ou Excel avec un candidat par ligne, {maxMb} Mo et {maxRows} lignes au maximum. Le fichier reste dans votre navigateur. Ses identifiants personnels servent uniquement à la recherche : ils ne sont ni enregistrés ni journalisés. La première ligne doit contenir les noms des colonnes.",
       "wrongType": "Choisissez un fichier CSV ou Excel (.xlsx).",
       "unreadable": "Le fichier n’a pas pu être lu. Ouvrez-le dans un tableur, enregistrez-le au format .xlsx et réessayez.",
       "empty": "Le fichier n’a aucune ligne sous son en-tête."
@@ -49,9 +49,9 @@
       "unknown_value": "Circonscription ou parti inconnu",
       "duplicate": "Présents plusieurs fois",
       "differs": "Différent de la liste",
-      "missing": "Sans candidature ici",
+      "not_nominated": "Sans candidature ici",
       "confirmable": "Peut être confirmé",
-      "confirmed": "Déjà confirmé"
+      "published": "Déjà confirmé"
     },
     "hints": {
       "choose": "Aucun candidat ne correspond avec certitude. Choisissez la personne concernée ou laissez la ligne telle quelle.",
@@ -59,9 +59,9 @@
       "unknown_value": "Indiquez ci-dessus à quoi correspondent ces circonscriptions et ces partis. S’il en manque, ajoutez-les d’abord à l’élection.",
       "duplicate": "Ces lignes répètent ou contredisent une autre ligne du même candidat : elles ne sont donc pas enregistrées. Corrigez la liste ou annulez un choix.",
       "differs": "Le candidat est inscrit ici, mais pas comme l’indique la liste.",
-      "missing": "La liste présente ces candidats, mais ils n’ont pas de candidature correspondante ici.",
+      "not_nominated": "La liste présente ces candidats, mais ils n’ont pas de candidature correspondante ici.",
       "confirmable": "La candidature correspond à la liste, mais les électeurs ne la voient pas encore.",
-      "confirmed": "Rien à faire : les électeurs voient ces candidatures comme l’indique la liste."
+      "published": "Rien à faire : ces candidatures sont publiées comme l’indique la liste."
     },
     "columns": {
       "name": "Candidat",
@@ -71,6 +71,8 @@
     "rowNumber": "Ligne {row}",
     "notNominated": "Sans candidature",
     "otherName": "Le nom diffère de la liste. Vérifiez qu’il s’agit de la même personne.",
+    "waitingForParty": "Le candidat a demandé un parti qui n’est pas encore ici : la candidature ne peut donc pas être confirmée à partir de la liste. Traitez d’abord la demande :",
+    "partyWaiting": "Le parti du candidat a demandé une alliance qui n’est pas encore ici : les électeurs ne voient donc pas la candidature. Traitez d’abord la demande :",
     "differences": {
       "none": "aucun",
       "constituency": "Circonscription : {now} ici, {listed} dans la liste",
@@ -89,6 +91,8 @@
       "undo": "Annuler le choix",
       "undoFor": "Annuler le choix pour {name}",
       "willCreate": "Nouveau candidat : {name}",
+      "moved": "{name} se trouve maintenant sous « {section} ».",
+      "movedMany": "Candidats acceptés pour {count} lignes. Les lignes ont été déplacées vers d’autres sections.",
       "acceptAll": [
         {
           "declarations": ["input count"],
@@ -135,9 +139,9 @@
           }
         }
       ],
-      "confirmBody": "Les électeurs voient ces candidats immédiatement. Les candidats, partis, factions ou alliances liés à ces candidatures qui ne sont pas encore confirmés le sont aussi.",
-      "correctBody": "Les candidatures sont modifiées selon la liste et les électeurs les voient immédiatement. Leurs candidats et partis non encore confirmés le sont aussi.",
-      "addBody": "Les candidatures sont ajoutées selon la liste. Celles des candidats déjà présents sont confirmées : les électeurs les voient immédiatement.",
+      "confirmBody": "Ces candidats sont publiés : les électeurs les voient dès que l’application leur est ouverte. Les candidats, partis, factions ou alliances liés à ces candidatures qui ne sont pas encore confirmés le sont aussi.",
+      "correctBody": "Les candidatures sont modifiées selon la liste et publiées : les électeurs les voient dès que l’application leur est ouverte. Leurs candidats et partis non encore confirmés le sont aussi.",
+      "addBody": "Les candidatures sont ajoutées selon la liste. Celles des candidats déjà présents sont publiées : les électeurs les voient dès que l’application leur est ouverte.",
       "createBody": [
         {
           "declarations": ["input count"],
@@ -219,8 +223,8 @@
       "hint": "Ils ne se sont pas connectés avec leur banque depuis que cette information est conservée : leurs lignes ne peuvent être associées que grâce aux autres informations. Elle pourra servir après leur prochaine connexion."
     },
     "values": {
-      "title": "Circonscriptions et partis nommés autrement dans la liste",
-      "hint": "Indiquez à quoi chacun correspond ici. Le choix est conservé sur cet appareil pour la prochaine liste.",
+      "title": "Circonscriptions et partis dont le nom dans la liste n’est pas connu ici",
+      "hint": "Indiquez à quoi chacun correspond ici. Le choix est conservé sur cet appareil pour la prochaine liste et peut être modifié ici.",
       "constituency": "Circonscription « {text} » (lignes : {count})",
       "party": "Parti « {text} » (lignes : {count})",
       "unset": "Non choisi",
@@ -236,11 +240,16 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Les électeurs ne voient plus 1 candidature. Elle est conservée ici et peut être confirmée à nouveau.",
-            "count=*": "Les électeurs ne voient plus {count} candidatures. Elles sont conservées ici et peuvent être confirmées à nouveau."
+            "count=1": "1 candidature n’est plus publiée : les électeurs ne peuvent pas la voir. Elle est conservée ici et peut être confirmée à nouveau.",
+            "count=*": "{count} candidatures ne sont plus publiées : les électeurs ne peuvent pas les voir. Elles sont conservées ici et peuvent être confirmées à nouveau."
           }
         }
       ]
+    },
+    "leave": {
+      "title": "Quitter la comparaison ?",
+      "body": "Certains des candidats que vous avez choisis ne sont pas encore enregistrés. Si vous quittez, vos choix sont perdus et la liste devra être comparée à nouveau.",
+      "confirm": "Quitter"
     },
     "jump": "Aller à une partie du résultat"
   }

@@ -27,37 +27,17 @@
           }
         }
       ],
-      "sent": [
+      "started": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 viesti lähetettiin.",
-            "count=*": "{count} viestiä lähetettiin."
+            "count=1": "Viestiä lähetetään 1 osoitteeseen. Seuraa lähetystä Joukkopostitus-sivulla.",
+            "count=*": "Viestiä lähetetään {count} osoitteeseen. Seuraa lähetystä Joukkopostitus-sivulla."
           }
         }
       ],
-      "stopped": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Jokin meni pieleen, kun 1 viesti oli lähetetty. Jatka yrittämällä uudelleen: kukaan ei saa viestiä kahdesti.",
-            "count=*": "Jokin meni pieleen, kun {count} viestiä oli lähetetty. Jatka yrittämällä uudelleen: kukaan ei saa viestiä kahdesti."
-          }
-        }
-      ],
-      "title": "Ilmoita kutsuista sähköpostilla",
-      "unsent": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 viestiä ei voitu lähettää.",
-            "count=*": "{count} viestiä ei voitu lähettää."
-          }
-        }
-      ]
+      "title": "Ilmoita kutsuista sähköpostilla"
     },
     "bulk": {
       "clear": "Tyhjennä valinta",
@@ -89,20 +69,20 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Yksi ehdokas saa oman rekisteröintikoodin. Koodi ladataan taulukkotiedostona; mitään ei lähetetä.",
-            "count=*": "{count} ehdokasta saa kukin oman rekisteröintikoodin. Koodit ladataan yhtenä taulukkotiedostona; mitään ei lähetetä."
+            "count=1": "Yksi ehdokas saa oman rekisteröintikoodin. Koodi ladataan taulukkotiedostona; mitään ei lähetetä. Ehdokas, jolla on käyttäjätili tai avoin sähköpostikutsu, ei saa koodia.",
+            "count=*": "{count} ehdokasta saa kukin oman rekisteröintikoodin. Koodit ladataan yhtenä taulukkotiedostona; mitään ei lähetetä. Ehdokas, jolla on käyttäjätili tai avoin sähköpostikutsu, ei saa koodia."
           }
         }
       ],
       "confirm": "Luo ja lataa",
-      "existing": "Ehdokas, jolla on avoin kutsu",
+      "existing": "Ehdokas, jolla on käyttämätön rekisteröintikoodi",
       "left": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 ehdokkaalla on jo käyttäjätili tai kutsu, joten hän ei saanut koodia.",
-            "count=*": "{count} ehdokkaalla on jo käyttäjätili tai kutsu, joten he eivät saaneet koodia."
+            "count=1": "1 ehdokas ei saanut koodia, koska hänellä on jo käyttäjätili tai kutsu tai häntä ei enää ole.",
+            "count=*": "{count} ehdokasta ei saanut koodia, koska heillä on jo käyttäjätili tai kutsu tai heitä ei enää ole."
           }
         }
       ],
@@ -118,7 +98,7 @@
       ],
       "none": "Koodeja ei luotu.",
       "progress": "{done}/{total} valmiina",
-      "replace": "Saa uuden koodin, ja käyttämättömät vanhat koodit lakkaavat toimimasta",
+      "replace": "Saa uuden koodin, ja vanha koodi lakkaa toimimasta",
       "skip": "Pitää sen eikä saa uutta koodia",
       "stopped": "Jokin meni pieleen, kun {done}/{total} ehdokasta oli käsitelty. Tähän asti luodut koodit ladattiin. Jatka lopuilla yrittämällä uudelleen: seuraavassa tiedostossa on kaikki koodit.",
       "title": "Luo rekisteröintikoodit",

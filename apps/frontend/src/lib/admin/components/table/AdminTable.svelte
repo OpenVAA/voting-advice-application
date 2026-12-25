@@ -48,6 +48,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
   import { Icon } from '#lib/components/icon/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import Pagination from './Pagination.svelte';
+  import type { ListSort } from '#lib/admin/utils/listQuery.ts';
   import type { AdminColumn, AdminTableProps } from './AdminTable.type';
 
   let {
@@ -90,7 +91,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
     return !selection?.isSelectable || selection.isSelectable(row);
   }
 
-  function directionOf(column: AdminColumn<TRow>): 'ascending' | 'descending' | undefined {
+  function directionOf(column: AdminColumn<TRow>): ListSort['direction'] | undefined {
     return column.sortable && sort?.current?.column === column.id ? sort.current.direction : undefined;
   }
 

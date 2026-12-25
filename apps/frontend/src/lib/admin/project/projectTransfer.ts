@@ -3,12 +3,12 @@ import { TRANSFER_ACTIONS, TRANSFER_SENTENCES } from '#lib/admin/collections/col
 import { planImport } from '#lib/admin/collections/import/planImport.ts';
 import { IMPORT_LIMITS } from '#lib/admin/collections/import/readImportFile.ts';
 import { ENTITY_CONTENT_OPTIONS, ENTITY_EXPORT_OPTIONS, ENTITY_TRANSFER } from '#lib/admin/entities/entityTransfer.ts';
+import { questionCounts } from '#lib/admin/questions/import/planQuestionImport.ts';
 import { QUESTION_TRANSFER, QUESTION_TRANSFER_TEXTS } from '#lib/admin/questions/import/questionTransfer.ts';
 import { STRUCTURE_TRANSFER } from '#lib/admin/structure/structure.ts';
 import { projectRules } from './projectRules';
 import type { CollectionTransfer } from '#lib/admin/collections/collectionTransfer.ts';
 import type { TransferTexts } from '#lib/admin/collections/import/importDescription.type.ts';
-import type { ImportStoredSnapshot } from '#lib/admin/questions/import/importPlan.type.ts';
 
 /**
  * The export and import of a whole project: its electoral structure, questions and entities in one JSON file, each collection with the words and rules of its own export and import.
@@ -21,11 +21,11 @@ const PARTS: ReadonlyArray<TransferTexts> = [STRUCTURE_TRANSFER.texts, QUESTION_
 const PROJECT_LIMITS = { ...IMPORT_LIMITS, maxBytes: 12 * 1024 * 1024 };
 
 /** The export and import of a whole project. */
-export const PROJECT_TRANSFER: CollectionTransfer = {
+export const PROJECT_TRANSFER: CollectionTransfer<'project'> = {
   format: PROJECT_FORMAT,
   actions: TRANSFER_ACTIONS,
   fileSlug: 'project',
-  fileFormats: ['json'],
+  jsonOnly: true,
   limits: PROJECT_LIMITS,
   exportOptions: ENTITY_CONTENT_OPTIONS.map((option) =>
     // The hint is about a table's columns.
@@ -34,22 +34,9 @@ export const PROJECT_TRANSFER: CollectionTransfer = {
   plan: (input) => {
     const { checked, ...rest } = input;
     const plan = planImport({ ...rest, format: PROJECT_FORMAT, stored: checked.stored, rules: projectRules(input) });
-    const autoCategories = plan.rows.filter(({ kind }) => kind === 'autoCategory').length;
-    return { ...plan, summary: { ...plan.summary, autoCategories } };
+    return { ...plan, summary: { ...plan.summary, ...questionCounts(plan) } };
   },
-  rowReference: {
-    ...QUESTION_TRANSFER.rowReference!,
-    names: (checked, plan, text) =>
-      QUESTION_TRANSFER.rowReference!.names(
-        checked && {
-          stored: { categories: checked.stored.items.question_categories } as unknown as ImportStoredSnapshot,
-          counts: {},
-          answersFit: {}
-        },
-        plan,
-        text
-      )
-  },
+  rowReference: QUESTION_TRANSFER.rowReference,
   RowDetails: QUESTION_TRANSFER.RowDetails,
   texts: {
     sentences: {
@@ -72,6 +59,8 @@ export const PROJECT_TRANSFER: CollectionTransfer = {
     refusals: merged(({ refusals }) => refusals),
     summary: QUESTION_TRANSFER_TEXTS.summary,
     result: ENTITY_TRANSFER.texts.result,
+    pendingParents: ENTITY_TRANSFER.texts.pendingParents,
+    codes: ENTITY_TRANSFER.texts.codes,
     confirm: QUESTION_TRANSFER_TEXTS.confirm
   }
 };

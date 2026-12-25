@@ -48,11 +48,11 @@
     },
     "total": [
       {
-        "declarations": ["input count"],
+        "declarations": ["input count", "input total"],
         "selectors": ["count"],
         "match": {
           "count=1": "1 texte",
-          "count=*": "{count} textes"
+          "count=*": "{total} textes"
         }
       }
     ],
@@ -85,6 +85,7 @@
       "shipped": "Texte d’origine :",
       "useShipped": "Utiliser l’original",
       "useShippedOf": "Utiliser l’original : {language}",
+      "shownInstead": "Ce texte n’est pas reformulé dans cette langue : les utilisateurs voient donc le texte du projet dans une autre langue : {language}.",
       "parameters": "L’application remplit {names}. Conservez-les tels quels, où que ce soit dans la phrase.",
       "forms": "Ce texte a plusieurs formes, par exemple une pour un seul élément et une pour plusieurs. Ne modifiez que les mots entre les accolades intérieures et conservez la forme other.",
       "brokenStored": "Ce texte présente un problème : les applications peuvent mal l’afficher ou afficher l’original."
@@ -108,11 +109,11 @@
       "importIntro": "Choisissez un fichier exporté depuis cette page. Seuls les textes différents des originaux sont enregistrés, et vous voyez les modifications avant l’enregistrement.",
       "absent": [
         {
-          "declarations": ["input count"],
+          "declarations": ["input count", "input total"],
           "selectors": ["count"],
           "match": {
             "count=1": "1 texte n’est pas dans le fichier et reste inchangé.",
-            "count=*": "{count} textes ne sont pas dans le fichier et restent inchangés."
+            "count=*": "{total} textes ne sont pas dans le fichier et restent inchangés."
           }
         }
       ],

@@ -27,37 +27,17 @@
           }
         }
       ],
-      "sent": [
+      "started": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 meddelande skickades.",
-            "count=*": "{count} meddelanden skickades."
+            "count=1": "Meddelandet skickas till 1 adress. Följ utskicket under Massutskick.",
+            "count=*": "Meddelandet skickas till {count} adresser. Följ utskicket under Massutskick."
           }
         }
       ],
-      "stopped": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "Något gick fel efter att 1 meddelande skickats. Försök igen för att fortsätta: ingen får meddelandet två gånger.",
-            "count=*": "Något gick fel efter att {count} meddelanden skickats. Försök igen för att fortsätta: ingen får meddelandet två gånger."
-          }
-        }
-      ],
-      "title": "Meddela inbjudningar med e-post",
-      "unsent": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 meddelande kunde inte skickas.",
-            "count=*": "{count} meddelanden kunde inte skickas."
-          }
-        }
-      ]
+      "title": "Meddela inbjudningar med e-post"
     },
     "bulk": {
       "clear": "Rensa valet",
@@ -89,20 +69,20 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "En kandidat får en egen registreringskod. Koden laddas ner som ett kalkylblad; inget skickas.",
-            "count=*": "{count} kandidater får var sin registreringskod. Koderna laddas ner som ett kalkylblad; inget skickas."
+            "count=1": "En kandidat får en egen registreringskod. Koden laddas ner som ett kalkylblad; inget skickas. En kandidat med ett konto eller en öppen e-postinbjudan får ingen kod.",
+            "count=*": "{count} kandidater får var sin registreringskod. Koderna laddas ner som ett kalkylblad; inget skickas. En kandidat med ett konto eller en öppen e-postinbjudan får ingen kod."
           }
         }
       ],
       "confirm": "Skapa och ladda ner",
-      "existing": "En kandidat med en öppen inbjudan",
+      "existing": "En kandidat med en oanvänd registreringskod",
       "left": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 kandidat har redan ett konto eller en inbjudan och fick ingen kod.",
-            "count=*": "{count} kandidater har redan ett konto eller en inbjudan och fick ingen kod."
+            "count=1": "1 kandidat fick ingen kod, eftersom kandidaten redan har ett konto eller en inbjudan eller inte längre finns.",
+            "count=*": "{count} kandidater fick ingen kod, eftersom de redan har ett konto eller en inbjudan eller inte längre finns."
           }
         }
       ],
@@ -118,7 +98,7 @@
       ],
       "none": "Inga koder skapades.",
       "progress": "{done} av {total} klara",
-      "replace": "Får en ny kod, och oanvända gamla koder slutar fungera",
+      "replace": "Får en ny kod, och den gamla slutar fungera",
       "skip": "Behåller den och får ingen ny kod",
       "stopped": "Något gick fel efter {done} av {total} kandidater. Koderna som hann skapas laddades ner. Försök igen för att fortsätta med resten: nästa fil innehåller alla koder.",
       "title": "Skapa registreringskoder",

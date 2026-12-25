@@ -4,11 +4,11 @@ import { isRefusal } from '../utils/refusalCodes';
 import type { z } from 'zod';
 import type { RefusalKey } from '../utils/refusalCodes';
 
-/** The event name of a `contestant-admin` answer or an admin RPC reply that did not match its schema. The call goes in the record's `column`. */
-const ADMIN_ANSWER_PARSE_FAILURE_MESSAGE = 'An admin contestant answer did not match its schema.';
+/** The event name of an admin reply, of an Edge Function or an RPC, that did not match its schema. The call goes in the record's `column`. */
+const ADMIN_ANSWER_PARSE_FAILURE_MESSAGE = 'An admin answer did not match its schema.';
 
 /** The event name of an admin write RPC that failed or replied out of shape. The RPC and the SQLSTATE go in the attributes. */
-const ADMIN_RPC_FAILURE_MESSAGE = 'An admin contestant write did not complete.';
+const ADMIN_RPC_FAILURE_MESSAGE = 'An admin write did not complete.';
 
 /** The refusals every admin write RPC can answer besides its own. */
 export type AdminRpcRefusal = { type: 'forbidden' } | { type: 'invalid' } | { type: 'failure' };
@@ -20,15 +20,15 @@ export type VersionedWriteOutcome =
 /** The outcome of deleting a row. `not-found`: no such row is visible to the caller in this project. */
 export type DeleteOutcome = { type: 'deleted' } | { type: 'not-found' } | { type: 'forbidden' } | { type: 'failure' };
 
-/** The SQLSTATEs of a value the database does not take: a trigger's own check (P0001), a check constraint (23514) and an argument check (22023). */
-const INVALID_VALUE_CODES: ReadonlyArray<string> = ['P0001', '23514', '22023'];
+/** The refusals of a value the database does not take: a trigger's own check, a check constraint and an argument check. */
+const INVALID_VALUE_REFUSALS: ReadonlyArray<RefusalKey> = ['raised', 'checkViolation', 'invalid'];
 
 /** The outcome type each database refusal an admin write tells apart is answered with. */
 const REFUSAL_OUTCOMES = {
   rowChanged: 'changed',
   answersInvalidated: 'answersInvalidated',
   questionSetChanged: 'stale',
-  referenced: 'notEmpty',
+  referenced: 'inUse',
   parentCycle: 'cycle',
   nominationsContradict: 'nominations',
   notFound: 'not-found',
@@ -108,5 +108,5 @@ export function versionedWriteOutcome(
 
 /** Whether a write was refused for a value the database does not take, told by its SQLSTATE alone. */
 export function isInvalidValue(error: { code?: string }): boolean {
-  return error.code !== undefined && INVALID_VALUE_CODES.includes(error.code);
+  return INVALID_VALUE_REFUSALS.some((key) => isRefusal(error, key));
 }

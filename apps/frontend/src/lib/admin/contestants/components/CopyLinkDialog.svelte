@@ -5,84 +5,76 @@
 A button that opens a dialog in which an admin copies a password reset or sign-in link to the Contestant App, for an account or an invitation.
 
 - The dialog first warns that anyone with the link can sign in as the contestant, that it works once and only until a newer link is made. Only when the admin goes on is the link made, by the page's `copyLink` action.
-- The link is then shown in a `CopyableValue`: a read-only field with a copy button and its status. It lives in this component's state alone and is dropped when the dialog closes, and the page's data is then read again, so the history shows the copy.
+- The link is then shown below the warning in a `CopyableValue`: a read-only field, to which focus moves, with a copy button and its status. It lives in this component's state alone and is dropped when the dialog closes, and the page's data is then read again, so the history shows the copy.
 - A refusal, such as a link made too soon after another, is shown in an error banner until the link is shown.
 - A result that arrives after the dialog was closed is not shown: a link made then is dropped and the page's data read again.
 
 ### Properties
 
+- `entityType`: the contestant's type.
 - `target`: the account (`{ userId, mail }`, with the kind of link) or the invitation (`{ invitationId }`) the link is for.
 - `contestantName`: the contestant's name, which the warning names.
 - `noLinkReasonId`: the id of the visible sentence that says why no link can be made; while it is set, the opening button is disabled and described by it.
 - `data-testid`: the test id of the opening button; the dialog carries it with `-dialog`, its parts with `-show`, `-error` (a refusal), `-value` (the link), `-copy`, `-status` (the copy's outcome) and `-close`.
 
+### Tracking events
+
+- `adminContestants_linkMade`: sent with the `entityType`, the kind of link as `mail` and the `action` `copy` when the link is shown.
+
 ### Usage
 
 ```tsx
-<CopyLinkDialog target={{ userId, mail: 'sign-in' }} contestantName="Anna Aalto" data-testid="admin-contestant-copy-link" />
+<CopyLinkDialog entityType="candidate" target={{ userId, mail: 'sign-in' }} contestantName="Anna Aalto" data-testid="admin-contestant-copy-link" />
 ```
 -->
 
 <script lang="ts">
+  import { tick } from 'svelte';
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { refreshAll } from '$app/navigation';
   import CopyableValue from './CopyableValue.svelte';
-  import { copiedLink, linkMailOf } from '../contestantLinks';
+  import { linkMailOf } from '../contestantLinks';
   import { LINK_KEYS } from '../labels';
-  import type { TranslationKey } from '#types/index.ts';
+  import { createLinkRequest } from '../linkRequest.svelte';
   import type { CopyLinkDialogProps } from './CopyLinkDialog.type';
 
-  let { target, contestantName, noLinkReasonId, 'data-testid': testId }: CopyLinkDialogProps = $props();
+  let { entityType, target, contestantName, noLinkReasonId, 'data-testid': testId }: CopyLinkDialogProps = $props();
 
-  const { t } = getAppContext();
+  const { t, track } = getAppContext();
+
+  const uid = $props.id();
+  const linkId = `${uid}-link`;
+  const warningId = `${uid}-warning`;
 
   const keys = $derived(LINK_KEYS[linkMailOf(target)]);
 
   let modalRef = $state<AdminDialog | undefined>();
-  let link = $state<string | null>(null);
-  let pending = $state(false);
-  let problem = $state<TranslationKey | null>(null);
-  let shown = false;
-  /** Counts the dialog's closes, so a request answered after a close is recognised as stale. */
-  let opening = 0;
+  const request = createLinkRequest();
 
   function part(name: string): string | undefined {
     return testId ? `${testId}-${name}` : undefined;
   }
 
   async function showLink(): Promise<void> {
-    if (pending) return;
-    pending = true;
-    problem = null;
-    const requestedIn = opening;
-    const result = await postAction('copyLink', target);
-    if (requestedIn !== opening) {
+    if (request.pending) return;
+    const { result, stale } = await request.post('copyLink', target);
+    if (stale) {
       if (result?.type === 'success') refreshAll();
       return;
     }
-    pending = false;
-    const answer = copiedLink(result);
-    if ('link' in answer) {
-      link = answer.link;
-      shown = true;
-    } else {
-      problem = answer.problem;
-    }
+    if (request.link === null) return;
+    track('adminContestants_linkMade', { entityType, mail: linkMailOf(target), action: 'copy' });
+    await tick();
+    document.getElementById(linkId)?.focus();
   }
 
   function handleClose(): void {
-    opening += 1;
-    pending = false;
-    link = null;
-    problem = null;
-    if (shown) {
-      shown = false;
-      refreshAll();
-    }
+    const shown = request.link !== null;
+    request.reset();
+    if (shown) refreshAll();
   }
 </script>
 
@@ -97,31 +89,32 @@ A button that opens a dialog in which an admin copies a password reset or sign-i
 
 <!-- bind: keep — modalRef is a $state single ref; read in event handlers -->
 <AdminDialog bind:this={modalRef} title={t(keys.copy)} onClose={handleClose} data-testid={part('dialog')}>
-  {#if link === null}
-    <p>{t(keys.warning, { contestant: contestantName })}</p>
-    {#if problem}
-      <StatusBanner mode="alert" tone="error" message={t(problem)} data-testid={part('error')} />
-    {/if}
-  {:else}
+  <p id={warningId}>{t(keys.warning, { contestant: contestantName })}</p>
+  {#if request.problem}
+    <StatusBanner mode="alert" tone="error" message={t(request.problem)} data-testid={part('error')} />
+  {/if}
+  {#if request.link !== null}
     <CopyableValue
+      id={linkId}
+      aria-describedby={warningId}
       label={t(keys.label)}
-      value={link}
+      value={request.link}
       copiedText={t('adminApp.contestants.notices.linkCopied')}
       data-testid={testId} />
   {/if}
   {#snippet actions()}
     <div class="flex w-full flex-col items-center">
-      {#if link === null}
+      {#if request.link === null}
         <Button
           text={t('adminApp.contestants.dialogs.copyLink.show')}
           variant="main"
-          loading={pending}
+          loading={request.pending}
           onclick={showLink}
           type="button"
           data-testid={part('show')} />
       {/if}
       <Button
-        text={t(link === null ? 'common.cancel' : 'common.close')}
+        text={t(request.link === null ? 'common.cancel' : 'common.close')}
         onclick={() => modalRef?.closeModal()}
         type="button"
         data-testid={part('close')} />

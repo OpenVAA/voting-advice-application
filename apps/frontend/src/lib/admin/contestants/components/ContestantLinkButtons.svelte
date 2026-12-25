@@ -6,6 +6,7 @@ The two buttons of one kind of link to the Contestant App, a password reset link
 
 ### Properties
 
+- `entityType`: the contestant's type.
 - `target`: the account (`{ userId, mail }`, with the kind of link) or the invitation (`{ invitationId }`) the link is for.
 - `contestantName`: the contestant's name, which the copy warning names.
 - `noLinkReasonId`: the id of the visible sentence that says why no link can be made; while it is set, both buttons are disabled and described by it.
@@ -15,7 +16,7 @@ The two buttons of one kind of link to the Contestant App, a password reset link
 ### Usage
 
 ```tsx
-<ContestantLinkButtons target={{ userId, mail: 'recovery' }} contestantName="Anna Aalto" {submit} testIdPrefix="admin-contestant" />
+<ContestantLinkButtons entityType="candidate" target={{ userId, mail: 'recovery' }} contestantName="Anna Aalto" {submit} testIdPrefix="admin-contestant" />
 ```
 -->
 
@@ -28,7 +29,8 @@ The two buttons of one kind of link to the Contestant App, a password reset link
   import { LINK_KEYS } from '../labels';
   import type { ContestantLinkButtonsProps } from './ContestantLinkButtons.type';
 
-  let { target, contestantName, noLinkReasonId, submit, testIdPrefix }: ContestantLinkButtonsProps = $props();
+  let { entityType, target, contestantName, noLinkReasonId, submit, testIdPrefix }: ContestantLinkButtonsProps =
+    $props();
 
   const { t } = getAppContext();
 
@@ -48,4 +50,4 @@ The two buttons of one kind of link to the Contestant App, a password reset link
     class="w-auto"
     data-testid="{testIdPrefix}-send-{suffix}" />
 </form>
-<CopyLinkDialog {target} {contestantName} {noLinkReasonId} data-testid="{testIdPrefix}-copy-{suffix}" />
+<CopyLinkDialog {entityType} {target} {contestantName} {noLinkReasonId} data-testid="{testIdPrefix}-copy-{suffix}" />

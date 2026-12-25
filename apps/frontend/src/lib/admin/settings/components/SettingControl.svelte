@@ -2,7 +2,7 @@
 
 # Setting control
 
-The control of one setting, chosen by the setting's kind. It holds nothing of its own: it shows `value` and tells every new one.
+The control of one setting, chosen by the setting's type. It holds nothing of its own: it shows `value` and tells every new one.
 
 ### Properties
 
@@ -10,6 +10,7 @@ The control of one setting, chosen by the setting's kind. It holds nothing of it
 - `value`, `onChange`: the value shown, and what is called with every new one.
 - `id`: the base of the ids. See `settingControlId` for the element that takes focus.
 - `error`: the setting's error.
+- `describedBy`: the ids of what else is said of the setting, such as its default.
 - `choices`: the languages, constituency groups, elections and questions a control offers.
 -->
 
@@ -20,29 +21,36 @@ The control of one setting, chosen by the setting's kind. It holds nothing of it
   import { Picker } from '#lib/admin/components/picker/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { keyOf } from '../settingsFields';
-  import { questionOf } from '../settingsForm';
+  import { questionOf, servedTypesOf } from '../settingsForm';
   import type { QuestionInCardContent, RegistrationMode, ServedEntityType } from '@openvaa/app-shared';
   import type { CheckboxGroupOption } from '#lib/admin/components/formField/index.ts';
   import type { CardContentsValue, RegistrationValue } from '../settingsForm';
   import type { SettingControlProps } from './SettingControl.type';
 
-  let { field, value, onChange, id, error, choices }: SettingControlProps = $props();
+  let { field, value, onChange, id, error, describedBy, choices }: SettingControlProps = $props();
 
   // `t` is a stable reference.
   const { t } = getAppContext();
 
   const testId = $derived(`admin-setting-${keyOf(field)}`);
-  const shared = $derived({ id, label: t(field.label), hint: field.hint && t(field.hint), error });
-  const group = $derived({ id, legend: shared.label, hint: shared.hint, error });
+  const shared = $derived({
+    id,
+    label: t(field.label),
+    hint: field.hint && t(field.hint),
+    error,
+    'aria-describedby': describedBy
+  });
+  const group = $derived({ id, legend: shared.label, hint: shared.hint, error, 'aria-describedby': describedBy });
 
   const text = $derived(typeof value === 'string' ? value : '');
   const list = $derived(Array.isArray(value) ? (value as Array<string>) : []);
 
-  const items = $derived((field.kind === 'cardContents' ? (value ?? []) : []) as CardContentsValue);
+  const items = $derived((field.type === 'cardContents' ? (value ?? []) : []) as CardContentsValue);
   const cardQuestions = $derived(items.filter((item): item is QuestionInCardContent => questionOf(item) !== undefined));
   const cardParts = $derived(items.filter((item) => typeof item === 'string'));
 
-  const served = $derived((field.kind === 'registration' ? (value ?? {}) : {}) as RegistrationValue);
+  const served = $derived((field.type === 'registration' ? (value ?? {}) : {}) as RegistrationValue);
+  const servedTypes = $derived(servedTypesOf(served));
 
   /** The options of a list: the known ones, then a stored one that has no words. */
   function optionsOf(stored: ReadonlyArray<string>): Array<CheckboxGroupOption> {
@@ -78,21 +86,15 @@ The control of one setting, chosen by the setting's kind. It holds nothing of it
   function showQuestion(question: string, change: Partial<QuestionInCardContent>): void {
     onChange(items.map((item) => (questionOf(item) === question ? { ...(item as object), ...change } : item)));
   }
-
-  /** Serve an entity type or not. */
-  function serve(type: ServedEntityType, on: boolean): void {
-    const { [type]: modes, ...others } = served;
-    onChange(on ? { ...others, [type]: modes ?? { registrationModes: [] } } : others);
-  }
 </script>
 
-{#if field.kind === 'boolean'}
+{#if field.type === 'boolean'}
   <FormField
     {...shared}
     type="checkbox"
     bind:checked={() => value === true, (checked) => onChange(checked === true)}
     data-testid={testId} />
-{:else if field.kind === 'number'}
+{:else if field.type === 'number'}
   <FormField
     {...shared}
     type="number"
@@ -100,7 +102,7 @@ The control of one setting, chosen by the setting's kind. It holds nothing of it
     step="1"
     bind:value={() => value as number | null, (number) => onChange(number ?? null)}
     data-testid={testId} />
-{:else if field.kind === 'choice'}
+{:else if field.type === 'choice'}
   <FormField
     {...shared}
     type="select"
@@ -118,7 +120,7 @@ The control of one setting, chosen by the setting's kind. It holds nothing of it
       <option value="">{t('adminApp.settings.options.own')}</option>
     {/if}
   </FormField>
-{:else if field.kind === 'autoBoolean'}
+{:else if field.type === 'autoBoolean'}
   <FormField
     {...shared}
     type="select"
@@ -133,7 +135,7 @@ The control of one setting, chosen by the setting's kind. It holds nothing of it
       <option value={option}>{t(label)}</option>
     {/each}
   </FormField>
-{:else if field.kind === 'defaultLocale'}
+{:else if field.type === 'defaultLocale'}
   <FormField
     {...shared}
     type="select"
@@ -147,22 +149,22 @@ The control of one setting, chosen by the setting's kind. It holds nothing of it
       <option value={code}>{name}</option>
     {/each}
   </FormField>
-{:else if field.kind === 'constituencyGroup' || field.kind === 'election'}
+{:else if field.type === 'constituencyGroup' || field.type === 'election'}
   <Picker
     {...shared}
-    options={field.kind === 'election' ? choices.elections : choices.constituencyGroups}
+    options={field.type === 'election' ? choices.elections : choices.constituencyGroups}
     value={text}
     onChange={(chosen: string) => onChange(chosen || null)}
     inputTestId={testId} />
-{:else if field.kind === 'locales'}
+{:else if field.type === 'locales'}
   <CheckboxGroup
     {...group}
     options={withFirstId(choices.pool.map(({ code, name }) => ({ value: code, label: name })))}
     bind:selected={() => list, onChange}
     data-testid={testId} />
-{:else if field.kind === 'list'}
+{:else if field.type === 'choiceList'}
   <CheckboxGroup {...group} options={optionsOf(list)} bind:selected={() => list, onChange} data-testid={testId} />
-{:else if field.kind === 'localized'}
+{:else if field.type === 'localized'}
   <LocalizedField
     {...shared}
     name={keyOf(field)}
@@ -175,7 +177,7 @@ The control of one setting, chosen by the setting's kind. It holds nothing of it
       onChange({ ...((value ?? {}) as Record<string, string>), [lang]: written });
     }}
     testIdPrefix={testId} />
-{:else if field.kind === 'cardContents'}
+{:else if field.type === 'cardContents'}
   <div class="gap-md flex flex-col" data-testid={testId}>
     <CheckboxGroup
       {...group}
@@ -203,40 +205,41 @@ The control of one setting, chosen by the setting's kind. It holds nothing of it
       </fieldset>
     {/each}
   </div>
-{:else if field.kind === 'registration'}
-  <fieldset class="gap-sm flex flex-col" aria-describedby="{id}-hint{error ? ` ${id}-error` : ''}" data-testid={testId}>
-    <legend class="font-bold">{shared.label}</legend>
-    <p id="{id}-hint" class="small-info">{shared.hint}</p>
-    {#if error}
-      <p id="{id}-error" class="text-error text-sm">{error}</p>
-    {/if}
-    {#each SERVED_ENTITY_TYPES as type, i (type)}
-      <FormField
-        type="checkbox"
-        id={i === 0 ? `${id}-first` : undefined}
-        label={t(`adminApp.settings.registration.${type}`)}
-        bind:checked={() => !!served[type], (on) => serve(type, on === true)}
-        data-testid="{testId}-{type}" />
-      {#if served[type]}
-        <CheckboxGroup
-          class="ms-lg"
-          legend={t(`adminApp.settings.registration.${type}Modes`)}
-          options={REGISTRATION_MODES.map((mode) => ({
-            value: mode,
-            label: t(`adminApp.settings.options.registration.${mode}`),
-            testId: `${testId}-${type}-${mode}`
-          }))}
-          bind:selected={
-            () => served[type]?.registrationModes ?? [],
-            (modes) => onChange({ ...served, [type]: { registrationModes: modes as Array<RegistrationMode> } })
-          } />
-      {/if}
+{:else if field.type === 'registration'}
+  <div class="gap-sm flex flex-col" data-testid={testId}>
+    <CheckboxGroup
+      {...group}
+      options={withFirstId(
+        SERVED_ENTITY_TYPES.map((type) => ({ value: type, label: t(`adminApp.settings.registration.${type}`) }))
+      )}
+      bind:selected={
+        () => servedTypes,
+        (types) =>
+          onChange(
+            Object.fromEntries(
+              types.map((type) => [type, served[type as ServedEntityType] ?? { registrationModes: [] }])
+            )
+          )
+      } />
+    {#each servedTypes as type (type)}
+      <CheckboxGroup
+        class="ms-lg"
+        legend={t(`adminApp.settings.registration.${type}Modes`)}
+        options={REGISTRATION_MODES.map((mode) => ({
+          value: mode,
+          label: t(`adminApp.settings.options.registration.${mode}`),
+          testId: `${testId}-${type}-${mode}`
+        }))}
+        bind:selected={
+          () => served[type]?.registrationModes ?? [],
+          (modes) => onChange({ ...served, [type]: { registrationModes: modes as Array<RegistrationMode> } })
+        } />
     {/each}
-  </fieldset>
+  </div>
 {:else}
   <FormField
     {...shared}
-    type={field.kind === 'email' ? 'email' : 'text'}
+    type={field.type === 'email' ? 'email' : 'text'}
     required={field.required}
     maxlength={field.maxLength}
     bind:value={() => text, (written) => onChange(written || null)}

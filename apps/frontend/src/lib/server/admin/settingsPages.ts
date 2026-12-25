@@ -4,11 +4,11 @@
  * `saveSettings` answers `{ type: 'saved' }`, with the languages a save of them left the project with, `fail(422, { type: 'invalid', errors })`, `fail(409, { type: 'changed', version })` when a setting of the group was saved by somebody else since the form was loaded, 400 for a form of another shape, 403 or 500.
  */
 
-import { staticSettings } from '@openvaa/app-shared';
+import { getPath, supportedLocaleCodes } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { settingWarnings } from '#lib/admin/settings/settingsAdvice.ts';
-import { APP_SETTING_FIELDS, groupOf, keyOf, memberAt, SETTINGS_GROUPS } from '#lib/admin/settings/settingsFields.ts';
+import { APP_SETTING_FIELDS, groupOf, keyOf, SETTINGS_GROUPS } from '#lib/admin/settings/settingsFields.ts';
 import {
   effectiveValue,
   isUsable,
@@ -85,7 +85,7 @@ const LOG_PREFIX = '[Admin App settings]';
 const MAX_FORM_LENGTH = 200_000;
 
 /** Every locale a project can offer. */
-const POOL = staticSettings.supportedLocales.map(({ code }) => code);
+const POOL = supportedLocaleCodes();
 
 const ValuesSchema = z.record(z.string(), z.json());
 const MembersSchema = z.array(z.strictObject({ path: z.array(z.string()), value: z.json().optional() }));
@@ -142,12 +142,11 @@ export async function loadSettingsGroup(
   if (!group) error(404, t('error.404'));
   if (!access.admitted) return null;
   if (!mayEdit(group, access)) error(403, t('error.403'));
-  const [members, app, account] = await Promise.all([
-    readMembers(writer, group),
+  const [app, project] = await Promise.all([
     readAppSettings(writer),
-    group.id === 'project' ? readAccountSettings(writer) : null
+    group.store === 'project' ? readProjectSettings(writer) : null
   ]);
-  if (!members) error(500, t('error.500'));
+  const members = storedMembersOf(group, project ?? app.settings);
   const stored = valuesByKey(members);
   return {
     id,
@@ -156,7 +155,7 @@ export async function loadSettingsGroup(
     facts: app.facts,
     unusable:
       group.store === 'app' ? group.fields.filter((field) => !isUsable(field, stored[keyOf(field)])).map(keyOf) : [],
-    account
+    account: project && group.id === 'project' ? await readAccountSettings(writer, project) : null
   };
 }
 
@@ -164,7 +163,7 @@ export async function loadSettingsGroup(
  * Save one group's form: only the settings it changed, against the values it was loaded with.
  * @param writer - The admin's writer.
  * @param id - The group the address names.
- * @param form - `values`, the form's values by key, and `expectedVersion`, the stored members it was loaded with, both as JSON.
+ * @param form - `values`, the edited values by key as `editedValues` picks them, and `expectedVersion`, the stored members it was loaded with, both as JSON.
  * @param locales - The project's locales, the default first.
  */
 export async function saveSettings(writer: SettingsWriter, id: string, form: FormData, locales: ReadonlyArray<string>) {
@@ -172,27 +171,31 @@ export async function saveSettings(writer: SettingsWriter, id: string, form: For
   const values = jsonFieldOf(form.get('values'), ValuesSchema, MAX_FORM_LENGTH);
   const expected = jsonFieldOf(form.get('expectedVersion'), MembersSchema, MAX_FORM_LENGTH);
   if (!group || !values || !expected || !namesFieldsOf(group, expected)) return badInput();
-  const references = await readReferences(writer);
-  if (!references) return internalError(LOG_PREFIX, 'readReferences');
+  const read = await readReferences(writer);
+  if (!read) return internalError(LOG_PREFIX, 'readReferences');
 
-  const read = settingChanges(group, valuesByKey(expected), values, {
+  const { references } = read;
+  const result = settingChanges(group, valuesByKey(expected), values, {
     locales,
     pool: POOL,
     constituencyGroups: new Set(Object.keys(references.constituencyGroups)),
     elections: new Set(Object.keys(references.elections)),
     questions: new Set(Object.keys(references.questions))
   });
-  if (read.type === 'invalid') return fail(422, read);
-  if (read.changes.length === 0) return { type: 'saved' as const };
+  if (result.type === 'invalid') return fail(422, result);
+  if (result.changes.length === 0) return { type: 'saved' as const };
 
   const outcome =
     group.store === 'app'
-      ? await writer.saveAppSettings(expected, read.changes)
-      : await writer.saveProjectSettings(valuesByKey(expected), valuesByKey(read.changes));
+      ? await writer.saveAppSettings(expected, result.changes)
+      : await writer.saveProjectSettings(valuesByKey(expected), valuesByKey(result.changes));
   switch (outcome.type) {
     case 'saved':
       return group.id === 'languages'
-        ? { type: 'saved' as const, locales: localesAfter({ ...valuesByKey(expected), ...valuesByKey(read.changes) }) }
+        ? {
+            type: 'saved' as const,
+            locales: localesAfter({ ...valuesByKey(expected), ...valuesByKey(result.changes) })
+          }
         : { type: 'saved' as const };
     case 'changed': {
       const current = await readMembers(writer, group);
@@ -238,21 +241,13 @@ async function readMembers(writer: SettingsWriter, group: SettingsGroup): Promis
 async function readAppSettings(
   writer: SettingsWriter
 ): Promise<{ settings: unknown; values: SettingValues; facts: SettingsFacts & SettingReferences }> {
-  const [stored, nominated, groups, elections, content] = await Promise.all([
+  const [stored, nominated, read] = await Promise.all([
     writer.getStoredSettings(),
     writer.getNominatedTypes(),
-    writer.listCollectionRows('constituency_groups', ['name']),
-    writer.listCollectionRows('elections', ['name']),
-    writer.listQuestionsAndCategories()
+    readReferences(writer)
   ]);
-  if (
-    stored.type !== 'success' ||
-    nominated.type !== 'success' ||
-    groups.type !== 'success' ||
-    elections.type !== 'success' ||
-    content.type !== 'success'
-  )
-    error(500, t('error.500'));
+  if (stored.type !== 'success' || nominated.type !== 'success' || !read) error(500, t('error.500'));
+  const { references, content } = read;
   const opinionCategories = new Set(
     content.categories.filter((row) => row.category_type === 'opinion' && !row.draft).map(({ id }) => id)
   );
@@ -261,57 +256,60 @@ async function readAppSettings(
     values: Object.fromEntries(
       APP_SETTING_FIELDS.map((field) => [
         keyOf(field),
-        effectiveValue({ store: 'app' }, field, memberAt(stored.settings, field.path))
+        effectiveValue({ store: 'app' }, field, getPath(stored.settings, field.path))
       ])
     ),
     facts: {
       opinionQuestions: content.questions.filter((row) => !row.draft && opinionCategories.has(row.category_id)).length,
       nominated: nominated.nominated,
-      ...referencesOf(groups.rows, elections.rows, content.questions)
+      ...references
     }
   };
 }
 
-/** The rows a setting can refer to, or null when they could not be read. */
-async function readReferences(writer: SettingsWriter): Promise<SettingReferences | null> {
+type QuestionContent = Extract<Awaited<ReturnType<SettingsWriter['listQuestionsAndCategories']>>, { type: 'success' }>;
+
+/** The rows a setting can refer to and the questions they were read with, or null when they could not be read. */
+async function readReferences(
+  writer: SettingsWriter
+): Promise<{ references: SettingReferences; content: QuestionContent } | null> {
   const [groups, elections, content] = await Promise.all([
     writer.listCollectionRows('constituency_groups', ['name']),
     writer.listCollectionRows('elections', ['name']),
     writer.listQuestionsAndCategories()
   ]);
-  return groups.type === 'success' && elections.type === 'success' && content.type === 'success'
-    ? referencesOf(groups.rows, elections.rows, content.questions)
-    : null;
+  if (groups.type !== 'success' || elections.type !== 'success' || content.type !== 'success') return null;
+  return {
+    references: {
+      constituencyGroups: namesById(groups.rows),
+      elections: namesById(elections.rows),
+      questions: namesById(content.questions)
+    },
+    content
+  };
 }
 
 type NamedRow = { id: string; [column: string]: unknown };
-
-function referencesOf(
-  groups: ReadonlyArray<NamedRow>,
-  elections: ReadonlyArray<NamedRow>,
-  questions: ReadonlyArray<{ id: string; name: LocalizedString | null }>
-): SettingReferences {
-  return {
-    constituencyGroups: namesById(groups),
-    elections: namesById(elections),
-    questions: namesById(questions)
-  };
-}
 
 function namesById(rows: ReadonlyArray<NamedRow>): Record<string, LocalizedString | null> {
   return Object.fromEntries(rows.map(({ id, name }) => [id, name as LocalizedString | null]));
 }
 
+/** The project's own settings. A failed read is a 500. */
+async function readProjectSettings(writer: SettingsWriter): Promise<ProjectSettings> {
+  const read = await writer.getProjectSettings();
+  if (read.type !== 'success') error(500, t('error.500'));
+  return read.project;
+}
+
 /** What only an administrator of the project's account changes. */
-async function readAccountSettings(writer: SettingsWriter): Promise<AccountSettings> {
-  const [project, features, host] = await Promise.all([
-    writer.getProjectSettings(),
-    writer.getEnabledFeatures(),
-    writer.getPrimaryHost()
-  ]);
-  if (project.type !== 'success') error(500, t('error.500'));
+async function readAccountSettings(
+  writer: SettingsWriter,
+  { status }: Pick<ProjectSettings, 'status'>
+): Promise<AccountSettings> {
+  const [features, host] = await Promise.all([writer.getEnabledFeatures(), writer.getPrimaryHost()]);
   return {
-    status: project.project.status,
+    status,
     features: features.type === 'success' ? features.features : null,
     host: host.type === 'success' ? host.host : null
   };

@@ -2,38 +2,20 @@ import { PENDING_TASK_KINDS } from '@openvaa/app-shared';
 import { choiceKey, defineListQuery, pageKey, searchKey, uuidKey } from '#lib/admin/utils/listQuery.ts';
 import { pageCount } from '#lib/admin/utils/urlList.ts';
 import { PENDING_TASKS_PAGE_SIZE } from '#lib/api/adminWriter.ts';
-import type { PendingTasksQuery } from '#lib/api/adminWriter.ts';
 
 export { PENDING_TASKS_PAGE_SIZE };
 
-const QUERY = defineListQuery({
+/**
+ * The pending-tasks queue's query as the address bar carries it, so a view of the queue can be bookmarked, shared and reloaded.
+ *
+ * The keys are the admin writer's own, so the parsed query is passed to it as it is. The page size is the database's and is never in the URL.
+ */
+export const PENDING_TASKS_QUERY = defineListQuery({
   kind: choiceKey(PENDING_TASK_KINDS),
   election: uuidKey(),
   q: searchKey(),
   page: pageKey()
 });
-
-/**
- * Read the pending-tasks queue's query from the address bar, so a view of the queue can be bookmarked, shared and reloaded.
- *
- * The keys are `kind`, `election`, `q` and `page`, the admin writer's own, so the parsed query is passed to it as it is. The page size is the database's and is never in the URL. A value this queue does not know is dropped to its default, so every address parses to a query the database accepts: the kind one of `PENDING_TASK_KINDS`, the election a uuid in lower case, the search trimmed and cut to 200 characters, and the page an integer from 1 up to 10000. Any other parameter is ignored.
- * @param params - The URL's search parameters.
- * @returns The query, with absent keys for the filters and the search it does not set.
- */
-export function parsePendingTasksQuery(params: URLSearchParams): PendingTasksQuery {
-  return QUERY.parse(params);
-}
-
-/**
- * Write the queue query as the search part of a URL, leaving out every key at its default.
- *
- * {@link parsePendingTasksQuery} reads the result back to the same query.
- * @param query - The query.
- * @returns The search part with its leading `?`, which is `?` alone when every key is at its default.
- */
-export function serializePendingTasksQuery(query: PendingTasksQuery): string {
-  return QUERY.serialize(query);
-}
 
 /**
  * The number of pages a queue of `total` rows fills.

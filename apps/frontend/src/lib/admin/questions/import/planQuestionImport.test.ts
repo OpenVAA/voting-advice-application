@@ -1,7 +1,8 @@
 import {
-  flattenQuestionTable,
-  parseQuestionImportJson,
-  parseQuestionImportTable,
+  flattenTable,
+  parseImportJson,
+  parseImportTable,
+  QUESTION_FORMAT,
   readCsv,
   writeCsv
 } from '@openvaa/app-shared';
@@ -55,20 +56,20 @@ function patchOf(
   categories: Array<Entry<CategoryPatch>> = [],
   notices: QuestionImportPatch['notices'] = []
 ): QuestionImportPatch {
-  return { format_version: 1, categories, questions, notices };
+  return { format_version: 1, question_categories: categories, questions, notices };
 }
 
 function csvPatch(doc: ReturnType<typeof fixture>['exported'], expansion: TableExpansion): QuestionImportPatch {
-  const read = readCsv(writeCsv(flattenQuestionTable(doc, { locales: LOCALES, expansion })));
+  const read = readCsv(writeCsv(flattenTable(QUESTION_FORMAT, doc, { locales: LOCALES, expansion })));
   if (!read.success) throw new Error(read.code);
-  const parsed = parseQuestionImportTable(read.rows, { locales: LOCALES, delimiter: read.delimiter });
+  const parsed = parseImportTable(QUESTION_FORMAT, read.rows, { locales: LOCALES, delimiter: read.delimiter });
   if (!parsed.success || parsed.issues.length) throw new Error(JSON.stringify(parsed.issues));
   return parsed.patch;
 }
 
 describe('planQuestionImport: an unchanged export plans to nothing', () => {
   const { snapshot, exported } = fixture();
-  const jsonParse = parseQuestionImportJson(JSON.parse(JSON.stringify(exported)), { locales: LOCALES });
+  const jsonParse = parseImportJson(QUESTION_FORMAT, JSON.parse(JSON.stringify(exported)), { locales: LOCALES });
   if (!jsonParse.success) throw new Error('fixture JSON does not parse');
   const files: Array<[string, QuestionImportPatch]> = [
     ['json', jsonParse.patch],
@@ -253,7 +254,7 @@ describe('planQuestionImport: match, merge, validate and commit', () => {
 
 describe('planQuestionImport: stored text in locales the project does not serve', () => {
   const { snapshot, exported } = fixture();
-  const jsonParse = parseQuestionImportJson(JSON.parse(JSON.stringify(exported)), { locales: LOCALES });
+  const jsonParse = parseImportJson(QUESTION_FORMAT, JSON.parse(JSON.stringify(exported)), { locales: LOCALES });
   if (!jsonParse.success) throw new Error('fixture JSON does not parse');
 
   it('adds one file notice naming the left-out locales and leaves the commit alone', () => {

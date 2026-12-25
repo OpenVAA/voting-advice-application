@@ -48,11 +48,11 @@
     },
     "total": [
       {
-        "declarations": ["input count"],
+        "declarations": ["input count", "input total"],
         "selectors": ["count"],
         "match": {
           "count=1": "1 Text",
-          "count=*": "{count} Texter"
+          "count=*": "{total} Texter"
         }
       }
     ],
@@ -85,6 +85,7 @@
       "shipped": "Originaltext:",
       "useShipped": "Den Original benotzen",
       "useShippedOf": "Den Original benotzen: {language}",
+      "shownInstead": "Dësen Text ass an dëser Sprooch net nei formuléiert, dofir gesinn d’Leit dem Projet säin eegenen Text an enger anerer Sprooch: {language}.",
       "parameters": "D’App fëllt {names} aus. Loosst se esou, wéi se sinn, egal wou se am Saz stinn.",
       "forms": "Dësen Text huet méi Formen, zum Beispill eng fir een eenzelt Element an eng fir méi. Ännert nëmmen d’Wierder an de bannenzege geschweefte Klameren a behaalt d’Form other.",
       "brokenStored": "Dësen Text huet e Feeler, an d’Appe weisen e vläicht falsch oder weisen den Original."
@@ -108,11 +109,11 @@
       "importIntro": "Wielt eng Datei, déi vun dëser Säit exportéiert gouf. Nëmmen d’Texter, déi vun den Originaler ofwäichen, gi gespäichert, an Dir gesitt d’Ännerunge virum Späicheren.",
       "absent": [
         {
-          "declarations": ["input count"],
+          "declarations": ["input count", "input total"],
           "selectors": ["count"],
           "match": {
             "count=1": "1 Text ass net an der Datei a bleift, wéi en ass.",
-            "count=*": "{count} Texter sinn net an der Datei a bleiwen, wéi se sinn."
+            "count=*": "{total} Texter sinn net an der Datei a bleiwen, wéi se sinn."
           }
         }
       ],

@@ -690,7 +690,7 @@ When reading the data again forwards the user to another step of the editor, bec
             {:else}
               {#if view.card.state === 'kept' && view.card.confirmed}
                 <p class="small-info mt-md" data-testid="nomination-editor-confirmed-note">
-                  {t('contestantApp.nominations.details.confirmedNote')}
+                  {t(`contestantApp.nominations.details.confirmedNote.${textType}`)}
                 </p>
               {/if}
               {#if view.card.state === 'new'}

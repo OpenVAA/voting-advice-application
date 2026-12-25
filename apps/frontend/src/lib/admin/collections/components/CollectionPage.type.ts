@@ -1,7 +1,12 @@
 import type { AdminPageProps } from '#lib/admin/components/page/index.ts';
 import type { AdminCollection, CollectionQuery } from '../collectionDescription';
-import type { CollectionListPage } from '../collectionPage';
-import type { CollectionTransfer } from '../collectionTransfer';
+import type { CollectionListPage } from '../collectionListPage';
+import type { TrackedTransfer } from '../collectionTransfer';
+
+/**
+ * What a list page loads. `page` is null when nothing was read, `error` true when a read failed.
+ */
+export type CollectionListData = { query: CollectionQuery; page: CollectionListPage | null; error: boolean };
 
 export type CollectionPageProps = Omit<AdminPageProps, 'title' | 'children' | 'ingress'> & {
   /**
@@ -11,11 +16,11 @@ export type CollectionPageProps = Omit<AdminPageProps, 'title' | 'children' | 'i
   /**
    * The export and import of the collection. Without it the page offers neither.
    */
-  transfer?: CollectionTransfer;
+  transfer?: TrackedTransfer;
   /**
    * What the page's load answered.
    */
-  data: { query: CollectionQuery; page: CollectionListPage | null; error: boolean };
+  data: CollectionListData;
   /**
    * The address of the page a row is created on. Without it no row can be added.
    */

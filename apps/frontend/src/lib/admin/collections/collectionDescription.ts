@@ -1,3 +1,4 @@
+import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
 import { defineListQuery, pageKey, searchKey, sortKey } from '#lib/admin/utils/listQuery.ts';
 import type { GrantPermission, InterchangeCollection, InterchangeField, InterchangeFormat } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
@@ -121,26 +122,6 @@ export type CollectionQuery = ListQueryOf<{
   page: ReturnType<typeof pageKey>;
 }>;
 
-/** The kinds of field the editor has a control for. A JSON value is edited where its meaning is known, or through an import. */
-const EDITABLE_TYPES: ReadonlyArray<InterchangeField['type']> = [
-  'text',
-  'choice',
-  'choiceList',
-  'boolean',
-  'number',
-  'date',
-  'localized',
-  'color',
-  'reference',
-  'referenceList'
-];
-
-/** The kinds of field a list can show in a cell. */
-const LISTED_TYPES: ReadonlyArray<InterchangeField['type']> = [
-  ...EDITABLE_TYPES.filter((type) => type !== 'color'),
-  'externalId'
-];
-
 /**
  * Describe a collection. A description that asks for a control or a cell that a field's type has none of, or leaves a value of a choice without words, is a mistake in the code and throws.
  * @param input - See {@link AdminCollectionInput}.
@@ -185,7 +166,7 @@ export function defineAdminCollection<
   const listed = [...new Set<string>([...columns, ...nameFields])].filter((key) => key !== 'external_id');
   const derivedKeys = derivedFields.map(([key]) => key);
   const shown = [...new Set([...listed, ...editor, ...derivedKeys])];
-  const entityColumns = entity ? ['image', ...(hasAnswers(entity) ? ['answers'] : [])] : [];
+  const entityColumns = entity ? ['image', ...(editsAnswers(entity) ? ['answers'] : [])] : [];
   return {
     name,
     testId,
@@ -207,9 +188,29 @@ export function defineAdminCollection<
   };
 }
 
-/** Whether entities of the type have answers of their own. */
-export function hasAnswers({ type }: AdminCollectionEntity): boolean {
-  return type === 'candidate' || type === 'organization';
+/** The kinds of field the editor has a control for. A JSON value is edited where its meaning is known, or through an import. */
+const EDITABLE_TYPES: ReadonlyArray<InterchangeField['type']> = [
+  'text',
+  'choice',
+  'choiceList',
+  'boolean',
+  'number',
+  'date',
+  'localized',
+  'color',
+  'reference',
+  'referenceList'
+];
+
+/** The kinds of field a list can show in a cell. */
+const LISTED_TYPES: ReadonlyArray<InterchangeField['type']> = [
+  ...EDITABLE_TYPES.filter((type) => type !== 'color'),
+  'externalId'
+];
+
+/** Whether the editor shows the answers of an entity: of the types that a question can apply to. */
+export function editsAnswers({ type }: AdminCollectionEntity): boolean {
+  return (SERVED_ENTITY_TYPES as ReadonlyArray<EntityType>).includes(type);
 }
 
 /** The table column a field is stored in: a reference's holds the ids of the rows it names. */

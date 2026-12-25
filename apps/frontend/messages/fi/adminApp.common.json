@@ -18,7 +18,8 @@
       "apply": "Käytä",
       "constituency": "Vaalipiiri",
       "active": "Käytössä olevat suodattimet",
-      "remove": "Poista suodatin: {filter}"
+      "remove": "Poista suodatin: {filter}",
+      "value": "{field}: {value}"
     },
     "groups": {
       "people": "Ihmiset ja viestit",

@@ -18,11 +18,11 @@ What a question's row in the import's preview shows when the change alters what 
 <script lang="ts">
   import { SemanticChanges } from '#lib/admin/questions/components/index.ts';
   import type { ImportRowDetailsProps } from '#lib/admin/collections/import/importDescription.type.ts';
-  import type { ImportPlanRow } from '../importPlan.type';
+  import type { QuestionConfirmation } from '../importPlan.type';
 
   let { row }: ImportRowDetailsProps = $props();
 
-  const confirm = $derived((row as ImportPlanRow).confirm);
+  const confirm = $derived(row.confirm as QuestionConfirmation | undefined);
 </script>
 
 {#if confirm}

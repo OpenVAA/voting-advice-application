@@ -39,6 +39,7 @@
       "open": "Open the calendar: {field}",
       "clear": "Clear: {field}",
       "empty": "Empty",
+      "selected": "Selected date: {date}",
       "previousMonth": "Previous month",
       "nextMonth": "Next month"
     },
@@ -48,6 +49,7 @@
     },
     "editorForm": {
       "conflict": "This was changed after you opened it, by another admin or by a background job. Reload to see the current version, which discards your changes, or save again to replace it.",
+      "conflictEditsOnly": "Somebody else has changed something here after you opened it. Reload to see the current version, which discards your changes, or save again: only what you changed is saved, and their other changes are kept.",
       "reload": "Reload",
       "leave": {
         "title": "Leave without saving?",
@@ -69,6 +71,7 @@
       "notConfirmed": "It is not confirmed.",
       "noNomination": "It has no confirmed nomination.",
       "parentNotConfirmed": "The party or alliance it is nominated under is not confirmed.",
+      "noneUnder": "No candidate or party with a confirmed nomination is listed under it.",
       "notOpen": "The Voter App is not open."
     }
   }

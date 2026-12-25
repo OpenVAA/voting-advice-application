@@ -1,14 +1,22 @@
-import { CODE_INVITATION, isEqualJson, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+import { CODE_INVITATION, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
 import { isEmptyValue } from '#lib/admin/collections/import/importValues.ts';
 import { locateIssue } from '#lib/admin/collections/import/planRows.ts';
+import { isEmailLike } from '#lib/utils/email.ts';
+import { ENTITY_TYPE_BY_COLLECTION, PARENT_KEYS } from './entityCollections';
 import { mergeAnswers } from './mergeAnswers';
-import { isSameNomination, mergeNominations, PARENT_KEYS } from './mergeNominations';
+import { mergeNominations, nominationKey } from './mergeNominations';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
-import type { ImportCommitItem } from '#lib/admin/collections/import/importPlan.type.ts';
+import type {
+  ImportCommitItem,
+  ImportNotice,
+  SharedNoticeCode,
+  StoredRecord
+} from '#lib/admin/collections/import/importPlan.type.ts';
 import type { ImportItem } from '#lib/admin/collections/import/importValues.ts';
 import type { ImportRules } from '#lib/admin/collections/import/planImport.ts';
-import type { ItemIssue, PlanningRow } from '#lib/admin/collections/import/planRows.ts';
+import type { PlanningRow } from '#lib/admin/collections/import/planRows.ts';
+import type { EntityIssue, EntityNoticeCode } from './entityImportCodes';
 import type { EntityImportContext } from './entityImportContext';
 import type { InterchangeAnswers } from './mergeAnswers';
 
@@ -43,7 +51,7 @@ export function entityRules({ context, locales, defaultLocale }: EntityRulesInpu
     const { elections, questions, modes, mayConfirm, ...access } = context();
     reached ??= { candidate: new Set(access.reached.candidate), organization: new Set(access.reached.organization) };
 
-    function refuse(key: string, issues: ReadonlyArray<ItemIssue>): void {
+    function refuse(key: string, issues: ReadonlyArray<EntityIssue>): void {
       row.issues.push(
         ...issues.map((issue) => locateIssue({ ...issue, path: [key, ...issue.path] }, planned, { fromFile: true }))
       );
@@ -66,7 +74,7 @@ export function entityRules({ context, locales, defaultLocale }: EntityRulesInpu
       });
       merged.nominations = nominations;
       planned.recordPairs = { nominations: pairs };
-      if (kept > 0) row.notices.push({ code: 'nominationsKept', params: { count: kept } });
+      if (kept > 0) row.notices.push(entityNotice('nominationsKept', { count: kept }));
       refuse('nominations', issues);
     }
     if (!isEmptyValue(patchItem.answers)) {
@@ -83,7 +91,7 @@ export function entityRules({ context, locales, defaultLocale }: EntityRulesInpu
       const invitation = patchItem.invitation.trim();
       const mode = invitation.toLowerCase() === CODE_INVITATION ? 'code' : 'email';
       if (reached[type].has(row.externalId)) invitationsSkipped++;
-      else if (mode === 'email' && !ADDRESS.test(invitation))
+      else if (mode === 'email' && !isEmailLike(invitation))
         refuse('invitation', [{ code: 'invalid_invitation', path: [] }]);
       else if (!modes[type].includes(mode)) refuse('invitation', [{ code: `invitation_${mode}_off`, path: [] }]);
       else merged.invitation = mode === 'code' ? CODE_INVITATION : invitation;
@@ -93,16 +101,24 @@ export function entityRules({ context, locales, defaultLocale }: EntityRulesInpu
   return {
     plannerKeys: ENTITY_PLANNER_KEYS,
     adjust,
-    fileNotices: () => [
-      ...(invitationsSkipped > 0 ? [{ code: 'invitationsSkipped', params: { count: invitationsSkipped } }] : []),
-      ...(unserved.size > 0 ? [{ code: 'unservedLocales', params: { languages: [...unserved].sort() } }] : [])
-    ],
+    fileNotices: (rows) => {
+      const parents = createdParents(rows, context);
+      return [
+        ...(parents.length > 0 ? [entityNotice('parentsCreated', { count: parents.length, ids: parents })] : []),
+        ...(invitationsSkipped > 0 ? [entityNotice('invitationsSkipped', { count: invitationsSkipped })] : []),
+        ...(unserved.size > 0 ? [entityNotice('unservedLocales', { languages: [...unserved].sort() })] : [])
+      ];
+    },
     commitItem: (planned, item) => entityCommitItem(planned, item, context().mayConfirm.entities),
     versions: (planned) =>
       changedNominations(planned).flatMap(({ record }) =>
-        record ? [{ kind: 'nomination', external_id: record.id, updated_at: record.updated_at }] : []
+        record ? [{ kind: 'nomination', id: record.id, updated_at: record.updated_at }] : []
       )
   };
+}
+
+function entityNotice(code: EntityNoticeCode | SharedNoticeCode, params: ImportNotice['params']): ImportNotice {
+  return { code, params };
 }
 
 /** Whether a type of entity has editors of its own. */
@@ -120,20 +136,60 @@ function candidateNames({ patchItem, merged, stored }: PlanningRow, locale: stri
   return { ...(file ? { file: { [locale]: file } } : {}), ...(before ? { stored: { [locale]: before } } : {}) };
 }
 
-/** What an address looks like; the database decides. */
-const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** The nominations of a row that are new or changed, each with the row it is stored as. */
-function changedNominations({ stored, merged, recordPairs }: PlanningRow) {
+/** The nominations of a row that are new or that its changes name, each with the row it is stored as. */
+function changedNominations({ row, stored, merged, recordPairs }: PlanningRow): Array<{
+  nomination: ImportItem;
+  from?: ImportItem;
+  record?: StoredRecord;
+}> {
   const before = (stored?.item.nominations ?? []) as Array<ImportItem>;
   const pairs = recordPairs?.nominations;
   if (!pairs) return [];
+  const changed = new Set(row.changes.map(({ ref }) => (ref.at === 'record' ? ref.index : undefined)));
   return ((merged.nominations ?? []) as Array<ImportItem>).flatMap((nomination, index) => {
     const position = pairs[index];
-    const from = position === undefined ? undefined : before[position];
-    if (from && isSameNomination(from, nomination)) return [];
-    return [{ nomination, from, record: position === undefined ? undefined : stored!.records!.nominations[position] }];
+    if (position === undefined) return [{ nomination }];
+    return changed.has(index)
+      ? [{ nomination, from: before[position], record: stored!.records!.nominations[position] }]
+      : [];
   });
+}
+
+/**
+ * The external ids of the parents for which the database creates a nomination, because a new or changed nomination names them and neither the project nor the file nominates them there. A faction's nomination needs one of its party.
+ */
+function createdParents(rows: ReadonlyArray<PlanningRow>, context: () => EntityImportContext): Array<string> {
+  const entities = rows.filter(
+    ({ collection, row }) => Object.hasOwn(ENTITY_TYPE_BY_COLLECTION, collection) && row.outcome !== 'error'
+  );
+  if (entities.length === 0) return [];
+  const nominated = new Set(context().nominated);
+  const parties = new Map(Object.entries(context().parties));
+  for (const { row, merged } of entities) {
+    const type = row.kind as EntityType;
+    if (type === 'faction') parties.set(row.externalId, merged.organization as string);
+    for (const nomination of (merged.nominations ?? []) as Array<ImportItem>)
+      nominated.add(nominationKey(type, row.externalId, nomination));
+  }
+  const created = new Map<string, string>();
+
+  function need(type: EntityType, externalId: string | undefined, nomination: ImportItem): void {
+    if (externalId === undefined) return;
+    const key = nominationKey(type, externalId, nomination);
+    if (nominated.has(key)) return;
+    nominated.add(key);
+    created.set(`${type}:${externalId}`, externalId);
+    if (type === 'faction') need('organization', parties.get(externalId), nomination);
+  }
+
+  for (const planned of entities) {
+    const type = planned.row.kind as EntityType;
+    for (const { nomination } of changedNominations(planned)) {
+      if (type === 'faction') need('organization', parties.get(planned.row.externalId), nomination);
+      for (const key of PARENT_KEYS[type]) need(key, nomination[key] as string | undefined, nomination);
+    }
+  }
+  return [...created.values()];
 }
 
 /** What the commit writes of an entity: its changed columns, the nominations and answers that change, and its invitation. */
@@ -154,9 +210,9 @@ function entityCommitItem(planned: PlanningRow, item: ImportCommitItem, mayConfi
       ? {}
       : { confirmed: nomination.confirmed ?? false })
   }));
-  const answers = changedAnswers(
-    (stored?.item.answers ?? {}) as InterchangeAnswers,
-    (merged.answers ?? {}) as InterchangeAnswers
+  const after = (merged.answers ?? {}) as InterchangeAnswers;
+  const answers = Object.fromEntries(
+    row.changes.flatMap(({ ref }) => (ref.at === 'answer' ? [[ref.question, after[ref.question] ?? null]] : []))
   );
   const { invitation } = merged;
   return {
@@ -175,13 +231,4 @@ function parentOf(type: EntityType, nomination: ImportItem, requestsParent: bool
   const key = keys.find((parent) => nomination[parent] !== undefined);
   if (key) return { parent: { type: key, external_id: nomination[key] } };
   return keys.length === 0 || requestsParent ? {} : { parent: null };
-}
-
-/** The answers that differ, a removed one as `null`. */
-function changedAnswers(before: InterchangeAnswers, after: InterchangeAnswers): Record<string, unknown> {
-  return Object.fromEntries(
-    [...new Set([...Object.keys(before), ...Object.keys(after)])]
-      .filter((id) => !isEqualJson(before[id], after[id]))
-      .map((id) => [id, after[id] ?? null])
-  );
 }

@@ -6,15 +6,19 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
 
 - **Preview:** how many people get the mail, in which languages, who is left out and why, and the copy of a chosen recipient.
 - **Test:** that copy, mailed to the administrator's own address.
-- **Send:** a dialog states the exact count. When the group has changed since the count, nothing is sent: the change is told, and the new count is confirmed again.
+- **Send:** a dialog states the exact count. When the group, a detail in it or the texts have changed since the count, nothing is sent: the change is told, and the new count is confirmed again.
 
 ### Properties
 
 - `mailing`: the draft, with its texts saved.
+
+### Tracking events
+
+- `adminMailing_started`: sent with the `kind` `message`, the `entityType` and the number of `recipients` when the sending starts.
 -->
 
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { Picker } from '#lib/admin/components/picker/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
@@ -22,6 +26,7 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
   import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { refreshAll } from '$app/navigation';
   import { MAIL_PROBLEM_LABELS, MAILING_REFUSAL_LABELS } from '../labels';
   import type { ContestantAdminRefusal, MailingPreview, MassMailProblem } from '@openvaa/app-shared';
@@ -31,15 +36,15 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
 
   let { mailing }: MailingSendProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
-  const { t } = ctx;
+  const { t, track } = ctx;
   const uid = $props.id();
   const REASON_ID = `${uid}-reason`;
 
   let preview = $state.raw<MailingPreview | undefined>();
   let recipient = $state('0');
-  let busy = $state<'preview' | 'test' | undefined>();
+  let busy = $state<'preview' | 'test' | undefined>('preview');
   let notice = $state.raw<{ tone: StatusBannerTone; text: string } | undefined>();
   let sendDialog = $state<ConfirmDialog | undefined>();
 
@@ -49,9 +54,10 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
   const sentences = $derived(preview ? sentencesOf(preview) : []);
   /** Why the mail cannot be sent now. */
   const blocked = $derived.by((): string => {
-    if (!preview || busy === 'preview') return t('adminApp.mailings.send.counting');
+    if (busy === 'preview') return t('adminApp.mailings.send.counting');
+    if (!preview) return t('adminApp.mailings.refusals.failure');
     if (outdated) return t('adminApp.mailings.send.outdated');
-    if (preview.problems.length > 0) return t('adminApp.mailings.refusals.notReady');
+    if (preview.text_problems.length > 0) return t('adminApp.mailings.refusals.notReady');
     if (recipients === 0) return t('adminApp.mailings.refusals.empty');
     return recipients > preview.left ? t('adminApp.mailings.refusals.limit') : '';
   });
@@ -65,10 +71,13 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
     without_account,
     locales
   }: MailingPreview): Array<string> {
-    const languages = Object.entries(locales).map(([code, count]) => `${localeName(code, ctx.locale)} ${count}`);
+    const languages = Object.entries(locales).map(([code, count]) =>
+      t('adminApp.mailings.send.languageCount', { language: localeName(code, ctx.locale), count })
+    );
+    const list = new Intl.ListFormat(ctx.locale, { style: 'short', type: 'unit' });
     return [
       t(`adminApp.mailings.send.contestants.${mailing.entity_type}`, { count: contestants }),
-      ...(languages.length > 0 ? [t('adminApp.mailings.send.languages', { languages: languages.join(', ') })] : []),
+      ...(languages.length > 0 ? [t('adminApp.mailings.send.languages', { languages: list.format(languages) })] : []),
       ...(unreached > 0 ? [t('adminApp.mailings.send.unreached', { count: unreached })] : []),
       ...(incomplete > 0 ? [t('adminApp.mailings.send.incomplete', { count: incomplete })] : []),
       ...(without_account > 0 ? [t('adminApp.mailings.send.withoutAccount', { count: without_account })] : [])
@@ -91,13 +100,21 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
     return t((reason && MAILING_REFUSAL_LABELS[reason]) || 'adminApp.mailings.refusals.failure');
   }
 
-  /** Count the recipients again and read the chosen one's copy. */
-  async function count(): Promise<void> {
+  /**
+   * Count the recipients again and read the chosen one's copy.
+   * @returns Whether they could be counted; if not, the notice says why.
+   */
+  async function count(): Promise<boolean> {
     busy = 'preview';
+    notice = undefined;
     const result = await postAction('preview', { recipient });
     busy = undefined;
-    if (result?.type === 'success' && result.data) preview = result.data.preview as MailingPreview;
-    else notice = { tone: 'error', text: refusalText(result) };
+    if (result?.type === 'success' && result.data) {
+      preview = result.data.preview as MailingPreview;
+      return true;
+    }
+    notice = { tone: 'error', text: refusalText(result) };
+    return false;
   }
 
   async function test(): Promise<void> {
@@ -115,12 +132,27 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
   async function start(): Promise<string | void> {
     if (!preview) return;
     const before = preview.recipients;
-    const result = await postAction('start', { digest: preview.digest, updatedAt: preview.updated_at });
-    if (result?.type === 'success') return refreshAll();
+    const result = await postAction('start', {
+      digest: preview.digest,
+      updatedAt: preview.updated_at,
+      recipients: `${before}`
+    });
+    if (result?.type === 'success') {
+      track('adminMailing_started', {
+        kind: 'message',
+        entityType: mailing.entity_type,
+        recipients: result.data?.recipients as number
+      });
+      await refreshAll();
+      // The progress has replaced this component, and with it the dialog and the button that had focus.
+      await tick();
+      focusNavigationTarget();
+      return;
+    }
     if (reasonOf(result) !== 'changed') return refusalText(result);
     recipient = '0';
-    await count();
-    notice = { tone: 'warning', text: t('adminApp.mailings.send.changed', { before, now: recipients }) };
+    if (await count())
+      notice = { tone: 'warning', text: t('adminApp.mailings.send.changed', { before, now: recipients }) };
   }
 </script>
 
@@ -137,7 +169,7 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
     <p class="text-lg font-bold" data-testid="admin-mailing-count">
       {t('adminApp.mailings.send.recipients', { count: recipients })}
     </p>
-    <ul class="ml-lg list-disc" data-testid="admin-mailing-summary">
+    <ul class="ps-lg list-disc" data-testid="admin-mailing-summary">
       {#each sentences as sentence (sentence)}
         <li>{sentence}</li>
       {/each}
@@ -147,19 +179,10 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
     </p>
   </div>
 
-  {#if outdated}
-    <StatusBanner mode="static" tone="warning" data-testid="admin-mailing-outdated">
-      {t('adminApp.mailings.send.outdated')}
-      <Button
-        type="button"
-        class="w-auto"
-        text={t('adminApp.components.editorForm.reload')}
-        onclick={() => void refreshAll()} />
-    </StatusBanner>
-  {:else if preview.problems.length > 0}
+  {#if !outdated && preview.text_problems.length > 0}
     <StatusBanner mode="static" tone="warning" data-testid="admin-mailing-problems">
-      <ul class="ml-lg list-disc">
-        {#each preview.problems as problem (JSON.stringify(problem))}
+      <ul class="ps-lg list-disc">
+        {#each preview.text_problems as problem (JSON.stringify(problem))}
           <li>{problemText(problem)}</li>
         {/each}
       </ul>
@@ -180,12 +203,11 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
       inputTestId="admin-mailing-recipient" />
     {#if preview.sample}
       <article
-        class="border-base-300 p-md rounded-md border"
-        lang={preview.sample.locale}
+        class="border-base-300 p-md rounded-lg border"
         aria-label={t('adminApp.mailings.send.copy')}
         data-testid="admin-mailing-sample">
-        <p class="mb-md font-bold">{preview.sample.subject}</p>
-        <p class="break-words whitespace-pre-wrap">{preview.sample.text.trim()}</p>
+        <p class="mb-md font-bold" lang={preview.sample.locale}>{preview.sample.subject}</p>
+        <p class="break-words whitespace-pre-wrap" lang={preview.sample.locale}>{preview.sample.text.trim()}</p>
       </article>
     {:else}
       <p data-testid="admin-mailing-no-sample">{t('adminApp.mailings.send.noCopy')}</p>
@@ -193,10 +215,19 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
   {/if}
 {/if}
 
-{#if blocked}
-  <p id={REASON_ID} role="status" data-testid="admin-mailing-blocked">{blocked}</p>
-{/if}
+<!-- Always mounted, so that the end of a count is announced. -->
+<p id={REASON_ID} role="status" class={blocked ? undefined : 'sr-only'} data-testid="admin-mailing-blocked">
+  {blocked || t('adminApp.mailings.send.recipients', { count: recipients })}
+</p>
 <div class="gap-md flex flex-wrap">
+  {#if outdated}
+    <Button
+      type="button"
+      class="w-auto"
+      text={t('adminApp.components.editorForm.reload')}
+      onclick={() => void refreshAll()}
+      data-testid="admin-mailing-reload" />
+  {/if}
   <Button
     type="button"
     class="w-auto"

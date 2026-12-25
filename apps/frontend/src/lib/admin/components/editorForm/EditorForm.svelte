@@ -8,13 +8,14 @@ The form in which one row of a collection is created or edited in the Admin App,
 - **Refused saves:** the errors of the fields are listed in an error summary, which takes focus once per refused save; any other refusal is a dismissible alert.
 - **Versions:** the form posts the version it was loaded with. After a save over a newer one it says so with Reload, keeps what the admin wrote, and saves again over the newer version.
 - **Leaving:** while there are unsaved changes, a navigation away is held by a dialog. Cancel in it keeps everything and focuses the save button. Closing the tab uses the browser's own prompt, and Log out asks first. The form's own Cancel leaves without asking.
-- **Questions of the editor's own:** a `check` runs before each save. When it has to ask something first, it opens its dialog and answers `ask`, and the dialog's confirmation calls `submitConfirmed`, which posts `confirmed` with that one save.
+- **Questions of the editor's own:** a `check` runs before each save. When it has to ask something first, it opens its dialog and answers `ask`, and the dialog's confirmation calls `submitConfirmed`, which posts `saveConfirmed` with that one save.
 
 ### Properties
 
 - `testIdPrefix`: the start of the `data-testid`s: `-form`, `-save`, `-cancel`, `-status`, `-errors`, `-conflict`, `-reload`, `-refused` and `-leave-confirm`.
 - `submitLabel`, `cancelHref`: the save button's text, and where Cancel goes.
 - `version`, `conflict`, `onReload`: the version a save replaces, whether the last save met a newer one, and what follows its Reload.
+- `editsOnly`: whether the form posts only what was edited, so that a save over a newer version keeps the other changes in it, as the conflict message then says. Default: `false`
 - `resubmittable`, `saved`: whether the form is mounted with refused values, and whether after a save.
 - `errors`, `refusal`, `refusalAction`, `reply`, `status`, `check`: the outcome of the last save, and the check before the next.
 - `element`: the `<form>`, bindable.
@@ -63,6 +64,7 @@ The form in which one row of a collection is created or edited in the Admin App,
     cancelHref,
     version,
     conflict = false,
+    editsOnly = false,
     onReload,
     resubmittable = false,
     saved = false,
@@ -84,8 +86,8 @@ The form in which one row of a collection is created or edited in the Admin App,
   const uid = $props.id();
   const saveId = `${uid}-save`;
 
-  /** The posted names that say how a save is made, not what is saved. */
-  const CONTROL_NAMES = ['expectedVersion', 'confirmed'];
+  /** The posted names that say how a save is made, not what is saved. No field may have one of them. */
+  const CONTROL_NAMES = ['expectedVersion', 'saveConfirmed'];
 
   /** The fields as they were mounted or last saved, and as they are now, serialized; null until mounted. */
   let baseline = $state<string | null>(null);
@@ -149,9 +151,10 @@ The form in which one row of a collection is created or edited in the Admin App,
     return JSON.stringify(entries.map(([name, value]) => [name, describe(value)]));
   }
 
-  /** A field's value as text; a chosen file by what tells it from another. */
+  /** A field's value as text; a chosen file by what tells it from another. An empty file input posts a nameless file dated now. */
   function describe(value: FormDataEntryValue): string {
-    return typeof value === 'string' ? value : `${value.name}:${value.size}:${value.lastModified}`;
+    if (typeof value === 'string') return value;
+    return value.name ? `${value.name}:${value.size}:${value.lastModified}` : '';
   }
 
   function submit({ cancel }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
@@ -204,7 +207,7 @@ The form in which one row of a collection is created or edited in the Admin App,
     <input type="hidden" name="expectedVersion" value={version} />
   {/if}
   {#if confirmed}
-    <input type="hidden" name="confirmed" value="true" />
+    <input type="hidden" name="saveConfirmed" value="true" />
   {/if}
 
   {@render children()}
@@ -230,7 +233,9 @@ The form in which one row of a collection is created or edited in the Admin App,
           mode="alert"
           tone="warning"
           dismissible={false}
-          message={t('adminApp.components.editorForm.conflict')}
+          message={t(
+            editsOnly ? 'adminApp.components.editorForm.conflictEditsOnly' : 'adminApp.components.editorForm.conflict'
+          )}
           data-testid="{testIdPrefix}-conflict">
           <Button
             type="button"

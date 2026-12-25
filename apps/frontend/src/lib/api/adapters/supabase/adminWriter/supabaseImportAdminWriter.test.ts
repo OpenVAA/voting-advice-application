@@ -36,7 +36,7 @@ const COMMIT = {
   items: { candidates: [{ external_id: 'aino', first_name: 'Aino' }] },
   versions: [
     { kind: 'candidate', external_id: 'aino', updated_at: null },
-    { kind: 'nomination', external_id: 'nomination-1', updated_at: VERSION }
+    { kind: 'nomination', id: 'nomination-1', updated_at: VERSION }
   ]
 } as unknown as Parameters<SupabaseAdminWriter['importEntities']>[0];
 

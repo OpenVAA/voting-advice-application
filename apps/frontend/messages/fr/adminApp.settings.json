@@ -214,6 +214,7 @@
         "trackEvents": "Mesurer aussi les actions des visiteurs",
         "trackEventsHint": "Sans cette option, seules les pages vues sont comptées.",
         "consentMode": "Consentement",
+        "consentModeHint": "Établissez la base légale avant de mesurer sans consentement.",
         "visitIdMode": "Identifiant de visite"
       },
       "frontPage": {
@@ -325,6 +326,7 @@
     },
     "registration": {
       "noModes": "aucun mode d’inscription",
+      "summary": "{type} : {modes}.",
       "candidate": "Candidats",
       "organization": "Partis",
       "candidateModes": "Comment les candidats peuvent s’inscrire",
@@ -341,9 +343,9 @@
           }
         }
       ],
-      "noCandidates": "Les résultats présentent les candidats, mais aucune candidature de candidat n’est confirmée.",
-      "noOrganizations": "Les résultats présentent les partis, mais aucune candidature de parti n’est confirmée.",
-      "noAlliances": "Les résultats présentent les alliances, mais aucune candidature d’alliance n’est confirmée.",
+      "noCandidates": "Les résultats présentent les candidats, mais les électeurs n’en voient aucun : un candidat, sa candidature et tout ce dont elle dépend doivent être confirmés.",
+      "noOrganizations": "Les résultats présentent les partis, mais les électeurs n’en voient aucun : un parti, sa candidature et tout ce dont elle dépend doivent être confirmés.",
+      "noAlliances": "Les résultats présentent les alliances, mais les électeurs n’en voient aucune : une alliance, sa candidature et un parti qui en dépend doivent être confirmés.",
       "cardQuestion": "La carte affiche la réponse à une question qui n’existe plus. Retirez-la.",
       "constituencyGroup": "Le groupe de circonscriptions choisi n’existe plus. Choisissez-en un autre ou aucun.",
       "noRegistration": "L’application des candidats est ouverte, mais personne ne peut s’inscrire : aucun mode d’inscription n’est autorisé.",
@@ -365,7 +367,8 @@
       "contestantAppOff": "Les candidats et les partis ne peuvent plus utiliser l’application des candidats ni s’inscrire. Leurs réponses sont conservées.",
       "locked": "Les candidats et les partis ne peuvent plus rien modifier, et personne ne peut s’inscrire.",
       "registration": "Les invitations ouvertes d’un type que vous avez retiré cessent de fonctionner jusqu’à ce qu’il soit à nouveau autorisé.",
-      "analyticsOff": "L’utilisation des applications n’est plus mesurée, pages vues comprises."
+      "analyticsOff": "L’utilisation des applications n’est plus mesurée, pages vues comprises.",
+      "consentFree": "Le consentement des électeurs n’est pas demandé : ce qu’ils font dans l’application est mesuré sans leur demander."
     },
     "errors": {
       "number": "Écrivez un nombre entier.",

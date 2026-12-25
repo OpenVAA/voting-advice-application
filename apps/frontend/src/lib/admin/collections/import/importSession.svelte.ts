@@ -1,4 +1,4 @@
-import { collectionsOf } from '@openvaa/app-shared';
+import { collectionsOf, entriesOf } from '@openvaa/app-shared';
 import { readImportFile } from './readImportFile';
 import type { InterchangeIssue } from '@openvaa/app-shared';
 import type { ActionResult } from '$app/forms';
@@ -49,6 +49,11 @@ export type ImportSessionOptions = {
   /** Called once a commit is saved, with its counts. */
   onImported?: (result: ImportResult) => void;
 };
+
+/** The largest payload a session posts: the server's `BODY_SIZE_LIMIT` of 16 MiB, less room for the rest of the form. */
+export const MAX_PAYLOAD_BYTES = 16 * 1024 * 1024 - 64 * 1024;
+
+const TOO_LARGE_TO_SEND: ImportFileError = { type: 'refused', key: 'adminApp.import.file.tooLargeToSend' };
 
 /** The step state of one import dialog. */
 export class ImportSession {
@@ -115,7 +120,7 @@ export class ImportSession {
     const read = await readImportFile(file, {
       format: this.#options.description.format,
       locales: this.#options.locales,
-      fileFormats: this.#options.description.fileFormats,
+      jsonOnly: this.#options.description.jsonOnly,
       limits: this.#options.description.limits
     });
     if (run !== this.#run) return;
@@ -156,20 +161,19 @@ export class ImportSession {
     const plan = this.plan;
     const read = this.read;
     if (this.commitReason || this.pending || !plan?.commit || !read) return;
+    const payload = this.#payloadOf(read, {
+      versions: plan.commit.versions,
+      confirmed: plan.confirmSet,
+      ...(this.removeLinks ? { removeLinks: true } : {})
+    });
+    if (payload === null) return this.#refuse(TOO_LARGE_TO_SEND);
     const run = this.#run;
     this.pending = true;
     this.banner = null;
-    const reply = await this.#options.postAction(this.#options.description.actions.commit, {
-      payload: JSON.stringify({
-        patch: read.result.patch,
-        versions: plan.commit.versions,
-        confirmed: plan.confirmSet,
-        ...(this.removeLinks ? { removeLinks: true } : {})
-      })
-    });
+    const reply = await this.#options.postAction(this.#options.description.actions.commit, { payload });
     if (run !== this.#run) return;
     this.pending = false;
-    const result = importedOf(reply, this.#options.description);
+    const result = importedOf(reply, plan, this.#options.description);
     if (!result) {
       this.banner = bannerOf(reply, this.#options.description);
       return;
@@ -218,16 +222,31 @@ export class ImportSession {
     this.step = 'choose';
   }
 
+  /**
+   * The JSON that a check or a commit posts, or `null` when it is larger than the server takes. The columns and the empty cells of each row stay in the browser: they place and word the notices that its own plan shows, and in a wide table they are most of the size.
+   */
+  #payloadOf(read: ImportParsedFile, rest: object = {}): string | null {
+    const { patch } = read.result;
+    const posted = Object.fromEntries(
+      this.#names.map((name) => [
+        name,
+        entriesOf(patch, name).map((entry) => ({ ...entry, source: { ...entry.source, columns: {}, empty: [] } }))
+      ])
+    );
+    const payload = JSON.stringify({ patch: { ...patch, ...posted }, ...rest });
+    return new Blob([payload]).size > MAX_PAYLOAD_BYTES ? null : payload;
+  }
+
   /** Post the server check of the parsed file and plan over its reply. */
   async #check(run: number): Promise<void> {
     const read = this.read;
     if (!read) return;
+    const payload = this.#payloadOf(read);
+    if (payload === null) return this.#refuse(TOO_LARGE_TO_SEND);
     this.step = 'checking';
     this.checkRefusal = null;
     this.pending = true;
-    const reply = await this.#options.postAction(this.#options.description.actions.check, {
-      payload: JSON.stringify({ patch: read.result.patch })
-    });
+    const reply = await this.#options.postAction(this.#options.description.actions.check, { payload });
     if (run !== this.#run) return;
     this.pending = false;
     const checked = checkedOf(reply);
@@ -279,11 +298,16 @@ function checkRefusalOf(reply: ActionResult | null): ImportCheckRefusal {
   return { kind: 'failed' };
 }
 
-/** The counts of a saved commit, or `null` for any other reply. */
-function importedOf(reply: ActionResult | null, { texts }: TransferDescription): ImportResult | null {
+/** The counts of a saved commit, or `null` for any other reply. A count that the reply does not have is the one of the plan it saved. */
+function importedOf(
+  reply: ActionResult | null,
+  { summary }: ImportPlan,
+  { texts }: TransferDescription
+): ImportResult | null {
   if (reply?.type !== 'success' || reply.data?.type !== 'imported') return null;
   const { created, updated } = reply.data;
-  const added = Object.keys(texts.result ?? {}).map((key) => [key, reply.data?.[key]]);
+  const planned: Readonly<Record<string, number>> = summary;
+  const added = Object.keys(texts.result ?? {}).map((key) => [key, reply.data?.[key] ?? planned[key]]);
   return { created, updated, ...Object.fromEntries(added) };
 }
 

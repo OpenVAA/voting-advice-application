@@ -1,3 +1,4 @@
+import { formatName } from '@openvaa/data';
 import { z } from 'zod';
 import { reportAnswerFailure, reportRpcFailure } from './adminRpcOutcome';
 import { structureRefusalOf, SupabaseCollectionAdminWriter } from './supabaseCollectionAdminWriter';
@@ -94,7 +95,7 @@ export class SupabaseStructureAdminWriter extends SupabaseCollectionAdminWriter 
       nominations: parsed.data.map(({ id, candidates, organizations, factions, alliances, constituencies }) => ({
         id,
         name: candidates
-          ? `${candidates.first_name} ${candidates.last_name}`
+          ? formatName({ object: { firstName: candidates.first_name, lastName: candidates.last_name } })
           : ((organizations ?? factions ?? alliances)?.name ?? null),
         constituency: constituencies?.name ?? null
       }))

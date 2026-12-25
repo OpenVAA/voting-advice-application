@@ -16,6 +16,7 @@ The controls a nomination is filled in with: the election, the constituency, the
 - `draft`: the choices made so far, bindable.
 - `optional`: whether the entity can be left without a nomination. Default: `false`
 - `mayConfirm`: whether the caller may confirm nominations.
+- `loseConfirmation`: whether a save takes the nomination's confirmation away, which the fields then say. Default: `false`
 - `requested`: the name of the parent the stored nomination asks for.
 - `missing`: the fields that were left empty.
 - `id`, `testId`: the start of the controls' ids and `data-testid`s.
@@ -30,13 +31,13 @@ The controls a nomination is filled in with: the election, the constituency, the
 
 <script lang="ts">
   import { MAX_ELECTION_SYMBOL_LENGTH } from '@openvaa/app-shared';
+  import { ENTITY_TYPE } from '@openvaa/data';
   import { FormField } from '#lib/admin/components/formField/index.ts';
-  import { Picker } from '#lib/admin/components/picker/index.ts';
+  import { Picker, sortedOptions } from '#lib/admin/components/picker/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { PARENT_LABELS } from '../labels';
   import { electionOf, isRound, KEEP_PARENT, parentRule, parentValue, withElection } from '../nominationDraft';
-  import type { PickerOption } from '#lib/admin/components/picker/index.ts';
   import type { NominationDraftField } from '../nominationDraft';
   import type { NominationFieldsProps } from './NominationFields.type';
 
@@ -46,6 +47,7 @@ The controls a nomination is filled in with: the election, the constituency, the
     draft = $bindable(),
     optional = false,
     mayConfirm,
+    loseConfirmation = false,
     requested,
     missing = [],
     id,
@@ -58,23 +60,33 @@ The controls a nomination is filled in with: the election, the constituency, the
   const { t } = ctx;
 
   const election = $derived(electionOf(draft, choices));
+  /** What losing the confirmation means: that of anything but a candidate hides the candidates under it too. */
+  const unconfirmsKey = $derived(
+    type === ENTITY_TYPE.Candidate
+      ? 'adminApp.nominations.editUnconfirms.candidate'
+      : 'adminApp.nominations.editUnconfirms.organization'
+  );
   const rule = $derived(parentRule(election?.shape, type));
 
   const constituencyOptions = $derived(
-    sorted((election?.constituencies ?? []).map((value) => ({ value, label: nameOf(choices.constituencies[value]) })))
+    sortedOptions(
+      (election?.constituencies ?? []).map((value) => ({ value, label: nameOf(choices.constituencies[value]) })),
+      ctx.locale
+    )
   );
   const parentOptions = $derived([
     ...(requested === undefined
       ? []
       : [{ value: KEEP_PARENT, label: t('adminApp.nominations.keepRequest', { name: requested }) }]),
-    ...sorted(
+    ...sortedOptions(
       choices.parents
         .filter((parent) => rule.types.includes(parent.type))
         .map((parent) => ({
           value: parentValue(parent),
           label: nameOf(parent.name),
           description: parent.of === undefined ? undefined : nameOf(parent.of)
-        }))
+        })),
+      ctx.locale
     )
   ]);
 
@@ -87,11 +99,6 @@ The controls a nomination is filled in with: the election, the constituency, the
 
   function nameOf(name: Parameters<typeof translate>[0]): string {
     return translate(name, ctx.locale) || t('adminApp.contestants.noName');
-  }
-
-  function sorted(options: Array<PickerOption>): Array<PickerOption> {
-    const collator = new Intl.Collator(ctx.locale, { numeric: true });
-    return options.sort((a, b) => collator.compare(a.label, b.label));
   }
 
   function errorOn(field: NominationDraftField): string | undefined {
@@ -177,6 +184,8 @@ The controls a nomination is filled in with: the election, the constituency, the
           data-testid="{testId}-confirmed" />
       {:else if mayConfirm}
         <p data-testid="{testId}-requested">{t('adminApp.nominations.requestedUnconfirmed')}</p>
+      {:else if loseConfirmation}
+        <p data-testid="{testId}-unconfirms">{t(unconfirmsKey)}</p>
       {/if}
     {/if}
   {/if}

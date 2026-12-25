@@ -221,11 +221,11 @@
       "approve": "Godkend",
       "approvePrompt": "Godkend navneændringen?",
       "confirm": "Bekræft",
-      "confirmNominationBody": "Vælgerne ser nomineringen, når kandidaten og dennes parti er bekræftet.",
+      "confirmNominationBody": "Vælgerne ser nomineringen, når kandidaten er bekræftet, og også det parti og den valgalliance, som nomineringen eventuelt hører under, med deres nomineringer.",
       "confirmNominationPrompt": "Bekræft denne nominering?",
       "confirmPartyBody": {
         "alliance": "Valgalliancens nominering i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når valgalliancen selv er bekræftet.",
-        "party": "Partiets nominering i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når partiet selv er bekræftet."
+        "party": "Partiets nominering i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når også partiet selv, og dets valgalliance, hvis det har en, er bekræftet."
       },
       "confirmPartyPrompt": {
         "alliance": "Bekræft denne valgalliance?",

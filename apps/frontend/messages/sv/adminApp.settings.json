@@ -214,6 +214,7 @@
         "trackEvents": "Räkna även vad besökarna gör",
         "trackEventsHint": "Utan detta räknas bara sidvisningar.",
         "consentMode": "Samtycke",
+        "consentModeHint": "Klarlägg den rättsliga grunden innan du räknar utan samtycke.",
         "visitIdMode": "Besöks-id"
       },
       "frontPage": {
@@ -325,6 +326,7 @@
     },
     "registration": {
       "noModes": "inget sätt att registrera sig",
+      "summary": "{type}: {modes}.",
       "candidate": "Kandidater",
       "organization": "Partier",
       "candidateModes": "Hur kandidater kan registrera sig",
@@ -341,9 +343,9 @@
           }
         }
       ],
-      "noCandidates": "Resultaten visar kandidater, men ingen kandidats nominering är bekräftad.",
-      "noOrganizations": "Resultaten visar partier, men inget partis nominering är bekräftad.",
-      "noAlliances": "Resultaten visar valallianser, men ingen allians nominering är bekräftad.",
+      "noCandidates": "Resultaten visar kandidater, men väljarna ser inga: en kandidat, kandidatens nominering och allt som den hör under måste vara bekräftade.",
+      "noOrganizations": "Resultaten visar partier, men väljarna ser inga: ett parti, dess nominering och allt som den hör under måste vara bekräftade.",
+      "noAlliances": "Resultaten visar valallianser, men väljarna ser inga: en allians, dess nominering och ett parti under den måste vara bekräftade.",
       "cardQuestion": "Kortet visar svaret på en fråga som inte längre finns. Ta bort den.",
       "constituencyGroup": "Den valda valkretsgruppen finns inte längre. Välj en annan eller ingen.",
       "noRegistration": "Kandidatappen är öppen, men ingen kan registrera sig: inget sätt att registrera sig är tillåtet.",
@@ -365,7 +367,8 @@
       "contestantAppOff": "Kandidater och partier kan inte längre använda kandidatappen eller registrera sig. Deras svar behålls.",
       "locked": "Kandidater och partier kan inte längre ändra något, och ingen kan registrera sig.",
       "registration": "Öppna inbjudningar av ett slag som du tagit bort slutar fungera tills det tillåts igen.",
-      "analyticsOff": "Användningen av apparna räknas inte längre, inte heller sidvisningar."
+      "analyticsOff": "Användningen av apparna räknas inte längre, inte heller sidvisningar.",
+      "consentFree": "Väljarna tillfrågas inte om samtycke: vad de gör i appen räknas utan att fråga."
     },
     "errors": {
       "number": "Skriv ett heltal.",

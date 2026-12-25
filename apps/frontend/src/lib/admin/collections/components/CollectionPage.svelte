@@ -17,12 +17,16 @@ The list page of a described collection: its title, its rows with a search, sort
 - `newHref`, `rowHref`: the addresses of the editor, for a new row and for a stored one.
 - The properties of `AdminPage`, apart from `title`, `ingress` and `children`.
 
+### Tracking events
+
+- `adminRow_saved`: sent with the `collection` and the `action` `create` when the page is opened after a row was added.
+
 ### Usage
 
 ```tsx
 <CollectionPage
   collection={ELECTIONS}
-  transfer={ELECTION_TRANSFER}
+  transfer={STRUCTURE_TRANSFER}
   {data}
   newHref={getRoute.current('AdminAppElectionNew')}
   rowHref={(id) => getRoute.current({ route: 'AdminAppElection', id })} />
@@ -48,9 +52,9 @@ The list page of a described collection: its title, its rows with a search, sort
 
   let { collection, transfer, data, newHref, rowHref, ...restProps }: CollectionPageProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
-  const { t } = ctx;
+  const { t, track } = ctx;
 
   /** The latest outcome, as the page banner shows it. */
   let status = $state('');
@@ -77,7 +81,8 @@ The list page of a described collection: its title, its rows with a search, sort
 
   onMount(() => {
     const outcome = takeOutcome();
-    if (outcome) status = t(`adminApp.collections.list.${outcome}`);
+    if (outcome === 'created') track('adminRow_saved', { collection: collection.name, action: 'create' });
+    if (outcome === 'created' || outcome === 'deleted') status = t(`adminApp.collections.list.${outcome}`);
   });
 </script>
 
@@ -119,11 +124,7 @@ The list page of a described collection: its title, its rows with a search, sort
       <div class="gap-md flex flex-wrap items-center">
         {@render addButton()}
         {#if transfer}
-          <CollectionTransferActions
-            {transfer}
-            testId={collection.testId}
-            exportable={data.page.stored > 0}
-            onDone={(message) => (status = message)} />
+          <CollectionTransferActions {transfer} testId={collection.testId} onDone={(message) => (status = message)} />
         {/if}
       </div>
     {/if}
@@ -146,7 +147,7 @@ The list page of a described collection: its title, its rows with a search, sort
       total={data.page?.total}
       totalText={t('adminApp.collections.list.total', {
         count: data.page?.total ?? 0,
-        total: data.page?.total ?? 0
+        total: new Intl.NumberFormat(ctx.locale).format(data.page?.total ?? 0)
       })}
       loadError={data.error ? t('adminApp.collections.list.loadFailed') : undefined}
       rowId={({ id }) => id}

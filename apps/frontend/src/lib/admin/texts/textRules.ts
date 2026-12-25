@@ -7,32 +7,6 @@ import type { CatalogText } from './catalog.type';
  * What a project's own text must keep of the text it replaces, for the form, the import and the server alike: a text that breaks one of the rules would show nothing, the wrong thing or the shipped text.
  */
 
-/** The apps a text belongs to, in the order they are listed. `mail`: the account mails. `extension`: a deployment's own additions. */
-export const TEXT_APPS = ['voter', 'contestant', 'admin', 'mail', 'extension'] as const;
-
-/** One of {@link TEXT_APPS}. */
-export type TextApp = (typeof TEXT_APPS)[number];
-
-/**
- * Which app a text belongs to, by its key. A text that several apps share counts as the Voter App's.
- * @param key - The text's key.
- */
-export function appOfText(key: string): TextApp {
-  const [prefix] = key.split('.');
-  switch (prefix) {
-    case 'adminApp':
-      return 'admin';
-    case 'contestantApp':
-      return 'contestant';
-    case 'accountAccess':
-      return 'mail';
-    case 'ext':
-      return 'extension';
-    default:
-      return 'voter';
-  }
-}
-
 /**
  * What is wrong with a text.
  * - `syntax`: the braces, a choice or a number form cannot be read, at `position` of the text, from 1.
@@ -54,16 +28,6 @@ export type TextProblem =
 
 /** The code of a {@link TextProblem}. */
 export type TextProblemCode = TextProblem['code'];
-
-/** What a text uses. A parameter maps to every type it is used as. */
-type Usage = { parameters: ReadonlyMap<string, TYPE>; tags: ReadonlySet<string> };
-
-/** HTML tags without an end. */
-const VOID_TAGS: ReadonlySet<string> = new Set(['br', 'hr', 'img', 'wbr']);
-
-/** The types that need a value of their own kind. */
-const DATE_TYPES: ReadonlySet<TYPE> = new Set([TYPE.date, TYPE.time]);
-const NUMBER_TYPES: ReadonlySet<TYPE> = new Set([TYPE.number, TYPE.plural]);
 
 /**
  * Check a project's own text against the shipped one.
@@ -109,6 +73,16 @@ export function textProblems(text: string, locale: string, catalogText: CatalogT
   if (unknownTags.length === 0) add('unbalancedTags', inTags(unbalancedTags(text)));
   return problems;
 }
+
+/** What a text uses: its parameters, each with one type, a type that needs a value of its own kind before a plain one, and its HTML tags. */
+type Usage = { parameters: ReadonlyMap<string, TYPE>; tags: ReadonlySet<string> };
+
+/** HTML tags without an end. */
+const VOID_TAGS: ReadonlySet<string> = new Set(['br', 'hr', 'img', 'wbr']);
+
+/** The types that need a value of their own kind. */
+const DATE_TYPES: ReadonlySet<TYPE> = new Set([TYPE.date, TYPE.time]);
+const NUMBER_TYPES: ReadonlySet<TYPE> = new Set([TYPE.number, TYPE.plural]);
 
 /**
  * The parameters that the shipped text uses in any language.
@@ -177,4 +151,30 @@ function inBraces(names: ReadonlyArray<string>): Array<string> {
 
 function inTags(names: ReadonlyArray<string>): Array<string> {
   return names.map((name) => `<${name}>`);
+}
+
+/** The apps a text belongs to, in the order they are listed. `mail`: the account mails. `extension`: a deployment's own additions. */
+export const TEXT_APPS = ['voter', 'contestant', 'admin', 'mail', 'extension'] as const;
+
+/** One of {@link TEXT_APPS}. */
+export type TextApp = (typeof TEXT_APPS)[number];
+
+/**
+ * Which app a text belongs to, by its key. A text that several apps share counts as the Voter App's.
+ * @param key - The text's key.
+ */
+export function appOfText(key: string): TextApp {
+  const [prefix] = key.split('.');
+  switch (prefix) {
+    case 'adminApp':
+      return 'admin';
+    case 'contestantApp':
+      return 'contestant';
+    case 'accountAccess':
+      return 'mail';
+    case 'ext':
+      return 'extension';
+    default:
+      return 'voter';
+  }
 }

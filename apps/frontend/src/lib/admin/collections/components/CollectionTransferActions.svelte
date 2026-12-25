@@ -8,8 +8,12 @@ The Import and Export buttons of a page and the dialogs they open. The page's se
 
 - `transfer`: the description of the export and import.
 - `testId`: the start of the `data-testid`s.
-- `exportable`: whether there is anything to export. Default: `true`
 - `onDone`: called with what was done, in words. A saved import has read the page's data again by then.
+
+### Tracking events
+
+- `adminRows_exported`: sent with the `transfer` and the file `format` once the download has started.
+- `adminRows_imported`: sent with the `transfer` and the numbers of rows `created` and `updated` when the commit succeeds.
 
 ### Usage
 
@@ -30,9 +34,9 @@ The Import and Export buttons of a page and the dialogs they open. The page's se
   import { ExportDialog, ImportDialog } from '../import/components';
   import type { CollectionTransferActionsProps } from './CollectionTransferActions.type';
 
-  let { transfer, testId, exportable = true, onDone }: CollectionTransferActionsProps = $props();
+  let { transfer, testId, onDone }: CollectionTransferActionsProps = $props();
 
-  const { t } = getAppContext();
+  const { t, track } = getAppContext();
   const locales = projectLocales();
 
   let importDialog = $state<ImportDialog | undefined>();
@@ -47,16 +51,14 @@ The Import and Export buttons of a page and the dialogs they open. The page's se
   text={t('adminApp.collections.list.import')}
   onclick={() => importDialog?.openModal()}
   data-testid="{testId}-import" />
-{#if exportable}
-  <Button
-    type="button"
-    icon="download"
-    iconPos="left"
-    class="w-auto"
-    text={t('adminApp.collections.list.export')}
-    onclick={() => exportDialog?.openModal()}
-    data-testid="{testId}-export" />
-{/if}
+<Button
+  type="button"
+  icon="download"
+  iconPos="left"
+  class="w-auto"
+  text={t('adminApp.collections.list.export')}
+  onclick={() => exportDialog?.openModal()}
+  data-testid="{testId}-export" />
 
 <!-- bind: keep — importDialog is a $state single ref; Import opens it imperatively -->
 <ImportDialog
@@ -66,6 +68,7 @@ The Import and Export buttons of a page and the dialogs they open. The page's se
   {locales}
   defaultLocale={locales[0]}
   onImported={async ({ created, updated }) => {
+    track('adminRows_imported', { transfer: transfer.fileSlug, created, updated });
     await refreshAll();
     onDone(t('adminApp.collections.list.imported', { created, updated }));
   }}
@@ -78,5 +81,8 @@ The Import and Export buttons of a page and the dialogs they open. The page's se
   {postAction}
   {locales}
   counts={{}}
-  onExported={({ fileName }) => onDone(t('adminApp.collections.list.exported', { fileName }))}
+  onExported={({ fileName, fileFormat }) => {
+    track('adminRows_exported', { transfer: transfer.fileSlug, format: fileFormat });
+    onDone(t('adminApp.collections.list.exported', { fileName }));
+  }}
   data-testid="{testId}-export-dialog" />

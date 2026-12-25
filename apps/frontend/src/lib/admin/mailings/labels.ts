@@ -7,6 +7,7 @@ import type {
 } from '@openvaa/app-shared';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 
+/** The label of each state of a mailing. */
 export const MAILING_STATUS_LABELS: Readonly<Record<MailingStatus, TranslationKey>> = {
   draft: 'adminApp.mailings.statuses.draft',
   sending: 'adminApp.mailings.statuses.sending',
@@ -42,11 +43,12 @@ export const MAIL_PROBLEM_LABELS: Readonly<Record<MassMailProblem['code'], Trans
   'needs-account': 'adminApp.mailings.problems.needsAccount'
 };
 
-/** Why a preview, a test or a start was refused. A refusal without a sentence of its own reads as a failure. */
+/** Why a preview, a test, a start or an announcement was refused. A refusal without a sentence of its own reads as a failure. */
 export const MAILING_REFUSAL_LABELS: Readonly<Partial<Record<ContestantAdminRefusal, TranslationKey>>> = {
   'not-found': 'adminApp.mailings.refusals.notFound',
   'not-ready': 'adminApp.mailings.refusals.notReady',
   'no-address': 'adminApp.mailings.refusals.noAddress',
   empty: 'adminApp.mailings.refusals.empty',
-  limit: 'adminApp.mailings.refusals.limit'
+  limit: 'adminApp.mailings.refusals.limit',
+  changed: 'adminApp.mailings.refusals.changed'
 };

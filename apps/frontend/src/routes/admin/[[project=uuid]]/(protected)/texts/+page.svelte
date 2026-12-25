@@ -7,6 +7,7 @@ The words of the apps, searched by what they say or by key. Each text links to t
 - The URL holds the search, the app, the state and the page. A text is shown in the interface's language, or in the language the search finds it in.
 - Texts of the project that break a rule are counted above the list, with a link that lists them. So are those whose key the apps no longer have, which can be removed together.
 - Export and Import carry the texts to a translator and back.
+- A removal that lands sends `adminTexts_saved` with the `action` `remove`.
 -->
 
 <script lang="ts">
@@ -33,9 +34,9 @@ The words of the apps, searched by what they say or by key. Each text links to t
 
   let { data }: { data: PageData } = $props();
 
-  // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t`, `getRoute` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, getRoute } = ctx;
+  const { t, getRoute, track } = ctx;
 
   let status = $state.raw({ text: '' });
   let removeDialog = $state<ConfirmDialog | undefined>();
@@ -54,12 +55,13 @@ The words of the apps, searched by what they say or by key. Each text links to t
   }
 
   function languages(codes: ReadonlyArray<string>): string {
-    return codes.map((code) => names[code]).join(', ');
+    return new Intl.ListFormat(ctx.locale, { style: 'short', type: 'unit' }).format(codes.map((code) => names[code]));
   }
 
   async function removeUnused(): Promise<string | void> {
     const result = await postAction('removeUnused', { keys: JSON.stringify(list?.unused ?? []) });
     if (result?.type === 'success') {
+      track('adminTexts_saved', { action: 'remove' });
       status = { text: t('adminApp.texts.unused.removed', { count: Number(result.data?.count) }) };
       return refreshAll();
     }
@@ -69,12 +71,12 @@ The words of the apps, searched by what they say or by key. Each text links to t
   }
 
   onMount(() => {
-    if (takeOutcome()) status = { text: t('adminApp.texts.unused.removed', { count: 1 }) };
+    if (takeOutcome() === 'deleted') status = { text: t('adminApp.texts.unused.removed', { count: 1 }) };
   });
 </script>
 
 {#snippet textCell({ key, text, locale }: TextRow)}
-  <a class="link line-clamp-2" href={getRoute.current({ route: 'AdminAppText', id: key })} lang={locale}>
+  <a class="link line-clamp-2" href={getRoute.current({ route: 'AdminAppText', textKey: key })} lang={locale}>
     {text || key}
   </a>
   <code class="small-info block break-all">{key}</code>
@@ -171,7 +173,10 @@ The words of the apps, searched by what they say or by key. Each text links to t
       }}
       rows={list?.rows}
       total={list?.total}
-      totalText={t('adminApp.texts.total', { count: list?.total ?? 0 })}
+      totalText={t('adminApp.texts.total', {
+        count: list?.total ?? 0,
+        total: new Intl.NumberFormat(ctx.locale).format(list?.total ?? 0)
+      })}
       loadError={data.error ? t('adminApp.collections.list.loadFailed') : undefined}
       rowId={({ key }) => key}
       {columns}

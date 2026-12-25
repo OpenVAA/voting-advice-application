@@ -2,7 +2,7 @@
  * `ExportDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters and a fake `postAction`: the export posted when the dialog opens, the scope sentence, the format radios with Excel (XLSX) first and chosen, the Columns select shown for XLSX and CSV, the dialog held open with Download loading while the file is built, the notices of the images and the languages left out, the download under its file name with the dialog closed, the outcome reported and the `adminQuestions_exported` event sent, the refusal and failure banners with nothing downloaded, and no axe violation in any state.
  */
 
-import { flattenQuestionTable } from '@openvaa/app-shared';
+import { flattenTable, QUESTION_FORMAT } from '@openvaa/app-shared';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exportFileName } from '#lib/admin/collections/import/writeExportFile.ts';
@@ -169,7 +169,7 @@ describe('ExportDialog', () => {
   it('posts the export on open and shows the scope, the format with XLSX first and chosen and the Columns select', async () => {
     const { target, post } = await open();
     expect(post).toHaveBeenCalledTimes(1);
-    expect(post).toHaveBeenCalledWith('exportQuestions', {});
+    expect(post).toHaveBeenCalledWith('exportRows', {});
     const dialog = dialogOf(target);
     expect(dialog.open).toBe(true);
     expect(dialog.querySelector('h2')?.textContent).toBe(`${X}.title`);
@@ -249,7 +249,7 @@ describe('ExportDialog', () => {
     expect(blob.type).toBe(XLSX_MIME_TYPE);
     const read = await readXlsxRows(blob);
     if (!read.success) throw new Error(read.issues[0].code);
-    const all = flattenQuestionTable(importFixture().exported, { locales: IMPORT_LOCALES, expansion: 'all' });
+    const all = flattenTable(QUESTION_FORMAT, importFixture().exported, { locales: IMPORT_LOCALES, expansion: 'all' });
     expect(read.header).toEqual(all[0]);
     expect(onExported).toHaveBeenCalledWith({ fileName, categories: 3, questions: 10, imageCount: 2 });
     expect(mocks.track.mock.calls).toEqual([['adminQuestions_exported', { format: 'xlsx' }]]);

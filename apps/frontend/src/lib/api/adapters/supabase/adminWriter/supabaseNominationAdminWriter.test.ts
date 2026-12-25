@@ -76,6 +76,62 @@ describe('saveNomination', () => {
   });
 });
 
+describe('createContestant', () => {
+  const VALUES = { first_name: 'Aino', last_name: 'Example' };
+  const CREATED = { id: ID, updated_at: VERSION, code: null, parents_created: 0 };
+
+  it('sends the values with the nomination and the invitation, and answers the id and the code', async () => {
+    const { writer, rpc } = writerAnswering({ ...CREATED, code: 'ABCD' });
+    expect(await writer.createContestant('candidates', VALUES, NOMINATION, { mode: 'code' })).toEqual({
+      type: 'created',
+      id: ID,
+      code: 'ABCD'
+    });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('admin_create_contestant', {
+      p_project_id: TEST_PROJECT_ID,
+      p_collection: 'candidates',
+      p_values: VALUES,
+      p_nomination: NOMINATION,
+      p_invitation: { mode: 'code' }
+    });
+  });
+
+  it('leaves out the nomination and the invitation it is not given', async () => {
+    const { writer, rpc } = writerAnswering(CREATED);
+    expect(await writer.createContestant('organizations', VALUES, null, null)).toEqual({
+      type: 'created',
+      id: ID,
+      code: null
+    });
+    expect(rpc).toHaveBeenCalledWith(
+      'admin_create_contestant',
+      expect.objectContaining({ p_collection: 'organizations', p_nomination: undefined, p_invitation: undefined })
+    );
+  });
+
+  it.each([
+    ['23505', 'duplicate'],
+    ['OV008', 'parent-required'],
+    ['OV016', 'shape'],
+    ['OV017', 'mode'],
+    ['42501', 'forbidden'],
+    ['22023', 'invalid'],
+    ['XX000', 'failure']
+  ])('answers %s as %s', async (code, type) => {
+    const { writer } = writerAnswering(null, code);
+    expect(await writer.createContestant('candidates', VALUES, NOMINATION, null)).toEqual({ type });
+  });
+
+  it('fails on an answer it does not know, and never logs its code', async () => {
+    const written: Array<unknown> = [];
+    for (const method of ['log', 'info', 'warn', 'error'] as const)
+      vi.spyOn(console, method).mockImplementation((...args) => void written.push(...args));
+    const { writer } = writerAnswering({ ...CREATED, extra: 1, code: 'SECRET-CODE' });
+    expect(await writer.createContestant('candidates', VALUES, null, { mode: 'code' })).toEqual({ type: 'failure' });
+    expect(JSON.stringify(written)).not.toContain('SECRET-CODE');
+  });
+});
+
 describe('createCodes', () => {
   const CREATED = { id: ID, outcome: 'created', invitation_id: OTHER, code: 'ABCD' };
   const LEFT_OUT = { id: OTHER, outcome: 'account', invitation_id: null, code: null };

@@ -48,11 +48,11 @@
     },
     "total": [
       {
-        "declarations": ["input count"],
+        "declarations": ["input count", "input total"],
         "selectors": ["count"],
         "match": {
           "count=1": "1 text",
-          "count=*": "{count} texter"
+          "count=*": "{total} texter"
         }
       }
     ],
@@ -85,6 +85,7 @@
       "shipped": "Ursprunglig text:",
       "useShipped": "Använd originalet",
       "useShippedOf": "Använd originalet: {language}",
+      "shownInstead": "Texten är inte omformulerad på det här språket, så användarna ser projektets egen text på ett annat språk: {language}.",
       "parameters": "Appen fyller i {names}. Behåll dem som de är, var de än passar i meningen.",
       "forms": "Den här texten har flera former, till exempel en för en enda och en för flera. Ändra bara orden inom de innersta klammerparenteserna och behåll formen other.",
       "brokenStored": "Den här texten har ett fel, och apparna kan visa den fel eller visa originalet."
@@ -108,11 +109,11 @@
       "importIntro": "Välj en fil som exporterats från den här sidan. Bara texter som skiljer sig från originalen sparas, och du ser ändringarna innan något sparas.",
       "absent": [
         {
-          "declarations": ["input count"],
+          "declarations": ["input count", "input total"],
           "selectors": ["count"],
           "match": {
             "count=1": "1 text finns inte i filen och förblir oförändrad.",
-            "count=*": "{count} texter finns inte i filen och förblir oförändrade."
+            "count=*": "{total} texter finns inte i filen och förblir oförändrade."
           }
         }
       ],

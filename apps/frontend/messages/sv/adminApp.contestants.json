@@ -76,8 +76,7 @@
         "label": "Inloggningslänk",
         "resetBody": "Den som har den här länken kan välja ett nytt lösenord och logga in som {contestant}. Behandla den som ett lösenord: ge den bara till dem, via en kanal du litar på. Den fungerar en gång och bara tills en nyare länk skapas.",
         "resetLabel": "Länk för lösenordsåterställning",
-        "show": "Visa länken",
-        "title": "Kopiera inloggningslänk"
+        "show": "Visa länken"
       },
       "createInvitation": {
         "body": "Inbjudan skapas för adressen. Skicka inloggningslänken för att leverera den.",
@@ -94,7 +93,10 @@
         "title": "Förnya inbjudan"
       },
       "unconfirm": {
-        "body": "Väljarna ser inte längre {contestant} i appen förrän kandidaten bekräftas igen.",
+        "body": {
+          "candidate": "Väljarna ser inte längre {contestant} i appen förrän kandidaten bekräftas igen.",
+          "organization": "Väljarna ser inte längre {contestant}, eller de kandidater som är nominerade under partiet, i appen förrän partiet bekräftas igen."
+        },
         "title": "Ta bort bekräftelse"
       }
     },
@@ -185,6 +187,8 @@
       "none": "Det finns ingen adress att skicka en länk till. Öppna kandidatens sida för att bjuda in en.",
       "open": "Skicka en länk",
       "openFor": "Skicka en länk: {name}",
+      "resetSentTo": "{name}: Länken för lösenordsåterställning skickades.",
+      "sentTo": "{name}: Inloggningslänken skickades.",
       "title": "Skicka eller kopiera en länk: {name}"
     },
     "loadFailed": "Kandidaterna kunde inte laddas. Försök igen.",
@@ -235,7 +239,10 @@
           "title": "Bekräfta alla nomineringar"
         },
         "unconfirm": {
-          "body": "Väljarna ser inte längre {contestant} i {election}, {constituency}, förrän nomineringen bekräftas igen.",
+          "body": {
+            "candidate": "Väljarna ser inte längre {contestant} i {election}, {constituency}, förrän nomineringen bekräftas igen.",
+            "organization": "Väljarna ser inte längre {contestant} i {election}, {constituency}, förrän nomineringen bekräftas igen. Kandidaterna som är nominerade under partiet där döljs också."
+          },
           "title": "Ta bort bekräftelsen av den här nomineringen?"
         }
       },

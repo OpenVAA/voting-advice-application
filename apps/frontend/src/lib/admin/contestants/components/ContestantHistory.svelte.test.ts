@@ -8,7 +8,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
 const { ContestantHistory } = await import('./index');
 
 it('names the changed fields and leaves out the id of a nomination', () => {
-  const entry = { created_at: '2026-12-24T10:00:00Z', actor_email: null };
+  const entry = { created_at: '2026-12-24T10:00:00Z', actor_email: null, details: {} };
   const component = mount(ContestantHistory, {
     target: document.body,
     props: {
@@ -26,12 +26,13 @@ it('names the changed fields and leaves out the id of a nomination', () => {
 });
 
 it('names a link by its kind and not as a changed field', () => {
+  const entry = { created_at: '2026-12-24T10:00:00Z', actor_email: null, fields: [] };
   const component = mount(ContestantHistory, {
     target: document.body,
     props: {
       history: [
-        { created_at: '2026-12-24T10:00:00Z', actor_email: null, action: 'link.send', fields: ['recovery'] },
-        { created_at: '2026-12-24T10:00:00Z', actor_email: null, action: 'link.copy', fields: ['sign-in'] }
+        { ...entry, action: 'link.send', details: { link: 'recovery' } },
+        { ...entry, action: 'link.copy', details: { link: 'sign-in' } }
       ]
     }
   });

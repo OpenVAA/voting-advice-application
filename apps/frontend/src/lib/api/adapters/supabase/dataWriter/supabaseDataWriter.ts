@@ -110,7 +110,7 @@ import type { NominationParentOptionRow } from '../utils/nominationParentOptions
 import type { ParseSource } from '../utils/parseOutcome.type';
 
 /**
- * The user metadata key the account's preferred locale is stored under, the one `public.resolve_email_variables` reads for the account's mail.
+ * The user metadata key the account's preferred locale is stored under, the one `private.mailing_contacts` and the Edge Functions read for the account's mail.
  */
 const PREFERRED_LOCALE_KEY = 'preferred_locale';
 

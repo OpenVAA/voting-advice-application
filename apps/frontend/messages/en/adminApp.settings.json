@@ -214,6 +214,7 @@
         "trackEvents": "Also count what visitors do",
         "trackEventsHint": "Without this, only page views are counted.",
         "consentMode": "Consent",
+        "consentModeHint": "Before you count without consent, settle the legal basis for it.",
         "visitIdMode": "Visit id"
       },
       "frontPage": {
@@ -325,6 +326,7 @@
     },
     "registration": {
       "noModes": "no way to register",
+      "summary": "{type}: {modes}.",
       "candidate": "Candidates",
       "organization": "Parties",
       "candidateModes": "How candidates can register",
@@ -341,9 +343,9 @@
           }
         }
       ],
-      "noCandidates": "The results list candidates, but no candidate’s nomination is confirmed.",
-      "noOrganizations": "The results list parties, but no party’s nomination is confirmed.",
-      "noAlliances": "The results list alliances, but no alliance’s nomination is confirmed.",
+      "noCandidates": "The results list candidates, but voters do not see any: a candidate, their nomination and everything it is under must be confirmed.",
+      "noOrganizations": "The results list parties, but voters do not see any: a party, its nomination and everything it is under must be confirmed.",
+      "noAlliances": "The results list alliances, but voters do not see any: an alliance, its nomination and a party under it must be confirmed.",
       "cardQuestion": "The card shows the answer to a question that no longer exists. Remove it.",
       "constituencyGroup": "The constituency group chosen here no longer exists. Choose another one or none.",
       "noRegistration": "The Contestant App is open, but nobody can register: no way of registering is allowed.",
@@ -365,7 +367,8 @@
       "contestantAppOff": "Candidates and parties can no longer use the Contestant App or register. Their answers are kept.",
       "locked": "Candidates and parties can no longer change anything, and nobody can register.",
       "registration": "Open invitations of a kind you removed stop working until it is allowed again.",
-      "analyticsOff": "The use of the apps is no longer counted, page views included."
+      "analyticsOff": "The use of the apps is no longer counted, page views included.",
+      "consentFree": "Voters are not asked for consent: what they do in the app is counted without asking."
     },
     "errors": {
       "number": "Write a whole number.",

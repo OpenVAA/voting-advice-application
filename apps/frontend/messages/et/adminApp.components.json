@@ -39,6 +39,7 @@
       "open": "Ava kalender: {field}",
       "clear": "Tühjenda: {field}",
       "empty": "Tühi",
+      "selected": "Valitud kuupäev: {date}",
       "previousMonth": "Eelmine kuu",
       "nextMonth": "Järgmine kuu"
     },
@@ -48,6 +49,7 @@
     },
     "editorForm": {
       "conflict": "Seda muudeti pärast seda, kui sa selle avasid – kas mõni teine administraator või taustatöö. Laadi uuesti, et näha praegust versiooni, mis tühistab sinu muudatused, või salvesta uuesti, et see asendada.",
+      "conflictEditsOnly": "Keegi teine on siin midagi muutnud pärast seda, kui sa lehe avasid. Laadi uuesti, et näha praegust versiooni, mis tühistab sinu muudatused, või salvesta uuesti: salvestatakse ainult see, mida sina muutsid, ja tema ülejäänud muudatused jäävad alles.",
       "reload": "Laadi uuesti",
       "leave": {
         "title": "Kas lahkuda salvestamata?",
@@ -69,6 +71,7 @@
       "notConfirmed": "Andmed ei ole kinnitatud.",
       "noNomination": "Kinnitatud kandideerimist ei ole.",
       "parentNotConfirmed": "Erakond või valimisliit, mille nimekirjas kandideerimine on, ei ole kinnitatud.",
+      "noneUnder": "Selle all ei ole ühtegi kinnitatud kandideerimisega kandidaati ega erakonda.",
       "notOpen": "Valimiskompass ei ole valijatele avatud."
     }
   }

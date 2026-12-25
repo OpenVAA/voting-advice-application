@@ -76,8 +76,7 @@
         "label": "Lien de connexion",
         "resetBody": "Toute personne disposant de ce lien peut définir un nouveau mot de passe et se connecter en tant que {contestant}. Traitez-le comme un mot de passe : ne le donnez qu’à cette personne, par un canal de confiance. Il ne fonctionne qu’une fois, et seulement jusqu’à la création d’un lien plus récent.",
         "resetLabel": "Lien de réinitialisation du mot de passe",
-        "show": "Afficher le lien",
-        "title": "Copier le lien de connexion"
+        "show": "Afficher le lien"
       },
       "createInvitation": {
         "body": "L’invitation est créée pour l’adresse. Envoyez le lien de connexion pour la transmettre.",
@@ -94,7 +93,10 @@
         "title": "Renouveler l’invitation"
       },
       "unconfirm": {
-        "body": "Les électeurs ne verront plus {contestant} dans l’application tant qu’il n’aura pas été confirmé à nouveau.",
+        "body": {
+          "candidate": "Les électeurs ne verront plus {contestant} dans l’application tant qu’il n’aura pas été confirmé à nouveau.",
+          "organization": "Les électeurs ne verront plus {contestant}, ni les candidats présentés sous ce parti, dans l’application tant que le parti n’aura pas été confirmé à nouveau."
+        },
         "title": "Retirer la confirmation"
       }
     },
@@ -185,6 +187,8 @@
       "none": "Il n’y a aucune adresse à laquelle envoyer un lien. Ouvrez la page du candidat pour en inviter une.",
       "open": "Envoyer un lien",
       "openFor": "Envoyer un lien : {name}",
+      "resetSentTo": "{name} : Le lien de réinitialisation du mot de passe a été envoyé.",
+      "sentTo": "{name} : Le lien de connexion a été envoyé.",
       "title": "Envoyer ou copier un lien : {name}"
     },
     "loadFailed": "Les candidats n’ont pas pu être chargés. Veuillez réessayer.",
@@ -235,7 +239,10 @@
           "title": "Confirmer toutes les candidatures"
         },
         "unconfirm": {
-          "body": "Les électeurs ne verront plus {contestant} dans {election}, {constituency}, tant que la candidature n’aura pas été confirmée à nouveau.",
+          "body": {
+            "candidate": "Les électeurs ne verront plus {contestant} dans {election}, {constituency}, tant que la candidature n’aura pas été confirmée à nouveau.",
+            "organization": "Les électeurs ne verront plus {contestant} dans {election}, {constituency}, tant que la candidature n’aura pas été confirmée à nouveau. Les candidats qui y sont présentés sous ce parti sont masqués aussi."
+          },
           "title": "Retirer la confirmation de cette candidature ?"
         }
       },

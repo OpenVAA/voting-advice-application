@@ -4,13 +4,13 @@ import { isInvalidValue, reportAnswerFailure, reportRpcFailure, rpcRefusalOf } f
 import { SupabaseProjectAdminWriter } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import type { Json } from '@openvaa/supabase-types';
+import type { EntityTable } from '../utils/entityImageUpload';
 import type { DeleteOutcome, VersionedWriteOutcome } from './adminRpcOutcome';
 
 /** The tables of the electoral structure, whose rows are written with their links. */
 const STRUCTURE_TABLES = ['elections', 'constituency_groups', 'constituencies'] as const;
 
-/** The tables of the entities. */
-export type EntityTable = 'organizations' | 'candidates' | 'factions' | 'alliances';
+export type { EntityTable };
 
 /** The tables whose rows are read and written as those of a described collection. */
 export type CollectionTable = (typeof STRUCTURE_TABLES)[number] | EntityTable;
@@ -53,24 +53,24 @@ const SavedRowSchema = z.object({ id: z.string(), updated_at: z.string() });
 /** The detail of a refusal over stored nominations. */
 const NominationsDetailSchema = z.object({ total: z.number(), ids: z.array(z.string()) });
 
-/** What deleting a row of the structure does, as `admin_structure_deletion` in `514-structure-rpcs.sql` counts it: the nominations that go with it, the links and the nested or grouped constituencies that lose it, and the questions and categories that apply to it among others. `strandedNominations` and `soleScopes` are what stands in the way of the delete. */
+/** What deleting a row of the structure does, as `admin_structure_deletion` in `514-structure-rpcs.sql` counts it: the nominations that go with it, the links and the nested or grouped constituencies that lose it, and the questions and categories that apply to it among others. `stranded_nominations` and `sole_scopes` are what stands in the way of the delete. */
 const StructureDeletionSchema = z.strictObject({
   nominations: z.number(),
   links: z.number(),
   constituencies: z.number(),
   scopes: z.number(),
-  strandedNominations: z.number(),
-  soleScopes: z.number()
+  stranded_nominations: z.number(),
+  sole_scopes: z.number()
 });
 
-/** What deleting an entity does, as `admin_entity_deletion` in `515-admin-entity-rpcs.sql` counts it: the answers, nominations, factions and invitations that go with it, and the accounts that can no longer edit it. `listedNominations` is what stands in the way of the delete. */
+/** What deleting an entity does, as `admin_entity_deletion` in `515-admin-entity-rpcs.sql` counts it: the answers, nominations, factions and invitations that go with it, and the accounts that can no longer edit it. `listed_nominations` is what stands in the way of the delete. */
 const EntityDeletionSchema = z.strictObject({
   answers: z.number(),
   nominations: z.number(),
   factions: z.number(),
   accounts: z.number(),
   invitations: z.number(),
-  listedNominations: z.number()
+  listed_nominations: z.number()
 });
 
 /** What deleting a row does. */
@@ -86,8 +86,8 @@ export type DeletionCount = keyof z.infer<typeof StructureDeletionSchema> | keyo
 export type RowDeletionOutcome =
   { type: 'success'; deletion: RowDeletion } | { type: 'not-found' } | { type: 'forbidden' } | { type: 'failure' };
 
-/** The outcome of deleting a row. `changed`: the delete would do anything else than was shown. `notEmpty`: other rows depend on it. */
-export type DeleteCollectionRowOutcome = DeleteOutcome | { type: 'changed' } | { type: 'notEmpty' };
+/** The outcome of deleting a row. `changed`: the delete would do anything else than was shown. `inUse`: other rows depend on it. */
+export type DeleteCollectionRowOutcome = DeleteOutcome | { type: 'changed' } | { type: 'inUse' };
 
 /** The link tables that hold a list of ids of a collection's rows, each read as one more column of the row. */
 const LINK_COLUMNS: Readonly<Record<string, Readonly<Record<string, { table: string; column: string }>> | undefined>> =
@@ -166,8 +166,7 @@ export class SupabaseCollectionAdminWriter extends SupabaseProjectAdminWriter {
     table: CollectionTable,
     values: Record<string, unknown>
   ): Promise<CreateCollectionRowOutcome> {
-    // reason: the generated argument type leaves out that a new row's id is null
-    const { data, error } = await this.#save(table, null as unknown as string, values);
+    const { data, error } = await this.#save(table, null, values);
     if (error) {
       const refusal = rpcRefusalOf(error, ['duplicate', 'forbidden']);
       if (refusal.type !== 'failure') return refusal;
@@ -247,8 +246,8 @@ export class SupabaseCollectionAdminWriter extends SupabaseProjectAdminWriter {
     return refusal;
   }
 
-  /** Create or save a row with the function that writes its table. */
-  #save(table: CollectionTable, id: string, values: Record<string, unknown>, expectedVersion?: string) {
+  /** Create, with a null id, or save a row with the function that writes its table. */
+  #save(table: CollectionTable, id: string | null, values: Record<string, unknown>, expectedVersion?: string) {
     const args = { p_collection: table, p_id: id, p_values: values as Json, p_expected_version: expectedVersion };
     return isStructureTable(table)
       ? this.supabase.rpc('admin_save_structure_row', { p_project_id: this.projectId, ...args })

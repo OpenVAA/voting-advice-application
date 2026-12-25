@@ -32,7 +32,10 @@
     },
     "details": {
       "changeSelection": "Ändra urvalet",
-      "confirmedNote": "Den här nomineringen är bekräftad. Om du ändrar den måste en administratör bekräfta den igen, och väljarna ser den inte förrän dess.",
+      "confirmedNote": {
+        "candidate": "Den här nomineringen är bekräftad. Om du ändrar den måste en administratör bekräfta den igen, och väljarna ser den inte förrän dess.",
+        "organization": "Den här nomineringen är bekräftad. Om du ändrar den måste en administratör bekräfta den igen, och väljarna ser den inte förrän dess. Kandidaterna som är nominerade under den döljs också."
+      },
       "ingress": "Kontrollera uppgifterna för varje nominering. Ingenting sparas förrän du fortsätter.",
       "keep": "Behåll den här nomineringen",
       "newNote": "Den här nomineringen är ny. En administratör måste bekräfta den, och väljarna ser den inte förrän dess.",

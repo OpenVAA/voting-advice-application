@@ -59,7 +59,7 @@ function render(detail: ContestantAccountDetail, revealed?: AccountSummaryProps[
   target = document.body.appendChild(document.createElement('div'));
   component = mount(AccountSummary, {
     target,
-    props: { account: detail, contestantName: 'Anna Aalto', revealed, submit: () => undefined }
+    props: { entityType: 'candidate', account: detail, contestantName: 'Anna Aalto', revealed, submit: () => undefined }
   });
   flushSync();
   return target;
@@ -123,7 +123,7 @@ describe('AccountSummary', () => {
 
     const revealed = render(account({ sign_in_method: 'identity-provider', masked_identifier: '123***89' }), {
       value: '12345689',
-      identifiers: { birth_date: '1990-01-15' }
+      personal_identifiers: { birth_date: '1990-01-15' }
     });
     expect(field(revealed, 'identifier')).toBe('12345689');
     expect(field(revealed, 'birth_date')).toBe('1990-01-15');

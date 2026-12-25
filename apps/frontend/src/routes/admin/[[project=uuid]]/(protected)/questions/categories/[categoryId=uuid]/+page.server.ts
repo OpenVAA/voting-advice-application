@@ -90,7 +90,7 @@ export const actions = {
     }
     if (changes.category_type) {
       const total = answerTotalOf(stored.questions, counts);
-      if (total !== 0 && form.get('confirmed') !== 'true') return fail(409, { type: 'confirm' as const, total });
+      if (total !== 0 && form.get('saveConfirmed') !== 'true') return fail(409, { type: 'confirm' as const, total });
     }
     return writeAnswer(await writer.updateQuestionCategory(id, changes, expectedVersion), writer, id);
   })

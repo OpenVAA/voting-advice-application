@@ -1,7 +1,7 @@
 import type { InterchangeIssue } from '@openvaa/app-shared';
 
 /**
- * The XLSX form of the question table: the same header and string rows as the CSV form, in the first sheet of a workbook. The libraries are loaded only when a workbook is read or written, and run on the page's own thread, so no worker script is needed.
+ * Reading and writing a table of text as the first sheet of an XLSX workbook, with the same header and rows as its CSV form. The libraries are loaded only when a workbook is read or written, and run on the page's own thread, so no worker script is needed.
  */
 
 /** A cell as the reader answers it, a number kept as its text in the file. */

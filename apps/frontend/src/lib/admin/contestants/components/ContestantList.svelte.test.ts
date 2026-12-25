@@ -51,7 +51,7 @@ function row(overrides: Partial<ContestantListRow>): ContestantListRow {
     name: null,
     short_name: null,
     confirmed: false,
-    external_id: null,
+    external_id: 'candidate-1',
     updated_at: '2026-12-01T00:00:00.000Z',
     account_state: 'none',
     account_count: 0,
@@ -78,8 +78,7 @@ function render(
   target = document.body.appendChild(document.createElement('div'));
   const columns = contestantColumns(type, {
     elections: ELECTIONS,
-    electionFilter: undefined,
-    anyExternalId: rows.some((r) => r.external_id)
+    electionFilter: undefined
   });
   component = mount(ContestantList, {
     target,
@@ -101,7 +100,7 @@ describe('ContestantList', () => {
     expect(table.getAttribute('data-testid')).toBe('admin-contestants-table');
     expect(table.querySelector('caption')?.textContent?.trim()).toBe('The contestants');
     const headers = Array.from(table.querySelectorAll('thead th'));
-    expect(headers).toHaveLength(8);
+    expect(headers).toHaveLength(9);
     for (const header of headers) expect(header.getAttribute('scope')).toBe('col');
     expect(headers.map((h) => h.textContent?.trim())).toEqual([
       'adminApp.contestants.columns.name',
@@ -110,6 +109,7 @@ describe('ContestantList', () => {
       'adminApp.contestants.columns.email',
       'adminApp.contestants.columns.links',
       'adminApp.contestants.columns.identifier',
+      'adminApp.contestants.columns.externalId',
       'Regional election',
       'Municipal election'
     ]);
@@ -197,7 +197,7 @@ describe('ContestantList', () => {
     expect(row0[5].textContent?.trim()).toBe('010190-***X');
   });
 
-  it('adds the external id column when a row has one', () => {
+  it('shows the external id after the identifier', () => {
     const target = render('candidate', [row({ external_id: 'ext-1' })]);
     const headers = Array.from(target.querySelectorAll('thead th')).map((h) => h.textContent?.trim());
     expect(headers).toContain('adminApp.contestants.columns.externalId');

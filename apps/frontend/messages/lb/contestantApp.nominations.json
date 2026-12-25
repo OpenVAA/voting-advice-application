@@ -32,7 +32,10 @@
     },
     "details": {
       "changeSelection": "Auswiel änneren",
-      "confirmedNote": "Dës Nominatioun ass confirméiert. Wann Dir se ännert, muss en Administrateur se nach eng Kéier confirméieren, an d’Wieler*inne gesinn se bis dohin net.",
+      "confirmedNote": {
+        "candidate": "Dës Nominatioun ass confirméiert. Wann Dir se ännert, muss en Administrateur se nach eng Kéier confirméieren, an d’Wieler*inne gesinn se bis dohin net.",
+        "organization": "Dës Nominatioun ass confirméiert. Wann Dir se ännert, muss en Administrateur se nach eng Kéier confirméieren, an d’Wieler*inne gesinn se bis dohin net. D’Kandidat*innen, déi drënner nominéiert sinn, ginn och verstoppt."
+      },
       "ingress": "Kontrolléiert d’Detailer vun all Nominatioun. Näischt gëtt gespäichert, éier Dir weidergitt.",
       "keep": "Dës Nominatioun behalen",
       "newNote": "Dës Nominatioun ass nei. En Administrateur muss se confirméieren, an d’Wieler*inne gesinn se bis dohin net.",

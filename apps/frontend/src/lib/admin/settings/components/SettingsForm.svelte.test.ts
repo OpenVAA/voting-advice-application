@@ -8,6 +8,7 @@ import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { APP_SETTING_FIELDS, groupOf, keyOf, SETTINGS_GROUPS } from '../settingsFields';
 import { effectiveValue, storedMembersOf } from '../settingsForm';
 import type { SettingsReply } from '#lib/server/admin/settingsPages.ts';
+import type { SubmitFunction } from '$app/forms';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -20,7 +21,13 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 vi.mock('#lib/contexts/layout/index.ts', () => ({ getLayoutContext: () => ({}) }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/settings'), state: {} } }));
 vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: vi.fn(), refreshAll: vi.fn() }));
-vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
+const submission = vi.hoisted(() => ({ submit: undefined as SubmitFunction | undefined }));
+vi.mock('$app/forms', () => ({
+  enhance: (_form: HTMLFormElement, submit: SubmitFunction) => {
+    submission.submit = submit;
+    return { destroy: () => undefined };
+  }
+}));
 
 const { SettingsForm } = await import('./index');
 
@@ -39,7 +46,12 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-async function render(id: string, stored: unknown = {}, form: SettingsReply | null = null): Promise<void> {
+async function render(
+  id: string,
+  stored: unknown = {},
+  form: SettingsReply | null = null,
+  project: Record<string, unknown> = PROJECT
+): Promise<void> {
   const group = groupOf(id)!;
   component = mount(SettingsForm, {
     target: document.body,
@@ -49,7 +61,7 @@ async function render(id: string, stored: unknown = {}, form: SettingsReply | nu
       cancelHref: '/admin/settings',
       data: {
         id,
-        version: JSON.stringify(storedMembersOf(group, group.store === 'project' ? PROJECT : stored)),
+        version: JSON.stringify(storedMembersOf(group, group.store === 'project' ? project : stored)),
         values: Object.fromEntries(
           APP_SETTING_FIELDS.map((field) => [keyOf(field), effectiveValue({ store: 'app' }, field, undefined)])
         ),
@@ -75,6 +87,24 @@ function byTestId<TElement extends HTMLElement = HTMLElement>(testId: string): T
 
 function posted(): Record<string, unknown> {
   return JSON.parse(document.querySelector<HTMLInputElement>('input[name="values"]')!.value);
+}
+
+/** Save the form up to its check, and tell whether the check stopped the save. */
+function save(): boolean {
+  const cancel = vi.fn();
+  submission.submit!({ cancel } as unknown as Parameters<SubmitFunction>[0]);
+  flushSync();
+  return cancel.mock.calls.length > 0;
+}
+
+async function toggle(testId: string): Promise<void> {
+  byTestId(testId)!.click();
+  flushSync();
+  await tick();
+}
+
+function effectsDialog(): HTMLDialogElement {
+  return byTestId('admin-settings-effects')!.closest('dialog')!;
 }
 
 async function type(testId: string, value: string): Promise<void> {
@@ -103,12 +133,16 @@ describe('SettingsForm', () => {
     expect(byTestId('admin-setting-matching.minimumAnswers-default')?.textContent).toContain('"value":"5"');
     // More answers than there are questions to answer.
     expect(byTestId('admin-setting-matching.minimumAnswers-warning')?.textContent).toContain('minimumAnswers');
+    const describedBy = byTestId('admin-setting-matching.minimumAnswers')!.getAttribute('aria-describedby')!.split(' ');
+    expect(describedBy).toContain('setting-matching-minimumAnswers-warning');
+    expect(describedBy).toContain('setting-matching-minimumAnswers-default');
+    expect(describedBy.filter((id) => !document.getElementById(id))).toEqual([]);
 
     byTestId('admin-setting-matching.minimumAnswers-reset')!.click();
     flushSync();
     await tick();
     await tick();
-    expect(posted()['matching.minimumAnswers']).toBe(5);
+    expect(posted()).toEqual({});
     expect(byTestId('admin-setting-matching.minimumAnswers-default')).toBeNull();
     expect(document.activeElement).toBe(byTestId('admin-setting-matching.minimumAnswers'));
   });
@@ -123,9 +157,10 @@ describe('SettingsForm', () => {
 
   it('asks before a save that opens the project to voters', async () => {
     await render('project');
-    byTestId('admin-setting-open_for_voters')!.click();
-    flushSync();
-    await tick();
+    await toggle('admin-setting-open_for_voters');
+    expect(effectsDialog().hasAttribute('open')).toBe(false);
+    expect(save()).toBe(true);
+    expect(effectsDialog().hasAttribute('open')).toBe(true);
     expect(byTestId('admin-settings-effects')?.textContent).toContain('adminApp.settings.effects.open');
     await expectNoAxeViolations(document.body);
   });
@@ -133,8 +168,53 @@ describe('SettingsForm', () => {
   it('says that somebody else saved the group, and saves over the newer values next', async () => {
     const newer = JSON.stringify([{ path: ['matching', 'minimumAnswers'], value: 6 }]);
     await render('matching', {}, { type: 'changed', version: newer });
-    expect(byTestId('admin-settings-conflict')).not.toBeNull();
+    expect(byTestId('admin-settings-conflict')?.textContent).toContain('editorForm.conflictEditsOnly');
     expect(document.querySelector<HTMLInputElement>('input[name="expectedVersion"]')!.value).toBe(newer);
+  });
+
+  describe('over a newer version', () => {
+    function changedTo(project: Record<string, unknown>): SettingsReply {
+      return { type: 'changed', version: JSON.stringify(storedMembersOf(groupOf('project')!, project)) };
+    }
+
+    it('posts only what the admin edited, so that another setting stays as somebody else left it', async () => {
+      await render('project', {}, changedTo({ ...PROJECT, open_for_voters: true }));
+      await type('admin-setting-name', 'Vote 2027');
+      expect(posted()).toEqual({ name: 'Vote 2027' });
+      expect(save()).toBe(false);
+    });
+
+    it('asks before it closes the project to voters', async () => {
+      const open = { ...PROJECT, open_for_voters: true };
+      await render('project', {}, changedTo({ ...open, name: 'Renamed' }), open);
+      await toggle('admin-setting-open_for_voters');
+      expect(posted()).toEqual({ open_for_voters: false });
+      expect(save()).toBe(true);
+      expect(effectsDialog().hasAttribute('open')).toBe(true);
+      expect(byTestId('admin-settings-effects')?.textContent).toContain('adminApp.settings.effects.close');
+    });
+
+    it('tells the effects from the newest values', async () => {
+      const version = JSON.stringify([
+        { path: ['locales'], value: ['en'] },
+        { path: ['default_locale'], value: 'en' }
+      ]);
+      await render('languages', {}, { type: 'changed', version }, { locales: ['en', 'fi'], default_locale: 'en' });
+      await toggle('admin-setting-locales-sv');
+      const effects = byTestId('admin-settings-effects')!.textContent;
+      expect(effects!.match(/localeAdded/g)).toHaveLength(2);
+      expect(effects).not.toContain('localeRemoved');
+    });
+  });
+
+  it('keeps the modes of the entity types that stay, and gives a new one none', async () => {
+    await render('access', { contestantApp: { servedEntityTypes: { candidate: { registrationModes: ['code'] } } } });
+    await toggle('admin-setting-contestantApp.servedEntityTypes-organization');
+    expect(posted()['contestantApp.servedEntityTypes']).toEqual({
+      candidate: { registrationModes: ['code'] },
+      organization: { registrationModes: [] }
+    });
+    expect(byTestId('admin-setting-contestantApp.servedEntityTypes-organization-email')).not.toBeNull();
   });
 
   it('says what is wrong at the setting', async () => {

@@ -32,8 +32,7 @@ The selection bar of the contestant list: write a mail to the selected contestan
   import { goto } from '$app/navigation';
   import AnnounceDialog from './AnnounceDialog.svelte';
   import CodesDialog from './CodesDialog.svelte';
-  import { targetOf } from '../contestantTargets';
-  import type { ContestantTarget } from '../contestantTargets';
+  import { actionProblem } from '../labels';
   import type { ContestantBulkActionsProps } from './ContestantBulkActions.type';
 
   let { type, selection, query, total, modes, onDone }: ContestantBulkActionsProps = $props();
@@ -47,17 +46,15 @@ The selection bar of the contestant list: write a mail to the selected contestan
   let announceDialog = $state<AnnounceDialog | undefined>();
 
   /** What the selection of every match was made for. It holds only while neither the list nor the ticked rows change. */
-  let matched = $state.raw<
-    { query: string; ticked: string; contestants: ReadonlyArray<ContestantTarget> | 'too-many' } | undefined
-  >();
+  let matched = $state.raw<{ query: string; ticked: string; ids: ReadonlyArray<string> | 'too-many' } | undefined>();
   let collecting = $state(false);
   let writing = $state(false);
   let problem = $state('');
 
   const ticked = $derived(selection.rows.map(({ id }) => id).join());
-  const all = $derived(matched?.query === query && matched.ticked === ticked ? matched.contestants : undefined);
-  const targets = $derived(all === 'too-many' ? [] : (all ?? selection.rows.map(targetOf)));
-  const selected = $derived(all === 'too-many' ? total : targets.length);
+  const all = $derived(matched?.query === query && matched.ticked === ticked ? matched.ids : undefined);
+  const ids = $derived(all === 'too-many' ? [] : (all ?? selection.rows.map(({ id }) => id)));
+  const selected = $derived(all === 'too-many' ? total : ids.length);
 
   async function selectAll(): Promise<void> {
     if (collecting) return;
@@ -69,11 +66,11 @@ The selection bar of the contestant list: write a mail to the selected contestan
     if (result?.type === 'success' && result.data) {
       if (query !== asked.query || ticked !== asked.ticked) return;
       selection.selectPage();
-      matched = { query, ticked, contestants: result.data.contestants as Array<ContestantTarget> };
+      matched = { query, ticked, ids: result.data.ids as Array<string> };
     } else if (result?.type === 'failure' && result.data?.reason === 'too-many') {
       selection.selectPage();
-      matched = { query, ticked, contestants: 'too-many' };
-    } else problem = t('adminApp.contestants.refusals.failure');
+      matched = { query, ticked, ids: 'too-many' };
+    } else problem = t(actionProblem(result));
   }
 
   /** Start a mail to the selection and open it. */
@@ -81,14 +78,11 @@ The selection bar of the contestant list: write a mail to the selected contestan
     if (writing) return;
     writing = true;
     problem = '';
-    const result = await postAction(
-      'writeMail',
-      all ? { query } : { entityType: type, ids: JSON.stringify(targets.map(({ id }) => id)) }
-    );
+    const result = await postAction('writeMail', all ? { query } : { entityType: type, ids: JSON.stringify(ids) });
     writing = false;
     if (result?.type === 'success')
       return goto(getRoute.current({ route: 'AdminAppMailing', id: String(result.data?.id) }));
-    problem = t('adminApp.contestants.refusals.failure');
+    problem = t(actionProblem(result));
   }
 
   function clear(): void {
@@ -112,20 +106,21 @@ The selection bar of the contestant list: write a mail to the selected contestan
         }))}
   countId={COUNT_ID}
   testId={TEST_ID}>
-  {#if selected > 0}
-    <Button
-      type="button"
-      class="w-auto"
-      text={t('adminApp.invitations.bulk.clear')}
-      onclick={clear}
-      data-testid="{TEST_ID}-clear" />
-  {/if}
-  {#if !all && total > selection.rows.length}
+  <Button
+    type="button"
+    class="w-auto"
+    text={t('adminApp.invitations.bulk.clear')}
+    disabled={selected === 0}
+    disabledReasonId={COUNT_ID}
+    onclick={clear}
+    data-testid="{TEST_ID}-clear" />
+  {#if all || total > selection.rows.length}
     <Button
       type="button"
       class="w-auto"
       text={t('adminApp.invitations.bulk.selectAll', { count: total })}
-      disabled={collecting}
+      disabled={collecting || !!all}
+      disabledReasonId={COUNT_ID}
       onclick={selectAll}
       data-testid="{TEST_ID}-all" />
   {/if}
@@ -143,7 +138,7 @@ The selection bar of the contestant list: write a mail to the selected contestan
       type="button"
       class="w-auto"
       text={t('adminApp.invitations.codes.action')}
-      disabled={targets.length === 0}
+      disabled={ids.length === 0}
       disabledReasonId={COUNT_ID}
       onclick={() => codesDialog?.open()}
       data-testid="{TEST_ID}-codes" />
@@ -153,7 +148,7 @@ The selection bar of the contestant list: write a mail to the selected contestan
       type="button"
       class="w-auto"
       text={t('adminApp.invitations.announce.action')}
-      disabled={targets.length === 0}
+      disabled={ids.length === 0}
       disabledReasonId={COUNT_ID}
       onclick={() => announceDialog?.open()}
       data-testid="{TEST_ID}-announce" />
@@ -161,5 +156,5 @@ The selection bar of the contestant list: write a mail to the selected contestan
 </SelectionBar>
 
 <!-- bind: keep — the dialogs are $state single refs; opened from the bar -->
-<CodesDialog bind:this={codesDialog} {type} {targets} onDone={done} />
-<AnnounceDialog bind:this={announceDialog} {type} {targets} onDone={done} />
+<CodesDialog bind:this={codesDialog} {type} {ids} onDone={done} />
+<AnnounceDialog bind:this={announceDialog} {type} {ids} onDone={done} />

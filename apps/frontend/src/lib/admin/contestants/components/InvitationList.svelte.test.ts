@@ -57,6 +57,7 @@ function render(
   component = mount(InvitationList, {
     target,
     props: {
+      entityType: 'candidate',
       invitations,
       issuedCode,
       modes,

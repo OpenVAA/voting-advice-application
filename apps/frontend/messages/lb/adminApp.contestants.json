@@ -76,8 +76,7 @@
         "label": "Login-Link",
         "resetBody": "Jiddereen, deen dëse Link huet, kann en neit Passwuert setzen a sech als {contestant} aloggen. Behandelt en wéi e Passwuert: gitt en nëmmen hinnen, iwwer e Kanal, deem Dir vertraut. E funktionéiert eng Kéier an nëmme bis en neie Link gemaach gëtt.",
         "resetLabel": "Link fir d’Passwuert zréckzesetzen",
-        "show": "De Link weisen",
-        "title": "Login-Link kopéieren"
+        "show": "De Link weisen"
       },
       "createInvitation": {
         "body": "D'Invitatioun gëtt fir d'Adress erstallt. Schéckt de Login-Link, fir se ze iwwermëttelen.",
@@ -94,7 +93,10 @@
         "title": "Invitatioun erneieren"
       },
       "unconfirm": {
-        "body": "D'Wieler gesinn {contestant} net méi an der App, bis de Kandidat erëm bestätegt gëtt.",
+        "body": {
+          "candidate": "D'Wieler gesinn {contestant} net méi an der App, bis de Kandidat erëm bestätegt gëtt.",
+          "organization": "D'Wieler gesinn {contestant}, an d'Kandidaten, déi ënner der Partei nominéiert sinn, net méi an der App, bis d'Partei erëm bestätegt gëtt."
+        },
         "title": "Bestätegung ewechhuelen"
       }
     },
@@ -185,6 +187,8 @@
       "none": "Et gëtt keng Adress, un déi e Link geschéckt kéint ginn. Maacht d’Säit vum Kandidat op, fir eng anzelueden.",
       "open": "E Link schécken",
       "openFor": "E Link schécken: {name}",
+      "resetSentTo": "{name}: De Link fir d’Passwuert zréckzesetze gouf geschéckt.",
+      "sentTo": "{name}: De Login-Link gouf geschéckt.",
       "title": "E Link schécken oder kopéieren: {name}"
     },
     "loadFailed": "D'Kandidaten konnten net gelueden ginn. Probéiert w.e.g. nach eng Kéier.",
@@ -235,7 +239,10 @@
           "title": "All Nominatiounen confirméieren"
         },
         "unconfirm": {
-          "body": "D’Wieler gesinn {contestant} an {election}, {constituency}, net méi, bis d’Nominatioun nees confirméiert ass.",
+          "body": {
+            "candidate": "D’Wieler gesinn {contestant} an {election}, {constituency}, net méi, bis d’Nominatioun nees confirméiert ass.",
+            "organization": "D’Wieler gesinn {contestant} an {election}, {constituency}, net méi, bis d’Nominatioun nees confirméiert ass. D’Kandidaten, déi do ënner der Partei nominéiert sinn, ginn och verstoppt."
+          },
           "title": "D’Confirmatioun vun dëser Nominatioun ewechhuelen?"
         }
       },

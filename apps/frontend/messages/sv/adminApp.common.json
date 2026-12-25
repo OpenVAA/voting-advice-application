@@ -18,7 +18,8 @@
       "apply": "Tillämpa",
       "constituency": "Valkrets",
       "active": "Filter som används",
-      "remove": "Ta bort filter: {filter}"
+      "remove": "Ta bort filter: {filter}",
+      "value": "{field}: {value}"
     },
     "groups": {
       "people": "Personer och meddelanden",

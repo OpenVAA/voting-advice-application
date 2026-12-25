@@ -3,7 +3,7 @@ import { QUESTION_TYPE } from '@openvaa/data';
 import { isEmptyValue } from '#lib/admin/collections/import/importValues.ts';
 import { readAnswer } from './readAnswer';
 import type { ImportItem } from '#lib/admin/collections/import/importValues.ts';
-import type { ItemIssue } from '#lib/admin/collections/import/planRows.ts';
+import type { EntityIssue, EntityIssueCode } from './entityImportCodes';
 import type { ImportQuestion } from './entityImportContext';
 
 /**
@@ -19,7 +19,7 @@ export type InterchangeAnswers = Record<string, { value: unknown; info?: unknown
  * - `unserved`: the locales of the given text that the project does not serve, whose text is left out.
  * - `issues`: the problems, each at `[question]`.
  */
-export type AnswerMerge = { answers: InterchangeAnswers; unserved: Array<string>; issues: Array<ItemIssue> };
+export type AnswerMerge = { answers: InterchangeAnswers; unserved: Array<string>; issues: Array<EntityIssue> };
 
 /** What a merge of answers reads besides the answers. */
 export type AnswerMergeOptions = {
@@ -29,7 +29,7 @@ export type AnswerMergeOptions = {
 };
 
 /**
- * Join the given answers with the stored ones. A given value replaces the stored one, a text by locale and a comment join it locale by locale, and the clear token removes an answer or one locale of a comment.
+ * Join the given answers with the stored ones. A given value replaces the stored one. The answer to a text question, when it is text by locale on either side, and a comment join the stored one locale by locale, a plain text counting as text in the default locale. The clear token removes an answer or one locale of a comment.
  * @param given - The answers the file gives.
  * @param stored - The stored answers.
  * @param options - See {@link AnswerMergeOptions}.
@@ -41,7 +41,7 @@ export function mergeAnswers(
 ): AnswerMerge {
   const answers: InterchangeAnswers = { ...stored };
   const unserved = new Set<string>();
-  const issues: Array<ItemIssue> = [];
+  const issues: Array<EntityIssue> = [];
 
   /** Text by locale joined with the given one, without what the project does not serve. */
   function joined(base: ImportItem, texts: ImportItem): ImportItem {
@@ -75,7 +75,8 @@ export function mergeAnswers(
         issues.push({ code: 'invalid_answer', path: [id], params: { id } });
         continue;
       }
-      if (isPlainObject(after)) after = joined(isPlainObject(before?.value) ? before.value : {}, after);
+      if (question!.type === QUESTION_TYPE.Text && (isPlainObject(after) || isPlainObject(before?.value)))
+        after = joined(textByLocale(before?.value, defaultLocale), textByLocale(after, defaultLocale));
     }
     const comment = isEmptyValue(info)
       ? before?.info
@@ -90,7 +91,7 @@ export function mergeAnswers(
 }
 
 /** Why a question takes no answer from an import, or `undefined` when it does. */
-function refusalOf(question: ImportQuestion | undefined): string | undefined {
+function refusalOf(question: ImportQuestion | undefined): EntityIssueCode | undefined {
   if (!question) return 'unknown_question';
   if (question.type === QUESTION_TYPE.Image) return 'image_answer';
   return question.draft ? 'draft_question' : undefined;

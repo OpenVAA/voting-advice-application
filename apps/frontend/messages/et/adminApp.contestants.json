@@ -76,8 +76,7 @@
         "label": "Sisselogimislink",
         "resetBody": "Igaüks, kellel on see link, saab määrata uue parooli ja sisse logida kui {contestant}. Käsitle seda nagu parooli: anna see ainult neile, usaldusväärse kanali kaudu. See töötab ühe korra ja ainult seni, kuni luuakse uuem link.",
         "resetLabel": "Parooli lähtestamise link",
-        "show": "Näita linki",
-        "title": "Kopeeri sisselogimislink"
+        "show": "Näita linki"
       },
       "createInvitation": {
         "body": "Kutse luuakse aadressile. Selle edastamiseks saada sisselogimislink.",
@@ -94,7 +93,10 @@
         "title": "Uuenda kutset"
       },
       "unconfirm": {
-        "body": "Valijad ei näe kandidaati {contestant} rakenduses enne, kui ta uuesti kinnitatakse.",
+        "body": {
+          "candidate": "Valijad ei näe kandidaati {contestant} rakenduses enne, kui ta uuesti kinnitatakse.",
+          "organization": "Valijad ei näe erakonda {contestant} ega selle all kandideerivaid kandidaate rakenduses enne, kui erakond uuesti kinnitatakse."
+        },
         "title": "Eemalda kinnitus"
       }
     },
@@ -185,6 +187,8 @@
       "none": "Pole aadressi, kuhu linki saata. Kutse tegemiseks ava kandidaadi leht.",
       "open": "Saada link",
       "openFor": "Saada link: {name}",
+      "resetSentTo": "{name}: Parooli lähtestamise link saadeti.",
+      "sentTo": "{name}: Sisselogimislink saadeti.",
       "title": "Saada või kopeeri link: {name}"
     },
     "loadFailed": "Kandidaate ei õnnestunud laadida. Proovi uuesti.",
@@ -235,7 +239,10 @@
           "title": "Kinnita kõik kandideerimised"
         },
         "unconfirm": {
-          "body": "Valijad ei näe enam kandidaati {contestant} valimistel {election}, {constituency}, kuni kandideerimine uuesti kinnitatakse.",
+          "body": {
+            "candidate": "Valijad ei näe enam kandidaati {contestant} valimistel {election}, {constituency}, kuni kandideerimine uuesti kinnitatakse.",
+            "organization": "Valijad ei näe enam erakonda {contestant} valimistel {election}, {constituency}, kuni kandideerimine uuesti kinnitatakse. Peidetakse ka seal selle all kandideerivad kandidaadid."
+          },
           "title": "Kas eemaldada selle kandideerimise kinnitus?"
         }
       },
