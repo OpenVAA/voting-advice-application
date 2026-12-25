@@ -202,7 +202,8 @@
             "count=*": "{count} opstillinger er udeladt: de beder om et parti, som projektet ikke har. Løs dem under ventende opgaver."
           }
         }
-      ]
+      ],
+      "parentUnconfirmed": "Intet blev importeret: en opstilling er markeret som bekræftet, men det parti, den fraktion eller den valgalliance, den hører under, er det ikke. Markér også denne og dennes egen opstilling som bekræftet, eller lad opstillingen være ubekræftet."
     }
   }
 }

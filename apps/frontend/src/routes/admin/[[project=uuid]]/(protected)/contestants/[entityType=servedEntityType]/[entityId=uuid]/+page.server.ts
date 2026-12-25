@@ -202,7 +202,10 @@ export const actions = {
     const version = versionOf(form, 'version');
     const confirmed = booleanOf(form.get('confirmed'));
     if (!nominationId || !version || confirmed === null) return badInput();
-    const action: NominationAction = { action: confirmed ? 'confirm' : 'unconfirm', id: nominationId, version };
+    const withParents = form.get('withParents') === 'true' && { with_parents: true };
+    const action: NominationAction = confirmed
+      ? { action: 'confirm', id: nominationId, version, ...withParents }
+      : { action: 'unconfirm', id: nominationId, version };
     return nominationWriteAnswer(
       await writer.nominationActions([action]),
       writer,
@@ -231,7 +234,8 @@ export const actions = {
     const { type, id } = target(event);
     const entries = confirmAllEntriesOf(form.get('nominations'));
     if (!entries) return badInput();
-    const confirms: Array<NominationAction> = entries.map((entry) => ({ action: 'confirm', ...entry }));
+    const withParents = form.get('withParents') === 'true' && { with_parents: true };
+    const confirms: Array<NominationAction> = entries.map((entry) => ({ action: 'confirm', ...entry, ...withParents }));
     return nominationWriteAnswer(await writer.nominationActions(confirms), writer, type, id, 'nominationsConfirmed');
   })
 } satisfies Actions;

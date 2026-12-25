@@ -40,7 +40,7 @@
       "shape": "Hvem der opstilles",
       "multipleRounds": "Valget har flere runder",
       "currentRound": "Nuværende runde",
-      "currentRoundHint": "Et helt tal, mindst 1. Nye nomineringer gælder denne runde.",
+      "currentRoundHint": "Et helt tal, mindst 1. Nye opstillinger gælder denne runde.",
       "groups": "Valgkredsgrupper",
       "groupsHint": "Valget afholdes i disse gruppers valgkredse.",
       "constituencies": "Valgkredse",
@@ -61,8 +61,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 nominering slettes samtidig.",
-            "count=*": "{count} nomineringer slettes samtidig."
+            "count=1": "1 opstilling slettes samtidig.",
+            "count=*": "{count} opstillinger slettes samtidig."
           }
         }
       ],
@@ -131,8 +131,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Gruppen kan ikke slettes: 1 nominering afhænger af den for sin valgkreds.",
-            "count=*": "Gruppen kan ikke slettes: {count} nomineringer afhænger af den for deres valgkreds."
+            "count=1": "Gruppen kan ikke slettes: 1 opstilling afhænger af den for sin valgkreds.",
+            "count=*": "Gruppen kan ikke slettes: {count} opstillinger afhænger af den for deres valgkreds."
           }
         }
       ],
@@ -150,7 +150,7 @@
     "transfer": {
       "exportScope": "Filen indeholder alle projektets valg, valgkredsgrupper og valgkredse, uanset hvad filtrene viser.",
       "cycle": "Intet blev importeret: en valgkreds ville blive en del af sig selv. Kontrollér kolonnen med den større valgkreds.",
-      "nominations": "Intet blev importeret: gemte nomineringer strider mod en ændring af et valg eller en valgkredsgruppe."
+      "nominations": "Intet blev importeret: gemte opstillinger strider mod en ændring af et valg eller en valgkredsgruppe."
     }
   }
 }

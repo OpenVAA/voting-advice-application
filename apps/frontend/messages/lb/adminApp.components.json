@@ -69,9 +69,8 @@
       "willSee": "Wäert fir d’Wieler siichtbar sinn: {name}.",
       "willNotSee": "Wäert fir d’Wieler net siichtbar sinn: {name}.",
       "notConfirmed": "D’Donnéeë sinn net bestätegt.",
-      "noNomination": "Et gëtt keng bestätegt Kandidatur.",
-      "parentNotConfirmed": "D’Partei oder d’Allianz, zu där d’Kandidatur gehéiert, ass net bestätegt.",
-      "noneUnder": "Kee Kandidat a keng Partei mat enger bestätegter Kandidatur gehéiert derzou.",
+      "noNomination": "Et gëtt keng bestätegt Nominatioun.",
+      "noneUnder": "Kee Kandidat a keng Partei mat enger bestätegter Nominatioun gehéiert derzou.",
       "notOpen": "D’App ass net op fir d’Wieler."
     }
   }

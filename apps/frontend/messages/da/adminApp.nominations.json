@@ -5,10 +5,7 @@
     "chooseElection": "Vælg et valg",
     "confirmedHint": "Vælgerne ser kun bekræftede opstillinger.",
     "edit": "Rediger opstilling",
-    "editUnconfirms": {
-      "candidate": "Når du gemmer, fjernes bekræftelsen: vælgerne ser ikke opstillingen, før en administrator bekræfter den igen.",
-      "organization": "Når du gemmer, fjernes bekræftelsen: vælgerne ser ikke opstillingen, før en administrator bekræfter den igen. De kandidater, der er opstillet under den, skjules også."
-    },
+    "editUnconfirms": "Når du gemmer, fjernes bekræftelsen: vælgerne ser ikke opstillingen, før en administrator bekræfter den igen.",
     "empty": "Der er ingen opstillinger endnu.",
     "errors": {
       "constituency": "Vælg valgkredsen.",
@@ -39,7 +36,9 @@
       "invalid": "Opstillingen kunne ikke gemmes sådan. Kontrollér valgene.",
       "listed": "Andre opstillinger hører under denne. Flyt eller fjern dem først.",
       "notFound": "Noget, som opstillingen henviser til, findes ikke længere. Genindlæs siden.",
-      "shape": "Dette valg tillader ikke en sådan opstilling. Se på valgets side, hvordan der opstilles."
+      "shape": "Dette valg tillader ikke en sådan opstilling. Se på valgets side, hvordan der opstilles.",
+      "parentUnconfirmed": "Opstillingen kan ikke bekræftes før det parti, den fraktion eller den valgalliance, den hører under, og dennes egen opstilling. Vælg at bekræfte dem også, eller gem opstillingen ubekræftet.",
+      "confirmedUnder": "Der er bekræftet opstillinger under denne, så kun en administrator, der må bekræfte opstillinger, kan ændre den."
     },
     "remove": "Fjern opstilling",
     "removeBody": "{contestant} vil ikke længere være opstillet i {election}, {constituency}.",
@@ -51,6 +50,18 @@
     "saved": "Opstillingen blev gemt.",
     "savedUnconfirmed": "Opstillingen blev gemt og er ikke længere bekræftet. Vælgerne ser den ikke, før en administrator bekræfter den igen.",
     "savedUnconfirmedWithParents": "Opstillingen blev gemt og er ikke længere bekræftet. Vælgerne ser den ikke, før en administrator bekræfter den igen. Der blev tilføjet en ubekræftet opstilling for det, den hører under.",
-    "savedWithParents": "Opstillingen blev gemt, og der blev tilføjet en ubekræftet opstilling for det, den hører under."
+    "savedWithParents": "Opstillingen blev gemt, og der blev tilføjet en opstilling for det, den hører under.",
+    "alsoUnconfirms": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Én bekræftet opstilling under den mister også sin bekræftelse.",
+          "count=*": "{count} bekræftede opstillinger under den mister også deres bekræftelse."
+        }
+      }
+    ],
+    "confirmParents": "Bekræft også det, den hører under",
+    "confirmParentsHint": "En opstilling kan først bekræftes, når det parti, den fraktion eller den valgalliance, den hører under, er bekræftet, og det samme gælder dennes egen opstilling."
   }
 }

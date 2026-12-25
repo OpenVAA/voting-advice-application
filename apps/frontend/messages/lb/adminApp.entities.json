@@ -40,7 +40,7 @@
       "confirmed": "Bestätegt",
       "confirmedHint": "No der Bestätegung kënne Kandidaten a Parteien hiren eegenen Numm net méi änneren.",
       "organization": "Partei",
-      "membersHint": "D’Parteien, déi an der Allianz untrieden. D’Lëscht follegt hire Kandidaturen."
+      "membersHint": "D’Parteien, déi an der Allianz untrieden. D’Lëscht follegt hiren Nominatiounen."
     },
     "deletion": {
       "answers": [
@@ -88,8 +88,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Läschen ass net méiglech: 1 aner Kandidatur steet op der Lëscht. Verréckelt oder läscht se fir d’éischt.",
-            "count=*": "Läschen ass net méiglech: {count} aner Kandidature stinn op der Lëscht. Verréckelt oder läscht se fir d’éischt."
+            "count=1": "Läschen ass net méiglech: 1 aner Nominatioun steet op der Lëscht. Verréckelt oder läscht se fir d’éischt.",
+            "count=*": "Läschen ass net méiglech: {count} aner Nominatioune stinn op der Lëscht. Verréckelt oder läscht se fir d’éischt."
           }
         }
       ]
@@ -120,7 +120,7 @@
         "nomination_ambiguous": "Méi gespäichert Nominatioune passen op dës Zeil. Gitt d’Partei oder d’Allianz un, fir ze soen, wéi eng gemengt ass.",
         "nomination_duplicate": "An der Zeil steet déi selwecht Nominatioun zweemol.",
         "nomination_not_admitted": "D’Wal {id} hëlt keng Nominatioune vun dëser Zort un.",
-        "constituency_not_in_election": "De Wahlbezierk {id} gehéiert net zu der Wal {election}.",
+        "constituency_not_in_election": "De Walbezierk {id} gehéiert net zu der Wal {election}.",
         "nomination_two_parents": "Gitt entweder d’Partei oder d’Fraktioun un, net béid. Eng Fraktioun seet scho seng Partei.",
         "nomination_parent_refused": "An der Wal {id} kann eng Nominatioun vun dëser Zort net heirënner stoen.",
         "nomination_parent_required": "An der Wal {id} muss all Kandidat vun enger Partei nominéiert sinn. Gitt d’Partei un.",
@@ -202,7 +202,8 @@
             "count=*": "{count} Nominatioune ginn ewechgelooss: si froen no enger Partei, déi de Projet net huet. Léist se bei den oppenen Aufgaben."
           }
         }
-      ]
+      ],
+      "parentUnconfirmed": "Et gouf näischt importéiert: eng Nominatioun ass als bestätegt markéiert, awer d’Partei, d’Fraktioun oder d’Allianz, zu där se gehéiert, ass et net. Markéiert och déi an hir eege Nominatioun als bestätegt, oder loosst d’Nominatioun net bestätegt."
     }
   }
 }

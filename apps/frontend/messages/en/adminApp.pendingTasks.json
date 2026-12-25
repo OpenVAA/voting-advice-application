@@ -50,7 +50,8 @@
           "party": "The election requires a party. Link or merge on the task itself."
         }
       },
-      "skippedHeading": "Left out: {count}"
+      "skippedHeading": "Left out: {count}",
+      "confirmsParents": "The parties, factions and alliances they are under that are not confirmed yet are confirmed at the same time."
     },
     "columns": {
       "actions": "Actions",
@@ -221,11 +222,11 @@
       "approve": "Approve",
       "approvePrompt": "Approve the name change?",
       "confirm": "Confirm",
-      "confirmNominationBody": "Voters see the nomination once the contestant is confirmed, and also the party and alliance the nomination is under, if any, with their nominations.",
+      "confirmNominationBody": "Voters see the nomination once the contestant is confirmed too.",
       "confirmNominationPrompt": "Confirm this nomination?",
       "confirmPartyBody": {
         "alliance": "The alliance's nomination in this election and constituency is confirmed. Voters see it once the alliance itself is confirmed.",
-        "party": "The party's nomination in this election and constituency is confirmed. Voters see it once the party itself, and its alliance if it has one, are confirmed too."
+        "party": "The party's nomination in this election and constituency is confirmed. Voters see it once the party itself is confirmed."
       },
       "confirmPartyPrompt": {
         "alliance": "Confirm this alliance?",
@@ -261,7 +262,8 @@
       "reason": "Reason (optional, shown to the contestant)",
       "rejectName": "Reject",
       "rejectNamePrompt": "Reject the name change?",
-      "resolve": "Resolve…"
+      "resolve": "Resolve…",
+      "confirmsParents": "The party, faction or alliance it is under is not confirmed yet, and is confirmed at the same time, with its own nomination."
     },
     "search": {
       "placeholder": "Name, party or constituency"

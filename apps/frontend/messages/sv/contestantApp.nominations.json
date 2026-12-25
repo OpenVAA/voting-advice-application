@@ -32,10 +32,7 @@
     },
     "details": {
       "changeSelection": "Ändra urvalet",
-      "confirmedNote": {
-        "candidate": "Den här nomineringen är bekräftad. Om du ändrar den måste en administratör bekräfta den igen, och väljarna ser den inte förrän dess.",
-        "organization": "Den här nomineringen är bekräftad. Om du ändrar den måste en administratör bekräfta den igen, och väljarna ser den inte förrän dess. Kandidaterna som är nominerade under den döljs också."
-      },
+      "confirmedNote": "Den här nomineringen är bekräftad. Om du ändrar den måste en administratör bekräfta den igen, och väljarna ser den inte förrän dess.",
       "ingress": "Kontrollera uppgifterna för varje nominering. Ingenting sparas förrän du fortsätter.",
       "keep": "Behåll den här nomineringen",
       "newNote": "Den här nomineringen är ny. En administratör måste bekräfta den, och väljarna ser den inte förrän dess.",
@@ -47,7 +44,8 @@
         "candidate": "Valfritt. Ditt nummer på valsedeln, om du har ett. Högst 50 tecken.",
         "organization": "Valfritt. Ditt partis symbol eller nummer på valsedeln, om det har någon. Högst 50 tecken."
       },
-      "title": "Nomineringsuppgifter"
+      "title": "Nomineringsuppgifter",
+      "lockedNote": "Kandidater har bekräftats under den här nomineringen, så den kan inte längre ändras här. Kontakta supporten om den behöver ändras."
     },
     "edit": "Redigera",
     "elections": {

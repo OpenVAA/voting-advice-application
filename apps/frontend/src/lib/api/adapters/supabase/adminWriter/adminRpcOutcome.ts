@@ -36,6 +36,8 @@ const REFUSAL_OUTCOMES = {
   shapeRefused: 'shape',
   listedUnder: 'listed',
   modeNotAllowed: 'mode',
+  parentUnconfirmed: 'parent-unconfirmed',
+  confirmedUnder: 'confirmed-under',
   ownAuthority: 'own-authority',
   duplicate: 'duplicate',
   forbidden: 'forbidden',

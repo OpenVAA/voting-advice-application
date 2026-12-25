@@ -65,10 +65,7 @@
         "title": "Changer l’adresse"
       },
       "confirm": {
-        "body": {
-          "candidate": "Les électeurs verront {contestant} dès qu’une de ses candidatures et le parti de cette candidature seront aussi confirmés, et le candidat ne pourra plus modifier son nom.",
-          "organization": "Les électeurs verront {contestant} dès qu’une de ses candidatures et l’alliance de cette candidature, s’il y en a une, seront aussi confirmées, et le candidat ne pourra plus modifier son nom."
-        },
+        "body": "Les électeurs verront {contestant} dès qu’une de ses candidatures sera aussi confirmée, et le candidat ne pourra plus modifier son nom.",
         "title": "Confirmer le candidat"
       },
       "copyLink": {
@@ -93,10 +90,7 @@
         "title": "Renouveler l’invitation"
       },
       "unconfirm": {
-        "body": {
-          "candidate": "Les électeurs ne verront plus {contestant} dans l’application tant qu’il n’aura pas été confirmé à nouveau.",
-          "organization": "Les électeurs ne verront plus {contestant}, ni les candidats présentés sous ce parti, dans l’application tant que le parti n’aura pas été confirmé à nouveau."
-        },
+        "body": "Les électeurs ne verront plus {contestant} dans l’application tant que le candidat n’aura pas été confirmé à nouveau.",
         "title": "Retirer la confirmation"
       }
     },
@@ -221,11 +215,9 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Les électeurs verront {contestant} dans {election}, {constituency}, dès que le candidat sera lui aussi confirmé.",
-          "bodyVisible": {
-            "candidate": "Les électeurs verront {contestant} dans {election}, {constituency}, dès que le parti de la candidature, s’il y en a un, sera lui aussi confirmé.",
-            "organization": "Les électeurs verront {contestant} dans {election}, {constituency}, dès que l’alliance de la candidature, s’il y en a une, sera elle aussi confirmée."
-          },
-          "title": "Confirmer cette candidature ?"
+          "bodyVisible": "Les électeurs verront {contestant} dans {election}, {constituency}.",
+          "title": "Confirmer cette candidature ?",
+          "alsoConfirms": "{parent} n’est pas encore confirmé et le sera en même temps, avec sa propre candidature à cet endroit."
         },
         "confirmAll": {
           "bodyHidden": {
@@ -233,16 +225,14 @@
             "organization": "Candidatures à confirmer : {count}. Les électeurs verront {contestant} dans celles-ci dès que le candidat sera lui aussi confirmé. Une candidature avec une demande d’alliance en attente est laissée de côté."
           },
           "bodyVisible": {
-            "candidate": "Candidatures à confirmer : {count}. Les électeurs verront {contestant} dans chacune d’elles dès que son parti, s’il y en a un, sera lui aussi confirmé. Une candidature avec une demande de parti en attente est laissée de côté.",
-            "organization": "Candidatures à confirmer : {count}. Les électeurs verront {contestant} dans chacune d’elles dès que son alliance, s’il y en a une, sera elle aussi confirmée. Une candidature avec une demande d’alliance en attente est laissée de côté."
+            "candidate": "Candidatures à confirmer : {count}. Les électeurs verront {contestant} dans chacune d’elles. Une candidature avec une demande de parti en attente est laissée de côté.",
+            "organization": "Candidatures à confirmer : {count}. Les électeurs verront {contestant} dans chacune d’elles. Une candidature avec une demande d’alliance en attente est laissée de côté."
           },
-          "title": "Confirmer toutes les candidatures"
+          "title": "Confirmer toutes les candidatures",
+          "alsoConfirms": "Les partis, factions et alliances auxquels elles sont rattachées et qui ne sont pas encore confirmés le sont en même temps."
         },
         "unconfirm": {
-          "body": {
-            "candidate": "Les électeurs ne verront plus {contestant} dans {election}, {constituency}, tant que la candidature n’aura pas été confirmée à nouveau.",
-            "organization": "Les électeurs ne verront plus {contestant} dans {election}, {constituency}, tant que la candidature n’aura pas été confirmée à nouveau. Les candidats qui y sont présentés sous ce parti sont masqués aussi."
-          },
+          "body": "Les électeurs ne verront plus {contestant} dans {election}, {constituency}, tant que la candidature n’aura pas été confirmée à nouveau.",
           "title": "Retirer la confirmation de cette candidature ?"
         }
       },

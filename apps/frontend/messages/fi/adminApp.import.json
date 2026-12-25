@@ -25,12 +25,8 @@
       },
       "imagesOmitted": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Tiedostosta ei jätetä pois kuvia.",
             "count=1": "1 kuvaa ei viedä: tiedostomuoto ei sisällä kuvia. Kun tiedosto myöhemmin tuodaan, tallennettu kuva säilyy.",
@@ -42,12 +38,8 @@
       "reasonNothingChosen": "Valitse vähintään yksi vietävä rivityyppi.",
       "answersOmitted": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=1": "1 vastaus jätetään pois tiedostosta: sen kysymys on luonnos tai siltä puuttuu ulkoinen tunniste.",
             "count=*": "{count} vastausta jätetään pois tiedostosta: niiden kysymykset ovat luonnoksia tai niiltä puuttuu ulkoinen tunniste."
@@ -59,15 +51,8 @@
       "download": "Lataa tiedosto",
       "done": [
         {
-          "declarations": [
-            "input fileName",
-            "input categories",
-            "input questions"
-          ],
-          "selectors": [
-            "categories",
-            "questions"
-          ],
+          "declarations": ["input fileName", "input categories", "input questions"],
+          "selectors": ["categories", "questions"],
           "match": {
             "categories=0, questions=0": "Viety {fileName}: ei teemoja ja ei kysymyksiä.",
             "categories=0, questions=1": "Viety {fileName}: ei teemoja ja 1 kysymys.",
@@ -83,12 +68,8 @@
       ],
       "doneImages": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Kuvia ei jätetty pois.",
             "count=1": "1 kuva jätettiin pois.",
@@ -100,12 +81,8 @@
       "refusedRows": "Tiedostoa ei voitu luoda: {items} ei voi viedä. {reason}",
       "refusedCategories": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=1": "1 teema",
             "count=*": "{count} teemaa"
@@ -114,12 +91,8 @@
       ],
       "refusedQuestions": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=1": "1 kysymys",
             "count=*": "{count} kysymystä"
@@ -128,14 +101,8 @@
       ],
       "scope": [
         {
-          "declarations": [
-            "input categories",
-            "input questions"
-          ],
-          "selectors": [
-            "categories",
-            "questions"
-          ],
+          "declarations": ["input categories", "input questions"],
+          "selectors": ["categories", "questions"],
           "match": {
             "categories=0, questions=0": "Tiedostossa on kaikki projektin teemat ja kysymykset luonnokset mukaan lukien, suodattimista riippumatta: ei teemoja ja ei kysymyksiä.",
             "categories=0, questions=1": "Tiedostossa on kaikki projektin teemat ja kysymykset luonnokset mukaan lukien, suodattimista riippumatta: ei teemoja ja 1 kysymys.",
@@ -195,12 +162,8 @@
       "notices": "Huomautukset",
       "absent": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Kaikki tallennetut teemat ja kysymykset ovat tiedostossa.",
             "count=1": "1 tallennettu teema tai kysymys puuttuu tiedostosta. Se jätetään ennalleen: tuonti ei koskaan poista eikä peru julkaisua.",
@@ -266,14 +229,8 @@
       "emptyOverStored": "{field} on tiedostossa tyhjä, joten tallennettu arvo säilyy. Poista se kirjoittamalla soluun {token}.",
       "draftIgnored": [
         {
-          "declarations": [
-            "input kind",
-            "input status"
-          ],
-          "selectors": [
-            "kind",
-            "status"
-          ],
+          "declarations": ["input kind", "input status"],
+          "selectors": ["kind", "status"],
           "match": {
             "kind=category, status=draft": "Luonnossolu ohitetaan: olemassa oleva teema säilyttää tilansa ja pysyy luonnoksena. Julkaise se listassa.",
             "kind=category, status=visible": "Luonnossolu ohitetaan: olemassa oleva teema säilyttää tilansa ja näkyy edelleen äänestäjille. Peru sen julkaisu listassa.",
@@ -285,13 +242,8 @@
       "newDraftDefault": "Tulee luonnoksena, koska sen luonnossolu on tyhjä. Kirjoita siihen false, niin se julkaistaan tuonnissa.",
       "newPublished": [
         {
-          "declarations": [
-            "input when",
-            "input category"
-          ],
-          "selectors": [
-            "when"
-          ],
+          "declarations": ["input when", "input category"],
+          "selectors": ["when"],
           "match": {
             "when=now": "Julkaistaan tuonnissa: äänestäjät näkevät sen heti.",
             "when=category": "Julkaistaan tuonnissa: äänestäjät näkevät sen, kun sen teema {category} on julkaistu."
@@ -300,12 +252,8 @@
       ],
       "categoryPublishes": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Julkaistaan tuonnissa; yksikään sen kysymys ei tule äänestäjien näkyviin.",
             "count=1": "Julkaistaan tuonnissa, mikä tuo 1 sen kysymyksen äänestäjien näkyviin.",
@@ -324,15 +272,11 @@
       "clearOnEmptyStored": "{field} on jo tyhjä, joten {token} ei muuta mitään.",
       "parentsCreated": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
-            "count=1": "Kohteella {ids} ei vielä ole siellä asettamista. Sille luodaan vahvistamaton asettaminen.",
-            "count=*": "Näillä puolueilla, ryhmittymillä tai vaaliliitoilla ei vielä ole siellä asettamista. Kullekin luodaan vahvistamaton asettaminen: {ids}."
+            "count=1": "Kohteella {ids} ei vielä ole siellä ehdokkuutta. Sille luodaan vahvistamaton ehdokkuus.",
+            "count=*": "Näillä puolueilla, ryhmittymillä tai vaaliliitoilla ei vielä ole siellä ehdokkuutta. Kullekin luodaan vahvistamaton ehdokkuus: {ids}."
           }
         }
       ],
@@ -342,12 +286,8 @@
     "links": {
       "remove": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=1": "Poista myös 1 yhteys, joka puuttuu tiedostosta",
             "count=*": "Poista myös {count} yhteyttä, jotka puuttuvat tiedostosta"
@@ -360,12 +300,8 @@
     "confirm": {
       "label": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Tuo vastattuihin kysymyksiin tehdyt muutokset",
             "count=1": "Tuo muutokset 1 vastattuun kysymykseen",
@@ -378,12 +314,8 @@
     "commit": {
       "reasonErrors": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Korjaa tiedoston virheet ja valitse se uudelleen.",
             "count=1": "Korjaa tiedoston virheet ja valitse se uudelleen: 1 rivillä on virheitä.",
@@ -401,12 +333,8 @@
       "done": "Tuonti on tallennettu.",
       "updated": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Mitään ei päivitetty",
             "count=1": "1 päivitetty",
@@ -416,12 +344,8 @@
       ],
       "autoCategories": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Teemoja ei luotu automaattisesti",
             "count=1": "1 teema luotu automaattisesti (luonnoksena)",
@@ -431,12 +355,8 @@
       ],
       "drafts": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Yksikään uusi kysymys ei ole luonnos.",
             "count=1": "1 uusi kysymys on luonnos: julkaise se listassa, kun se on valmis.",
@@ -461,12 +381,8 @@
       "unknown_kind": "Kirjoita kind-sarakkeeseen category tai question.",
       "cell_not_allowed_for_kind": [
         {
-          "declarations": [
-            "input kind"
-          ],
-          "selectors": [
-            "kind"
-          ],
+          "declarations": ["input kind"],
+          "selectors": ["kind"],
           "match": {
             "kind=category": "Teemarivillä ei voi olla arvoa tässä sarakkeessa.",
             "kind=question": "Kysymysrivillä ei voi olla arvoa tässä sarakkeessa."

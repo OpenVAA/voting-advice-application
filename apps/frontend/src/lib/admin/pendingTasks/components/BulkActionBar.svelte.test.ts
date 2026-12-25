@@ -138,6 +138,12 @@ describe('BulkActionBar', () => {
     expect(plan.skipped).toEqual([{ rowId: 'g3', why: 'needs-choice' }]);
   });
 
+  it('says before Accept that what some nominations are under is confirmed too', async () => {
+    const { target } = renderBar([{ ...unconfirmedRow('u1'), parent_confirmed: false }]);
+    await press(target, `${BAR}-accept`);
+    expect(textOf(one(target, `${BAR}-also-confirms`))).toBe('adminApp.pendingTasks.bulk.confirmsParents');
+  });
+
   it('asks for one optional reason before Reject and sends it with every row, never a plain reject for a parent-required row', async () => {
     const rows = [groupRow('g1'), groupRow('g2', { parent_required: true }), provisionalRow('p1'), nameChangeRow('r1')];
     const { target, onApply } = renderBar(rows);

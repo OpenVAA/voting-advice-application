@@ -52,6 +52,8 @@ export type NominationDraft = {
   parent: string;
   symbol: string;
   confirmed: boolean;
+  /** Whether what the nomination is under is confirmed with it. */
+  confirmParents: boolean;
 };
 
 /** A field of a draft that must be filled. */
@@ -72,7 +74,16 @@ export function parentValue({ type, id }: { type: EntityType; id: string }): str
  * @param nomination - The stored nomination; none for a new one.
  */
 export function draftOf(nomination?: NominationPanelElement): NominationDraft {
-  if (!nomination) return { election: '', constituency: '', round: '', parent: '', symbol: '', confirmed: false };
+  if (!nomination)
+    return {
+      election: '',
+      constituency: '',
+      round: '',
+      parent: '',
+      symbol: '',
+      confirmed: false,
+      confirmParents: false
+    };
   const { parent } = nomination;
   return {
     election: nomination.election_id,
@@ -84,7 +95,8 @@ export function draftOf(nomination?: NominationPanelElement): NominationDraft {
         ? KEEP_PARENT
         : '',
     symbol: nomination.election_symbol ?? '',
-    confirmed: nomination.confirmed
+    confirmed: nomination.confirmed,
+    confirmParents: false
   };
 }
 
@@ -99,6 +111,24 @@ export function parentRule(
 ): { types: ReadonlyArray<EntityType>; required: boolean } {
   if (!shape || type === ENTITY_TYPE.Faction) return { types: [], required: false };
   return allowedParentTypes(shape, type, { factions: true });
+}
+
+/**
+ * Whether a draft can be confirmed only along with what it is under: it is confirmed under something, a faction under its organization always, and that is not known to be confirmed.
+ * @param draft - The draft.
+ * @param type - The nominated entity's type.
+ * @param stored - The stored nomination, whose parent is known where the draft leaves it.
+ */
+export function mayNeedParentConfirmed(
+  draft: NominationDraft,
+  type: EntityType,
+  stored?: NominationPanelElement
+): boolean {
+  if (!draft.confirmed || draft.parent === KEEP_PARENT) return false;
+  if (!draft.parent && type !== ENTITY_TYPE.Faction) return false;
+  if (!stored?.parent_confirmed) return true;
+  const before = draftOf(stored);
+  return (['election', 'constituency', 'round', 'parent'] as const).some((field) => draft[field] !== before[field]);
 }
 
 /** The election a draft names. */
@@ -155,6 +185,7 @@ export function missingFields(
  */
 export function nominationInput(draft: NominationDraft, mayConfirm: boolean): NominationInput {
   const [entityType, entityId] = draft.parent.split(':');
+  const confirmed = draft.confirmed && draft.parent !== KEEP_PARENT;
   return {
     election_id: draft.election,
     constituency_id: draft.constituency,
@@ -166,6 +197,6 @@ export function nominationInput(draft: NominationDraft, mayConfirm: boolean): No
         : entityId
           ? { kind: 'entity', entity_type: entityType as EntityType, entity_id: entityId }
           : { kind: 'none' },
-    ...(mayConfirm && { confirmed: draft.confirmed && draft.parent !== KEEP_PARENT })
+    ...(mayConfirm && { confirmed, ...(confirmed && draft.confirmParents && { confirm_parents: true }) })
   };
 }

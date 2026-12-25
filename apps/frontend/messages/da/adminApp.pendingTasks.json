@@ -30,12 +30,8 @@
       "rejectTitle": "Afvis de valgte opgaver?",
       "selected": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Ingen opgaver valgt",
             "count=1": "1 opgave valgt",
@@ -54,7 +50,8 @@
           "party": "Valget kræver et parti. Knyt eller flet i selve opgaven."
         }
       },
-      "skippedHeading": "Udeladt: {count}"
+      "skippedHeading": "Udeladt: {count}",
+      "confirmsParents": "De partier, fraktioner og valgalliancer, de hører under, og som endnu ikke er bekræftet, bekræftes samtidig."
     },
     "columns": {
       "actions": "Handlinger",
@@ -89,14 +86,8 @@
     "group": {
       "candidates": [
         {
-          "declarations": [
-            "input count",
-            "input name",
-            "input election"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
           "match": {
             "count=0": "{name} · {election} · Ingen kandidater",
             "count=1": "{name} · {election} · 1 kandidat",
@@ -106,14 +97,8 @@
       ],
       "organizations": [
         {
-          "declarations": [
-            "input count",
-            "input name",
-            "input election"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
           "match": {
             "count=0": "{name} · {election} · Ingen partier",
             "count=1": "{name} · {election} · 1 parti",
@@ -159,12 +144,8 @@
     "pager": {
       "total": [
         {
-          "declarations": [
-            "input total"
-          ],
-          "selectors": [
-            "total"
-          ],
+          "declarations": ["input total"],
+          "selectors": ["total"],
           "match": {
             "total=0": "Ingen opgaver",
             "total=1": "1 opgave",
@@ -187,12 +168,8 @@
       "children": {
         "alliance": [
           {
-            "declarations": [
-              "input count"
-            ],
-            "selectors": [
-              "count"
-            ],
+            "declarations": ["input count"],
+            "selectors": ["count"],
             "match": {
               "count=0": "Ingen opstillinger under denne valgalliance",
               "count=1": "1 opstilling under denne valgalliance",
@@ -202,12 +179,8 @@
         ],
         "party": [
           {
-            "declarations": [
-              "input count"
-            ],
-            "selectors": [
-              "count"
-            ],
+            "declarations": ["input count"],
+            "selectors": ["count"],
             "match": {
               "count=0": "Ingen opstillinger under dette parti",
               "count=1": "1 opstilling under dette parti",
@@ -249,11 +222,11 @@
       "approve": "Godkend",
       "approvePrompt": "Godkend navneændringen?",
       "confirm": "Bekræft",
-      "confirmNominationBody": "Vælgerne ser nomineringen, når kandidaten er bekræftet, og også det parti og den valgalliance, som nomineringen eventuelt hører under, med deres nomineringer.",
+      "confirmNominationBody": "Vælgerne ser opstillingen, når kandidaten også er bekræftet.",
       "confirmNominationPrompt": "Bekræft denne opstilling?",
       "confirmPartyBody": {
         "alliance": "Valgalliancens opstilling i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når valgalliancen selv er bekræftet.",
-        "party": "Partiets nominering i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når også partiet selv, og dets valgalliance, hvis det har en, er bekræftet."
+        "party": "Partiets opstilling i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når partiet selv er bekræftet."
       },
       "confirmPartyPrompt": {
         "alliance": "Bekræft denne valgalliance?",
@@ -289,7 +262,8 @@
       "reason": "Begrundelse (valgfri, vises for kandidaten)",
       "rejectName": "Afvis",
       "rejectNamePrompt": "Afvis navneændringen?",
-      "resolve": "Afgør…"
+      "resolve": "Afgør…",
+      "confirmsParents": "Det parti, den fraktion eller den valgalliance, den hører under, er endnu ikke bekræftet og bekræftes samtidig med sin egen opstilling."
     },
     "search": {
       "placeholder": "Navn, parti eller valgkreds"

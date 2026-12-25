@@ -5,10 +5,7 @@
     "chooseElection": "Vali valimised",
     "confirmedHint": "Valijad näevad ainult kinnitatud kandideerimisi.",
     "edit": "Muuda kandideerimist",
-    "editUnconfirms": {
-      "candidate": "Salvestamine eemaldab kinnituse: valijad ei näe kandideerimist enne, kui administraator selle uuesti kinnitab.",
-      "organization": "Salvestamine eemaldab kinnituse: valijad ei näe kandideerimist enne, kui administraator selle uuesti kinnitab. Peidetakse ka selle all kandideerivad kandidaadid."
-    },
+    "editUnconfirms": "Salvestamine eemaldab kinnituse: valijad ei näe kandideerimist enne, kui administraator selle uuesti kinnitab.",
     "empty": "Kandideerimisi veel pole.",
     "errors": {
       "constituency": "Vali valimisringkond.",
@@ -30,16 +27,18 @@
     ],
     "noElections": "Ühelgi valimisel pole veel seda tüüpi kandideerimisi. Määra valimiste kandideerimised nende lehel.",
     "notYet": "Kandideerimist veel pole",
-    "parentHint": "Kui tal pole nendel valimistel ja selles ringkonnas veel oma kandideerimist, lisatakse see kinnitamata kujul.",
-    "parentOptionalHint": "Võib jääda tühjaks. Kui tal pole nendel valimistel ja selles ringkonnas veel oma kandideerimist, lisatakse see kinnitamata kujul.",
+    "parentHint": "Kui tal pole nendel valimistel ja selles valimisringkonnas veel oma kandideerimist, lisatakse see kinnitamata kujul.",
+    "parentOptionalHint": "Võib jääda tühjaks. Kui tal pole nendel valimistel ja selles valimisringkonnas veel oma kandideerimist, lisatakse see kinnitamata kujul.",
     "partyOrFaction": "Erakond või fraktsioon",
     "refusals": {
       "changed": "Keegi teine muutis seda kandideerimist. Leht näitab nüüd praeguseid väärtusi: sulge ja tee muudatus uuesti.",
-      "duplicate": "Selline kandideerimine on nendel valimistel ja selles ringkonnas juba olemas.",
+      "duplicate": "Selline kandideerimine on nendel valimistel ja selles valimisringkonnas juba olemas.",
       "invalid": "Kandideerimist ei saanud sellisena salvestada. Kontrolli valikuid.",
       "listed": "Selle all on teisi kandideerimisi. Vii need esmalt mujale või eemalda.",
       "notFound": "Midagi, millele kandideerimine viitab, pole enam olemas. Laadi leht uuesti.",
-      "shape": "Need valimised ei luba sellist kandideerimist. Vaata valimiste lehelt, kuidas seal kandidaate üles seatakse."
+      "shape": "Need valimised ei luba sellist kandideerimist. Vaata valimiste lehelt, kuidas seal kandidaate üles seatakse.",
+      "parentUnconfirmed": "Kandideerimist ei saa kinnitada enne erakonda, rühmitust või valimisliitu, mille alla see kuulub, ja selle enda kandideerimist. Vali, et ka need kinnitatakse, või salvesta kandideerimine kinnitamata.",
+      "confirmedUnder": "Selle all on kinnitatud kandideerimisi, seega saab seda muuta ainult administraator, kes tohib kandideerimisi kinnitada."
     },
     "remove": "Eemalda kandideerimine",
     "removeBody": "{contestant} ei kandideeri enam: {election}, {constituency}.",
@@ -51,6 +50,18 @@
     "saved": "Kandideerimine salvestati.",
     "savedUnconfirmed": "Kandideerimine salvestati ja see ei ole enam kinnitatud. Valijad ei näe seda enne, kui administraator selle uuesti kinnitab.",
     "savedUnconfirmedWithParents": "Kandideerimine salvestati ja see ei ole enam kinnitatud. Valijad ei näe seda enne, kui administraator selle uuesti kinnitab. Sellele, mille alla see kuulub, lisati kinnitamata kandideerimine.",
-    "savedWithParents": "Kandideerimine salvestati ja sellele, mille alla see kuulub, lisati kinnitamata kandideerimine."
+    "savedWithParents": "Kandideerimine salvestati ja sellele, mille alla see kuulub, lisati kandideerimine.",
+    "alsoUnconfirms": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Kinnituse kaotab ka üks selle all olev kinnitatud kandideerimine.",
+          "count=*": "Kinnituse kaotavad ka {count} selle all olevat kinnitatud kandideerimist."
+        }
+      }
+    ],
+    "confirmParents": "Kinnita ka see, mille alla see kuulub",
+    "confirmParentsHint": "Kandideerimise saab kinnitada ainult siis, kui kinnitatud on erakond, rühmitus või valimisliit, mille alla see kuulub, ja ka selle enda kandideerimine."
   }
 }

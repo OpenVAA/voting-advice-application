@@ -30,12 +30,8 @@
       "rejectTitle": "Déi ausgewielten Aufgaben refuséieren?",
       "selected": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Keng Aufgab ausgewielt",
             "count=1": "1 Aufgab ausgewielt",
@@ -54,7 +50,8 @@
           "party": "D’Wal verlaangt eng Partei. Verbannt oder fusionéiert an der Aufgab selwer."
         }
       },
-      "skippedHeading": "Ausgelooss: {count}"
+      "skippedHeading": "Ausgelooss: {count}",
+      "confirmsParents": "D’Parteien, Fraktiounen an Allianzen, zu deene se gehéieren an déi nach net bestätegt sinn, gi gläichzäiteg bestätegt."
     },
     "columns": {
       "actions": "Aktiounen",
@@ -89,14 +86,8 @@
     "group": {
       "candidates": [
         {
-          "declarations": [
-            "input count",
-            "input name",
-            "input election"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
           "match": {
             "count=0": "{name} · {election} · Keng Kandidaten",
             "count=1": "{name} · {election} · 1 Kandidat",
@@ -106,14 +97,8 @@
       ],
       "organizations": [
         {
-          "declarations": [
-            "input count",
-            "input name",
-            "input election"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
           "match": {
             "count=0": "{name} · {election} · Keng Parteien",
             "count=1": "{name} · {election} · 1 Partei",
@@ -159,12 +144,8 @@
     "pager": {
       "total": [
         {
-          "declarations": [
-            "input total"
-          ],
-          "selectors": [
-            "total"
-          ],
+          "declarations": ["input total"],
+          "selectors": ["total"],
           "match": {
             "total=0": "Keng Aufgaben",
             "total=1": "1 Aufgab",
@@ -187,12 +168,8 @@
       "children": {
         "alliance": [
           {
-            "declarations": [
-              "input count"
-            ],
-            "selectors": [
-              "count"
-            ],
+            "declarations": ["input count"],
+            "selectors": ["count"],
             "match": {
               "count=0": "Keng Nominatiounen ënner dëser Allianz",
               "count=1": "1 Nominatioun ënner dëser Allianz",
@@ -202,12 +179,8 @@
         ],
         "party": [
           {
-            "declarations": [
-              "input count"
-            ],
-            "selectors": [
-              "count"
-            ],
+            "declarations": ["input count"],
+            "selectors": ["count"],
             "match": {
               "count=0": "Keng Nominatiounen ënner dëser Partei",
               "count=1": "1 Nominatioun ënner dëser Partei",
@@ -249,11 +222,11 @@
       "approve": "Guttheeschen",
       "approvePrompt": "D'Nummännerung guttheeschen?",
       "confirm": "Bestätegen",
-      "confirmNominationBody": "D'Wieler gesinn d'Nominatioun, soubal de Kandidat bestätegt ass, an och d'Partei an d'Allianz, wou d'Nominatioun eventuell drënner steet, mat hiren Nominatiounen.",
+      "confirmNominationBody": "D'Wieler gesinn d'Nominatioun, soubal och de Kandidat bestätegt ass.",
       "confirmNominationPrompt": "Dës Nominatioun bestätegen?",
       "confirmPartyBody": {
         "alliance": "D'Nominatioun vun der Allianz an dëser Wal an dësem Walbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Allianz selwer bestätegt ass.",
-        "party": "D'Nominatioun vun der Partei an dëser Wal an dësem Wahlbezierk gëtt bestätegt. D'Wieler gesinn se, soubal och d'Partei selwer, an hir Allianz, wann et eng gëtt, bestätegt sinn."
+        "party": "D'Nominatioun vun der Partei an dëser Wal an dësem Walbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Partei selwer bestätegt ass."
       },
       "confirmPartyPrompt": {
         "alliance": "Dës Allianz bestätegen?",
@@ -289,7 +262,8 @@
       "reason": "Grond (fakultativ, gëtt dem Kandidat gewisen)",
       "rejectName": "Refuséieren",
       "rejectNamePrompt": "D'Nummännerung refuséieren?",
-      "resolve": "Entscheeden…"
+      "resolve": "Entscheeden…",
+      "confirmsParents": "D'Partei, d'Fraktioun oder d'Allianz, zu där se gehéiert, ass nach net bestätegt a gëtt gläichzäiteg bestätegt, mat hirer eegener Nominatioun."
     },
     "search": {
       "placeholder": "Numm, Partei oder Walbezierk"

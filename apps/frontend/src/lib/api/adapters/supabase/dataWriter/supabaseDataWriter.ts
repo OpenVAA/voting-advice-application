@@ -835,10 +835,12 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       )
     });
     if (error) {
-      // Each of the five refusals is a result the caller shows in its own words. The raised text names a function, or a limit and the caller's count, and is not returned.
+      // Each of the refusals is a result the caller shows in its own words. The raised text names a function, or a limit and the caller's count, and is not returned.
       if (isRefusal(error, 'answersLocked')) return { type: 'refused', reason: 'answersLocked' };
       if (isRefusal(error, 'nominationsLocked')) return { type: 'refused', reason: 'nominationsLocked' };
-      if (isRefusal(error, 'nominationsChanged')) return { type: 'refused', reason: 'changed' };
+      // Confirmed under since the set was computed: the same as a change of the nominations it was computed from.
+      if (isRefusal(error, 'nominationsChanged') || isRefusal(error, 'confirmedUnder'))
+        return { type: 'refused', reason: 'changed' };
       if (isRefusal(error, 'listedUnder')) return { type: 'refused', reason: 'hasCandidates' };
       if (isRefusal(error, 'pendingParentCap')) return { type: 'refused', reason: 'tooManyPending' };
       throw new Error(`setEntityNominations: ${error.message}`);
@@ -1004,6 +1006,7 @@ function entityNominationOf(row: EntityNominationRow, localeOptions: Required<Pi
     electionRound: row.election_round ?? 1,
     electionSymbol: row.election_symbol ?? '',
     confirmed: row.confirmed,
+    confirmedUnder: row.confirmed_under,
     customData: typeof customData === 'object' && customData !== null && !Array.isArray(customData) ? customData : null,
     updatedAt: row.updated_at,
     writable: row.writable,

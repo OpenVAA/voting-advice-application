@@ -30,17 +30,18 @@ const NominationParentInputSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('entity'), entity_type: z.enum(ENTITY_TYPE), entity_id: z.guid() })
 ]);
 
-/** A nomination as an administrator sets it. Without `election_round`, a new one is for the election's current round and a stored one keeps its own. Without `confirmed`, a new one is unconfirmed and a stored one keeps what it has. */
+/** A nomination as an administrator sets it. Without `election_round`, a new one is for the election's current round and a stored one keeps its own. Without `confirmed`, a new one is unconfirmed and a stored one keeps what it has. `confirm_parents`: when it is confirmed, confirm the nominations above it and their entities too. */
 export const NominationInputSchema = z.strictObject({
   election_id: z.guid(),
   constituency_id: z.guid(),
   election_round: z.number().int().positive().optional(),
   election_symbol: z.string().max(MAX_ELECTION_SYMBOL_LENGTH).nullable(),
   parent: NominationParentInputSchema,
-  confirmed: z.boolean().optional()
+  confirmed: z.boolean().optional(),
+  confirm_parents: z.boolean().optional()
 });
 
-/** The answer of `admin_save_nomination`. `parents_created`: how many nominations of the entities above it were added, unconfirmed. */
+/** The answer of `admin_save_nomination`. `parents_created`: how many nominations of the entities above it were added. */
 export const NominationSavedReplySchema = z.strictObject({
   id: z.string(),
   updated_at: VersionSchema,

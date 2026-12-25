@@ -71,7 +71,7 @@
     },
     "variables": {
       "title": "Henkilökohtaiset tiedot tekstissä",
-      "hint": "Paina jotakin lisätäksesi sen tekstiin kohdistimen kohdalle. Sen tilalle tulee kunkin henkilön oma tieto. Jos jollakulla on useita asettamisia, vaalit, vaalipiiri ja puolue otetaan vain yhdestä: siitä, joka vastaa ryhmän haussa käytettyjä vaaleja, vaalipiiriä tai puoluetta, muuten yhdestä ensimmäisten vaalien asettamisesta.",
+      "hint": "Paina jotakin lisätäksesi sen tekstiin kohdistimen kohdalle. Sen tilalle tulee kunkin henkilön oma tieto. Jos jollakulla on useita ehdokkuuksia, vaalit, vaalipiiri ja puolue otetaan vain yhdestä: siitä, joka vastaa ryhmän haussa käytettyjä vaaleja, vaalipiiriä tai puoluetta, muuten yhdestä ensimmäisten vaalien ehdokkuudesta.",
       "firstName": "Etunimi",
       "lastName": "Sukunimi",
       "organization": "Puolue",

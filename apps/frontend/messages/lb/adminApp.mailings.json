@@ -71,7 +71,7 @@
     },
     "variables": {
       "title": "Perséinlech Informatiounen am Text",
-      "hint": "Dréckt op eng, fir se do anzesetzen, wou de Cursor am Text steet. Si gëtt duerch d’Informatioun vun all Persoun ersat. Wann een e puer Kandidature huet, kommen d’Wal, de Walbezierk an d’Partei nëmmen aus enger dovun: där, déi zu der Wal, dem Walbezierk oder der Partei passt, mat deenen de Grupp gesicht gouf, soss aus enger vun der éischter Wal.",
+      "hint": "Dréckt op eng, fir se do anzesetzen, wou de Cursor am Text steet. Si gëtt duerch d’Informatioun vun all Persoun ersat. Wann een e puer Nominatiounen huet, kommen d’Wal, de Walbezierk an d’Partei nëmmen aus enger dovun: där, déi zu der Wal, dem Walbezierk oder der Partei passt, mat deenen de Grupp gesicht gouf, soss aus enger vun der éischter Wal.",
       "firstName": "Virnumm",
       "lastName": "Familljennumm",
       "organization": "Partei",

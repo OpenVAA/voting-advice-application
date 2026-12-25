@@ -32,10 +32,7 @@
     },
     "details": {
       "changeSelection": "Auswiel änneren",
-      "confirmedNote": {
-        "candidate": "Dës Nominatioun ass confirméiert. Wann Dir se ännert, muss en Administrateur se nach eng Kéier confirméieren, an d’Wieler*inne gesinn se bis dohin net.",
-        "organization": "Dës Nominatioun ass confirméiert. Wann Dir se ännert, muss en Administrateur se nach eng Kéier confirméieren, an d’Wieler*inne gesinn se bis dohin net. D’Kandidat*innen, déi drënner nominéiert sinn, ginn och verstoppt."
-      },
+      "confirmedNote": "Dës Nominatioun ass confirméiert. Wann Dir se ännert, muss en Administrateur se nach eng Kéier confirméieren, an d’Wieler*inne gesinn se bis dohin net.",
       "ingress": "Kontrolléiert d’Detailer vun all Nominatioun. Näischt gëtt gespäichert, éier Dir weidergitt.",
       "keep": "Dës Nominatioun behalen",
       "newNote": "Dës Nominatioun ass nei. En Administrateur muss se confirméieren, an d’Wieler*inne gesinn se bis dohin net.",
@@ -47,7 +44,8 @@
         "candidate": "Fakultativ. Är Nummer um Walziedel, wann Dir eng hutt. Maximal 50 Zeechen.",
         "organization": "Fakultativ. D’Symbol oder d’Nummer vun Ärer Partei um Walziedel, wann si eent huet. Maximal 50 Zeechen."
       },
-      "title": "Detailer vun den Nominatiounen"
+      "title": "Detailer vun den Nominatiounen",
+      "lockedNote": "Ënner dëser Nominatioun goufe Kandidat*inne confirméiert, dofir kann se hei net méi geännert ginn. Kontaktéiert de Support, wann se geännert muss ginn."
     },
     "edit": "Änneren",
     "elections": {

@@ -1,6 +1,14 @@
 import { NOMINATION_SHAPE } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
-import { draftOf, KEEP_PARENT, missingFields, nominationInput, parentRule, withElection } from './nominationDraft';
+import {
+  draftOf,
+  KEEP_PARENT,
+  mayNeedParentConfirmed,
+  missingFields,
+  nominationInput,
+  parentRule,
+  withElection
+} from './nominationDraft';
 import type { NominationPanelElement } from '@openvaa/app-shared';
 import type { NominationChoices } from './nominationDraft';
 
@@ -78,7 +86,39 @@ describe('missingFields', () => {
   });
 });
 
+describe('mayNeedParentConfirmed', () => {
+  const UNDER_CONFIRMED = { ...STORED, parent_confirmed: true };
+
+  it('is false for a nomination that is not confirmed, or is under nothing', () => {
+    expect(mayNeedParentConfirmed({ ...draftOf(STORED), confirmed: false }, 'candidate', STORED)).toBe(false);
+    expect(mayNeedParentConfirmed({ ...draftOf(STORED), parent: '' }, 'candidate')).toBe(false);
+    expect(mayNeedParentConfirmed({ ...draftOf(STORED), parent: KEEP_PARENT }, 'candidate')).toBe(false);
+  });
+
+  it('is true for a faction, which is always under a party', () => {
+    expect(mayNeedParentConfirmed({ ...draftOf(STORED), parent: '' }, 'faction')).toBe(true);
+  });
+
+  it('is false while the draft leaves a nomination under its confirmed parent, and true once it is moved', () => {
+    const draft = draftOf(UNDER_CONFIRMED);
+    expect(mayNeedParentConfirmed({ ...draft, symbol: '8' }, 'candidate', UNDER_CONFIRMED)).toBe(false);
+    for (const moved of [{ parent: 'organization:other' }, { constituency: 'south' }, { round: '2' }])
+      expect(mayNeedParentConfirmed({ ...draft, ...moved }, 'candidate', UNDER_CONFIRMED)).toBe(true);
+  });
+
+  it('is true under a parent that is not confirmed', () => {
+    expect(mayNeedParentConfirmed(draftOf(STORED), 'candidate', { ...STORED, parent_confirmed: false })).toBe(true);
+  });
+});
+
 describe('nominationInput', () => {
+  it('confirms the parents only along with the nomination', () => {
+    const draft = { ...draftOf(STORED), confirmParents: true };
+    expect(nominationInput(draft, true)).toMatchObject({ confirmed: true, confirm_parents: true });
+    expect(nominationInput({ ...draft, confirmed: false }, true)).not.toHaveProperty('confirm_parents');
+    expect(nominationInput(draft, false)).not.toHaveProperty('confirm_parents');
+  });
+
   it('sends the stored nomination as it is', () => {
     expect(nominationInput(draftOf(STORED), true)).toEqual({
       election_id: 'lists',

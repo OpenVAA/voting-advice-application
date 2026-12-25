@@ -11,7 +11,16 @@ import type { AdminRpcRefusal } from './adminRpcOutcome';
 
 /** Why one change kept its batch from being written. */
 export type OfficialListRefusal =
-  'changed' | 'not-found' | 'parent-required' | 'shape' | 'listed' | 'duplicate' | 'invalid' | 'forbidden' | 'failure';
+  | 'changed'
+  | 'not-found'
+  | 'parent-required'
+  | 'shape'
+  | 'parent-unconfirmed'
+  | 'listed'
+  | 'duplicate'
+  | 'invalid'
+  | 'forbidden'
+  | 'failure';
 
 /** The outcome of a batch of changes. `refused`: nothing was written, for the change at `index`. */
 export type ApplyOfficialListOutcome =
@@ -91,6 +100,7 @@ export class SupabaseOfficialListAdminWriter extends SupabaseMailingAdminWriter 
       'notFound',
       'parentRequired',
       'shapeRefused',
+      'parentUnconfirmed',
       'listedUnder',
       'duplicate',
       'invalid',

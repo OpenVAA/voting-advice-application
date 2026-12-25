@@ -5,10 +5,7 @@
     "chooseElection": "Välj ett val",
     "confirmedHint": "Väljarna ser bara bekräftade nomineringar.",
     "edit": "Redigera nominering",
-    "editUnconfirms": {
-      "candidate": "När du sparar tas bekräftelsen bort: väljarna ser inte nomineringen förrän en administratör bekräftar den igen.",
-      "organization": "När du sparar tas bekräftelsen bort: väljarna ser inte nomineringen förrän en administratör bekräftar den igen. Kandidaterna som är nominerade under den döljs också."
-    },
+    "editUnconfirms": "När du sparar tas bekräftelsen bort: väljarna ser inte nomineringen förrän en administratör bekräftar den igen.",
     "empty": "Det finns inga nomineringar ännu.",
     "errors": {
       "constituency": "Välj valkretsen.",
@@ -39,7 +36,9 @@
       "invalid": "Nomineringen kunde inte sparas så här. Kontrollera valen.",
       "listed": "Andra nomineringar hör under denna. Flytta eller ta bort dem först.",
       "notFound": "Något som nomineringen hänvisar till finns inte längre. Ladda om sidan.",
-      "shape": "Detta val tillåter inte en sådan nominering. Se på valets sida hur det nominerar."
+      "shape": "Detta val tillåter inte en sådan nominering. Se på valets sida hur det nominerar.",
+      "parentUnconfirmed": "Nomineringen kan inte bekräftas före det parti, den fraktion eller den valallians som den hör under och dess egen nominering. Välj att bekräfta även dem, eller spara nomineringen obekräftad.",
+      "confirmedUnder": "Nomineringar har bekräftats under denna, så bara en administratör som får bekräfta nomineringar kan ändra den."
     },
     "remove": "Ta bort nominering",
     "removeBody": "{contestant} är inte längre nominerad i {election}, {constituency}.",
@@ -51,6 +50,18 @@
     "saved": "Nomineringen sparades.",
     "savedUnconfirmed": "Nomineringen sparades och är inte längre bekräftad. Väljarna ser den inte förrän en administratör bekräftar den igen.",
     "savedUnconfirmedWithParents": "Nomineringen sparades och är inte längre bekräftad. Väljarna ser den inte förrän en administratör bekräftar den igen. En obekräftad nominering lades till för det den hör under.",
-    "savedWithParents": "Nomineringen sparades, och en obekräftad nominering lades till för det den hör under."
+    "savedWithParents": "Nomineringen sparades, och en nominering lades till för det den hör under.",
+    "alsoUnconfirms": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "En bekräftad nominering under den förlorar också sin bekräftelse.",
+          "count=*": "{count} bekräftade nomineringar under den förlorar också sin bekräftelse."
+        }
+      }
+    ],
+    "confirmParents": "Bekräfta även det den hör under",
+    "confirmParentsHint": "En nominering kan bekräftas först när det parti, den fraktion eller den valallians som den hör under är bekräftad, liksom dess egen nominering."
   }
 }

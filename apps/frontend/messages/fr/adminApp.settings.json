@@ -97,7 +97,9 @@
         "servedEntityTypes": "Qui utilise l’application des candidats",
         "servedEntityTypesHint": "Une invitation ne fonctionne que si son mode d’inscription est autorisé ici.",
         "hideVideo": "Masquer les vidéos des questions dans l’application des candidats",
-        "hideHero": "Masquer les images des questions dans l’application des candidats"
+        "hideHero": "Masquer les images des questions dans l’application des candidats",
+        "hideElectionSymbol": "Masquer le champ du symbole électoral dans l’application des candidats",
+        "hideElectionSymbolHint": "Un symbole déjà enregistré est conservé, et vous pouvez toujours en définir un pour chaque candidature."
       },
       "elections": {
         "disallowSelection": "Inclure toutes les élections sans demander",

@@ -70,7 +70,6 @@
       "willNotSee": "Ne sera pas visible pour les électeurs : {name}.",
       "notConfirmed": "La fiche n’est pas confirmée.",
       "noNomination": "Il n’y a aucune candidature confirmée.",
-      "parentNotConfirmed": "Le parti ou l’alliance dont dépend la candidature n’est pas confirmé.",
       "noneUnder": "Aucun candidat ni parti dont la candidature est confirmée n’y est rattaché.",
       "notOpen": "L’application n’est pas ouverte aux électeurs."
     }

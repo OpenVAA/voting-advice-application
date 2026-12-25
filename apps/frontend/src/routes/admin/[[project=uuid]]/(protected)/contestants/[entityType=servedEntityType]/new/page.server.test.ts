@@ -139,11 +139,14 @@ describe('save', () => {
     expect(mocks.writer.createContestant).not.toHaveBeenCalled();
   });
 
-  it.each(['parent-required', 'shape', 'mode'])('answers the refusal %s with its reason', async (type) => {
-    mocks.writer.createContestant.mockResolvedValue({ type });
-    expect(await save({ nomination: JSON.stringify(NOMINATION) })).toMatchObject({
-      status: 422,
-      data: { type: 'refused', reason: type }
-    });
-  });
+  it.each(['parent-required', 'parent-unconfirmed', 'shape', 'mode'])(
+    'answers the refusal %s with its reason',
+    async (type) => {
+      mocks.writer.createContestant.mockResolvedValue({ type });
+      expect(await save({ nomination: JSON.stringify(NOMINATION) })).toMatchObject({
+        status: 422,
+        data: { type: 'refused', reason: type }
+      });
+    }
+  );
 });

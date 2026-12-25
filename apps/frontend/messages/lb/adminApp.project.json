@@ -2,7 +2,7 @@
   "adminApp.project": {
     "transfer": {
       "title": "Ganze Projet",
-      "intro": "Bréngt d’Walen, Wahlbezierker, Froen, Kandidaten, Parteien, Allianzen a Fraktioune vun engem Projet an enger Datei an e Backup oder an en anere Projet.",
+      "intro": "Bréngt d’Walen, Walbezierker, Froen, Kandidaten, Parteien, Allianzen a Fraktioune vun engem Projet an enger Datei an e Backup oder an en anere Projet.",
       "leftOut": "Biller, Astellungen, Iwwersetzunge vun den eegenen Texter vun der App an d’Konte vun de Benotzer sinn net an der Datei.",
       "exportTitle": "De ganze Projet exportéieren",
       "exportScope": "D’Datei enthält d’Walstruktur, all d’Froen, och Entwërf, an all Kandidaten, Parteien, Allianzen a Fraktioune mat hiren Nominatiounen.",

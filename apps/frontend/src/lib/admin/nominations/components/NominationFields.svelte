@@ -8,6 +8,7 @@ The controls a nomination is filled in with: the election, the constituency, the
 - Choosing an election drops a constituency or a parent that it does not have, and chooses its only constituency.
 - The round is asked for only in an election with several.
 - A nomination that asks for a parent can keep asking for it, and cannot be confirmed while it does.
+- A nomination is confirmed only under a confirmed parent, so ticking Confirmed offers to confirm what it is under too. Unticking it says how many nominations under it lose their confirmation.
 
 ### Properties
 
@@ -17,6 +18,7 @@ The controls a nomination is filled in with: the election, the constituency, the
 - `optional`: whether the entity can be left without a nomination. Default: `false`
 - `mayConfirm`: whether the caller may confirm nominations.
 - `loseConfirmation`: whether a save takes the nomination's confirmation away, which the fields then say. Default: `false`
+- `stored`: the stored nomination, whose parent's confirmation is then known.
 - `requested`: the name of the parent the stored nomination asks for.
 - `missing`: the fields that were left empty.
 - `id`, `testId`: the start of the controls' ids and `data-testid`s.
@@ -31,13 +33,20 @@ The controls a nomination is filled in with: the election, the constituency, the
 
 <script lang="ts">
   import { MAX_ELECTION_SYMBOL_LENGTH } from '@openvaa/app-shared';
-  import { ENTITY_TYPE } from '@openvaa/data';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { Picker, sortedOptions } from '#lib/admin/components/picker/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { PARENT_LABELS } from '../labels';
-  import { electionOf, isRound, KEEP_PARENT, parentRule, parentValue, withElection } from '../nominationDraft';
+  import {
+    electionOf,
+    isRound,
+    KEEP_PARENT,
+    mayNeedParentConfirmed,
+    parentRule,
+    parentValue,
+    withElection
+  } from '../nominationDraft';
   import type { NominationDraftField } from '../nominationDraft';
   import type { NominationFieldsProps } from './NominationFields.type';
 
@@ -48,6 +57,7 @@ The controls a nomination is filled in with: the election, the constituency, the
     optional = false,
     mayConfirm,
     loseConfirmation = false,
+    stored,
     requested,
     missing = [],
     id,
@@ -60,12 +70,6 @@ The controls a nomination is filled in with: the election, the constituency, the
   const { t } = ctx;
 
   const election = $derived(electionOf(draft, choices));
-  /** What losing the confirmation means: that of anything but a candidate hides the candidates under it too. */
-  const unconfirmsKey = $derived(
-    type === ENTITY_TYPE.Candidate
-      ? 'adminApp.nominations.editUnconfirms.candidate'
-      : 'adminApp.nominations.editUnconfirms.organization'
-  );
   const rule = $derived(parentRule(election?.shape, type));
 
   const constituencyOptions = $derived(
@@ -182,10 +186,24 @@ The controls a nomination is filled in with: the election, the constituency, the
           checked={draft.confirmed}
           onchange={(event) => change({ confirmed: (event.currentTarget as HTMLInputElement).checked })}
           data-testid="{testId}-confirmed" />
+        {#if mayNeedParentConfirmed(draft, type, stored)}
+          <FormField
+            type="checkbox"
+            id="{id}-confirm-parents"
+            label={t('adminApp.nominations.confirmParents')}
+            hint={t('adminApp.nominations.confirmParentsHint')}
+            checked={draft.confirmParents}
+            onchange={(event) => change({ confirmParents: (event.currentTarget as HTMLInputElement).checked })}
+            data-testid="{testId}-confirm-parents" />
+        {:else if !draft.confirmed && stored?.confirmed && stored.confirmed_under > 0}
+          <p data-testid="{testId}-also-unconfirms">
+            {t('adminApp.nominations.alsoUnconfirms', { count: stored.confirmed_under })}
+          </p>
+        {/if}
       {:else if mayConfirm}
         <p data-testid="{testId}-requested">{t('adminApp.nominations.requestedUnconfirmed')}</p>
       {:else if loseConfirmation}
-        <p data-testid="{testId}-unconfirms">{t(unconfirmsKey)}</p>
+        <p data-testid="{testId}-unconfirms">{t('adminApp.nominations.editUnconfirms')}</p>
       {/if}
     {/if}
   {/if}

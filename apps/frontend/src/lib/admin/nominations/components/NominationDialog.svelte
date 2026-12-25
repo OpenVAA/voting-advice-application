@@ -102,6 +102,7 @@ The dialog in which an administrator adds a nomination to an entity or edits one
     bind:draft
     {mayConfirm}
     {loseConfirmation}
+    {stored}
     requested={stored?.parent_status === 'requested' ? parentName(stored, ctx.locale) : undefined}
     {missing}
     id={uid}

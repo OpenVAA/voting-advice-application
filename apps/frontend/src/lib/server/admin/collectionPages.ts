@@ -11,11 +11,13 @@
  */
 
 import { log } from '@openvaa/app-shared';
+import { ENTITY_TYPE } from '@openvaa/data';
 import { error, fail } from '@sveltejs/kit';
 import { editsAnswers } from '#lib/admin/collections/collectionDescription.ts';
 import { changedColumns, newRowColumns, parseCollectionForm } from '#lib/admin/collections/collectionForm.ts';
 import { collectionListPage } from '#lib/admin/collections/collectionListPage.ts';
 import { answerImageName } from '#lib/admin/collections/entityForm.ts';
+import { confirmedUnderAll } from '#lib/admin/nominations/labels.ts';
 import { RowDeletionSchema } from '#lib/api/adminWriter.ts';
 import { getLocale, t } from '#lib/i18n/index.ts';
 import { badInput, forbidden, internalError } from './actionFailures';
@@ -54,6 +56,7 @@ export type CollectionWriter = Pick<
   | 'deleteCollectionRow'
   | 'getRowDeletion'
   | 'getVoterVisibility'
+  | 'getNominationPanel'
   | 'storedImageUrl'
   | 'listNominationNames'
   | 'getProjectName'
@@ -139,8 +142,9 @@ async function readEntity(
   readQuestions?: QuestionReader
 ): Promise<EntityEditorData> {
   const answered = row && editsAnswers(entity!) && readQuestions;
-  const [visibility, questions] = await Promise.all([
+  const [visibility, panel, questions] = await Promise.all([
     writer.getVoterVisibility(name as EntityTable, row?.id),
+    row && entity!.type !== ENTITY_TYPE.Candidate ? writer.getNominationPanel(entity!.type, row.id) : null,
     answered
       ? readQuestions().catch(() => {
           log.error(`${logPrefix({ name })} The questions could not be read.`, { call: 'editor.questions' });
@@ -148,7 +152,8 @@ async function readEntity(
         })
       : null
   ]);
-  if (visibility.type !== 'success' || questions === undefined) error(500, t('error.500'));
+  if (visibility.type !== 'success' || (panel && panel.type !== 'success') || questions === undefined)
+    error(500, t('error.500'));
   const images: Array<[string, unknown]> = [
     ['image', row?.image],
     ...Object.entries((row?.answers ?? {}) as Record<string, { value?: unknown } | null>).map(
@@ -157,6 +162,7 @@ async function readEntity(
   ];
   return {
     visibility: visibility.visibility,
+    confirmedUnder: confirmedUnderAll(panel?.nominations ?? []),
     questions,
     imageUrls: Object.fromEntries(
       images.flatMap(([input, stored]) => {
@@ -209,6 +215,7 @@ export async function createRow(
       case 'invalid':
         return refusedValue();
       case 'parent-required':
+      case 'parent-unconfirmed':
       case 'shape':
       case 'mode':
         return fail(422, { type: 'refused' as const, reason: outcome.type });

@@ -31,7 +31,7 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   import { SelectionBar } from '#lib/admin/components/selection/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { planBulk } from '../bulkPlan';
+  import { confirmsParents, planBulk } from '../bulkPlan';
   import { BULK_COUNT_KEYS, isAllianceRow, skipReasonKey } from '../labels';
   import { rowSubject } from '../subject';
   import type { BulkCounts, BulkIntent, BulkSkipReason } from '../bulkPlan';
@@ -124,6 +124,9 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
       <li>{line.text}</li>
     {/each}
   </ul>
+  {#if intent === 'accept' && rows.some(confirmsParents)}
+    <p data-testid="{TEST_ID}-also-confirms">{t('adminApp.pendingTasks.bulk.confirmsParents')}</p>
+  {/if}
   {#if plan.skipped.length > 0}
     <div>
       <p class="font-bold">{t('adminApp.pendingTasks.bulk.skippedHeading', { count: plan.skipped.length })}</p>

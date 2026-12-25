@@ -202,7 +202,8 @@
             "count=*": "{count} candidatures sont exclues : elles demandent un parti que le projet n’a pas. Traitez-les dans les tâches en attente."
           }
         }
-      ]
+      ],
+      "parentUnconfirmed": "Rien n’a été importé : une candidature est marquée comme confirmée, mais le parti, la faction ou l’alliance auquel elle est rattachée ne l’est pas. Marquez aussi celui-ci et sa propre candidature comme confirmés, ou laissez la candidature non confirmée."
     }
   }
 }

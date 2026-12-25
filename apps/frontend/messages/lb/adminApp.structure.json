@@ -2,7 +2,7 @@
   "adminApp.structure": {
     "elections": {
       "title": "Walen",
-      "intro": "D’Wale vum Projet. Eng Wal gëtt an de Wahlbezierker vun de Gruppen ofgehalen, déi fir si gewielt sinn.",
+      "intro": "D’Wale vum Projet. Eng Wal gëtt an de Walbezierker vun de Gruppen ofgehalen, déi fir si gewielt sinn.",
       "newTitle": "Eng Wal bäifügen",
       "editTitle": "Wal änneren: {name}",
       "untitled": "Wal ouni Titel",
@@ -10,22 +10,22 @@
       "deleteBody": "D’Wal gëtt definitiv geläscht."
     },
     "constituencyGroups": {
-      "title": "Wahlbezierksgruppen",
-      "intro": "Eng Wahlbezierksgrupp enthält Wahlbezierker vun der selwechter Aart, zum Beispill Gemengen. Eng Wal gëtt an de Wahlbezierker vun de Gruppen ofgehalen, déi fir si gewielt sinn.",
-      "newTitle": "Eng Wahlbezierksgrupp bäifügen",
-      "editTitle": "Wahlbezierksgrupp änneren: {name}",
-      "untitled": "Wahlbezierksgrupp ouni Titel",
-      "kind": "Wahlbezierksgrupp",
-      "deleteBody": "D’Grupp gëtt definitiv geläscht. Hir Wahlbezierker bleiwen erhalen."
+      "title": "Walbezierksgruppen",
+      "intro": "Eng Walbezierksgrupp enthält Walbezierker vun der selwechter Aart, zum Beispill Gemengen. Eng Wal gëtt an de Walbezierker vun de Gruppen ofgehalen, déi fir si gewielt sinn.",
+      "newTitle": "Eng Walbezierksgrupp bäifügen",
+      "editTitle": "Walbezierksgrupp änneren: {name}",
+      "untitled": "Walbezierksgrupp ouni Titel",
+      "kind": "Walbezierksgrupp",
+      "deleteBody": "D’Grupp gëtt definitiv geläscht. Hir Walbezierker bleiwen erhalen."
     },
     "constituencies": {
-      "title": "Wahlbezierker",
-      "intro": "D’Gebidder, an deene Kandidaten a Parteien untrieden. E Wahlbezierk gehéiert nëmmen zu enger Wal, wann en an enger vun hire Wahlbezierksgruppen ass.",
-      "newTitle": "E Wahlbezierk bäifügen",
-      "editTitle": "Wahlbezierk änneren: {name}",
-      "untitled": "Wahlbezierk ouni Titel",
-      "kind": "Wahlbezierk",
-      "deleteBody": "De Wahlbezierk gëtt definitiv geläscht."
+      "title": "Walbezierker",
+      "intro": "D’Gebidder, an deene Kandidaten a Parteien untrieden. E Walbezierk gehéiert nëmmen zu enger Wal, wann en an enger vun hire Walbezierksgruppen ass.",
+      "newTitle": "E Walbezierk bäifügen",
+      "editTitle": "Walbezierk änneren: {name}",
+      "untitled": "Walbezierk ouni Titel",
+      "kind": "Walbezierk",
+      "deleteBody": "De Walbezierk gëtt definitiv geläscht."
     },
     "fields": {
       "name": "Numm",
@@ -41,13 +41,13 @@
       "multipleRounds": "D’Wal huet méi Ronnen",
       "currentRound": "Aktuell Ronn",
       "currentRoundHint": "Eng ganz Zuel, op d’mannst 1. Nei Nominatioune gi fir dës Ronn gemaach.",
-      "groups": "Wahlbezierksgruppen",
-      "groupsHint": "D’Wal gëtt an de Wahlbezierker vun dëse Gruppen ofgehalen.",
-      "constituencies": "Wahlbezierker",
+      "groups": "Walbezierksgruppen",
+      "groupsHint": "D’Wal gëtt an de Walbezierker vun dëse Gruppen ofgehalen.",
+      "constituencies": "Walbezierker",
       "keywords": "Sichwierder",
-      "keywordsHint": "Aner Wierder, mat deenen d’Wieler de Wahlbezierk fannen, zum Beispill Dierfer. Trennt d’Wierder mat Kommaen.",
+      "keywordsHint": "Aner Wierder, mat deenen d’Wieler de Walbezierk fannen, zum Beispill Dierfer. Trennt d’Wierder mat Kommaen.",
       "parent": "Deel vun",
-      "parentHint": "De gréissere Wahlbezierk, zu deem dësen hei gehéiert, wann et een gëtt."
+      "parentHint": "De gréissere Walbezierk, zu deem dësen hei gehéiert, wann et een gëtt."
     },
     "nominationShapes": {
       "organizationOnly": "Nëmme Parteien an Allianzen",
@@ -71,8 +71,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Si gëtt aus 1 Wahlbezierksgrupp ewechgeholl. D’Grupp bleift erhalen.",
-            "count=*": "Si gëtt aus {count} Wahlbezierksgruppen ewechgeholl. D’Gruppe bleiwen erhalen."
+            "count=1": "Si gëtt aus 1 Walbezierksgrupp ewechgeholl. D’Grupp bleift erhalen.",
+            "count=*": "Si gëtt aus {count} Walbezierksgruppen ewechgeholl. D’Gruppe bleiwen erhalen."
           }
         }
       ],
@@ -81,8 +81,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 Wal verléiert d’Grupp an hir Wahlbezierker.",
-            "count=*": "{count} Wale verléieren d’Grupp an hir Wahlbezierker."
+            "count=1": "1 Wal verléiert d’Grupp an hir Walbezierker.",
+            "count=*": "{count} Wale verléieren d’Grupp an hir Walbezierker."
           }
         }
       ],
@@ -91,8 +91,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "E gëtt aus 1 Wahlbezierksgrupp ewechgeholl.",
-            "count=*": "E gëtt aus {count} Wahlbezierksgruppen ewechgeholl."
+            "count=1": "E gëtt aus 1 Walbezierksgrupp ewechgeholl.",
+            "count=*": "E gëtt aus {count} Walbezierksgruppen ewechgeholl."
           }
         }
       ],
@@ -101,8 +101,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 Wahlbezierk ass net méi an der Grupp.",
-            "count=*": "{count} Wahlbezierker sinn net méi an der Grupp."
+            "count=1": "1 Walbezierk ass net méi an der Grupp.",
+            "count=*": "{count} Walbezierker sinn net méi an der Grupp."
           }
         }
       ],
@@ -111,8 +111,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 Wahlbezierk, deen en Deel dovun ass, gehéiert net méi zu engem gréisseren.",
-            "count=*": "{count} Wahlbezierker, déi en Deel dovu sinn, gehéieren net méi zu engem gréisseren."
+            "count=1": "1 Walbezierk, deen en Deel dovun ass, gehéiert net méi zu engem gréisseren.",
+            "count=*": "{count} Walbezierker, déi en Deel dovu sinn, gehéieren net méi zu engem gréisseren."
           }
         }
       ],
@@ -131,8 +131,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "D’Grupp kann net geläscht ginn: 1 Nominatioun ass fir hire Wahlbezierk drop ugewisen.",
-            "count=*": "D’Grupp kann net geläscht ginn: {count} Nominatioune si fir hire Wahlbezierk drop ugewisen."
+            "count=1": "D’Grupp kann net geläscht ginn: 1 Nominatioun ass fir hire Walbezierk drop ugewisen.",
+            "count=*": "D’Grupp kann net geläscht ginn: {count} Nominatioune si fir hire Walbezierk drop ugewisen."
           }
         }
       ],
@@ -148,9 +148,9 @@
       ]
     },
     "transfer": {
-      "exportScope": "D’Datei enthält all d’Walen, Wahlbezierksgruppen a Wahlbezierker vum Projet, egal wat d’Filteren uweisen.",
-      "cycle": "Et gouf näischt importéiert: e Wahlbezierk géif en Deel vu sech selwer ginn. Kontrolléiert d’Kolonn fir de gréissere Wahlbezierk.",
-      "nominations": "Et gouf näischt importéiert: gespäichert Nominatioune widderspriechen enger Ännerung vun enger Wal oder enger Wahlbezierksgrupp."
+      "exportScope": "D’Datei enthält all d’Walen, Walbezierksgruppen a Walbezierker vum Projet, egal wat d’Filteren uweisen.",
+      "cycle": "Et gouf näischt importéiert: e Walbezierk géif en Deel vu sech selwer ginn. Kontrolléiert d’Kolonn fir de gréissere Walbezierk.",
+      "nominations": "Et gouf näischt importéiert: gespäichert Nominatioune widderspriechen enger Ännerung vun enger Wal oder enger Walbezierksgrupp."
     }
   }
 }

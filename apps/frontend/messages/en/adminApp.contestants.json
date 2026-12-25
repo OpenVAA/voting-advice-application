@@ -65,10 +65,7 @@
         "title": "Change address"
       },
       "confirm": {
-        "body": {
-          "candidate": "Voters will see {contestant} once one of their nominations and that nomination's party are confirmed too, and the contestant can no longer change their name.",
-          "organization": "Voters will see {contestant} once one of their nominations, and that nomination's alliance if it has one, are confirmed too, and the contestant can no longer change their name."
-        },
+        "body": "Voters will see {contestant} once one of their nominations is confirmed too, and the contestant can no longer change their name.",
         "title": "Confirm contestant"
       },
       "copyLink": {
@@ -93,10 +90,7 @@
         "title": "Reissue invitation"
       },
       "unconfirm": {
-        "body": {
-          "candidate": "Voters will no longer see {contestant} in the app until they are confirmed again.",
-          "organization": "Voters will no longer see {contestant}, or the candidates nominated under it, in the app until it is confirmed again."
-        },
+        "body": "Voters will no longer see {contestant} in the app until the contestant is confirmed again.",
         "title": "Remove confirmation"
       }
     },
@@ -221,11 +215,9 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Voters will see {contestant} in {election}, {constituency}, once the contestant is confirmed too.",
-          "bodyVisible": {
-            "candidate": "Voters will see {contestant} in {election}, {constituency}, once the nomination's party, if it has one, is confirmed too.",
-            "organization": "Voters will see {contestant} in {election}, {constituency}, once the nomination's alliance, if it has one, is confirmed too."
-          },
-          "title": "Confirm this nomination?"
+          "bodyVisible": "Voters will see {contestant} in {election}, {constituency}.",
+          "title": "Confirm this nomination?",
+          "alsoConfirms": "{parent} is not confirmed yet, and is confirmed at the same time, with its own nomination there."
         },
         "confirmAll": {
           "bodyHidden": {
@@ -233,16 +225,14 @@
             "organization": "Nominations to confirm: {count}. Voters will see {contestant} in them once the contestant is confirmed too. A nomination with a pending alliance request is left out."
           },
           "bodyVisible": {
-            "candidate": "Nominations to confirm: {count}. Voters will see {contestant} in each of them once its party, if it has one, is confirmed too. A nomination with a pending party request is left out.",
-            "organization": "Nominations to confirm: {count}. Voters will see {contestant} in each of them once its alliance, if it has one, is confirmed too. A nomination with a pending alliance request is left out."
+            "candidate": "Nominations to confirm: {count}. Voters will see {contestant} in each of them. A nomination with a pending party request is left out.",
+            "organization": "Nominations to confirm: {count}. Voters will see {contestant} in each of them. A nomination with a pending alliance request is left out."
           },
-          "title": "Confirm all nominations"
+          "title": "Confirm all nominations",
+          "alsoConfirms": "The parties, factions and alliances they are under that are not confirmed yet are confirmed at the same time."
         },
         "unconfirm": {
-          "body": {
-            "candidate": "Voters will no longer see {contestant} in {election}, {constituency}, until the nomination is confirmed again.",
-            "organization": "Voters will no longer see {contestant} in {election}, {constituency}, until the nomination is confirmed again. The candidates nominated under it there are hidden too."
-          },
+          "body": "Voters will no longer see {contestant} in {election}, {constituency}, until the nomination is confirmed again.",
           "title": "Remove the confirmation of this nomination?"
         }
       },

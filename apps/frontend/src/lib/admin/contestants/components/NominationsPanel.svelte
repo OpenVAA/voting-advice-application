@@ -7,6 +7,8 @@ The nominations of an entity on its page in the Admin App: each one's election, 
 - With `choices`, a nomination is added, edited and removed in a dialog. One that others are listed under cannot be removed, and the dialog says so.
 
 - With `mayConfirm` and `rowForms`, each row of a contestant's panel has its symbol in a form posted to `saveNominationSymbol`, and Confirm or Remove confirmation, asked inline beside the row with what voters will see, posted to `setNominationConfirmed`. A row whose parent is still requested offers no confirm: a note says the request is resolved in Pending tasks first, and links to the queue narrowed to that request. Confirm all, asked in a dialog, posts every unconfirmed row without a pending request to `confirmAllNominations`.
+- A nomination is confirmed only under a confirmed parent: where the parent is not, the confirmation says that it is confirmed too, and does so. Removing a confirmation says how many nominations under it lose theirs.
+- Without `mayConfirm`, a confirmed nomination with confirmed ones under it is not edited, and says why.
 - Every form carries the version each row was read at, so a write over a newer nomination is refused. After such a refusal (`rowForms.changed` set) the panel says so in visible text, the page's status line being what announces it, and the page gives it the nominations as they now are.
 - Without `mayConfirm` the panel is read-only and says so.
 
@@ -86,6 +88,9 @@ The nominations of an entity on its page in the Admin App: each one's election, 
   const confirmable = $derived(
     (nominations ?? []).filter((nomination) => !nomination.confirmed && nomination.parent_status !== 'requested')
   );
+
+  /** Whether Confirm all confirms the parents of some rows too. */
+  const confirmsParents = $derived(confirmable.some(({ parent_confirmed }) => parent_confirmed === false));
 
   /** The hidden confirm form of each row, by nomination. */
   const confirmForms = $state<Record<string, HTMLFormElement>>({});
@@ -232,6 +237,9 @@ The nominations of an entity on its page in the Admin App: each one's election, 
                   <input type="hidden" name="nominationId" value={nomination.id} />
                   <input type="hidden" name="version" value={nomination.updated_at} />
                   <input type="hidden" name="confirmed" value={nomination.confirmed ? 'false' : 'true'} />
+                  {#if !nomination.confirmed && nomination.parent_confirmed === false}
+                    <input type="hidden" name="withParents" value="true" />
+                  {/if}
                 </form>
                 <div class="flex flex-wrap">
                   <ButtonWithConfirmation
@@ -255,19 +263,30 @@ The nominations of an entity on its page in the Admin App: each one's election, 
                     <p>
                       {t(
                         nomination.confirmed
-                          ? `adminApp.contestants.nominations.dialogs.unconfirm.body.${quickForms.type}`
+                          ? 'adminApp.contestants.nominations.dialogs.unconfirm.body'
                           : entityConfirmed
-                            ? `adminApp.contestants.nominations.dialogs.confirm.bodyVisible.${quickForms.type}`
+                            ? 'adminApp.contestants.nominations.dialogs.confirm.bodyVisible'
                             : 'adminApp.contestants.nominations.dialogs.confirm.bodyHidden',
                         placeParams(nomination)
                       )}
                     </p>
+                    {#if !nomination.confirmed && nomination.parent_confirmed === false}
+                      <p data-testid="admin-contestant-nomination-also-confirms">
+                        {t('adminApp.contestants.nominations.dialogs.confirm.alsoConfirms', { parent })}
+                      </p>
+                    {:else if nomination.confirmed && nomination.confirmed_under > 0}
+                      <p data-testid="admin-contestant-nomination-also-unconfirms">
+                        {t('adminApp.nominations.alsoUnconfirms', { count: nomination.confirmed_under })}
+                      </p>
+                    {/if}
                   </ButtonWithConfirmation>
                 </div>
               {/if}
             {/if}
           {/key}
-          {#if choices}
+          {#if choices && !mayConfirm && nomination.confirmed && nomination.confirmed_under > 0}
+            <p data-testid="admin-nomination-confirmed-under">{t('adminApp.nominations.refusals.confirmedUnder')}</p>
+          {:else if choices}
             <div class="gap-sm flex flex-wrap">
               <Button
                 type="button"
@@ -303,6 +322,9 @@ The nominations of an entity on its page in the Admin App: each one's election, 
           type="hidden"
           name="nominations"
           value={JSON.stringify(confirmable.map(({ id, updated_at }) => ({ id, version: updated_at })))} />
+        {#if confirmsParents}
+          <input type="hidden" name="withParents" value="true" />
+        {/if}
       </form>
       <div class="flex flex-wrap">
         <Button
@@ -326,6 +348,11 @@ The nominations of an entity on its page in the Admin App: each one's election, 
             { contestant: contestantName, count: confirmable.length }
           )}
         </p>
+        {#if confirmsParents}
+          <p data-testid="admin-contestant-nominations-confirm-all-parents">
+            {t('adminApp.contestants.nominations.dialogs.confirmAll.alsoConfirms')}
+          </p>
+        {/if}
       </ConfirmDialog>
     {/if}
   {/if}

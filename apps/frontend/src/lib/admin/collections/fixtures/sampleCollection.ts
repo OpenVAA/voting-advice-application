@@ -170,6 +170,10 @@ export function fakeWriter(rows: Array<CollectionRow> = sampleRows()) {
       type: 'success',
       visibility: { open: true, nomination: 'shown' }
     })),
+    getNominationPanel: vi.fn<CollectionWriter['getNominationPanel']>(async () => ({
+      type: 'success',
+      nominations: []
+    })),
     storedImageUrl: vi.fn<CollectionWriter['storedImageUrl']>((stored) =>
       stored && typeof stored === 'object' && 'path' in stored ? `/storage/${stored.path}` : null
     ),

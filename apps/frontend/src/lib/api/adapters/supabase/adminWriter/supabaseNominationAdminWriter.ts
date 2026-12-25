@@ -22,10 +22,12 @@ import type { Json } from '@openvaa/supabase-types';
 import type { AdminRpcRefusal } from './adminRpcOutcome';
 import type { ContestantAdminOutcome } from './contestantAdminFunction';
 
-/** The refusals of a nomination that its contest gives. `parent-required` and `shape`: the election's nomination shape; `listed`: others are listed under it where it was; `duplicate`: the entity has the same nomination already. */
-export type NominationContestRefusal = { type: 'parent-required' | 'shape' | 'listed' | 'duplicate' };
+/** The refusals of a nomination that its contest gives. `parent-required` and `shape`: the election's nomination shape; `parent-unconfirmed`: it was to be confirmed under a parent that is not; `listed`: others are listed under it where it was; `confirmed-under`: confirmed ones are under it, and the caller may not confirm nominations; `duplicate`: the entity has the same nomination already. */
+export type NominationContestRefusal = {
+  type: 'parent-required' | 'shape' | 'parent-unconfirmed' | 'listed' | 'confirmed-under' | 'duplicate';
+};
 
-/** The outcome of saving a nomination. `parentsCreated`: how many nominations of the entities above it were added, unconfirmed. */
+/** The outcome of saving a nomination. `parentsCreated`: how many nominations of the entities above it were added. */
 export type SaveNominationOutcome =
   | { type: 'saved'; id: string; parentsCreated: number }
   | { type: 'changed' | 'not-found' }
@@ -39,7 +41,7 @@ export type DeleteNominationOutcome =
 /** The outcome of creating a candidate or an organization with its nomination and its invitation. `duplicate`: the external id is taken. `mode`: the project does not allow the way of registering. */
 export type CreateContestantOutcome =
   | { type: 'created'; id: string; code: string | null }
-  | Exclude<NominationContestRefusal, { type: 'listed' }>
+  | { type: Exclude<NominationContestRefusal['type'], 'listed' | 'confirmed-under'> }
   | { type: 'mode' }
   | AdminRpcRefusal;
 
@@ -55,7 +57,7 @@ export type InvitationAudienceOutcome = { type: 'success'; audience: InvitationA
  */
 export class SupabaseNominationAdminWriter extends SupabaseEntityAdminWriter {
   /**
-   * Add a nomination to an entity, or save a stored one over the version it was read at. A parent that is not nominated at the contest is nominated there too, unconfirmed.
+   * Add a nomination to an entity, or save a stored one over the version it was read at. A parent that is not nominated at the contest is nominated there too, unconfirmed unless the nomination is confirmed with its parents.
    * @param type - The entity's type.
    * @param entityId - The entity.
    * @param nomination - The nomination.
@@ -80,7 +82,9 @@ export class SupabaseNominationAdminWriter extends SupabaseEntityAdminWriter {
         'notFound',
         'parentRequired',
         'shapeRefused',
+        'parentUnconfirmed',
         'listedUnder',
+        'confirmedUnder',
         'duplicate',
         'forbidden',
         'invalid',
@@ -136,6 +140,7 @@ export class SupabaseNominationAdminWriter extends SupabaseEntityAdminWriter {
         'duplicate',
         'parentRequired',
         'shapeRefused',
+        'parentUnconfirmed',
         'modeNotAllowed',
         'forbidden'
       ]);

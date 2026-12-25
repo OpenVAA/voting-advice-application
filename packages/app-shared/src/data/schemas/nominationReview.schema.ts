@@ -27,6 +27,7 @@ export const NOMINATION_ACTION_OUTCOMES = [
   'done',
   'changed',
   'parent-required',
+  'parent-unconfirmed',
   'forbidden',
   'duplicate',
   'ambiguous',
@@ -102,7 +103,7 @@ const PendingTaskNominationFields = {
   constituency: NamedSchema
 };
 
-/** A row of the queue, discriminated by `kind`: one row of the per-project queue, and the `task` of a row of the combined queue. */
+/** A row of the queue, discriminated by `kind`. One row of the per-project queue, and the `task` of a row of the combined queue. `parent_confirmed`: whether the parent nomination and its entity are both confirmed; null without a parent. */
 export const PendingTaskSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('requested-party'), ...PendingTaskGroupFields }),
   z.strictObject({ kind: z.literal('requested-alliance'), ...PendingTaskGroupFields }),
@@ -122,6 +123,7 @@ export const PendingTaskSchema = z.discriminatedUnion('kind', [
     ...PendingTaskNominationFields,
     contestant_name: ContestantNameSchema,
     entity_confirmed: z.boolean(),
+    parent_confirmed: z.boolean().nullable(),
     election_symbol: z.string().nullable()
   }),
   z.strictObject({
@@ -168,7 +170,7 @@ const ReasonSchema = z.string().max(1000).nullable().optional();
 /** The colour of a created party. */
 const ColorSchema = z.strictObject({ normal: z.string(), dark: z.string().optional() });
 
-/** One action of `admin_nomination_actions`, discriminated by `action`. */
+/** One action of `admin_nomination_actions`, discriminated by `action`. `with_parents`: confirm the nominations above it and their entities first. */
 export const NominationActionSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('link'), members: VersionedIdsSchema, parent_entity_id: z.string() }),
   z.strictObject({
@@ -182,7 +184,12 @@ export const NominationActionSchema = z.discriminatedUnion('action', [
   }),
   z.strictObject({ action: z.literal('accept'), members: VersionedIdsSchema }),
   z.strictObject({ action: z.literal('reject'), members: VersionedIdsSchema, reason: ReasonSchema }),
-  z.strictObject({ action: z.literal('confirm'), id: z.string(), version: VersionSchema }),
+  z.strictObject({
+    action: z.literal('confirm'),
+    id: z.string(),
+    version: VersionSchema,
+    with_parents: z.boolean().optional()
+  }),
   z.strictObject({ action: z.literal('unconfirm'), id: z.string(), version: VersionSchema }),
   z.strictObject({
     action: z.literal('symbol'),
@@ -272,7 +279,7 @@ const PanelParentSchema = z.strictObject({
   short_name: LocalizedStringSchema.nullable()
 });
 
-/** One nomination of the admin panel: the `get_entity_nominations` element with its parent's status and how many nominations are listed under it. */
+/** One nomination of the admin panel: the `get_entity_nominations` element with its parent's status and how many nominations are listed under it. `confirmed_under`: how many confirmed ones there are below it, at any depth. `parent_confirmed`: whether its parent nomination and that nomination's entity are both confirmed; null without a parent. */
 const NominationPanelElementSchema = z.strictObject({
   id: z.string(),
   election_id: z.string(),
@@ -282,6 +289,7 @@ const NominationPanelElementSchema = z.strictObject({
   election_round: z.number().int().nullable(),
   election_symbol: z.string().nullable(),
   confirmed: z.boolean(),
+  confirmed_under: z.number().int().nonnegative(),
   custom_data: z.json(),
   updated_at: VersionSchema,
   writable: z.boolean(),

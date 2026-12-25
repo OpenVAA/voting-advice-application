@@ -149,7 +149,9 @@ describe('nominationActions', () => {
     ['not-found', 404],
     ['shape', 422],
     ['parent-required', 422],
+    ['parent-unconfirmed', 422],
     ['listed', 422],
+    ['confirmed-under', 422],
     ['duplicate', 422]
   ])('answers %s with status %i', async (reason, status) => {
     writer.saveNomination.mockResolvedValue({ type: reason });

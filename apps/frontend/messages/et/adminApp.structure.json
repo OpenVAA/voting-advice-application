@@ -2,7 +2,7 @@
   "adminApp.structure": {
     "elections": {
       "title": "Valimised",
-      "intro": "Projekti valimised. Valimised toimuvad nende jaoks valitud ringkonnarühmade valimisringkondades.",
+      "intro": "Projekti valimised. Valimised toimuvad nende jaoks valitud valimisringkonnarühmade valimisringkondades.",
       "newTitle": "Lisa valimised",
       "editTitle": "Muuda valimisi: {name}",
       "untitled": "Pealkirjata valimised",
@@ -10,17 +10,17 @@
       "deleteBody": "Valimised kustutatakse jäädavalt."
     },
     "constituencyGroups": {
-      "title": "Ringkonnarühmad",
-      "intro": "Ringkonnarühmas on sama liiki valimisringkonnad, näiteks omavalitsused. Valimised toimuvad nende jaoks valitud rühmade valimisringkondades.",
-      "newTitle": "Lisa ringkonnarühm",
-      "editTitle": "Muuda ringkonnarühma: {name}",
-      "untitled": "Pealkirjata ringkonnarühm",
-      "kind": "Ringkonnarühm",
+      "title": "Valimisringkonnarühmad",
+      "intro": "Valimisringkonnarühmas on sama liiki valimisringkonnad, näiteks omavalitsused. Valimised toimuvad nende jaoks valitud rühmade valimisringkondades.",
+      "newTitle": "Lisa valimisringkonnarühm",
+      "editTitle": "Muuda valimisringkonnarühma: {name}",
+      "untitled": "Pealkirjata valimisringkonnarühm",
+      "kind": "Valimisringkonnarühm",
       "deleteBody": "Rühm kustutatakse jäädavalt. Selle valimisringkonnad jäävad alles."
     },
     "constituencies": {
       "title": "Valimisringkonnad",
-      "intro": "Piirkonnad, kus kandidaadid ja erakonnad kandideerivad. Valimisringkond kuulub valimiste juurde ainult siis, kui see on mõnes nende valimiste ringkonnarühmas.",
+      "intro": "Piirkonnad, kus kandidaadid ja erakonnad kandideerivad. Valimisringkond kuulub valimiste juurde ainult siis, kui see on mõnes nende valimiste valimisringkonnarühmas.",
       "newTitle": "Lisa valimisringkond",
       "editTitle": "Muuda valimisringkonda: {name}",
       "untitled": "Pealkirjata valimisringkond",
@@ -41,12 +41,12 @@
       "multipleRounds": "Valimistel on mitu vooru",
       "currentRound": "Praegune voor",
       "currentRoundHint": "Täisarv, vähemalt 1. Uued kandideerimised lisatakse sellesse vooru.",
-      "groups": "Ringkonnarühmad",
+      "groups": "Valimisringkonnarühmad",
       "groupsHint": "Valimised toimuvad nende rühmade valimisringkondades.",
       "constituencies": "Valimisringkonnad",
       "keywords": "Otsingusõnad",
       "keywordsHint": "Muud sõnad, mille järgi valija valimisringkonna leiab, näiteks külad. Eralda sõnad komadega.",
-      "parent": "Kuulub ringkonda",
+      "parent": "Kuulub valimisringkonda",
       "parentHint": "Suurem valimisringkond, mille osa see on, kui selline on olemas."
     },
     "nominationShapes": {
@@ -71,8 +71,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Need eemaldatakse 1 ringkonnarühmast. Rühm jääb alles.",
-            "count=*": "Need eemaldatakse {count} ringkonnarühmast. Rühmad jäävad alles."
+            "count=1": "Need eemaldatakse 1 valimisringkonnarühmast. Rühm jääb alles.",
+            "count=*": "Need eemaldatakse {count} valimisringkonnarühmast. Rühmad jäävad alles."
           }
         }
       ],
@@ -91,8 +91,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "See eemaldatakse 1 ringkonnarühmast.",
-            "count=*": "See eemaldatakse {count} ringkonnarühmast."
+            "count=1": "See eemaldatakse 1 valimisringkonnarühmast.",
+            "count=*": "See eemaldatakse {count} valimisringkonnarühmast."
           }
         }
       ],
@@ -111,8 +111,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 selle osaks olev valimisringkond ei kuulu enam suuremasse ringkonda.",
-            "count=*": "{count} selle osaks olevat valimisringkonda ei kuulu enam suuremasse ringkonda."
+            "count=1": "1 selle osaks olev valimisringkond ei kuulu enam suuremasse valimisringkonda.",
+            "count=*": "{count} selle osaks olevat valimisringkonda ei kuulu enam suuremasse valimisringkonda."
           }
         }
       ],
@@ -121,8 +121,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 küsimus või kategooria ei kehti enam siin, vaid ainult muude valitute puhul.",
-            "count=*": "{count} küsimust või kategooriat ei kehti enam siin, vaid ainult muude valitute puhul."
+            "count=1": "1 küsimus või teema ei kehti enam siin, vaid ainult muude valitute puhul.",
+            "count=*": "{count} küsimust või teemat ei kehti enam siin, vaid ainult muude valitute puhul."
           }
         }
       ],
@@ -141,16 +141,16 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Kustutada ei saa: 1 küsimus või kategooria kehtib ainult siin. Muuda enne, kus küsimus või kategooria kehtib.",
-            "count=*": "Kustutada ei saa: {count} küsimust või kategooriat kehtib ainult siin. Muuda enne, kus need kehtivad."
+            "count=1": "Kustutada ei saa: 1 küsimus või teema kehtib ainult siin. Muuda enne, kus küsimus või teema kehtib.",
+            "count=*": "Kustutada ei saa: {count} küsimust või teemat kehtib ainult siin. Muuda enne, kus need kehtivad."
           }
         }
       ]
     },
     "transfer": {
-      "exportScope": "Failis on projekti kõik valimised, ringkonnarühmad ja valimisringkonnad, olenemata sellest, mida filtrid näitavad.",
+      "exportScope": "Failis on projekti kõik valimised, valimisringkonnarühmad ja valimisringkonnad, olenemata sellest, mida filtrid näitavad.",
       "cycle": "Midagi ei imporditud: valimisringkond muutuks iseenda osaks. Kontrolli suurema valimisringkonna veergu.",
-      "nominations": "Midagi ei imporditud: salvestatud kandideerimised on vastuolus valimiste või ringkonnarühma muudatusega."
+      "nominations": "Midagi ei imporditud: salvestatud kandideerimised on vastuolus valimiste või valimisringkonnarühma muudatusega."
     }
   }
 }

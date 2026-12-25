@@ -32,10 +32,7 @@
     },
     "details": {
       "changeSelection": "Ændr det valgte",
-      "confirmedNote": {
-        "candidate": "Denne opstilling er bekræftet. Hvis du ændrer den, skal en administrator bekræfte den igen, og vælgerne kan ikke se den før da.",
-        "organization": "Denne opstilling er bekræftet. Hvis du ændrer den, skal en administrator bekræfte den igen, og vælgerne kan ikke se den før da. De kandidater, der er opstillet under den, skjules også."
-      },
+      "confirmedNote": "Denne opstilling er bekræftet. Hvis du ændrer den, skal en administrator bekræfte den igen, og vælgerne kan ikke se den før da.",
       "ingress": "Kontrollér oplysningerne for hver opstilling. Intet gemmes, før du fortsætter.",
       "keep": "Behold denne opstilling",
       "newNote": "Denne opstilling er ny. En administrator skal bekræfte den, og vælgerne kan ikke se den før da.",
@@ -47,7 +44,8 @@
         "candidate": "Valgfrit. Dit nummer på stemmesedlen, hvis du har et. Højst 50 tegn.",
         "organization": "Valgfrit. Dit partis symbol eller nummer på stemmesedlen, hvis det har et. Højst 50 tegn."
       },
-      "title": "Oplysninger om opstillingerne"
+      "title": "Oplysninger om opstillingerne",
+      "lockedNote": "Der er bekræftet kandidater under denne opstilling, så den kan ikke længere ændres her. Kontakt support, hvis den skal ændres."
     },
     "edit": "Rediger",
     "elections": {

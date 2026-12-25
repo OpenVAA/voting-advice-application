@@ -21,6 +21,7 @@ function nomination(overrides: Partial<NominationPanelElement>): NominationPanel
     parent_confirmed: null,
     parent_required: false,
     listed_under: 0,
+    confirmed_under: 0,
     ...overrides
   };
 }

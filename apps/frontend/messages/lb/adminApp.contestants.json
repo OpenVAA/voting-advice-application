@@ -65,10 +65,7 @@
         "title": "Adress änneren"
       },
       "confirm": {
-        "body": {
-          "candidate": "D'Wieler gesinn {contestant}, soubal och eng vun den Nominatiounen an d'Partei vun där Nominatioun bestätegt sinn, an de Kandidat kann säin Numm net méi änneren.",
-          "organization": "D'Wieler gesinn {contestant}, soubal och eng vun den Nominatiounen an d'Allianz vun där Nominatioun, wann et eng gëtt, bestätegt sinn, an de Kandidat kann säin Numm net méi änneren."
-        },
+        "body": "D'Wieler gesinn {contestant}, soubal och eng vun den Nominatiounen bestätegt ass, an de Kandidat kann säin Numm net méi änneren.",
         "title": "Kandidat bestätegen"
       },
       "copyLink": {
@@ -93,10 +90,7 @@
         "title": "Invitatioun erneieren"
       },
       "unconfirm": {
-        "body": {
-          "candidate": "D'Wieler gesinn {contestant} net méi an der App, bis de Kandidat erëm bestätegt gëtt.",
-          "organization": "D'Wieler gesinn {contestant}, an d'Kandidaten, déi ënner der Partei nominéiert sinn, net méi an der App, bis d'Partei erëm bestätegt gëtt."
-        },
+        "body": "D'Wieler gesinn {contestant} net méi an der App, bis de Kandidat erëm bestätegt gëtt.",
         "title": "Bestätegung ewechhuelen"
       }
     },
@@ -198,12 +192,8 @@
       "confirmed": "Nominatioun bestätegt",
       "count": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Keng Nominatiounen",
             "count=1": "1 Nominatioun",
@@ -225,11 +215,9 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "D’Wieler gesinn {contestant} an {election}, {constituency}, soubal och de Kandidat confirméiert ass.",
-          "bodyVisible": {
-            "candidate": "D’Wieler gesinn {contestant} an {election}, {constituency}, soubal och d’Partei vun der Nominatioun, wann et eng gëtt, confirméiert ass.",
-            "organization": "D’Wieler gesinn {contestant} an {election}, {constituency}, soubal och d’Allianz vun der Nominatioun, wann et eng gëtt, confirméiert ass."
-          },
-          "title": "Dës Nominatioun confirméieren?"
+          "bodyVisible": "D’Wieler gesinn {contestant} an {election}, {constituency}.",
+          "title": "Dës Nominatioun confirméieren?",
+          "alsoConfirms": "{parent} ass nach net bestätegt a gëtt gläichzäiteg bestätegt, mat der eegener Nominatioun do."
         },
         "confirmAll": {
           "bodyHidden": {
@@ -237,16 +225,14 @@
             "organization": "Nominatiounen ze confirméieren: {count}. D’Wieler gesinn {contestant} an hinnen, soubal och de Kandidat confirméiert ass. Eng Nominatioun mat enger oppener Allianzfro gëtt ausgelooss."
           },
           "bodyVisible": {
-            "candidate": "Nominatiounen ze confirméieren: {count}. D’Wieler gesinn {contestant} an all eenzel dovun, soubal och hir Partei, wann et eng gëtt, confirméiert ass. Eng Nominatioun mat enger oppener Parteifro gëtt ausgelooss.",
-            "organization": "Nominatiounen ze confirméieren: {count}. D’Wieler gesinn {contestant} an all eenzel dovun, soubal och hir Allianz, wann et eng gëtt, confirméiert ass. Eng Nominatioun mat enger oppener Allianzfro gëtt ausgelooss."
+            "candidate": "Nominatiounen ze bestätegen: {count}. D’Wieler gesinn {contestant} an all eenzel dovun. Eng Nominatioun mat enger oppener Parteiufro gëtt ausgelooss.",
+            "organization": "Nominatiounen ze bestätegen: {count}. D’Wieler gesinn {contestant} an all eenzel dovun. Eng Nominatioun mat enger oppener Allianzufro gëtt ausgelooss."
           },
-          "title": "All Nominatiounen confirméieren"
+          "title": "All Nominatiounen confirméieren",
+          "alsoConfirms": "D’Parteien, Fraktiounen an Allianzen, zu deene se gehéieren an déi nach net bestätegt sinn, gi gläichzäiteg bestätegt."
         },
         "unconfirm": {
-          "body": {
-            "candidate": "D’Wieler gesinn {contestant} an {election}, {constituency}, net méi, bis d’Nominatioun nees confirméiert ass.",
-            "organization": "D’Wieler gesinn {contestant} an {election}, {constituency}, net méi, bis d’Nominatioun nees confirméiert ass. D’Kandidaten, déi do ënner der Partei nominéiert sinn, ginn och verstoppt."
-          },
+          "body": "D’Wieler gesinn {contestant} net méi an {election}, {constituency}, bis d’Nominatioun erëm bestätegt gëtt.",
           "title": "D’Confirmatioun vun dëser Nominatioun ewechhuelen?"
         }
       },
@@ -309,12 +295,8 @@
     "pager": {
       "total": [
         {
-          "declarations": [
-            "input total"
-          ],
-          "selectors": [
-            "total"
-          ],
+          "declarations": ["input total"],
+          "selectors": ["total"],
           "match": {
             "total=0": "Keng Kandidaten",
             "total=1": "1 Kandidat",

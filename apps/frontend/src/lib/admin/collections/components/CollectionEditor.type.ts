@@ -15,7 +15,7 @@ export type CollectionEditorReply =
   | { type: 'changed'; current: CollectionRow }
   | { type: 'saved'; version: string }
   | { type: 'refused'; reason: 'not-found' | 'invalid' }
-  | { type: 'refused'; reason: 'parent-required' | 'shape' | 'mode' }
+  | { type: 'refused'; reason: 'parent-required' | 'parent-unconfirmed' | 'shape' | 'mode' }
   | { type: 'refused'; reason: 'nominations'; nominations: ContradictingNominations }
   | { type: 'error'; error: string }
   // The other actions of the page, and a create without a code to show, never leave their answer on it.
@@ -48,6 +48,10 @@ export type EntityEditorData = {
    * What decides, besides its confirmation, whether voters see the entity.
    */
   visibility: VoterVisibility;
+  /**
+   * How many confirmed nominations are under the entity's own, which lose their confirmation when the entity loses its.
+   */
+  confirmedUnder: number;
   /**
    * The project's questions, for a stored entity whose type answers them, else null.
    */

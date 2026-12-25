@@ -65,10 +65,7 @@
         "title": "Vaihda osoite"
       },
       "confirm": {
-        "body": {
-          "candidate": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen ehdokkuuksistaan ja sen puolue on vahvistettu, eikä ehdokas voi enää muuttaa nimeään.",
-          "organization": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen ehdokkuuksistaan ja sen vaaliliitto, jos sillä on sellainen, on vahvistettu, eikä ehdokas voi enää muuttaa nimeään."
-        },
+        "body": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen ehdokkuuksistaan on vahvistettu, eikä ehdokas voi enää muuttaa nimeään.",
         "title": "Vahvista ehdokas"
       },
       "copyLink": {
@@ -93,10 +90,7 @@
         "title": "Uusi kutsu"
       },
       "unconfirm": {
-        "body": {
-          "candidate": "Äänestäjät eivät enää näe ehdokasta {contestant} sovelluksessa, ennen kuin hänet vahvistetaan uudelleen.",
-          "organization": "Äänestäjät eivät enää näe puoluetta {contestant} eivätkä sen alle asetettuja ehdokkaita sovelluksessa, ennen kuin puolue vahvistetaan uudelleen."
-        },
+        "body": "Äänestäjät eivät enää näe ehdokasta {contestant} sovelluksessa, ennen kuin ehdokas vahvistetaan uudelleen.",
         "title": "Poista vahvistus"
       }
     },
@@ -115,9 +109,9 @@
         "over30Days": "Yli 30 päivää sitten",
         "over7Days": "Yli 7 päivää sitten"
       },
-      "nominatedNo": "Ei asettamisia",
-      "nominatedYes": "On asettamisia",
-      "opinions": "Mielipidekysymykset",
+      "nominatedNo": "Ei ehdokkuuksia",
+      "nominatedYes": "On ehdokkuuksia",
+      "opinions": "Väittämät",
       "requiredInfo": "Pakolliset tiedot",
       "state": "Tili",
       "unansweredCounts": {
@@ -198,12 +192,8 @@
       "confirmed": "Ehdokkuus on vahvistettu",
       "count": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Ei ehdokkuuksia",
             "count=1": "1 ehdokkuus",
@@ -225,11 +215,9 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös ehdokas on vahvistettu.",
-          "bodyVisible": {
-            "candidate": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös ehdokkuuden puolue, jos sillä on sellainen, on vahvistettu.",
-            "organization": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös ehdokkuuden vaaliliitto, jos sillä on sellainen, on vahvistettu."
-          },
-          "title": "Vahvistetaanko tämä ehdokkuus?"
+          "bodyVisible": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}.",
+          "title": "Vahvistetaanko tämä ehdokkuus?",
+          "alsoConfirms": "{parent} ei ole vielä vahvistettu, ja se ja sen oma ehdokkuus siellä vahvistetaan samalla."
         },
         "confirmAll": {
           "bodyHidden": {
@@ -237,16 +225,14 @@
             "organization": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} niissä, kun myös ehdokas on vahvistettu. Ehdokkuus, jonka vaaliliittopyyntö odottaa käsittelyä, jätetään pois."
           },
           "bodyVisible": {
-            "candidate": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä, kun myös sen puolue, jos sillä on sellainen, on vahvistettu. Ehdokkuus, jonka puoluepyyntö odottaa käsittelyä, jätetään pois.",
-            "organization": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä, kun myös sen vaaliliitto, jos sillä on sellainen, on vahvistettu. Ehdokkuus, jonka vaaliliittopyyntö odottaa käsittelyä, jätetään pois."
+            "candidate": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä. Ehdokkuus, jonka puoluepyyntö odottaa käsittelyä, jätetään pois.",
+            "organization": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä. Ehdokkuus, jonka vaaliliittopyyntö odottaa käsittelyä, jätetään pois."
           },
-          "title": "Vahvista kaikki ehdokkuudet"
+          "title": "Vahvista kaikki ehdokkuudet",
+          "alsoConfirms": "Samalla vahvistetaan ne puolueet, ryhmittymät ja vaaliliitot, joiden alla ehdokkuudet ovat ja joita ei ole vielä vahvistettu."
         },
         "unconfirm": {
-          "body": {
-            "candidate": "Äänestäjät eivät enää näe ehdokasta {contestant} vaalissa {election}, {constituency}, ennen kuin asettaminen vahvistetaan uudelleen.",
-            "organization": "Äänestäjät eivät enää näe puoluetta {contestant} vaalissa {election}, {constituency}, ennen kuin asettaminen vahvistetaan uudelleen. Myös siellä sen alle asetetut ehdokkaat piilotetaan."
-          },
+          "body": "Äänestäjät eivät enää näe ehdokasta {contestant} vaalissa {election}, {constituency}, ennen kuin ehdokkuus vahvistetaan uudelleen.",
           "title": "Poistetaanko tämän ehdokkuuden vahvistus?"
         }
       },
@@ -309,12 +295,8 @@
     "pager": {
       "total": [
         {
-          "declarations": [
-            "input total"
-          ],
-          "selectors": [
-            "total"
-          ],
+          "declarations": ["input total"],
+          "selectors": ["total"],
           "match": {
             "total=0": "Ei ehdokkaita",
             "total=1": "1 ehdokas",

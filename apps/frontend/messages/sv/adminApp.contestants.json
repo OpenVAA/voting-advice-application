@@ -65,10 +65,7 @@
         "title": "Byt adress"
       },
       "confirm": {
-        "body": {
-          "candidate": "Väljarna ser {contestant} när också en av nomineringarna och den nomineringens parti är bekräftade, och kandidaten kan inte längre ändra sitt namn.",
-          "organization": "Väljarna ser {contestant} när också en av nomineringarna och den nomineringens valallians, om den har en, är bekräftade, och kandidaten kan inte längre ändra sitt namn."
-        },
+        "body": "Väljarna ser {contestant} när också en av nomineringarna är bekräftad, och kandidaten kan inte längre ändra sitt namn.",
         "title": "Bekräfta kandidat"
       },
       "copyLink": {
@@ -93,10 +90,7 @@
         "title": "Förnya inbjudan"
       },
       "unconfirm": {
-        "body": {
-          "candidate": "Väljarna ser inte längre {contestant} i appen förrän kandidaten bekräftas igen.",
-          "organization": "Väljarna ser inte längre {contestant}, eller de kandidater som är nominerade under partiet, i appen förrän partiet bekräftas igen."
-        },
+        "body": "Väljarna ser inte längre {contestant} i appen förrän kandidaten bekräftas igen.",
         "title": "Ta bort bekräftelse"
       }
     },
@@ -221,11 +215,9 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Väljarna ser {contestant} i {election}, {constituency}, när också kandidaten är bekräftad.",
-          "bodyVisible": {
-            "candidate": "Väljarna ser {contestant} i {election}, {constituency}, när också nomineringens parti, om den har ett, är bekräftat.",
-            "organization": "Väljarna ser {contestant} i {election}, {constituency}, när också nomineringens valallians, om den har en, är bekräftad."
-          },
-          "title": "Bekräfta den här nomineringen?"
+          "bodyVisible": "Väljarna ser {contestant} i {election}, {constituency}.",
+          "title": "Bekräfta den här nomineringen?",
+          "alsoConfirms": "{parent} är inte bekräftad än och bekräftas samtidigt, med sin egen nominering där."
         },
         "confirmAll": {
           "bodyHidden": {
@@ -233,16 +225,14 @@
             "organization": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i dem när också kandidaten är bekräftad. En nominering med en obehandlad begäran om valallians lämnas utanför."
           },
           "bodyVisible": {
-            "candidate": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i var och en av dem när också dess parti, om den har ett, är bekräftat. En nominering med en obehandlad partibegäran lämnas utanför.",
-            "organization": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i var och en av dem när också dess valallians, om den har en, är bekräftad. En nominering med en obehandlad begäran om valallians lämnas utanför."
+            "candidate": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i var och en av dem. En nominering med en obehandlad partibegäran lämnas utanför.",
+            "organization": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i var och en av dem. En nominering med en obehandlad begäran om valallians lämnas utanför."
           },
-          "title": "Bekräfta alla nomineringar"
+          "title": "Bekräfta alla nomineringar",
+          "alsoConfirms": "De partier, fraktioner och valallianser som de hör under och som inte är bekräftade än bekräftas samtidigt."
         },
         "unconfirm": {
-          "body": {
-            "candidate": "Väljarna ser inte längre {contestant} i {election}, {constituency}, förrän nomineringen bekräftas igen.",
-            "organization": "Väljarna ser inte längre {contestant} i {election}, {constituency}, förrän nomineringen bekräftas igen. Kandidaterna som är nominerade under partiet där döljs också."
-          },
+          "body": "Väljarna ser inte längre {contestant} i {election}, {constituency}, förrän nomineringen bekräftas igen.",
           "title": "Ta bort bekräftelsen av den här nomineringen?"
         }
       },

@@ -67,6 +67,7 @@ function nomination(overrides: Partial<NominationPanelElement>): NominationPanel
     parent_confirmed: true,
     parent_required: false,
     listed_under: 0,
+    confirmed_under: 0,
     ...overrides
   };
 }
@@ -215,7 +216,10 @@ describe('NominationsPanel', () => {
     one(row, 'admin-contestant-nomination-confirm-confirm').click();
     flushSync();
     expect(posts).toEqual([
-      { action: '?/setNominationConfirmed', fields: { nominationId: 'n-1', version: V1, confirmed: 'true' } }
+      {
+        action: '?/setNominationConfirmed',
+        fields: { nominationId: 'n-1', version: V1, confirmed: 'true' }
+      }
     ]);
   });
 
@@ -237,7 +241,7 @@ describe('NominationsPanel', () => {
       one(row, 'admin-contestant-nomination-confirm').click();
       flushSync();
       expect(one(row, 'admin-contestant-nomination-confirm-prompt').textContent).toContain(
-        `adminApp.contestants.nominations.dialogs.unconfirm.body.${entityType}`
+        'adminApp.contestants.nominations.dialogs.unconfirm.body'
       );
       one(row, 'admin-contestant-nomination-confirm-confirm').click();
       flushSync();
@@ -246,6 +250,37 @@ describe('NominationsPanel', () => {
       ]);
     }
   );
+
+  it('confirms a row along with its parent where that is not confirmed, and says so', () => {
+    const root = render({ nominations: [nomination({ parent_confirmed: false })] });
+    const [row] = rows(root);
+    one(row, 'admin-contestant-nomination-confirm').click();
+    flushSync();
+    expect(one(row, 'admin-contestant-nomination-also-confirms').textContent).toContain('{"parent":"Green Party"}');
+    one(row, 'admin-contestant-nomination-confirm-confirm').click();
+    flushSync();
+    expect(posts[0].fields).toMatchObject({ confirmed: 'true', withParents: 'true' });
+  });
+
+  it('says how many under a row lose their confirmation with it', () => {
+    const root = render({
+      entityType: 'organization',
+      nominations: [nomination({ confirmed: true, confirmed_under: 4 })]
+    });
+    const [row] = rows(root);
+    one(row, 'admin-contestant-nomination-confirm').click();
+    flushSync();
+    expect(one(row, 'admin-contestant-nomination-also-unconfirms').textContent).toContain('{"count":4}');
+  });
+
+  it('says why a caller who may not confirm cannot edit a row with confirmed ones under it', () => {
+    const locked = nomination({ confirmed: true, confirmed_under: 1 });
+    const root = render({ choices: CHOICES, mayConfirm: false, nominations: [locked, nomination({ id: 'n-4' })] });
+    const [first, second] = rows(root);
+    expect(one(first, 'admin-nomination-confirmed-under')).toBeTruthy();
+    expect(all(first, 'admin-nomination-edit')).toHaveLength(0);
+    expect(all(second, 'admin-nomination-edit')).toHaveLength(1);
+  });
 
   it('offers no confirm for a row with a pending request, and links to Pending tasks narrowed to that row', () => {
     const root = render();
@@ -271,10 +306,19 @@ describe('NominationsPanel', () => {
     flushSync();
     expect(posts).toHaveLength(1);
     expect(posts[0].action).toBe('?/confirmAllNominations');
+    expect(posts[0].fields).not.toHaveProperty('withParents');
     expect(JSON.parse(posts[0].fields.nominations)).toEqual([
       { id: 'n-1', version: V1 },
       { id: 'n-4', version: V3 }
     ]);
+  });
+
+  it('says of Confirm all that it confirms the parents that are not', () => {
+    const root = render({ nominations: [LINKED, nomination({ id: 'n-4', parent_confirmed: false })] });
+    one(root, 'admin-contestant-nominations-confirm-all').click();
+    flushSync();
+    expect(one(document.body, 'admin-contestant-nominations-confirm-all-parents')).toBeTruthy();
+    expect(root.querySelector<HTMLInputElement>('form input[name="withParents"][value="true"]')).toBeTruthy();
   });
 
   it('offers no Confirm all when no row is confirmable', () => {

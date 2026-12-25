@@ -202,7 +202,8 @@
             "count=*": "{count} nomineringar utelämnas: de ber om ett parti som projektet inte har. Lös dem under väntande uppgifter."
           }
         }
-      ]
+      ],
+      "parentUnconfirmed": "Inget importerades: en nominering är markerad som bekräftad, men det parti, den fraktion eller den valallians som den hör under är det inte. Markera även den och dess egen nominering som bekräftade, eller lämna nomineringen obekräftad."
     }
   }
 }

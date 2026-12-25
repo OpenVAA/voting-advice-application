@@ -50,7 +50,8 @@
           "party": "L’élection exige un parti. Rattachez ou fusionnez dans la tâche elle-même."
         }
       },
-      "skippedHeading": "Laissées de côté : {count}"
+      "skippedHeading": "Laissées de côté : {count}",
+      "confirmsParents": "Les partis, factions et alliances auxquels elles sont rattachées et qui ne sont pas encore confirmés le sont en même temps."
     },
     "columns": {
       "actions": "Traitement",
@@ -221,11 +222,11 @@
       "approve": "Approuver",
       "approvePrompt": "Approuver le changement de nom ?",
       "confirm": "Confirmer",
-      "confirmNominationBody": "Les électeurs voient la candidature dès que le candidat est confirmé, ainsi que le parti et l’alliance auxquels elle est éventuellement rattachée, avec leurs candidatures.",
+      "confirmNominationBody": "Les électeurs voient la candidature dès que le candidat est lui aussi confirmé.",
       "confirmNominationPrompt": "Confirmer cette candidature ?",
       "confirmPartyBody": {
         "alliance": "La candidature de l’alliance dans cette élection et cette circonscription est confirmée. Les électeurs la voient dès que l’alliance elle-même est confirmée.",
-        "party": "La candidature du parti dans cette élection et cette circonscription est confirmée. Les électeurs la voient dès que le parti lui-même, et son alliance s’il en a une, sont aussi confirmés."
+        "party": "La candidature du parti dans cette élection et cette circonscription est confirmée. Les électeurs la voient dès que le parti lui-même est confirmé."
       },
       "confirmPartyPrompt": {
         "alliance": "Confirmer cette alliance ?",
@@ -261,7 +262,8 @@
       "reason": "Motif (facultatif, affiché au candidat)",
       "rejectName": "Rejeter",
       "rejectNamePrompt": "Rejeter le changement de nom ?",
-      "resolve": "Traiter…"
+      "resolve": "Traiter…",
+      "confirmsParents": "Le parti, la faction ou l’alliance auquel elle est rattachée n’est pas encore confirmé et le sera en même temps, avec sa propre candidature."
     },
     "search": {
       "placeholder": "Nom, parti ou circonscription"

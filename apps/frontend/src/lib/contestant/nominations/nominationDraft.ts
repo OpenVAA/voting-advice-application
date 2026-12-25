@@ -70,6 +70,8 @@ export type EditorCard = {
   previousConstituencyId?: Id;
   /** Whether the stored nomination is confirmed. `false` on a new card. */
   confirmed: boolean;
+  /** Whether the nomination cannot be changed here, as `isLockedNomination` states. Its card is then `kept` as stored. */
+  locked: boolean;
   /** Whether a save keeps the stored nomination (`kept`), creates the nomination (`new`) or deletes the stored one (`removed`). A moved card is `kept`. */
   state: 'kept' | 'new' | 'removed';
   /** The draft's election symbol, as typed. */
@@ -168,11 +170,23 @@ export function appearedIdsOf(
 }
 
 /**
+ * Whether an entity's nomination cannot be changed by the entity itself: it is confirmed, and so are nominations under it, which a change would leave unconfirmed.
+ * @param nomination - A nomination, as the caller has read it.
+ */
+export function isLockedNomination({
+  confirmed,
+  confirmedUnder
+}: Pick<EntityNomination, 'confirmed' | 'confirmedUnder'>): boolean {
+  return confirmed && confirmedUnder > 0;
+}
+
+/**
  * The cards of the details step.
  *
  * - Every stored nomination has a card, whatever the selection holds: `kept` when its election is among the chosen ones and `removed` when it is not. A nomination whose election is not among those given has one too, after the others, with no parent group.
  * - A stored nomination that is the only one of its election, in an election chosen with another constituency, is one moved card: `kept`, at the chosen constituency, with the stored one as its previous constituency. This does not apply to an appeared nomination.
  * - A stored nomination named in `appeared` is `kept` at its own stored constituency, never `removed` and never moved, whatever the selection holds: it appeared since the user's draft was built, so nothing the user chose is about it. Every other card is built as it would be without it.
+ * - A locked nomination, as `isLockedNomination` states, is likewise `kept` as stored whatever the selection holds.
  * - An election with several stored nominations gives a card for each, as stored, and no new card: the selection can start them as removed and do nothing else to them.
  * - A chosen pair in whose election the entity has no nomination gives a `new` card, where the election is among those given and admits the entity's type. Of two pairs that name one election the first is read.
  * - For an entity that chooses several constituencies in one election, as `choosesSeveralConstituenciesOf` answers, every chosen pair is read, and no card is moved: a stored nomination is `kept` where its own election and constituency are chosen and `removed` where they are not, and each chosen pair in which the entity has no nomination gives a `new` card after the stored ones of its election.
@@ -210,6 +224,8 @@ export function buildCards({
     else if (!ids.includes(constituencyId)) ids.push(constituencyId);
   }
 
+  const staysAsStored = (nomination: EntityNomination) => appeared.has(nomination.id) || isLockedNomination(nomination);
+
   const stored = new Map<Id, Array<EntityNomination>>();
   for (const nomination of nominations) {
     const rows = stored.get(nomination.electionId);
@@ -228,7 +244,7 @@ export function buildCards({
           existingCardOf({
             nomination,
             rule,
-            state: appeared.has(nomination.id) || chosenIds.includes(nomination.constituencyId) ? 'kept' : 'removed',
+            state: staysAsStored(nomination) || chosenIds.includes(nomination.constituencyId) ? 'kept' : 'removed',
             movedTo: undefined
           })
         );
@@ -245,7 +261,7 @@ export function buildCards({
       continue;
     }
     for (const nomination of rows) {
-      if (appeared.has(nomination.id)) {
+      if (staysAsStored(nomination)) {
         cards.push(existingCardOf({ nomination, rule, state: 'kept', movedTo: undefined }));
         continue;
       }
@@ -308,6 +324,7 @@ function newCardOf({
     electionId,
     constituencyId,
     confirmed: false,
+    locked: false,
     state: 'new',
     electionSymbol: '',
     parentChoice: newCardChoice(rule),
@@ -350,6 +367,7 @@ function existingCardOf({
     electionId: nomination.electionId,
     constituencyId: movedTo ?? nomination.constituencyId,
     confirmed: nomination.confirmed,
+    locked: isLockedNomination(nomination),
     state,
     electionSymbol: nomination.electionSymbol,
     parentChoice,
@@ -473,7 +491,7 @@ function isToBeWritten(card: EditorCard): boolean {
  *
  * - `parentRequired`: the card has a parent group and none of its options is chosen. A candidate's untouched group is reported; another entity's group starts at the option that names no parent and is not.
  * - `otherNameRequired`: the typed-name option is chosen and the name is blank after trimming.
- * - `duplicateParent`: an earlier card of the same election and constituency names the same entity. The later card is the one reported.
+ * - `duplicateParent`: an earlier card of the same election and constituency names the same entity, or a locked one does. The later card is the one reported, and a locked card never.
  *
  * @param cards - The cards, as the page holds them.
  * @param choices - The answer of `parentChoicesOf` for each card, by the card's key. A card with no answer is read as one with no parent group.
@@ -484,9 +502,14 @@ export function validateCards(
   choices: ReadonlyMap<string, ParentChoices>
 ): Array<CardError> {
   const errors: Array<CardError> = [];
+  const contestKeyOf = (card: EditorCard, entityType: EntityType, entityId: Id) =>
+    JSON.stringify([card.electionId, card.constituencyId, entityType, entityId]);
   const named = new Set<string>();
+  for (const card of cards)
+    if (card.locked && card.stored?.parent)
+      named.add(contestKeyOf(card, card.stored.parent.entityType, card.stored.parent.entityId));
   for (const card of cards) {
-    if (card.state === 'removed') continue;
+    if (card.state === 'removed' || card.locked) continue;
     const options = choices.get(card.key)?.options ?? [];
     if (options.length === 0) continue;
     const chosen = options.find((option) => option.value === card.parentChoice);
@@ -495,12 +518,7 @@ export function validateCards(
     } else if (chosen.kind === 'other') {
       if (card.otherName.trim() === '') errors.push({ key: card.key, error: 'otherNameRequired' });
     } else if (chosen.kind === 'entity' || chosen.kind === 'unlisted') {
-      const parentAtContest = JSON.stringify([
-        card.electionId,
-        card.constituencyId,
-        chosen.entityType,
-        chosen.entityId
-      ]);
+      const parentAtContest = contestKeyOf(card, chosen.entityType, chosen.entityId);
       if (named.has(parentAtContest)) errors.push({ key: card.key, error: 'duplicateParent' });
       else named.add(parentAtContest);
     }
@@ -514,6 +532,7 @@ export function validateCards(
  * - `id` is stated on an existing card and left out on a new one. A moved card states its `id` and the constituency it is moved to.
  * - The symbol is trimmed.
  * - The parent is `none` for the option that names no parent; `other` with the trimmed name for the typed-name option; `entity` for a listed entity; and `keep` where the stored parent is left chosen on a card that stays in its constituency, listed or not, so that the stored link is left exactly as it is. A moved card cannot say `keep` and names the stored parent as an `entity` instead.
+ * - A locked card says `keep`.
  * - A card with no parent group says `keep` when it exists and stays in its constituency, and `none` otherwise.
  *
  * @param cards - The cards, as the page holds them, after `validateCards` has reported none of them.
@@ -545,6 +564,7 @@ export function desiredSetOf(
  * @throws For a card that has a parent group with nothing chosen, for the typed-name option with a blank name, and for a chosen entity that is not listed under a type the card's rule names.
  */
 function desiredParentOf(card: EditorCard, listed: ReadonlyArray<ListedParent>): NominationParentChoice {
+  if (card.locked) return { kind: 'keep' };
   const existing = card.nominationId !== undefined;
   const moved = isMoved(card);
   if (card.parentRule.types.length === 0) return existing && !moved ? { kind: 'keep' } : { kind: 'none' };
@@ -583,7 +603,7 @@ export function draftFactsOf(cards: ReadonlyArray<EditorCard>, hadNomination: bo
 }
 
 /**
- * Whether two lists of an entity's nominations are the same rows with the same values: the same ids, and for each id the same election, constituency, round, symbol, confirmation, parent entity, custom data and time of the last update. A row updated since, whatever it was updated to, is a change, as it is to the write, which is refused when one is. The order of the rows is not compared, nor are the names a nomination is shown with.
+ * Whether two lists of an entity's nominations are the same rows with the same values: the same ids, and for each id the same election, constituency, round, symbol, confirmation, count of confirmed nominations under it, parent entity, custom data and time of the last update. A row updated since, whatever it was updated to, is a change, as it is to the write, which is refused when one is. The order of the rows is not compared, nor are the names a nomination is shown with.
  * @param a - One list, as the caller has read it.
  * @param b - The other list.
  * @returns `true` for two empty lists.
@@ -606,6 +626,7 @@ function sameValues(a: EntityNomination, b: EntityNomination): boolean {
     a.electionRound === b.electionRound &&
     a.electionSymbol === b.electionSymbol &&
     a.confirmed === b.confirmed &&
+    a.confirmedUnder === b.confirmedUnder &&
     a.parent?.entityType === b.parent?.entityType &&
     a.parent?.entityId === b.parent?.entityId &&
     sameContent(a.customData, b.customData) &&

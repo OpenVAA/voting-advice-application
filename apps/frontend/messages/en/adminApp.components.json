@@ -70,7 +70,6 @@
       "willNotSee": "Voters will not see {name}.",
       "notConfirmed": "It is not confirmed.",
       "noNomination": "It has no confirmed nomination.",
-      "parentNotConfirmed": "The party or alliance it is nominated under is not confirmed.",
       "noneUnder": "No candidate or party with a confirmed nomination is listed under it.",
       "notOpen": "The Voter App is not open."
     }

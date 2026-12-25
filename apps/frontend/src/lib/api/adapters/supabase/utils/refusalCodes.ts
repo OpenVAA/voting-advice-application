@@ -9,6 +9,8 @@
  * - `rowChanged`: a write built on a version of a row that has been written since: an answer or property write on an entity row, raised by `public.upsert_answers` and `public.update_entity_properties`, which the admin writer calls too; by `public.enforce_row_version` on an update of a content table that names a version the row no longer holds; and by `public.admin_import_questions` in `505-question-rpcs.sql` for an import planned on a version of a category or question that has been written since, or on an external id that has been created since; and by the functions of `514-structure-rpcs.sql` for the same of the electoral structure, and for a delete that does anything else than was shown.
  * - `parentRequired`: a nomination without the parent its election's shape requires, raised by `public.admin_save_nomination` in `516-admin-nomination-rpcs.sql`.
  * - `shapeRefused`: a nomination of a type its election's shape does not admit, its own or its parent's, raised by the same function.
+ * - `parentUnconfirmed`: the confirmation of a nomination under a parent nomination that is not confirmed, or whose entity is not, raised by `public.enforce_nomination_confirmation`.
+ * - `confirmedUnder`: an edit, by a caller who may not confirm nominations, of a confirmed nomination with confirmed ones under it, raised by the same function.
  * - `modeNotAllowed`: an invitation by a registration mode the project does not allow for the type, raised by the inviting functions of `523-admin-invitation-rpcs.sql`.
  * - `nameRequestNotConfirmed`: a name-change request for an entity that is not confirmed, whose editor changes its names directly, raised by `public.request_entity_name_change` in `509-admin-nomination-review-rpcs.sql`.
  * - `forbidden`: a caller without an editor or admin grant on the entity, or a write the row's policies refused, raised by the entity and admin RPCs and by row-level security.
@@ -41,6 +43,8 @@ export const REFUSAL_CODES = {
   parentRequired: 'OV008',
   shapeRefused: 'OV016',
   modeNotAllowed: 'OV017',
+  parentUnconfirmed: 'OV018',
+  confirmedUnder: 'OV019',
   nameRequestNotConfirmed: 'OV009',
   questionDraft: 'OV011',
   forbidden: '42501',

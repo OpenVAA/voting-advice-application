@@ -262,6 +262,12 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
         path: ['contestantApp', 'questions', 'hideHero'],
         type: 'boolean',
         label: 'adminApp.settings.fields.contestantApp.hideHero'
+      },
+      {
+        path: ['contestantApp', 'nominations', 'hideElectionSymbol'],
+        type: 'boolean',
+        label: 'adminApp.settings.fields.contestantApp.hideElectionSymbol',
+        hint: 'adminApp.settings.fields.contestantApp.hideElectionSymbolHint'
       }
     ]
   },

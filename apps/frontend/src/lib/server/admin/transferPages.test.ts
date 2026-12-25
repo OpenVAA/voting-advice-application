@@ -130,13 +130,16 @@ describe('the export and the import', () => {
     ).toMatchObject({ status: 400 });
   });
 
-  it.each(['cycle', 'nominations'] as const)('answers an import refused over its %s by that code', async (type) => {
-    const form = await commitForm(patchOf([{ external_id: 'sample-1', seats: 3 }]));
-    expect(await commitImport(SAMPLE_TRANSFER, fakeWriter(), form, LOCALES, async () => ({ type }))).toMatchObject({
-      status: 422,
-      data: { type }
-    });
-  });
+  it.each(['cycle', 'nominations', 'parent-unconfirmed'] as const)(
+    'answers an import refused over its %s by that code',
+    async (type) => {
+      const form = await commitForm(patchOf([{ external_id: 'sample-1', seats: 3 }]));
+      expect(await commitImport(SAMPLE_TRANSFER, fakeWriter(), form, LOCALES, async () => ({ type }))).toMatchObject({
+        status: 422,
+        data: { type }
+      });
+    }
+  );
 
   it('finds nothing to import in a list of references in another order', async () => {
     const form = await commitForm(patchOf([{ external_id: 'sample-1', regions: ['south', 'north'] }]));

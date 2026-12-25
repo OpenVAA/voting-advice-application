@@ -30,12 +30,8 @@
       "rejectTitle": "Hylätäänkö valitut tehtävät?",
       "selected": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Ei valittuja tehtäviä",
             "count=1": "1 tehtävä valittu",
@@ -54,7 +50,8 @@
           "party": "Vaali edellyttää puoluetta. Liitä tai yhdistä tehtävästä itsestään."
         }
       },
-      "skippedHeading": "Jätetään pois: {count}"
+      "skippedHeading": "Jätetään pois: {count}",
+      "confirmsParents": "Samalla vahvistetaan ne puolueet, ryhmittymät ja vaaliliitot, joiden alla ehdokkuudet ovat ja joita ei ole vielä vahvistettu."
     },
     "columns": {
       "actions": "Toiminnot",
@@ -89,14 +86,8 @@
     "group": {
       "candidates": [
         {
-          "declarations": [
-            "input count",
-            "input name",
-            "input election"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
           "match": {
             "count=0": "{name} · {election} · Ei ehdokkaita",
             "count=1": "{name} · {election} · 1 ehdokas",
@@ -106,14 +97,8 @@
       ],
       "organizations": [
         {
-          "declarations": [
-            "input count",
-            "input name",
-            "input election"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
           "match": {
             "count=0": "{name} · {election} · Ei puolueita",
             "count=1": "{name} · {election} · 1 puolue",
@@ -159,12 +144,8 @@
     "pager": {
       "total": [
         {
-          "declarations": [
-            "input total"
-          ],
-          "selectors": [
-            "total"
-          ],
+          "declarations": ["input total"],
+          "selectors": ["total"],
           "match": {
             "total=0": "Ei tehtäviä",
             "total=1": "1 tehtävä",
@@ -187,12 +168,8 @@
       "children": {
         "alliance": [
           {
-            "declarations": [
-              "input count"
-            ],
-            "selectors": [
-              "count"
-            ],
+            "declarations": ["input count"],
+            "selectors": ["count"],
             "match": {
               "count=0": "Ei ehdokkuuksia tämän vaaliliiton alla",
               "count=1": "1 ehdokkuus tämän vaaliliiton alla",
@@ -202,12 +179,8 @@
         ],
         "party": [
           {
-            "declarations": [
-              "input count"
-            ],
-            "selectors": [
-              "count"
-            ],
+            "declarations": ["input count"],
+            "selectors": ["count"],
             "match": {
               "count=0": "Ei ehdokkuuksia tämän puolueen alla",
               "count=1": "1 ehdokkuus tämän puolueen alla",
@@ -249,11 +222,11 @@
       "approve": "Hyväksy",
       "approvePrompt": "Hyväksytäänkö nimenmuutos?",
       "confirm": "Vahvista",
-      "confirmNominationBody": "Äänestäjät näkevät ehdokasasettelun, kun ehdokas on vahvistettu, samoin kuin puolue ja vaaliliitto, joiden alle se mahdollisesti kuuluu, ja niiden ehdokasasettelut.",
+      "confirmNominationBody": "Äänestäjät näkevät ehdokkuuden, kun myös ehdokas on vahvistettu.",
       "confirmNominationPrompt": "Vahvistetaanko tämä ehdokkuus?",
       "confirmPartyBody": {
         "alliance": "Vaaliliiton ehdokkuus tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun itse vaaliliitto on vahvistettu.",
-        "party": "Puolueen ehdokasasettelu tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun myös itse puolue ja sen vaaliliitto, jos sillä on sellainen, on vahvistettu."
+        "party": "Puolueen ehdokkuus tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun itse puolue on vahvistettu."
       },
       "confirmPartyPrompt": {
         "alliance": "Vahvistetaanko tämä vaaliliitto?",
@@ -289,7 +262,8 @@
       "reason": "Perustelu (valinnainen, näytetään ehdokkaalle)",
       "rejectName": "Hylkää",
       "rejectNamePrompt": "Hylätäänkö nimenmuutos?",
-      "resolve": "Ratkaise…"
+      "resolve": "Ratkaise…",
+      "confirmsParents": "Puoluetta, ryhmittymää tai vaaliliittoa, jonka alle se kuuluu, ei ole vielä vahvistettu, ja se ja sen oma ehdokkuus vahvistetaan samalla."
     },
     "search": {
       "placeholder": "Nimi, puolue tai vaalipiiri"

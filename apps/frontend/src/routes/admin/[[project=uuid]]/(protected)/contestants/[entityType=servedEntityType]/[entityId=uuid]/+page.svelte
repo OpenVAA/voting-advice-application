@@ -38,6 +38,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   import { LINK_KEYS, refusalKey } from '#lib/admin/contestants/labels.ts';
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
   import { ACCEPTED_IMAGE_TYPES } from '#lib/admin/imageUpload.ts';
+  import { confirmedUnderAll } from '#lib/admin/nominations/labels.ts';
   import { PENDING_TASKS_QUERY } from '#lib/admin/pendingTasks/listQuery.ts';
   import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import { Button } from '#lib/components/button/index.ts';
@@ -113,6 +114,9 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
     'saveNominationSymbol',
     'confirmAllNominations'
   ]);
+
+  /** How many nominations lose their confirmation when the contestant loses its. */
+  const confirmedUnder = $derived(confirmedUnderAll(data.nominations ?? []));
 
   let confirmForm = $state<HTMLFormElement | undefined>();
   let confirmDialog: ConfirmDialog | undefined = $state();
@@ -222,9 +226,11 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
         }
       } else if (body?.type === 'nominationRefused') {
         say(
-          contestant?.entity.entityType === 'organization'
-            ? 'adminApp.contestants.nominations.refused.organization'
-            : 'adminApp.contestants.nominations.refused.candidate',
+          body.outcome === 'parent-unconfirmed'
+            ? 'adminApp.nominations.refusals.parentUnconfirmed'
+            : contestant?.entity.entityType === 'organization'
+              ? 'adminApp.contestants.nominations.refused.organization'
+              : 'adminApp.contestants.nominations.refused.candidate',
           true
         );
       } else if (body?.type === 'refused') {
@@ -398,13 +404,18 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
             <p data-testid="admin-contestant-confirm-body">
               {t(
                 entity.confirmed
-                  ? `adminApp.contestants.dialogs.unconfirm.body.${entity.entityType}`
-                  : `adminApp.contestants.dialogs.confirm.body.${entity.entityType}`,
+                  ? 'adminApp.contestants.dialogs.unconfirm.body'
+                  : 'adminApp.contestants.dialogs.confirm.body',
                 {
                   contestant: contestantName
                 }
               )}
             </p>
+            {#if entity.confirmed && confirmedUnder > 0}
+              <p class="mt-md" data-testid="admin-contestant-also-unconfirms">
+                {t('adminApp.nominations.alsoUnconfirms', { count: confirmedUnder })}
+              </p>
+            {/if}
             {#if data.visibility}
               <VisibilityNote
                 class="mt-md"

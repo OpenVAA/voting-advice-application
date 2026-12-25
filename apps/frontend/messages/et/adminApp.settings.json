@@ -97,13 +97,15 @@
         "servedEntityTypes": "Kes kandidaadirakendust kasutab",
         "servedEntityTypesHint": "Kutse toimib ainult siis, kui selle registreerimisviis on siin lubatud.",
         "hideVideo": "Peida küsimuste videod kandidaadirakenduses",
-        "hideHero": "Peida küsimuste pildid kandidaadirakenduses"
+        "hideHero": "Peida küsimuste pildid kandidaadirakenduses",
+        "hideElectionSymbol": "Peida valimissümboli väli kandidaadirakenduses",
+        "hideElectionSymbolHint": "Juba salvestatud valimissümbol jääb alles ja saad selle endiselt igale kandideerimisele määrata."
       },
       "elections": {
         "disallowSelection": "Kaasa kõik valimised ilma küsimata",
         "disallowSelectionHint": "Oluline ainult siis, kui projektis on mitu valimist.",
         "startFromConstituencyGroup": "Küsi esmalt selle rühma valimisringkonda",
-        "startFromConstituencyGroupHint": "Mitme valimise korral valib valija seejärel ainult selle ringkonna valimiste seast.",
+        "startFromConstituencyGroupHint": "Mitme valimise korral valib valija seejärel ainult selle valimisringkonna valimiste seast.",
         "showElectionTags": "Näita iga küsimuse juures valimisi",
         "fewNominationsWarning": {
           "candidate": "Hoiata, kui valimistel on kandidaate vähem kui",
@@ -115,15 +117,15 @@
       "questions": {
         "questionsIntro": {
           "show": "Näita enne küsimusi sissejuhatavat lehte",
-          "allowCategorySelection": "Luba valijatel küsimuste kategooriaid valida",
+          "allowCategorySelection": "Luba valijatel küsimuste teemasid valida",
           "allowCategorySelectionHint": "Valik on küsimustele eelneval lehel. Vähe valinud valija ei pruugi mõnel valimisel tulemusi saada."
         },
         "categoryIntros": {
-          "show": "Näita enne iga kategooriat sissejuhatavat lehte",
-          "allowSkip": "Luba valijatel terve kategooria vahele jätta"
+          "show": "Näita enne iga teemat sissejuhatavat lehte",
+          "allowSkip": "Luba valijatel terve teema vahele jätta"
         },
         "interactiveInfo": "Interaktiivne taustateave küsimuste kohta",
-        "showCategoryTags": "Näita iga küsimuse juures kategooriat",
+        "showCategoryTags": "Näita iga küsimuse juures teemat",
         "showResultsLink": "Näita vastamise ajal linki tulemustele",
         "autoAdvance": "Mine pärast vastamist järgmise küsimuse juurde",
         "showQuestionNumber": "Näita iga küsimuse numbrit ja küsimuste koguarvu",
@@ -241,12 +243,12 @@
       "organizations": "Erakonnad",
       "alliances": "Valimisliidud",
       "info": "Põhiandmed",
-      "opinions": "Vastused seisukohaküsimustele",
+      "opinions": "Vastused arvamusküsimustele",
       "members": {
         "organization": "Selle kandidaadid",
         "alliance": "Selle liikmeserakonnad"
       },
-      "submatches": "Sobivus igas küsimuste kategoorias",
+      "submatches": "Sobivus igas küsimuste teemas",
       "deployment": "Nagu paigaldus määrab",
       "editing": {
         "open": "Vastused, profiil ja kandideerimised",
@@ -310,7 +312,7 @@
       "score": "Vaste protsent",
       "fewPlacement": {
         "results": "Tulemused",
-        "picker": "Kus valija valib valimised või ringkonna"
+        "picker": "Kus valija valib valimised või valimisringkonna"
       },
       "own": "Väljaspool haldusrakendust tehtud säte"
     },
@@ -338,8 +340,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Valijad ei jõua kunagi tulemusteni: projektis on 1 avaldatud seisukohaküsimus.",
-            "count=*": "Valijad ei jõua kunagi tulemusteni: projektis on {count} avaldatud seisukohaküsimust."
+            "count=1": "Valijad ei jõua kunagi tulemusteni: projektis on 1 avaldatud arvamusküsimus.",
+            "count=*": "Valijad ei jõua kunagi tulemusteni: projektis on {count} avaldatud arvamusküsimust."
           }
         }
       ],

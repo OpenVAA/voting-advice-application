@@ -5,14 +5,8 @@
     "list": {
       "total": [
         {
-          "declarations": [
-            "input count",
-            "input categories"
-          ],
-          "selectors": [
-            "count",
-            "categories"
-          ],
+          "declarations": ["input count", "input categories"],
+          "selectors": ["count", "categories"],
           "match": {
             "count=1, categories=1": "1 kysymys 1 teemassa",
             "count=*, categories=1": "{count} kysymystä 1 teemassa",
@@ -23,13 +17,8 @@
       ],
       "shown": [
         {
-          "declarations": [
-            "input shown",
-            "input total"
-          ],
-          "selectors": [
-            "total"
-          ],
+          "declarations": ["input shown", "input total"],
+          "selectors": ["total"],
           "match": {
             "total=1": "Näytetään {shown}/1 kysymyksestä",
             "total=*": "Näytetään {shown}/{total} kysymyksestä"
@@ -114,14 +103,8 @@
       "untitled": "Nimetön teema",
       "meta": [
         {
-          "declarations": [
-            "input count",
-            "input type",
-            "input status"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count", "input type", "input status"],
+          "selectors": ["count"],
           "match": {
             "count=0": "{type} · Ei kysymyksiä · {status}",
             "count=1": "{type} · 1 kysymys · {status}",
@@ -149,12 +132,8 @@
       "typeChangeTitle": "Muutetaanko teeman {category} tyyppi?",
       "typeChangeBody": [
         {
-          "declarations": [
-            "input total"
-          ],
-          "selectors": [
-            "total"
-          ],
+          "declarations": ["input total"],
+          "selectors": ["total"],
           "match": {
             "total=0": "Sen kysymyksiin ei ole vielä vastauksia. Väittämiä käytetään vertailussa ja taustatietokysymyksiä ei, joten muutos vaikuttaa siihen, mihin äänestäjien tulokset perustuvat.",
             "total=1": "Sen kysymyksiin on 1 vastaus. Väittämiä käytetään vertailussa ja taustatietokysymyksiä ei, joten muutos vaikuttaa siihen, mihin äänestäjien tulokset perustuvat.",
@@ -179,12 +158,8 @@
       "categoryTitle": "Julkaistaanko teema {category}?",
       "categoryBody": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Yksikään sen kysymys ei tule näkyviin: kaikki sen kysymykset ovat luonnoksia.",
             "count=1": "Julkaiseminen tuo 1 sen kysymyksen äänestäjien näkyviin.",
@@ -194,12 +169,8 @@
       ],
       "categoryDraftsStay": [
         {
-          "declarations": [
-            "input drafts"
-          ],
-          "selectors": [
-            "drafts"
-          ],
+          "declarations": ["input drafts"],
+          "selectors": ["drafts"],
           "match": {
             "drafts=1": "1 sen luonnoskysymys pysyy piilossa, kunnes se julkaistaan.",
             "drafts=*": "{drafts} sen luonnoskysymystä pysyy piilossa, kunnes kukin niistä julkaistaan."
@@ -209,13 +180,8 @@
       "categoryConfirm": "Julkaise teema",
       "categoryDone": [
         {
-          "declarations": [
-            "input count",
-            "input category"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Julkaistu: {category}. Yksikään sen kysymys ei vielä näy: kaikki sen kysymykset ovat luonnoksia.",
             "count=1": "Julkaistu: {category}. 1 kysymys näkyy nyt äänestäjille.",
@@ -230,12 +196,8 @@
       "categoryTitle": "Perutaanko teeman {category} julkaisu?",
       "categoryBody": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Äänestäjät eivät enää näe sitä.",
             "count=1": "Äänestäjät eivät enää näe sitä eivätkä sen yhtä kysymystä. Ehdokkaiden ja puolueiden vastaukset säilytetään.",
@@ -251,14 +213,8 @@
       "questionTitle": "Poistetaanko kysymys {question}?",
       "questionAnswers": [
         {
-          "declarations": [
-            "input total",
-            "input candidates",
-            "input parties"
-          ],
-          "selectors": [
-            "total"
-          ],
+          "declarations": ["input total", "input candidates", "input parties"],
+          "selectors": ["total"],
           "match": {
             "total=0": "Yksikään ehdokas tai puolue ei ole vastannut siihen.",
             "total=1": "Poistaminen poistaa 1 vastauksen: ehdokkailta {candidates} ja puolueilta {parties}. Tätä ei voi perua.",
@@ -279,12 +235,8 @@
       "categoryBlockedTitle": "Teemaa {category} ei voi poistaa",
       "categoryBlockedBody": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=1": "Siinä on vielä 1 kysymys. Siirrä se toiseen teemaan tai poista se ja poista sitten teema.",
             "count=*": "Siinä on vielä {count} kysymystä. Siirrä ne toiseen teemaan tai poista ne ja poista sitten teema."
@@ -379,12 +331,8 @@
       },
       "typeAnsweredHint": [
         {
-          "declarations": [
-            "input total"
-          ],
-          "selectors": [
-            "total"
-          ],
+          "declarations": ["input total"],
+          "selectors": ["total"],
           "match": {
             "total=0": "Vastauksia ei ole vielä tallennettu.",
             "total=1": "Tallennettuja vastauksia on 1. Tyypin muutos, joka tekisi siitä virheellisen, estetään, ja muutos, jonka jälkeen se on yhä kelvollinen, muuttaa sen merkitystä.",
@@ -451,14 +399,8 @@
         "title": "Muutetaanko tallennettujen vastausten merkitystä?",
         "counts": [
           {
-            "declarations": [
-              "input candidates",
-              "input parties"
-            ],
-            "selectors": [
-              "candidates",
-              "parties"
-            ],
+            "declarations": ["input candidates", "input parties"],
+            "selectors": ["candidates", "parties"],
             "match": {
               "candidates=0, parties=0": "Ehdokkailta ei ole tähän kysymykseen yhtään vastausta eikä puolueilta yhtään.",
               "candidates=0, parties=1": "Ehdokkailta ei ole tähän kysymykseen yhtään vastausta ja puolueilta 1.",
@@ -485,12 +427,8 @@
         "choiceRemoved": "Vaihtoehto {label} poistetaan.",
         "choiceAdded": [
           {
-            "declarations": [
-              "input count"
-            ],
-            "selectors": [
-              "count"
-            ],
+            "declarations": ["input count"],
+            "selectors": ["count"],
             "match": {
               "count=0": "Vaihtoehtoja ei lisätä.",
               "count=1": "Yksi vaihtoehto lisätään.",

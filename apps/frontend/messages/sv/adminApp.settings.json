@@ -97,7 +97,9 @@
         "servedEntityTypes": "Vilka som använder kandidatappen",
         "servedEntityTypesHint": "En inbjudan fungerar bara när dess sätt att registrera sig är tillåtet här.",
         "hideVideo": "Dölj frågornas videor i kandidatappen",
-        "hideHero": "Dölj frågornas bilder i kandidatappen"
+        "hideHero": "Dölj frågornas bilder i kandidatappen",
+        "hideElectionSymbol": "Dölj fältet för valsymbol i kandidatappen",
+        "hideElectionSymbolHint": "En sparad valsymbol finns kvar, och du kan fortfarande ange en för varje nominering."
       },
       "elections": {
         "disallowSelection": "Ta med alla val utan att fråga",

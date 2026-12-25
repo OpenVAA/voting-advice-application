@@ -61,7 +61,9 @@ describe('saveNomination', () => {
     ['P0002', 'not-found'],
     ['OV008', 'parent-required'],
     ['OV016', 'shape'],
+    ['OV018', 'parent-unconfirmed'],
     ['OV005', 'listed'],
+    ['OV019', 'confirmed-under'],
     ['23505', 'duplicate'],
     ['42501', 'forbidden'],
     ['XX000', 'failure']
@@ -113,6 +115,7 @@ describe('createContestant', () => {
     ['23505', 'duplicate'],
     ['OV008', 'parent-required'],
     ['OV016', 'shape'],
+    ['OV018', 'parent-unconfirmed'],
     ['OV017', 'mode'],
     ['42501', 'forbidden'],
     ['22023', 'invalid'],

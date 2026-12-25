@@ -62,6 +62,7 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
     invalid: 'adminApp.collections.editor.refusedValue',
     'not-found': 'adminApp.collections.editor.notFound',
     'parent-required': 'adminApp.nominations.errors.parent',
+    'parent-unconfirmed': 'adminApp.nominations.refusals.parentUnconfirmed',
     shape: 'adminApp.nominations.refusals.shape',
     mode: 'adminApp.invitations.modeRefused'
   } as const satisfies Record<string, TranslationKey>;
@@ -263,6 +264,11 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
           {confirmed}
           prospective={!row || confirmed !== row.confirmed}
           data-testid="{collection.testId}-visibility" />
+        {#if row?.confirmed && !confirmed && entity.confirmedUnder > 0}
+          <p role="status" data-testid="{collection.testId}-also-unconfirms">
+            {t('adminApp.nominations.alsoUnconfirms', { count: entity.confirmedUnder })}
+          </p>
+        {/if}
       {/if}
     {/each}
 

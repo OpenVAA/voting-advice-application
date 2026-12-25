@@ -5,7 +5,7 @@
  *
  * - `exportRows`: `{ type: 'exported', … }`, `fail(422, { type: 'refusedRows', items })` or 500.
  * - `checkImport`: `{ type: 'checked', stored }`, `fail(400, { type: 'invalid' })`, `fail(422, { type: 'refusedRows', items })` or 500.
- * - `commitImport`: `{ type: 'imported', created, updated }` with what the write adds, a refusal of `planRefusal`, `fail(422, { type: 'refusedInvalid' | 'refusedAnswers' | 'cycle' | 'nominations' })`, or a refusal as the check gives it.
+ * - `commitImport`: `{ type: 'imported', created, updated }` with what the write adds, a refusal of `planRefusal`, `fail(422, { type: 'refusedInvalid' | 'refusedAnswers' | 'cycle' | 'nominations' | 'parent-unconfirmed' })`, or a refusal as the check gives it.
  */
 
 import { withUnservedText } from '@openvaa/app-shared';
@@ -28,11 +28,19 @@ import type { CollectionWriter } from './collectionPages';
 import type { StoredRead, StoredReader } from './storedRows';
 
 /** What writes an import's commit, in one transaction. */
-export type CommitWriter = (
-  commit: ImportCommit
-) => Promise<
+export type CommitWriter = (commit: ImportCommit) => Promise<
   | ImportedReply
-  | { type: 'changed' | 'invalid' | 'cycle' | 'nominations' | 'answersInvalidated' | 'forbidden' | 'failure' }
+  | {
+      type:
+        | 'changed'
+        | 'invalid'
+        | 'cycle'
+        | 'nominations'
+        | 'answersInvalidated'
+        | 'parent-unconfirmed'
+        | 'forbidden'
+        | 'failure';
+    }
 >;
 
 /**
@@ -144,6 +152,7 @@ export async function commitImport(
       return fail(422, { type: 'refusedInvalid' as const });
     case 'cycle':
     case 'nominations':
+    case 'parent-unconfirmed':
       return fail(422, { type: outcome.type });
     case 'answersInvalidated':
       return fail(422, { type: 'refusedAnswers' as const });

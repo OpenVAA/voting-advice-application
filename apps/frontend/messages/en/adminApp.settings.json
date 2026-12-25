@@ -97,7 +97,9 @@
         "servedEntityTypes": "Who uses the Contestant App",
         "servedEntityTypesHint": "An invitation works only while its way of registering is allowed here.",
         "hideVideo": "Hide the questions’ videos in the Contestant App",
-        "hideHero": "Hide the questions’ images in the Contestant App"
+        "hideHero": "Hide the questions’ images in the Contestant App",
+        "hideElectionSymbol": "Hide the election symbol field in the Contestant App",
+        "hideElectionSymbolHint": "A symbol already stored stays, and you can still set one for each nomination."
       },
       "elections": {
         "disallowSelection": "Include every election without asking",

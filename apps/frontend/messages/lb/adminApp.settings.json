@@ -97,13 +97,15 @@
         "servedEntityTypes": "Wien d’Kandidaten-App benotzt",
         "servedEntityTypesHint": "Eng Invitatioun geet nëmmen, soulaang hir Aart vun Aschreiwung hei erlaabt ass.",
         "hideVideo": "D’Videoe vun de Froen an der Kandidaten-App verstoppen",
-        "hideHero": "D’Biller vun de Froen an der Kandidaten-App verstoppen"
+        "hideHero": "D’Biller vun de Froen an der Kandidaten-App verstoppen",
+        "hideElectionSymbol": "D’Feld fir d’Walsymbol an der Kandidaten-App verstoppen",
+        "hideElectionSymbolHint": "E gespäichert Walsymbol bleift, an Dir kënnt weiderhin fir all Nominatioun eent festleeën."
       },
       "elections": {
         "disallowSelection": "All Walen ouni Nofro abezéien",
         "disallowSelectionHint": "Spillt nëmmen eng Roll, wann de Projet méi Walen huet.",
-        "startFromConstituencyGroup": "Fir d’éischt no dem Wahlbezierk aus dëser Grupp froen",
-        "startFromConstituencyGroupHint": "Bei méi Walen wielt de Wieler duerno nëmmen ënnert deene vum Wahlbezierk.",
+        "startFromConstituencyGroup": "Fir d’éischt no dem Walbezierk aus dëser Grupp froen",
+        "startFromConstituencyGroupHint": "Bei méi Walen wielt de Wieler duerno nëmmen ënnert deene vum Walbezierk.",
         "showElectionTags": "D’Wal bei all Fro weisen",
         "fewNominationsWarning": {
           "candidate": "Warnen, wann eng Wal manner Kandidaten huet wéi",
@@ -154,7 +156,7 @@
           "candidate": "Kandidate verstoppen, déi net op all Fro geäntwert hunn",
           "organization": "Parteie verstoppen, déi net op all Fro geäntwert hunn"
         },
-        "showAllNominations": "Eng Säit mat alle Kandidature weisen"
+        "showAllNominations": "Eng Säit mat allen Nominatioune weisen"
       },
       "results": {
         "sections": "Wat d’Resultater opzielen",
@@ -249,8 +251,8 @@
       "submatches": "Iwwereneestëmmung an all Froekategorie",
       "deployment": "Wéi d’Installatioun et festleet",
       "editing": {
-        "open": "Äntwerten, Profil a Kandidaturen",
-        "nominationsLocked": "Äntwerten a Profil, keng Kandidaturen",
+        "open": "Äntwerten, Profil a Nominatiounen",
+        "nominationsLocked": "Äntwerten a Profil, keng Nominatiounen",
         "locked": "Näischt, a kee ka sech aschreiwen"
       },
       "matching": {
@@ -310,7 +312,7 @@
       "score": "Prozentsaz vun der Iwwerteneestëmmung",
       "fewPlacement": {
         "results": "D’Resultater",
-        "picker": "Wou de Wieler eng Wal oder e Wahlbezierk wielt"
+        "picker": "Wou de Wieler eng Wal oder e Walbezierk wielt"
       },
       "own": "Eng Astellung, déi baussent der Admin-App gemaach gouf"
     },
@@ -343,11 +345,11 @@
           }
         }
       ],
-      "noCandidates": "D’Resultater weisen d’Kandidaten, mee d’Wieler gesi keen: e Kandidat, seng Kandidatur an alles, wourënner si steet, musse bestätegt sinn.",
-      "noOrganizations": "D’Resultater weisen d’Parteien, mee d’Wieler gesi keng: eng Partei, hir Kandidatur an alles, wourënner si steet, musse bestätegt sinn.",
-      "noAlliances": "D’Resultater weisen d’Allianzen, mee d’Wieler gesi keng: eng Allianz, hir Kandidatur an eng Partei drënner musse bestätegt sinn.",
+      "noCandidates": "D’Resultater weisen d’Kandidaten, mee d’Wieler gesi keen: e Kandidat, seng Nominatioun an alles, wourënner si steet, musse bestätegt sinn.",
+      "noOrganizations": "D’Resultater weisen d’Parteien, mee d’Wieler gesi keng: eng Partei, hir Nominatioun an alles, wourënner si steet, musse bestätegt sinn.",
+      "noAlliances": "D’Resultater weisen d’Allianzen, mee d’Wieler gesi keng: eng Allianz, hir Nominatioun an eng Partei drënner musse bestätegt sinn.",
       "cardQuestion": "D’Kaart weist d’Äntwert op eng Fro, déi et net méi gëtt. Huelt se ewech.",
-      "constituencyGroup": "D’Grupp vu Wahlbezierker, déi hei gewielt ass, gëtt et net méi. Wielt eng aner oder keng.",
+      "constituencyGroup": "D’Grupp vu Walbezierker, déi hei gewielt ass, gëtt et net méi. Wielt eng aner oder keng.",
       "noRegistration": "D’Kandidaten-App ass op, mee kee ka sech aschreiwen: keng Aart vun Aschreiwung ass erlaabt.",
       "surveyNowhere": "D’Ëmfro huet e Link, mee gëtt néierens gewisen. Wielt, wou d’Wieler gefrot ginn.",
       "surveyPopupOff": "D’Fënster ass uewe gewielt, mee mat 0 Sekonne gëtt se ni gewisen.",

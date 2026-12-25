@@ -65,10 +65,7 @@
         "title": "Muuda aadressi"
       },
       "confirm": {
-        "body": {
-          "candidate": "Valijad näevad kandidaati {contestant}, kui ka üks tema kandideerimistest ja selle kandideerimise erakond on kinnitatud, ning kandidaat ei saa enam oma nime muuta.",
-          "organization": "Valijad näevad kandidaati {contestant}, kui ka üks tema kandideerimistest ja selle kandideerimise valimisliit, kui see on olemas, on kinnitatud, ning kandidaat ei saa enam oma nime muuta."
-        },
+        "body": "Valijad näevad kandidaati {contestant}, kui ka üks tema kandideerimistest on kinnitatud, ning kandidaat ei saa enam oma nime muuta.",
         "title": "Kinnita kandidaat"
       },
       "copyLink": {
@@ -93,10 +90,7 @@
         "title": "Uuenda kutset"
       },
       "unconfirm": {
-        "body": {
-          "candidate": "Valijad ei näe kandidaati {contestant} rakenduses enne, kui ta uuesti kinnitatakse.",
-          "organization": "Valijad ei näe erakonda {contestant} ega selle all kandideerivaid kandidaate rakenduses enne, kui erakond uuesti kinnitatakse."
-        },
+        "body": "Valijad ei näe kandidaati {contestant} rakenduses enne, kui kandidaat uuesti kinnitatakse.",
         "title": "Eemalda kinnitus"
       }
     },
@@ -117,7 +111,7 @@
       },
       "nominatedNo": "Kandideerimisi pole",
       "nominatedYes": "On kandideerimisi",
-      "opinions": "Seisukohaküsimused",
+      "opinions": "Arvamusküsimused",
       "requiredInfo": "Kohustuslikud andmed",
       "state": "Konto",
       "unansweredCounts": {
@@ -221,11 +215,9 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Valijad näevad kandidaati {contestant} valimistel {election}, {constituency}, kui ka kandidaat on kinnitatud.",
-          "bodyVisible": {
-            "candidate": "Valijad näevad kandidaati {contestant} valimistel {election}, {constituency}, kui ka kandideerimise erakond, kui see on olemas, on kinnitatud.",
-            "organization": "Valijad näevad kandidaati {contestant} valimistel {election}, {constituency}, kui ka kandideerimise valimisliit, kui see on olemas, on kinnitatud."
-          },
-          "title": "Kas kinnitada see kandideerimine?"
+          "bodyVisible": "Valijad näevad kandidaati {contestant} valimistel {election}, {constituency}.",
+          "title": "Kas kinnitada see kandideerimine?",
+          "alsoConfirms": "{parent} ei ole veel kinnitatud ning kinnitatakse samal ajal koos oma kandideerimisega seal."
         },
         "confirmAll": {
           "bodyHidden": {
@@ -233,16 +225,14 @@
             "organization": "Kinnitatavaid kandideerimisi: {count}. Valijad näevad kandidaati {contestant} neis, kui ka kandidaat on kinnitatud. Menetlemata valimisliidu taotlusega kandideerimine jäetakse välja."
           },
           "bodyVisible": {
-            "candidate": "Kinnitatavaid kandideerimisi: {count}. Valijad näevad kandidaati {contestant} igaühes neist, kui ka selle erakond, kui see on olemas, on kinnitatud. Menetlemata erakonnataotlusega kandideerimine jäetakse välja.",
-            "organization": "Kinnitatavaid kandideerimisi: {count}. Valijad näevad kandidaati {contestant} igaühes neist, kui ka selle valimisliit, kui see on olemas, on kinnitatud. Menetlemata valimisliidu taotlusega kandideerimine jäetakse välja."
+            "candidate": "Kinnitatavaid kandideerimisi: {count}. Valijad näevad kandidaati {contestant} igaühes neist. Menetlemata erakonnataotlusega kandideerimine jäetakse välja.",
+            "organization": "Kinnitatavaid kandideerimisi: {count}. Valijad näevad kandidaati {contestant} igaühes neist. Menetlemata valimisliidu taotlusega kandideerimine jäetakse välja."
           },
-          "title": "Kinnita kõik kandideerimised"
+          "title": "Kinnita kõik kandideerimised",
+          "alsoConfirms": "Samal ajal kinnitatakse ka need erakonnad, rühmitused ja valimisliidud, mille alla need kuuluvad ja mis pole veel kinnitatud."
         },
         "unconfirm": {
-          "body": {
-            "candidate": "Valijad ei näe enam kandidaati {contestant} valimistel {election}, {constituency}, kuni kandideerimine uuesti kinnitatakse.",
-            "organization": "Valijad ei näe enam erakonda {contestant} valimistel {election}, {constituency}, kuni kandideerimine uuesti kinnitatakse. Peidetakse ka seal selle all kandideerivad kandidaadid."
-          },
+          "body": "Valijad ei näe kandidaati {contestant} valimistel {election}, {constituency}, enne kui kandideerimine uuesti kinnitatakse.",
           "title": "Kas eemaldada selle kandideerimise kinnitus?"
         }
       },

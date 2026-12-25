@@ -33,8 +33,8 @@
         "intro": "Huoltotila sekä se, mitä ehdokkaat ja puolueet voivat tehdä ehdokassovelluksessa."
       },
       "questions": {
-        "title": "Vaalit ja kysymykset",
-        "intro": "Äänestäjän polku vaalien valinnasta kysymyksiin."
+        "title": "Vaalit ja väittämät",
+        "intro": "Äänestäjän polku vaalien valinnasta väittämiin."
       },
       "matching": {
         "title": "Yhteensopivuus",
@@ -97,14 +97,16 @@
         "servedEntityTypes": "Kuka käyttää ehdokassovellusta",
         "servedEntityTypesHint": "Kutsu toimii vain, kun sen rekisteröitymistapa on sallittu tässä.",
         "hideVideo": "Piilota kysymysten videot ehdokassovelluksessa",
-        "hideHero": "Piilota kysymysten kuvat ehdokassovelluksessa"
+        "hideHero": "Piilota kysymysten kuvat ehdokassovelluksessa",
+        "hideElectionSymbol": "Piilota vaalisymbolin kenttä ehdokassovelluksessa",
+        "hideElectionSymbolHint": "Jo tallennettu vaalisymboli säilyy, ja voit yhä asettaa sen kullekin ehdokkuudelle."
       },
       "elections": {
         "disallowSelection": "Ota kaikki vaalit mukaan kysymättä",
         "disallowSelectionHint": "Vaikuttaa vain, jos projektissa on useita vaaleja.",
         "startFromConstituencyGroup": "Kysy ensin tämän ryhmän vaalipiiri",
         "startFromConstituencyGroupHint": "Jos vaaleja on useita, äänestäjä valitsee sen jälkeen vain vaalipiirin vaaleista.",
-        "showElectionTags": "Näytä vaali jokaisen kysymyksen yhteydessä",
+        "showElectionTags": "Näytä vaali jokaisen väittämän yhteydessä",
         "fewNominationsWarning": {
           "candidate": "Varoita, kun vaaleissa on ehdokkaita vähemmän kuin",
           "organization": "Varoita, kun vaaleissa on puolueita vähemmän kuin",
@@ -114,19 +116,19 @@
       },
       "questions": {
         "questionsIntro": {
-          "show": "Näytä johdantosivu ennen kysymyksiä",
-          "allowCategorySelection": "Anna äänestäjien valita kysymysten aihealueet",
-          "allowCategorySelectionHint": "Valinta tehdään johdantosivulla. Vain harvoja aihealueita valitseva ei ehkä saa tuloksia kaikissa vaaleissa."
+          "show": "Näytä johdantosivu ennen väittämiä",
+          "allowCategorySelection": "Anna äänestäjien valita väittämien teemat",
+          "allowCategorySelectionHint": "Valinta tehdään johdantosivulla. Vain harvoja teemoja valitseva ei ehkä saa tuloksia kaikissa vaaleissa."
         },
         "categoryIntros": {
-          "show": "Näytä johdantosivu ennen jokaista aihealuetta",
-          "allowSkip": "Anna äänestäjien ohittaa koko aihealue"
+          "show": "Näytä johdantosivu ennen jokaista teemaa",
+          "allowSkip": "Anna äänestäjien ohittaa koko teema"
         },
-        "interactiveInfo": "Vuorovaikutteiset taustatiedot kysymyksistä",
-        "showCategoryTags": "Näytä aihealue jokaisen kysymyksen yhteydessä",
+        "interactiveInfo": "Vuorovaikutteiset taustatiedot väittämistä",
+        "showCategoryTags": "Näytä teema jokaisen väittämän yhteydessä",
         "showResultsLink": "Näytä linkki tuloksiin vastaamisen aikana",
-        "autoAdvance": "Siirry vastauksen jälkeen seuraavaan kysymykseen",
-        "showQuestionNumber": "Näytä jokaisen kysymyksen numero ja kysymysten määrä",
+        "autoAdvance": "Siirry vastauksen jälkeen seuraavaan väittämään",
+        "showQuestionNumber": "Näytä jokaisen väittämän numero ja väittämien määrä",
         "showArgumentsInBasicInfo": "Näytä puolesta ja vastaan -perustelut myös perustiedoissa",
         "resultsPreview": {
           "enabled": "Näytä parhaat osumat vastaamisen aikana",
@@ -144,17 +146,17 @@
       },
       "matching": {
         "minimumAnswers": "Tuloksiin tarvittavat vastaukset",
-        "minimumAnswersHint": "Kuinka moneen kysymykseen äänestäjän on vastattava ennen kuin tulokset näytetään.",
+        "minimumAnswersHint": "Kuinka moneen väittämään äänestäjän on vastattava ennen kuin tulokset näytetään.",
         "organizationMatching": "Miten puolueiden ja vaaliliittojen yhteensopivuus lasketaan",
-        "questionWeights": "Anna äänestäjien painottaa kysymyksiä",
+        "questionWeights": "Anna äänestäjien painottaa väittämiä",
         "distanceMetric": "Miten vastausten erot lasketaan"
       },
       "entities": {
         "hideIfMissingAnswers": {
-          "candidate": "Piilota ehdokkaat, jotka eivät ole vastanneet kaikkiin kysymyksiin",
-          "organization": "Piilota puolueet, jotka eivät ole vastanneet kaikkiin kysymyksiin"
+          "candidate": "Piilota ehdokkaat, jotka eivät ole vastanneet kaikkiin väittämiin",
+          "organization": "Piilota puolueet, jotka eivät ole vastanneet kaikkiin väittämiin"
         },
-        "showAllNominations": "Näytä sivu, jolla on kaikki asetetut ehdokkaat"
+        "showAllNominations": "Näytä sivu, jolla on kaikki ehdokkuudet"
       },
       "results": {
         "sections": "Mitä tuloksissa luetellaan",
@@ -241,12 +243,12 @@
       "organizations": "Puolueet",
       "alliances": "Vaaliliitot",
       "info": "Perustiedot",
-      "opinions": "Vastaukset mielipidekysymyksiin",
+      "opinions": "Vastaukset väittämiin",
       "members": {
         "organization": "Sen ehdokkaat",
         "alliance": "Sen jäsenpuolueet"
       },
-      "submatches": "Yhteensopivuus aihealueittain",
+      "submatches": "Yhteensopivuus teemaittain",
       "deployment": "Asennuksen mukaan",
       "editing": {
         "open": "Vastaukset, profiili ja ehdokkuudet",
@@ -294,7 +296,7 @@
         "click": "Kun äänestäjä käynnistää sen"
       },
       "weights": {
-        "none": "Ei, jokainen kysymys on yhtä tärkeä",
+        "none": "Ei, jokainen väittämä on yhtä tärkeä",
         "halfNormalDouble": "Puolikas, tavallinen tai kaksinkertainen",
         "normalDouble": "Tavallinen tai kaksinkertainen"
       },
@@ -303,7 +305,7 @@
         "euclidean": "Yksi suuri ero painavammin kuin monta pientä"
       },
       "autoAdvance": {
-        "auto": "Kyllä, elleivät äänestäjät painota kysymyksiä",
+        "auto": "Kyllä, elleivät äänestäjät painota väittämiä",
         "on": "Aina",
         "off": "Ei koskaan"
       },
@@ -338,14 +340,14 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Äänestäjät eivät voi koskaan saada tuloksia: projektissa on 1 julkaistu mielipidekysymys.",
-            "count=*": "Äänestäjät eivät voi koskaan saada tuloksia: projektissa on {count} julkaistua mielipidekysymystä."
+            "count=1": "Äänestäjät eivät voi koskaan saada tuloksia: projektissa on 1 julkaistu väittämä.",
+            "count=*": "Äänestäjät eivät voi koskaan saada tuloksia: projektissa on {count} julkaistua väittämää."
           }
         }
       ],
-      "noCandidates": "Tuloksissa luetellaan ehdokkaat, mutta äänestäjät eivät näe yhtäkään: ehdokkaan, hänen asettamisensa ja kaiken sen yläpuolella olevan on oltava vahvistettu.",
-      "noOrganizations": "Tuloksissa luetellaan puolueet, mutta äänestäjät eivät näe yhtäkään: puolueen, sen asettamisen ja kaiken sen yläpuolella olevan on oltava vahvistettu.",
-      "noAlliances": "Tuloksissa luetellaan vaaliliitot, mutta äänestäjät eivät näe yhtäkään: vaaliliiton, sen asettamisen ja jonkin siihen kuuluvan puolueen on oltava vahvistettu.",
+      "noCandidates": "Tuloksissa luetellaan ehdokkaat, mutta äänestäjät eivät näe yhtäkään: ehdokkaan, hänen ehdokkuutensa ja kaiken sen yläpuolella olevan on oltava vahvistettu.",
+      "noOrganizations": "Tuloksissa luetellaan puolueet, mutta äänestäjät eivät näe yhtäkään: puolueen, sen ehdokkuuden ja kaiken sen yläpuolella olevan on oltava vahvistettu.",
+      "noAlliances": "Tuloksissa luetellaan vaaliliitot, mutta äänestäjät eivät näe yhtäkään: vaaliliiton, sen ehdokkuuden ja jonkin siihen kuuluvan puolueen on oltava vahvistettu.",
       "cardQuestion": "Kortilla näytetään vastaus kysymykseen, jota ei enää ole. Poista se.",
       "constituencyGroup": "Valittua vaalipiiriryhmää ei enää ole. Valitse toinen tai jätä tyhjäksi.",
       "noRegistration": "Ehdokassovellus on avoinna, mutta kukaan ei voi rekisteröityä: yhtään rekisteröitymistapaa ei ole sallittu.",

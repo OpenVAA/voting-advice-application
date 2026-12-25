@@ -5,14 +5,8 @@
     "list": {
       "total": [
         {
-          "declarations": [
-            "input count",
-            "input categories"
-          ],
-          "selectors": [
-            "count",
-            "categories"
-          ],
+          "declarations": ["input count", "input categories"],
+          "selectors": ["count", "categories"],
           "match": {
             "count=1, categories=1": "1 küsimus 1 teemas",
             "count=*, categories=1": "{count} küsimust 1 teemas",
@@ -23,13 +17,8 @@
       ],
       "shown": [
         {
-          "declarations": [
-            "input shown",
-            "input total"
-          ],
-          "selectors": [
-            "total"
-          ],
+          "declarations": ["input shown", "input total"],
+          "selectors": ["total"],
           "match": {
             "total=1": "Kuvatakse {shown} küsimust 1-st",
             "total=*": "Kuvatakse {shown} küsimust {total}-st"
@@ -114,14 +103,8 @@
       "untitled": "Pealkirjata teema",
       "meta": [
         {
-          "declarations": [
-            "input count",
-            "input type",
-            "input status"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count", "input type", "input status"],
+          "selectors": ["count"],
           "match": {
             "count=0": "{type} · Küsimusi pole · {status}",
             "count=1": "{type} · 1 küsimus · {status}",
@@ -149,12 +132,8 @@
       "typeChangeTitle": "Kas muuta teema {category} tüüpi?",
       "typeChangeBody": [
         {
-          "declarations": [
-            "input total"
-          ],
-          "selectors": [
-            "total"
-          ],
+          "declarations": ["input total"],
+          "selectors": ["total"],
           "match": {
             "total=0": "Selle küsimustel pole veel vastuseid. Arvamusküsimusi kasutatakse sobitamisel ja taustaküsimusi mitte, seega muudab see, millel valijate tulemused põhinevad.",
             "total=1": "Selle küsimustel on 1 vastus. Arvamusküsimusi kasutatakse sobitamisel ja taustaküsimusi mitte, seega muudab see, millel valijate tulemused põhinevad.",
@@ -179,12 +158,8 @@
       "categoryTitle": "Kas avaldada teema {category}?",
       "categoryBody": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Ükski selle küsimus ei muutu nähtavaks: kõik selle küsimused on mustandid.",
             "count=1": "Avaldamine teeb valijatele nähtavaks 1 selle küsimuse.",
@@ -194,12 +169,8 @@
       ],
       "categoryDraftsStay": [
         {
-          "declarations": [
-            "input drafts"
-          ],
-          "selectors": [
-            "drafts"
-          ],
+          "declarations": ["input drafts"],
+          "selectors": ["drafts"],
           "match": {
             "drafts=1": "1 selle mustandküsimus jääb peidetuks, kuni see avaldatakse.",
             "drafts=*": "{drafts} selle mustandküsimust jäävad peidetuks, kuni igaüks neist avaldatakse."
@@ -209,13 +180,8 @@
       "categoryConfirm": "Avalda teema",
       "categoryDone": [
         {
-          "declarations": [
-            "input count",
-            "input category"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Avaldatud: {category}. Ükski selle küsimus pole veel nähtav: kõik on mustandid.",
             "count=1": "Avaldatud: {category}. 1 küsimus on nüüd valijatele nähtav.",
@@ -230,12 +196,8 @@
       "categoryTitle": "Kas tühistada teema {category} avaldamine?",
       "categoryBody": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=0": "Valijad ei näe seda enam.",
             "count=1": "Valijad ei näe enam seda ega selle ainsat küsimust. Kandidaatide ja erakondade vastused säilitatakse.",
@@ -251,14 +213,8 @@
       "questionTitle": "Kas kustutada küsimus {question}?",
       "questionAnswers": [
         {
-          "declarations": [
-            "input total",
-            "input candidates",
-            "input parties"
-          ],
-          "selectors": [
-            "total"
-          ],
+          "declarations": ["input total", "input candidates", "input parties"],
+          "selectors": ["total"],
           "match": {
             "total=0": "Ükski kandidaat ega erakond pole sellele vastanud.",
             "total=1": "Kustutamine eemaldab 1 vastuse: kandidaatidelt {candidates} ja erakondadelt {parties}. Seda ei saa tagasi võtta.",
@@ -279,12 +235,8 @@
       "categoryBlockedTitle": "Teemat {category} ei saa kustutada",
       "categoryBlockedBody": [
         {
-          "declarations": [
-            "input count"
-          ],
-          "selectors": [
-            "count"
-          ],
+          "declarations": ["input count"],
+          "selectors": ["count"],
           "match": {
             "count=1": "Selles on veel 1 küsimus. Teisalda see teise teemasse või kustuta see, seejärel kustuta teema.",
             "count=*": "Selles on veel {count} küsimust. Teisalda need teise teemasse või kustuta need, seejärel kustuta teema."
@@ -379,12 +331,8 @@
       },
       "typeAnsweredHint": [
         {
-          "declarations": [
-            "input total"
-          ],
-          "selectors": [
-            "total"
-          ],
+          "declarations": ["input total"],
+          "selectors": ["total"],
           "match": {
             "total=0": "Vastuseid pole veel salvestatud.",
             "total=1": "Salvestatud on 1 vastus. Tüübimuudatus, mis muudaks selle kehtetuks, keelatakse, ja muudatus, mille järel see jääb kehtima, muudab selle tähendust.",
@@ -451,14 +399,8 @@
         "title": "Kas muuta salvestatud vastuste tähendust?",
         "counts": [
           {
-            "declarations": [
-              "input candidates",
-              "input parties"
-            ],
-            "selectors": [
-              "candidates",
-              "parties"
-            ],
+            "declarations": ["input candidates", "input parties"],
+            "selectors": ["candidates", "parties"],
             "match": {
               "candidates=0, parties=0": "Kandidaadid ei ole sellele küsimusele vastanud, erakonnad samuti mitte.",
               "candidates=0, parties=1": "Kandidaadid ei ole sellele küsimusele vastanud, erakonnad 1.",
@@ -485,12 +427,8 @@
         "choiceRemoved": "Valik {label} eemaldatakse.",
         "choiceAdded": [
           {
-            "declarations": [
-              "input count"
-            ],
-            "selectors": [
-              "count"
-            ],
+            "declarations": ["input count"],
+            "selectors": ["count"],
             "match": {
               "count=0": "Valikuid ei lisata.",
               "count=1": "Lisatakse üks valik.",

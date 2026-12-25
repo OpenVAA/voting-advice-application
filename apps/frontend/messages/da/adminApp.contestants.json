@@ -65,10 +65,7 @@
         "title": "Skift adresse"
       },
       "confirm": {
-        "body": {
-          "candidate": "Vælgerne ser {contestant}, når også en af opstillingerne og den opstillings parti er bekræftet, og kandidaten kan ikke længere ændre sit navn.",
-          "organization": "Vælgerne ser {contestant}, når også en af opstillingerne og den opstillings valgalliance, hvis den har en, er bekræftet, og kandidaten kan ikke længere ændre sit navn."
-        },
+        "body": "Vælgerne ser {contestant}, når også en af opstillingerne er bekræftet, og kandidaten kan ikke længere ændre sit navn.",
         "title": "Bekræft kandidat"
       },
       "copyLink": {
@@ -93,10 +90,7 @@
         "title": "Forny invitation"
       },
       "unconfirm": {
-        "body": {
-          "candidate": "Vælgerne ser ikke længere {contestant} i appen, før kandidaten bekræftes igen.",
-          "organization": "Vælgerne ser ikke længere {contestant}, eller de kandidater, der er opstillet under partiet, i appen, før partiet bekræftes igen."
-        },
+        "body": "Vælgerne ser ikke længere {contestant} i appen, før kandidaten bekræftes igen.",
         "title": "Fjern bekræftelse"
       }
     },
@@ -221,11 +215,9 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Vælgerne ser {contestant} i {election}, {constituency}, når kandidaten også er bekræftet.",
-          "bodyVisible": {
-            "candidate": "Vælgerne ser {contestant} i {election}, {constituency}, når også opstillingens parti, hvis den har et, er bekræftet.",
-            "organization": "Vælgerne ser {contestant} i {election}, {constituency}, når også opstillingens valgalliance, hvis den har en, er bekræftet."
-          },
-          "title": "Bekræft denne opstilling?"
+          "bodyVisible": "Vælgerne ser {contestant} i {election}, {constituency}.",
+          "title": "Bekræft denne opstilling?",
+          "alsoConfirms": "{parent} er ikke bekræftet endnu og bekræftes samtidig med sin egen opstilling der."
         },
         "confirmAll": {
           "bodyHidden": {
@@ -233,16 +225,14 @@
             "organization": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i dem, når kandidaten også er bekræftet. En opstilling med en ubehandlet anmodning om valgalliance udelades."
           },
           "bodyVisible": {
-            "candidate": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i hver af dem, når også dens parti, hvis den har et, er bekræftet. En opstilling med en ubehandlet partianmodning udelades.",
-            "organization": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i hver af dem, når også dens valgalliance, hvis den har en, er bekræftet. En opstilling med en ubehandlet anmodning om valgalliance udelades."
+            "candidate": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i hver af dem. En opstilling med en ubehandlet partianmodning udelades.",
+            "organization": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i hver af dem. En opstilling med en ubehandlet anmodning om valgalliance udelades."
           },
-          "title": "Bekræft alle opstillinger"
+          "title": "Bekræft alle opstillinger",
+          "alsoConfirms": "De partier, fraktioner og valgalliancer, de hører under, og som endnu ikke er bekræftet, bekræftes samtidig."
         },
         "unconfirm": {
-          "body": {
-            "candidate": "Vælgerne ser ikke længere {contestant} i {election}, {constituency}, før opstillingen bekræftes igen.",
-            "organization": "Vælgerne ser ikke længere {contestant} i {election}, {constituency}, før opstillingen bekræftes igen. De kandidater, der er opstillet under partiet dér, skjules også."
-          },
+          "body": "Vælgerne ser ikke længere {contestant} i {election}, {constituency}, før opstillingen bekræftes igen.",
           "title": "Fjern bekræftelsen af denne opstilling?"
         }
       },

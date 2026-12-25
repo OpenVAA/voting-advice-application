@@ -942,7 +942,8 @@ describe('SupabaseAdminWriter', () => {
       parent_nomination_id: null,
       parent_confirmed: null,
       parent_required: false,
-      listed_under: 0
+      listed_under: 0,
+      confirmed_under: 0
     };
 
     describe('listPendingTasks', () => {

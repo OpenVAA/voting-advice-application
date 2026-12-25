@@ -70,7 +70,6 @@
       "willNotSee": "Kommer inte att visas för väljarna: {name}.",
       "notConfirmed": "Uppgifterna är inte bekräftade.",
       "noNomination": "Det finns ingen bekräftad nominering.",
-      "parentNotConfirmed": "Partiet eller valalliansen som nomineringen hör till är inte bekräftad.",
       "noneUnder": "Ingen kandidat eller inget parti med bekräftad nominering hör under den.",
       "notOpen": "Valkompassen är inte öppen för väljarna."
     }

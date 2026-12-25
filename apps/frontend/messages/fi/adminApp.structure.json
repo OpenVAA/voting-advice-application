@@ -121,8 +121,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 kysymys tai kategoria ei enää koske sitä vaan ainoastaan muita valittuja.",
-            "count=*": "{count} kysymystä tai kategoriaa ei enää koske sitä vaan ainoastaan muita valittuja."
+            "count=1": "1 kysymys tai teema ei enää koske sitä vaan ainoastaan muita valittuja.",
+            "count=*": "{count} kysymystä tai teemaa ei enää koske sitä vaan ainoastaan muita valittuja."
           }
         }
       ],
@@ -141,8 +141,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Sitä ei voi poistaa: 1 kysymys tai kategoria koskee vain sitä. Muuta ensin, mitä kysymys tai kategoria koskee.",
-            "count=*": "Sitä ei voi poistaa: {count} kysymystä tai kategoriaa koskee vain sitä. Muuta ensin, mitä ne koskevat."
+            "count=1": "Sitä ei voi poistaa: 1 kysymys tai teema koskee vain sitä. Muuta ensin, mitä kysymys tai teema koskee.",
+            "count=*": "Sitä ei voi poistaa: {count} kysymystä tai teemaa koskee vain sitä. Muuta ensin, mitä ne koskevat."
           }
         }
       ]

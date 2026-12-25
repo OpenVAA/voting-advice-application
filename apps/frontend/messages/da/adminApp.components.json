@@ -70,9 +70,8 @@
       "willNotSee": "Vil ikke blive vist for vælgerne: {name}.",
       "notConfirmed": "Oplysningerne er ikke bekræftet.",
       "noNomination": "Der er ingen bekræftet opstilling.",
-      "parentNotConfirmed": "Partiet eller valgalliancen, som opstillingen hører under, er ikke bekræftet.",
       "noneUnder": "Ingen kandidat og intet parti med bekræftet opstilling hører under den.",
-      "notOpen": "Kandidattesten er ikke åben for vælgerne."
+      "notOpen": "Valgtesten er ikke åben for vælgerne."
     }
   }
 }

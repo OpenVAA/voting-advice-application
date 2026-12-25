@@ -202,7 +202,8 @@
             "count=*": "{count} nominations are left out: they ask for a party the project does not have. Resolve them under Pending tasks."
           }
         }
-      ]
+      ],
+      "parentUnconfirmed": "Nothing was imported: a nomination is marked as confirmed, but the party, faction or alliance it is under is not. Mark that one and its own nomination as confirmed too, or leave the nomination unconfirmed."
     }
   }
 }

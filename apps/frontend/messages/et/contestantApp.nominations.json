@@ -32,10 +32,7 @@
     },
     "details": {
       "changeSelection": "Muuda valikut",
-      "confirmedNote": {
-        "candidate": "See kandidatuur on kinnitatud. Kui sa seda muudad, peab administraator selle uuesti kinnitama ja valijad seda seni ei näe.",
-        "organization": "See kandidatuur on kinnitatud. Kui sa seda muudad, peab administraator selle uuesti kinnitama ja valijad seda seni ei näe. Peidetakse ka selle all kandideerivad kandidaadid."
-      },
+      "confirmedNote": "See kandideerimine on kinnitatud. Kui sa seda muudad, peab administraator selle uuesti kinnitama ja valijad seda seni ei näe.",
       "ingress": "Kontrolli iga kandideerimise andmeid. Enne jätkamist ei salvestata midagi.",
       "keep": "Säilita see kandideerimine",
       "newNote": "See kandideerimine on uus. Administraator peab selle kinnitama ja valijad seda seni ei näe.",
@@ -47,7 +44,8 @@
         "candidate": "Valikuline. Sinu number hääletussedelil, kui sul see on. Kuni 50 tähemärki.",
         "organization": "Valikuline. Sinu erakonna sümbol või number hääletussedelil, kui sellel see on. Kuni 50 tähemärki."
       },
-      "title": "Kandideerimiste andmed"
+      "title": "Kandideerimiste andmed",
+      "lockedNote": "Selle kandideerimise all on kinnitatud kandidaate, seega ei saa seda siin enam muuta. Kui seda on vaja muuta, võta ühendust kasutajatoega."
     },
     "edit": "Muuda",
     "elections": {

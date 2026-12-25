@@ -409,6 +409,20 @@ describe('the nomination actions', () => {
     expect(mocks.notifyOutcome).not.toHaveBeenCalled();
   });
 
+  it('confirms what the nominations are under too when asked', async () => {
+    mocks.nominationActions.mockResolvedValue({ type: 'success', batchId: null, results: [] });
+    const entry = { id: NOMINATION, version: VERSION };
+    await post('setNominationConfirmed', {
+      nominationId: NOMINATION,
+      version: VERSION,
+      confirmed: 'true',
+      withParents: 'true'
+    });
+    await post('confirmAllNominations', { nominations: JSON.stringify([entry]), withParents: 'true' });
+    const confirm = [{ action: 'confirm', ...entry, with_parents: true }];
+    expect(mocks.nominationActions.mock.calls).toEqual([[confirm], [confirm]]);
+  });
+
   it('setNominationConfirmed sends one unconfirm for confirmed=false', async () => {
     mocks.nominationActions.mockResolvedValue({
       type: 'success',

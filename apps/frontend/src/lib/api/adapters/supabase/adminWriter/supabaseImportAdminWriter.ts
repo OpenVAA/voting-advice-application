@@ -64,10 +64,10 @@ const EntityImportResultSchema = z.object({
 /** What an import of entities did. `invited`: the invitations made to an address. `codes`: the registration codes made, which can be read nowhere else. */
 export type EntityImportResult = z.infer<typeof EntityImportResultSchema>;
 
-/** The outcome of an import of entities or of a whole project. `changed`: a row was written, or an external id taken, since the plan's versions were read. `answersInvalidated`: a stored answer would no longer fit its question. */
+/** The outcome of an import of entities or of a whole project. `changed`: a row was written, or an external id taken, since the plan's versions were read. `answersInvalidated`: a stored answer would no longer fit its question. `parent-unconfirmed`: a nomination is confirmed under a parent that is not. */
 export type ImportEntitiesOutcome =
   | ({ type: 'imported' } & EntityImportResult)
-  | { type: 'changed' | 'cycle' | 'answersInvalidated' }
+  | { type: 'changed' | 'cycle' | 'answersInvalidated' | 'parent-unconfirmed' }
   | NominationsRefusal
   | AdminRpcRefusal;
 
@@ -151,8 +151,14 @@ async function importOutcome(
   const { data, error } = await answer;
   if (error) {
     reportRpcFailure(call, error.code);
-    const refusal = rpcRefusalOf(error, ['answersInvalidated', 'parentRequired', 'shapeRefused', 'modeNotAllowed']);
-    if (refusal.type === 'answersInvalidated') return { type: 'answersInvalidated' };
+    const refusal = rpcRefusalOf(error, [
+      'answersInvalidated',
+      'parentUnconfirmed',
+      'parentRequired',
+      'shapeRefused',
+      'modeNotAllowed'
+    ]);
+    if (refusal.type === 'answersInvalidated' || refusal.type === 'parent-unconfirmed') return { type: refusal.type };
     if (refusal.type !== 'failure') return { type: 'invalid' };
     return structureRefusalOf(error, ['rowChanged', 'forbidden', 'parentCycle']);
   }

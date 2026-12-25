@@ -4,6 +4,7 @@ import {
   buildCards,
   desiredSetOf,
   draftFactsOf,
+  isLockedNomination,
   parentChoicesOf,
   sameNominations,
   somethingToWrite,
@@ -52,6 +53,7 @@ function nomination(
     electionRound: 1,
     electionSymbol: '',
     confirmed: false,
+    confirmedUnder: 0,
     customData: null,
     updatedAt: '2026-10-01T12:00:00+00:00',
     writable: true,
@@ -1289,6 +1291,53 @@ describe('draftFactsOf', () => {
   });
 });
 
+describe('a locked nomination', () => {
+  const LOCKED = nomination({
+    id: 'n1',
+    electionId: ORGANIZATIONS.id,
+    constituencyId: 'c1',
+    electionSymbol: '7',
+    confirmed: true,
+    confirmedUnder: 2,
+    parent: parentOf(COAST)
+  });
+
+  it('is a confirmed one with confirmed ones under it', () => {
+    expect(isLockedNomination(LOCKED)).toBe(true);
+    expect(isLockedNomination({ confirmed: true, confirmedUnder: 0 })).toBe(false);
+    expect(isLockedNomination({ confirmed: false, confirmedUnder: 2 })).toBe(false);
+  });
+
+  it.each([
+    ['whose election is not chosen', []],
+    ['whose election is chosen with another constituency', [pair(ORGANIZATIONS, 'c-new')]]
+  ])('%s has a card kept as stored', (_, chosen) => {
+    const card = cardsOf('candidate', [LOCKED], chosen)[0];
+    expect(card).toMatchObject({ state: 'kept', locked: true, constituencyId: 'c1', nominationId: 'n1' });
+    expect(card.previousConstituencyId).toBeUndefined();
+  });
+
+  it('is never reported and is sent as it is', () => {
+    const cards = [keptCard(LOCKED, 'organization')];
+    expect(validateCards(cards, choicesOf(cards, []))).toEqual([]);
+    expect(desiredSetOf(cards, [])).toStrictEqual([
+      {
+        id: 'n1',
+        electionId: ORGANIZATIONS.id,
+        constituencyId: 'c1',
+        electionSymbol: '7',
+        parent: { kind: 'keep' }
+      }
+    ]);
+  });
+
+  it('makes another card that names its parent the duplicate, whichever comes first', () => {
+    const other = nomination({ ...LOCKED, id: 'n2', confirmed: false, confirmedUnder: 0 });
+    const cards = cardsOf('organization', [other, LOCKED], [pair(ORGANIZATIONS, 'c1')]);
+    expect(validateCards(cards, choicesOf(cards, ALLIANCES))).toEqual([{ key: 'n2', error: 'duplicateParent' }]);
+  });
+});
+
 describe('sameNominations', () => {
   const FIRST = nomination({
     id: 'n1',
@@ -1316,6 +1365,10 @@ describe('sameNominations', () => {
 
   it('is true for the same rows in a different order', () => {
     expect(sameNominations([FIRST, SECOND], copyOf([SECOND, FIRST]))).toBe(true);
+  });
+
+  it('is false when a nomination under one was confirmed since', () => {
+    expect(sameNominations([FIRST], [{ ...FIRST, confirmedUnder: 1 }])).toBe(false);
   });
 
   it('is true for custom data whose keys are in another order', () => {

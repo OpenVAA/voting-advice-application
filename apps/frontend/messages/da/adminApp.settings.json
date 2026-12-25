@@ -97,7 +97,9 @@
         "servedEntityTypes": "Hvem der bruger kandidatappen",
         "servedEntityTypesHint": "En invitation virker kun, mens dens registreringsmåde er tilladt her.",
         "hideVideo": "Skjul spørgsmålenes videoer i kandidatappen",
-        "hideHero": "Skjul spørgsmålenes billeder i kandidatappen"
+        "hideHero": "Skjul spørgsmålenes billeder i kandidatappen",
+        "hideElectionSymbol": "Skjul feltet til valgsymbol i kandidatappen",
+        "hideElectionSymbolHint": "Et gemt valgsymbol bevares, og du kan stadig angive et for hver opstilling."
       },
       "elections": {
         "disallowSelection": "Medtag alle valg uden at spørge",

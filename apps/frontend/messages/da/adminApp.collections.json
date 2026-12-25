@@ -45,8 +45,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Ændringen blev ikke gemt: 1 gemt nominering strider mod den. Ret eller fjern nomineringen først.",
-            "count=*": "Ændringen blev ikke gemt: {count} gemte nomineringer strider mod den. Ret eller fjern dem først."
+            "count=1": "Ændringen blev ikke gemt: 1 gemt opstilling strider mod den. Ret eller fjern opstillingen først.",
+            "count=*": "Ændringen blev ikke gemt: {count} gemte opstillinger strider mod den. Ret eller fjern dem først."
           }
         }
       ],

@@ -18,7 +18,7 @@
     },
     "alliances": {
       "title": "Vaaliliitot",
-      "intro": "Vaaliliitto on yhdessä asetettujen puolueiden ryhmä.",
+      "intro": "Vaaliliitto on yhdessä vaaleihin osallistuvien puolueiden ryhmä.",
       "newTitle": "Lisää vaaliliitto",
       "editTitle": "Muokkaa vaaliliittoa: {name}",
       "kind": "Vaaliliitto",
@@ -40,7 +40,7 @@
       "confirmed": "Vahvistettu",
       "confirmedHint": "Vahvistamisen jälkeen ehdokkaat ja puolueet eivät voi enää itse muuttaa nimeään.",
       "organization": "Puolue",
-      "membersHint": "Vaaliliitossa asetetut puolueet. Luettelo seuraa niiden ehdokkuuksia."
+      "membersHint": "Puolueet, joilla on ehdokkuus vaaliliitossa. Luettelo seuraa niiden ehdokkuuksia."
     },
     "deletion": {
       "answers": [
@@ -95,16 +95,16 @@
       ]
     },
     "answers": {
-      "title": "Vastaukset taustakysymyksiin"
+      "title": "Vastaukset taustatietokysymyksiin"
     },
     "backToContestant": "Takaisin ehdokkaan tai puolueen sivulle",
     "editAll": "Muokkaa kaikkia tietoja",
     "contestantDeleted": "Ehdokas tai puolue poistettiin.",
     "transfer": {
       "exportTitle": "Vie ehdokkaat ja puolueet",
-      "exportScope": "Tiedostossa ovat kaikki valittujen tyyppien rivit asettamisineen suodattimista riippumatta.",
+      "exportScope": "Tiedostossa ovat kaikki valittujen tyyppien rivit ehdokkuuksineen suodattimista riippumatta.",
       "importTitle": "Tuo ehdokkaat ja puolueet",
-      "importIntro": "Samassa tiedostossa voi olla ehdokkaita, puolueita, vaaliliittoja ja ryhmittymiä asettamisineen, vastauksineen ja kutsuineen. Rivit yhdistetään tallennettuihin ulkoisen tunnisteen perusteella: uusi luodaan, vastaava päivitetään. Tyhjät solut jättävät tallennetut arvot ennalleen, mitään ei poisteta eikä sähköpostia lähetetä.",
+      "importIntro": "Samassa tiedostossa voi olla ehdokkaita, puolueita, vaaliliittoja ja ryhmittymiä ehdokkuuksineen, vastauksineen ja kutsuineen. Rivit yhdistetään tallennettuihin ulkoisen tunnisteen perusteella: uusi luodaan, vastaava päivitetään. Tyhjät solut jättävät tallennetut arvot ennalleen, mitään ei poisteta eikä sähköpostia lähetetä.",
       "options": {
         "answers": "Vastaukset ja perustelut",
         "answersHint": "Yksi sarake kysymystä kohti. Kuvat jätetään pois.",
@@ -112,17 +112,17 @@
         "addressesHint": "Käyttäjätilien ja avoimien kutsujen osoitteet. Ne ovat henkilötietoja: valitse tämä vain, jos tarvitset niitä, ja säilytä tiedosto turvallisesti."
       },
       "fields": {
-        "nomination": "Asettaminen",
+        "nomination": "Ehdokkuus",
         "answers": "Vastaukset",
         "invitation": "Kutsu"
       },
       "issues": {
-        "nomination_ambiguous": "Useampi tallennettu asettaminen vastaa tätä riviä. Kerro puolue tai vaaliliitto, jotta tiedetään, mitä niistä tarkoitetaan.",
-        "nomination_duplicate": "Rivillä on sama asettaminen kahdesti.",
+        "nomination_ambiguous": "Useampi tallennettu ehdokkuus vastaa tätä riviä. Kerro puolue tai vaaliliitto, jotta tiedetään, mitä niistä tarkoitetaan.",
+        "nomination_duplicate": "Rivillä on sama ehdokkuus kahdesti.",
         "nomination_not_admitted": "Vaaliin {id} ei voi asettaa tämän tyyppistä ehdokasta tai listaa.",
         "constituency_not_in_election": "Vaalipiiri {id} ei kuulu vaaliin {election}.",
         "nomination_two_parents": "Anna joko puolue tai ryhmittymä, ei molempia. Ryhmittymä kertoo jo puolueensa.",
-        "nomination_parent_refused": "Vaalissa {id} tämän tyyppinen asettaminen ei voi olla tämän alla.",
+        "nomination_parent_refused": "Vaalissa {id} tämän tyyppinen ehdokkuus ei voi olla tämän alla.",
         "nomination_parent_required": "Vaalissa {id} jokaisella ehdokkaalla on oltava asettajapuolue. Kerro puolue.",
         "symbol_too_long": "Numerossa tai tunnuksessa on yli {max} merkkiä.",
         "confirm_not_allowed": "Sinulla ei ole oikeutta muuttaa vahvistusta. Jätä solu tyhjäksi.",
@@ -141,8 +141,8 @@
             "declarations": ["input count"],
             "selectors": ["count"],
             "match": {
-              "count=1": "1 tallennettu asettaminen puuttuu tiedostosta. Se säilytetään: tuonti ei koskaan poista asettamista.",
-              "count=*": "{count} tallennettua asettamista puuttuu tiedostosta. Ne säilytetään: tuonti ei koskaan poista asettamista."
+              "count=1": "1 tallennettu ehdokkuus puuttuu tiedostosta. Se säilytetään: tuonti ei koskaan poista ehdokkuutta.",
+              "count=*": "{count} tallennettua ehdokkuutta puuttuu tiedostosta. Ne säilytetään: tuonti ei koskaan poista ehdokkuutta."
             }
           }
         ],
@@ -163,8 +163,8 @@
             "declarations": ["input count"],
             "selectors": ["count"],
             "match": {
-              "count=1": "1 asettaminen lisätty tai muutettu",
-              "count=*": "{count} asettamista lisätty tai muutettu"
+              "count=1": "1 ehdokkuus lisätty tai muutettu",
+              "count=*": "{count} ehdokkuutta lisätty tai muutettu"
             }
           }
         ],
@@ -198,11 +198,12 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 asettaminen jätetään pois: siinä pyydetään puoluetta, jota projektissa ei ole. Ratkaise se odottavissa tehtävissä.",
-            "count=*": "{count} asettamista jätetään pois: niissä pyydetään puoluetta, jota projektissa ei ole. Ratkaise ne odottavissa tehtävissä."
+            "count=1": "1 ehdokkuus jätetään pois: siinä pyydetään puoluetta, jota projektissa ei ole. Ratkaise se odottavissa tehtävissä.",
+            "count=*": "{count} ehdokkuutta jätetään pois: niissä pyydetään puoluetta, jota projektissa ei ole. Ratkaise ne odottavissa tehtävissä."
           }
         }
-      ]
+      ],
+      "parentUnconfirmed": "Mitään ei tuotu: ehdokkuus on merkitty vahvistetuksi, mutta puolue, ryhmittymä tai vaaliliitto, jonka alle se kuuluu, ei ole vahvistettu. Merkitse myös se ja sen oma ehdokkuus vahvistetuiksi, tai jätä ehdokkuus vahvistamatta."
     }
   }
 }

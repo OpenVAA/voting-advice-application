@@ -70,8 +70,7 @@
       "willNotSee": "Ei tule näkymään äänestäjille: {name}.",
       "notConfirmed": "Tietoja ei ole vahvistettu.",
       "noNomination": "Vahvistettua ehdokkuutta ei ole.",
-      "parentNotConfirmed": "Puoluetta tai vaaliliittoa, jonka listalla ehdokkuus on, ei ole vahvistettu.",
-      "noneUnder": "Sen alla ei ole ehdokasta tai puoluetta, jonka asettaminen on vahvistettu.",
+      "noneUnder": "Sen alla ei ole ehdokasta tai puoluetta, jonka ehdokkuus on vahvistettu.",
       "notOpen": "Vaalikone ei ole avoinna äänestäjille."
     }
   }

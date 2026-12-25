@@ -202,7 +202,8 @@
             "count=*": "{count} kandideerimist on välja jäetud: need soovivad erakonda, mida projektis ei ole. Lahenda need ootel ülesannete all."
           }
         }
-      ]
+      ],
+      "parentUnconfirmed": "Midagi ei imporditud: kandideerimine on märgitud kinnitatuks, kuid erakond, rühmitus või valimisliit, mille alla see kuulub, ei ole kinnitatud. Märgi ka see ja selle enda kandideerimine kinnitatuks või jäta kandideerimine kinnitamata."
     }
   }
 }

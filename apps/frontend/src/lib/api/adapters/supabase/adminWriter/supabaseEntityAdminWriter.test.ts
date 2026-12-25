@@ -123,33 +123,9 @@ describe('the members of an alliance', () => {
 });
 
 describe('getVoterVisibility', () => {
-  function party(confirmed: boolean) {
-    return { confirmed: true, organizations: { confirmed } };
-  }
-
   it.each([
     ['no confirmed nomination', [], 'none'],
-    ['a nomination of its own', [{ confirmed: true }], 'shown'],
-    ['a nomination under a confirmed party', [{ confirmed: true, parent: party(true) }], 'shown'],
-    ['a nomination under an unconfirmed party', [{ confirmed: true, parent: party(false) }], 'hidden'],
-    [
-      'a party under an unconfirmed nomination of an alliance',
-      [
-        {
-          confirmed: true,
-          parent: { ...party(true), parent: { confirmed: false, alliances: { confirmed: true } } }
-        }
-      ],
-      'hidden'
-    ],
-    [
-      'one hidden and one shown nomination',
-      [
-        { confirmed: true, parent: party(false) },
-        { confirmed: true, parent: party(true) }
-      ],
-      'shown'
-    ]
+    ['a confirmed nomination', [{ id: 'n1' }], 'shown']
   ])('answers %s', async (_, data, nomination) => {
     const { writer } = writerAnswering({ data: true, error: null }, { nominations: { data, error: null } });
     expect(await writer.getVoterVisibility('candidates', ID)).toEqual({
@@ -159,23 +135,15 @@ describe('getVoterVisibility', () => {
   });
 
   it.each([
-    ['a faction with a confirmed candidate', 'factions', [{ candidates: { confirmed: true } }], true, 'shown'],
-    ['a faction without a candidate', 'factions', [], true, 'empty'],
-    [
-      'a faction whose only candidate is not confirmed',
-      'factions',
-      [{ candidates: { confirmed: false } }],
-      true,
-      'empty'
-    ],
-    ['a faction under an unconfirmed party', 'factions', [{ candidates: { confirmed: true } }], false, 'hidden'],
-    ['an alliance with a confirmed party', 'alliances', [{ organizations: { confirmed: true } }], null, 'shown'],
-    ['an alliance without a confirmed party', 'alliances', [{ organizations: { confirmed: false } }], null, 'empty']
-  ] as const)('answers %s', async (_, table, children, partyConfirmed, nomination) => {
-    const parent = partyConfirmed === null ? null : party(partyConfirmed);
+    ['a faction with a confirmed candidate', 'factions', [{ candidates: { confirmed: true } }], 'shown'],
+    ['a faction without a candidate', 'factions', [], 'empty'],
+    ['a faction whose only candidate is not confirmed', 'factions', [{ candidates: { confirmed: false } }], 'empty'],
+    ['an alliance with a confirmed party', 'alliances', [{ organizations: { confirmed: true } }], 'shown'],
+    ['an alliance without a confirmed party', 'alliances', [{ organizations: { confirmed: false } }], 'empty']
+  ] as const)('answers %s', async (_, table, children, nomination) => {
     const { writer, queried } = writerAnswering(
       { data: true, error: null },
-      { nominations: { data: [{ confirmed: true, parent, children }], error: null } }
+      { nominations: { data: [{ children }], error: null } }
     );
     expect(await writer.getVoterVisibility(table, ID)).toMatchObject({ visibility: { nomination } });
     expect(queried).toHaveBeenCalledWith('nominations', 'eq', 'children.confirmed', true);

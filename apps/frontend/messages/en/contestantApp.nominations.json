@@ -32,10 +32,7 @@
     },
     "details": {
       "changeSelection": "Change the selection",
-      "confirmedNote": {
-        "candidate": "This nomination is confirmed. If you change it, an administrator must confirm it again, and voters do not see it until then.",
-        "organization": "This nomination is confirmed. If you change it, an administrator must confirm it again, and voters do not see it until then. The candidates nominated under it are hidden too."
-      },
+      "confirmedNote": "This nomination is confirmed. If you change it, an administrator must confirm it again, and voters do not see it until then.",
       "ingress": "Check the details of each nomination. Nothing is saved until you continue.",
       "keep": "Keep this nomination",
       "newNote": "This nomination is new. An administrator must confirm it, and voters do not see it until then.",
@@ -47,7 +44,8 @@
         "candidate": "Optional. Your number on the ballot, if you have one. At most 50 characters.",
         "organization": "Optional. Your party’s symbol or number on the ballot, if it has one. At most 50 characters."
       },
-      "title": "Nomination details"
+      "title": "Nomination details",
+      "lockedNote": "Candidates have been confirmed under this nomination, so it can no longer be changed here. Contact support if it needs to change."
     },
     "edit": "Edit",
     "elections": {

@@ -204,4 +204,24 @@ yarn check:env-local
 ## Testing
 
 - The identity-provider E2E projects run in every E2E run. `bank-auth` calls `identity-callback` directly with tokens built from committed test keys, and `contestant-identity-provider` walks a browser through the registration screen, a mock OIDC issuer, the callback, the success view, the confirmation mail and the error screen. `tests/scripts/e2e-run.sh` serves the function with a test environment and a secret generated for the run, points the dev server at the mock issuer, and restores the local stack afterwards. The opt-in `PLAYWRIGHT_FRONTEND_HOST_MODE` run serves the frontend in host mode on `*.localhost:5173` and drives the central callback through the mock issuer, which then accepts the central callback alone (the opt-in project `central-bank-id`); see [`tests/README.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/README.md#the-frontend-in-host-mode--an-opt-in-run).
-- [`tests/IDURA-TEST-RUNBOOK.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/IDURA-TEST-RUNBOOK.md) walks through a manual end-to-end test against an Idura test tenant.
+- [`tests/IDURA-TEST-RUNBOOK.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/IDURA-TEST-RUNBOOK.md) walks through a manual end-to-end test against an Idura test tenant. The bank to choose and its credentials are in the table below.
+
+### Test users of the Finnish Trust Network
+
+An Idura test tenant takes test users only. These are the ones Idura publishes for each bank; some banks also show theirs on their sign-in page. The list is Idura's and can change: its source is [Test users](https://docs.idura.app/verify/e-ids/finnish-trust-network/#test-users) in Idura's documentation (read in December 2026).
+
+| Bank or service                   | User name (_Käyttäjätunnus_)   | Password (_Salasana_) | PIN or key code               |
+| --------------------------------- | ------------------------------ | --------------------- | ----------------------------- |
+| Aktia                             | `12345678`                     | `123456`              | `1234` (_Turvaluku_)          |
+| Ålandsbanken                      | `12345678`                     | any digits            | any four digits (_Tunnusluku_) |
+| Nordea                            | `DEMOUSER1` to `DEMOUSER11`    | not needed            | not needed                    |
+| Oma Säästöpankki                  | `11111111` or `22222222`       | not needed            | not needed                    |
+| OP                                | `123456`                       | `1234`                | any four digits (_Avainluku_) |
+| POP Pankki                        | `11111111`                     | not needed            | not needed                    |
+| Säästöpankki                      | `11111111`                     | not needed            | not needed                    |
+| S-Pankki                          | `12345678`                     | any digits            | any four digits (_Tunnusluku_) |
+| Mobiilivarmenne (mobile emulator) | phone number `0401234567`      | not needed            | not needed                    |
+| Danske Bank                       | none: your own customer account | your own              | your own                      |
+| Hightrust                         | none known                     |                       |                               |
+
+Nordea and Oma Säästöpankki have several users, so use them for a test that needs more than one person. Avoid Danske Bank: it signs in a real customer, whose personal identity code and birth date the application then stores.

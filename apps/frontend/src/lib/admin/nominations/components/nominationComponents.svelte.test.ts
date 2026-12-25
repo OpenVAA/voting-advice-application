@@ -8,7 +8,7 @@ import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { draftOf } from '../nominationDraft';
 import type { NominationPanelElement } from '@openvaa/app-shared';
-import type { NominationChoices } from '../nominationDraft';
+import type { NominationChoices, NominationDraft } from '../nominationDraft';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -139,9 +139,7 @@ describe("an alliance's nominations", () => {
     async (parentsCreated, message) => {
       render([{ ...STORED, confirmed: true }], true, CHOICES, false);
       await press('admin-nomination-edit');
-      expect(byTestId('admin-nomination-unconfirms')!.textContent).toBe(
-        'adminApp.nominations.editUnconfirms.organization'
-      );
+      expect(byTestId('admin-nomination-unconfirms')!.textContent).toBe('adminApp.nominations.editUnconfirms');
       mocks.postAction.mockResolvedValueOnce({ type: 'success', data: { type: 'saved', parentsCreated } });
       await press('admin-nomination-save');
       await vi.waitFor(() => expect(byTestId('admin-nominations-status')?.textContent).toContain(message));
@@ -157,24 +155,45 @@ describe("an alliance's nominations", () => {
     expect(byTestId('admin-nomination-unconfirms')).toBeNull();
   });
 
-  it.each([
-    [ENTITY_TYPE.Candidate, 'candidate'],
-    [ENTITY_TYPE.Organization, 'organization']
-  ])('says what losing the confirmation means for a nomination of type %s', (type, key) => {
+  /** Mount the fields of a nomination to be confirmed under a party, editing `stored`. */
+  function renderFields(draft: Partial<NominationDraft>, stored?: NominationPanelElement): { draft: NominationDraft } {
+    const state = $state({ draft: { ...draftOf(stored ?? STORED), ...draft } });
     component = mount(NominationFields, {
       target: document.body,
       props: {
         choices: CHOICES,
-        type,
-        draft: draftOf(STORED),
-        mayConfirm: false,
-        loseConfirmation: true,
+        type: ENTITY_TYPE.Candidate,
+        get draft() {
+          return state.draft;
+        },
+        set draft(value) {
+          state.draft = value;
+        },
+        stored,
+        mayConfirm: true,
         id: 'fields',
         testId: 'fields'
       }
     });
     flushSync();
-    expect(byTestId('fields-unconfirms')!.textContent).toBe(`adminApp.nominations.editUnconfirms.${key}`);
+    return state;
+  }
+
+  it('offers to confirm what a nomination is under, while that is not known to be confirmed', () => {
+    const state = renderFields({ parent: 'organization:p1', confirmed: true });
+    const box = byTestId<HTMLInputElement>('fields-confirm-parents')!;
+    expect(box.checked).toBe(false);
+    box.click();
+    flushSync();
+    expect(state.draft.confirmParents).toBe(true);
+    byTestId<HTMLInputElement>('fields-confirmed')!.click();
+    flushSync();
+    expect(byTestId('fields-confirm-parents')).toBeNull();
+  });
+
+  it('says how many lose their confirmation when it is taken from what they are under', () => {
+    renderFields({ confirmed: false }, { ...STORED, confirmed: true, confirmed_under: 3 });
+    expect(byTestId('fields-also-unconfirms')!.textContent).toContain('adminApp.nominations.alsoUnconfirms{"count":3}');
   });
 
   it('removes one, and not while others are listed under it', async () => {

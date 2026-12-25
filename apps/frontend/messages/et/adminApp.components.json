@@ -70,7 +70,6 @@
       "willNotSee": "Ei muutu valijatele nähtavaks: {name}.",
       "notConfirmed": "Andmed ei ole kinnitatud.",
       "noNomination": "Kinnitatud kandideerimist ei ole.",
-      "parentNotConfirmed": "Erakond või valimisliit, mille nimekirjas kandideerimine on, ei ole kinnitatud.",
       "noneUnder": "Selle all ei ole ühtegi kinnitatud kandideerimisega kandidaati ega erakonda.",
       "notOpen": "Valimiskompass ei ole valijatele avatud."
     }

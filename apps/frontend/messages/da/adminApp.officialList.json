@@ -139,9 +139,9 @@
           }
         }
       ],
-      "confirmBody": "Disse kandidater offentliggøres: Vælgerne kan se dem, når kandidattesten er åben. En kandidat, et parti, en fraktion eller en alliance bag opstillingerne, der endnu ikke er bekræftet, bekræftes også.",
-      "correctBody": "Opstillingerne ændres til det, listen siger, og offentliggøres: Vælgerne kan se dem, når kandidattesten er åben. En kandidat eller et parti bag dem, der endnu ikke er bekræftet, bekræftes også.",
-      "addBody": "Opstillingerne tilføjes, som listen siger. Opstillinger for kandidater, der allerede findes her, offentliggøres: Vælgerne kan se dem, når kandidattesten er åben.",
+      "confirmBody": "Disse kandidater offentliggøres: Vælgerne kan se dem, når valgtesten er åben. En kandidat, et parti, en fraktion eller en alliance bag opstillingerne, der endnu ikke er bekræftet, bekræftes også.",
+      "correctBody": "Opstillingerne ændres til det, listen siger, og offentliggøres: Vælgerne kan se dem, når valgtesten er åben. En kandidat eller et parti bag dem, der endnu ikke er bekræftet, bekræftes også.",
+      "addBody": "Opstillingerne tilføjes, som listen siger. Opstillinger for kandidater, der allerede findes her, offentliggøres: Vælgerne kan se dem, når valgtesten er åben.",
       "createBody": [
         {
           "declarations": ["input count"],

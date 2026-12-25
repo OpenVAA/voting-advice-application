@@ -405,7 +405,7 @@ describe('CollectionEditor of an entity', () => {
       data: {
         row: ALLIANCE,
         references: { organizations: { [NORTH]: { en: 'Birch party' } } },
-        entity: { visibility, questions: null, imageUrls: { image: '/storage/a.png' } }
+        entity: { visibility, confirmedUnder: 0, questions: null, imageUrls: { image: '/storage/a.png' } }
       },
       referenceHref: (_collection, id) => `/admin/parties/${id}`,
       ...change
@@ -425,6 +425,20 @@ describe('CollectionEditor of an entity', () => {
     expect(note.textContent).not.toContain('visibilityNote.notConfirmed');
     expect(note.textContent).toContain('visibilityNote.noNomination');
     await expectNoAxeViolations(document.body);
+  });
+
+  it('says how many nominations lose their confirmation when the Confirmed box is cleared', async () => {
+    await renderAlliance({
+      data: {
+        row: { ...ALLIANCE, confirmed: true },
+        references: {},
+        entity: { visibility, confirmedUnder: 3, questions: null, imageUrls: {} }
+      }
+    });
+    expect(byTestId('admin-alliances-also-unconfirms')).toBeNull();
+    byTestId('admin-alliances-field-confirmed')!.click();
+    flushSync();
+    expect(byTestId('admin-alliances-also-unconfirms')!.textContent).toContain('alsoUnconfirms{"count":3}');
   });
 
   it('enables Save while the Confirmed box differs from what is stored', async () => {
@@ -463,6 +477,7 @@ describe('CollectionEditor of an entity', () => {
         references: {},
         entity: {
           visibility: { open: true, nomination: 'shown' },
+          confirmedUnder: 0,
           questions: {
             categories: [
               { id: 'c1', type: 'info', name: 'About', order: 0 },

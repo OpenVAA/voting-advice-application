@@ -1,56 +1,67 @@
 {
   "adminApp.nominations": {
-    "add": "Kandidatur derbäisetzen",
-    "choicesFailed": "D’Walen an d’Parteie konnten net geliess ginn, dofir kënne Kandidaturen elo net derbäigesat oder geännert ginn. Luet d’Säit nei.",
+    "add": "Nominatioun derbäisetzen",
+    "choicesFailed": "D’Walen an d’Parteie konnten net geliess ginn, dofir kënnen Nominatiounen elo net derbäigesat oder geännert ginn. Luet d’Säit nei.",
     "chooseElection": "Wielt eng Wal",
-    "confirmedHint": "D’Wieler gesinn nëmme bestätegt Kandidaturen.",
-    "edit": "Kandidatur änneren",
-    "editUnconfirms": {
-      "candidate": "D’Späicheren hëlt d’Bestätegung ewech: d’Wieler gesinn d’Kandidatur net, bis en Administrateur se nei bestätegt.",
-      "organization": "D’Späicheren hëlt d’Bestätegung ewech: d’Wieler gesinn d’Kandidatur net, bis en Administrateur se nei bestätegt. D’Kandidaten, déi drënner nominéiert sinn, ginn och verstoppt."
-    },
-    "empty": "Et gëtt nach keng Kandidaturen.",
+    "confirmedHint": "D’Wieler gesinn nëmme bestätegt Nominatiounen.",
+    "edit": "Nominatioun änneren",
+    "editUnconfirms": "D’Späicheren hëlt d’Bestätegung ewech: d’Wieler gesinn d’Nominatioun net, bis en Administrateur se nei bestätegt.",
+    "empty": "Et gëtt nach keng Nominatiounen.",
     "errors": {
-      "constituency": "Wielt de Wahlbezierk.",
+      "constituency": "Wielt de Walbezierk.",
       "election": "Wielt d’Wal.",
-      "parent": "Wielt, wouzou d’Kandidatur an dëser Wal gehéiert.",
+      "parent": "Wielt, wouzou d’Nominatioun an dëser Wal gehéiert.",
       "round": "Gitt d’Ronn als ganz Zuel un, op d’mannst 1."
     },
-    "first": "Kandidatur",
+    "first": "Nominatioun",
     "keepRequest": "{name} (ugefrot, waart op d’Iwwerpréiwung)",
     "listed": [
       {
         "declarations": ["input count"],
         "selectors": ["count"],
         "match": {
-          "count=1": "Eng Kandidatur gehéiert zu dëser. Verréckelt oder läscht se fir d’éischt.",
-          "count=*": "{count} Kandidature gehéieren zu dëser. Verréckelt oder läscht se fir d’éischt."
+          "count=1": "Eng Nominatioun gehéiert zu dëser. Verréckelt oder läscht se fir d’éischt.",
+          "count=*": "{count} Nominatioune gehéieren zu dëser. Verréckelt oder läscht se fir d’éischt."
         }
       }
     ],
-    "noElections": "Keng Wal huet nach Kandidaturen vun dësem Typ. Leet d’Kandidature vun enger Wal op hirer Säit fest.",
-    "notYet": "Nach keng Kandidatur",
-    "parentHint": "Wann si nach keng eege Kandidatur an dëser Wal an dësem Bezierk huet, gëtt eng derbäigesat, déi net bestätegt ass.",
-    "parentOptionalHint": "Kann eidel bleiwen. Wann si nach keng eege Kandidatur an dëser Wal an dësem Bezierk huet, gëtt eng derbäigesat, déi net bestätegt ass.",
+    "noElections": "Keng Wal huet nach Nominatiounen vun dësem Typ. Leet d’Nominatioune vun enger Wal op hirer Säit fest.",
+    "notYet": "Nach keng Nominatioun",
+    "parentHint": "Wann si nach keng eege Nominatioun an dëser Wal an dësem Walbezierk huet, gëtt eng derbäigesat, déi net bestätegt ass.",
+    "parentOptionalHint": "Kann eidel bleiwen. Wann si nach keng eege Nominatioun an dëser Wal an dësem Walbezierk huet, gëtt eng derbäigesat, déi net bestätegt ass.",
     "partyOrFaction": "Partei oder Fraktioun",
     "refusals": {
-      "changed": "Een aneren huet dës Kandidatur geännert. D’Säit weist elo déi aktuell Wäerter: maacht zou a widderhuelt Är Ännerung.",
-      "duplicate": "Et gëtt schonn esou eng Kandidatur an dëser Wal an dësem Bezierk.",
-      "invalid": "D’Kandidatur konnt esou net gespäichert ginn. Iwwerpréift Är Auswiel.",
-      "listed": "Aner Kandidature gehéieren zu dëser. Verréckelt oder läscht déi fir d’éischt.",
-      "notFound": "Eppes, wouropp d’Kandidatur verweist, gëtt et net méi. Luet d’Säit nei.",
-      "shape": "Dës Wal erlaabt keng esou Kandidatur. Kuckt op hirer Säit, wéi d’Kandidaturen do opgestallt ginn."
+      "changed": "Een aneren huet dës Nominatioun geännert. D’Säit weist elo déi aktuell Wäerter: maacht zou a widderhuelt Är Ännerung.",
+      "duplicate": "Et gëtt schonn esou eng Nominatioun an dëser Wal an dësem Walbezierk.",
+      "invalid": "D’Nominatioun konnt esou net gespäichert ginn. Iwwerpréift Är Auswiel.",
+      "listed": "Aner Nominatioune gehéieren zu dëser. Verréckelt oder läscht déi fir d’éischt.",
+      "notFound": "Eppes, wouropp d’Nominatioun verweist, gëtt et net méi. Luet d’Säit nei.",
+      "shape": "Dës Wal erlaabt keng esou Nominatioun. Kuckt op hirer Säit, wéi d’Nominatiounen do opgestallt ginn.",
+      "parentUnconfirmed": "D’Nominatioun kann net bestätegt ginn, ier d’Partei, d’Fraktioun oder d’Allianz, zu där se gehéiert, an där hir eege Nominatioun bestätegt sinn. Wielt, datt se och bestätegt ginn, oder späichert d’Nominatioun ouni Bestätegung.",
+      "confirmedUnder": "Ënner dëser goufe Nominatioune bestätegt, dofir kann nëmmen en Administrateur, deen Nominatioune bestätege däerf, se änneren."
     },
-    "remove": "Kandidatur ewechhuelen",
+    "remove": "Nominatioun ewechhuelen",
     "removeBody": "{contestant} kandidéiert net méi: {election}, {constituency}.",
-    "removeTitle": "Dës Kandidatur ewechhuelen?",
-    "removed": "D’Kandidatur gouf ewechgeholl.",
-    "requestedUnconfirmed": "D’Kandidatur kann net bestätegt ginn, ier d’Ufro behandelt ass.",
+    "removeTitle": "Dës Nominatioun ewechhuelen?",
+    "removed": "D’Nominatioun gouf ewechgeholl.",
+    "requestedUnconfirmed": "D’Nominatioun kann net bestätegt ginn, ier d’Ufro behandelt ass.",
     "round": "Ronn",
-    "save": "Kandidatur späicheren",
-    "saved": "D’Kandidatur gouf gespäichert.",
-    "savedUnconfirmed": "D’Kandidatur gouf gespäichert an ass net méi bestätegt. D’Wieler gesinn se net, bis en Administrateur se nei bestätegt.",
-    "savedUnconfirmedWithParents": "D’Kandidatur gouf gespäichert an ass net méi bestätegt. D’Wieler gesinn se net, bis en Administrateur se nei bestätegt. Eng net bestätegt Kandidatur gouf fir dat derbäigesat, wouzou si gehéiert.",
-    "savedWithParents": "D’Kandidatur gouf gespäichert, an eng net bestätegt Kandidatur gouf fir dat derbäigesat, wouzou si gehéiert."
+    "save": "Nominatioun späicheren",
+    "saved": "D’Nominatioun gouf gespäichert.",
+    "savedUnconfirmed": "D’Nominatioun gouf gespäichert an ass net méi bestätegt. D’Wieler gesinn se net, bis en Administrateur se nei bestätegt.",
+    "savedUnconfirmedWithParents": "D’Nominatioun gouf gespäichert an ass net méi bestätegt. D’Wieler gesinn se net, bis en Administrateur se nei bestätegt. Eng net bestätegt Nominatioun gouf fir dat derbäigesat, wouzou si gehéiert.",
+    "savedWithParents": "D’Nominatioun gouf gespäichert, an eng Nominatioun gouf fir dat derbäigesat, wouzou se gehéiert.",
+    "alsoUnconfirms": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Eng bestätegt Nominatioun drënner verléiert och hir Bestätegung.",
+          "count=*": "{count} bestätegt Nominatiounen drënner verléieren och hir Bestätegung."
+        }
+      }
+    ],
+    "confirmParents": "Och dat bestätegen, wouzou se gehéiert",
+    "confirmParentsHint": "Eng Nominatioun kann eréischt bestätegt ginn, wann d’Partei, d’Fraktioun oder d’Allianz, zu där se gehéiert, bestätegt ass, an och där hir eege Nominatioun."
   }
 }

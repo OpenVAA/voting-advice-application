@@ -35,7 +35,6 @@ Whether voters see an entity, and every reason why not. The note is announced po
     const found: Array<TranslationKey> = [];
     if (!confirmed) found.push('adminApp.components.visibilityNote.notConfirmed');
     if (visibility.nomination === 'none') found.push('adminApp.components.visibilityNote.noNomination');
-    if (visibility.nomination === 'hidden') found.push('adminApp.components.visibilityNote.parentNotConfirmed');
     if (visibility.nomination === 'empty') found.push('adminApp.components.visibilityNote.noneUnder');
     if (!visibility.open) found.push('adminApp.components.visibilityNote.notOpen');
     return found;

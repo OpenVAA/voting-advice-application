@@ -50,7 +50,8 @@
           "party": "Valimised nõuavad erakonda. Seo või ühenda ülesande enda juures."
         }
       },
-      "skippedHeading": "Välja jäetud: {count}"
+      "skippedHeading": "Välja jäetud: {count}",
+      "confirmsParents": "Samal ajal kinnitatakse ka need erakonnad, rühmitused ja valimisliidud, mille alla need kuuluvad ja mis pole veel kinnitatud."
     },
     "columns": {
       "actions": "Toimingud",
@@ -221,11 +222,11 @@
       "approve": "Kinnita muudatus",
       "approvePrompt": "Kas kinnitada nimemuutus?",
       "confirm": "Kinnita",
-      "confirmNominationBody": "Valijad näevad kandideerimist, kui kandidaat on kinnitatud ning kinnitatud on ka erakond ja valimisliit, mille alla kandideerimine võib kuuluda, koos nende kandideerimistega.",
+      "confirmNominationBody": "Valijad näevad kandideerimist, kui ka kandidaat on kinnitatud.",
       "confirmNominationPrompt": "Kas kinnitada see kandideerimine?",
       "confirmPartyBody": {
         "alliance": "Valimisliidu kandideerimine nendel valimistel ja selles valimisringkonnas kinnitatakse. Valijad näevad seda, kui valimisliit ise on kinnitatud.",
-        "party": "Erakonna kandideerimine nendel valimistel ja selles valimisringkonnas kinnitatakse. Valijad näevad seda, kui ka erakond ise ja selle valimisliit, kui see on olemas, on kinnitatud."
+        "party": "Erakonna kandideerimine nendel valimistel ja selles valimisringkonnas kinnitatakse. Valijad näevad seda, kui erakond ise on kinnitatud."
       },
       "confirmPartyPrompt": {
         "alliance": "Kas kinnitada see valimisliit?",
@@ -261,7 +262,8 @@
       "reason": "Põhjendus (valikuline, näidatakse kandidaadile)",
       "rejectName": "Lükka tagasi",
       "rejectNamePrompt": "Kas lükata nimemuutus tagasi?",
-      "resolve": "Lahenda…"
+      "resolve": "Lahenda…",
+      "confirmsParents": "Erakond, rühmitus või valimisliit, mille alla see kuulub, ei ole veel kinnitatud ning kinnitatakse samal ajal koos oma kandideerimisega."
     },
     "search": {
       "placeholder": "Nimi, erakond või valimisringkond"
