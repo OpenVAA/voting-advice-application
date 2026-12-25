@@ -29,16 +29,37 @@ This is an automatically generated map of the route directories under `apps/fron
     │   ├── password-reset/
     │   └── [[project=uuid]]/
     │       └── (protected)/
+    │           ├── alliances/
+    │           │   ├── new/
+    │           │   └── [id=uuid]/
     │           ├── argument-condensation/
     │           ├── branding/
+    │           ├── constituencies/
+    │           │   ├── new/
+    │           │   └── [id=uuid]/
+    │           ├── constituency-groups/
+    │           │   ├── new/
+    │           │   └── [id=uuid]/
     │           ├── contestants/
     │           │   └── [entityType=servedEntityType]/
+    │           │       ├── new/
     │           │       └── [entityId=uuid]/
+    │           │           └── edit/
+    │           ├── elections/
+    │           │   ├── new/
+    │           │   └── [id=uuid]/
     │           ├── ext/
     │           │   └── [extPage=extPage]/
     │           │       └── [...extRest]/
+    │           ├── factions/
+    │           │   ├── new/
+    │           │   └── [id=uuid]/
     │           ├── jobs/
+    │           ├── mailings/
+    │           │   └── [id=uuid]/
+    │           ├── official-list/
     │           ├── pending-tasks/
+    │           ├── project-file/
     │           ├── question-info/
     │           ├── questions/
     │           │   ├── categories/
@@ -46,7 +67,11 @@ This is an automatically generated map of the route directories under `apps/fron
     │           │   │   └── [categoryId=uuid]/
     │           │   ├── new/
     │           │   └── [questionId=uuid]/
-    │           └── support/
+    │           ├── settings/
+    │           │   └── [group]/
+    │           ├── support/
+    │           └── texts/
+    │               └── [textKey]/
     ├── api/
     │   ├── admin/
     │   │   └── [[project=uuid]]/

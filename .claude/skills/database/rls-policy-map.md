@@ -378,7 +378,9 @@ direct form. The two helpers remain the single definition of each sub-rule; what
 
 **The public rule is three conditions, the same for all four entity types:** the project is open for voters
 (`project_open_for_voters`), the entity is `confirmed`, and a confirmed nomination links it into that
-project (`entity_has_confirmed_nomination`). The four anon policies are one expression apart from the table
+project (`entity_has_confirmed_nomination`). What is above that nomination is not asked: a nomination is
+confirmed only under a confirmed parent (`enforce_nomination_confirmation`), so a candidate of an
+unconfirmed party has no confirmed nomination there. The four anon policies are one expression apart from the table
 name and the entity-type literal, and so are the four authenticated ones; no table carries a condition of
 its own. `confirmed` is therefore the single entity-side lever: a confirmed, nominated entity of an open
 project is public whether or not anyone has registered for it, signed in or accepted the terms of use.
@@ -419,6 +421,15 @@ The Admin App's contestant writes ask the same capability the audit log's policy
 - `admin_reorder_questions(p_project_id, p_order, p_order_keys)` (00036) is SECURITY INVOKER, EXECUTE authenticated only. It asks `COALESCE(public.user_can('project', p_project_id, 'project.edit_questions'), false)` first and raises 42501 to a caller without it, before reading anything; its writes then pass the `admin_update_question_categories` / `admin_update_questions` policies, which ask the same permission. RLS skips a hidden row's UPDATE silently, so each UPDATE's `ROW_COUNT` is compared with the number of rows whose order key changes and a shortfall raises 42501 for the whole call. The gate and the row-count check each refuse a caller without the permission on their own (a candidate, a party editor and another project's admin): with both removed the call is a silent no-op that reports success. Pinned in `83-admin-reorder-questions.test.sql`.
 - `admin_import_questions(p_project_id, p_data, p_versions)` (00037) is SECURITY INVOKER, EXECUTE authenticated only (revoked from PUBLIC and anon). It asks `COALESCE(public.user_can('project', p_project_id, 'project.edit_questions'), false)` first and raises 42501 to a caller without it, before reading anything; its row locks, reads and the one `bulk_import` call then run under the caller's own row-level security, whose question and category policies admit the same permission, and every item is stamped with `p_project_id`, so a reference resolves inside that project alone. Pinned in `84-admin-import-questions.test.sql`.
 - `admin_question_answers_fit(p_project_id, p_questions)` (00037) is SECURITY INVOKER, STABLE, EXECUTE authenticated only (revoked from PUBLIC and anon). A caller without `project.edit_questions` on the project gets no row, never an error. INVOKER suffices for the same reason as `admin_question_answer_counts`: every holder of `project.edit_questions` also holds `project.read_entities`, whose policies admit every candidate and organization of the project, so the answers it tests are complete. Pinned in `84-admin-import-questions.test.sql`.
+- The four structure functions of `514-structure-rpcs.sql` (00058) are SECURITY INVOKER, EXECUTE authenticated only. Each asks `project.edit_structure` on `p_project_id` first and raises 42501 without it; their reads and writes then pass the caller's own policies. The trigger functions behind OV014 and OV015 are SECURITY DEFINER, so that a nomination counts whether or not the writer may read it, and answer ids alone. Pinned in `99d-admin-structure.test.sql`.
+- The three entity functions of `515-admin-entity-rpcs.sql` (00059) are SECURITY DEFINER with an empty `search_path`, EXECUTE authenticated only. The save is DEFINER because `authenticated` holds no UPDATE on `sort_order`, `external_id` and `organization_id` (303); the preview and the delete because no API role reads `public.grants`. Each asks `project.edit_entities` on `p_project_id` first, raises 42501 without it, and reaches only that project's rows. Pinned in `99e-admin-entities.test.sql`.
+- `516-admin-nomination-rpcs.sql` (00060): the nomination functions, and `admin_create_contestant` of 523, are SECURITY INVOKER, so the policies, column grants and triggers of `nominations` and the functions they call decide every write. The invitations are in `523-admin-invitation-rpcs.sql`: `admin_create_codes` and `admin_invitation_counts` are SECURITY DEFINER because no API role reads `public.grants`; each asks `project.edit_entities` first. Pinned in `99f-admin-nominations.test.sql`.
+- `517-admin-entity-import-rpcs.sql` (00061): the two imports are SECURITY INVOKER, so each function they call decides. `admin_entity_reach` is SECURITY DEFINER because no API role reads `public.grants` and `auth.users`; it asks `project.edit_entities` first and reads only that project. EXECUTE authenticated only. Pinned in `99g-admin-entity-import.test.sql`.
+- `518-admin-settings-rpcs.sql` (00062): both saves are SECURITY INVOKER, so the policies of `app_settings` and `projects` decide besides the explicit `project.edit_app_settings` and `project.edit_project_settings` checks. EXECUTE authenticated only. Pinned in `99h-admin-settings.test.sql`.
+- `522-official-list-rpcs.sql` (00066): the two reads are SECURITY DEFINER after `private.require_official_list`, because no API role reads `private.identity_identifiers` or `public.grants`; `admin_apply_official_list` and `private.nomination_publish` are SECURITY INVOKER, so every write meets the policies of its table. `private.identity_identifiers` (506) has row-level security, no policy and no API privileges, and is written by the service role alone through `identity_identifiers_store`. Pinned in `99l-official-list.test.sql`.
+- `521-admin-mailing-rpcs.sql` (00065): SECURITY DEFINER throughout; the three private tables have row-level security, no policy and no API privileges. The administrators' functions ask `project.edit_entities` first; the seven service-role functions trust their arguments, their callers being `contestant-admin` after its authority check and `mass-mail`, which answers the database alone. Pinned in `99k-admin-mailings.test.sql`.
+- `520-contestant-question-counts.sql` (00064): `private.contestant_question_counts`, called by `private.admin_contestant_matches` alone; EXECUTE for no API role.
+- `519-admin-text-rpcs.sql` (00063): SECURITY INVOKER, with the policies of `app_settings` and an explicit `project.edit_app_settings` check. EXECUTE authenticated only. Pinned in `99i-admin-texts.test.sql`.
 
 ### The support ticket functions: authority
 
@@ -497,7 +508,7 @@ table policy asks:
 | `is_child_nominee(entity_type, uuid, entity_type, uuid)` | the one-hop parent→child nomination reach, the single mechanism for it; parent and child each matched by type and id |
 | `project_open_for_voters(uuid)` | the project-level anon visibility sub-rule: `open_for_voters` AND the lifecycle status is `active`, so a suspended or archived project is closed to anon by every policy that calls it |
 | `get_public_app_settings(uuid)` | **no policy reaches it**; listed here because it is the other anon-executable definer function over a project id. The frontend adapter calls it when the caller can read no `app_settings` row of a closed project, and the analytics relay reads the analytics values through it for every project, open or closed; it answers seven stored settings values (`access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`, `analytics.enabled`, `analytics.consentMode`, `analytics.visitIdMode`) and the ten branding members of `customization` (`theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`, `adminPoster`, `shareImage`, `partnerLogos`), each as stored when its shape is one the frontend's parse accepts (for a branding member, an object, an array for the partner logos, or a JSON null for those and the six images) and otherwise as the string `"invalid"`, so nothing stored under a refused value is returned, and never the row nor any other member of either column |
-| `entity_has_confirmed_nomination(entity_type, uuid, uuid)` | the nomination-level anon visibility sub-rule |
+| `entity_has_confirmed_nomination(entity_type, uuid, uuid)` | the nomination-level anon visibility sub-rule: a confirmed nomination of the entity |
 | `nomination_entities_confirmed(uuid)` | both sub-rules asked of a nomination row |
 | `private.question_category_is_draft(uuid)` | "is this question category a draft?" — the category term of the draft rule, asked through `private.question_hidden_as_draft` by the two question SELECT policies, `get_questions` and `storage_path_is_public`; true for an unknown id. Definer so the answer does not depend on the caller's own category read |
 | `private.question_is_draft(uuid, uuid)` | not asked by a policy: `validate_answers_jsonb` asks it before its RLS-scoped lookup, so every writer meets `OV011` for a draft question or a question of a draft category |
@@ -519,18 +530,17 @@ Derived from `information_schema.column_privileges` for `authenticated`:
 
 | Table | Columns `authenticated` may UPDATE |
 |---|---|
-| `candidates` | `answers`, `color`, `confirmed`, `custom_data`, `first_name`, `image`, `info`, `last_name`, `short_name`, `subtype` |
-| `organizations` | `answers`, `color`, `confirmed`, `custom_data`, `image`, `info`, `name`, `short_name`, `subtype` |
-| `factions` · `alliances` | `color`, `confirmed`, `custom_data`, `image`, `info`, `name`, `short_name`, `subtype` |
+| `candidates` | `answers`, `color`, `confirmed`, `custom_data`, `first_name`, `image`, `info`, `last_name`, `short_name`, `subtype`, `updated_at` |
+| `organizations` | `answers`, `color`, `confirmed`, `custom_data`, `image`, `info`, `name`, `short_name`, `subtype`, `updated_at` |
+| `factions` · `alliances` | `color`, `confirmed`, `custom_data`, `image`, `info`, `name`, `short_name`, `subtype`, `updated_at` |
 | `nominations` | `confirmed`, `constituency_id`, `custom_data`, `election_id`, `election_round`, `parent_nomination_id` |
 
 `candidates` carries no `name` column — a candidate's display name is `first_name` + `last_name`. Note that
-`sort_order`, `created_at`, `updated_at`, `project_id`, `external_id` and `id` are **not**
-in any entity table's list: ordering is admin-controlled, and a record owner who can rewrite when their row
-was created or last touched can repudiate their own edit history. `updated_at` is maintained by the
-`set_updated_at` trigger, which keeps working without the caller holding a privilege on that column —
-column privileges are checked against the statement's target list, not against what a BEFORE UPDATE trigger
-assigns.
+`sort_order`, `created_at`, `project_id`, `external_id` and `id` are **not** in any entity table's list:
+ordering is admin-controlled, and a record owner who can rewrite when their row was created can repudiate
+their own edit history. `updated_at` is granted only so that an update can name the version it replaces:
+`enforce_row_version` refuses every value but the stored one (OV007), and `set_updated_at` then stores the
+new one (`99c-content-row-versions.test.sql`).
 
 `confirmed` appears in the grant list and is nonetheless guarded, by the `enforce_entity_immutability` and
 `enforce_nomination_confirmation` triggers: a column grant cannot express an OLD-to-NEW transition rule.

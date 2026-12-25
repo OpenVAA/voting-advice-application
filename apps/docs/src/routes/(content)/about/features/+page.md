@@ -44,7 +44,7 @@ A non-exhaustive list of the application features.
 
 - Using Supabase Studio
 - Using a json import tool
-- Using a custom Admin UI (to be added in [`0.2 Akita`](/about/roadmap))
+- In the Admin App, with forms or by importing spreadsheets (XLSX, CSV) or JSON
 
 ### Elections and Constituencies
 

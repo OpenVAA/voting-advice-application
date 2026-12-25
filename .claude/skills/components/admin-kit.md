@@ -5,7 +5,7 @@ Condensed from the Phase 240 audit
 which lists every Admin control as `file:line` with its replacement. Read the audit for the
 inventory; read this for the decisions that outlive it.
 
-## Kit components (delivered in Phase 241, under `apps/frontend/src/lib/admin/components/`)
+## Kit components (under `apps/frontend/src/lib/admin/components/`)
 
 Import each from its directory's barrel, as `#lib/admin/components/<directory>/index.ts`.
 Every prop is in the component's type file beside it and in its `@component` docstring; the essentials:
@@ -13,10 +13,10 @@ Every prop is in the component's type file beside it and in its `@component` doc
 | Component | Import | Essential props | Composes / replaces |
 |---|---|---|---|
 | `FormField` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `type` (`text`, `email`, `url`, `search`, `number`, `select`, `textarea`, `checkbox`, `file`), `label`, `hint`, `error` (sets `aria-invalid`, joins `aria-describedby` after the hint), `required` (marker), `id`, bindable `value` / `checked`, `containerProps`, `children` (a select's options) | native controls styled once with `vaa-control-edge`; replaces the hand-styled `input`/`select`/`textarea` |
-| `CheckboxGroup` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `legend`, `options` (`{ value, label, disabled?, testId?, rowTestId? }`), bindable `selected`, `name`, `selectAll` (indeterminate row), `scrollable` (a focusable `role="group"` region capped at `max-h-[50vh]`, named by the legend, select-all row outside it), `hint`, `error`, `onChange` | a `<fieldset>` of native checkboxes |
+| `CheckboxGroup` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `legend`, `options` (`{ value, label, disabled?, testId?, rowTestId? }`), bindable `selected`, `name`, `selectAll` (indeterminate row), `scrollable` (a focusable `role="group"` region capped at `max-h-[50vh]`, named by the legend, select-all row outside it), `hint`, `error`, `aria-describedby` (joined after them), `onChange` | a `<fieldset>` of native checkboxes |
 | `LocalizedField` | `apps/frontend/src/lib/admin/components/localizedField/index.ts` | `label`, `name` (inputs named `{name}.{code}`), `locales` (`{ code, name }`, default first), `values`, `multiline`, `required` (first locale only), `maxlength`, `testIdPrefix` (`{prefix}-{code}`) | a `<fieldset>` of native inputs, each a `FormField` with `lang` set; **not** the shared `Input` multilingual kinds |
 | `ErrorSummary` | `apps/frontend/src/lib/admin/components/errorSummary/index.ts` | `errors` (`{ fieldId, message }`), `focusOnMount` | a heading and one link per error that focuses the field; the caller remounts it per failed submit with `{#key}` |
-| `AdminDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title`, `confirmLabel`, `onConfirm` (a string result is a refusal shown in the dialog), `confirmColor`, `confirmDisabled` + `confirmDisabledReasonId`, `pending`, `error`, `autofocusId`, `boxClass` (the box's width and the like), `children`, `actions`; bindable `openModal`/`closeModal` | the shared native-`<dialog>` `Modal`, never closed by a backdrop click; holds open while pending, restores focus to the opener on close. The box is a column as tall as its content up to the window's limit: the body (`data-testid="admin-dialog-body"`) is `min-h-0` and scrolls, the actions stay outside it and in view. A body child that should give up height before the body scrolls is `min-h-0` with its own overflow (the import preview's rows region) |
+| `AdminDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title`, `confirmLabel`, `onConfirm` (a string result is a refusal shown in the dialog, `false` keeps it open without one), `confirmColor`, `confirmDisabled` + `confirmDisabledReasonId`, `pending`, `error`, `autofocusId`, `boxClass` (the box's width and the like), `children`, `actions`; bindable `openModal`/`closeModal` | the shared native-`<dialog>` `Modal`, never closed by a backdrop click; holds open while pending, restores focus to the opener on close. The box is a column as tall as its content up to the window's limit: the body (`data-testid="admin-dialog-body"`) is `min-h-0` and scrolls, the actions stay outside it and in view. A body child that should give up height before the body scrolls is `min-h-0` with its own overflow (the import preview's rows region) |
 | `ConfirmDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title` (the question), `confirmLabel` (names the action, never a bare Continue), `destructive` (warning colour, focus on Cancel), `typeToConfirm`, `onConfirm`, `children` (the consequence) | an `AdminDialog`; every dialog confirmation is one. Inline row confirms are the shared `ButtonWithConfirmation`, which confirms only inline |
 | `StatusBanner` | `apps/frontend/src/lib/admin/components/statusBanner/index.ts` | `mode` (`live` `role="status"`, `alert`, `static`), `tone` (`info`, `success`, `warning`, `error`), `message`, `children`, `dismissible` (default: on for a `success` or `error` banner whose mode is not `static`), `dismissKey` (what a dismissal hides; default the message, a caller whose identical text recurs passes something new per event, such as the action reply), `onDismiss`, `focusAfterDismiss` (default: the next focusable control in a dialog, else the page's `h1`), `messageId` (the message `span`'s id, for a control's `aria-describedby`) | a `bg-base-200` box with a 4-px start border in the tone's colour (`border-s-4`) and an icon, ending in a Dismiss message button (`type="button"`) when dismissible; replaces scattered `role` lines, ad-hoc `alert`s and the two browser `alert()` calls |
 | `AdminPage` | `apps/frontend/src/lib/admin/components/page/index.ts` | `title` (the `h1`, the document and route title), `ingress` snippet (prose at reading width), `heading` snippet (replaces the `h1`, uncapped, for a title with actions), `primaryActions`, `children` | the frame of every protected Admin page: `MainContent` with the content column as wide as the page and only the title and ingress capped |
@@ -24,9 +24,24 @@ Every prop is in the component's type file beside it and in its `@component` doc
 | `EmptyState` | `apps/frontend/src/lib/admin/components/emptyState/index.ts` | `message`, `icon`, `action` snippet | the lists' and panels' empty / no-result paragraphs |
 | `AdminTable` | `apps/frontend/src/lib/admin/components/table/index.ts` | `rows`, `rowId`, `columns` (`AdminColumn`: `id`, `header`, `cell`, `rowHeader`, `sticky`, test ids, `cellClass`), `caption`, `regionLabel`, `selection`, `pagination` (`PaginationProps`), `empty` snippet | the one admin table; renders `Pagination` below itself |
 | `Pagination` | `apps/frontend/src/lib/admin/components/table/index.ts` | `page` (from 1), `pageCount`, `href(page)` (Previous and Next are links), test ids | a labelled `<nav>` of Previous, "Page X of Y", Next; replaces the two hand-rolled pagers |
+| `Picker` | `apps/frontend/src/lib/admin/components/picker/index.ts` | `label`, `options` (`{ value, label, description?, disabled? }`; thousands are fine), `type` (`single` / `multiple`), bindable `value`, `name`, `hint`, `error`, `aria-describedby` (joined after them), `required`, `onChange`; `sortedOptions(options, locale)` sorts them by label | `bits-ui` Combobox; a searchable choice of one or several |
+| `ImageField` | `apps/frontend/src/lib/admin/components/imageField/index.ts` | `label`, `name`, `url` (the stored image), `hint`, `error`, `onChange` | the shared `Input` image kind in a posted form, with Remove; a removed stored image posts `<name>.remove` |
+| `ColorField` | `apps/frontend/src/lib/admin/components/colorField/index.ts` | `label`, `name`, `value` (`normal`, `dark`), `error`, `darkError` | two shared `Input` colours, posted as `<name>.normal` and `<name>.dark` |
+| `VisibilityNote` | `apps/frontend/src/lib/admin/components/visibilityNote/index.ts` | `name`, `visibility` (`writer.getVoterVisibility`), `confirmed`, `prospective` | whether voters see an entity and every reason why not |
+| `DateField` | `apps/frontend/src/lib/admin/components/dateField/index.ts` | `label`, bindable `value` (`YYYY-MM-DD` or empty), `name`, `min`, `max`, `hint`, `error`, `required` | `bits-ui` DatePicker, in the interface's locale |
+| `FilterBar` | `apps/frontend/src/lib/admin/components/filterBar/index.ts` | `fields` (`search`, or `select` with options or a function of the values chosen), `kept`, `href(params)`, `testIdPrefix` | the search and filters of a list with the filters in use as removable links; a select above 20 options is a `Picker` |
+| `SelectionBar`, `createRowSelection` | `apps/frontend/src/lib/admin/components/selection/index.ts` | `label`, `count`, `children`; `rows`, `ids`, `table` (the `selection` of the table), `clear` | the actions on the selected rows |
+| `CollectionList` | `apps/frontend/src/lib/admin/components/collectionList/index.ts` | `testIdPrefix`, `filters`, `rows`, `total`, `columns`, `loadError`, `emptyText`, `noResultsText`, `pagination`, `sort`, `selection`, `bulk`, `emptyAction` | the shell of every list page: `FilterBar`, total, sortable headers (`sort`, with `sortKey` of `defineListQuery`), bulk actions, `AdminTable`, and what to say when it is empty, narrowed to nothing, past its last page or unread |
+| `EditorForm` | `apps/frontend/src/lib/admin/components/editorForm/index.ts` | `testIdPrefix`, `submitLabel`, `cancelHref`, `version`, `conflict`, `editsOnly` (the form posts only what was edited, and the conflict message says so), `errors`, `refusal`, `reply`, `status`, `check`, `children` | the shell of every editor: `expectedVersion`, unsaved-changes guard, conflict and Reload, error summary, refusal, `FormActions`; `leave(href)` goes on without asking, as after a delete |
 
 `apps/frontend/src/lib/admin/components/jobs` (`FeatureJobs`, `JobDetails`, `WithPolling`) and
 `apps/frontend/src/lib/admin/components/languageFeatures` (`LanguageSelector`) live in the same directory but are feature components built on the kit, not part of it.
+`apps/frontend/src/lib/admin/components/popup` holds what the popups share: where they are rendered and placed, Escape and their look.
+A field that is not a `FormField` takes its hint, error and required marker from `FieldMessages` and `RequiredMark` of `formField`.
+
+A list page declares its address with `defineListQuery` (`apps/frontend/src/lib/admin/utils/listQuery.ts`):
+one `choiceKey`, `flagKey`, `uuidKey`, `searchKey` or `pageKey` per parameter gives the parser, the
+serializer and the link builder. The server load, `FilterBar.href` and the pagination share it.
 
 ## Question management components (Phases 245–247)
 
@@ -48,16 +63,91 @@ beside it with every prop, and a `.svelte.test.ts`. <!-- skill-link-allow: .type
 | `ScopeFields` | the scope groups both forms share: elections (hidden inputs while there is one), constituencies and who answers, an `unknownScope` error on the first group shown; bindable selections, `id` base as below |
 | `DeleteQuestionBody` | the delete dialog's body: the answer counts the delete removes and Unpublish instead |
 
-`apps/frontend/src/lib/admin/questions/import/components/` (barrel `index.ts`):
+`apps/frontend/src/lib/admin/collections/import/components/` (barrel `index.ts`) holds the import and export of any
+collection. Each dialog takes a `description` (`TransferDescription`: the format, the action names, the planner, the
+texts), and `lib/admin/questions/import/` binds the questions' own (`QUESTION_TRANSFER`) in thin `ImportDialog` and
+`ExportDialog` wrappers that also send the analytics events:
 
 | Component | Purpose |
 |---|---|
-| `ImportDialog` | the import flow in an `AdminDialog`: choose a file, the check, the preview, the result; posts `checkImport` and `commitImport` |
-| `ExportDialog` | the export in an `AdminDialog`: XLSX (the default), CSV or JSON; posts `exportQuestions` when it opens |
+| `ImportDialog` | the import flow in an `AdminDialog`: choose a file, the check, the preview, the result; posts the description's check and commit actions |
+| `ExportDialog` | the export in an `AdminDialog`: XLSX (the default), CSV or JSON; posts the description's export action when it opens |
 | `ImportPreview` | the preview region: the file line, the summary, the rows by section, the confirmation of answered questions' changes |
 | `ImportSummary` | the preview's summary band, seven counts in a fixed order, zeros included |
 | `ImportRow` | one plan row: title, meta line, errors and notices, and its change table (`compact` for an unchanged row without notices) |
 | `ImportChangeTable` | the field-level changes of one row, values alone for a create, now and after for an update |
+| `ImportCodes` | the registration codes an import made, downloaded at once and again on request |
+
+### A described collection
+
+`apps/frontend/src/lib/admin/collections/` makes the pages of a collection from one description. To add one, describe it;
+write page code only for what is particular to it.
+
+1. Its interchange collection and format in `@openvaa/app-shared` (`defineInterchangeCollection`, `defineInterchangeFormat`)
+   say what each field holds, whether it can be empty and what it refers to.
+2. `defineAdminCollection({ format, name, testId, permission, texts, fields, columns, editor })` adds the words, the list's
+   columns and the editor's fields. It throws at load for a field without a control, a cell or words for a choice. The
+   collection's name is its table; a referenced collection must have a localized `name`.
+3. `defineCollectionTransfer({ format, collections, fileSlug, rules, texts })` makes the `TransferDescription` of the dialogs
+   with the generic words of `adminApp.collections.transfer`. `rules` are the planner's `ImportRules`;
+   `rules.linkKeys` names the reference lists that are links, which the preview keeps when a file leaves them out and
+   offers to remove. `exportOptions` are checkboxes of the export, `jsonOnly` leaves only JSON files and `limits` sets how large a file may be.
+   `RowDetails` is a component for what a row shows besides its changes; `QuestionImportRowDetails` is the example.
+   A transfer whose rows need more than their tables gives the list route a `StoredReader`; see `QUESTION_TRANSFER`
+   with `questionReader`, `ENTITY_TRANSFER` with `entityReader`, and `PROJECT_TRANSFER` with `projectReader`, which joins the rules of the other transfers.
+   `CollectionTransferActions` is the Import and Export buttons for a page that is not a `CollectionPage`.
+   It sends `adminRows_exported` and `adminRows_imported` with the `fileSlug` as `transfer`, and the pages of step 4 send
+   `adminRow_saved` with the collection's name, so page code sends neither. A new transfer or collection is first added to
+   those events' enums in `lib/analytics/events.schema.ts`; without it the code does not typecheck.
+4. The routes render `CollectionPage` and `CollectionEditor` (`collections/components/index.ts`). Each `+page.server.ts`
+   exports the `load` and `actions` of `collectionListRoute`, `collectionNewRoute` or `collectionRowRoute`
+   (`#lib/server/admin/collectionRoutes.ts`; `collectionListLoad` alone for a list without a transfer, and
+   `structureListRoute` of `structureRoutes.ts` for the electoral structure). The row page's
+   route parameter is `id` unless `collectionRowRoute` is given another, and a route that serves several collections gives
+   a function from its parameters to the collection. They call the functions of
+   `#lib/server/admin/collectionPages.ts` and `transferPages.ts`, none of which takes a request, so other server code
+   can call those directly.
+   Add the routes to `pageviewRoutes.ts`, and a list's three transfer actions to `UNCAPPED_ACTIONS` in `bodySizeHandle.ts`.
+5. The page gets an entry in `ADMIN_FEATURE_PAGES` with the same permission.
+
+The list reads every row and searches, sorts and pages them on the server, so it suits collections of up to some thousands.
+
+- A check across fields is the interchange collection's `issues`; the field's `misfit` words it in the editor.
+- `texts.deletion` words the counts of a delete, which is always previewed and made only as shown. The writer sends every
+  write to the electoral structure's functions or the entities' (`supabaseCollectionAdminWriter.ts`); a collection of
+  another kind needs its own.
+- `nameFields` names a row that has no one name column. A `derived` field is shown and never written, such as an alliance's
+  members (`supabaseEntityAdminWriter.ts` reads them).
+- `entity` adds the image, the answers to information questions and the visibility note to the editor of a stored row.
+  `#lib/server/admin/entityForm.ts` reads what they post, and the row's route needs `?/save` in `UNCAPPED_ACTIONS`.
+- `lib/admin/structure/structure.ts` and `lib/admin/entities/entities.ts` are the real examples.
+
+Not covered yet: row selection, and filters besides the search. The contestant list has both; its bulk actions
+(`lib/admin/contestants/components/ContestantBulkActions.svelte`) are the example of a `bulk` snippet with `createRowSelection`.
+
+### Settings
+
+`apps/frontend/src/lib/admin/settings/settingsFields.ts` describes every stored setting: its path, type (which decides the control), words, options and group; `appField` writes one whose label is named by its path.
+A new setting needs a field there (the test names any that lacks one), its words in `adminApp.settings.json`, and a rule in
+`settingsAdvice.ts` if it can contradict something (`settingWarnings`) or takes something from the public (`settingEffects`).
+`SettingControl` draws a field by its type, `SettingsForm` the form of a group; the server side is `lib/server/admin/settingsPages.ts`.
+A settings or text form posts only what the admin edited (`editedValues`, per language for a text), so a save over a newer version leaves
+what somebody else changed alone. Never post a whole group.
+
+### Texts
+
+`lib/admin/texts/` holds what the form, the import and the server share about rewording the apps' texts: `textRules.ts` (what makes a text
+unusable; a new rule needs its sentence in `TEXT_PROBLEM_LABELS` and `adminApp.texts.json`), `storedTexts.ts` (what a save writes),
+`textQuery.ts` and `textTransfer.ts`. The server side is `lib/server/admin/textPages.ts`, the only importer of
+`virtual:openvaa/text-catalog`; unit tests get the stand-in `lib/testing/__mocks__/text-catalog.ts`. Never pass the catalogue to a page.
+
+### Nominations of an entity
+
+`EntityNominations` (`lib/admin/nominations/components/index.ts`; `data`, `collection`, `row`) is the panel of any entity's
+nominations, with the dialog that adds and edits one; `NominationFields` is the form inside it, used by the page that creates a contestant as well. The server side is
+`lib/server/admin/nominations.ts` (the choices, the save and the delete), and `entityRoutes.ts` adds it to the row page of a
+described entity collection. `nominationDraft.ts` holds the draft, its rules under the nomination shape and what is sent.
+`collections/fixtures/sampleCollection.ts` is a whole example, used by the tests.
 
 Conventions:
 
@@ -77,12 +167,12 @@ Conventions:
   registers the guard Log out reads, so no page writes its own `beforeNavigate` or `beforeunload`. A page
   of several forms, such as Branding, has one guard whose `isActive` compares each save form with what it
   held when it was drawn or last saved.
-- **The dialogs post with `postAction` and read replies with `deserialize`.** The questions page passes
-  a `postAction(action, fields)` (an `ImportPostAction`) that `fetch`es `?/<action>` with the
+- **The dialogs post with `postAction` and read replies with `deserialize`.** The pages pass
+  `postAction` from `#lib/admin/utils/postAction.ts` (an `ImportPostAction`), which `fetch`es `?/<action>` with the
   `x-sveltekit-action: true` header and returns `deserialize(await response.text())`, or `null` when
   the request itself failed. The dialogs never call `fetch` or `enhance` themselves, which keeps them
   testable with a stub.
-- **XLSX is browser-only.** `apps/frontend/src/lib/admin/questions/import/xlsx.ts` imports
+- **XLSX is browser-only.** `apps/frontend/src/lib/admin/collections/import/xlsx.ts` imports
   `read-excel-file/browser` and `write-excel-file/browser` dynamically, so neither reaches the server <!-- skill-link-allow: read-excel-file/browser --> <!-- skill-link-allow: write-excel-file/browser -->
   or the voter closure; the table form itself is `@openvaa/app-shared`'s.
 
@@ -92,9 +182,9 @@ Conventions:
   `yarn lint:check`. In `routes/admin/**`, `lib/admin/**` and `AdminNav.svelte` it refuses `btn` classes,
   raw `<button>`, `<select>`, `<textarea>`, non-hidden `<input>`, `<dialog>`, `<Modal>`-family instances,
   `alert(` calls and non-semantic
-  colours (`non-semantic-colour`: Tailwind palette colours, arbitrary colours, hex literals). The seven
+  colours (`non-semantic-colour`: Tailwind palette colours, arbitrary colours, hex literals). The nine
   kit directories (`formField`, `localizedField`, `errorSummary`, `dialog`, `statusBanner`,
-  `emptyState`, `table`) are its only exemption; the `page`, `formActions`, `jobs` and `languageFeatures` directories are checked like pages.
+  `emptyState`, `table`, `picker`, `dateField`) are its only exemption; the `page`, `formActions`, `jobs` and `languageFeatures` directories are checked like pages.
   A hidden input (the login page's `redirectTo`) passes.
 - **Semantic colours only** (`primary`, `error`, `base-*`, …), so v2.20's runtime branding applies.
 - **T-shirt spacing** (`xs`, `sm`, `md`, `lg`, `xl`, `touch`). Numeric steps exist but are pixel-named in
@@ -107,8 +197,10 @@ Conventions:
   the window. The entry pages (login, forgot-password, password-reset, email-sent) are not on it.
 - **One list of the Admin features.** The navigation menu (`AdminNav.svelte`) and the landing page
   render `ADMIN_FEATURE_PAGES` from `apps/frontend/src/lib/admin/features.ts` (route, title key, icon,
-  optional `feature`) through `getOfferedFeaturePages(page.data.disabledFeatures)`; a new Admin page is
-  added there once, with the feature keyword it needs, if any.
+  `group`, `permission`, optional `feature`) under their groups' headings, through
+  `getOfferedPageGroups(page.data)`; a new Admin page is added there once. A page is left out when the
+  project has its feature disabled or the protected load's `permissions` lack its permission. When either
+  could not be read nothing is left out: the database decides the access.
 - **A form or section whose save may be off-screen ends in `FormActions`,** as its last child, with no
   `overflow` ancestor between it and the viewport, or the sticky row cannot stick.
 - **Where messages go.** A form's save outcome, its error summary and its refusals sit in the
@@ -138,22 +230,25 @@ Kept as they are, because the voter and Contestant Apps use them: `Button`, `Mod
 `ButtonWithConfirmation`, `ErrorMessage`, `Loading`, `Tabs`, `Select`, `Input`, `Alert`,
 the account screens and gates, `EntityProfileFields`, `Navigation`/`NavItem`.
 
-## The `bits-ui` decision: none
+## The `bits-ui` decision
 
-- Rule: a headless-library primitive is adopted only for a control with no accessible native-HTML,
-  DaisyUI or in-repo form, counting today's ad-hoc implementations and the known needs of the
-  question-management phases.
-- Today: zero ad-hoc popovers, menus or comboboxes, and no hand-written `<dialog>` in the Admin App.
-- Searchable pickers: the shared `Select` in `autocomplete` mode is already a tested WAI-ARIA combobox.
-  Multi-selects: a checkbox group in a `<fieldset>`, or `Input` `select-multiple`. Reordering:
-  `apps/frontend/src/lib/components/ranking/sortable.svelte.ts` plus move buttons. Row actions: visible buttons, or a
-  disclosure (`<details>` / the `popover` attribute) of buttons, not an ARIA `menu`.
-- Dialogs are never a library's: a portalled `div[role=dialog]` escapes `viewTransition.ts`'s
-  `dialog[open]` check and `openDialogs.ts`. Use `Modal` (native `<dialog>`, `showModal()`).
-- So: no dependency, no ESLint import boundary. A later phase that adopts a library on new evidence
-  adds the `no-restricted-imports` boundary (importable only from `lib/admin/components/**`, its
-  Dialog/AlertDialog banned) with a negative control, and re-measures. If a row menu ever needs roving
-  focus and type-ahead, `bits-ui` `DropdownMenu` is the one primitive to re-evaluate.
+Phase 240 found no control that needed a library. The operator chose `bits-ui` for v2.24, for the
+controls native HTML has no accessible form of.
+
+- **What it draws:** `Picker` and `DateField`. A native control stays the first
+  choice: a `<select>` up to 20 options, a `<fieldset>` of checkboxes, visible buttons for primary actions.
+- **Import boundary:** `bits-ui` and `@internationalized/date` are importable only from
+  `lib/admin/components/**`, and its `Dialog` and `AlertDialog` nowhere (`apps/frontend/eslint.config.mjs`,
+  guarded by `apps/frontend/src/lib/_guards/eslint-component-library-guard.test.ts`). Dialogs are the native
+  `<dialog>`'s: a portalled `div[role=dialog]` escapes `viewTransition.ts`'s `dialog[open]` check and
+  `openDialogs.ts`.
+- **Popups in a dialog:** a popup is rendered into the open `<dialog>` that holds its trigger
+  (`popupTarget`) and takes Escape before the dialog does (`closeOnEscape`).
+- **Voter bundle:** `yarn check:voter-bundle` reads the production build and fails when a file the voter's
+  pages load holds the library. CI runs it after the build.
+- **Announcements:** the library writes its own English into its live region. `DateField` rewords "Selected
+  Date:" with `localizeAnnouncement`. In 2.24.1 the date's parts announce nothing, because they take the
+  announcer before it is ready; after an upgrade that changes this, reword "Empty" in the same way.
 
 ## Baseline (production build at `8a68b5fa6`, 2026-12-12)
 
@@ -179,8 +274,18 @@ three builds and the attribution of every CSS selector added and removed are in
 `.planning/milestones/v2.21-phases/241-admin-kit-and-existing-pages-migrated/evidence/241-09-bundle.md`,
 and its two scripts beside it in `scripts/` (`measure.mjs`, `bundle-compare.mjs`).
 
-No client file contains `bits-ui`, before or after Phase 241. The script and the method are in the
+The script and the method are in the
 audit's § Measurement; re-run it after any change that could reach the voter closure or `app.css`.
+
+## Measured after Phase 280 (2026-12-23)
+
+| Measure | Pre-phase tree (`05604c81f`) raw / gzip | After Phase 280 raw / gzip | Delta |
+|---|---|---|---|
+| `app.css` | 188,741 / 30,851 | 190,448 / 31,191 | +1,707 / +340 |
+| Voter JS closure (83 files) | 2,458,573 / 716,308 | 2,461,645 / 716,775 | +3,072 / +467 |
+| Admin-only JS (58 files) | 477,690 / 154,828 | 585,137 / 188,547 | +107,447 / +33,719 |
+
+The library is a chunk of the Admin App's own.
 
 ## Rules that follow
 

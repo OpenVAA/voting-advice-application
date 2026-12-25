@@ -69,7 +69,7 @@ Both functions are executable by the `authenticated` role, but they are `SECURIT
 - `@openvaa/dev-seed` writes its templates with `bulk_import` and removes them with `bulk_delete`, through a service-role client (see [Seed data (dev-seed)](/developers-guide/development/seed-data)).
 - The E2E test harness extends the same client to set up and tear down its data.
 
-The frontend does not call either function directly: the Admin App's question import calls `admin_import_questions` (below), which calls `bulk_import`. The two admin functions in [`504-admin-rpcs.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/504-admin-rpcs.sql) write a question's `custom_data`: `merge_question_custom_data` merges a JSON patch into it, and `merge_question_custom_data_locale` writes one locale's entry of keys stored for each locale, keeping the other locales. The `arguments`, `infoSections` and `terms` of a question are such keys, each an object of lists keyed by locale (`{ "fi": [...], "sv": [...] }`); the Admin App's question-info and argument-condensation features save their results with `merge_question_custom_data_locale` in the language the job ran in. Row-level security limits both to callers with `project.edit_questions` on the question's project.
+The frontend does not call either function directly: the Admin App's imports call `admin_import_questions` and `admin_import_structure`, which call `bulk_import`, and `admin_import_entities` and `admin_import_project`, all described below. The two admin functions in [`504-admin-rpcs.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/504-admin-rpcs.sql) write a question's `custom_data`: `merge_question_custom_data` merges a JSON patch into it, and `merge_question_custom_data_locale` writes one locale's entry of keys stored for each locale, keeping the other locales. The `arguments`, `infoSections` and `terms` of a question are such keys, each an object of lists keyed by locale (`{ "fi": [...], "sv": [...] }`); the Admin App's question-info and argument-condensation features save their results with `merge_question_custom_data_locale` in the language the job ran in. Row-level security limits both to callers with `project.edit_questions` on the question's project.
 
 ## Question import
 
@@ -81,3 +81,20 @@ The frontend does not call either function directly: the Admin App's question im
 - **The fits check.** `admin_question_answers_fit(p_project_id uuid, p_questions jsonb)` answers, without writing, whether every stored candidate and organization answer to each submitted question fits its new type, choices and settings, so the import can list an answer it would invalidate before the commit. It answers no row to a caller without `project.edit_questions`.
 
 The file format the import reads is the [question interchange format](/developers-guide/backend/question-interchange-format).
+
+## Structure import
+
+`admin_import_structure(p_project_id uuid, p_data jsonb, p_versions jsonb)`, defined in [`514-structure-rpcs.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/514-structure-rpcs.sql), writes the Admin App's [import of the electoral structure](/developers-guide/admin-app#electoral-structure). It is `SECURITY INVOKER` and executable by the `authenticated` role only.
+
+- **Input.** `p_data` holds `elections`, `constituency_groups` and `constituencies` arrays of `bulk_import` records without a project. The `constituency_groups` of an election and the `constituencies` of a group are the row's whole list: unlike in `bulk_import`, a link that a given list does not name is removed. The Admin App sends a list that still names every stored link, unless the admin chose to remove the ones the file leaves out. A constituency's `parent` may name one anywhere in the import. `p_versions` is as in the question import.
+- **Refusals.** `42501` without `project.edit_structure` on the project; `22023` and `OV007` as in the question import; `OV014` when a constituency would become part of itself; and `OV015` when stored nominations contradict the change, with their number and up to 50 of their ids in the error's detail. Every refusal undoes the whole import.
+
+## Entity and project import
+
+`admin_import_entities(p_project_id uuid, p_data jsonb, p_versions jsonb)` and `admin_import_project`, which takes the same arguments, are defined in [`517-admin-entity-import-rpcs.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/517-admin-entity-import-rpcs.sql) and write the Admin App's [import of entities](/developers-guide/admin-app#importing-and-exporting-entities) and of a [project file](/developers-guide/admin-app#project-file). Both are `SECURITY INVOKER` and executable by the `authenticated` role only.
+
+- **Input.** `p_data` holds `organizations`, `alliances`, `factions` and `candidates` arrays of records that may carry `nominations`, `answers` keyed by the questions' external ids, and an `invitation`. `p_versions` is as in the question import. `admin_import_project` also takes the collections of the structure and question imports and writes the three parts in that order.
+- **Answer.** The numbers of entities created and updated, of nominations written and of addresses invited, and the registration codes, which are stored only as hashes. Nothing is mailed.
+- **Refusals.** `42501` without `project.edit_entities` on the project, `22023` and `OV007` as in the question import, and whatever the functions for one entity, nomination or invitation refuse. Every refusal undoes the whole import. Both functions have a `statement_timeout` of 50 seconds of their own.
+
+An entity created without an external id gets a generated one, so that every entity can be exported and imported.

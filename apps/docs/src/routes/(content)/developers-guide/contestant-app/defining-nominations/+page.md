@@ -124,6 +124,8 @@ The main button's label is asked of `nominationsSaveAction(contestantCtx.taskSta
 
 The message is always the page's own text, never the text the write was refused with. Nothing of a save that was not stored is in the database.
 
+**A confirmed nomination with confirmed ones under it is locked.** Its card says so and holds no field and no Remove, and the nominations view offers no Edit or Delete for it, since a change would take away the confirmation of its candidates too. The entity's other nominations can still be changed. When a candidate is confirmed while the editor is open, the save is refused as `changed`.
+
 **Nothing is read again before the write, and the database checks the write against the read.** The write carries the nominations the cards were built on, each with the time it was last updated, and `set_entity_nominations` refuses it with `OV003` when its writable nominations are no longer those (`p_expected_versions`). A nomination an administrator added, moved, edited, confirmed or removed while the editor was open is therefore never deleted or written over by a save: the save is refused as `changed`, and the cards are built again.
 
 Leaving the details step with changes that are not saved asks first, through the browser's own confirm. Cancel and the main button do not ask.

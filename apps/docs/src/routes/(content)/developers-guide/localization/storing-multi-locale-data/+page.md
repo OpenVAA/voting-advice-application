@@ -26,7 +26,7 @@ An empty string counts as no translation in every tier. The adapters and `transl
 
 The root `routes/+layout.ts` builds its data provider with the current locale, so the voter-facing data arrives in the language of the page. See [Data API and adapters](/developers-guide/frontend/data-api-and-adapters).
 
-The database has a similar SQL function, `get_localized`. It does no soft matching and it tests only whether a locale key is present, so an empty or `null` translation wins. It considers every stored key, whatever the project offers. Only the Admin App's contestant list uses it, to sort organizations by name; API responses return all locales and the frontend picks one. A mail's names are not resolved with it: the database answers them by locale, only in the language families of the project's offered locales, and `send-email` writes the whole mail in one language.
+The database has a similar SQL function, `get_localized`. It does no soft matching and it tests only whether a locale key is present, so an empty or `null` translation wins. It considers every stored key, whatever the project offers. Only the Admin App's contestant list uses it, to sort organizations by name; API responses return all locales and the frontend picks one. A mail's names are not resolved with it: the database answers them by locale, only in the language families of the project's offered locales, and `mass-mail` writes the whole mail in one language.
 
 ## A locale the project does not offer
 

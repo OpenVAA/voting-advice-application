@@ -74,7 +74,7 @@ The `locales` of the i18n context are the project's offered locales, taken once 
 
 For the resolved locale, the text of a message comes from the first of these that has it:
 
-1. The backend's `translationOverrides` in the app customization, applied at runtime. See [Translations and overrides](/developers-guide/localization/translations-and-overrides).
+1. The backend's `translationOverrides` in the app customization, applied at runtime, when they have the text in that locale, or, for a key that starts with `dynamic.`, in another locale the project offers. See [Translations and overrides](/developers-guide/localization/translations-and-overrides).
 2. `instance/messages/<locale>.json`, a deployment's overrides, compiled in at build time. See [Instance overlay](/developers-guide/configuration/static-settings#instance-overlay).
 3. The frontend catalogue, `apps/frontend/messages/<locale>/`.
 
