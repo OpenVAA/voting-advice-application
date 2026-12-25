@@ -27,4 +27,7 @@ The findings are in the review comments of #997 to #1010; each pull request also
 
 ## Checks
 
-Build, typecheck, lint and formatting are clean; 5,599 pgTAP tests, all unit tests and 56 integration tests pass. The full browser run gave 1,431 passes and 1 failure, which stopped the 4 tests after it. The failing test had picked an announcement left in the database by an earlier run; that test is fixed, and its whole file (14 tests) then passed. The full suite was not repeated after that change to the test. The full run is `v224-fixed` on `3caee8b84`.
+Build, typecheck, lint and formatting are clean; 5,653 pgTAP tests, all unit tests and 56 integration tests pass.
+
+- **Before the confirmation rule and the merge with v2.18:** the full browser run (`v224-fixed` on `3caee8b84`) gave 1,431 passes and 1 failure, which stopped the 4 tests after it. The failure was in a test; it is fixed, and its whole file (14 tests) then passed.
+- **After them:** targeted browser runs, all green: the contestants, pending tasks and project setup pages of the Admin App, the Contestant App's nominations and editing, the voters' lists, the closed project, the content and front pages, branding, and identity-provider sign-in. The first 540 tests of a full run, stopped for time, also passed. The full suite was not repeated.

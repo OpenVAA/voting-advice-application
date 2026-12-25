@@ -7,7 +7,7 @@ current_plan: None
 status: complete
 stopped_at: Milestone built and cut into a review stack; it awaits the operator's review
 last_updated: "2026-12-25T04:00:00.000Z"
-last_activity: 2026-12-25 — the review findings of the stack fixed, the slices cut again
+last_activity: 2026-12-25 — nominations confirmed only under a confirmed parent; v2.18 merged in; the slices cut again
 progress:
   total_phases: 13
   completed_phases: 13
