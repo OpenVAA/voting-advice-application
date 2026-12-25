@@ -412,7 +412,7 @@ outcome InviteProjectMemberOutcome: { type: "success"; invitationId: string; }
 outcome PendingTasksAcrossOutcome: { type: "failure"; }
 outcome PendingTasksAcrossOutcome: { type: "invalid"; }
 outcome PendingTasksAcrossOutcome: { type: "success"; page: PendingTasksAcrossPage; }
-outcome ProjectCopyPartOutcome: { type: "copied" | "unchanged"; images: number; locales: Array<string>; references: number; }
+outcome ProjectCopyPartOutcome: { type: "copied" | "unchanged"; drafts: number; images: number; locales: Array<string>; references: number; }
 outcome ProjectCopyPartOutcome: { type: "failed"; reason: ProjectCopyFailure; }
 outcome ProjectCopyPartOutcome: { type: "skipped"; }
 outcome ProjectExportOutcome: { type: "exported"; document: Record<string, unknown>; imageCount: number; unservedLocales: Array<string>; pendingParents: number; answersOmitted: number; }

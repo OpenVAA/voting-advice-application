@@ -6,6 +6,7 @@ import { externalIdLookup } from './collectionImport';
 import { importProject } from './projectContent';
 import { questionReader } from './questionReader';
 import { readStoredRows } from './storedRows';
+import type { ImportIssue } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { StoredMember } from '#lib/admin/settings/settingsForm.ts';
 import type { AdminWriter, SaveSettingsOutcome, TextOverrides } from '#lib/api/adminWriter.ts';
 import type { ProjectImportOutcome } from './projectContent';
@@ -41,12 +42,12 @@ export type ProjectCopyFailure = 'answered' | 'changed' | 'forbidden' | 'languag
 
 /**
  * The outcome of one part.
- * - `copied`, `unchanged`: `images`, how many images were left out, `locales`, the languages of the source that the target does not offer and whose texts were left out, and `references`, how many references were left out because the target does not have the election, constituency or question they name.
+ * - `copied`, `unchanged`: `drafts`, how many published categories and questions arrived as drafts because they lack something a published one needs in the target, such as a name in each of its languages, `images`, how many images were left out, `locales`, the languages of the source that the target does not offer and whose texts were left out, and `references`, how many references were left out because the target does not have the election, constituency or question they name.
  * - `failed`: why, with nothing of the part written.
  * - `skipped`: not tried, because a part before it failed.
  */
 export type ProjectCopyPartOutcome =
-  | { type: 'copied' | 'unchanged'; images: number; locales: Array<string>; references: number }
+  | { type: 'copied' | 'unchanged'; drafts: number; images: number; locales: Array<string>; references: number }
   | { type: 'failed'; reason: ProjectCopyFailure }
   | { type: 'skipped' };
 
@@ -152,15 +153,42 @@ async function importRows(
 ): Promise<ProjectCopyPartOutcome> {
   if (read.type !== 'success') return failed(read.type === 'refusedRows' ? 'unfit' : 'failure');
   const { format, version } = PROJECT_FORMAT;
-  const outcome = await importProject(target, { ...read.document, format, version }, { locales });
+  const document: Record<string, unknown> = { ...read.document, format, version };
+  let outcome = await importProject(target, document, { locales });
+  let drafts = 0;
+  while (outcome.type === 'invalid') {
+    const made = unpublishUnready(document, outcome.issues);
+    if (made === 0) break;
+    drafts += made;
+    outcome = await importProject(target, document, { locales });
+  }
   if (outcome.type === 'imported' || outcome.type === 'unchanged')
     return {
       type: outcome.type === 'imported' ? 'copied' : 'unchanged',
+      drafts,
       images: read.imageCount,
       locales: [...(read.stored.unservedLocales ?? [])],
       references
     };
   return failed(failureOf(outcome));
+}
+
+/**
+ * Make drafts of the items that cannot be published in the target, when the issues are about nothing else. A category's readiness depends on its questions', so making a question a draft can leave its category unready in turn.
+ * @returns How many items became drafts; none when another issue remains.
+ */
+function unpublishUnready(document: Record<string, unknown>, issues: ReadonlyArray<ImportIssue>): number {
+  if (issues.some(({ code }) => code !== 'not_ready')) return 0;
+  let made = 0;
+  for (const { path } of issues) {
+    const [collection, index] = path;
+    const items = document[String(collection)] as Array<Record<string, unknown>> | undefined;
+    const item = items?.[Number(index)];
+    if (!item || item.draft !== false) continue;
+    item.draft = true;
+    made += 1;
+  }
+  return made;
 }
 
 function failureOf(outcome: Exclude<ProjectImportOutcome, { type: 'imported' | 'unchanged' }>): ProjectCopyFailure {
@@ -172,6 +200,7 @@ function failureOf(outcome: Exclude<ProjectImportOutcome, { type: 'imported' | '
     case 'refused':
       return outcome.reason === 'changed' || outcome.reason === 'forbidden' ? outcome.reason : 'unfit';
     case 'invalid':
+      return outcome.issues.some(({ code }) => code === 'refused_answers') ? 'answered' : 'unfit';
     case 'refusedRows':
       return 'unfit';
   }
@@ -225,7 +254,7 @@ async function copySettings(source: AdminWriter, target: AdminWriter): Promise<P
     expected.push(stored[key] === undefined ? { path } : { path, value: stored[key] });
     changes.push({ path, value: next });
   }
-  const left = { images: 0, locales: [], references };
+  const left = { drafts: 0, images: 0, locales: [], references };
   if (changes.length === 0) return { type: 'unchanged', ...left };
   const outcome = await target.saveAppSettings(expected, changes);
   return outcome.type === 'saved' ? { type: 'copied', ...left } : failed(saveFailureOf(outcome));
@@ -263,7 +292,7 @@ async function copyTexts(
       (expected[key] ??= {})[locale] = before;
       (changes[key] ??= {})[locale] = text;
     }
-  const report = { images: 0, locales: [...omitted], references: 0 };
+  const report = { drafts: 0, images: 0, locales: [...omitted], references: 0 };
   if (Object.keys(changes).length === 0) return { type: 'unchanged', ...report };
   const outcome = await target.saveTextOverrides(expected, changes);
   return outcome.type === 'saved' ? { type: 'copied', ...report } : failed(saveFailureOf(outcome));

@@ -152,7 +152,7 @@ describe('the texts', () => {
     });
     const target = projectWriter({ locales: ['en'], texts: { 'a.b': { en: 'Old' }, 'a.c': { en: 'Same' } } });
     const [{ outcome }] = await copy(source, target, 'texts');
-    expect(outcome).toEqual({ type: 'copied', images: 0, locales: ['fi'], references: 0 });
+    expect(outcome).toEqual({ type: 'copied', drafts: 0, images: 0, locales: ['fi'], references: 0 });
     expect(target.saveTextOverrides).toHaveBeenCalledExactlyOnceWith(
       { 'a.b': { en: 'Old' } },
       { 'a.b': { en: 'New' } }

@@ -275,7 +275,7 @@ No user writes, changes or deletes a row.
 `copyProject` of `apps/frontend/src/lib/server/admin/projectCopy.ts` copies the set-up of one project into another, for server code: no page of the Admin App calls it. It takes one writer for each project and any of four parts:
 
 - `structure`: the elections, constituency groups and constituencies.
-- `questions`: the question categories and questions. References to elections and constituencies the target does not have are left out and counted.
+- `questions`: the question categories and questions. References to elections and constituencies the target does not have are left out and counted. A published item that the target could not publish, usually for want of a name in one of its languages, arrives as a draft and is counted. An item the target already has keeps its status.
 - `settings`: the app settings, each top-level member replacing the target's. The ids of elections, constituency groups and questions become those of the target's rows, and a setting that names a row the target does not have is left out and counted. `access`, `admin`, `mail` and `ext` belong to the source and stay out.
 - `texts`: the reworded texts, in the languages of the target.
 
