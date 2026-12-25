@@ -1,5 +1,5 @@
 /**
- * The seven operations of contestant-admin over fake dependencies: the arguments each SQL function is called with, the actor, the refusals passed through, the order of the address change and of a link, the slot given back after a failure, the outcome notices mailed once per recipient, and logs that carry no address, link, token, identifier, name or reason.
+ * The operations of contestant-admin but those of a mailing and the announcement (`mailings.test.ts`) over fake dependencies: the arguments each SQL function is called with, the actor, the refusals passed through, the order of the address change and of a link, the slot given back after a failure, the outcome notices mailed once per recipient, and logs that carry no address, link, token, identifier, name or reason.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -89,6 +89,11 @@ function fake(options: FakeOptions = {}): Fake {
       calls.push(['accountLocale', userId]);
       return options.accountLocale ?? null;
     },
+    async accountAddress(userId) {
+      calls.push(['accountAddress', userId]);
+      return null;
+    },
+    dailyLimit: 10000,
     async signUpClosed() {
       calls.push(['signUpClosed']);
       return options.signUpClosed ?? true;
@@ -182,10 +187,40 @@ function linkRequest(overrides: Partial<LinkRequest> = {}): LinkRequest {
     projectId: PROJECT,
     entityType: 'candidate',
     entityId: ENTITY,
-    target: { kind: 'account', userId: USER },
+    target: { kind: 'account', userId: USER, mail: 'recovery' },
     ...overrides
   };
 }
+
+describe('matches', () => {
+  const request: ContestantAdminRequest = {
+    operation: 'matches',
+    projectId: PROJECT,
+    entityType: 'organization',
+    query: 'virta',
+    filters: { account_state: 'invited' }
+  };
+
+  it('asks for every id the search finds, with the mask, and answers them', async () => {
+    const { deps, calls } = fake({ rpc: { admin_contestant_ids: [ENTITY, INVITATION] } });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
+      ok: true,
+      result: { ids: [ENTITY, INVITATION] }
+    });
+    expect(rpcArgs(calls, 'admin_contestant_ids')).toStrictEqual({
+      p_project_id: PROJECT,
+      p_entity_type: 'organization',
+      p_query: 'virta',
+      p_filters: { account_state: 'invited' },
+      p_mask: MASK
+    });
+  });
+
+  it('answers the internal error for an answer that is not a list', async () => {
+    const { deps } = fake({ rpc: { admin_contestant_ids: { total: 0 } } });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toMatchObject({ error: 'internal' });
+  });
+});
 
 describe('list', () => {
   it('asks for one page at the page size, with the filters as the SQL names them, the mask and the locale', async () => {
@@ -294,10 +329,12 @@ describe('reveal', () => {
   };
 
   it('returns the value, with the verified caller as the actor', async () => {
-    const { deps, calls, logs } = fake({ rpc: { admin_identifier_reveal: { value: IDENTIFIER } } });
+    const { deps, calls, logs } = fake({
+      rpc: { admin_identifier_reveal: { value: IDENTIFIER, personal_identifiers: { birth_date: '1990-01-15' } } }
+    });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { value: IDENTIFIER }
+      result: { value: IDENTIFIER, personal_identifiers: { birth_date: '1990-01-15' } }
     });
     expect(rpcArgs(calls, 'admin_identifier_reveal')).toStrictEqual({
       p_project_id: PROJECT,
@@ -310,10 +347,10 @@ describe('reveal', () => {
   });
 
   it('returns a null value for an account with no identifier', async () => {
-    const { deps } = fake({ rpc: { admin_identifier_reveal: { value: null } } });
+    const { deps } = fake({ rpc: { admin_identifier_reveal: { value: null, personal_identifiers: {} } } });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { value: null }
+      result: { value: null, personal_identifiers: {} }
     });
   });
 
@@ -483,6 +520,31 @@ describe('send-link and copy-link', () => {
     expect(link.searchParams.has('next')).toBe(false);
   });
 
+  it.each(['send-link', 'copy-link'] as const)(
+    'makes the sign-in link an administrator asks for, for an account: %s',
+    async (operation) => {
+      const { deps, calls, mails } = fake({ rpc: { admin_link_request: { email: OLD, mail: 'recovery' } } });
+      const answer = await runContestantAdminOperation(
+        linkRequest({ operation, target: { kind: 'account', userId: USER, mail: 'sign-in' } }),
+        ACTOR,
+        deps
+      );
+      expect(answer).toMatchObject({ ok: true, result: { mail: 'sign-in' } });
+      expect(names(calls)).toContain('mintMagicLink');
+      expect(names(calls)).not.toContain('mintRecoveryToken');
+      expect(rpcArgs(calls, 'admin_audit_record')).toMatchObject({ p_fields: [], p_details: { link: 'sign-in' } });
+      if (operation === 'copy-link') {
+        const { link } = (answer as { result: { link: string } }).result;
+        expect(new URL(link).searchParams.get('type')).toBe('magiclink');
+        expect(mails).toEqual([]);
+      } else {
+        expect(mails).toHaveLength(1);
+        expect(mails[0].subject).toBe(renderAdminSignInMail(mails[0].locale, '').subject);
+        expect(mails[0].text).toContain('type=magiclink');
+      }
+    }
+  );
+
   it('creates the passwordless user before minting a sign-in link for an invitation, in the project locale', async () => {
     const { deps, calls, mails } = fake({
       rpc: { admin_link_request: { email: NEW, mail: 'sign-in' } },
@@ -520,7 +582,8 @@ describe('send-link and copy-link', () => {
       p_entity_type: 'candidate',
       p_entity_id: ENTITY,
       p_action: 'link.copy',
-      p_fields: []
+      p_fields: [],
+      p_details: { link: 'recovery' }
     });
     expect(mails).toEqual([]);
     expect(JSON.stringify(logs)).not.toContain(TOKEN);
@@ -531,7 +594,12 @@ describe('send-link and copy-link', () => {
     await runContestantAdminOperation(linkRequest(), ACTOR, deps);
     const order = names(calls);
     expect(order.indexOf('rpc:admin_audit_record')).toBeGreaterThan(order.indexOf('sendMail'));
-    expect(rpcArgs(calls, 'admin_audit_record')).toMatchObject({ p_actor: ACTOR, p_action: 'link.send', p_fields: [] });
+    expect(rpcArgs(calls, 'admin_audit_record')).toMatchObject({
+      p_actor: ACTOR,
+      p_action: 'link.send',
+      p_fields: [],
+      p_details: { link: 'recovery' }
+    });
   });
 
   it('records nothing for a link that could not be minted or mailed', async () => {

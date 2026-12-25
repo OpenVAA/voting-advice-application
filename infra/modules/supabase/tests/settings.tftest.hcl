@@ -525,6 +525,34 @@ run "identity_provider_without_a_module_is_refused" {
   expect_failures = [var.identity_provider]
 }
 
+run "daily_mail_allowance_is_sent_only_when_set" {
+  command = plan
+
+  variables {
+    daily_mail_allowance = 2500
+  }
+
+  assert {
+    condition     = [for s in supabase_edge_function_secrets.this.secrets : nonsensitive(s.value) if s.name == "DAILY_MAIL_ALLOWANCE"] == ["2500"]
+    error_message = "DAILY_MAIL_ALLOWANCE is not sent once with daily_mail_allowance's value."
+  }
+
+  assert {
+    condition     = contains(output.managed_function_secret_names, "DAILY_MAIL_ALLOWANCE")
+    error_message = "managed_function_secret_names does not name DAILY_MAIL_ALLOWANCE although it is sent."
+  }
+}
+
+run "daily_mail_allowance_refuses_a_fraction" {
+  command = plan
+
+  variables {
+    daily_mail_allowance = 0.5
+  }
+
+  expect_failures = [var.daily_mail_allowance]
+}
+
 run "identity_match_mask_is_sent_only_when_set" {
   command = plan
 

@@ -1,9 +1,9 @@
 /**
- * The mails of the account functions in every locale the application has messages for, and the resolution of a requested locale: the sign-in mail, the recovery mail, the mail that asks the holder of a typed address to confirm it for an account registered with an identity provider, the sign-in mail and the recovery mail the election administrators send from the Admin App, the notice, with no link, that the election administrators changed an account's sign-in address, and the notice, with no link, of how they resolved a contestant's requests.
+ * The mails of the account functions in every locale the application has messages for, and the resolution of a requested locale: the sign-in mail, the recovery mail, the mail that asks the holder of a typed address to confirm it for an account registered with an identity provider, the sign-in mail and the recovery mail the election administrators send from the Admin App, the notice, with no link, that the election administrators changed an account's sign-in address, the notice, with no link, of how they resolved a contestant's requests, and the announcement that they invited somebody, whose link opens the page where a sign-in link is asked for.
  *
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
- * Each of the five link mails (sign-in, recovery, address confirmation, and the administrators' sign-in and recovery) is five sentences per locale, the shipped defaults: a subject that starts with the app name, the sentence before the link, the link's label, the sentences after it and the sentence for a recipient who did not ask or did not expect it. A project may override the app name (`dynamic.appName`) and each sentence (`accountAccess.<mail>.<part>`) in its stored translation overrides, read through {@link parseMailSettings}; an override is used only in its own locale and enters the mail as text. `{appName}` in any sentence is replaced by the app name. The link is the only value the function builds, and it is inserted once, in its own paragraph, never into or from a sentence. The two notices carry no link, and a project overrides their sentences in the same way (`accountAccess.addressChangeNotice.<part>`, `accountAccess.requestOutcomeNotice.<part>`); the request-outcome notice inserts the requested name, the party name and the reason as text, escaped in the html part. An Edge Function is its own deployment unit and cannot import the application's message catalogues, so the defaults live here.
+ * Each of the link mails (sign-in, recovery, address confirmation, the administrators' sign-in and recovery, and the announcement) is five sentences per locale, the shipped defaults: a subject that starts with the app name, the sentence before the link, the link's label, the sentences after it and the sentence for a recipient who did not ask or did not expect it. A project may override the app name (`dynamic.appName`) and each sentence (`accountAccess.<mail>.<part>`) in its stored translation overrides, read through {@link parseMailSettings}; an override enters the mail as text, and a sentence's is used only in its own locale. `{appName}` in any sentence is replaced by the app name of {@link appNameOf}. The link is the only value the function builds, and it is inserted once, in its own paragraph, never into or from a sentence. The two notices carry no link, and a project overrides their sentences in the same way (`accountAccess.addressChangeNotice.<part>`, `accountAccess.requestOutcomeNotice.<part>`); the request-outcome notice inserts the requested name, the party name and the reason as text, escaped in the html part. An Edge Function is its own deployment unit and cannot import the application's message catalogues, so the defaults live here.
  *
  * The html part of the sign-in and recovery mails, the administrators' two included, carries the project's branding when the settings hold one, built by `mailBranding.ts`; the text part never changes.
  */
@@ -26,16 +26,17 @@ export type MailLocale = (typeof MAIL_LOCALES)[number];
 /** The locale used when neither the request nor the project names one of the set. */
 export const DEFAULT_MAIL_LOCALE: MailLocale = 'en';
 
-/** The five link mails, by the name their overrides carry in `accountAccess.<mail>.<part>`. */
+/** The link mails, by the name their overrides carry in `accountAccess.<mail>.<part>`. */
 export const MAIL_OVERRIDE_MAILS = [
   'signIn',
   'recovery',
   'addressConfirmation',
   'adminSignIn',
-  'adminRecovery'
+  'adminRecovery',
+  'announcement'
 ] as const;
 
-/** One of the five link mails, by the name its overrides carry. */
+/** One of the link mails, by the name its overrides carry. */
 export type OverridableMail = (typeof MAIL_OVERRIDE_MAILS)[number];
 
 /** The five sentences of a link mail, by the name their overrides carry in `accountAccess.<mail>.<part>`. */
@@ -176,7 +177,7 @@ export function resolveMailLocale(
  *
  * `locales` keeps the members of a list that are mail locales, in order and once each; a list that keeps none, `null`, an absent member and any other value read as `null`.
  *
- * Only `dynamic.appName`, the keys `accountAccess.<mail>.<part>` of the five link mails and their five parts, and the keys `accountAccess.addressChangeNotice.<part>` and `accountAccess.requestOutcomeNotice.<part>` of the two notices' sentences are kept, each only in the locales of the set and only as strings. A value is trimmed and then kept only when it is not empty and within its bound: the app name and a subject on one line, at most 100 and 200 characters, any other sentence at most 1000. A value that breaks its rule is left out, so its mail uses the shipped sentence.
+ * Only `dynamic.appName`, the keys `accountAccess.<mail>.<part>` of the link mails and their five parts, and the keys `accountAccess.addressChangeNotice.<part>` and `accountAccess.requestOutcomeNotice.<part>` of the two notices' sentences are kept, each only in the locales of the set and only as strings. A value is trimmed and then kept only when it is not empty and within its bound: the app name and a subject on one line, at most 100 and 200 characters, any other sentence at most 1000. A value that breaks its rule is left out, so its mail uses the shipped sentence.
  *
  * `senderName` is kept only when {@link isMailSenderName} admits it, and `adminContact` only when it is `{ email }` with a bare address ({@link isBareAddress}); either is `null` otherwise. Never throws: an answer of any other shape reads as the empty settings.
  *
@@ -318,9 +319,25 @@ export function renderAdminRecoveryMail(
 }
 
 /**
+ * Render the announcement that the election administrators invited somebody to the Contestant App, for a locale.
+ *
+ * @param locale - The locale to render; a value outside the set renders the default locale
+ * @param link - The page where a sign-in link is asked for, which carries no token
+ * @param settings - The project's mail settings
+ * @returns The locale, the subject, the text part and the html part
+ */
+export function renderAnnouncementMail(
+  locale: MailLocale,
+  link: string,
+  settings: MailSettings = EMPTY_MAIL_SETTINGS
+): RenderedMail {
+  return render('announcement', ANNOUNCEMENT_MAIL_TEMPLATES, locale, link, settings);
+}
+
+/**
  * Render the address-change notice for a locale.
  *
- * Each sentence is the project's override in exactly that locale, else the shipped one, with `{appName}` replaced by the project's app name for the locale, else the shipped one. The sentences enter the text part as written and the html part HTML-escaped.
+ * Each sentence is the project's override in exactly that locale, else the shipped one, with `{appName}` replaced by the app name of {@link appNameOf}. The sentences enter the text part as written and the html part HTML-escaped.
  *
  * @param locale - The locale to render; a value outside the set renders the default locale
  * @param settings - The project's mail settings
@@ -334,7 +351,7 @@ export function renderAddressChangeNotice({
   settings?: MailSettings;
 }): RenderedMail {
   const resolved = resolveMailLocale(locale);
-  const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
+  const appName = appNameOf(settings, resolved);
   const shipped = ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES[resolved];
   function part(name: AddressChangeNoticePart): string {
     return (settings.sentences[`accountAccess.addressChangeNotice.${name}`]?.[resolved] ?? shipped[name]).replace(
@@ -373,7 +390,7 @@ export function renderRequestOutcomeNotice({
   settings?: MailSettings;
 }): RenderedMail {
   const resolved = outcomeNoticeLocale(resolveMailLocale(locale), notices, settings.defaultLocale);
-  const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
+  const appName = appNameOf(settings, resolved);
   const shipped = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[resolved];
   function sentence(name: RequestOutcomeNoticePart): string {
     return settings.sentences[`accountAccess.requestOutcomeNotice.${name}`]?.[resolved] ?? shipped[name];
@@ -483,7 +500,7 @@ function render(
   branding: MailBranding | null = null
 ): RenderedMail {
   const resolved = resolveMailLocale(locale);
-  const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
+  const appName = appNameOf(settings, resolved);
   function part(name: MailPart): string {
     return (settings.sentences[`accountAccess.${mail}.${name}`]?.[resolved] ?? shipped[resolved][name]).replace(
       /\{appName\}/g,
@@ -555,16 +572,35 @@ export const DEFAULT_APP_NAMES: Readonly<Record<MailLocale, string>> = Object.fr
 });
 
 /** The translation-override key of the app name. */
-const APP_NAME_KEY = 'dynamic.appName';
+export const APP_NAME_KEY = 'dynamic.appName';
+
+/**
+ * The app's name in a mail: the project's own in the mail's locale, else in the project's default locale, else in the first locale by code that the project offers and has one in, else the shipped name in the mail's locale. `projectTextOf` of the frontend keeps the same order, so that a mail and a page name the app alike.
+ *
+ * @param settings - The project's mail settings
+ * @param locale - The locale the mail is written in
+ * @returns The name
+ */
+export function appNameOf(
+  { appNames, defaultLocale, locales }: Pick<MailSettings, 'appNames' | 'defaultLocale' | 'locales'>,
+  locale: MailLocale
+): string {
+  // MAIL_LOCALES is in the order of the codes.
+  const offered = MAIL_LOCALES.filter((code) => !locales || locales.includes(code));
+  const source = [locale, ...offered.filter((code) => code === defaultLocale), ...offered].find(
+    (code) => appNames[code]
+  );
+  return (source && appNames[source]) ?? DEFAULT_APP_NAMES[locale];
+}
 
 /** The longest app name, after trimming. */
-const MAX_APP_NAME_LENGTH = 100;
+export const MAX_APP_NAME_LENGTH = 100;
 
 /** The longest subject override, after trimming. */
-const MAX_SUBJECT_LENGTH = 200;
+export const MAX_SUBJECT_LENGTH = 200;
 
 /** The longest override of any other sentence, after trimming. */
-const MAX_SENTENCE_LENGTH = 1000;
+export const MAX_SENTENCE_LENGTH = 1000;
 
 /**
  * Freeze one locale's sentences of a link mail.
@@ -861,6 +897,61 @@ export const ADMIN_RECOVERY_MAIL_TEMPLATES: Readonly<Record<MailLocale, MailSent
 });
 
 /**
+ * The sentences of the announcement the election administrators mail to the people they invited, per locale, in the five parts of the sign-in mail. Its link opens the page where a sign-in link is asked for and signs nobody in, which the fourth part says.
+ */
+export const ANNOUNCEMENT_MAIL_TEMPLATES: Readonly<Record<MailLocale, MailSentences>> = Object.freeze({
+  da: sentences(
+    '{appName}: Du er inviteret til at deltage',
+    'Valgets administratorer har inviteret dig til at udfylde dine svar i {appName}. Åbn denne side for at begynde:',
+    'Bed om et login-link',
+    'Skriv den e-mailadresse, som denne besked blev sendt til, på siden, så sender vi dig et link til at logge ind. Du kan bede om et nyt link, når du har brug for det.',
+    'Hvis du ikke ventede denne besked, skal du kontakte valgets administratorer.'
+  ),
+  en: sentences(
+    '{appName}: You are invited to take part',
+    'The election administrators have invited you to fill in your answers in {appName}. Open this page to begin:',
+    'Ask for a sign-in link',
+    'On the page, enter the email address this message was sent to, and we will email you a link that signs you in. You can ask for a new link whenever you need one.',
+    'If you did not expect this message, contact the election administrators.'
+  ),
+  et: sentences(
+    '{appName}: Oled kutsutud osalema',
+    'Valimiste korraldajad on kutsunud sind oma vastuseid rakenduses {appName} täitma. Alustamiseks ava see leht:',
+    'Küsi sisselogimislinki',
+    'Sisesta lehel e-posti aadress, millele see kiri saadeti, ja saadame sulle lingi sisselogimiseks. Uut linki saad küsida alati, kui seda vajad.',
+    'Kui sa seda kirja ei oodanud, võta ühendust valimiste korraldajatega.'
+  ),
+  fi: sentences(
+    '{appName}: Sinut on kutsuttu mukaan',
+    'Vaalien järjestäjät ovat kutsuneet sinut täyttämään vastauksesi. Sovelluksen nimi on {appName}. Aloita avaamalla tämä sivu:',
+    'Pyydä kirjautumislinkki',
+    'Anna sivulla sähköpostiosoite, johon tämä viesti lähetettiin, niin lähetämme sinulle linkin, jolla kirjaudut sisään. Voit pyytää uuden linkin aina, kun tarvitset sellaisen.',
+    'Jos et odottanut tätä viestiä, ota yhteyttä vaalien järjestäjiin.'
+  ),
+  fr: sentences(
+    '{appName} : Vous êtes invité(e) à participer',
+    "Les administrateurs de l'élection vous invitent à remplir vos réponses dans {appName}. Ouvrez cette page pour commencer :",
+    'Demander un lien de connexion',
+    "Sur la page, saisissez l'adresse e-mail à laquelle ce message a été envoyé, et nous vous enverrons un lien qui vous connecte. Vous pouvez demander un nouveau lien chaque fois que vous en avez besoin.",
+    "Si vous ne vous attendiez pas à ce message, contactez les administrateurs de l'élection."
+  ),
+  lb: sentences(
+    '{appName}: Dir sidd invitéiert matzemaachen',
+    "D'Administrateure vun de Wahlen hunn Iech invitéiert, Är Äntwerten an {appName} anzeginn. Maacht dës Säit op, fir unzefänken:",
+    'E Login-Link ufroen',
+    "Gitt op der Säit d'E-Mail-Adress an, un déi dëse Message geschéckt gouf, da schécke mir Iech e Link, mat deem Dir Iech umellt. Dir kënnt ëmmer en neie Link ufroen, wann Dir ee braucht.",
+    "Wann Dir dëse Message net erwaart hutt, kontaktéiert d'Administrateure vun de Wahlen."
+  ),
+  sv: sentences(
+    '{appName}: Du är inbjuden att delta',
+    'Valets administratörer har bjudit in dig att fylla i dina svar i {appName}. Öppna den här sidan för att börja:',
+    'Be om en inloggningslänk',
+    'Ange på sidan den e-postadress som det här meddelandet skickades till, så skickar vi en länk som loggar in dig. Du kan be om en ny länk när du behöver en.',
+    'Om du inte väntade dig det här meddelandet, kontakta valets administratörer.'
+  )
+});
+
+/**
  * The sentences of the notice mailed when the election administrators change the sign-in address of an account, per locale. It goes to the old address and to the new one alike, so it names neither: it says that the address was changed by the administrators and that the new one signs in from now on, and tells a recipient who did not expect the change to contact them. It carries no link.
  */
 export const ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, NoticeSentences>> = Object.freeze({
@@ -1002,3 +1093,20 @@ export const REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, 
       closing: 'Om du har frågor, kontakta valets administratörer för {appName}.'
     })
   });
+
+/** The shipped sentences of every account mail, by the name its overrides carry in `accountAccess.<mail>.<part>`. */
+export const MAIL_TEMPLATES = Object.freeze({
+  signIn: SIGN_IN_MAIL_TEMPLATES,
+  recovery: RECOVERY_MAIL_TEMPLATES,
+  addressConfirmation: ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
+  adminSignIn: ADMIN_SIGN_IN_MAIL_TEMPLATES,
+  adminRecovery: ADMIN_RECOVERY_MAIL_TEMPLATES,
+  announcement: ANNOUNCEMENT_MAIL_TEMPLATES,
+  addressChangeNotice: ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES,
+  requestOutcomeNotice: REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES
+}) satisfies Readonly<
+  Record<
+    OverridableMail | 'addressChangeNotice' | 'requestOutcomeNotice',
+    Readonly<Record<MailLocale, Readonly<Record<string, string>>>>
+  >
+>;

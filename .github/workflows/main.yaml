@@ -197,6 +197,9 @@ jobs:
       - name: "Check that the built server exits by itself after its drain"
         run: yarn check:shutdown-exit
 
+      - name: "Check that the voter's pages load no part of the Admin App's component library"
+        run: yarn check:voter-bundle
+
   docker-image-build:
     # Builds the `production` target of `apps/frontend/Dockerfile` from the repo root. That is the
     # image `docker-compose.dev.yml` runs (`target: production`) and the one the AWS deploy pipeline
@@ -546,23 +549,24 @@ jobs:
         run: yarn workspace @openvaa/dev-seed test:unit
 
       # With SUPABASE_URL set, `describe.skipIf` in the frontend's
-      # supabaseDataWriter.integration.test.ts, supabaseAdminWriter.integration.test.ts and
-      # projectForHost.integration.test.ts is false, so the data writer's grant scoping, frozen names
+      # supabaseDataWriter.integration.test.ts, supabaseAdminWriter.integration.test.ts,
+      # projectForHost.integration.test.ts and projectTransfer.integration.test.ts is false, so the data writer's grant scoping, frozen names
       # and nomination-set writes, the admin writer's project administration calls and their refusals,
-      # and the host lookup's answers for verified, unverified and archived hosts execute against this
-      # instance. The host lookup test writes its rows with the runner's `psql`.
+      # the host lookup's answers for verified, unverified and archived hosts, and the move of a whole
+      # project into another one execute against this instance. The host lookup test writes its rows with the runner's `psql`.
       # The frontend's workspace dependencies are built first because the tests import them as built
       # packages, and `svelte-kit sync` writes the `$app/tsconfig` the frontend's tsconfig extends,
       # without which Vite cannot start.
       # One command per file: vitest fails only when none of its filters matches a file, so a renamed
       # file would drop out of a shared command unseen.
-      - name: "Run the frontend data writer, admin writer and host lookup integration tests"
+      - name: "Run the frontend data writer, admin writer, host lookup and project transfer integration tests"
         run: |
           yarn build --filter=@openvaa/frontend^...
           yarn workspace @openvaa/frontend svelte-kit sync
           yarn workspace @openvaa/frontend vitest run supabaseDataWriter.integration
           yarn workspace @openvaa/frontend vitest run supabaseAdminWriter.integration
           yarn workspace @openvaa/frontend vitest run projectForHost.integration
+          yarn workspace @openvaa/frontend vitest run projectTransfer.integration
 
       - name: "Stop Supabase"
         if: always()

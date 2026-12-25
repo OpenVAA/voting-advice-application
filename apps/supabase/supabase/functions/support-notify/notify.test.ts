@@ -5,8 +5,9 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { handleNotify, presentedKeysOf } from './notify.ts';
+import { handleNotify } from './notify.ts';
 import { EMPTY_MAIL_SETTINGS } from '../_shared/mailTemplates.ts';
+import { presentedKeysOf } from '../_shared/platformCaller.ts';
 import type { LogFields } from '../_shared/failureDetail.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { ServedProject } from '../_shared/servedProject.ts';

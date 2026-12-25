@@ -24,14 +24,20 @@ vi.mock('../_shared/clients.ts', () => ({
     async rpc(name: string) {
       if (name === 'project_primary_host') return { data: database.host, error: null };
       database.asked.push(name);
-      const data = name === 'admin_contestant_page' ? { rows: [], total: 0 } : { accounts: [], invitations: [] };
-      return { data, error: null };
+      return { data: ANSWERS[name], error: null };
     },
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { status: database.status }, error: null }) }) })
     })
   })
 }));
+
+/** What each read's SQL function answers. */
+const ANSWERS: Record<string, unknown> = {
+  admin_contestant_page: { rows: [], total: 0 },
+  admin_contestant_ids: [],
+  admin_contestant_account: { accounts: [], invitations: [] }
+};
 
 const ENVIRONMENT: Record<string, string> = {
   PROJECT_RESOLUTION: 'host',
@@ -63,12 +69,20 @@ async function ask(operation: string, fields: Record<string, unknown> = {}): Pro
 
 const READS: Array<[string, Record<string, unknown>, string]> = [
   ['list', {}, 'admin_contestant_page'],
+  ['matches', {}, 'admin_contestant_ids'],
   ['account', { entity_id: ENTITY }, 'admin_contestant_account']
 ];
 
 const LINKS: Array<[string, Record<string, unknown>]> = [
   ['send-link', { entity_id: ENTITY, user_id: USER }],
-  ['copy-link', { entity_id: ENTITY, user_id: USER }]
+  ['copy-link', { entity_id: ENTITY, user_id: USER }],
+  ['announce', { request_id: USER, entity_ids: [ENTITY] }],
+  ['mailing-preview', { mailing_id: ENTITY }],
+  ['mailing-test', { mailing_id: ENTITY }],
+  [
+    'mailing-start',
+    { mailing_id: ENTITY, digest: '0'.repeat(32), updated_at: '2026-12-24T10:00:00+00:00', recipients: 1 }
+  ]
 ];
 
 describe('contestant-admin for a project with no verified primary host', () => {

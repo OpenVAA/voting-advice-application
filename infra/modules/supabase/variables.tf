@@ -113,6 +113,17 @@ variable "mail_reply_to" {
   }
 }
 
+variable "daily_mail_allowance" {
+  description = "The most mails a project's administrators can send to many people within 24 hours, mass mails and announcements together, test mails included. Sent to the functions as DAILY_MAIL_ALLOWANCE only when set; null, the default, leaves the functions' own limit of 10000. Keep it under the SMTP provider's daily quota, which every project and the sign-in mails share."
+  type        = number
+  default     = null
+
+  validation {
+    condition     = var.daily_mail_allowance == null || try(floor(var.daily_mail_allowance) == var.daily_mail_allowance && var.daily_mail_allowance >= 1 && var.daily_mail_allowance <= 1000000, false)
+    error_message = "daily_mail_allowance must be a whole number from 1 to 1000000."
+  }
+}
+
 variable "smtp_user" {
   description = "SMTP user name, taken from TF_VAR_smtp_user in the operator's shell and never written to a tracked file. For SES it is the access key id of the SMTP user, half of the mail credential. Used only when smtp is set, and then required. It is sent to the Edge Functions as SMTP_USER and, only while enable_send_email_hook is false, to the auth service with the password through the settings resource of its own, so it appears in no plan diff and in no tracked file."
   type        = string

@@ -7,11 +7,11 @@
  */
 
 import { renderSupportTicketNotice } from './ticketNotice.ts';
-import { constantTimeEqual } from '../_shared/constantTimeEqual.ts';
 import { bindLog, describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
-import { bearerToken, isPlainObject, isUuid } from '../_shared/guards.ts';
+import { isPlainObject, isUuid } from '../_shared/guards.ts';
 import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
-import { DEFAULT_APP_NAMES, resolveMailLocale } from '../_shared/mailTemplates.ts';
+import { appNameOf, resolveMailLocale } from '../_shared/mailTemplates.ts';
+import { platformRequestId } from '../_shared/platformCaller.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
@@ -55,7 +55,7 @@ const MAIL_NAME = 'supportTicketNotice';
 
 /** The effects one request of the flow uses. */
 export interface NotifyDeps {
-  /** The values the request presented as keys, its `apikey` header and its Bearer token, as read; see {@link presentedKeysOf}. */
+  /** The values the request presented as keys, its `apikey` header and its Bearer token, as read; see `presentedKeysOf`. */
   presentedKeys: Array<string>;
   /** The service-role keys the platform injects; it may throw on a deployment whose key is not configured. */
   serviceRoleKeys: () => Array<string>;
@@ -97,23 +97,10 @@ export async function handleNotify(readBody: () => Promise<unknown>, deps: Notif
     return { status, body: { status: word } };
   }
 
-  let admitted: boolean;
-  try {
-    admitted = presentsServiceRoleKey(deps.presentedKeys, deps.serviceRoleKeys());
-  } catch (error) {
-    say({ log }, 'the service-role keys could not be read', describeFailure(error));
-    return answer(500, 'internal');
-  }
-  if (!admitted) return answer(401, 'unauthorized');
-
-  let ticketId: string;
-  try {
-    const body = await readBody();
-    if (!isPlainObject(body) || !isUuid(body.ticket_id)) return answer(400, 'bad-request');
-    ticketId = body.ticket_id;
-  } catch {
-    return answer(400, 'bad-request');
-  }
+  const { presentedKeys, serviceRoleKeys } = deps;
+  const request = await platformRequestId({ readBody, presentedKeys, serviceRoleKeys, key: 'ticket_id', log });
+  if ('refused' in request) return answer(request.status, request.refused);
+  const ticketId = request.id;
 
   let claimed: unknown;
   try {
@@ -153,7 +140,7 @@ export async function handleNotify(readBody: () => Promise<unknown>, deps: Notif
   const locale = resolveMailLocale(settings.defaultLocale, settings);
   const mail = renderSupportTicketNotice({
     locale,
-    appName: settings.appNames[locale] ?? DEFAULT_APP_NAMES[locale],
+    appName: appNameOf(settings, locale),
     ticket: claim.ticket,
     waiting: claim.waiting,
     link: `${served.adminOrigin}/admin/${claim.projectId}/support?ticket=${ticketId}`
@@ -187,32 +174,6 @@ export async function handleNotify(readBody: () => Promise<unknown>, deps: Notif
     say({ log }, 'the sent mark could not be written', describeFailure(error));
   }
   return answer(200, 'sent');
-}
-
-/**
- * Whether any presented value equals any service-role key. Every pair is compared in constant time and every comparison runs, so the time taken does not tell which value, or which key, was close.
- */
-function presentsServiceRoleKey(presented: ReadonlyArray<string>, keys: ReadonlyArray<string>): boolean {
-  let match = false;
-  for (const value of presented) {
-    for (const key of keys) {
-      if (key === '') continue;
-      match = constantTimeEqual(value, key) || match;
-    }
-  }
-  return match;
-}
-
-/**
- * The values a request presents as keys: its `apikey` header, and the token of an `Authorization: Bearer` header.
- *
- * @param headers - The two headers, each null when absent
- * @returns The non-empty values, the `apikey` first
- */
-export function presentedKeysOf(headers: { apikey: string | null; authorization: string | null }): Array<string> {
-  return [headers.apikey, bearerToken(headers.authorization)].filter(
-    (key): key is string => key !== null && key !== ''
-  );
 }
 
 /** Hand the ticket back unnotified; a failure is logged, never thrown. */

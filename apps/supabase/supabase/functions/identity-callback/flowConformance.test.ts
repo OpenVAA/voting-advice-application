@@ -334,6 +334,7 @@ describe('identity-callback flow conformance', () => {
       expect(called.sort()).toEqual([
         'identity_account_find',
         'identity_entity_find_or_create',
+        'identity_identifiers_store',
         'identity_provider_entity_types'
       ]);
       expect(occurrences('.rpc(')).toBe(called.length);
@@ -470,7 +471,9 @@ describe('identity-callback flow conformance', () => {
       expect(branch).toContain(
         'findAccount: (value) => findIdentityAccount(supabaseAdmin, value, placeholderEmailFor(value))'
       );
-      expect(branch).toContain('signInToken: (userId) => signInToken(supabaseAdmin, userId)');
+      expect(branch).toContain(
+        'await keepIdentifiers(supabaseAdmin, userId, matchValue, identifiers); return signInToken(supabaseAdmin, userId);'
+      );
       expect(branch).toContain("return respond(signIn.result, 'token' in signIn ? signIn.token : undefined);");
     });
 

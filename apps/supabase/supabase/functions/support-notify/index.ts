@@ -17,13 +17,14 @@
  * - FUNCTIONS_SECRET_KEY_NAME: the entry of the secret key dictionary the function uses (required; an unset value answers the internal error)
  */
 
-import { handleNotify, presentedKeysOf } from './notify.ts';
+import { handleNotify } from './notify.ts';
 import { serviceRoleKeys } from '../_shared/apiKeys.ts';
 import { secretClient } from '../_shared/clients.ts';
 import { jsonAnswer } from '../_shared/cors.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
 import { sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
+import { platformRequestOf } from '../_shared/platformCaller.ts';
 import { servedProject } from '../_shared/servedProjectEnv.ts';
 
 /** The function's logger; `handleNotify` binds it to the ticket's project once the claim names it. */
@@ -37,29 +38,21 @@ async function rpc(name: string, ticketId: string): Promise<unknown> {
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
-  const answer = await handleNotify(
-    async () => {
-      if (req.method !== 'POST') throw new Error('not a POST');
-      return await req.json();
+  const { readBody, presentedKeys } = platformRequestOf(req);
+  const answer = await handleNotify(readBody, {
+    presentedKeys,
+    serviceRoleKeys,
+    claim: (ticketId) => rpc('support_ticket_claim_notification', ticketId),
+    release: async (ticketId) => {
+      await rpc('support_ticket_notification_failed', ticketId);
     },
-    {
-      presentedKeys: presentedKeysOf({
-        apikey: req.headers.get('apikey'),
-        authorization: req.headers.get('Authorization')
-      }),
-      serviceRoleKeys,
-      claim: (ticketId) => rpc('support_ticket_claim_notification', ticketId),
-      release: async (ticketId) => {
-        await rpc('support_ticket_notification_failed', ticketId);
-      },
-      markSent: async (ticketId) => {
-        await rpc('support_ticket_notification_sent', ticketId);
-      },
-      served: (projectId) => servedProject(projectId, secretClient()),
-      mailSettings: (projectId) => fetchMailSettings(secretClient(), projectId),
-      send: sendMail,
-      log
-    }
-  );
+    markSent: async (ticketId) => {
+      await rpc('support_ticket_notification_sent', ticketId);
+    },
+    served: (projectId) => servedProject(projectId, secretClient()),
+    mailSettings: (projectId) => fetchMailSettings(secretClient(), projectId),
+    send: sendMail,
+    log
+  });
   return jsonAnswer(answer.body, answer.status);
 });

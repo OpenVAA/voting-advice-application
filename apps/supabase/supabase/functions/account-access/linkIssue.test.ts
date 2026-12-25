@@ -1154,7 +1154,7 @@ describe("the project's mail settings", () => {
     expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${ORIGIN}/fi/auth/confirm`]);
     const [mail] = recorded.mails;
     expect(mail.locale).toBe('fi');
-    expect(mail.subject).toBe(renderRecoveryMail('fi', '').subject);
+    expect(mail.subject).toBe(renderRecoveryMail('fi', '', BRANDED).subject);
     expect(mail.text).toContain(`${ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`);
   });
 

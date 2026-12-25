@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { MAIL_LOCALES } from './mailTemplates.ts';
 import {
   APP_NEXT,
+  appPageUrl,
   buildSignInLink,
   confirmPageUrl,
   isRedirectAdmitted,
@@ -70,6 +71,21 @@ describe('confirmPageUrl', () => {
       expect(() => confirmPageUrl({ origin: ORIGIN, locale: locale as MailLocale })).toThrow();
     }
   );
+});
+
+describe('appPageUrl', () => {
+  it.each(MAIL_LOCALES.map((locale) => [locale]))(
+    'opens the email panel of the registration page of %s, with no token',
+    (locale) => {
+      expect(appPageUrl({ origin: ORIGIN, locale, page: 'register' })).toBe(
+        `${ORIGIN}/${locale}/contestant/register?mode=email`
+      );
+    }
+  );
+
+  it('throws for an origin that cannot carry a link', () => {
+    expect(() => appPageUrl({ origin: 'https://vaa.example/app', locale: 'en', page: 'register' })).toThrow();
+  });
 });
 
 describe('buildSignInLink', () => {
