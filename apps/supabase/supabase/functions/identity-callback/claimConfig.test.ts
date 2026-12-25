@@ -8,9 +8,20 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { PERSONAL_IDENTIFIER_KINDS } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { extractIdentifiers, extractIdentityClaims, PROVIDER_CONFIGS, resolveProviderConfig } from './claimConfig';
+import {
+  extractIdentifiers,
+  extractIdentityClaims,
+  IDENTIFIER_KINDS,
+  PROVIDER_CONFIGS,
+  resolveProviderConfig
+} from './claimConfig';
 import type { ProviderKeyword } from './claimConfig';
+
+it('keeps the kinds of identifier the Admin App matches a list by', () => {
+  expect(IDENTIFIER_KINDS).toEqual(PERSONAL_IDENTIFIER_KINDS);
+});
 
 describe('resolveProviderConfig', () => {
   const KEYWORDS = Object.keys(PROVIDER_CONFIGS) as Array<ProviderKeyword>;

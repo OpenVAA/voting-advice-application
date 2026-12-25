@@ -770,7 +770,7 @@ describe("confirmAddress: the project's mail settings", () => {
     await confirmAddress(request({ locale: undefined }), CALLER_TOKEN, deps);
     const [mail] = recorded.mails;
     expect(mail.locale).toBe('fi');
-    expect(mail.subject).toBe(renderAddressConfirmationMail('fi', '').subject);
+    expect(mail.subject).toBe(renderAddressConfirmationMail('fi', '', BRANDED).subject);
     expect(mail.text).toContain(`${ORIGIN}/fi/auth/confirm?`);
   });
 

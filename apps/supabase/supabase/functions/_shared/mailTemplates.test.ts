@@ -1,5 +1,5 @@
 /**
- * The six link mails, the sign-in mail, the recovery mail, the address-confirmation mail, the sign-in and recovery mails the election administrators send and their announcement to the people they invited: five sentences per locale for each, one locale per message directory of the frontend, the project's app name in every subject, and a project's overrides of the app name and of each sentence. The address-change notice and the request-outcome notice: their sentences in every locale, their app name, a project's overrides of each sentence, and the user-supplied values the outcome notice carries, as text in the text part and escaped in the html part.
+ * The link mails, the sign-in mail, the recovery mail, the address-confirmation mail, the sign-in and recovery mails the election administrators send and their announcement to the people they invited: five sentences per locale for each, one locale per message directory of the frontend, the project's app name in every subject, and a project's overrides of the app name and of each sentence. The address-change notice and the request-outcome notice: their sentences in every locale, their app name, a project's overrides of each sentence, and the user-supplied values the outcome notice carries, as text in the text part and escaped in the html part.
  *
  * Every completeness case runs over all six link mails. The locale set, the supported locales of the static settings, the label of the forgot-password control and the app name of each locale are read from their sources rather than restated, so a locale added to the application without a mail, a control renamed without its mail and an app name changed in a catalogue only fail here.
  */
@@ -15,6 +15,7 @@ import {
   ADMIN_RECOVERY_MAIL_TEMPLATES,
   ADMIN_SIGN_IN_MAIL_TEMPLATES,
   ANNOUNCEMENT_MAIL_TEMPLATES,
+  appNameOf,
   DEFAULT_APP_NAMES,
   DEFAULT_MAIL_LOCALE,
   EMPTY_MAIL_SETTINGS,
@@ -59,7 +60,7 @@ const MESSAGE_DIRECTORIES = readdirSync(MESSAGES, { withFileTypes: true })
 const LINK = 'http://localhost:5173/fi/auth/confirm?token_hash=abc123&type=magiclink';
 const ESCAPED_LINK = 'http://localhost:5173/fi/auth/confirm?token_hash=abc123&amp;type=magiclink';
 
-/** The six link mails, each with its override name, its sentences and its renderer. */
+/** The link mails, each with its override name, its sentences and its renderer. */
 const MAILS = [
   ['the sign-in mail', 'signIn', SIGN_IN_MAIL_TEMPLATES, renderSignInMail],
   ['the recovery mail', 'recovery', RECOVERY_MAIL_TEMPLATES, renderRecoveryMail],
@@ -212,7 +213,7 @@ describe('the default subjects', () => {
     expect(new Set(subjects).size).toBe(subjects.length);
   });
 
-  it('tell the six link mails apart in every locale', () => {
+  it('tell the link mails apart in every locale', () => {
     const subjects = MAILS.flatMap(([, , , render]) => MAIL_LOCALES.map((locale) => render(locale, LINK).subject));
     expect(new Set(subjects).size).toBe(subjects.length);
   });
@@ -519,11 +520,11 @@ describe('parseMailSettings', () => {
 });
 
 describe('the overrides', () => {
-  it('an app-name override in sv names the sv mails and leaves the fi mails as shipped', () => {
+  it('an app-name override in sv names the mails of every locale while no other locale has one', () => {
     const settings = settingsWith({ 'dynamic.appName': { sv: 'Unga valkompassen' } });
     for (const [, , , render] of MAILS) {
       expect(render('sv', LINK, settings).subject.startsWith('Unga valkompassen: ')).toBe(true);
-      expect(render('fi', LINK, settings).subject.startsWith('Vaalikone: ')).toBe(true);
+      expect(render('fi', LINK, settings).subject.startsWith('Unga valkompassen: ')).toBe(true);
     }
   });
 
@@ -675,7 +676,7 @@ describe.each(BRANDED_MAILS)('%s with a branding', (_mail, name, shipped, render
 
   /** The html the branded renderer gives the sentences the mail resolves for a locale. */
   function expectedHtml(locale: MailLocale, branding: MailBranding): string {
-    const appName = settings.appNames[locale] ?? DEFAULT_APP_NAMES[locale];
+    const appName = appNameOf(settings, locale);
     function part(key: 'intro' | 'linkLabel' | 'once' | 'ignore'): string {
       const sentence = settings.sentences[`accountAccess.${name}.${key}`]?.[locale] ?? shipped[locale][key];
       return sentence.replace(/\{appName\}/g, () => appName);
@@ -759,7 +760,7 @@ describe('the address-change notice', () => {
     expect(notice.subject.startsWith(`${hostile}: `)).toBe(true);
     expect(notice.html).not.toContain('<b>');
     expect(notice.html).toContain('Vaalit &lt;b&gt;&amp;&lt;/b&gt; &quot;2027&quot;');
-    expect(renderAddressChangeNotice({ locale: 'sv', settings }).subject).toContain(DEFAULT_APP_NAMES.sv);
+    expect(renderAddressChangeNotice({ locale: 'sv', settings }).subject).toContain(hostile);
   });
 
   it('renders the default locale for a value outside the set', () => {
@@ -780,7 +781,7 @@ describe('the address-change notice', () => {
     expect(notice.html).toContain('Kommunen bytte din adress i Unga valkompassen &lt;b&gt;!&lt;/b&gt;');
     expect(notice.html).not.toContain('<b>');
     expect(renderAddressChangeNotice({ locale: 'fi', settings })).toEqual(
-      renderAddressChangeNotice({ locale: 'fi', settings: EMPTY_MAIL_SETTINGS })
+      renderAddressChangeNotice({ locale: 'fi', settings: { ...EMPTY_MAIL_SETTINGS, appNames: settings.appNames } })
     );
   });
 
@@ -967,7 +968,7 @@ describe('the request-outcome notice', () => {
     /** Expect every part of a mail to be the given locale's: the locale it answers, its app name, sentences and `lang`. */
     function expectWholly(mail: ReturnType<typeof render>, locale: MailLocale, parties: ReadonlyArray<string>): void {
       const sentences = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[locale];
-      const appName = SETTINGS.appNames[locale] ?? DEFAULT_APP_NAMES[locale];
+      const appName = appNameOf(SETTINGS, locale);
       expect(mail.locale).toBe(locale);
       expect(mail.subject).toBe(sentences.subject.replace('{appName}', appName));
       expect(mail.html.startsWith(`<div lang="${locale}">`)).toBe(true);
@@ -1055,7 +1056,7 @@ describe('the request-outcome notice', () => {
     }
   });
 
-  it('renders the default locale for a value outside the set, and uses an app-name override in its own locale only', () => {
+  it('renders the default locale for a value outside the set, and names the project by its own app name in every locale', () => {
     const notices: Array<RequestOutcomeNotice> = [OUTCOMES[4]];
     expect(
       renderRequestOutcomeNotice({ locale: 'de' as MailLocale, notices, settings: settingsWith({}, null) }).locale
@@ -1069,7 +1070,25 @@ describe('the request-outcome notice', () => {
     expect(fi.html).toContain('Vaalit &lt;b&gt;&amp;&lt;/b&gt;');
     expect(
       renderRequestOutcomeNotice({ locale: 'sv', notices, settings: { ...settings, defaultLocale: 'fi' } }).subject
-    ).toContain(DEFAULT_APP_NAMES.sv);
+    ).toContain(hostile);
+  });
+});
+
+describe('appNameOf', () => {
+  const own = { en: 'A', fi: 'B', sv: 'C' };
+
+  it.each([
+    ["the mail's locale", own, 'C'],
+    ['the default locale', { en: 'A', fi: 'B' }, 'B'],
+    ['the first offered locale by code', { da: 'D', en: 'A', et: 'E' }, 'A'],
+    ['the shipped name when only a locale the project does not offer has one', { da: 'D' }, DEFAULT_APP_NAMES.sv]
+  ])('gives the name in %s', (_, appNames, name) => {
+    expect(appNameOf({ appNames, defaultLocale: 'fi', locales: ['sv', 'fi', 'en'] }, 'sv')).toBe(name);
+  });
+
+  it('takes a name of any locale when the project offers them all, by code', () => {
+    expect(MAIL_LOCALES).toEqual([...MAIL_LOCALES].sort());
+    expect(appNameOf({ appNames: { fi: 'B', da: 'D' }, defaultLocale: null, locales: null }, 'sv')).toBe('D');
   });
 });
 

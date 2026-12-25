@@ -1,22 +1,16 @@
 /**
- * The operations of contestant-admin but those of a mailing (`mailings.test.ts`) over fake dependencies: the arguments each SQL function is called with, the actor, the refusals passed through, the order of the address change and of a link, the slot given back after a failure, the outcome notices and the announcement mailed once per recipient, and logs that carry no address, link, token, identifier, name or reason.
+ * The operations of contestant-admin but those of a mailing and the announcement (`mailings.test.ts`) over fake dependencies: the arguments each SQL function is called with, the actor, the refusals passed through, the order of the address change and of a link, the slot given back after a failure, the outcome notices mailed once per recipient, and logs that carry no address, link, token, identifier, name or reason.
  */
 
 import { describe, expect, it } from 'vitest';
-import { ANNOUNCEMENT_CLAIM_LIMIT, NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
+import { NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
 import { runContestantAdminOperation } from './operations.ts';
 import { bindLog } from '../_shared/failureDetail.ts';
 import { EMPTY_MAIL_SETTINGS, renderAdminRecoveryMail, renderAdminSignInMail } from '../_shared/mailTemplates.ts';
 import type { Log, LogFields } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
-import type {
-  AnnounceRequest,
-  ChangeAddressRequest,
-  ContestantAdminRequest,
-  LinkRequest,
-  NotifyRequest
-} from './contract.ts';
+import type { ChangeAddressRequest, ContestantAdminRequest, LinkRequest, NotifyRequest } from './contract.ts';
 import type { ContestantAdminDeps, ContestantAdminRpc } from './operations.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
@@ -198,6 +192,36 @@ function linkRequest(overrides: Partial<LinkRequest> = {}): LinkRequest {
   };
 }
 
+describe('matches', () => {
+  const request: ContestantAdminRequest = {
+    operation: 'matches',
+    projectId: PROJECT,
+    entityType: 'organization',
+    query: 'virta',
+    filters: { account_state: 'invited' }
+  };
+
+  it('asks for every id the search finds, with the mask, and answers them', async () => {
+    const { deps, calls } = fake({ rpc: { admin_contestant_ids: [ENTITY, INVITATION] } });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
+      ok: true,
+      result: { ids: [ENTITY, INVITATION] }
+    });
+    expect(rpcArgs(calls, 'admin_contestant_ids')).toStrictEqual({
+      p_project_id: PROJECT,
+      p_entity_type: 'organization',
+      p_query: 'virta',
+      p_filters: { account_state: 'invited' },
+      p_mask: MASK
+    });
+  });
+
+  it('answers the internal error for an answer that is not a list', async () => {
+    const { deps } = fake({ rpc: { admin_contestant_ids: { total: 0 } } });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toMatchObject({ error: 'internal' });
+  });
+});
+
 describe('list', () => {
   it('asks for one page at the page size, with the filters as the SQL names them, the mask and the locale', async () => {
     const page = { total: 0, rows: [], elections: [], constituencies: [] };
@@ -306,11 +330,11 @@ describe('reveal', () => {
 
   it('returns the value, with the verified caller as the actor', async () => {
     const { deps, calls, logs } = fake({
-      rpc: { admin_identifier_reveal: { value: IDENTIFIER, identifiers: { birth_date: '1990-01-15' } } }
+      rpc: { admin_identifier_reveal: { value: IDENTIFIER, personal_identifiers: { birth_date: '1990-01-15' } } }
     });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { value: IDENTIFIER, identifiers: { birth_date: '1990-01-15' } }
+      result: { value: IDENTIFIER, personal_identifiers: { birth_date: '1990-01-15' } }
     });
     expect(rpcArgs(calls, 'admin_identifier_reveal')).toStrictEqual({
       p_project_id: PROJECT,
@@ -323,10 +347,10 @@ describe('reveal', () => {
   });
 
   it('returns a null value for an account with no identifier', async () => {
-    const { deps } = fake({ rpc: { admin_identifier_reveal: { value: null, identifiers: {} } } });
+    const { deps } = fake({ rpc: { admin_identifier_reveal: { value: null, personal_identifiers: {} } } });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { value: null, identifiers: {} }
+      result: { value: null, personal_identifiers: {} }
     });
   });
 
@@ -508,7 +532,7 @@ describe('send-link and copy-link', () => {
       expect(answer).toMatchObject({ ok: true, result: { mail: 'sign-in' } });
       expect(names(calls)).toContain('mintMagicLink');
       expect(names(calls)).not.toContain('mintRecoveryToken');
-      expect(rpcArgs(calls, 'admin_audit_record')).toMatchObject({ p_fields: ['sign-in'] });
+      expect(rpcArgs(calls, 'admin_audit_record')).toMatchObject({ p_fields: [], p_details: { link: 'sign-in' } });
       if (operation === 'copy-link') {
         const { link } = (answer as { result: { link: string } }).result;
         expect(new URL(link).searchParams.get('type')).toBe('magiclink');
@@ -558,7 +582,8 @@ describe('send-link and copy-link', () => {
       p_entity_type: 'candidate',
       p_entity_id: ENTITY,
       p_action: 'link.copy',
-      p_fields: ['recovery']
+      p_fields: [],
+      p_details: { link: 'recovery' }
     });
     expect(mails).toEqual([]);
     expect(JSON.stringify(logs)).not.toContain(TOKEN);
@@ -572,7 +597,8 @@ describe('send-link and copy-link', () => {
     expect(rpcArgs(calls, 'admin_audit_record')).toMatchObject({
       p_actor: ACTOR,
       p_action: 'link.send',
-      p_fields: ['recovery']
+      p_fields: [],
+      p_details: { link: 'recovery' }
     });
   });
 
@@ -895,86 +921,6 @@ describe('a logger that throws', () => {
       ok: true,
       result: { notice_failed: true }
     });
-  });
-});
-
-describe('announce', () => {
-  const request: AnnounceRequest = {
-    operation: 'announce',
-    projectId: PROJECT,
-    entityType: 'candidate',
-    requestId: BATCH,
-    entityIds: [ENTITY, SECOND_ENTITY]
-  };
-  const recipients = [
-    { email: OLD, preferred_locale: 'sv' },
-    { email: NEW, preferred_locale: null }
-  ];
-
-  it('claims the addresses as the verified caller and mails each where to ask for a link, with no token', async () => {
-    const { deps, calls, mails, mailLines } = fake({
-      rpc: { admin_announcement_claim: { recipients, remaining: 3 } },
-      settings: { ...EMPTY_MAIL_SETTINGS, defaultLocale: 'fi' }
-    });
-    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
-      ok: true,
-      result: { mailed: 2, failed: 0, more: true }
-    });
-    expect(names(calls)).toEqual(['rpc:admin_announcement_claim', 'mailSettings', 'sendMail', 'sendMail']);
-    expect(rpcArgs(calls, 'admin_announcement_claim')).toStrictEqual({
-      p_actor: ACTOR,
-      p_project_id: PROJECT,
-      p_request_id: BATCH,
-      p_entity_type: 'candidate',
-      p_ids: [ENTITY, SECOND_ENTITY],
-      p_limit: ANNOUNCEMENT_CLAIM_LIMIT
-    });
-    expect(mails.map(({ to, locale }) => [to, locale])).toEqual([
-      [OLD, 'sv'],
-      [NEW, 'fi']
-    ]);
-    for (const { text, locale } of mails) {
-      expect(text).toContain(`https://vaa.example.test/${locale}/contestant/register?mode=email`);
-      expect(text).not.toMatch(/token|auth\/confirm/);
-    }
-    expect(mailLines.map(({ mail }) => mail)).toEqual(['announcement', 'announcement']);
-  });
-
-  it('counts a failed send without naming the address, and mails the others', async () => {
-    const { deps, logs, mails } = fake({
-      rpc: { admin_announcement_claim: { recipients, remaining: 0 } },
-      sendFailsTo: [OLD]
-    });
-    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
-      ok: true,
-      result: { mailed: 1, failed: 1, more: false }
-    });
-    expect(mails.map(({ to }) => to)).toEqual([NEW]);
-    expect(JSON.stringify(logs)).not.toContain('@');
-  });
-
-  it('reads no settings when nobody is claimed', async () => {
-    const { deps, calls } = fake({ rpc: { admin_announcement_claim: { recipients: [], remaining: 0 } } });
-    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
-      ok: true,
-      result: { mailed: 0, failed: 0, more: false }
-    });
-    expect(names(calls)).toEqual(['rpc:admin_announcement_claim']);
-  });
-
-  it.each([[null], [{ recipients }], [{ recipients: [{ email: '' }], remaining: 0 }]])(
-    'answers the internal error to the claim answer %j, mailing nobody',
-    async (answer) => {
-      const { deps, mails } = fake({ rpc: { admin_announcement_claim: answer } });
-      expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
-      expect(mails).toEqual([]);
-    }
-  );
-
-  it('claims nothing without a project origin', async () => {
-    const { deps, calls } = fake({ origin: null });
-    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
-    expect(calls).toEqual([]);
   });
 });
 

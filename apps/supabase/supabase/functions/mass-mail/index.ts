@@ -1,9 +1,9 @@
 /**
  * Mass-mail Edge Function: sends one batch of a mailing an administrator started.
  *
- * POST /functions/v1/mass-mail with the body `{ "mailing_id": <uuid> }`, called only by the database: `private.mailing_run` queues the request with the service-role key it keeps in `storage_config`, once when a mailing starts and again when a batch was recorded and recipients still wait, so a mailing goes on with no browser open. The function answers `{ status }`, which nobody reads. A request that presents no service-role key, as its `apikey` header or its Bearer token, is answered 401 before its body is read, and no request can name an address or a text: both come from `public.mailing_claim`, which the service role alone may call.
+ * POST /functions/v1/mass-mail with the body `{ "mailing_id": <uuid> }`, called only by the database: `private.mailing_run` queues the request with the service-role key it keeps in `storage_config`, when a mailing starts, when a batch was recorded and recipients still wait, and when an administrator continues a stalled mailing, so a mailing goes on with no browser open. The function answers `{ status }`, which nobody reads. A request that presents no service-role key, as its `apikey` header or its Bearer token, is answered 401 before its body is read, and no request can name an address or a text: both come from `public.mailing_claim`, which the service role alone may call.
  *
- * Each mail has one recipient, in the recipient's own language or the project's default, and is sent from SMTP_FROM's address under the project's display name, with the project's explicit contact, else MAIL_REPLY_TO, as its Reply-To. Nobody is sent a second copy: a claimed recipient goes back only when the function does not serve the project, before any mail is tried.
+ * Each mail has one recipient, in the recipient's own language or the project's default, and is sent from SMTP_FROM's address under the project's display name, with the project's explicit contact, else MAIL_REPLY_TO, as its Reply-To. Nobody is sent a second copy: a claimed recipient goes back only when the function does not serve the project, or cannot decide whether it does or read the project's mail settings, before any mail is tried.
  *
  * Every line the function writes is one JSON object, but for the `[api-keys]` line of `_shared/apiKeys.ts`; each request writes one `call` line with its answer's status word as its operation, and each mail one `mail` line. No line carries an address or a text.
  *
@@ -24,7 +24,7 @@ import { jsonAnswer } from '../_shared/cors.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
 import { sendMail, verifyTransport } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
-import { presentedKeysOf } from '../_shared/platformCaller.ts';
+import { platformRequestOf } from '../_shared/platformCaller.ts';
 import { servedProject } from '../_shared/servedProjectEnv.ts';
 
 /** The function's logger; `handleMassSend` binds it to the mailing's project once the claim names it. */
@@ -38,28 +38,20 @@ async function rpc(name: string, args: Record<string, unknown>): Promise<unknown
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
-  const answer = await handleMassSend(
-    async () => {
-      if (req.method !== 'POST') throw new Error('not a POST');
-      return await req.json();
+  const { readBody, presentedKeys } = platformRequestOf(req);
+  const answer = await handleMassSend(readBody, {
+    presentedKeys,
+    serviceRoleKeys,
+    claim: (mailingId, limit) => rpc('mailing_claim', { p_mailing_id: mailingId, p_limit: limit }),
+    record: async (mailingId, outcomes, goOn) => {
+      await rpc('mailing_record', { p_mailing_id: mailingId, p_outcomes: outcomes, p_continue: goOn });
     },
-    {
-      presentedKeys: presentedKeysOf({
-        apikey: req.headers.get('apikey'),
-        authorization: req.headers.get('Authorization')
-      }),
-      serviceRoleKeys,
-      claim: (mailingId, limit) => rpc('mailing_claim', { p_mailing_id: mailingId, p_limit: limit }),
-      record: async (mailingId, outcomes, goOn) => {
-        await rpc('mailing_record', { p_mailing_id: mailingId, p_outcomes: outcomes, p_continue: goOn });
-      },
-      served: (projectId) => servedProject(projectId, secretClient()),
-      mailSettings: (projectId) => fetchMailSettings(secretClient(), projectId),
-      reachable: verifyTransport,
-      send: sendMail,
-      wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
-      log
-    }
-  );
+    served: (projectId) => servedProject(projectId, secretClient()),
+    mailSettings: (projectId) => fetchMailSettings(secretClient(), projectId),
+    reachable: verifyTransport,
+    send: sendMail,
+    wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+    log
+  });
   return jsonAnswer(answer.body, answer.status);
 });

@@ -1,16 +1,23 @@
 /**
- * The operations of a mass mail in contestant-admin: its preview, the test copy and its start. The mail itself is sent by `mass-mail`.
+ * The operations of a mass mail in contestant-admin: its preview, the test copy and its start, and the announcement, which is made and started at once. The mail itself is sent by `mass-mail`.
  *
- * Pure, as `operations.ts` is. Every one reads the saved draft and its recipients from the database, never a text or an address from the request. The start counts again: it goes on only when the texts and the recipients are still those of the preview the caller confirmed, and the database fixes them in the same transaction that checks the daily limit.
+ * Pure, as `operations.ts` is. Each reads its recipients, and but for the announcement the saved draft, from the database, never a text or an address from the request. The start of a draft counts again: it goes on only when the texts, the recipients and how many of them get a complete mail are still those of the preview the caller confirmed, and the database fixes them in the same transaction that checks the daily limit.
  */
 
 import { describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject } from '../_shared/guards.ts';
 import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
 import { massMailProblems, massMailRecipients, massMailTemplates, renderMassMail } from '../_shared/massMail.ts';
+import { textInLocale } from '../_shared/templateVars.ts';
 import type { MailSettings, RenderedMail } from '../_shared/mailTemplates.ts';
 import type { MassMailProblem, MassMailRecipient } from '../_shared/massMail.ts';
-import type { MailingPreviewRequest, MailingRequest, MailingStartRequest, MailingTestRequest } from './contract.ts';
+import type {
+  AnnounceRequest,
+  MailingPreviewRequest,
+  MailingRequest,
+  MailingStartRequest,
+  MailingTestRequest
+} from './contract.ts';
 import type { ContestantAdminDeps, ContestantAdminOutcome } from './operations.ts';
 
 /** A draft, whom it goes to now, and each recipient's copy, null where no language gives a complete one. */
@@ -37,7 +44,7 @@ export async function previewMailing(
   const { recipients, mails, defaultLocale } = audience;
   const locales: Record<string, number> = {};
   for (const mail of mails) if (mail !== null) locales[mail.locale] = (locales[mail.locale] ?? 0) + 1;
-  const complete = mails.filter((mail) => mail !== null).length;
+  const complete = completeMails(audience);
   return {
     ok: true,
     result: {
@@ -51,7 +58,7 @@ export async function previewMailing(
       locales,
       limit: deps.dailyLimit,
       left: typeof left === 'number' ? left : 0,
-      problems: audience.problems,
+      text_problems: audience.problems,
       people: recipients.map(({ email, variables }) => ({ name: nameOf(variables, defaultLocale), email })),
       sample: mails[request.recipient] ?? null
     }
@@ -95,7 +102,11 @@ export async function startMailing(
 ): Promise<ContestantAdminOutcome> {
   const audience = await audienceOf(request, deps);
   if (audience === null) return { ok: false, refused: 'not-found' };
-  if (audience.digest !== request.digest || Date.parse(audience.updatedAt) !== Date.parse(request.updatedAt))
+  if (
+    audience.digest !== request.digest ||
+    Date.parse(audience.updatedAt) !== Date.parse(request.updatedAt) ||
+    completeMails(audience) !== request.recipients
+  )
     return { ok: false, refused: 'changed' };
   if (audience.problems.length > 0) return { ok: false, refused: 'not-ready' };
   const answer = await deps.rpc('admin_mailing_start', {
@@ -104,16 +115,47 @@ export async function startMailing(
     p_mailing_id: request.mailingId,
     p_mask: deps.mask,
     p_digest: audience.digest,
-    p_expected_updated_at: audience.updatedAt,
+    p_expected_version: audience.updatedAt,
     p_incomplete: audience.recipients.filter((_, i) => audience.mails[i] === null).map(({ key }) => key),
     p_limit: deps.dailyLimit
   });
+  return startedOutcome(answer, request.operation, deps);
+}
+
+/** `announce`: the invited people of the contestants fixed as the recipients of a new announcement, and its first run asked for. */
+export async function announce(
+  request: AnnounceRequest,
+  actorId: string,
+  deps: ContestantAdminDeps
+): Promise<ContestantAdminOutcome> {
+  if (deps.origin === null) {
+    say(deps, 'the project has no origin; nothing announced');
+    return { error: 'internal' };
+  }
+  const answer = await deps.rpc('admin_announcement_start', {
+    p_actor: actorId,
+    p_project_id: request.projectId,
+    p_request_id: request.requestId,
+    p_entity_type: request.entityType,
+    p_ids: request.entityIds,
+    p_limit: deps.dailyLimit
+  });
+  return startedOutcome(answer, request.operation, deps);
+}
+
+/** How many recipients some language gives a complete mail for: the people the mailing goes to. */
+function completeMails({ mails }: Audience): number {
+  return mails.filter((mail) => mail !== null).length;
+}
+
+/** What the database answered a start: how many people it is being sent to, or why nothing was started. */
+function startedOutcome(answer: unknown, operation: string, deps: ContestantAdminDeps): ContestantAdminOutcome {
   if (isPlainObject(answer)) {
     const { recipients, refused } = answer;
     if (typeof recipients === 'number') return { ok: true, result: { recipients } };
     if (refused === 'changed' || refused === 'empty' || refused === 'limit') return { ok: false, refused };
   }
-  say(deps, 'the mailing-start operation answered out of shape');
+  say(deps, `the ${operation} operation answered out of shape`);
   return { error: 'internal' };
 }
 
@@ -174,6 +216,6 @@ function nameOf(variables: Record<string, unknown>, locale: string): string {
       .join(' ');
   const names = variables['organization.name'];
   if (!isPlainObject(names)) return '';
-  const name = names[locale] ?? Object.values(names)[0];
-  return typeof name === 'string' ? name : '';
+  const written = Object.values(names).find((name) => typeof name === 'string' && name.trim() !== '');
+  return textInLocale(names, locale) ?? (typeof written === 'string' ? written : '');
 }

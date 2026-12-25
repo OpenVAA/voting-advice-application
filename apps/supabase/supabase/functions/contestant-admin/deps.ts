@@ -82,7 +82,7 @@ export function contestantAdminDeps(
       return normalizedEmail(data.user?.email);
     },
 
-    dailyLimit: dailyLimit(Deno.env.get('MASS_MAIL_DAILY_LIMIT')),
+    dailyLimit: dailyLimit(Deno.env.get('DAILY_MAIL_ALLOWANCE')),
 
     signUpClosed,
 

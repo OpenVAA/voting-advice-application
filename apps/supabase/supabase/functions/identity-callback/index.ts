@@ -62,7 +62,7 @@ import { requireEnv } from '../_shared/envConfig.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
 import { placeholderEmailFor } from '../_shared/placeholderEmail.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
-import type { IdentifierKind } from './claimConfig.ts';
+import type { PersonalIdentifierKind } from './claimConfig.ts';
 import type { IdentityAccount } from './placeholderAccount.ts';
 import type { IdentityCallbackResult } from './requestContract.ts';
 
@@ -383,7 +383,7 @@ async function keepIdentifiers(
   supabaseAdmin: SupabaseClient,
   userId: string,
   matchValue: string,
-  identifiers: Partial<Record<IdentifierKind, string>>
+  identifiers: Partial<Record<PersonalIdentifierKind, string>>
 ): Promise<void> {
   if (!Object.keys(identifiers).length) return;
   try {

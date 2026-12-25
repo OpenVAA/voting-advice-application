@@ -39,7 +39,7 @@ export interface SupportTicketNoticeTicket {
  *
  * The subject is the locale's subject with the app name and the reference, which the database makes, so no value the sender wrote reaches it. The body lists the ticket's details, each line only when the ticket has its value, the reply address as verified or not or that there is none, the message, how many earlier tickets wait without a notification when there are some, and the link to the ticket in the Admin App. Every placeholder is replaced in one pass through a replacer function, so a value holding a placeholder or a replacement pattern is inserted as written. The text part holds every value as written; the html part holds it HTML-escaped, the details as a list, the message's line breaks as `<br>`, and the message marked with the locale of the page it was filed from when that is a mail locale other than the notice's.
  *
- * @param input - `locale`, the locale to render, a value outside the set rendering the default; `appName`, the project's app name in that locale; `ticket`, the claimed ticket; `waiting`, the earlier tickets without a notification; `link`, the ticket's address in the Admin App
+ * @param input - `locale`, the locale to render, a value outside the set rendering the default; `appName`, the project's app name for that locale; `ticket`, the claimed ticket; `waiting`, the earlier tickets without a notification; `link`, the ticket's address in the Admin App
  * @returns The locale, the subject, the text part and the html part
  */
 export function renderSupportTicketNotice({

@@ -100,8 +100,8 @@ variable "mail_reply_to" {
   default     = null
 }
 
-variable "mass_mail_daily_limit" {
-  description = "The most mails a project's administrators can send to many people within 24 hours. Sent to the Edge Functions as MASS_MAIL_DAILY_LIMIT only when set; null, the default, leaves their own limit of 10000."
+variable "daily_mail_allowance" {
+  description = "The most mails a project's administrators can send to many people within 24 hours. Sent to the Edge Functions as DAILY_MAIL_ALLOWANCE only when set; null, the default, leaves their own limit of 10000."
   type        = number
   default     = null
 }

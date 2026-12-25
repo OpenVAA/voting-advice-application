@@ -9,6 +9,11 @@
 /** One of the two link mails: the recovery mail, which sets a password, or the sign-in mail. */
 export type MailKind = 'recovery' | 'sign-in';
 
+/** Whether a value names one of the two link mails. */
+export function isMailKind(value: unknown): value is MailKind {
+  return value === 'recovery' || value === 'sign-in';
+}
+
 /** What the database answers a link request it lets through: the address to mail, and which mail. */
 export interface LinkEligibility {
   address: string;
@@ -24,8 +29,7 @@ export interface LinkEligibility {
  */
 export function eligibility(address: unknown, mail: unknown): LinkEligibility | null {
   if (typeof address !== 'string' || address === '') return null;
-  if (mail !== 'recovery' && mail !== 'sign-in') return null;
-  return { address, mail };
+  return isMailKind(mail) ? { address, mail } : null;
 }
 
 /**

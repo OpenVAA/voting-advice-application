@@ -17,7 +17,6 @@ import type { MassMailRecipient } from './massMail.ts';
 const RECIPIENT: MassMailRecipient = {
   key: 'k1',
   email: 'ada@example.test',
-  entityId: 'e1',
   hasAccount: true,
   preferredLocale: 'fi',
   variables: {
@@ -55,11 +54,11 @@ describe('dailyLimit', () => {
 });
 
 describe('massMailRecipients', () => {
-  const row = { key: 'k', email: 'a@b.c', entity_id: 'e', has_account: false, preferred_locale: 'en', variables: {} };
+  const row = { key: 'k', email: 'a@b.c', has_account: false, preferred_locale: 'en', variables: {} };
 
   it('reads the database rows', () => {
     expect(massMailRecipients([row])).toEqual([
-      { key: 'k', email: 'a@b.c', entityId: 'e', hasAccount: false, preferredLocale: 'en', variables: {} }
+      { key: 'k', email: 'a@b.c', hasAccount: false, preferredLocale: 'en', variables: {} }
     ]);
   });
 

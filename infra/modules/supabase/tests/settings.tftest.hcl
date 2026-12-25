@@ -525,32 +525,32 @@ run "identity_provider_without_a_module_is_refused" {
   expect_failures = [var.identity_provider]
 }
 
-run "mass_mail_daily_limit_is_sent_only_when_set" {
+run "daily_mail_allowance_is_sent_only_when_set" {
   command = plan
 
   variables {
-    mass_mail_daily_limit = 2500
+    daily_mail_allowance = 2500
   }
 
   assert {
-    condition     = [for s in supabase_edge_function_secrets.this.secrets : nonsensitive(s.value) if s.name == "MASS_MAIL_DAILY_LIMIT"] == ["2500"]
-    error_message = "MASS_MAIL_DAILY_LIMIT is not sent once with mass_mail_daily_limit's value."
+    condition     = [for s in supabase_edge_function_secrets.this.secrets : nonsensitive(s.value) if s.name == "DAILY_MAIL_ALLOWANCE"] == ["2500"]
+    error_message = "DAILY_MAIL_ALLOWANCE is not sent once with daily_mail_allowance's value."
   }
 
   assert {
-    condition     = contains(output.managed_function_secret_names, "MASS_MAIL_DAILY_LIMIT")
-    error_message = "managed_function_secret_names does not name MASS_MAIL_DAILY_LIMIT although it is sent."
+    condition     = contains(output.managed_function_secret_names, "DAILY_MAIL_ALLOWANCE")
+    error_message = "managed_function_secret_names does not name DAILY_MAIL_ALLOWANCE although it is sent."
   }
 }
 
-run "mass_mail_daily_limit_refuses_a_fraction" {
+run "daily_mail_allowance_refuses_a_fraction" {
   command = plan
 
   variables {
-    mass_mail_daily_limit = 0.5
+    daily_mail_allowance = 0.5
   }
 
-  expect_failures = [var.mass_mail_daily_limit]
+  expect_failures = [var.daily_mail_allowance]
 }
 
 run "identity_match_mask_is_sent_only_when_set" {

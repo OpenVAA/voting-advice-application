@@ -105,6 +105,38 @@ describe('parseContestantAdminRequest: the envelope', () => {
   });
 });
 
+describe('parseContestantAdminRequest: matches', () => {
+  const MATCHES = { ...LIST, operation: 'matches' };
+
+  it('parses the search and leaves the page and the locale out', () => {
+    expect(
+      parseContestantAdminRequest({
+        ...MATCHES,
+        query: ' Virtanen ',
+        filters: { election_id: ELECTION },
+        page: 3,
+        locale: 'fi'
+      })
+    ).toEqual({
+      ok: true,
+      request: {
+        operation: 'matches',
+        projectId: PROJECT,
+        entityType: 'candidate',
+        query: 'Virtanen',
+        filters: { election_id: ELECTION }
+      }
+    });
+  });
+
+  it.each([[{ query: 1 }], [{ filters: { confirmed: 'yes' } }], [{ entity_type: 'alliance' }]])(
+    'refuses the malformed %j',
+    (fields) => {
+      expect(parseContestantAdminRequest({ ...MATCHES, ...fields })).toMatchObject({ ok: false });
+    }
+  );
+});
+
 describe('parseContestantAdminRequest: list', () => {
   it('parses the minimal body with its defaults', () => {
     expect(parseContestantAdminRequest(LIST)).toEqual({

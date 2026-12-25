@@ -10,8 +10,8 @@ import { renderSupportTicketNotice } from './ticketNotice.ts';
 import { bindLog, describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject, isUuid } from '../_shared/guards.ts';
 import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
-import { DEFAULT_APP_NAMES, resolveMailLocale } from '../_shared/mailTemplates.ts';
-import { presentsServiceRoleKey } from '../_shared/platformCaller.ts';
+import { appNameOf, resolveMailLocale } from '../_shared/mailTemplates.ts';
+import { platformRequestId } from '../_shared/platformCaller.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
@@ -97,23 +97,10 @@ export async function handleNotify(readBody: () => Promise<unknown>, deps: Notif
     return { status, body: { status: word } };
   }
 
-  let admitted: boolean;
-  try {
-    admitted = presentsServiceRoleKey(deps.presentedKeys, deps.serviceRoleKeys());
-  } catch (error) {
-    say({ log }, 'the service-role keys could not be read', describeFailure(error));
-    return answer(500, 'internal');
-  }
-  if (!admitted) return answer(401, 'unauthorized');
-
-  let ticketId: string;
-  try {
-    const body = await readBody();
-    if (!isPlainObject(body) || !isUuid(body.ticket_id)) return answer(400, 'bad-request');
-    ticketId = body.ticket_id;
-  } catch {
-    return answer(400, 'bad-request');
-  }
+  const { presentedKeys, serviceRoleKeys } = deps;
+  const request = await platformRequestId({ readBody, presentedKeys, serviceRoleKeys, key: 'ticket_id', log });
+  if ('refused' in request) return answer(request.status, request.refused);
+  const ticketId = request.id;
 
   let claimed: unknown;
   try {
@@ -153,7 +140,7 @@ export async function handleNotify(readBody: () => Promise<unknown>, deps: Notif
   const locale = resolveMailLocale(settings.defaultLocale, settings);
   const mail = renderSupportTicketNotice({
     locale,
-    appName: settings.appNames[locale] ?? DEFAULT_APP_NAMES[locale],
+    appName: appNameOf(settings, locale),
     ticket: claim.ticket,
     waiting: claim.waiting,
     link: `${served.adminOrigin}/admin/${claim.projectId}/support?ticket=${ticketId}`

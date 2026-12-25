@@ -113,14 +113,14 @@ variable "mail_reply_to" {
   }
 }
 
-variable "mass_mail_daily_limit" {
-  description = "The most mails a project's administrators can send to many people within 24 hours, with the Admin App's mass mail and the send-email function together, test mails included. Sent to the functions as MASS_MAIL_DAILY_LIMIT only when set; null, the default, leaves the functions' own limit of 10000. Keep it under the SMTP provider's daily quota, which every project and the sign-in mails share."
+variable "daily_mail_allowance" {
+  description = "The most mails a project's administrators can send to many people within 24 hours, mass mails and announcements together, test mails included. Sent to the functions as DAILY_MAIL_ALLOWANCE only when set; null, the default, leaves the functions' own limit of 10000. Keep it under the SMTP provider's daily quota, which every project and the sign-in mails share."
   type        = number
   default     = null
 
   validation {
-    condition     = var.mass_mail_daily_limit == null || try(floor(var.mass_mail_daily_limit) == var.mass_mail_daily_limit && var.mass_mail_daily_limit >= 1 && var.mass_mail_daily_limit <= 1000000, false)
-    error_message = "mass_mail_daily_limit must be a whole number from 1 to 1000000."
+    condition     = var.daily_mail_allowance == null || try(floor(var.daily_mail_allowance) == var.daily_mail_allowance && var.daily_mail_allowance >= 1 && var.daily_mail_allowance <= 1000000, false)
+    error_message = "daily_mail_allowance must be a whole number from 1 to 1000000."
   }
 }
 

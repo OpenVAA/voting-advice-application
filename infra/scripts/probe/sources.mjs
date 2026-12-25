@@ -14,7 +14,7 @@
  *   - `GET /auth/v1/settings`: `disable_signup`, `mailer_autoconfirm`.
  *   - `GET /rest/v1/nominations?select=id&project_id=eq.<public_project_id>` with `Prefer: count=exact`: the status, the `Content-Range` header and the number of rows in the body.
  *   - `POST /functions/v1/account-access`, a `check-code` of a random code: the status and the kind of body.
- *   - `GET /functions/v1/send-email`: the status and the kind of body.
+ *   - `GET /functions/v1/contestant-admin`: the status and the kind of body.
  *   - `GET` and `POST {}` of `/functions/v1/identity-callback`, with no `apikey` and no `Authorization`, as the identity provider's browser redirect arrives: the status and the kind of body of each.
  *   - For each host it is given, in order: `POST /rest/v1/rpc/project_for_host` with `{ "p_host": <host> }`, of whose answer only whether it is a project id, `null` or neither is kept, and, when it is a project id, the nominations read above for that project. A lookup or a read of one host that does not answer, or answers something else, is recorded for that host as not read with its reason, never thrown, so one host never stops the others. The project id is used for the one read and then dropped: nothing keeps or prints it.
  *
@@ -148,9 +148,9 @@ const SOURCES = {
         },
         fetchImpl
       );
-      const sendEmail = await callFunction(
+      const contestantAdmin = await callFunction(
         base,
-        { method: 'GET', endpoint: '/functions/v1/send-email', headers },
+        { method: 'GET', endpoint: '/functions/v1/contestant-admin', headers },
         fetchImpl
       );
       const identityCallbackGet = await callFunction(
@@ -171,7 +171,7 @@ const SOURCES = {
       const served = {
         settings,
         rows,
-        functions: { accountAccess, sendEmail, identityCallbackGet, identityCallbackPost }
+        functions: { accountAccess, contestantAdmin, identityCallbackGet, identityCallbackPost }
       };
       if (hosts.length > 0) served.hosts = await readHosts(base, { ...headers, ...json }, headers, hosts, fetchImpl);
       return served;
@@ -556,7 +556,7 @@ export function bodyKind(text) {
 
 /** The bodies the functions write themselves, which an answer of the gateway never equals. */
 const FUNCTION_BODIES = {
-  'method-not-allowed': { error: 'Method not allowed' },
+  'method-not-allowed': { error: 'method-not-allowed' },
   'internal-server-error': { error: 'Internal server error' },
   'bad-request-result': { result: 'bad_request' },
   'refused-result': { result: 'refused' }

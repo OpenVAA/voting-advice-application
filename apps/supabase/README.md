@@ -340,7 +340,7 @@ automated gate** and is checked by review.
 
 ## Edge Functions
 
-Five functions under `supabase/functions/`:
+The functions under `supabase/functions/`:
 
 - **`account-access`** — **anonymous** for four operations. The endpoint of the invitation model:
   it answers whether an invitation code can be used (`check-code`), mails a sign-in link to an
@@ -364,12 +364,12 @@ Five functions under `supabase/functions/`:
 - **`contestant-admin`** — admin-gated. The one privileged path the Admin App uses for contestant
   accounts, their auth users and the private identity values. It asks `public.user_can` for the
   caller's `project.edit_entities` on the named project through `callerAuthority.ts` before it
-  makes the `service_role` client, and serves only the projects of its mode. Eleven
-  operations: `list`, `account`, `reveal`, `change-address`, `send-link`, `copy-link`, `notify`,
+  makes the `service_role` client, and serves only the projects of its mode. Twelve
+  operations: `list`, `matches`, `account`, `reveal`, `change-address`, `send-link`, `copy-link`, `notify`,
   `announce`, `mailing-preview`, `mailing-test` and `mailing-start`. `send-link` and `copy-link` both first make the two deployment checks; a deployment
   that fails either takes no slot and is answered 500 `internal`. Reads the mode variables,
   `SITE_URL`, `ASSETS_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional `MAIL_REPLY_TO`,
-  `IDENTITY_MATCH_MASK` and `MASS_MAIL_DAILY_LIMIT`. Without a valid `ASSETS_URL` the mails carry no logo.
+  `IDENTITY_MATCH_MASK` and `DAILY_MAIL_ALLOWANCE`. Without a valid `ASSETS_URL` the mails carry no logo.
 - **`identity-callback`** — **server-only**. Refuses every caller without the frontend server's
   `x-identity-callback-secret`; accepts a bank-authentication `id_token` with the request's
   `project_id` and entity type, verifies it against the provider's JWKS, chooses the type among those
@@ -382,10 +382,6 @@ Five functions under `supabase/functions/`:
   caller check and `verify_jwt = false` are `support-notify`'s. The recipients and the texts come from
   `mailing_claim`, and `mailing_record` stores what became of each. Reads the mode variables,
   `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional `MAIL_REPLY_TO`.
-- **`send-email`** — admin-gated. Resolves per-recipient template variables via the
-  `resolve_email_variables` RPC and sends through SMTP, after it has decided it serves the named
-  project. Reads the mode variables, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the
-  optional `MAIL_REPLY_TO` and `MASS_MAIL_DAILY_LIMIT`.
 - **`support-notify`** — **database-only**. Mails a project's recipients once about each new
   support ticket, for at most ten tickets an hour per project. Its only caller is the database: the `AFTER INSERT` trigger
   `support_ticket_notify` on `public.support_tickets` queues, through
@@ -411,7 +407,7 @@ network and on to the edge runtime, and the seed's `secret_key` is the legacy se
 sent as a Bearer token. `net._http_response` holds each request's answer, `{"status": "sent"}` and
 the like; the notices land in Mailpit.
 
-**The functions' two modes.** `account-access`, `send-email`, `contestant-admin`,
+**The functions' two modes.** `account-access`, `contestant-admin`,
 `support-notify` and `mass-mail` read
 `PROJECT_RESOLUTION` (the mode variables are it, `PUBLIC_PROJECT_ID` and `ADMIN_ORIGIN`). Unset,
 empty or `single`, they serve the one project `PUBLIC_PROJECT_ID` names and build every link on
@@ -426,7 +422,7 @@ under the project's display name, with the project's contact, else `MAIL_REPLY_T
 for a project is one JSON object carrying that `project`; the docs site's Edge Functions page,
 § Logs, lists the lines that differ. The same page describes both modes.
 
-`send-email` and `contestant-admin` both verify the caller before creating a `service_role`
+`contestant-admin` verifies the caller before creating a `service_role`
 client: first `auth.getUser()` against the caller's token, then `public.user_can` asked through
 the caller's own token (`callerAuthority.ts`). `identity-callback` checks the server's credential;
 `support-notify` and `mass-mail` check that the caller presents a service-role key, before they read the body;

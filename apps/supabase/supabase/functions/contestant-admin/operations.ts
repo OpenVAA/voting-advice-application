@@ -1,13 +1,13 @@
 /**
- * The eleven operations of contestant-admin, each a function of a parsed request, the verified caller and injected effects.
+ * The operations of contestant-admin, each a function of a parsed request, the verified caller and injected effects.
  *
  * Pure: no Deno imports, no URL imports, no reference to the Deno global and no client, so every path is a unit test. The handler has already checked the caller's authority on the project; the actor every audited SQL call records is the caller the handler verified, never a value the body carried.
  *
- * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `audit_failed`, since it stands. A link is asked of the database only on a deployment whose auth service has public sign-up closed and admits the confirm page of the locale the link is built in as a redirect target, the two checks `account-access` asks before a contestant's own link; on any other deployment the request is answered with the internal error and takes no slot. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. One call claims the notices of at most {@link NOTICE_CLAIM_LIMIT} contestants and answers `more` while others of the batch remain. An announcement goes the same way: its addresses are claimed under the request's id before any is mailed, at most {@link ANNOUNCEMENT_CLAIM_LIMIT} a call, and its link opens the registration page and holds no token. The three operations of a mass mail are in `mailings.ts`. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
+ * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `audit_failed`, since it stands. A link is asked of the database only on a deployment whose auth service has public sign-up closed and admits the confirm page of the locale the link is built in as a redirect target, the two checks `account-access` asks before a contestant's own link; on any other deployment the request is answered with the internal error and takes no slot. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. One call claims the notices of at most {@link NOTICE_CLAIM_LIMIT} contestants and answers `more` while others of the batch remain. The operations of a mass mail and the announcement are in `mailings.ts`. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
  */
 
-import { ANNOUNCEMENT_CLAIM_LIMIT, CONTESTANT_ADMIN_REFUSALS, NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
-import { previewMailing, startMailing, testMailing } from './mailings.ts';
+import { CONTESTANT_ADMIN_REFUSALS, NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
+import { announce, previewMailing, startMailing, testMailing } from './mailings.ts';
 import { describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject } from '../_shared/guards.ts';
 import { readLinkEligibility } from '../_shared/linkEligibility.ts';
@@ -16,11 +16,10 @@ import {
   renderAddressChangeNotice,
   renderAdminRecoveryMail,
   renderAdminSignInMail,
-  renderAnnouncementMail,
   renderRequestOutcomeNotice,
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
-import { confirmPageUrl, mintAccountLink, registrationPageUrl } from '../_shared/signInLink.ts';
+import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 import type { IdentityMaskSpec } from '../_shared/identityMask.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
@@ -29,7 +28,6 @@ import type { MailSender } from '../_shared/mailTransport.ts';
 import type { LinkMinter } from '../_shared/signInLink.ts';
 import type {
   AccountRequest,
-  AnnounceRequest,
   ChangeAddressRequest,
   ContestantAdminAnswer,
   ContestantAdminErrorBody,
@@ -37,6 +35,7 @@ import type {
   ContestantAdminRequest,
   LinkRequest,
   ListRequest,
+  MatchesRequest,
   NotifyRequest,
   RevealRequest
 } from './contract.ts';
@@ -44,13 +43,14 @@ import type {
 /** The service-role SQL functions the operations call. */
 export type ContestantAdminRpc =
   | 'admin_contestant_page'
+  | 'admin_contestant_ids'
   | 'admin_contestant_account'
   | 'admin_identifier_reveal'
   | 'admin_link_request'
   | 'admin_address_change_check'
   | 'admin_audit_record'
   | 'admin_request_notice_claim'
-  | 'admin_announcement_claim'
+  | 'admin_announcement_start'
   | 'admin_mailing_audience'
   | 'admin_mailing_start'
   | 'mail_allowance_left'
@@ -60,7 +60,7 @@ export type ContestantAdminRpc =
 export interface ContestantAdminDeps extends LinkMinter {
   /** The project's own origin, where every link, a Contestant App link, starts, or null when the project has none, and no link is issued. */
   origin: string | null;
-  /** How identifiers are masked in the list and the account summary. */
+  /** How identifiers are masked in the list, its search and the account summary. */
   mask: IdentityMaskSpec;
   /** Call a service-role SQL function with its named arguments. Rejects with the database's error. */
   rpc(name: ContestantAdminRpc, args: Record<string, unknown>): Promise<unknown>;
@@ -114,6 +114,8 @@ export async function runContestantAdminOperation(
     switch (request.operation) {
       case 'list':
         return await list(request, deps);
+      case 'matches':
+        return await matches(request, deps);
       case 'account':
         return await account(request, deps);
       case 'reveal':
@@ -155,6 +157,18 @@ async function list(request: ListRequest, deps: ContestantAdminDeps): Promise<Co
   return { ok: true, result: page };
 }
 
+async function matches(request: MatchesRequest, deps: ContestantAdminDeps): Promise<ContestantAdminOutcome> {
+  const ids = await deps.rpc('admin_contestant_ids', {
+    p_project_id: request.projectId,
+    p_entity_type: request.entityType,
+    p_query: request.query,
+    p_filters: request.filters,
+    p_mask: deps.mask
+  });
+  if (!Array.isArray(ids)) return unexpectedAnswer(deps, 'matches');
+  return { ok: true, result: { ids } };
+}
+
 async function account(request: AccountRequest, deps: ContestantAdminDeps): Promise<ContestantAdminOutcome> {
   const summary = await deps.rpc('admin_contestant_account', {
     p_project_id: request.projectId,
@@ -183,11 +197,11 @@ async function reveal(
   const refused = refusedOutcome(answer, deps, 'reveal');
   if (refused) return refused;
   if (!isPlainObject(answer) || !Object.hasOwn(answer, 'value')) return unexpectedAnswer(deps, 'reveal');
-  const { value, identifiers } = answer;
+  const { value, personal_identifiers: identifiers } = answer;
   if ((value !== null && typeof value !== 'string') || !isPlainObject(identifiers)) {
     return unexpectedAnswer(deps, 'reveal');
   }
-  return { ok: true, result: { value, identifiers } };
+  return { ok: true, result: { value, personal_identifiers: identifiers } };
 }
 
 async function changeAddress(
@@ -282,7 +296,8 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
     p_entity_type: request.entityType,
     p_entity_id: request.entityId,
     p_action: request.operation === 'send-link' ? 'link.send' : 'link.copy',
-    p_fields: [mail]
+    p_fields: [],
+    p_details: { link: mail }
   };
 
   let url: string;
@@ -366,47 +381,6 @@ async function notify(
         failed += 1;
         say(deps, 'a request-outcome notice could not be mailed; the resolution stands', describeFailure(error));
       }
-    }
-  }
-  return { ok: true, result: { mailed, failed, more } };
-}
-
-/** Mail the next invited addresses of an announcement, each in its account's stored locale, else the project's default. The addresses are claimed before they are mailed, so a repeated request mails nobody twice; a failed send is counted and not retried. */
-async function announce(
-  request: AnnounceRequest,
-  actorId: string,
-  deps: ContestantAdminDeps
-): Promise<ContestantAdminOutcome> {
-  const { origin } = deps;
-  if (origin === null) {
-    say(deps, 'the project has no origin; nothing announced');
-    return { ...INTERNAL };
-  }
-  const claim = await deps.rpc('admin_announcement_claim', {
-    p_actor: actorId,
-    p_project_id: request.projectId,
-    p_request_id: request.requestId,
-    p_entity_type: request.entityType,
-    p_ids: request.entityIds,
-    p_limit: ANNOUNCEMENT_CLAIM_LIMIT
-  });
-  const page = isPlainObject(claim) && isCount(claim.remaining) ? recipientsOf(claim.recipients) : null;
-  if (page === null) return unexpectedAnswer(deps, 'announce');
-  const more = (claim as { remaining: number }).remaining > 0;
-  if (page.length === 0) return { ok: true, result: { mailed: 0, failed: 0, more } };
-
-  const settings = await mailSettingsOrEmpty(deps, () => deps.mailSettings(request.projectId, { branded: false }));
-  let mailed = 0;
-  let failed = 0;
-  for (const { email, preferredLocale } of page) {
-    const locale = resolveMailLocale(preferredLocale, settings);
-    const mail = renderAnnouncementMail(locale, registrationPageUrl({ origin, locale }), settings);
-    try {
-      await sendLogged(deps, { mail: 'announcement', locale }, () => deps.sendMail({ to: email, ...mail }, settings));
-      mailed += 1;
-    } catch (error) {
-      failed += 1;
-      say(deps, 'an announcement could not be mailed', describeFailure(error));
     }
   }
   return { ok: true, result: { mailed, failed, more } };

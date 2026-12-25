@@ -1,5 +1,5 @@
 /**
- * The wire contract of the contestant-admin Edge Function: the eleven operations an admin of a project asks it for, how a request body is parsed, and the closed set of answers.
+ * The wire contract of the contestant-admin Edge Function: the operations an admin of a project asks it for, how a request body is parsed, and the closed set of answers.
  *
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
@@ -7,12 +7,14 @@
  */
 
 import { isAbsent, isPlainObject, isUuid, MALFORMED, normalizedEmail, optional } from '../_shared/guards.ts';
+import { isMailKind } from '../_shared/linkEligibility.ts';
 import type { MailKind } from '../_shared/linkEligibility.ts';
 import type { MassMailProblem } from '../_shared/massMail.ts';
 
-/** The operations, in the order an admin meets them: the list, the account summary, the identifier reveal, the address change, the two link deliveries, the mailing of resolved requests' outcomes, the announcement to invited people, and the preview, the test copy and the start of a mass mail. */
+/** The operations, in the order an admin meets them: the list, the ids of every match of a search, the account summary, the identifier reveal, the address change, the two link deliveries, the mailing of resolved requests' outcomes, the announcement to invited people, and the preview, the test copy and the start of a mass mail. */
 export const CONTESTANT_ADMIN_OPERATIONS = [
   'list',
+  'matches',
   'account',
   'reveal',
   'change-address',
@@ -61,9 +63,6 @@ export const MAX_PAGE = 10000;
 /** The most contestants one `notify` call claims and mails the notices of. A batch of more is mailed by calls repeated while the answer says `more`, so no call holds many sends. */
 export const NOTICE_CLAIM_LIMIT = 25;
 
-/** The most addresses one `announce` call claims and mails, repeated as `notify` is. */
-export const ANNOUNCEMENT_CLAIM_LIMIT = 25;
-
 /** The most contestants one announcement names. */
 export const MAX_ANNOUNCED = 5000;
 
@@ -98,16 +97,25 @@ export interface ContestantListFilters {
   organization_id?: string;
 }
 
-/** A parsed `list` request. */
-export interface ListRequest extends RequestBase {
-  operation: 'list';
+/** What a search of the list asks for. */
+interface SearchRequest extends RequestBase {
   /** The search text, trimmed, or null for none. */
   query: string | null;
   filters: ContestantListFilters;
+}
+
+/** A parsed `list` request. */
+export interface ListRequest extends SearchRequest {
+  operation: 'list';
   /** The page, from 1. */
   page: number;
   /** The locale names are sorted in, or null for the project's default. */
   locale: string | null;
+}
+
+/** A parsed `matches` request: the ids of everyone a search of the list finds, on every page. */
+export interface MatchesRequest extends SearchRequest {
+  operation: 'matches';
 }
 
 /** A parsed `account` request: the support summary of an entity's accounts and invitations. */
@@ -154,7 +162,7 @@ export interface NotifyRequest {
   batchId: string;
 }
 
-/** A parsed `announce` request: tell the invited people of the contestants named where to ask for a sign-in link. A call repeated with the same request id goes on where the last one stopped and mails nobody twice. */
+/** A parsed `announce` request: tell the invited people of the contestants named where to ask for a sign-in link. It starts a mailing whose id is the request's, so a call repeated with the same request id mails nobody twice. */
 export interface AnnounceRequest extends RequestBase {
   operation: 'announce';
   /** The id the page gave the announcement, lower-cased. */
@@ -191,6 +199,8 @@ export interface MailingStartRequest extends MailingRequestBase {
   digest: string;
   /** The preview's `updated_at`. */
   updatedAt: string;
+  /** The preview's `recipients`: how many people the caller confirmed. */
+  recipients: number;
 }
 
 /** A parsed request about a mailing. */
@@ -199,6 +209,7 @@ export type MailingRequest = MailingPreviewRequest | MailingTestRequest | Mailin
 /** A parsed request, discriminated by `operation`. */
 export type ContestantAdminRequest =
   | ListRequest
+  | MatchesRequest
   | AccountRequest
   | RevealRequest
   | ChangeAddressRequest
@@ -247,7 +258,7 @@ export type ContestantAdminError = keyof typeof CONTESTANT_ADMIN_ERROR_STATUS;
 /** The answer of `reveal`: the full identifier, or null when the account has none, and the personal identifiers its identity provider gave, by kind. */
 export interface ContestantIdentifierReveal {
   value: string | null;
-  identifiers: Record<string, unknown>;
+  personal_identifiers: Record<string, unknown>;
 }
 
 /** The answer of `change-address`: the address now set, whether a notice could not be mailed and whether the change could not be recorded in the audit log. The change stands either way. */
@@ -268,7 +279,7 @@ export interface ContestantLinkCopy {
   link: string;
 }
 
-/** The answer of `notify` and of `announce`: how many mails the transport accepted and how many it did not, and whether recipients remain unmailed, for another call. A mail that failed is not retried. */
+/** The answer of `notify`: how many mails the transport accepted and how many it did not, and whether recipients remain unmailed, for another call. A mail that failed is not retried. */
 export interface ContestantNotifyResult {
   mailed: number;
   failed: number;
@@ -294,7 +305,7 @@ export interface MailingPreview {
   limit: number;
   left: number;
   /** What keeps the texts from being sent. */
-  problems: Array<MassMailProblem>;
+  text_problems: Array<MassMailProblem>;
   /** Everyone the mail goes to, those with no complete mail included, in their order. */
   people: Array<{ name: string; email: string }>;
   /** The copy of the recipient asked for, or null when there is none. */
@@ -306,7 +317,7 @@ export interface MailingTest {
   email: string;
 }
 
-/** The answer of `mailing-start`: how many people it is being sent to. */
+/** The answer of `mailing-start` and of `announce`: how many people it is being sent to. */
 export interface MailingStart {
   recipients: number;
 }
@@ -315,6 +326,7 @@ export interface MailingStart {
 export interface ContestantAdminResults {
   /** The list's SQL function's JSON, passed through as it is; `contestantAdminResult.schema.ts` in `@openvaa/app-shared` gives its shape. */
   list: Record<string, unknown>;
+  matches: { ids: Array<string> };
   /** The account summary's SQL function's JSON, passed through as it is; `contestantAdminResult.schema.ts` in `@openvaa/app-shared` gives its shape. */
   account: Record<string, unknown>;
   reveal: ContestantIdentifierReveal;
@@ -322,7 +334,7 @@ export interface ContestantAdminResults {
   'send-link': ContestantLinkSent;
   'copy-link': ContestantLinkCopy;
   notify: ContestantNotifyResult;
-  announce: ContestantNotifyResult;
+  announce: MailingStart;
   'mailing-preview': MailingPreview;
   'mailing-test': MailingTest;
   'mailing-start': MailingStart;
@@ -340,7 +352,7 @@ export interface ContestantAdminErrorBody {
 const REFUSED: ParsedContestantAdminRequest = Object.freeze({ ok: false, error: BAD_REQUEST });
 
 /**
- * Parse a request body into one of the eleven operations.
+ * Parse a request body into one of the operations.
  *
  * @param body - The decoded JSON body, of any shape
  * @returns The typed request, or `{ ok: false, error: 'bad-request' }` when the body is not an object, names no known operation, carries no uuid as `project_id`, names an entity type other than candidate or organization for an operation that reads one, lacks a field its operation requires, or has a field of the wrong type or out of bounds
@@ -366,12 +378,14 @@ function parseRequest(body: unknown): ContestantAdminRequest | null {
   if (!isEntityType(body.entity_type)) return null;
   const base: RequestBase = { projectId: body.project_id.toLowerCase(), entityType: body.entity_type };
 
-  if (operation === 'list') {
+  if (operation === 'list' || operation === 'matches') {
     const query = queryOf(body.query);
     const filters = filtersOf(body.filters);
+    if (query === MALFORMED || filters === null) return null;
+    if (operation === 'matches') return { operation, ...base, query, filters };
     const page = pageOf(body.page);
     const locale = optional(body.locale, isLocale);
-    if (query === MALFORMED || filters === null || page === null || locale === MALFORMED) return null;
+    if (page === null || locale === MALFORMED) return null;
     return { operation, ...base, query, filters, page, locale };
   }
 
@@ -430,15 +444,20 @@ function mailingRequest(
   if (!isUuid(body.mailing_id)) return null;
   const base = { projectId: projectId.toLowerCase(), mailingId: body.mailing_id.toLowerCase() };
   if (operation === 'mailing-start') {
-    const { digest, updated_at: updatedAt } = body;
+    const { digest, updated_at: updatedAt, recipients } = body;
     if (typeof digest !== 'string' || !/^[0-9a-f]{32}$/.test(digest)) return null;
     if (typeof updatedAt !== 'string' || !/^[0-9T:.+Z-]{10,40}$/.test(updatedAt) || Number.isNaN(Date.parse(updatedAt)))
       return null;
-    return { operation, ...base, digest, updatedAt };
+    if (!isCount(recipients)) return null;
+    return { operation, ...base, digest, updatedAt, recipients };
   }
   const recipient = isAbsent(body.recipient) ? 0 : body.recipient;
-  if (typeof recipient !== 'number' || !Number.isInteger(recipient) || recipient < 0) return null;
+  if (!isCount(recipient)) return null;
   return { operation, ...base, recipient };
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 
 /** The search text: trimmed, null when absent or empty, malformed when not a string or longer than {@link QUERY_MAX_LENGTH}. */
@@ -450,31 +469,51 @@ function queryOf(value: unknown): string | null | typeof MALFORMED {
   return trimmed === '' ? null : trimmed;
 }
 
-/** What a value of each filter must be. */
-const FILTER_CHECKS: Record<keyof ContestantListFilters, (value: unknown) => boolean> = {
-  account_state: isOneOf(CONTESTANT_ACCOUNT_STATES),
-  last_sign_in: isOneOf(CONTESTANT_LAST_SIGN_INS),
-  confirmed: isBoolean,
-  nominated: isBoolean,
-  required_info_missing: isBoolean,
-  unanswered: isOneOf(CONTESTANT_UNANSWERED),
-  election_id: isUuid,
-  constituency_id: isUuid,
-  organization_id: isUuid
+/** Every filter, none left out. */
+type AllFilters = Required<ContestantListFilters>;
+
+/** How the value of each filter is read. */
+const FILTER_READERS: { [K in keyof AllFilters]: (value: unknown) => AllFilters[K] | typeof MALFORMED } = {
+  account_state: oneOf(CONTESTANT_ACCOUNT_STATES),
+  last_sign_in: oneOf(CONTESTANT_LAST_SIGN_INS),
+  confirmed: booleanOf,
+  nominated: booleanOf,
+  required_info_missing: booleanOf,
+  unanswered: oneOf(CONTESTANT_UNANSWERED),
+  election_id: uuidOf,
+  constituency_id: uuidOf,
+  organization_id: uuidOf
 };
 
 /** The filters, or null when they or one of them is malformed. An absent or null filter is left out. */
 function filtersOf(value: unknown): ContestantListFilters | null {
   if (isAbsent(value)) return {};
   if (!isPlainObject(value)) return null;
-  const filters: Record<string, unknown> = {};
-  for (const [key, isValid] of Object.entries(FILTER_CHECKS)) {
-    const filter = value[key];
-    if (isAbsent(filter)) continue;
-    if (!isValid(filter)) return null;
-    filters[key] = isValid === isUuid ? (filter as string).toLowerCase() : filter;
+  const filters: Partial<AllFilters> = {};
+  for (const key of Object.keys(FILTER_READERS) as Array<keyof AllFilters>) {
+    if (!isAbsent(value[key]) && !readFilter(filters, key, value[key])) return null;
   }
-  return filters as ContestantListFilters;
+  return filters;
+}
+
+/** Read one filter into `filters`; false when its value is malformed. */
+function readFilter<TKey extends keyof AllFilters>(filters: Partial<AllFilters>, key: TKey, value: unknown): boolean {
+  const filter = FILTER_READERS[key](value);
+  if (filter === MALFORMED) return false;
+  filters[key] = filter;
+  return true;
+}
+
+function oneOf<TValue extends string>(values: ReadonlyArray<TValue>): (value: unknown) => TValue | typeof MALFORMED {
+  return (value) => values.find((member) => member === value) ?? MALFORMED;
+}
+
+function booleanOf(value: unknown): boolean | typeof MALFORMED {
+  return typeof value === 'boolean' ? value : MALFORMED;
+}
+
+function uuidOf(value: unknown): string | typeof MALFORMED {
+  return isUuid(value) ? value.toLowerCase() : MALFORMED;
 }
 
 /** The page: 1 when absent, at most {@link MAX_PAGE}, null when not an integer of at least 1. */
@@ -486,18 +525,6 @@ function pageOf(value: unknown): number | null {
 
 function isEntityType(value: unknown): value is ContestantAdminEntityType {
   return typeof value === 'string' && (CONTESTANT_ADMIN_ENTITY_TYPES as ReadonlyArray<string>).includes(value);
-}
-
-function isMailKind(value: unknown): value is MailKind {
-  return value === 'recovery' || value === 'sign-in';
-}
-
-function isBoolean(value: unknown): value is boolean {
-  return typeof value === 'boolean';
-}
-
-function isOneOf(values: ReadonlyArray<string>): (value: unknown) => boolean {
-  return (value) => typeof value === 'string' && values.includes(value);
 }
 
 function isLocale(value: unknown): value is string {

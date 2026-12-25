@@ -22,11 +22,12 @@ export interface ProviderClaimConfig {
   /** Which claim maps to last name */
   lastNameProp: string;
   /** Which claims are kept for matching an official nomination list, by kind of identifier. */
-  identifierProps: Partial<Record<IdentifierKind, string>>;
+  identifierProps: Partial<Record<PersonalIdentifierKind, string>>;
 }
 
-/** A kind of personal identifier `public.identity_identifiers_store` keeps. */
-export type IdentifierKind = 'identity_code' | 'birth_date' | 'other';
+/** The kinds of personal identifier `public.identity_identifiers_store` keeps. */
+export const IDENTIFIER_KINDS = ['identity_code', 'birth_date', 'other'] as const;
+export type PersonalIdentifierKind = (typeof IDENTIFIER_KINDS)[number];
 
 /** The longest identifier `public.identity_identifiers_store` takes. */
 const MAX_IDENTIFIER_LENGTH = 64;
@@ -112,7 +113,7 @@ export function extractIdentityClaims(
 export function extractIdentifiers(
   payload: Record<string, unknown>,
   config: ProviderClaimConfig
-): Partial<Record<IdentifierKind, string>> {
+): Partial<Record<PersonalIdentifierKind, string>> {
   return Object.fromEntries(
     Object.entries(config.identifierProps).flatMap(([kind, claim]) => {
       const value = payload[claim];

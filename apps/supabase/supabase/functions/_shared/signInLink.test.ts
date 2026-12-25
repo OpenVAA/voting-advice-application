@@ -6,13 +6,13 @@ import { describe, expect, it } from 'vitest';
 import { MAIL_LOCALES } from './mailTemplates.ts';
 import {
   APP_NEXT,
+  appPageUrl,
   buildSignInLink,
   confirmPageUrl,
   isRedirectAdmitted,
   LINK_APPS,
   LINK_TYPES as MODULE_LINK_TYPES,
-  mintAccountLink,
-  registrationPageUrl
+  mintAccountLink
 } from './signInLink.ts';
 import type { MailLocale } from './mailTemplates.ts';
 import type { LinkApp, LinkMinter, LinkType } from './signInLink.ts';
@@ -73,18 +73,18 @@ describe('confirmPageUrl', () => {
   );
 });
 
-describe('registrationPageUrl', () => {
+describe('appPageUrl', () => {
   it.each(MAIL_LOCALES.map((locale) => [locale]))(
     'opens the email panel of the registration page of %s, with no token',
     (locale) => {
-      expect(registrationPageUrl({ origin: ORIGIN, locale })).toBe(
+      expect(appPageUrl({ origin: ORIGIN, locale, page: 'register' })).toBe(
         `${ORIGIN}/${locale}/contestant/register?mode=email`
       );
     }
   );
 
   it('throws for an origin that cannot carry a link', () => {
-    expect(() => registrationPageUrl({ origin: 'https://vaa.example/app', locale: 'en' })).toThrow();
+    expect(() => appPageUrl({ origin: 'https://vaa.example/app', locale: 'en', page: 'register' })).toThrow();
   });
 });
 

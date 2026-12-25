@@ -3,17 +3,18 @@
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest. `index.ts` wires the effects.
  *
- * The caller must present a service-role key before the body is read. A run claims one batch, which marks its recipients as being sent to, sends each one mail with that recipient alone in `To`, and records what became of each; the record has the database ask for the next run while recipients wait. A run that finds the mail server out of reach claims nobody, and one whose project is not served gives its batch back; neither asks for a next run, so an administrator starts the mailing again once the cause is gone. A send that was tried is never tried for that recipient again, since a failure does not always say that the mail was not taken; the one exception is a mail the server itself put off.
+ * The caller must present a service-role key before the body is read. A run claims one batch, which marks its recipients as being sent to, sends each one mail with that recipient alone in `To`, and records what became of each; the record has the database ask for the next run while recipients wait. A run that finds the mail server out of reach claims nobody, and one whose project is not served, or for which that or the project's mail settings cannot be read, gives its batch back before any mail is tried; neither asks for a next run, so an administrator starts the mailing again once the cause is gone. A send that was tried is never tried for that recipient again, since a failure does not always say that the mail was not taken; the one exception is a mail the server itself put off.
  */
 
 import { bindLog, describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject, isUuid } from '../_shared/guards.ts';
-import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
+import { renderAnnouncementMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import { massMailRecipients, massMailTemplates, renderMassMail } from '../_shared/massMail.ts';
-import { presentsServiceRoleKey } from '../_shared/platformCaller.ts';
+import { platformRequestId } from '../_shared/platformCaller.ts';
+import { appPageUrl } from '../_shared/signInLink.ts';
 import type { Log } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
-import type { MailSettings } from '../_shared/mailTemplates.ts';
+import type { MailSettings, RenderedMail } from '../_shared/mailTemplates.ts';
 import type { MailSender } from '../_shared/mailTransport.ts';
 import type { MassMailRecipient } from '../_shared/massMail.ts';
 import type { ServedProjectDecision } from '../_shared/servedProject.ts';
@@ -72,7 +73,7 @@ export interface MassSendDeps {
  *
  * @param readBody - Reads the request's body as JSON; called only after the caller presented a service-role key
  * @param deps - The run's effects
- * @returns 401 `unauthorized`, 400 `bad-request` for a body that names no mailing, 500 `internal` when the keys, the claim or the record fail, otherwise 200: `unreachable` when the mail server is, `done` when nobody waits, `not-served` when the batch was given back, `sent` when it was tried
+ * @returns 401 `unauthorized`, 400 `bad-request` for a body that names no mailing, 500 `internal` when the keys, the claim, the served decision, the mail settings or the record fail, otherwise 200: `unreachable` when the mail server is, `done` when nobody waits, `not-served` when the batch was given back, `sent` when it was tried
  */
 export async function handleMassSend(readBody: () => Promise<unknown>, deps: MassSendDeps): Promise<MassSendAnswer> {
   let log = deps.log;
@@ -81,21 +82,10 @@ export async function handleMassSend(readBody: () => Promise<unknown>, deps: Mas
     return { status, body: { status: word } };
   }
 
-  try {
-    if (!presentsServiceRoleKey(deps.presentedKeys, deps.serviceRoleKeys())) return answer(401, 'unauthorized');
-  } catch (error) {
-    say({ log }, 'the service-role keys could not be read', describeFailure(error));
-    return answer(500, 'internal');
-  }
-
-  let mailingId: string;
-  try {
-    const body = await readBody();
-    if (!isPlainObject(body) || !isUuid(body.mailing_id)) return answer(400, 'bad-request');
-    mailingId = body.mailing_id;
-  } catch {
-    return answer(400, 'bad-request');
-  }
+  const { presentedKeys, serviceRoleKeys } = deps;
+  const request = await platformRequestId({ readBody, presentedKeys, serviceRoleKeys, key: 'mailing_id', log });
+  if ('refused' in request) return answer(request.status, request.refused);
+  const mailingId = request.id;
 
   try {
     await deps.reachable();
@@ -134,6 +124,7 @@ export async function handleMassSend(readBody: () => Promise<unknown>, deps: Mas
   const untried = batch.recipients.map<MassSendOutcome>(({ key }) => ({ key, status: 'waiting' }));
 
   let origin: string;
+  let settings: MailSettings;
   try {
     const served = await deps.served(batch.projectId);
     if (!served.served) {
@@ -141,21 +132,30 @@ export async function handleMassSend(readBody: () => Promise<unknown>, deps: Mas
       return (await record(untried, false)) ? answer(200, 'not-served') : answer(500, 'internal');
     }
     origin = served.origin;
+    settings = await deps.mailSettings(batch.projectId);
   } catch (error) {
-    say({ log }, 'the served project could not be decided; the batch is given back', describeFailure(error));
+    say(
+      { log },
+      'the served project or its mail settings could not be read; the batch is given back',
+      describeFailure(error)
+    );
     await record(untried, false);
     return answer(500, 'internal');
   }
 
-  const settings = await mailSettingsOrEmpty({ log }, () => deps.mailSettings(batch.projectId));
-  const { templates, defaultLocale } = batch;
+  const { kind, templates, defaultLocale } = batch;
+  function render(recipient: MassMailRecipient): RenderedMail | null {
+    if (kind === 'message') return renderMassMail({ recipient, templates, defaultLocale, settings, origin });
+    const locale = resolveMailLocale(recipient.preferredLocale, settings);
+    return renderAnnouncementMail(locale, appPageUrl({ origin, locale, page: 'register' }), settings);
+  }
   async function sendTo(recipient: MassMailRecipient): Promise<MassSendOutcome> {
     const { key, email } = recipient;
-    const mail = renderMassMail({ recipient, templates, defaultLocale, settings, origin });
+    const mail = render(recipient);
     if (mail === null) return { key, status: 'incomplete' };
     for (let retried = false; ; retried = true) {
       try {
-        await sendLogged({ log }, { mail: 'mass', locale: mail.locale }, () =>
+        await sendLogged({ log }, { mail: kind === 'message' ? 'mass' : 'announcement', locale: mail.locale }, () =>
           deps.send({ ...mail, to: email }, settings)
         );
         return { key, status: 'sent' };
@@ -197,10 +197,14 @@ function failureCode(error: unknown): string | undefined {
 /** The claimed batch, or null when the claim is of another shape. */
 function batchOf(claimed: unknown) {
   if (!isPlainObject(claimed) || !isUuid(claimed.project_id) || typeof claimed.default_locale !== 'string') return null;
+  const { kind } = claimed;
+  if (kind !== 'message' && kind !== 'announcement') return null;
   const recipients = massMailRecipients(claimed.recipients);
   if (recipients === null) return null;
   return {
     projectId: claimed.project_id,
+    /** `message` for a mail an administrator wrote, `announcement` for the fixed one to invited people. */
+    kind,
     defaultLocale: claimed.default_locale,
     templates: massMailTemplates(claimed.templates),
     recipients

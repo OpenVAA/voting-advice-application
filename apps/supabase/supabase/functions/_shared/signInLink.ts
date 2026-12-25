@@ -82,11 +82,6 @@ export function appPageUrl({
   return `${assertOrigin(origin)}/${locale}${APP_PAGE_PATHS[page]}`;
 }
 
-/** The URL of the page where an invited person asks for a sign-in link; see {@link appPageUrl}. */
-export function registrationPageUrl({ origin, locale }: { origin: string; locale: MailLocale }): string {
-  return appPageUrl({ origin, locale, page: 'register' });
-}
-
 /**
  * The link that is mailed.
  *

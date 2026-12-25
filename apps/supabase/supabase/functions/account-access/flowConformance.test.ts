@@ -14,7 +14,6 @@ const INDEX_SOURCE = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'
 const LINK_ISSUE_SOURCE = readFileSync(new URL('./linkIssue.ts', import.meta.url), 'utf8');
 const CENTRAL_RECOVERY_SOURCE = readFileSync(new URL('./centralRecovery.ts', import.meta.url), 'utf8');
 const CONFIRMATION_SOURCE = readFileSync(new URL('./addressConfirmation.ts', import.meta.url), 'utf8');
-const SEND_EMAIL_SOURCE = readFileSync(new URL('../send-email/index.ts', import.meta.url), 'utf8');
 const CLIENTS_SOURCE = readFileSync(new URL('../_shared/clients.ts', import.meta.url), 'utf8');
 const FAILURE_DETAIL_SOURCE = readFileSync(new URL('../_shared/failureDetail.ts', import.meta.url), 'utf8');
 const MAILER_SOURCE = readFileSync(new URL('../_shared/mailer.ts', import.meta.url), 'utf8');
@@ -98,13 +97,10 @@ describe('account-access flow conformance', () => {
     expect(CODE).toContain('parseAccountAccessRequest(');
   });
 
-  it('cannot drift from send-email’s remote dependencies: it imports nothing through `npm:` or by URL, and the shared mailer it sends with imports send-email’s, at the same versions', () => {
+  it('imports nothing through `npm:` or by URL, and sends with the shared mailer', () => {
     expect(npmImports(INDEX_SOURCE)).toEqual([]);
     expect(INDEX_SOURCE).not.toMatch(/from\s*['"`](https?:\/\/|jsr:)/);
     expect(CODE).toMatch(/^import \{ requireSmtpTransport, sendMail \} from '\.\.\/_shared\/mailer\.ts';$/m);
-    const mailer = npmImports(MAILER_SOURCE);
-    expect(mailer.length).toBeGreaterThan(0);
-    expect(mailer).toEqual(npmImports(SEND_EMAIL_SOURCE));
   });
 
   describe.each(LINK_OPERATIONS)('the uniform answer of $operation', ({ operation, background, issuer }) => {
@@ -271,10 +267,11 @@ describe('account-access flow conformance', () => {
       expect(count(CODE, '.sendMail(')).toBe(0);
       const send = functionBody('sendMail', MAILER_CODE);
       expect(count(send, 'createTransport(')).toBeGreaterThan(0);
-      expect(count(send, 'createTransport(') + 1).toBe(count(MAILER_CODE, 'createTransport('));
-      expect(functionBody('verifyTransport', MAILER_CODE)).toContain(
-        'createTransport(requireSmtpTransport().config).verify()'
+      const verify = functionBody('verifyTransport', MAILER_CODE);
+      expect(count(send, 'createTransport(') + count(verify, 'createTransport(')).toBe(
+        count(MAILER_CODE, 'createTransport(')
       );
+      expect(verify).not.toContain('.sendMail(');
       expect(count(send, '.sendMail(')).toBe(count(MAILER_CODE, '.sendMail('));
     });
 

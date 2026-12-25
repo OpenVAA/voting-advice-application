@@ -1,5 +1,5 @@
 /**
- * The preview, the test copy and the start of a mass mail over fake dependencies.
+ * The preview, the test copy and the start of a mass mail, and the announcement, over fake dependencies.
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -97,7 +97,7 @@ describe('mailing-preview', () => {
         locales: { fi: 1, en: 1 },
         limit: 50,
         left: 40,
-        problems: [],
+        text_problems: [],
         people: [
           { name: 'ada X', email: 'ada@example.test' },
           { name: 'bob X', email: 'bob@example.test' },
@@ -111,7 +111,35 @@ describe('mailing-preview', () => {
   it('answers in the shape the Admin App reads', async () => {
     const answer = await run('mailing-preview').answer;
     expect('ok' in answer && answer.ok && MailingPreviewSchema.safeParse(answer.result).success).toBe(true);
-    expect(MASS_MAIL_VARIABLES).toEqual(SHARED_VARIABLES);
+  });
+
+  it('names every problem of the texts', async () => {
+    const templates = { fi: { subject: 'Hei {{candidate.nick}} {{account.email}}', body: '' } };
+    const answer = await run('mailing-preview', {}, { rpc: { admin_mailing_audience: { ...AUDIENCE, templates } } })
+      .answer;
+    if (!('ok' in answer) || !answer.ok) throw new Error('refused');
+    expect(MailingPreviewSchema.parse(answer.result).text_problems).toEqual([
+      { code: 'default-missing', locale: 'en' },
+      { code: 'half-written', locale: 'fi' },
+      { code: 'unknown-variable', locale: 'fi', variable: 'candidate.nick' },
+      { code: 'needs-account', locale: 'fi', variable: 'account.email' }
+    ]);
+  });
+
+  it("lists an organization by its name in the default language's family, else in the first it has", async () => {
+    const audience = {
+      ...AUDIENCE,
+      entity_type: 'organization',
+      default_locale: 'fi',
+      recipients: [
+        row('org', { variables: { 'organization.name': { sv: 'Partiet', 'fi-FI': 'Puolue' } } }),
+        row('other', { variables: { 'organization.name': { en: ' ', sv: 'Andra' } } }),
+        row('bare', { variables: { 'organization.name': {} } })
+      ]
+    };
+    expect(await run('mailing-preview', {}, { rpc: { admin_mailing_audience: audience } }).answer).toMatchObject({
+      result: { people: [{ name: 'Puolue' }, { name: 'Andra' }, { name: '' }] }
+    });
   });
 
   it('answers no copy for a recipient there is not', async () => {
@@ -123,6 +151,51 @@ describe('mailing-preview', () => {
       ok: false,
       refused: 'not-found'
     });
+  });
+});
+
+describe('MASS_MAIL_VARIABLES', () => {
+  it('holds the variables the Admin App offers', () => {
+    expect(MASS_MAIL_VARIABLES).toEqual(SHARED_VARIABLES);
+  });
+});
+
+describe('announce', () => {
+  const fields = { entity_type: 'candidate', request_id: MAILING, entity_ids: [ACTOR] };
+
+  it('starts one mailing under the id of the request, as the verified caller and within the daily limit', async () => {
+    const { answer, deps, mails } = run('announce', fields, { rpc: { admin_announcement_start: { recipients: 3 } } });
+    expect(await answer).toEqual({ ok: true, result: { recipients: 3 } });
+    expect(deps.rpc.mock.calls).toEqual([
+      [
+        'admin_announcement_start',
+        {
+          p_actor: ACTOR,
+          p_project_id: PROJECT,
+          p_request_id: MAILING,
+          p_entity_type: 'candidate',
+          p_ids: [ACTOR],
+          p_limit: 50
+        }
+      ]
+    ]);
+    expect(mails).toEqual([]);
+  });
+
+  it.each(['empty', 'limit', 'changed'])('passes on the refusal %s', async (refused) => {
+    const { answer } = run('announce', fields, { rpc: { admin_announcement_start: { refused } } });
+    expect(await answer).toEqual({ ok: false, refused });
+  });
+
+  it.each([null, {}, { refused: 'other' }])('answers the internal error to %j', async (started) => {
+    const { answer } = run('announce', fields, { rpc: { admin_announcement_start: started } });
+    expect(await answer).toEqual({ error: 'internal' });
+  });
+
+  it('starts nothing for a project with no origin, which no link could point to', async () => {
+    const { answer, deps } = run('announce', fields, { origin: null });
+    expect(await answer).toEqual({ error: 'internal' });
+    expect(deps.rpc).not.toHaveBeenCalled();
   });
 });
 
@@ -146,7 +219,7 @@ describe('mailing-test', () => {
 });
 
 describe('mailing-start', () => {
-  const confirmed = { digest: DIGEST, updated_at: UPDATED };
+  const confirmed = { digest: DIGEST, updated_at: UPDATED, recipients: 2 };
 
   it('starts what was confirmed, naming the caller and the recipients with no complete mail', async () => {
     const { answer, deps, mails } = run('mailing-start', confirmed);
@@ -157,7 +230,7 @@ describe('mailing-start', () => {
       p_mailing_id: MAILING,
       p_mask: deps.mask,
       p_digest: DIGEST,
-      p_expected_updated_at: UPDATED,
+      p_expected_version: UPDATED,
       p_incomplete: ['cat'],
       p_limit: 50
     });
@@ -166,7 +239,8 @@ describe('mailing-start', () => {
 
   it.each([
     ['another group', { ...confirmed, digest: 'b'.repeat(32) }],
-    ['other texts', { ...confirmed, updated_at: '2026-12-24T09:00:00+00:00' }]
+    ['other texts', { ...confirmed, updated_at: '2026-12-24T09:00:00+00:00' }],
+    ['another count', { ...confirmed, recipients: 3 }]
   ])('refuses %s than the preview showed', async (_, fields) => {
     const { answer, deps } = run('mailing-start', fields);
     expect(await answer).toEqual({ ok: false, refused: 'changed' });
@@ -194,7 +268,8 @@ describe('the requests', () => {
     ['mailing-preview', { mailing_id: MAILING, recipient: -1 }],
     ['mailing-test', { mailing_id: MAILING, recipient: '1' }],
     ['mailing-start', { mailing_id: MAILING }],
-    ['mailing-start', { mailing_id: MAILING, digest: DIGEST, updated_at: 'now' }]
+    ['mailing-start', { mailing_id: MAILING, digest: DIGEST, updated_at: 'now', recipients: 2 }],
+    ['mailing-start', { mailing_id: MAILING, digest: DIGEST, updated_at: UPDATED }]
   ])('refuses a malformed %s', (operation, fields) => {
     expect(parseContestantAdminRequest({ operation, project_id: PROJECT, ...fields }).ok).toBe(false);
   });

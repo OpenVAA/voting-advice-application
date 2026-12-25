@@ -30,6 +30,7 @@ function recipient(name: string, more: Record<string, unknown> = {}) {
 function claimOf(recipients: Array<unknown>) {
   return {
     project_id: PROJECT,
+    kind: 'message',
     default_locale: 'en',
     templates: { en: { subject: 'Hi {{candidate.first_name}}', body: 'Text' } },
     recipients
@@ -119,6 +120,32 @@ describe('handleMassSend', () => {
     expect(lines.every(({ fields }) => fields?.project === PROJECT)).toBe(true);
   });
 
+  it('mails an announcement in the language of each recipient, with where to ask for a link and no token', async () => {
+    const recipients = [
+      recipient('ada', { has_account: false, preferred_locale: 'sv', variables: {} }),
+      recipient('bob', { has_account: false, preferred_locale: 'fi', variables: {} })
+    ];
+    const { answer, lines, mails, records } = run({
+      claim: async () => ({ ...claimOf(recipients), kind: 'announcement', templates: {} })
+    });
+    expect((await answer).body.status).toBe('sent');
+    expect(records[0].outcomes.map(({ status }) => status)).toEqual(['sent', 'sent']);
+    ['sv', 'fi'].forEach((locale, i) => {
+      expect(mails[i].text).toContain(`https://vaa.example.test/${locale}/contestant/register?mode=email`);
+      expect(mails[i].text).not.toMatch(/token|auth\/confirm/);
+    });
+    expect(lines.filter(({ fields }) => fields?.event === 'mail').map(({ fields }) => fields?.mail)).toEqual([
+      'announcement',
+      'announcement'
+    ]);
+  });
+
+  it('refuses a claim of a kind it does not know', async () => {
+    const { answer, mails } = run({ claim: async () => ({ ...claimOf([recipient('ada')]), kind: 'other' }) });
+    expect((await answer).status).toBe(500);
+    expect(mails).toEqual([]);
+  });
+
   it('sends at most a few at once', async () => {
     let under = 0;
     let most = 0;
@@ -186,6 +213,28 @@ describe('handleMassSend', () => {
       }
     ]);
   });
+
+  it.each([['served'], ['mailSettings']] as const)(
+    'gives the batch back untried when the read of %s fails',
+    async (read) => {
+      const { answer, mails, records } = run({
+        [read]: async () => {
+          throw Object.assign(new Error('busy'), { code: '57014' });
+        }
+      });
+      expect(await answer).toEqual({ status: 500, body: { status: 'internal' } });
+      expect(mails).toEqual([]);
+      expect(records).toEqual([
+        {
+          outcomes: [
+            { key: 'ada', status: 'waiting' },
+            { key: 'bob', status: 'waiting' }
+          ],
+          goOn: false
+        }
+      ]);
+    }
+  );
 
   it('attempts the record again and answers an error when it cannot be written', async () => {
     const record = vi.fn(async () => {
