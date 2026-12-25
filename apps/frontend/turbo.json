@@ -10,7 +10,8 @@
         "$TURBO_ROOT$/instance/static/**",
         "$TURBO_ROOT$/instance/messages/**",
         "$TURBO_ROOT$/instance/admin/**",
-        "$TURBO_ROOT$/tests/downstream-fixture/instance/**"
+        "$TURBO_ROOT$/tests/downstream-fixture/instance/**",
+        "$TURBO_ROOT$/apps/supabase/supabase/functions/_shared/mailTemplates.ts"
       ],
       "outputs": ["build/**", "src/lib/paraglide/**"],
       "env": ["BUILD_SHA", "OPENVAA_INSTANCE_DIR"]

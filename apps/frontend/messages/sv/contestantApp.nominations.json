@@ -44,7 +44,8 @@
         "candidate": "Valfritt. Ditt nummer på valsedeln, om du har ett. Högst 50 tecken.",
         "organization": "Valfritt. Ditt partis symbol eller nummer på valsedeln, om det har någon. Högst 50 tecken."
       },
-      "title": "Nomineringsuppgifter"
+      "title": "Nomineringsuppgifter",
+      "lockedNote": "Kandidater har bekräftats under den här nomineringen, så den kan inte längre ändras här. Kontakta supporten om den behöver ändras."
     },
     "edit": "Redigera",
     "elections": {

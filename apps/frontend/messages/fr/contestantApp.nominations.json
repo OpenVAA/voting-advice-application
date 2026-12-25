@@ -44,7 +44,8 @@
         "candidate": "Facultatif. Votre numéro sur le bulletin de vote, si vous en avez un. 50 caractères au maximum.",
         "organization": "Facultatif. Le symbole ou le numéro de votre parti sur le bulletin de vote, s’il en a un. 50 caractères au maximum."
       },
-      "title": "Détails des candidatures"
+      "title": "Détails des candidatures",
+      "lockedNote": "Des candidat·e·s ont été confirmé·e·s sous cette candidature : elle ne peut plus être modifiée ici. Contactez l’assistance si elle doit changer."
     },
     "edit": "Modifier",
     "elections": {

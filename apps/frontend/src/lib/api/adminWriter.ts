@@ -6,7 +6,13 @@ import type { SupabaseDatabase } from './adapters/supabase/supabaseAdapter.type'
 import type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
 import type { AdapterSource } from './dataProvider';
 
-export type { AdminRpcRefusal } from './adapters/supabase/adminWriter/adminRpcOutcome';
+export type {
+  AdminRpcRefusal,
+  DeleteOutcome,
+  VersionedWriteOutcome
+} from './adapters/supabase/adminWriter/adminRpcOutcome';
+export type { ContestantListFilters } from './adapters/supabase/adminWriter/contestantFilters';
+export { contestantFiltersOf } from './adapters/supabase/adminWriter/contestantFilters';
 export type {
   AdminContestantEntity,
   AdminEntityChanges,
@@ -23,7 +29,6 @@ export type {
   CustomizationReadOutcome,
   CustomizationSaveOutcome,
   DeleteCategoryOutcome,
-  DeleteOutcome,
   ImportQuestionsOutcome,
   NextSortOrderOutcome,
   NominationActionsOutcome,
@@ -38,9 +43,28 @@ export type {
   QuestionsAndCategoriesOutcome,
   SaveQuestionOutcome,
   ScopeExternalIdRow,
-  ScopeExternalIdsOutcome,
-  VersionedWriteOutcome
+  ScopeExternalIdsOutcome
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
+export type {
+  CollectionRow,
+  CollectionTable,
+  CreateCollectionRowOutcome,
+  DeletionCount,
+  EntityTable,
+  NominationsRefusal,
+  RowDeletion
+} from './adapters/supabase/adminWriter/supabaseCollectionAdminWriter';
+export { RowDeletionSchema } from './adapters/supabase/adminWriter/supabaseCollectionAdminWriter';
+export type { EntityFiles, VoterVisibility } from './adapters/supabase/adminWriter/supabaseEntityAdminWriter';
+export type {
+  EntityImportResult,
+  EntityReach,
+  ImportEntitiesOutcome,
+  NominationRow
+} from './adapters/supabase/adminWriter/supabaseImportAdminWriter';
+export type { MailingWriteOutcome } from './adapters/supabase/adminWriter/supabaseMailingAdminWriter';
+export { MAILINGS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseMailingAdminWriter';
+export type { CreateContestantOutcome } from './adapters/supabase/adminWriter/supabaseNominationAdminWriter';
 export type {
   DeleteSupportTicketsOutcome,
   PendingTasksAcrossOutcome,
@@ -56,6 +80,8 @@ export {
   PENDING_TASKS_PAGE_SIZE,
   SUPPORT_TICKETS_PAGE_SIZE
 } from './adapters/supabase/adminWriter/supabaseProjectAdminWriter';
+export type { ProjectSettings, TextOverrides } from './adapters/supabase/adminWriter/supabaseSettingsAdminWriter';
+export type { NominationName } from './adapters/supabase/adminWriter/supabaseStructureAdminWriter';
 export { toPublicAssetUrl } from './adapters/supabase/utils/storageUrl';
 export type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
 

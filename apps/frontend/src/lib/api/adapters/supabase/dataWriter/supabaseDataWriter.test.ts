@@ -273,6 +273,7 @@ function nominationRow(overrides: Record<string, unknown> = {}) {
     custom_data: { requestedParentOrganization: 'A party' },
     updated_at: '2026-10-01T12:00:00.123456+00:00',
     writable: true,
+    confirmed_under: 0,
     parent: {
       entity_type: 'organization',
       entity_id: 'org-1',
@@ -1698,6 +1699,7 @@ describe('SupabaseDataWriter', () => {
           customData: { requestedParentOrganization: 'A party' },
           updatedAt: '2026-10-01T12:00:00.123456+00:00',
           writable: true,
+          confirmedUnder: 0,
           parent: { entityType: 'organization', entityId: 'org-1', name: 'Puolue', shortName: 'P' }
         }
       ]);
@@ -1758,7 +1760,8 @@ describe('SupabaseDataWriter', () => {
           confirmed: false,
           customData: null,
           updatedAt: '2026-10-01T12:00:00.123456+00:00',
-          writable: true
+          writable: true,
+          confirmedUnder: 0
         }
       ]);
       expect(Object.hasOwn(result?.nominations[0] ?? {}, 'parent')).toBe(false);
@@ -2187,7 +2190,8 @@ describe('SupabaseDataWriter', () => {
           confirmed: true,
           customData: { requestedParentOrganization: 'A party' },
           updatedAt: '2026-10-01T12:00:00.123456+00:00',
-          writable: true
+          writable: true,
+          confirmedUnder: 0
         }
       ]);
     });

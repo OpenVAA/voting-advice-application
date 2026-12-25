@@ -14,7 +14,7 @@
 
 ### Settings
 
-- `access.underMaintenance`: If `true`, the app will display a maintenance page instead of any content.
+- `access.underMaintenance`: If `true`, the Voter and Contestant Apps display a maintenance page instead of any content. The Admin App and the confirm page of mailed links stay open.
 -->
 
 <script lang="ts">
@@ -39,6 +39,7 @@
   import { ProjectTheme } from '#lib/dynamic-components/projectTheme/index.ts';
   import { SupportModal } from '#lib/dynamic-components/support/index.ts';
   import { prefixedHref } from '#lib/i18n/routing.ts';
+  import { isAdminRoute, isContestantRoute, ROUTE } from '#lib/routes/index.ts';
   import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { isOverlayNavigation, shouldAnimate, startViewTransition } from '#lib/utils/viewTransition.ts';
@@ -91,8 +92,16 @@
   //
   // A request that names no project (a deployment host's projectless pages) carries empty data by design too: the root universal load built no adapter for it.
   //
+  // The Admin App opens on a project with no elections or constituencies, since it is where they are added. So does the confirm page, through which its mailed links sign in.
+  //
+  // So does the Contestant App: a signed-in contestant reads the project's own settings row, which carries no `projectClosed`, and may register before any election is added.
+  //
   // Read through the `appSettings` alias above, never destructured (CLAUDE.md's Context Destructuring Rule). `validity` depends on the settings alias and on nothing derived from `validity`, so there is no cycle.
   const voterAppInaccessible = $derived(appSettings.projectClosed === true);
+  const staysOpen = $derived(isAdminRoute(page.route.id ?? '') || page.route.id === ROUTE.AuthConfirm);
+  const structureMayBeEmpty = $derived(
+    voterAppInaccessible || data.projectId === null || staysOpen || isContestantRoute(page.route.id ?? '')
+  );
 
   const validity:
     | { error: Error }
@@ -105,9 +114,9 @@
       return { error: new Error('Error loading app settings data') };
     if (!isValidResult(data.appCustomizationData, { allowEmpty: true }))
       return { error: new Error('Error loading app customization data') };
-    if (!isValidResult(data.electionData, { allowEmpty: voterAppInaccessible || data.projectId === null }))
+    if (!isValidResult(data.electionData, { allowEmpty: structureMayBeEmpty }))
       return { error: new Error('Error loading election data') };
-    if (!isValidResult(data.constituencyData, { allowEmpty: voterAppInaccessible || data.projectId === null }))
+    if (!isValidResult(data.constituencyData, { allowEmpty: structureMayBeEmpty }))
       return { error: new Error('Error loading constituency data') };
     return {
       appSettingsData: data.appSettingsData as DPDataType['appSettings'],
@@ -123,7 +132,11 @@
   // There is deliberately no inline default: duplicating the shipped default from `packages/app-shared/src/settings/dynamicSettings.ts` here would bypass the merge. The trailing `=== true` is a boolean narrowing of an optional member, not a default — it cannot substitute a value the merge did not supply.
   //
   // `appSettings` is read through the existing `$derived` alias and is never destructured (CLAUDE.md's Context Destructuring Rule). The alias is safe for this member because `appSettings` is value-replacing — its reference is replaced on every re-merge — so the identity-stable `dataRoot` carve-out does not apply here.
-  const underMaintenance = $derived(!('error' in validity) && appSettings.access?.underMaintenance === true);
+  //
+  // The Admin App stays open, since it is where maintenance is ended, and so does the confirm page, through which its mailed links sign in.
+  const underMaintenance = $derived(
+    !('error' in validity) && !staysOpen && appSettings.access?.underMaintenance === true
+  );
 
   // Document title: application name ALWAYS, with the maintenance state appended as a suffix rather than replacing the name (a maintenance window should not make the tab stop identifying the application).
   //

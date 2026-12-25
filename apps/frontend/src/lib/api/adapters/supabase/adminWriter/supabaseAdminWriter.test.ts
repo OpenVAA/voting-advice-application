@@ -178,19 +178,6 @@ async function withCapturedLogs<TResult>(
   }
 }
 
-/**
- * Narrow a `sendEmail` result to its success arm, failing the test when it is not one.
- * `sendEmail` returns a discriminated union, and `expect(...).toBe('success')` does not narrow a type. This does, so the reads below stay direct property accesses rather than casts.
- * @param result - The value `sendEmail` resolved to.
- * @returns The same value, narrowed to the success arm.
- */
-function asSuccess(
-  result: Awaited<ReturnType<SupabaseAdminWriter['sendEmail']>>
-): Extract<typeof result, { type: 'success' }> {
-  if (result.type !== 'success') throw new Error(`Expected a success result but sendEmail returned: ${result.type}`);
-  return result;
-}
-
 /** The error `functions.invoke` gives for an answer of `status` with `body`, keeping the response as its `context`. */
 function httpError(status: number, body: unknown) {
   return {
@@ -481,213 +468,11 @@ describe('SupabaseAdminWriter', () => {
     });
   });
 
-  describe('sendEmail', () => {
-    it('invokes send-email Edge Function and returns result', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: { success: true, sent: 5, failed: 0, dry_run: false, results: [] },
-        error: null
-      });
-
-      const result = await writer.sendEmail({
-        templates: { default: { subject: 's', body: 'b' } },
-        recipientUserIds: ['u1', 'u2']
-      });
-
-      expect(mockSupabase.functions.invoke).toHaveBeenCalledWith('send-email', {
-        body: {
-          templates: { default: { subject: 's', body: 'b' } },
-          recipient_user_ids: ['u1', 'u2'],
-          project_id: PROJECT_ID,
-          from: undefined,
-          dry_run: undefined
-        }
-      });
-      expect(result).toEqual({ type: 'success', sent: 5, failed: 0, results: [] });
-    });
-
-    it('passes from and dryRun options', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: { success: true, dry_run: true, results: [] },
-        error: null
-      });
-
-      await writer.sendEmail({
-        templates: {},
-        recipientUserIds: [],
-        from: 'noreply@test.com',
-        dryRun: true
-      });
-
-      expect(mockSupabase.functions.invoke).toHaveBeenCalledWith('send-email', {
-        body: {
-          templates: {},
-          recipient_user_ids: [],
-          project_id: PROJECT_ID,
-          from: 'noreply@test.com',
-          dry_run: true
-        }
-      });
-    });
-
-    it('throws on Edge Function error', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: null,
-        error: { message: 'Function error' }
-      });
-
-      await expect(
-        writer.sendEmail({
-          templates: {},
-          recipientUserIds: []
-        })
-      ).rejects.toThrow('send-email: Function error');
-    });
-
-    it('parses a well-formed payload and returns its per-recipient results', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: {
-          success: true,
-          sent: 1,
-          failed: 1,
-          dry_run: false,
-          results: [
-            { user_id: 'u1', email: 'a@example.com', status: 'sent' },
-            { user_id: 'u2', email: 'b@example.com', status: 'failed', error: 'bounced' }
-          ]
-        },
-        error: null
-      });
-
-      const { result, records } = await withCapturedLogs(() =>
-        writer.sendEmail({ templates: {}, recipientUserIds: ['u1', 'u2'] })
-      );
-
-      const success = asSuccess(result);
-      expect(success.sent).toBe(1);
-      expect(success.failed).toBe(1);
-      expect(success.results).toHaveLength(2);
-      expect(success.results[0].email).toBe('a@example.com');
-      expect(success.results[1].status).toBe('failed');
-      expect(records).toHaveLength(0);
-    });
-
-    it('parses the dry-run payload, which carries no counts at all', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: {
-          success: true,
-          dry_run: true,
-          results: [{ user_id: 'u1', email: 'a@example.com', subject: 'Subject', body: 'Body' }]
-        },
-        error: null
-      });
-
-      const { result, records } = await withCapturedLogs(() =>
-        writer.sendEmail({ templates: {}, recipientUserIds: ['u1'], dryRun: true })
-      );
-
-      const success = asSuccess(result);
-      expect(success.sent).toBe(0);
-      expect(success.failed).toBe(0);
-      expect(success.results[0].subject).toBe('Subject');
-      expect(records).toHaveLength(0);
-    });
-
-    it('surfaces a malformed payload as a typed failure and reports it once, rather than claiming an unverified success', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: { success: true, sent: 2, failed: 0, dry_run: false, results: [{ status: 'sent' }] },
-        error: null
-      });
-
-      const { result, records } = await withCapturedLogs(() =>
-        writer.sendEmail({ templates: {}, recipientUserIds: ['u1'] })
-      );
-
-      expect(result).toEqual({ type: 'failure' });
-      expect(records).toHaveLength(1);
-      expect(records[0].severityText).toBe('ERROR');
-      expect(records[0].attributes?.issues).toEqual(['results.0.user_id', 'results.0.email']);
-    });
-
-    it('reports a payload with no `success` as a failure, even when its counts and results are well formed', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: {
-          sent: 1,
-          failed: 0,
-          dry_run: false,
-          results: [{ user_id: 'u1', email: 'a@example.com', status: 'sent' }]
-        },
-        error: null
-      });
-
-      const { result, records } = await withCapturedLogs(() =>
-        writer.sendEmail({ templates: {}, recipientUserIds: ['u1'] })
-      );
-
-      expect(result).toEqual({ type: 'failure' });
-      expect(records).toHaveLength(1);
-      expect(records[0].attributes?.issues).toEqual(['success']);
-    });
-
-    it('reports an invocation that answers with no body at all as a failure', async () => {
-      // An absent READ column is not a failure — an operator simply stored nothing. An absent INVOCATION response is: the function was called, and it reported nothing about what it did.
-      mockSupabase.functions.invoke.mockResolvedValue({ data: null, error: null });
-
-      const { result, records } = await withCapturedLogs(() =>
-        writer.sendEmail({ templates: {}, recipientUserIds: ['u1'] })
-      );
-
-      expect(result).toEqual({ type: 'failure' });
-      expect(records).toHaveLength(1);
-      expect(records[0].severityText).toBe('ERROR');
-    });
-
-    it('keeps every part of the payload out of the failure record', async () => {
-      // The payload carries recipient addresses and rendered message bodies, so a sentinel is planted in each and the whole serialised record is asserted clean. The refused key names are disclosed by design and are not values.
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: {
-          success: true,
-          sent: 1,
-          failed: 0,
-          dry_run: false,
-          results: [{ user_id: 'u1', email: 'sentinel-recipient@example.com', body: 'sentinel-message-body' }],
-          sentinelTopLevelKey: 'sentinel-top-level-value'
-        },
-        error: null
-      });
-
-      const { result, records } = await withCapturedLogs(() =>
-        writer.sendEmail({ templates: {}, recipientUserIds: ['u1'] })
-      );
-
-      expect(result).toEqual({ type: 'failure' });
-      expect(records).toHaveLength(1);
-      const serialised = JSON.stringify(records[0]);
-      expect(serialised).not.toContain('sentinel-recipient@example.com');
-      expect(serialised).not.toContain('sentinel-message-body');
-      expect(serialised).not.toContain('sentinel-top-level-value');
-      expect(records[0].attributes?.rejectedKeys).toContain('sentinelTopLevelKey');
-    });
-  });
-
-  describe('send-email, when the edge runtime refused the request before the function ran', () => {
-    const SENT = { data: { success: true, sent: 1, failed: 0, dry_run: false, results: [] }, error: null };
-    const ARGS = { templates: { default: { subject: 's', body: 'b' } }, recipientUserIds: ['u1'] };
-
-    it('sends the request again once, and resolves to the answer of the second', async () => {
-      mockSupabase.functions.invoke.mockResolvedValueOnce(RUNTIME_REFUSAL).mockResolvedValueOnce(SENT);
-      const result = await writer.sendEmail(ARGS);
-      expect(result).toMatchObject({ type: 'success', sent: 1, failed: 0 });
-      expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
-      const [first, second] = mockSupabase.functions.invoke.mock.calls;
-      expect(second).toStrictEqual(first);
-    });
-  });
-
   describe('contestant-admin operations', () => {
     const ENTITY = '11111111-1111-4111-8111-111111111111';
     const USER = '22222222-2222-4222-8222-222222222222';
     const INVITATION = '33333333-3333-4333-8333-333333333333';
-    const PAGE = { total: 0, rows: [], elections: [], constituencies: [] };
+    const PAGE = { total: 0, rows: [], elections: [], constituencies: [], organizations: [] };
 
     /** The body of the one `contestant-admin` invocation the call made. */
     function invokedBody(): Record<string, unknown> {
@@ -706,7 +491,17 @@ describe('SupabaseAdminWriter', () => {
         tab: 'organization',
         q: 'Anna',
         page: 3,
-        filters: { state: 'invited', confirmed: false, election: ENTITY, constituency: USER },
+        filters: {
+          state: 'invited',
+          lastSignIn: 'never',
+          confirmed: false,
+          nominated: true,
+          infoMissing: true,
+          unanswered: 'any',
+          election: ENTITY,
+          constituency: USER,
+          party: INVITATION
+        },
         locale: 'fi'
       });
       expect(result).toEqual({ type: 'success', page: PAGE });
@@ -715,10 +510,56 @@ describe('SupabaseAdminWriter', () => {
         project_id: PROJECT_ID,
         entity_type: 'organization',
         query: 'Anna',
-        filters: { account_state: 'invited', confirmed: false, election_id: ENTITY, constituency_id: USER },
+        filters: {
+          account_state: 'invited',
+          last_sign_in: 'never',
+          confirmed: false,
+          nominated: true,
+          required_info_missing: true,
+          unanswered: 'any',
+          election_id: ENTITY,
+          constituency_id: USER,
+          organization_id: INVITATION
+        },
         page: 3,
         locale: 'fi'
       });
+    });
+
+    it('asks for the ids of every match with the search and the filters alone', async () => {
+      mockSupabase.functions.invoke.mockResolvedValue({ data: { ok: true, result: { ids: [ENTITY] } }, error: null });
+      expect(
+        await writer.listContestantIds({ tab: 'candidate', q: 'Anna', filters: { state: 'invited', election: USER } })
+      ).toEqual({ type: 'success', ids: [ENTITY] });
+      expect(invokedBody()).toEqual({
+        operation: 'matches',
+        project_id: PROJECT_ID,
+        entity_type: 'candidate',
+        query: 'Anna',
+        filters: { account_state: 'invited', election_id: USER }
+      });
+    });
+
+    it('reads the names of a batch in the project, some ids at a time, the names of the other type as null', async () => {
+      const row = { id: ENTITY, name: { en: 'Party' }, short_name: null, external_id: 'organization-1' };
+      mockSupabase._mockResponses.organizations = { data: [row], error: null };
+      const ids = Array.from({ length: 150 }, (_, index) => `id-${index}`);
+      const named = { ...row, first_name: null, last_name: null };
+      expect(await writer.listContestantNames('organization', ids)).toEqual({
+        type: 'success',
+        contestants: [named, named]
+      });
+      const chains = mockSupabase._chains.filter((entry) => entry.table === 'organizations');
+      expect(chains.map(({ chain }) => chain.in.mock.calls)).toEqual([
+        [['id', ids.slice(0, 100)]],
+        [['id', ids.slice(100)]]
+      ]);
+      for (const { chain } of chains) expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
+    });
+
+    it('answers a failure for names it could not read', async () => {
+      mockSupabase._mockResponses.candidates = { data: null, error: { code: '42501', message: 'x' } };
+      expect(await writer.listContestantNames('candidate', [ENTITY])).toEqual({ type: 'failure' });
     });
 
     it('sends no filter the query does not set', async () => {
@@ -740,8 +581,8 @@ describe('SupabaseAdminWriter', () => {
         [
           () => writer.revealIdentifier('candidate', ENTITY, USER),
           { operation: 'reveal', entity_id: ENTITY, user_id: USER },
-          { value: '010190-123A' },
-          { type: 'success', value: '010190-123A' }
+          { value: '010190-123A', personal_identifiers: { birth_date: '1990-01-01' } },
+          { type: 'success', value: '010190-123A', personal_identifiers: { birth_date: '1990-01-01' } }
         ],
         [
           () => writer.changeAddress('candidate', ENTITY, USER, 'new@example.test'),
@@ -750,13 +591,13 @@ describe('SupabaseAdminWriter', () => {
           { type: 'success', email: 'new@example.test', noticeFailed: false, auditFailed: true }
         ],
         [
-          () => writer.sendSignInLink('organization', ENTITY, { userId: USER }),
-          { operation: 'send-link', entity_id: ENTITY, user_id: USER },
+          () => writer.sendLink('organization', ENTITY, { userId: USER, mail: 'recovery' }),
+          { operation: 'send-link', entity_id: ENTITY, user_id: USER, mail: 'recovery' },
           { mail: 'recovery' },
           { type: 'success', mail: 'recovery' }
         ],
         [
-          () => writer.copySignInLink('organization', ENTITY, { invitationId: INVITATION }),
+          () => writer.copyLink('organization', ENTITY, { invitationId: INVITATION }),
           { operation: 'copy-link', entity_id: ENTITY, invitation_id: INVITATION },
           { mail: 'sign-in', link: 'https://example.test/auth/confirm?token_hash=t' },
           { type: 'success', mail: 'sign-in', link: 'https://example.test/auth/confirm?token_hash=t' }
@@ -772,7 +613,7 @@ describe('SupabaseAdminWriter', () => {
 
     it('maps a refusal to the refused arm with its reason', async () => {
       mockSupabase.functions.invoke.mockResolvedValue({ data: { ok: false, refused: 'throttled' }, error: null });
-      await expect(writer.sendSignInLink('candidate', ENTITY, { userId: USER })).resolves.toEqual({
+      await expect(writer.sendLink('candidate', ENTITY, { userId: USER, mail: 'sign-in' })).resolves.toEqual({
         type: 'refused',
         reason: 'throttled'
       });
@@ -790,12 +631,33 @@ describe('SupabaseAdminWriter', () => {
       expect(JSON.stringify(records)).not.toContain('sentinel-address');
     });
 
+    it('carries the mailing, and on its start what was confirmed', async () => {
+      const { invoke } = mockSupabase.functions;
+      invoke.mockResolvedValueOnce({ data: { ok: true, result: { recipients: 7 } }, error: null });
+      expect(await writer.startMailing('m', { digest: 'd', updated_at: 'v', recipients: 7 })).toEqual({
+        type: 'success',
+        recipients: 7
+      });
+      expect(invokedBody()).toEqual({
+        operation: 'mailing-start',
+        project_id: PROJECT_ID,
+        mailing_id: 'm',
+        digest: 'd',
+        updated_at: 'v',
+        recipients: 7
+      });
+      invoke.mockResolvedValueOnce({ data: { ok: false, refused: 'limit' }, error: null });
+      expect(await writer.testMailing('m', 2)).toEqual({ type: 'refused', reason: 'limit' });
+      invoke.mockResolvedValueOnce({ data: { ok: true, result: {} }, error: null });
+      expect(await writer.previewMailing('m', 0)).toEqual({ type: 'failure' });
+    });
+
     describe('a request the edge runtime refused before the function ran', () => {
       it('sends the operation again once, and maps the answer of the second', async () => {
         mockSupabase.functions.invoke
           .mockResolvedValueOnce(RUNTIME_REFUSAL)
           .mockResolvedValueOnce({ data: { ok: true, result: { mail: 'recovery' } }, error: null });
-        await expect(writer.sendSignInLink('candidate', ENTITY, { userId: USER })).resolves.toEqual({
+        await expect(writer.sendLink('candidate', ENTITY, { userId: USER, mail: 'sign-in' })).resolves.toEqual({
           type: 'success',
           mail: 'recovery'
         });
@@ -811,7 +673,7 @@ describe('SupabaseAdminWriter', () => {
         error: null
       });
       const { result, records } = await withCapturedLogs(() =>
-        writer.copySignInLink('candidate', ENTITY, { userId: USER })
+        writer.copyLink('candidate', ENTITY, { userId: USER, mail: 'sign-in' })
       );
       expect(result).toEqual({ type: 'failure' });
       expect(records.length).toBeGreaterThan(0);
@@ -823,7 +685,9 @@ describe('SupabaseAdminWriter', () => {
         data: { ok: true, result: { mail: 'recovery', link: 'https://example.test/sentinel-link' } },
         error: null
       });
-      const { records } = await withCapturedLogs(() => writer.copySignInLink('candidate', ENTITY, { userId: USER }));
+      const { records } = await withCapturedLogs(() =>
+        writer.copyLink('candidate', ENTITY, { userId: USER, mail: 'sign-in' })
+      );
       expect(JSON.stringify(records)).not.toContain('sentinel-link');
     });
   });
@@ -890,7 +754,7 @@ describe('SupabaseAdminWriter', () => {
           short_name: null,
           image: null,
           confirmed: true,
-          external_id: null,
+          external_id: 'contestant-1',
           updated_at: VERSION
         },
         error: null
@@ -921,7 +785,7 @@ describe('SupabaseAdminWriter', () => {
           short_name: null,
           image: { path: 'p/organizations/e/portrait.png' },
           confirmed: false,
-          external_id: null,
+          external_id: 'contestant-1',
           updated_at: VERSION
         },
         error: null
@@ -937,7 +801,7 @@ describe('SupabaseAdminWriter', () => {
           short_name: null,
           image: null,
           confirmed: false,
-          external_id: null,
+          external_id: 'contestant-1',
           updated_at: VERSION
         },
         error: null
@@ -1077,7 +941,9 @@ describe('SupabaseAdminWriter', () => {
       parent_status: 'none',
       parent_nomination_id: null,
       parent_confirmed: null,
-      parent_required: false
+      parent_required: false,
+      listed_under: 0,
+      confirmed_under: 0
     };
 
     describe('listPendingTasks', () => {
@@ -2458,14 +2324,14 @@ describe('SupabaseAdminWriter', () => {
         await expect(writer.deleteQuestion(QUESTION_ID)).resolves.toEqual({ type: 'failure' });
       });
 
-      it('deleteQuestionCategory answers deleted, and notEmpty for 23503', async () => {
+      it('deleteQuestionCategory answers deleted, and inUse for 23503', async () => {
         mockSupabase._mockResponses.question_categories = { data: [{ id: CATEGORY_ID }], error: null };
         await expect(writer.deleteQuestionCategory(CATEGORY_ID)).resolves.toEqual({ type: 'deleted' });
         const [chain] = chainsOf('question_categories');
         expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
         expect(chain.eq).toHaveBeenCalledWith('id', CATEGORY_ID);
         mockSupabase._mockResponses.question_categories = { data: null, error: { code: '23503', message: 'x' } };
-        await expect(writer.deleteQuestionCategory(CATEGORY_ID)).resolves.toEqual({ type: 'notEmpty' });
+        await expect(writer.deleteQuestionCategory(CATEGORY_ID)).resolves.toEqual({ type: 'inUse' });
       });
 
       it('deleteQuestionCategory answers not-found, forbidden and failure', async () => {

@@ -25,12 +25,13 @@ export type GetQuestionsPayload = {
  *
  * The `*NominationIds` fields are mutable `Array<Id>`, not `readonly`, because the fill writes them in place. The public nomination types in `@openvaa/data` populate these fields only from nested input (e.g. `org.data.candidates = [...]`), and the flat schema sets only the child → parent edge, so the adapter adds the parent → child edges after mapping.
  *
- * The fill runs after `_getNominationData` has enforced the `Nomination` invariant that `parentNominationId` and `parentNominationType` are both set or both absent: an unresolvable parent id is already cleared.
+ * The fill runs after `_getNominationData` has enforced the `Nomination` invariant that `parentNominationId` and `parentNominationType` are both set or both absent: an unresolvable parent id is already cleared, and the nominations the data model cannot hold are left out.
  */
 export interface InternalFlatNomination {
   id: Id;
   entityType: EntityType;
   parentNominationId?: Id | null;
+  parentNominationType?: EntityType;
   /** Set on Organization or Faction parents during reverse-fill. */
   candidateNominationIds?: Array<Id>;
   /** Set on Organization parents during reverse-fill. */

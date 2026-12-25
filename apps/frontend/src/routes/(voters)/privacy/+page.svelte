@@ -37,6 +37,7 @@ Read from `ctx.analyticsPolicy.current` and `ctx.research`:
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { DataConsent } from '#lib/dynamic-components/dataConsent/index.ts';
   import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
 
   const ctx = getAppContext();
@@ -75,13 +76,13 @@ Read from `ctx.analyticsPolicy.current` and `ctx.research`:
 <MainContent title={t('privacy.title')} hero={hero.inFigure ? pageHero : undefined}>
   {#snippet heading()}
     <HeadingGroup>
-      <PreHeading class="text-primary">{t('dynamic.appName')}</PreHeading>
+      <PreHeading class="text-primary" lang={overrideLang('dynamic.appName')}>{t('dynamic.appName')}</PreHeading>
       <h1 tabindex="-1">{t('privacy.title')}</h1>
     </HeadingGroup>
   {/snippet}
 
   <div class="grid" data-testid="voter-privacy-content">
-    <Markdown text={t('dynamic.privacy.content')} />
+    <Markdown text={t('dynamic.privacy.content')} lang={overrideLang('dynamic.privacy.content')} />
     {#if policy.projection.active || showResearchNotice}
       <h2 class="mt-lg mb-md">{t('privacy.analytics.title')}</h2>
       <div>

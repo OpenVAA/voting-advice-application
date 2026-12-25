@@ -260,6 +260,7 @@ function nomination(overrides: Partial<EntityNomination> = {}): EntityNomination
     electionRound: 1,
     electionSymbol: '42',
     confirmed: true,
+    confirmedUnder: 0,
     customData: null,
     updatedAt: '2026-10-01T12:00:00+00:00',
     writable: true,
@@ -1171,6 +1172,21 @@ describe('the nominations page — Edit and Delete on a card', () => {
     expect(count(first, CARD_EDIT)).toBe(1);
     expect(count(first, CARD_DELETE)).toBe(1);
     expect(count(second, 'a, button')).toBe(0);
+  });
+
+  it('offers neither on the card of a confirmed nomination with confirmed ones under it, which says why', () => {
+    const locked = { ...FIRST, confirmed: true, confirmedUnder: 1 };
+    const target = render(
+      { selectedEntity: PARTY, nominations: [locked, SECOND], taskState: STATE.profileNext },
+      BOTH_WRITABLE
+    );
+
+    const [first, second] = cardsOf(target);
+    const note = '[data-testid="contestant-nomination-locked-note"]';
+    expect(count(first, 'a, button')).toBe(0);
+    expect(textOf(one(first, note))).toBe('contestantApp.nominations.details.lockedNote');
+    expect(count(second, CARD_EDIT)).toBe(1);
+    expect(count(second, note)).toBe(0);
   });
 
   it.each([

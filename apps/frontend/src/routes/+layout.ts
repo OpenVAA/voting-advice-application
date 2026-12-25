@@ -54,7 +54,7 @@ export async function load({ data, fetch }) {
   clearOverrides();
   if (appCustomizationData && !(appCustomizationData instanceof Error)) {
     const overrides = appCustomizationData.translationOverrides;
-    if (overrides) setOverrides(lang, overrides);
+    if (overrides) setOverrides(lang, overrides, appCustomizationData.translationOverrideLocales);
   }
 
   // Await all remaining data in parallel

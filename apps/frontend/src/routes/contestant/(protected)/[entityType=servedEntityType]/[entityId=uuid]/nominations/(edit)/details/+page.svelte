@@ -7,6 +7,7 @@ Shows one card for each nomination the entity the user edits has or is about to 
 - **Which cards there are.** Every nomination of the entity that the editor manages has a card, whatever the steps before chose: the selection never merges, moves or drops a stored nomination. Its card is kept where its election is chosen, and says that the nomination is about to be removed where it is not. A stored nomination that is the only one of its election, in an election chosen with another constituency, is one card at the new constituency that names the previous one. An election in which the entity holds several nominations has a card for each, as stored. A chosen election and constituency in which the entity has no nomination has a new card. An organization, which chooses several constituencies in one election, has no moved card: each stored nomination of it is kept where its election and constituency are chosen and about to be removed where they are not, and each chosen constituency it has no nomination in has a new card. A nomination the editor does not manage, at another round of its election or in an election that no longer admits the entity, has no card and is left as it is by a save.
 - **A card** is headed by its election and names its constituency, neither of which can be changed here. A card of a stored nomination shows its status and starts from what is stored. It holds, where the election lets the entity stand under something, a group in which that is chosen: a listed party or alliance, a name typed for one that is not listed, or the option that names none; and then a field for the election symbol, unless `contestantApp.nominations.hideElectionSymbol` hides it, when a save keeps the symbol stored. A listed entity that is not nominated in the card's election and constituency says so under its name. A stored party or alliance that is no longer listed is the group's first option, chosen, and is left as it is by a save unless another option is chosen.
 - **A note** says of a confirmed nomination that a change must be confirmed again, before anything is changed, and of a new one that it must be confirmed before voters see it.
+- **A locked card**, of a confirmed nomination with confirmed ones under it, shows the nomination as stored and a note that it can no longer be changed here. It holds no field and no Remove, and a save leaves it as it is.
 - **Remove**, on a card of a stored nomination, writes nothing and opens no dialog. The card then says that the nomination will be removed when the user continues, shows no field, and offers Keep, which restores the card with what was typed. A card that is about to be removed is not checked. When every card is about to be removed they all stay on the page.
 - **Nothing is written before the main button is pressed.** No field, no Remove and no other step writes a nomination.
 - **The main button says what a press does.** With nothing to write it reads "Continue", or "Return" when no task of the entity is left. With something to write it reads "Save and Continue", or "Save and Return" when no task is left and whenever every card is about to be removed. The label is asked of `nominationsSaveAction`, with the entity's tasks as they stand and the draft; the button's `data-action` says whether it continues or returns. Wherever a press leads on from the editor, it leads to the nominations view, whose main button then continues or returns as the label said.
@@ -588,7 +589,7 @@ When reading the data again forwards the user to another step of the editor, bec
   }
 
   /**
-   * The rows of a card: its constituency, with the one it moves from under it on a moved card, and the status of a stored nomination.
+   * The rows of a card: its constituency, with the one it moves from under it on a moved card, and the status of a stored nomination. A locked card, which has no fields, also names what the nomination is under and its symbol.
    */
   function rowsOf(view: CardView): Array<NominationCardRow> {
     const rows: Array<NominationCardRow> = [
@@ -613,6 +614,21 @@ When reading the data again forwards the user to another step of the editor, bec
         value: view.card.confirmed ? t('common.confirmed') : t('contestantApp.nominations.state.pending'),
         testId: 'nomination-editor-state'
       });
+    if (view.card.locked) {
+      const parent = contestantCtx.nominations?.find(({ id }) => id === view.card.nominationId)?.parent;
+      if (parent)
+        rows.push({
+          label: t(descriptor.nominationParentLabel),
+          value: parent.name || parent.shortName,
+          testId: 'nomination-editor-stored-parent'
+        });
+      if (view.card.electionSymbol)
+        rows.push({
+          label: t(`common.electionSymbol.${textType}`),
+          value: view.card.electionSymbol,
+          testId: 'nomination-editor-stored-symbol'
+        });
+    }
     return rows;
   }
 
@@ -687,6 +703,10 @@ When reading the data again forwards the user to another step of the editor, bec
                 aria-describedby={removedNoteId}
                 onclick={() => keepCard(view.card)}
                 data-testid="nomination-editor-keep" />
+            {:else if view.card.locked}
+              <p class="small-info mt-md" data-testid="nomination-editor-locked-note">
+                {t('contestantApp.nominations.details.lockedNote')}
+              </p>
             {:else}
               {#if view.card.state === 'kept' && view.card.confirmed}
                 <p class="small-info mt-md" data-testid="nomination-editor-confirmed-note">

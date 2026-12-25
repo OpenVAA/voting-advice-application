@@ -24,6 +24,7 @@ Displays information about the application.
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
 
   const ctx = getAppContext();
   const { getRoute, t } = ctx;
@@ -48,7 +49,7 @@ Displays information about the application.
 <MainContent title={t('about.title')} hero={hero.inFigure ? pageHero : undefined}>
   {#snippet heading()}
     <HeadingGroup>
-      <PreHeading class="text-primary">{t('dynamic.appName')}</PreHeading>
+      <PreHeading class="text-primary" lang={overrideLang('dynamic.appName')}>{t('dynamic.appName')}</PreHeading>
       <h1 tabindex="-1">{t('about.title')}</h1>
     </HeadingGroup>
   {/snippet}

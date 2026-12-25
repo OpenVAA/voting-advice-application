@@ -102,6 +102,7 @@ function nomination(
     electionRound: 1,
     electionSymbol: '',
     confirmed: true,
+    confirmedUnder: 0,
     customData: null,
     updatedAt: '2026-10-01T12:00:00+00:00',
     writable: true,
@@ -654,6 +655,22 @@ describe('what a card shows', () => {
     expect(textOf(one(national, CONFIRMED_NOTE))).toBe(KEYS.confirmedNote);
     expect(count(national, NEW_NOTE)).toBe(0);
     expect(count(national, REMOVE)).toBe(1);
+  });
+
+  it('shows a locked card as stored with its note, and no field, no Remove and no other note', async () => {
+    const root = await render({
+      nominations: [{ ...NATIONAL, confirmed: true, confirmedUnder: 2 }],
+      elections: ['national']
+    });
+    const card = one(root, CARD);
+
+    expect(textOf(one(card, '[data-testid="nomination-editor-locked-note"]'))).toBe(
+      'contestantApp.nominations.details.lockedNote'
+    );
+    expect(textOf(one(card, STATUS))).toBe(KEYS.confirmed);
+    expect(textOf(one(card, '[data-testid="nomination-editor-stored-symbol"]'))).toBe('21');
+    for (const selector of [CONFIRMED_NOTE, NEW_NOTE, REMOVE, SYMBOL, PARENT, 'input'])
+      expect(count(card, selector)).toBe(0);
   });
 
   it('shows the new note on a new card, and no status, no confirmed note and no Remove', async () => {

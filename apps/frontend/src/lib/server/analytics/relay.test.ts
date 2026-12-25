@@ -14,7 +14,7 @@ import {
   PAGEVIEW_DURATION_ROUNDING_MS,
   RELAY_PATH
 } from '#lib/analytics/constants.ts';
-import { SAMPLE_ID, SAMPLE_OTHER_ID, VALID_EVENTS } from '#lib/analytics/events.fixtures.ts';
+import { inBatches, SAMPLE_ID, SAMPLE_OTHER_ID, VALID_EVENTS } from '#lib/analytics/events.fixtures.ts';
 import { isSensitiveEvent } from '#lib/analytics/events.schema.ts';
 import { uuidv7 } from '#lib/analytics/uuidv7.ts';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
@@ -184,6 +184,19 @@ async function call(
     }
   );
   return { status, calls, queued: calls.flat() };
+}
+
+/**
+ * Post events in as many batches as they need.
+ *
+ * @param events - The events.
+ * @param config - The configuration.
+ * @returns Every queued event, in order.
+ */
+async function queuedOf(events: Array<unknown>, config: AnalyticsConfig = LOG_CONFIG): Promise<Array<AnalyticsEvent>> {
+  const queued: Array<AnalyticsEvent> = [];
+  for (const each of inBatches(events)) queued.push(...(await call(post(batch(each)), config)).queued);
+  return queued;
 }
 
 /**
@@ -691,7 +704,7 @@ describe('relay: the events it builds', () => {
 
   it('gives every event of the vocabulary the project and host it was handed', async () => {
     const samples = Object.values(VALID_EVENTS).map((event) => ('visitId' in event ? withVisitId(event) : event));
-    const { queued } = await call(post(batch(samples)));
+    const queued = await queuedOf(samples);
     expect(queued.map(({ name }) => name)).toEqual(samples.map(({ name }) => name));
     for (const { project, host } of queued) expect({ project, host }).toEqual(STAMP);
   });
@@ -785,20 +798,20 @@ describe('relay: the visit-id rules', () => {
   }
 
   it('memory and gated: an answer keeps a current visit id, and so does every event but the pageview', async () => {
-    const { queued } = await call(post(batch(everyEvent)));
+    const queued = await queuedOf(everyEvent);
     expect(queued).toHaveLength(everyEvent.length);
     expect(queued.find(({ name }) => name === 'answer')?.visitId).toBe(VISIT_ID);
     expect(namesWithId(queued)).toEqual(everyEvent.map(({ name }) => name).filter((name) => name !== 'pageview'));
   });
 
   it('visit-id mode none: no queued event has a visit id', async () => {
-    const { queued } = await call(post(batch(everyEvent)), { ...LOG_CONFIG, visitIdMode: 'none' });
+    const queued = await queuedOf(everyEvent, { ...LOG_CONFIG, visitIdMode: 'none' });
     expect(queued).toHaveLength(everyEvent.length);
     expect(namesWithId(queued)).toEqual([]);
   });
 
   it('consent mode free: every sensitive event loses its visit id and every other event keeps it', async () => {
-    const { queued } = await call(post(batch(everyEvent)), { ...LOG_CONFIG, consentMode: 'free' });
+    const queued = await queuedOf(everyEvent, { ...LOG_CONFIG, consentMode: 'free' });
     expect(queued.find(({ name }) => name === 'answer')).not.toHaveProperty('visitId');
     expect(queued.find(({ name }) => name === 'menu_open')?.visitId).toBe(VISIT_ID);
     for (const event of queued) {
@@ -886,16 +899,17 @@ describe('relay: the research fields', () => {
 });
 
 describe('relay: nothing of the request but the validated events crosses', () => {
-  /** A request with every planted header, every sample event and one rejected event, so the log path runs too. */
-  function plantedRequest(): Request {
+  /** Requests that together hold every sample event and one rejected event, so the log path runs too, each with every planted header. */
+  function plantedRequests(): Array<Request> {
     const bad = { ...VALID_EVENTS.feedback_sent, attributes: { rating: 4, description: REJECTED_MARKER } };
     const events = [
       ...Object.values(VALID_EVENTS).map((event) => ('visitId' in event ? withVisitId(event) : event)),
       bad
     ];
-    const request = post(batch(events), PLANTED_HEADERS);
-    for (const [name, value] of Object.entries(PLANTED_HEADERS)) expect(request.headers.get(name)).toBe(value);
-    return request;
+    const requests = inBatches(events).map((each) => post(batch(each), PLANTED_HEADERS));
+    for (const { headers } of requests)
+      for (const [name, value] of Object.entries(PLANTED_HEADERS)) expect(headers.get(name)).toBe(value);
+    return requests;
   }
 
   /**
@@ -918,15 +932,16 @@ describe('relay: nothing of the request but the validated events crosses', () =>
   }
 
   it('queues and logs none of the planted values', async () => {
-    const { status, queued } = await call(plantedRequest());
-    expect(status).toBe(204);
-    expect(queued.length).toBeGreaterThan(0);
+    const outcomes = await Promise.all(plantedRequests().map((request) => call(request)));
+    for (const { status } of outcomes) expect(status).toBe(204);
+    const queued = outcomes.flatMap((outcome) => outcome.queued);
+    expect(queued).toHaveLength(Object.keys(VALID_EVENTS).length);
     expect(log.debug).toHaveBeenCalled();
     expect(plantedValuesIn(`${JSON.stringify(queued)}\n${loggedText()}`)).toEqual([]);
   });
 
   it('control: a relay that copies the user agent is reported by the same detector', async () => {
-    const { queued } = await call(plantedRequest(), LOG_CONFIG, leakyRelay);
+    const { queued } = await call(plantedRequests()[0], LOG_CONFIG, leakyRelay);
     expect(plantedValuesIn(`${JSON.stringify(queued)}\n${loggedText()}`)).toContain(PLANTED_HEADERS['user-agent']);
   });
 });

@@ -45,6 +45,7 @@ Which fields a profile has, and every text that differs between the two entity t
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { EntityProfileFields } from '#lib/dynamic-components/entityProfileFields/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { goto } from '$app/navigation';
   import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
@@ -463,19 +464,30 @@ Which fields a profile has, and every text that differs between the two entity t
     data-entity-type={contestantCtx.selectedEntity?.type}
     data-name-state={currentNameState}
     data-entity-loaded={entityLoaded ? 'true' : 'false'}>
-    <h2 class={subheadingClass}>{t(`dynamic.contestantAppBasicInfo.identity.title.${textType}`)}</h2>
+    <h2 class={subheadingClass} lang={overrideLang(`dynamic.contestantAppBasicInfo.identity.title.${textType}`)}>
+      {t(`dynamic.contestantAppBasicInfo.identity.title.${textType}`)}
+    </h2>
     {#if nameSentence?.member === 'locked'}
       <ContactSupport
         sentence={nameSentence.key}
         action="form"
         id={NAME_NOTE_ID}
+        lang={overrideLang(nameSentence.key)}
         class="mx-md text-start"
         data-testid="contestant-profile-name-note" />
     {:else if nameSentence}
-      <p class="mx-md" id={NAME_NOTE_ID} data-testid="contestant-profile-name-note">{t(nameSentence.key)}</p>
+      <p
+        class="mx-md"
+        id={NAME_NOTE_ID}
+        lang={overrideLang(nameSentence.key)}
+        data-testid="contestant-profile-name-note">
+        {t(nameSentence.key)}
+      </p>
     {/if}
     {#if lockedInfoQuestions.length}
-      <p class="mx-md mt-md">{t('dynamic.contestantAppBasicInfo.identity.lockedInfo')}</p>
+      <p class="mx-md mt-md" lang={overrideLang('dynamic.contestantAppBasicInfo.identity.lockedInfo')}>
+        {t('dynamic.contestantAppBasicInfo.identity.lockedInfo')}
+      </p>
     {/if}
     {@render fields()}
     <NameChangeRequest

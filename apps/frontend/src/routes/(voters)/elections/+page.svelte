@@ -19,6 +19,7 @@ See `+page.ts` for possible redirects.
   import { ElectionSelector } from '#lib/components/electionSelector/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { listedElections, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -99,6 +100,14 @@ See `+page.ts` for possible redirects.
           getRoute.current({ route: 'Constituencies', electionId: selected, constituencyId: undefined, ...nextForward })
     );
   }
+
+  const ingress = $derived(
+    elections.length === 1
+      ? 'dynamic.elections.ingress.singleElection'
+      : selectable.length === 1
+        ? 'dynamic.elections.ingress.singleSelectable'
+        : 'dynamic.elections.ingress.multipleElections'
+  );
 </script>
 
 <MainContent title={t('elections.title')}>
@@ -109,13 +118,7 @@ See `+page.ts` for possible redirects.
   {/snippet}
 
   {#if elections.length}
-    <p class="text-center">
-      {elections.length === 1
-        ? t('dynamic.elections.ingress.singleElection')
-        : selectable.length === 1
-          ? t('dynamic.elections.ingress.singleSelectable')
-          : t('dynamic.elections.ingress.multipleElections')}
-    </p>
+    <p class="text-center" lang={overrideLang(ingress)}>{t(ingress)}</p>
 
     <ElectionSelector {elections} bind:selected {optionNotes} data-testid="voter-elections-list" />
   {/if}

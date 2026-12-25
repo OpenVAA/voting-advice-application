@@ -24,6 +24,7 @@ Accesses `ContestantContext`.
 <script lang="ts">
   import { Expander } from '#lib/components/expander/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { TermsOfUse } from '.';
@@ -48,7 +49,7 @@ Accesses `ContestantContext`.
 </script>
 
 <section {...concatClass(restProps, 'flex flex-col items-center')}>
-  <div class="mb-lg text-center">
+  <div class="mb-lg text-center" lang={overrideLang('dynamic.contestantAppPrivacy.consent.ingress')}>
     {@html sanitizeHtml(t('dynamic.contestantAppPrivacy.consent.ingress'))}
   </div>
   <Expander title={t('dynamic.contestantAppPrivacy.consent.title')} contentClass="prose bg-base-100 rounded-lg">
@@ -65,6 +66,7 @@ Accesses `ContestantContext`.
       bind:this={checkbox}
       bind:checked={termsAccepted}
       data-testid="terms-checkbox" />
-    <span>{t('dynamic.contestantAppPrivacy.consent.acceptLabel')}</span>
+    <span lang={overrideLang('dynamic.contestantAppPrivacy.consent.acceptLabel')}
+      >{t('dynamic.contestantAppPrivacy.consent.acceptLabel')}</span>
   </label>
 </section>

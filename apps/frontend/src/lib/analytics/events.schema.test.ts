@@ -3,6 +3,7 @@
  */
 import { REGISTRATION_MODES } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
+import { SETTINGS_GROUPS } from '#lib/admin/settings/settingsFields.ts';
 import { MAX_EVENT_AGE_MS } from './constants';
 import { SAMPLE_ID, SAMPLE_VISIT_ID, VALID_EVENTS } from './events.fixtures';
 import { EVENT_NAMES, EventSchema, isSensitiveEvent, SENSITIVE_EVENTS } from './events.schema';
@@ -118,6 +119,77 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.font'
     }
   ],
+  adminContestants_codesCreated: [
+    {
+      why: 'an entity type no contestant has',
+      input: withAttributes('adminContestants_codesCreated', { entityType: 'faction' }),
+      path: 'attributes.entityType'
+    },
+    {
+      why: 'a negative count',
+      input: withAttributes('adminContestants_codesCreated', { created: -1 }),
+      path: 'attributes.created'
+    },
+    {
+      why: 'a code',
+      input: withAttributes('adminContestants_codesCreated', { code: 'ABCD-1234' }),
+      path: 'attributes.code'
+    }
+  ],
+  adminContestants_linkMade: [
+    { why: 'no kind of link', input: withoutAttribute('adminContestants_linkMade', 'mail'), path: 'attributes.mail' },
+    {
+      why: 'an action outside send and copy',
+      input: withAttributes('adminContestants_linkMade', { action: 'open' }),
+      path: 'attributes.action'
+    },
+    {
+      why: 'a contestant id',
+      input: withAttributes('adminContestants_linkMade', { entityId: SAMPLE_ID }),
+      path: 'attributes.entityId'
+    },
+    {
+      why: 'a link',
+      input: withAttributes('adminContestants_linkMade', { link: 'https://example.org/auth/confirm' }),
+      path: 'attributes.link'
+    }
+  ],
+  adminMailing_started: [
+    {
+      why: 'a kind outside message and announcement',
+      input: withAttributes('adminMailing_started', { kind: 'test' }),
+      path: 'attributes.kind'
+    },
+    {
+      why: 'a fractional count',
+      input: withAttributes('adminMailing_started', { recipients: 1.5 }),
+      path: 'attributes.recipients'
+    },
+    {
+      why: 'a subject',
+      input: withAttributes('adminMailing_started', { subject: 'Welcome' }),
+      path: 'attributes.subject'
+    },
+    { why: 'a mailing id', input: withAttributes('adminMailing_started', { id: SAMPLE_ID }), path: 'attributes.id' }
+  ],
+  adminOfficialList_saved: [
+    { why: 'no count', input: withoutAttribute('adminOfficialList_saved', 'written'), path: 'attributes.written' },
+    {
+      why: 'a negative count',
+      input: withAttributes('adminOfficialList_saved', { written: -1 }),
+      path: 'attributes.written'
+    },
+    {
+      why: 'a count above 10,000',
+      input: withAttributes('adminOfficialList_saved', { written: 10_001 }),
+      path: 'attributes.written'
+    },
+    {
+      why: 'a candidate name',
+      input: withAttributes('adminOfficialList_saved', { name: 'Anna Aalto' }),
+      path: 'attributes.name'
+    }
+  ],
   adminQuestions_exported: [
     { why: 'no format', input: withoutAttribute('adminQuestions_exported', 'format'), path: 'attributes.format' },
     {
@@ -142,6 +214,66 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       input: withAttributes('adminQuestions_imported', { name: 'Taxes' }),
       path: 'attributes.name'
     }
+  ],
+  adminRow_saved: [
+    {
+      why: 'a table that is no collection',
+      input: withAttributes('adminRow_saved', { collection: 'answers' }),
+      path: 'attributes.collection'
+    },
+    {
+      why: 'an action outside create, save and delete',
+      input: withAttributes('adminRow_saved', { action: 'publish' }),
+      path: 'attributes.action'
+    },
+    { why: 'a row id', input: withAttributes('adminRow_saved', { id: SAMPLE_ID }), path: 'attributes.id' }
+  ],
+  adminRows_exported: [
+    {
+      why: 'a transfer the shared buttons do not serve',
+      input: withAttributes('adminRows_exported', { transfer: 'questions' }),
+      path: 'attributes.transfer'
+    },
+    {
+      why: 'a format outside xlsx, csv and json',
+      input: withAttributes('adminRows_exported', { format: 'pdf' }),
+      path: 'attributes.format'
+    },
+    {
+      why: 'a file name',
+      input: withAttributes('adminRows_exported', { fileName: 'demo-structure.xlsx' }),
+      path: 'attributes.fileName'
+    }
+  ],
+  adminRows_imported: [
+    { why: 'no transfer', input: withoutAttribute('adminRows_imported', 'transfer'), path: 'attributes.transfer' },
+    {
+      why: 'a negative count',
+      input: withAttributes('adminRows_imported', { created: -1 }),
+      path: 'attributes.created'
+    },
+    {
+      why: 'a fractional count',
+      input: withAttributes('adminRows_imported', { updated: 1.5 }),
+      path: 'attributes.updated'
+    }
+  ],
+  adminSettings_saved: [
+    {
+      why: 'a group no page has',
+      input: withAttributes('adminSettings_saved', { group: 'secrets' }),
+      path: 'attributes.group'
+    },
+    { why: 'a stored value', input: withAttributes('adminSettings_saved', { value: true }), path: 'attributes.value' }
+  ],
+  adminTexts_saved: [
+    {
+      why: 'an action outside save and remove',
+      input: withAttributes('adminTexts_saved', { action: 'import' }),
+      path: 'attributes.action'
+    },
+    { why: 'a text key', input: withAttributes('adminTexts_saved', { key: 'common.save' }), path: 'attributes.key' },
+    { why: 'a language', input: withAttributes('adminTexts_saved', { locale: 'fi' }), path: 'attributes.locale' }
   ],
   answer: [
     {
@@ -730,6 +862,10 @@ describe('EventSchema', () => {
     });
   });
 
+  it.each(SETTINGS_GROUPS.map(({ id }) => id))('admits the settings group %s', (group) => {
+    expect(rejectedAt(withAttributes('adminSettings_saved', { group }))).toEqual([]);
+  });
+
   describe('the payloads that carried free text', () => {
     it.each(['feedback_sent', 'feedback_error'] as const)('%s keeps the rating and admits no description', (name) => {
       expect(rejectedAt(withAttributes(name, { description: 'Free text' }))).toContain('attributes.description');
@@ -926,6 +1062,10 @@ describe('SENSITIVE_EVENTS', () => {
 
   it('does not hold support_error, which says only why a support request could not be filed', () => {
     expect(isSensitiveEvent('support_error')).toBe(false);
+  });
+
+  it('holds no event of an administrator, each of which says what kind of work was done and on how many', () => {
+    expect([...SENSITIVE_EVENTS].filter((name) => name.startsWith('admin'))).toEqual([]);
   });
 
   it('never holds the pageview', () => {

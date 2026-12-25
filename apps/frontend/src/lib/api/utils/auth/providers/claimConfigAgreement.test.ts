@@ -1,7 +1,7 @@
 /**
  * The frontend providers and the `identity-callback` Edge Function must read the same claims.
  *
- * Each provider's claim mapping exists twice: as `PROVIDER_CONFIGS` in the Edge Function's `claimConfig.ts` and as each frontend provider's `authConfig`. The Edge Function turns the value of `identityMatchProp` into the account key, so if the two copies name different claims the frontend and the backend identify a person by different claims. This test fails on any difference of `identityMatchProp`, `firstNameProp` or `lastNameProp`, on a provider keyword present on one side only, and on any field outside those three except `extractClaims`, the frontend-only field the Edge Function does not read.
+ * Each provider's claim mapping exists twice: as `PROVIDER_CONFIGS` in the Edge Function's `claimConfig.ts` and as each frontend provider's `authConfig`. The Edge Function turns the value of `identityMatchProp` into the account key, so if the two copies name different claims the frontend and the backend identify a person by different claims. This test fails on any difference of `identityMatchProp`, `firstNameProp` or `lastNameProp`, on a provider keyword present on one side only, and on any field outside those three except the two one-sided ones: `extractClaims`, which the Edge Function does not read, and `identifierProps`, the claims the Edge Function keeps for matching an official nomination list.
  *
  * It lives on the frontend side because only this side can import both copies: `claimConfig.ts` has no Deno imports, and the frontend providers import SvelteKit environment modules. The Edge Function module is imported at run time through a computed URL, so the frontend's TypeScript project, whose file list does not reach `apps/supabase`, does not typecheck it as one of its own files.
  *
@@ -28,8 +28,11 @@ const COMPARED_FIELDS = ['identityMatchProp', 'firstNameProp', 'lastNameProp'] a
   keyof AuthConfig
 >;
 
-/** The one deliberate difference: the frontend extracts these claims, and the Edge Function reads none of them. */
+/** The frontend extracts these claims, and the Edge Function reads none of them. */
 const FRONTEND_ONLY_FIELDS: ReadonlyArray<keyof AuthConfig> = ['extractClaims'];
+
+/** The Edge Function keeps these claims, and the frontend does not. */
+const EDGE_FUNCTION_ONLY_FIELDS: ReadonlyArray<string> = ['identifierProps'];
 
 const CLAIM_CONFIG_URL = new URL(
   '../../../../../../../supabase/supabase/functions/identity-callback/claimConfig.ts',
@@ -83,8 +86,11 @@ describe('the identity-callback claim configuration and the frontend providers',
       ).toBe(edgeFunctionValue);
     });
 
-    it('holds no field outside the compared ones, except the frontend-only extractClaims', () => {
-      const edgeFunctionExtra = sortedFieldsOutside(Object.keys(edgeFunctionConfigs[keyword]), COMPARED_FIELDS);
+    it('holds no field outside the compared ones, except extractClaims and identifierProps, each on its own side', () => {
+      const edgeFunctionExtra = sortedFieldsOutside(Object.keys(edgeFunctionConfigs[keyword]), [
+        ...COMPARED_FIELDS,
+        ...EDGE_FUNCTION_ONLY_FIELDS
+      ]);
       const frontendExtra = sortedFieldsOutside(Object.keys(frontendProviders[keyword].authConfig), [
         ...COMPARED_FIELDS,
         ...FRONTEND_ONLY_FIELDS

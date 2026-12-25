@@ -27,7 +27,7 @@ A card whose nomination has a decided parent notice that has not been dismissed 
 
 ### Edit, Delete and Add
 
-A card of a nomination the editor manages offers Delete and Edit, in that order and side by side where both fit, while an entry to the editor is offered and neither lock is on; any other card holds no control.
+A card of a nomination the editor manages offers Delete and Edit, in that order and side by side where both fit, while an entry to the editor is offered and neither lock is on; any other card holds no control. Neither does the card of a confirmed nomination with confirmed ones under it, which says instead that it can no longer be changed here.
 
 - **Edit** leads to the editor's details step with the election and the constituency of every nomination the editor manages chosen, so that the card's nomination is shown with the others and none of them is about to be removed. For an organization each constituency is chosen in its own nomination's election alone, so two elections over one constituency group are not given each other's constituencies.
 - **Delete** writes nothing and opens no dialog: it is a `ButtonWithConfirmation` that confirms inline. The card then asks whether the nomination is to be deleted, holds no Edit, and offers Confirm and Cancel; Cancel takes the question back.
@@ -73,6 +73,7 @@ Return follows it and leads to the entity's home wherever the main button leads 
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import {
+    isLockedNomination,
     NOMINATION_REFUSAL_MESSAGE,
     parentNoticeOf,
     parentNoticeSentence,
@@ -179,7 +180,11 @@ Return follows it and leads to the entity's home wherever the main button leads 
   );
 
   /** The ids of the nominations whose cards offer Edit and Delete. */
-  const actionIds = $derived(new Set(cardActionsOffered ? writable.map((nomination) => nomination.id) : []));
+  const actionIds = $derived(
+    new Set(
+      cardActionsOffered ? writable.filter((nomination) => !isLockedNomination(nomination)).map(({ id }) => id) : []
+    )
+  );
 
   /** Where Edit leads: the details step, with the election and the constituency of every nomination the editor manages chosen. For an entity that chooses several constituencies in one election, each constituency is chosen in its own nomination's election alone. */
   const editHref = $derived(
@@ -425,6 +430,11 @@ Return follows it and leads to the entity's home wherever the main button leads 
             {#if !nomination.confirmed}
               <p class="small-info mt-md" data-testid="nomination-pending-note">
                 {t('contestantApp.nominations.state.pendingInfo')}
+              </p>
+            {/if}
+            {#if cardActionsOffered && isLockedNomination(nomination)}
+              <p class="small-info mt-md" data-testid="contestant-nomination-locked-note">
+                {t('contestantApp.nominations.details.lockedNote')}
               </p>
             {/if}
             {#if actionIds.has(nomination.id)}
