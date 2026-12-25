@@ -17,7 +17,8 @@
 #   - Column privileges: a GRANT or REVOKE that names columns.
 #   - A comment.
 #   - Role settings: ALTER ROLE ... SET.
-# A table privilege and a policy whose USING expression was changed are reported. The four above are compared between migrations/ and schema/ by apps/supabase/scripts/check-schema-equivalence.sh, in two built databases. On a deployed database only a probe that queries the catalog sees them, and this script is not that probe. The history part compares versions only: a migration whose file was edited after it was applied keeps its version, and the edit is found only as far as it changed something the diff sees.
+#   - Privileges on server parameters: GRANT SET ON PARAMETER. The CLI says on standard output that it leaves them out; the notice alone is no drift.
+# A table privilege and a policy whose USING expression was changed are reported. The first four above are compared between migrations/ and schema/ by apps/supabase/scripts/check-schema-equivalence.sh, in two built databases. On a deployed database only a probe that queries the catalog sees them, and this script is not that probe. The history part compares versions only: a migration whose file was edited after it was applied keeps its version, and the edit is found only as far as it changed something the diff sees.
 #
 # deploy.yml runs this check through infra/scripts/push-migrations.sh, against the linked project, after each migration push, with PGSSLMODE=verify-full and the Supabase root as PGSSLROOTCERT; an operator can also run it by hand.
 #
@@ -76,6 +77,9 @@ DEFAULT_WORKDIR="apps/supabase"
 HISTORY_TABLE="supabase_migrations.schema_migrations"
 # What the CLI writes to standard error when the diff is empty.
 NO_CHANGE_LINE="No schema changes found"
+# The CLI's notice on standard output about a difference its diff engine leaves out, and the lines the notice is made of, each opened by a mark that depends on the terminal. A hosted project's parameter privileges are the platform's and no migration writes them, so that kind alone is admitted.
+ADMITTED_NOTICE="does not manage these PostgreSQL object kinds: parameter ACL. Changes to these objects are omitted"
+NOTICE_LINE='^(\||!|•|│|▲|●)( |$)'
 # A connection attempt that gets no answer must end, or the check never returns a status.
 DEFAULT_CONNECT_TIMEOUT=15
 
@@ -330,6 +334,11 @@ fi
 schema_result=0
 cli_status=0
 
+# True when the diff is empty and standard output holds nothing but the admitted notice.
+only_admitted_notice() {
+  grep -q -F -- "$NO_CHANGE_LINE" "$DIFF_LOG" && grep -q -F -- "$ADMITTED_NOTICE" "$DIFF_SQL" && ! grep -q -v -E -- "$NOTICE_LINE" "$DIFF_SQL"
+}
+
 note "schema: running supabase db diff --remote=<the PG* address>; this starts a shadow database and can take a minute"
 # Started in the background and waited for, so that a signal reaches the trap while the CLI runs. `env` replaces itself with the CLI, so CLI_PID is the CLI's.
 env ${CLI_UNSET[@]+"${CLI_UNSET[@]}"} "$CLI" db diff "--remote=$DB_URL" --workdir "$WORKDIR" --agent no --output-format text </dev/null >"$DIFF_SQL" 2>"$DIFF_LOG" &
@@ -341,6 +350,8 @@ if [ "$cli_status" -ne 0 ]; then
   schema_result=2
   say "schema: COULD NOT RUN -- supabase db diff exited $cli_status"
   print_redacted "$DIFF_LOG" >&2 || true
+elif only_admitted_notice; then
+  say "schema: holds, apart from privileges on server parameters, which the platform sets"
 elif [ -s "$DIFF_SQL" ]; then
   if [ "$(head -c 1 "$DIFF_SQL")" = "{" ]; then
     schema_result=2

@@ -164,7 +164,7 @@ variable "domain" {
 }
 
 variable "tenant_zone" {
-  description = "The deployment's tenant zone: a name strictly under domain, in the same hosted zone. When set, the deploy role may also request the certificate name *.<tenant_zone>, change the wildcard records at that name and manage the viewer-host function. Null grants none of it."
+  description = "The deployment's tenant zone: domain itself or a name under it, in the same hosted zone. When set, the deploy role may also request the certificate name *.<tenant_zone>, change the wildcard records at that name and manage the viewer-host function. Null grants none of it."
   type        = string
   default     = null
 
@@ -174,7 +174,7 @@ variable "tenant_zone" {
   }
 
   validation {
-    condition     = var.tenant_zone == null || endswith(coalesce(var.tenant_zone, "-"), ".${var.domain}")
-    error_message = "tenant_zone must be a name strictly under domain, such as vaa.<domain>, so that the grants stay inside the deployment's own hosted zone and names."
+    condition     = var.tenant_zone == null || endswith(".${coalesce(var.tenant_zone, "-")}", ".${var.domain}")
+    error_message = "tenant_zone must be domain itself or a name under it, such as vaa.<domain>, so that the grants stay inside the deployment's own hosted zone and names."
   }
 }

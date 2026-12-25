@@ -379,7 +379,7 @@ The frontend server and the four mailing Edge Functions choose the project they 
 
 ## Serving a tenant zone
 
-A deployment serves one domain. With the optional input `tenant_zone`, a name strictly under that domain such as `vaa.<domain>`, the same service also answers for every subdomain of the zone: the viewer certificate, the distribution and the hosted zone gain one wildcard name, and a CloudFront Function writes the host the viewer asked for into `x-forwarded-host`, replacing whatever the viewer sent under that name. The hosted project's redirect list gains the confirm page on one wildcard host, `https://*.<tenant_zone>/auth/confirm` with or without one locale prefix, so a new subdomain needs no settings change. The input is unset by default, and a deployment that leaves it unset is unchanged.
+A deployment serves one domain. With the optional input `tenant_zone`, that domain itself or a name under it such as `vaa.<domain>`, the same service also answers for every subdomain of the zone: the viewer certificate, the distribution and the hosted zone gain one wildcard name, and a CloudFront Function writes the host the viewer asked for into `x-forwarded-host`, replacing whatever the viewer sent under that name. The hosted project's redirect list gains the confirm page on one wildcard host, `https://*.<tenant_zone>/auth/confirm` with or without one locale prefix, so a new subdomain needs no settings change. The input is unset by default, and a deployment that leaves it unset is unchanged.
 
 With a tenant zone the application resolves each request's project from its host, as [Serving several projects (host mode)](#serving-several-projects-host-mode) describes.
 

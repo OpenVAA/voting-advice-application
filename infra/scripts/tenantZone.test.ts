@@ -91,6 +91,10 @@ describe('a deployment whose three values agree', () => {
     expect(tenantZoneFindings(infraTree({}))).toEqual([]);
   });
 
+  it('has no finding when all three name the domain itself', () => {
+    expect(tenantZoneFindings(infraTree({ entryZone: DOMAIN, awsZone: DOMAIN, supabaseZone: DOMAIN }))).toEqual([]);
+  });
+
   it('has no finding when all three name the same zone under the domain', () => {
     expect(tenantZoneFindings(infraTree({ entryZone: ZONE, awsZone: ZONE, supabaseZone: ZONE }))).toEqual([]);
   });
@@ -148,7 +152,6 @@ describe('the map entry', () => {
 
 describe('a zone outside the deployment domain', () => {
   it.each([
-    ['the domain itself', DOMAIN],
     ['a sibling of the domain', 'tenants.example.org'],
     ['a name that only ends with the domain text', `tenants${DOMAIN}`]
   ])('is a finding in every file that names it: %s', (_, zone) => {

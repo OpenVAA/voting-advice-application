@@ -1138,14 +1138,35 @@ run "tenant_zone_unset_again" {
   }
 }
 
-run "tenant_zone_refuses_the_domain_itself" {
-  command = plan
+run "tenant_zone_at_the_domain_itself" {
+  command = apply
 
   variables {
     tenant_zone = "test.example.org"
   }
 
-  expect_failures = [var.tenant_zone]
+  assert {
+    condition = (
+      aws_cloudfront_distribution.this.aliases == toset(["test.example.org", "*.test.example.org"])
+      && aws_acm_certificate.viewer.subject_alternative_names == toset(["test.example.org", "*.test.example.org"])
+    )
+    error_message = "With the zone at the domain itself the aliases and the viewer certificate must name exactly <domain> and *.<domain>."
+  }
+
+  assert {
+    condition     = toset(keys(aws_route53_record.viewer_validation)) == toset(["test.example.org"])
+    error_message = "With the zone at the domain itself the certificate's two names must share the domain's one validation record."
+  }
+
+  assert {
+    condition     = alltrue([for r in aws_route53_record.tenant_wildcard : r.name == "*.test.example.org"])
+    error_message = "With the zone at the domain itself the wildcard records must be *.<domain>."
+  }
+
+  assert {
+    condition     = one([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.value if e.name == "DEPLOYMENT_HOSTS"]) == "admin.test.example.org"
+    error_message = "With the zone at the domain itself the central host must be admin.<domain>."
+  }
 }
 
 run "tenant_zone_refuses_a_name_outside_the_domain" {

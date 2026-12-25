@@ -9,7 +9,7 @@ import { readTfvarsString } from '../../scripts/lib/tfvars.mjs';
 /**
  * Compares every deployment's `tenant_zone` across its map entry and its two roots.
  *
- * A zone may be set in the map entry alone, which is the first step of applying one. Set in a root, it must be the same in the other root and in the entry. Every value that is set must be a strict subdomain of the entry's `domain`, and the Supabase root's `public_origin` must then be on that domain. A deployment the map names and no `envs/<key>/` directory holds has only its entry checked.
+ * A zone may be set in the map entry alone, which is the first step of applying one. Set in a root, it must be the same in the other root and in the entry. Every value that is set must be the entry's `domain` or a subdomain of it, and the Supabase root's `public_origin` must then be on that domain. A deployment the map names and no `envs/<key>/` directory holds has only its entry checked.
  *
  * @param infraDir - The path of the `infra` directory.
  * @returns The findings, empty when every deployment holds.
@@ -47,10 +47,10 @@ export function tenantZoneFindings(infraDir: string): Array<TenantZoneFinding> {
       [awsFile, awsZone],
       [supabaseFile, supabaseZone]
     ] as const) {
-      if (zone !== null && !isStrictSubdomain(zone, entry.domain)) {
+      if (zone !== null && !isAtOrUnder(zone, entry.domain)) {
         add(
           'outside-domain',
-          `tenant_zone ${shown(zone)} in ${file} is not a name under the deployment's domain "${entry.domain}".`
+          `tenant_zone ${shown(zone)} in ${file} is neither the deployment's domain nor a name under it, "${entry.domain}".`
         );
       }
     }
@@ -105,7 +105,7 @@ export type TenantZoneFindingKind =
   | 'entry-lacks-zone'
   /** The map entry names another zone than the roots. */
   | 'entry-disagrees'
-  /** A zone is not a strict subdomain of the deployment's domain. */
+  /** A zone is neither the deployment's domain nor a subdomain of it. */
   | 'outside-domain'
   /** The host of the Supabase root's `public_origin` is not the deployment's domain. */
   | 'origin-not-domain'
@@ -121,9 +121,9 @@ interface DeploymentEntry {
   tenant_zone?: string | null;
 }
 
-/** Whether `zone` is a name strictly under `domain`. */
-function isStrictSubdomain(zone: string, domain: string): boolean {
-  return zone !== domain && zone.endsWith(`.${domain}`);
+/** Whether `zone` is `domain` or a name under it. */
+function isAtOrUnder(zone: string, domain: string): boolean {
+  return zone === domain || zone.endsWith(`.${domain}`);
 }
 
 /** How a value reads in a sentence. */

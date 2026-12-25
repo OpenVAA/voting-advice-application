@@ -601,11 +601,11 @@ any other entry of the map.
   They are accepted, and not denied, for these reasons. The deny is a change of the account root
   `bootstrap`, which no workflow applies: an operator applies it through the plan guard
   `scripts/check-bootstrap-plan.sh`. Each of the six only reads. The map in
-  `bootstrap/deployments.auto.tfvars.json` holds two deployments, `staging` and `nuorten-2027`, of two
-  repositories of the same GitHub organisation, so a reader is whoever can assume a plan role: a
-  workflow of a pull request in one of those two repositories, which can already assume its own plan
+  `bootstrap/deployments.auto.tfvars.json` holds three deployments, `staging`, `nuorten-2027` and `saas`,
+  of three repositories of the same GitHub organisation, so a reader is whoever can assume a plan role: a
+  workflow of a pull request in one of those three repositories, which can already assume its own plan
   role (the first bullet above), and no party outside them. The operator accepted the six on
-  2026-11-27 and kept that acceptance on 2026-12-02. A deny of them outside the deployment's own key,
+  2026-11-27 and kept that acceptance on 2026-12-02, before the map held `saas`. A deny of them outside the deployment's own key,
   added to the plan role's deny policy, would scope them: the two CloudFront reads where
   `aws:ResourceTag/Environment` is not the key, the three parameter reads with `NotResource` of the
   deployment's own path `parameter/openvaa/<key>/*`, and `DescribeServices` with `NotResource` of
@@ -653,8 +653,8 @@ without changing an upstream file. The three workflows, and the local action
      `deploy-evidence/*`.
    - `hosted_zone_id` and `domain`, the delegated zone its dns-mail root creates and the domain the
      site serves.
-   - `tenant_zone`, optional: the zone whose subdomains the deployment also serves, a name strictly
-     under `domain`. See [§ Tenant zone](#tenant-zone).
+   - `tenant_zone`, optional: the zone whose subdomains the deployment also serves, `domain` itself
+     or a name under it. See [§ Tenant zone](#tenant-zone).
    - `github_environment` and `github_destroy_environment`, the GitHub Environments its deploy and
      destroy jobs name, which need not equal the key; left out, the jobs name none. Set both or
      neither.
@@ -699,10 +699,15 @@ answer for every subdomain of a zone as well, so that one deployment can serve o
 project. It is unset in every tracked variable file, and a deployment that leaves it unset is
 unchanged in every root.
 
-The value is a bare lower-case DNS name strictly under the deployment's `domain`, such as
+The value is a bare lower-case DNS name: the deployment's `domain` itself or a name under it, such as
 `vaa.<domain>`, and so a name in the hosted zone the dns-mail root already created. It needs no
-new zone and no new delegation. The rule keeps the wildcard away from `origin.<domain>` and from
-the domain's own certificate validation record, and a value that breaks it fails the plan.
+new zone and no new delegation, and a value outside the domain fails the plan.
+
+With the zone at the domain itself, a project is at `<label>.<domain>` and the central host at
+`admin.<domain>`. The names the deployment holds beside them, `origin.<domain>` and the MAIL FROM name
+`mail.<domain>`, have records of their own, which DNS answers before the wildcard, and the database lets
+no project take the labels `origin` and `mail`. A root that sets another `mail_from_label` adds that
+label to the deployment's `reserved_subdomains`.
 
 The value is written in four places: the deployment's entry of the bootstrap root's map, its AWS
 root, its Supabase root and the database, in `private.deployment_settings`, from which a new
@@ -716,7 +721,8 @@ With `tenant_zone` set, the AWS root's `frontend-service` module adds:
 - **`*.<tenant_zone>` on the one viewer certificate**, as an alternative name beside the domain. A
   certificate's names cannot change in place, so the certificate is replaced: the new one is
   issued and validated, the distribution moves to it, and the old one is deleted after that.
-- **One more certificate validation record**, for the wildcard name.
+- **One more certificate validation record**, for the wildcard name. With the zone at the domain
+  itself there is none, because ACM validates a domain and its wildcard with one record.
 - **`*.<tenant_zone>` among the distribution's aliases.**
 - **Wildcard `A` and `AAAA` records** in the hosted zone, whose only target is the distribution.
 - **A CloudFront Function at viewer-request, on the default cache behaviour only.** Its code is
@@ -830,7 +836,7 @@ the AWS root's and the Supabase root's. The order matters: the server looks up e
 database from the AWS root's apply on, and the deploy role must hold its grants before the pipeline
 needs them. `<key>` is the deployment's key, `<domain>` its domain and `<zone>` the zone.
 
-1. **Choose the zone.** A name strictly under the deployment's domain; for staging, for example,
+1. **Choose the zone.** The deployment's domain or a name under it; for staging, for example,
    `vaa.staging.openvaa.org`. No new hosted zone and no new delegation.
 2. **Database and identity provider.** Once a release with these migrations is deployed, connected
    as `postgres`:
@@ -858,8 +864,8 @@ needs them. `<key>` is the deployment's key, `<domain>` its domain and `<zone>` 
    refused before anything is planned.
 5. **AWS root.** Apply the committed value through the pipeline, by a push to the deploy branch, or
    by hand from the root's runbook.
-   - The plan shows the viewer certificate replaced, one more validation record, two wildcard
-     records, one function, the distribution updated in place, the task definition replaced and the
+   - The plan shows the viewer certificate replaced, one more validation record
+     unless the zone is the domain itself, two wildcard records, one function, the distribution updated in place, the task definition replaced and the
      service updated in place. The new task definition gains `PROJECT_RESOLUTION`,
      `DEPLOYMENT_HOSTS` and `HOST_HEADER` and loses `ORIGIN` and `PUBLIC_PROJECT_ID`.
    - The new certificate is created and validated before the old one is deleted, so "1 to add, 1 to

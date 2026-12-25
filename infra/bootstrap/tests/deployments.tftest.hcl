@@ -124,8 +124,21 @@ run "staging_names" {
   }
 
   assert {
-    condition     = keys(output.deployments) == ["nuorten-2027", "staging"]
-    error_message = "The committed map must hold nuorten-2027 and staging."
+    condition     = tolist(local.plan_subjects["saas"]) == tolist(["repo:OpenVAA@115159211/vaa-saas@1494952626:pull_request"])
+    error_message = "saas's plan role must trust its repository's pull requests and nothing else."
+  }
+
+  assert {
+    condition = tolist(local.deploy_subjects["saas"]) == tolist([
+      "repo:OpenVAA@115159211/vaa-saas@1494952626:ref:refs/heads/deploy/saas",
+      "repo:OpenVAA@115159211/vaa-saas@1494952626:ref:refs/heads/deploy-evidence/destroy-saas",
+    ])
+    error_message = "saas names no GitHub Environment, so its deploy role must trust its deploy branch and its destroy branch by ref and nothing else."
+  }
+
+  assert {
+    condition     = keys(output.deployments) == ["nuorten-2027", "saas", "staging"]
+    error_message = "The committed map must hold nuorten-2027, saas and staging."
   }
 }
 
