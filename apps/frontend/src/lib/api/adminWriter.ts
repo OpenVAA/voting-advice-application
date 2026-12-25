@@ -14,6 +14,26 @@ export type {
 export type { ContestantListFilters } from './adapters/supabase/adminWriter/contestantFilters';
 export { contestantFiltersOf } from './adapters/supabase/adminWriter/contestantFilters';
 export type {
+  AccountLimits,
+  AccountOperationOutcome,
+  AccountsOutcome,
+  AccountsQuery,
+  AddProjectSubdomainOutcome,
+  CreateAccountOutcome,
+  DeleteProjectOutcome,
+  ProjectHistoryOutcome,
+  ProjectHostOutcome,
+  ProjectsOverviewOutcome,
+  ProjectsOverviewQuery,
+  RenameOutcome,
+  SetUpAccountOptions,
+  SetUpAccountOutcome
+} from './adapters/supabase/adminWriter/supabaseAccountAdminWriter';
+export {
+  ACCOUNTS_PAGE_SIZE,
+  PROJECT_HISTORY_PAGE_SIZE
+} from './adapters/supabase/adminWriter/supabaseAccountAdminWriter';
+export type {
   AdminContestantEntity,
   AdminEntityChanges,
   AdminEntityUpdateOutcome,
@@ -66,11 +86,20 @@ export type { MailingWriteOutcome } from './adapters/supabase/adminWriter/supaba
 export { MAILINGS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseMailingAdminWriter';
 export type { CreateContestantOutcome } from './adapters/supabase/adminWriter/supabaseNominationAdminWriter';
 export type {
+  CreateProjectOptions,
+  CreateProjectOutcome,
+  DeleteInvitationOutcome,
   DeleteSupportTicketsOutcome,
+  InviteProjectMemberOutcome,
   PendingTasksAcrossOutcome,
   PendingTasksAcrossQuery,
+  ProjectPeopleOutcome,
+  ProjectPeopleQuery,
   ResolveSupportTicketsOutcome,
+  RevokeGrantOutcome,
+  SetProjectFeaturesOutcome,
   SetProjectLocalesOutcome,
+  SetProjectStatusOutcome,
   SupportTicketsAcrossOutcome,
   SupportTicketsAcrossQuery,
   SupportTicketsOutcome,
@@ -78,6 +107,7 @@ export type {
 } from './adapters/supabase/adminWriter/supabaseProjectAdminWriter';
 export {
   PENDING_TASKS_PAGE_SIZE,
+  PROJECT_PEOPLE_PAGE_SIZE,
   SUPPORT_TICKETS_PAGE_SIZE
 } from './adapters/supabase/adminWriter/supabaseProjectAdminWriter';
 export type { ProjectSettings, TextOverrides } from './adapters/supabase/adminWriter/supabaseSettingsAdminWriter';

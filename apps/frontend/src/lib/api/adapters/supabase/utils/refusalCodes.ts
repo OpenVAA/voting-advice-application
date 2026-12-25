@@ -29,6 +29,10 @@
  * - `ownAuthority`: the revocation of the grant that authorises the caller to revoke it, raised by `public.admin_revoke_grant` in `511-access-rpcs.sql`.
  * - `projectArchived`: a NULL, unknown or archived project, one code for the three, raised by `public.enforce_feedback_project` in `apps/supabase/supabase/schema/107-feedback.sql` and by `public.file_support_ticket` in `513-support-ticket-rpcs.sql`.
  * - `supportThrottled`: a support ticket past the caller's or the project's limit, raised by `public.file_support_ticket`.
+ * - `primaryHost`: the removal of a project's primary host while the project has another, raised by `public.enforce_project_domain_primary` in `306-project-domains.sql`.
+ * - `projectLimit`: one more project than the account may hold, raised by `public.enforce_project_account_rules` in `308-account-limits.sql`.
+ * - `featureNotAllowed`: a feature keyword the project's account may not use, raised by the same trigger.
+ * - `keyReused`: a set-up key already used for another request, raised by `public.set_up_account` in `524-account-rpcs.sql`.
  * - `checkViolation`: a row a CHECK constraint refused; the error names the constraint.
  * - `raised`: a trigger's own check without a code of its own, the default code of a raised exception.
  */
@@ -59,9 +63,13 @@ export const REFUSAL_CODES = {
   invalidLabel: 'OV101',
   reservedLabel: 'OV102',
   noTenantZone: 'OV103',
+  primaryHost: 'OV104',
   projectArchived: 'OV105',
   ownAuthority: 'OV106',
   supportThrottled: 'OV107',
+  projectLimit: 'OV108',
+  featureNotAllowed: 'OV109',
+  keyReused: 'OV110',
   checkViolation: '23514',
   raised: 'P0001'
 } as const;

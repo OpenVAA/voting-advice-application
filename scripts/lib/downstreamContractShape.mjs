@@ -34,9 +34,35 @@ const CONTRACT_MODULE = `${FRONTEND}/extensionContract.js`;
 export const GENERATED_TSCONFIG = `${FRONTEND}/node_modules/$app/tsconfig.json`;
 
 /** The writer methods the contract holds stable. */
-const NAMED_WRITER_METHODS = ['listPendingTasksAcross'];
-/** The exported object types whose members are guarded besides every `*Props` and `*Query` type. */
-const NAMED_MEMBER_TYPES = ['ProjectChoice', 'AdminNavEntry'];
+const NAMED_WRITER_METHODS = [
+  'addProjectSubdomain',
+  'createAccount',
+  'createProject',
+  'deleteInvitation',
+  'deleteProject',
+  'inviteProjectMember',
+  'listAccounts',
+  'listPendingTasksAcross',
+  'listProjectPeople',
+  'listProjectHistory',
+  'listProjectsOverview',
+  'listSupportTicketsAcross',
+  'removeProjectHost',
+  'renameAccount',
+  'renameProject',
+  'resumeAccount',
+  'resumeProject',
+  'revokeGrant',
+  'setAccountLimits',
+  'setPrimaryProjectHost',
+  'setProjectFeatures',
+  'setProjectStatus',
+  'setUpAccount',
+  'suspendAccount',
+  'suspendProject'
+];
+/** The exported object types whose members are guarded besides every `*Props`, `*Query` and `*Options` type. */
+const NAMED_MEMBER_TYPES = ['AccountLimits', 'AdminNavEntry', 'ProjectChoice'];
 
 /** The exact paths of a downstream's own files, which upstream never tracks. */
 const RESERVED_EXACT = [
@@ -206,10 +232,12 @@ export async function contractShapeLines({ repoRoot, readFile }) {
       lines.push(`module ${moduleName} export type ${exported.name}: ${print(declared)}`);
       const kind = exported.name.endsWith('Props')
         ? 'props'
-        : exported.name.endsWith('Query') || NAMED_MEMBER_TYPES.includes(exported.name)
+        : /(Query|Options)$/.test(exported.name) || NAMED_MEMBER_TYPES.includes(exported.name)
           ? 'type'
           : undefined;
       if (kind) lines.push(...memberLines(ts, checker, print, source, kind, exported.name, declared));
+      if (exported.name.endsWith('Outcome') && declared.isUnion())
+        lines.push(...declared.types.map((arm) => `outcome ${exported.name}: ${print(arm)}`));
       if (exported.name === 'AdminWriter') {
         for (const method of NAMED_WRITER_METHODS) {
           const property = declared.getProperty(method);

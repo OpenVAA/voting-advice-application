@@ -146,6 +146,8 @@ describe('the surface comparison', () => {
       'constant NAV_ENTRY_FIELDS = ["page","label","icon"]',
       'module $extension export t: (key: TranslationKey | ExtensionMessageKey, params?: Record<string, unknown>) => string',
       'props ButtonProps.text: string',
+      'outcome SetProjectStatusOutcome: { type: "project-limit"; }',
+      'type SetUpAccountOptions.key: string',
       'type AdminNavEntry.label: `ext.${string}`',
       'type ProjectChoice.current: boolean'
     ])
@@ -214,6 +216,24 @@ describe('the surface comparison', () => {
           )
         ])
       );
+    },
+    SLOW
+  );
+
+  it(
+    'finds an outcome a writer method newly answers',
+    async () => {
+      const file = join(FRONTEND, 'src/lib/api/adapters/supabase/adminWriter/supabaseAccountAdminWriter.ts');
+      const findings = await findingsWith({
+        [file]: planted(
+          file,
+          "DeleteProjectOutcome = { type: 'success' }",
+          "DeleteProjectOutcome = { type: 'success' } | { type: 'locked' }"
+        )
+      });
+      expect(findings).toEqual([
+        'outcome DeleteProjectOutcome: not documented: outcome DeleteProjectOutcome: { type: "locked"; }'
+      ]);
     },
     SLOW
   );

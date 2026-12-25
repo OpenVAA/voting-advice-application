@@ -20,11 +20,12 @@ instance/
 ├── messages/
 │   ├── en.json              # laid over apps/frontend/messages/en/*.json; ext. keys are new namespaces
 │   └── fi.json
-└── admin/                   # Admin App extensions (see below)
-    ├── pages/<page>/Page.svelte
-    ├── lib/
-    ├── nav.json
-    └── ProjectSelection.svelte
+├── admin/                   # Admin App extensions (see below)
+│   ├── pages/<page>/Page.svelte
+│   ├── lib/
+│   ├── nav.json
+│   └── ProjectSelection.svelte
+└── e2e/                     # a downstream's own Playwright specs, *.spec.ts
 ```
 
 Every part is optional. Add only the files and keys you change.

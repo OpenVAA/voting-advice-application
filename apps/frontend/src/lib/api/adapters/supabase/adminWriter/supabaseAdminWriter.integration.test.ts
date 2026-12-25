@@ -17,6 +17,7 @@
  * 9. **The combined pending-task queue reads only where the caller has authority.** `G` asking for `P` reads an empty page that lists `P`; a project editor of `P` asking for the default project reads an empty page that lists no project, without a refusal.
  * 10. **Only an account or global admin writes a project's enabled features, and only a project admin opts in to its support-ticket notifications.** An account admin `AA` of the account sets `['x']` on `P` and reads `['x']` back through a writer of `P`; resetting with `null` reads the deployment default `['llm']`; `PA` writing the list is `forbidden`. `PA` opting in and out is `success` both times; an editor of `P` opting in is `forbidden`.
  * 11. **A project admin writes a project's offered locales, and an editor may not.** `PA` sets `['en', 'fi']` with the default `fi`, and an anonymous `project_locale_settings` answers them; an editor of `P` writing a list is `forbidden` and changes nothing; `PA` restoring with `null` and `en` reads back no stored subset.
+ * 12. **A global admin sets an account up and operates it, and its own admin may only manage it.** `G` sets an account up once per key, limits and suspends it; `XA`, its account admin, lists that account and its project alone, renames both, meets the project limit, cannot end the suspension and is `forbidden` to resume, reads the project's history, which another project's admin may not, and deletes the project.
  *
  * Refusals an API session cannot provoke on a stock local stack, and where they are proven instead: `invalid-label` (OV101) and `reserved-label` (OV102) need a tenant zone, which only the database owner writes, so they are observed here only when the stack has one, and are proven by pgTAP file 85 and the writer's unit tests. `own-authority` (OV106) cannot arise under the permission matrix as it stands, because no grant of a project is what authorises its own holder to revoke it; it is proven by pgTAP file 90, under a matrix replaced inside the test transaction, and by the unit tests.
  *
@@ -86,6 +87,8 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
   const userIds = new Array<string>();
   /** Every project the run created, the teardown's to delete. */
   const projectIds = new Array<string>();
+  /** Every account the run created, the teardown's to delete with the projects in it. */
+  const accountIds = new Array<string>();
 
   let G: Actor;
   let PA: Actor;
@@ -429,6 +432,81 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
     HANG_GUARD_MS
   );
 
+  it(
+    '12. a global admin sets an account up and operates it, and its own admin may only manage it',
+    async () => {
+      const operator = writerOf(G, DEFAULT_PROJECT_ID);
+      const setUp = {
+        key: `integration-${RUN_ID}`,
+        accountName: `Integration account ${RUN_ID}`,
+        projectName: `Integration first ${RUN_ID}`,
+        defaultLocale: 'en',
+        adminEmail: addressOf('set-up-admin'),
+        limits: { maxProjects: 1, allowedFeatures: ['llm'] }
+      };
+      const first = await operator.setUpAccount(setUp);
+      if (first.type === 'success') accountIds.push(first.accountId);
+      expect(first).toMatchObject({ type: 'success', created: true });
+      if (first.type !== 'success') return;
+      const { accountId: X, projectId } = first;
+      expect(await operator.setUpAccount(setUp)).toEqual({ ...first, created: false });
+      expect(await operator.setUpAccount({ ...setUp, projectName: 'Other' })).toEqual({ type: 'key-reused' });
+
+      const XA = await createActor('own-account-admin', { scope: 'account', role: 'admin', targetId: X });
+      const own = writerOf(XA, projectId);
+      expect(await own.setUpAccount({ ...setUp, key: `${setUp.key}-2` })).toEqual({ type: 'forbidden' });
+      expect(await own.createAccount('Refused')).toEqual({ type: 'forbidden' });
+      expect(await own.renameAccount(X, `Renamed ${RUN_ID}`)).toEqual({ type: 'success' });
+      expect(await own.renameAccount(accountId, 'Refused')).toEqual({ type: 'not-changed' });
+      expect(await own.renameProject(projectId, `Renamed first ${RUN_ID}`)).toEqual({ type: 'success' });
+      expect(await own.listAccounts({ page: 1 })).toMatchObject({
+        page: { total: 1, rows: [{ id: X, name: `Renamed ${RUN_ID}`, max_projects: 1, allowed_features: ['llm'] }] }
+      });
+      expect(await own.createProject({ accountId: X, name: 'Second', defaultLocale: 'en' })).toEqual({
+        type: 'project-limit'
+      });
+      expect(await own.setProjectFeatures(projectId, ['llm', 'other'])).toEqual({ type: 'feature-not-allowed' });
+      expect(await own.setAccountLimits(X, { maxProjects: null, allowedFeatures: null })).toEqual({
+        type: 'forbidden'
+      });
+
+      expect(await operator.suspendAccount(X, 'integration')).toEqual({ type: 'success' });
+      expect(await own.resumeAccount(X, 'integration')).toEqual({ type: 'forbidden' });
+      expect(await own.setProjectStatus(projectId, 'active')).toEqual({ type: 'success' });
+      const overview = {
+        id: projectId,
+        account_id: X,
+        features: ['llm'],
+        pending_tasks: 0,
+        hosts: [],
+        open_for_voters: false,
+        may_manage: true
+      };
+      expect(await own.listProjectsOverview({ page: 1 })).toMatchObject({
+        page: { total: 1, rows: [{ ...overview, status: 'suspended', suspensions: ['integration'] }] }
+      });
+      expect(await operator.resumeAccount(X, 'integration')).toEqual({ type: 'success' });
+      expect(await own.listProjectsOverview({ projectId, accountId: X, status: 'active', page: 1 })).toMatchObject({
+        page: { total: 1, rows: [{ ...overview, suspensions: [] }] }
+      });
+
+      expect(await own.listAccounts({ accountId: X, page: 1 })).toMatchObject({
+        page: { total: 1, may_operate: false }
+      });
+
+      const history = await own.listProjectHistory(projectId, 1);
+      if (history.type !== 'success') throw new Error(`the history was not read: ${history.type}`);
+      expect(history.page.rows).toContainEqual(
+        expect.objectContaining({ action: 'project.create', actor_email: G.email })
+      );
+      expect(await writerOf(PA, P).listProjectHistory(projectId, 1)).toEqual({ type: 'forbidden' });
+
+      expect(await writerOf(PA, P).deleteProject(projectId)).toEqual({ type: 'not-deleted' });
+      expect(await own.deleteProject(projectId)).toEqual({ type: 'success' });
+    },
+    HANG_GUARD_MS
+  );
+
   afterAll(async () => {
     if (!service) return;
     const failures = new Array<string>();
@@ -437,6 +515,10 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
     for (const projectId of projectIds) {
       const { error } = await service.from('projects').delete().eq('id', projectId);
       if (error) failures.push(`delete project: ${error.message}`);
+    }
+    for (const id of accountIds) {
+      const { error } = await service.from('accounts').delete().eq('id', id);
+      if (error) failures.push(`delete account: ${error.message}`);
     }
     if (userIds.length > 0) {
       const { error } = await service.from('grants').delete().in('user_id', userIds);

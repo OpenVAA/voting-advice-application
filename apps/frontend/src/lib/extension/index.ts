@@ -7,6 +7,13 @@ export type * from './types';
 /** Translates an upstream key or a key of the downstream's own `ext.` namespace. */
 export { t } from './translate';
 
+/** The locales a project may offer; `t` names one by the key `lang.<code>`. */
+export { locales as supportedLocales } from '#lib/i18n/index.ts';
+/** The locale the page is shown in, to format a date or a number with. */
+export { getLocale } from '#lib/i18n/index.ts';
+/** The feature keywords a project may have. */
+export { FEATURE_KEYWORDS } from '@openvaa/app-shared';
+
 /** The Admin App page frame: a `<main>` with the page's heading and content. */
 export { AdminPage, type AdminPageProps } from '#lib/admin/components/page/index.ts';
 /** The Admin App table and its column definition. */

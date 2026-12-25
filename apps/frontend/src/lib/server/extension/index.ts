@@ -2,14 +2,44 @@
  * `$extension-server`: the server-only public import surface of the downstream contract, server-only by its place under `lib/server/`. A downstream's `page.server.ts` files and server helpers import upstream code from here and from `$extension` only. This module re-exports; it holds no logic.
  */
 
-/** The per-request admin writer factory, the writer it returns, the read of the caller's projects, and the outcome types of the writer reads the contract names. */
+/** The per-request admin writer factory, the writer it returns, the read of the caller's projects, and the page sizes, arguments and outcomes of the writer methods the contract names. */
 export {
+  type AccountLimits,
+  type AccountOperationOutcome,
+  ACCOUNTS_PAGE_SIZE,
+  type AccountsOutcome,
+  type AccountsQuery,
+  type AddProjectSubdomainOutcome,
   type AdminWriter,
+  type CreateAccountOutcome,
   createAdminWriter,
+  type CreateProjectOptions,
+  type CreateProjectOutcome,
+  type DeleteInvitationOutcome,
+  type DeleteProjectOutcome,
+  type InviteProjectMemberOutcome,
   listCallerProjects,
+  PENDING_TASKS_PAGE_SIZE,
   type PendingTasksAcrossOutcome,
   type PendingTasksAcrossQuery,
+  PROJECT_HISTORY_PAGE_SIZE,
+  PROJECT_PEOPLE_PAGE_SIZE,
+  type ProjectHistoryOutcome,
+  type ProjectHostOutcome,
+  type ProjectPeopleOutcome,
+  type ProjectPeopleQuery,
+  type ProjectsOverviewOutcome,
+  type ProjectsOverviewQuery,
+  type RenameOutcome,
+  type RevokeGrantOutcome,
+  type SetProjectFeaturesOutcome,
   type SetProjectLocalesOutcome,
+  type SetProjectStatusOutcome,
+  type SetUpAccountOptions,
+  type SetUpAccountOutcome,
+  SUPPORT_TICKETS_PAGE_SIZE,
+  type SupportTicketsAcrossOutcome,
+  type SupportTicketsAcrossQuery,
   type UserProjectsOutcome
 } from '#lib/api/adminWriter.ts';
 /** The write of a project's offered locales that this server's next request already reads. */

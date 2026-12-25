@@ -1,10 +1,11 @@
 import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
 import { PendingTaskSchema } from './nominationReview.schema';
+import { FeatureListSchema } from '../../settings/features';
 import { GRANT_PERMISSIONS, GRANT_ROLES, GRANT_SCOPES } from '../grants';
 
 /**
- * The answers project administration reads: the projects a user reaches (`get_user_projects`), a project's people (`admin_project_people`), the pending tasks of many projects (`admin_pending_tasks_across`) and the reply of `create_invitations` to one project-scope invitation.
+ * The answers project administration reads: the projects a user reaches (`get_user_projects`), a project's people (`admin_project_people`), the pending tasks of many projects (`admin_pending_tasks_across`), the accounts and projects the caller manages (`admin_accounts`, `admin_projects`), the reply of `set_up_account` and the reply of `create_invitations` to one project-scope invitation.
  *
  * Every object is strict at its own level, because strictness does not descend: a key the database adds without this file following is a refused answer rather than a silently passed field.
  */
@@ -120,3 +121,88 @@ export const ProjectInvitationReplySchema = z
     })
   )
   .length(1);
+
+/** What an account may hold: a number of projects that are not archived and a list of feature keywords, null for no limit. */
+const AccountLimitsFields = {
+  max_projects: z.number().int().nonnegative().nullable(),
+  allowed_features: FeatureListSchema.nullable()
+};
+
+/** One account of `admin_accounts`: its limits, the reasons it is suspended and how many projects it holds in each status. */
+const AccountRowSchema = z.strictObject({
+  id: z.string(),
+  name: z.string(),
+  created_at: z.string(),
+  ...AccountLimitsFields,
+  suspensions: z.array(z.string()),
+  projects: z.strictObject({
+    active: z.number().int().nonnegative(),
+    suspended: z.number().int().nonnegative(),
+    archived: z.number().int().nonnegative()
+  })
+});
+
+/** The answer of `admin_accounts`: one page of the accounts the caller manages, by name, the number that pass the filters, whether the caller operates the deployment, and the zone its subdomains lie under, null when there is none or the caller manages no account. */
+export const AccountsPageSchema = z.strictObject({
+  rows: z.array(AccountRowSchema),
+  total: z.number().int().nonnegative(),
+  may_operate: z.boolean(),
+  tenant_zone: z.string().nullable()
+});
+
+/** One page of accounts. */
+export type AccountsPage = z.infer<typeof AccountsPageSchema>;
+
+/** One project of `admin_projects`: its account and whether the caller manages that account's projects, the reasons it is suspended, its account's included, the features it may use now, the number of its pending tasks and its hosts, the primary first. */
+const ProjectOverviewRowSchema = z.strictObject({
+  id: z.string(),
+  name: z.string(),
+  status: ProjectStatusSchema,
+  open_for_voters: z.boolean(),
+  default_locale: z.string(),
+  created_at: z.string(),
+  account_id: z.string(),
+  account_name: z.string(),
+  may_manage: z.boolean(),
+  suspensions: z.array(z.string()),
+  features: FeatureListSchema,
+  pending_tasks: z.number().int().nonnegative(),
+  hosts: z.array(z.strictObject({ host: z.string(), is_primary: z.boolean(), verified: z.boolean() }))
+});
+
+/** The answer of `admin_projects`: one page of the projects the caller administers, by name, and the number that pass the filters. */
+export const ProjectsOverviewPageSchema = z.strictObject({
+  rows: z.array(ProjectOverviewRowSchema),
+  total: z.number().int().nonnegative()
+});
+
+/** One page of the projects overview. */
+export type ProjectsOverviewPage = z.infer<typeof ProjectsOverviewPageSchema>;
+
+/** One entry of a project's history: what was done, to which fields, by whom and, for a grant, to whom. `details` depends on the action. */
+const ProjectHistoryRowSchema = z.strictObject({
+  id: z.number().int(),
+  action: z.string(),
+  fields: z.array(z.string()),
+  details: z.record(z.string(), z.unknown()),
+  created_at: z.string(),
+  actor_email: z.string().nullable(),
+  subject_email: z.string().nullable()
+});
+
+/** The answer of `admin_project_history`: one page of the entries, newest first, and the number of them all. */
+export const ProjectHistoryPageSchema = z.strictObject({
+  rows: z.array(ProjectHistoryRowSchema),
+  total: z.number().int().nonnegative()
+});
+
+/** One page of a project's history. */
+export type ProjectHistoryPage = z.infer<typeof ProjectHistoryPageSchema>;
+
+/** The answer of `set_up_account`: what the set-up made, and whether this call made it or an earlier one with the same key. */
+export const AccountSetUpReplySchema = z.strictObject({
+  account_id: z.string(),
+  project_id: z.string(),
+  invitation_id: z.string(),
+  created: z.boolean()
+});

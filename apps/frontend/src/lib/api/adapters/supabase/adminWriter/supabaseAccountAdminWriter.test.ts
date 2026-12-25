@@ -1,0 +1,233 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
+import { SupabaseAccountAdminWriter } from './supabaseAccountAdminWriter';
+import type { Database } from '@openvaa/supabase-types';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+// Mock the public environment record before any imports that depend on it
+vi.mock('#lib/utils/publicEnv.ts', () => ({
+  env: {
+    PUBLIC_SUPABASE_URL: 'http://localhost:54321',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
+  }
+}));
+
+const ACCOUNT = '55555555-5555-4555-8555-555555555555';
+const PROJECT = '66666666-6666-4666-8666-666666666666';
+const INVITATION = '77777777-7777-4777-8777-777777777777';
+
+const SET_UP = {
+  key: 'k1',
+  accountName: 'City',
+  projectName: 'Election',
+  defaultLocale: 'fi',
+  adminEmail: 'admin@example.test'
+};
+
+type Reply = { data: unknown; error: { code: string; message?: string } | null };
+
+/** A client whose `rpc` a test configures and whose tables answer `tableReply`, with every call on them recorded in order. */
+function createMockClient() {
+  const tableCalls: Array<[string, ...Array<unknown>]> = [];
+  const state: { tableReply: Reply } = { tableReply: { data: [{}], error: null } };
+  return {
+    rpc: vi.fn<(name: string, args?: Record<string, unknown>) => Promise<Reply>>(),
+    from(table: string) {
+      tableCalls.push(['from', table]);
+      const chain: Record<string, unknown> = {
+        then: (resolve: (reply: Reply) => void) => resolve(state.tableReply)
+      };
+      for (const method of ['insert', 'update', 'delete', 'eq', 'select', 'single'])
+        chain[method] = (...args: Array<unknown>) => {
+          tableCalls.push([method, ...args]);
+          return chain;
+        };
+      return chain;
+    },
+    tableCalls,
+    state
+  };
+}
+
+describe('SupabaseAccountAdminWriter', () => {
+  let client: ReturnType<typeof createMockClient>;
+  let writer: SupabaseAccountAdminWriter;
+
+  beforeEach(() => {
+    client = createMockClient();
+    writer = new SupabaseAccountAdminWriter({
+      fetch: vi.fn(),
+      // reason: the mock carries only the members this writer calls
+      client: client as unknown as SupabaseClient<Database>,
+      projectId: TEST_PROJECT_ID
+    });
+  });
+
+  it('asks for a page of accounts by its offset and refuses an answer out of shape', async () => {
+    const page = {
+      rows: [
+        {
+          id: ACCOUNT,
+          name: 'City',
+          created_at: '2026-12-01T10:00:00+00:00',
+          max_projects: 1,
+          allowed_features: null,
+          suspensions: ['billing'],
+          projects: { active: 0, suspended: 1, archived: 0 }
+        }
+      ],
+      total: 51,
+      may_operate: false,
+      tenant_zone: 'vaa.example.org'
+    };
+    client.rpc.mockResolvedValueOnce({ data: page, error: null });
+    await expect(writer.listAccounts({ q: 'ci', page: 2 })).resolves.toEqual({ type: 'success', page });
+    expect(client.rpc).toHaveBeenCalledWith('admin_accounts', { p_search: 'ci', p_offset: 50, p_limit: 50 });
+    client.rpc.mockResolvedValueOnce({ data: { ...page, extra: 1 }, error: null });
+    await expect(writer.listAccounts({ page: 1 })).resolves.toEqual({ type: 'failure' });
+  });
+
+  it('narrows the projects overview by the filters given alone', async () => {
+    client.rpc.mockResolvedValue({ data: { rows: [], total: 0 }, error: null });
+    await writer.listProjectsOverview({ page: 1 });
+    expect(client.rpc).toHaveBeenLastCalledWith('admin_projects', { p_offset: 0, p_limit: 50 });
+    await writer.listProjectsOverview({ accountId: ACCOUNT, status: 'suspended', q: 'x', page: 1 });
+    expect(client.rpc).toHaveBeenLastCalledWith('admin_projects', {
+      p_account_id: ACCOUNT,
+      p_status: 'suspended',
+      p_search: 'x',
+      p_offset: 0,
+      p_limit: 50
+    });
+  });
+
+  it('reads one account and one project by id', async () => {
+    client.rpc.mockResolvedValue({ data: null, error: null });
+    await writer.listAccounts({ accountId: ACCOUNT, page: 1 });
+    expect(client.rpc).toHaveBeenLastCalledWith('admin_accounts', { p_account_id: ACCOUNT, p_offset: 0, p_limit: 50 });
+    await writer.listProjectsOverview({ projectId: PROJECT, page: 1 });
+    expect(client.rpc).toHaveBeenLastCalledWith('admin_projects', { p_project_id: PROJECT, p_offset: 0, p_limit: 50 });
+  });
+
+  it("reads a page of a project's history and tells its refusals apart", async () => {
+    const page = { rows: [], total: 0 };
+    client.rpc.mockResolvedValueOnce({ data: page, error: null });
+    await expect(writer.listProjectHistory(PROJECT, 2)).resolves.toEqual({ type: 'success', page });
+    expect(client.rpc).toHaveBeenLastCalledWith('admin_project_history', {
+      p_project_id: PROJECT,
+      p_offset: 25,
+      p_limit: 25
+    });
+    client.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
+    await expect(writer.listProjectHistory(PROJECT, 1)).resolves.toEqual({ type: 'forbidden' });
+    client.rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0002', message: 'x' } });
+    await expect(writer.listProjectHistory(PROJECT, 1)).resolves.toEqual({ type: 'not-found' });
+  });
+
+  describe('setUpAccount', () => {
+    it('sends only the limits that are set and answers the ids', async () => {
+      client.rpc.mockResolvedValue({
+        data: { account_id: ACCOUNT, project_id: PROJECT, invitation_id: INVITATION, created: true },
+        error: null
+      });
+      await expect(
+        writer.setUpAccount({ ...SET_UP, limits: { maxProjects: 0, allowedFeatures: null } })
+      ).resolves.toEqual({
+        type: 'success',
+        accountId: ACCOUNT,
+        projectId: PROJECT,
+        invitationId: INVITATION,
+        created: true
+      });
+      expect(client.rpc).toHaveBeenCalledWith('set_up_account', {
+        p_key: 'k1',
+        p_account_name: 'City',
+        p_project_name: 'Election',
+        p_default_locale: 'fi',
+        p_admin_email: 'admin@example.test',
+        p_max_projects: 0
+      });
+    });
+
+    it('refuses a locale outside the pool without a request', async () => {
+      await expect(writer.setUpAccount({ ...SET_UP, defaultLocale: 'da' })).resolves.toEqual({
+        type: 'invalid-locales'
+      });
+      expect(client.rpc).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['OV110', 'key-reused'],
+      ['OV108', 'project-limit'],
+      ['OV102', 'reserved-label'],
+      ['23505', 'host-taken'],
+      ['42501', 'forbidden'],
+      ['22023', 'invalid'],
+      ['XX000', 'failure']
+    ])('answers %s as %s', async (code, type) => {
+      client.rpc.mockResolvedValue({ data: null, error: { code } });
+      await expect(writer.setUpAccount(SET_UP)).resolves.toEqual({ type });
+    });
+  });
+
+  it.each([
+    [
+      'suspend_account',
+      () => writer.suspendAccount(ACCOUNT, 'billing'),
+      { p_account_id: ACCOUNT, p_reason: 'billing' }
+    ],
+    ['resume_account', () => writer.resumeAccount(ACCOUNT, 'billing'), { p_account_id: ACCOUNT, p_reason: 'billing' }],
+    ['suspend_project', () => writer.suspendProject(PROJECT, 'abuse'), { p_project_id: PROJECT, p_reason: 'abuse' }],
+    ['resume_project', () => writer.resumeProject(PROJECT, 'abuse'), { p_project_id: PROJECT, p_reason: 'abuse' }],
+    [
+      'set_account_limits',
+      () => writer.setAccountLimits(ACCOUNT, { maxProjects: null, allowedFeatures: ['llm'] }),
+      { p_account_id: ACCOUNT, p_max_projects: null, p_allowed_features: ['llm'] }
+    ]
+  ])('%s sends what it is given and tells its refusals apart', async (name, call, args) => {
+    client.rpc.mockResolvedValueOnce({ data: null, error: null });
+    await expect(call()).resolves.toEqual({ type: 'success' });
+    expect(client.rpc).toHaveBeenCalledWith(name, args);
+    for (const [code, type] of [
+      ['42501', 'forbidden'],
+      ['P0002', 'not-found'],
+      ['23514', 'invalid']
+    ]) {
+      client.rpc.mockResolvedValueOnce({ data: null, error: { code } });
+      await expect(call()).resolves.toEqual({ type });
+    }
+  });
+
+  it.each([
+    ['createAccount', () => writer.createAccount(' ')],
+    ['renameAccount', () => writer.renameAccount(ACCOUNT, ' ')],
+    ['renameProject', () => writer.renameProject(PROJECT, ' ')]
+  ])('%s refuses a blank name without a request', async (_name, call) => {
+    await expect(call()).resolves.toEqual({ type: 'invalid' });
+    expect(client.tableCalls).toEqual([]);
+  });
+
+  it.each([
+    ['renameProject', () => writer.renameProject(PROJECT, ' New '), 'not-changed'],
+    ['deleteProject', () => writer.deleteProject(PROJECT), 'not-deleted'],
+    ['setPrimaryProjectHost', () => writer.setPrimaryProjectHost(PROJECT, 'a.zone'), 'not-changed'],
+    ['removeProjectHost', () => writer.removeProjectHost(PROJECT, 'a.zone'), 'not-changed']
+  ])('%s names the row it writes and answers a write of no row apart', async (_name, call, none) => {
+    await expect(call()).resolves.toEqual({ type: 'success' });
+    expect(client.tableCalls.some(([method, , value]) => method === 'eq' && value === PROJECT)).toBe(true);
+    client.state.tableReply = { data: [], error: null };
+    await expect(call()).resolves.toEqual({ type: none });
+  });
+
+  it('answers the removal of a primary host among others as primary-host', async () => {
+    client.state.tableReply = { data: null, error: { code: 'OV104' } };
+    await expect(writer.removeProjectHost(PROJECT, 'a.zone')).resolves.toEqual({ type: 'primary-host' });
+  });
+
+  it('answers the host a subdomain gives, and a missing project', async () => {
+    client.rpc.mockResolvedValueOnce({ data: 'b.zone', error: null });
+    await expect(writer.addProjectSubdomain(PROJECT, 'b')).resolves.toEqual({ type: 'success', host: 'b.zone' });
+    client.rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0002' } });
+    await expect(writer.addProjectSubdomain(PROJECT, 'b')).resolves.toEqual({ type: 'not-found' });
+  });
+});

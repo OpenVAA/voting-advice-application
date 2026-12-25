@@ -92,14 +92,35 @@ New files go under `instance/static/ext/` and are served at `/ext/…`, beside e
 
 A downstream imports upstream code from two modules only:
 
-- **`$extension`** (client-safe): `t`; the types `AdminExtensionPageProps`, `ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry`, `ExtensionMessageKey`, `AdminColumn` and `IconName`; and the components `AdminPage`, `AdminTable`, `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `AdminDialog`, `ConfirmDialog`, `Button`, `Input`, `Select`, `Icon` and `Loading`, each with its `*Props` type. `Input` passes `maxlength` and `readonly` to its control, as it does `autocomplete` and `name`.
-- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `exportProject` and `importProject`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, and the outcome types `UserProjectsOutcome`, `SetProjectLocalesOutcome`, `PendingTasksAcrossOutcome`, `PendingTasksAcrossQuery`, `ProjectExportOptions`, `ProjectExportOutcome`, `ProjectImportNotice`, `ProjectImportOptions`, `ProjectImportOutcome` and `AdminActionFailure`. `exportProject` and `importProject` move the [content of a project](/developers-guide/admin-app#project-file) as one document. They take an admin writer and act on its project, so a writer made with `createAdminWriter({ fetch, client, projectId, … })` for each of two projects copies one into the other, under the caller's own permissions in both. An export counts the images, nominations and answers it leaves out. An import that is made, or that would write nothing, answers `notices`, each with its `code` and, for a notice of one row, the row's `kind` and `external_id`, and `leftOutLinks`, the number of stored links that the file's lists leave out. They are kept unless `removeLinks` is true.
+- **`$extension`** (client-safe): `t`; `getLocale`, the locale the page is shown in; `supportedLocales` and `FEATURE_KEYWORDS`, the languages and the features a project may have; the types `AdminExtensionPageProps`, `ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry`, `ExtensionMessageKey`, `AdminColumn` and `IconName`; and the components `AdminPage`, `AdminTable`, `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `AdminDialog`, `ConfirmDialog`, `Button`, `Input`, `Select`, `Icon` and `Loading`, each with its `*Props` type. `Input` passes `maxlength` and `readonly` to its control, as it does `autocomplete` and `name`.
+- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `exportProject` and `importProject`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, the page sizes `ACCOUNTS_PAGE_SIZE`, `PENDING_TASKS_PAGE_SIZE`, `PROJECT_HISTORY_PAGE_SIZE`, `PROJECT_PEOPLE_PAGE_SIZE` and `SUPPORT_TICKETS_PAGE_SIZE`, `AdminActionFailure`, the types `ProjectExportOptions`, `ProjectExportOutcome`, `ProjectImportNotice`, `ProjectImportOptions` and `ProjectImportOutcome`, and the argument and outcome types of the writer methods named below, which the block at the end lists. `exportProject` and `importProject` move the [content of a project](/developers-guide/admin-app#project-file) as one document. They take an admin writer and act on its project, so a writer made with `createAdminWriter({ fetch, client, projectId, … })` for each of two projects copies one into the other, under the caller's own permissions in both. An export counts the images, nominations and answers it leaves out. An import that is made, or that would write nothing, answers `notices`, each with its `code` and, for a notice of one row, the row's `kind` and `external_id`, and `leftOutLinks`, the number of stored links that the file's lists leave out. They are kept unless `removeLinks` is true.
 
 Besides those two, a downstream file may import only the framework: `svelte`, `svelte/*`, `$app/*` and `@sveltejs/kit`. No other upstream module is a supported import. A downstream cannot add a package, because it cannot edit `package.json`.
 
 The repository's own `yarn typecheck` does not check the overlay's files. To check them, copy `tests/downstream-fixture/tsconfig.json` to `instance/tsconfig.json`, change each `../../` in it to `../`, and change the `include` entries `instance/**/*.ts` and `instance/**/*.svelte` to `**/*.ts` and `**/*.svelte`. Then run both commands from `apps/frontend`: `yarn typecheck`, which generates the types the configuration extends, and `npx svelte-check --tsconfig ../../instance/tsconfig.json`.
 
-The guarded depth: the exported names and printed types of both modules; every member of each exported `*Props` and `*Query` type and of `ProjectChoice` and `AdminNavEntry`, with the DOM attributes a component passes through summarised by the framework types that declare them; and, of the writer, `listPendingTasksAcross`. The writer's other methods are usable, but this version of the contract does not hold them stable.
+The guarded depth: the exported names and printed types of both modules; every member of each exported `*Props`, `*Query` and `*Options` type and of `AccountLimits`, `AdminNavEntry` and `ProjectChoice`, with the DOM attributes a component passes through summarised by the framework types that declare them; every arm of each exported `*Outcome` type; and these methods of the writer, described in [the Admin App page](/developers-guide/admin-app):
+
+- **Accounts:** `listAccounts`, `createAccount`, `renameAccount`, `setUpAccount`, `setAccountLimits`, `suspendAccount` and `resumeAccount`.
+- **Projects:** `listProjectsOverview`, `listProjectHistory`, `createProject`, `renameProject`, `deleteProject`, `setProjectStatus`, `setProjectFeatures`, `suspendProject` and `resumeProject`.
+- **Hosts:** `addProjectSubdomain`, `setPrimaryProjectHost` and `removeProjectHost`.
+- **People:** `listProjectPeople`, `inviteProjectMember`, `deleteInvitation` and `revokeGrant`.
+- **Queues over many projects:** `listPendingTasksAcross` and `listSupportTicketsAcross`.
+
+The writer's other methods are usable, but this version of the contract does not hold them stable.
+
+## End-to-end specs
+
+A downstream keeps its own Playwright specs in `instance/e2e/`, as `*.spec.ts` files at any depth, and runs them with upstream's runner and configuration:
+
+```bash
+FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh \
+  --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project downstream-e2e
+```
+
+The run serves the app with the repository's own overlay in host mode, the Admin App on `http://admin.localhost:5173` and each project on its own `<label>.localhost:5173`. The project `downstream-e2e` exists only while the directory does, and no other run collects it. It seeds nothing: the specs run in one worker, start signed out, and create and remove the projects and users they need.
+
+A spec imports `@playwright/test` and, by its relative path, `tests/tests/downstream/index.ts`: the clients, origins and helpers a host-mode spec needs. That module is the one test helper a downstream may rely on. The guard below does not read it.
 
 ## Names upstream never adds
 
@@ -227,13 +248,38 @@ constant OVERLAY_DIR_VARIABLE = "OPENVAA_INSTANCE_DIR"
 constant PUBLIC_MODULES = {"client":"$extension","server":"$extension-server"}
 constant PUBLIC_MODULE_FILES = {"client":"src/lib/extension/index.ts","server":"src/lib/server/extension/index.ts"}
 constant VIRTUAL_MODULES = {"nav":"virtual:openvaa/admin-extension-nav","pages":"virtual:openvaa/admin-extension","server":"virtual:openvaa/admin-extension-server"}
+method SupabaseAdminWriter.addProjectSubdomain: (projectId: string, subdomain: string) => Promise<AddProjectSubdomainOutcome>
+method SupabaseAdminWriter.createAccount: (name: string) => Promise<CreateAccountOutcome>
+method SupabaseAdminWriter.createProject: ({ accountId, name, defaultLocale, locales, subdomain }: CreateProjectOptions) => Promise<CreateProjectOutcome>
+method SupabaseAdminWriter.deleteInvitation: (invitationId: string) => Promise<DeleteInvitationOutcome>
+method SupabaseAdminWriter.deleteProject: (projectId: string) => Promise<DeleteProjectOutcome>
+method SupabaseAdminWriter.inviteProjectMember: (role: "editor" | "admin", email: string, expiresAt?: string) => Promise<InviteProjectMemberOutcome>
+method SupabaseAdminWriter.listAccounts: ({ accountId, q, page }: AccountsQuery) => Promise<AccountsOutcome>
 method SupabaseAdminWriter.listPendingTasksAcross: ({ projectIds, kind, q, page }: PendingTasksAcrossQuery) => Promise<PendingTasksAcrossOutcome>
+method SupabaseAdminWriter.listProjectHistory: (projectId: string, page: number) => Promise<ProjectHistoryOutcome>
+method SupabaseAdminWriter.listProjectPeople: ({ scope, page }: ProjectPeopleQuery) => Promise<ProjectPeopleOutcome>
+method SupabaseAdminWriter.listProjectsOverview: ({ projectId, accountId, status, q, page }: ProjectsOverviewQuery) => Promise<ProjectsOverviewOutcome>
+method SupabaseAdminWriter.listSupportTicketsAcross: ({ projectIds, status, category, q, page }: SupportTicketsAcrossQuery) => Promise<SupportTicketsAcrossOutcome>
+method SupabaseAdminWriter.removeProjectHost: (projectId: string, host: string) => Promise<ProjectHostOutcome>
+method SupabaseAdminWriter.renameAccount: (accountId: string, name: string) => Promise<RenameOutcome>
+method SupabaseAdminWriter.renameProject: (projectId: string, name: string) => Promise<RenameOutcome>
+method SupabaseAdminWriter.resumeAccount: (accountId: string, reason: string) => Promise<AccountOperationOutcome>
+method SupabaseAdminWriter.resumeProject: (projectId: string, reason: string) => Promise<AccountOperationOutcome>
+method SupabaseAdminWriter.revokeGrant: (grantId: string) => Promise<RevokeGrantOutcome>
+method SupabaseAdminWriter.setAccountLimits: (accountId: string, { maxProjects, allowedFeatures }: AccountLimits) => Promise<AccountOperationOutcome>
+method SupabaseAdminWriter.setPrimaryProjectHost: (projectId: string, host: string) => Promise<ProjectHostOutcome>
+method SupabaseAdminWriter.setProjectFeatures: (projectId: string, features: ReadonlyArray<string> | null) => Promise<SetProjectFeaturesOutcome>
+method SupabaseAdminWriter.setProjectStatus: (projectId: string, status: ProjectStatus) => Promise<SetProjectStatusOutcome>
+method SupabaseAdminWriter.setUpAccount: ({ key, accountName, projectName, defaultLocale, locales, subdomain, adminEmail, limits }: SetUpAccountOptions) => Promise<SetUpAccountOutcome>
+method SupabaseAdminWriter.suspendAccount: (accountId: string, reason: string) => Promise<AccountOperationOutcome>
+method SupabaseAdminWriter.suspendProject: (projectId: string, reason: string) => Promise<AccountOperationOutcome>
 module $extension export AdminDialog: LegacyComponentType
 module $extension export AdminPage: LegacyComponentType
 module $extension export AdminTable: LegacyComponentType
 module $extension export Button: LegacyComponentType
 module $extension export ConfirmDialog: LegacyComponentType
 module $extension export EmptyState: LegacyComponentType
+module $extension export FEATURE_KEYWORDS: readonly ["llm"]
 module $extension export FormField: LegacyComponentType
 module $extension export Icon: LegacyComponentType
 module $extension export Input: LegacyComponentType
@@ -241,6 +287,8 @@ module $extension export Loading: LegacyComponentType
 module $extension export Pagination: LegacyComponentType
 module $extension export Select: LegacyComponentType
 module $extension export StatusBanner: LegacyComponentType
+module $extension export getLocale: () => Locale
+module $extension export supportedLocales: ("en" | "fi" | "sv" | "da" | "et" | "fr" | "lb")[]
 module $extension export t: (key: TranslationKey | ExtensionMessageKey, params?: Record<string, unknown>) => string
 module $extension export type AdminColumn: AdminColumn<TRow>
 module $extension export type AdminDialogProps: AdminDialogProps
@@ -262,6 +310,11 @@ module $extension export type ProjectChoice: ProjectChoice
 module $extension export type ProjectSelectionProps: ProjectSelectionProps
 module $extension export type SelectProps: SelectProps
 module $extension export type StatusBannerProps: StatusBannerProps
+module $extension-server export ACCOUNTS_PAGE_SIZE: 50
+module $extension-server export PENDING_TASKS_PAGE_SIZE: 50
+module $extension-server export PROJECT_HISTORY_PAGE_SIZE: 25
+module $extension-server export PROJECT_PEOPLE_PAGE_SIZE: 50
+module $extension-server export SUPPORT_TICKETS_PAGE_SIZE: 50
 module $extension-server export adminFormAction: <TEvent extends RequestEvent, TResult>(handler: (event: TEvent, form: FormData, writer: ReturnType<typeof createAdminWriter>) => Promise<TResult>) => (event: TEvent) => Promise<TResult | ActionFailure<AdminActionFailure>>
 module $extension-server export badInput: () => ActionFailure<{ type: "error"; error: string; }>
 module $extension-server export createAdminWriter: (source: AdapterSource) => SupabaseAdminWriter
@@ -271,17 +324,155 @@ module $extension-server export importProject: (writer: ProjectWriter, document:
 module $extension-server export internalError: (logPrefix: string, call: string) => ActionFailure<{ type: "error"; error: string; }>
 module $extension-server export listCallerProjects: (source: { locals: { supabase: SupabaseClient<SupabaseDatabase>; }; }) => Promise<UserProjectsOutcome>
 module $extension-server export setProjectLocalesAndRefresh: (writer: Pick<ReturnType<typeof createAdminWriter>, "setProjectLocales">, projectId: string, locales: ReadonlyArray<string> | null, defaultLocale: string, source?: Pick<ProjectLocalesSource, "forget">) => Promise<SetProjectLocalesOutcome>
+module $extension-server export type AccountLimits: AccountLimits
+module $extension-server export type AccountOperationOutcome: AccountOperationOutcome
+module $extension-server export type AccountsOutcome: AccountsOutcome
+module $extension-server export type AccountsQuery: AccountsQuery
+module $extension-server export type AddProjectSubdomainOutcome: AddProjectSubdomainOutcome
 module $extension-server export type AdminActionFailure: AdminActionFailure
 module $extension-server export type AdminWriter: SupabaseAdminWriter
+module $extension-server export type CreateAccountOutcome: CreateAccountOutcome
+module $extension-server export type CreateProjectOptions: CreateProjectOptions
+module $extension-server export type CreateProjectOutcome: CreateProjectOutcome
+module $extension-server export type DeleteInvitationOutcome: DeleteInvitationOutcome
+module $extension-server export type DeleteProjectOutcome: DeleteProjectOutcome
+module $extension-server export type InviteProjectMemberOutcome: InviteProjectMemberOutcome
 module $extension-server export type PendingTasksAcrossOutcome: PendingTasksAcrossOutcome
 module $extension-server export type PendingTasksAcrossQuery: PendingTasksAcrossQuery
 module $extension-server export type ProjectExportOptions: ProjectExportOptions
 module $extension-server export type ProjectExportOutcome: ProjectExportOutcome
+module $extension-server export type ProjectHistoryOutcome: ProjectHistoryOutcome
+module $extension-server export type ProjectHostOutcome: ProjectHostOutcome
 module $extension-server export type ProjectImportNotice: ProjectImportNotice
 module $extension-server export type ProjectImportOptions: ProjectImportOptions
 module $extension-server export type ProjectImportOutcome: ProjectImportOutcome
+module $extension-server export type ProjectPeopleOutcome: ProjectPeopleOutcome
+module $extension-server export type ProjectPeopleQuery: ProjectPeopleQuery
+module $extension-server export type ProjectsOverviewOutcome: ProjectsOverviewOutcome
+module $extension-server export type ProjectsOverviewQuery: ProjectsOverviewQuery
+module $extension-server export type RenameOutcome: RenameOutcome
+module $extension-server export type RevokeGrantOutcome: RevokeGrantOutcome
+module $extension-server export type SetProjectFeaturesOutcome: SetProjectFeaturesOutcome
 module $extension-server export type SetProjectLocalesOutcome: SetProjectLocalesOutcome
+module $extension-server export type SetProjectStatusOutcome: SetProjectStatusOutcome
+module $extension-server export type SetUpAccountOptions: SetUpAccountOptions
+module $extension-server export type SetUpAccountOutcome: SetUpAccountOutcome
+module $extension-server export type SupportTicketsAcrossOutcome: SupportTicketsAcrossOutcome
+module $extension-server export type SupportTicketsAcrossQuery: SupportTicketsAcrossQuery
 module $extension-server export type UserProjectsOutcome: UserProjectsOutcome
+outcome AccountOperationOutcome: { type: "failure"; }
+outcome AccountOperationOutcome: { type: "forbidden"; }
+outcome AccountOperationOutcome: { type: "invalid"; }
+outcome AccountOperationOutcome: { type: "not-found"; }
+outcome AccountOperationOutcome: { type: "success"; }
+outcome AccountsOutcome: { type: "failure"; }
+outcome AccountsOutcome: { type: "success"; page: AccountsPage; }
+outcome AddProjectSubdomainOutcome: { type: "failure"; }
+outcome AddProjectSubdomainOutcome: { type: "forbidden"; }
+outcome AddProjectSubdomainOutcome: { type: "host-taken"; }
+outcome AddProjectSubdomainOutcome: { type: "invalid"; }
+outcome AddProjectSubdomainOutcome: { type: "invalid-label"; }
+outcome AddProjectSubdomainOutcome: { type: "no-tenant-zone"; }
+outcome AddProjectSubdomainOutcome: { type: "not-found"; }
+outcome AddProjectSubdomainOutcome: { type: "reserved-label"; }
+outcome AddProjectSubdomainOutcome: { type: "success"; host: string; }
+outcome CreateAccountOutcome: { type: "failure"; }
+outcome CreateAccountOutcome: { type: "forbidden"; }
+outcome CreateAccountOutcome: { type: "invalid"; }
+outcome CreateAccountOutcome: { type: "success"; accountId: string; }
+outcome CreateProjectOutcome: { type: "failure"; }
+outcome CreateProjectOutcome: { type: "forbidden"; }
+outcome CreateProjectOutcome: { type: "host-taken"; }
+outcome CreateProjectOutcome: { type: "invalid"; }
+outcome CreateProjectOutcome: { type: "invalid-label"; }
+outcome CreateProjectOutcome: { type: "invalid-locales"; }
+outcome CreateProjectOutcome: { type: "no-tenant-zone"; }
+outcome CreateProjectOutcome: { type: "not-found"; }
+outcome CreateProjectOutcome: { type: "project-limit"; }
+outcome CreateProjectOutcome: { type: "reserved-label"; }
+outcome CreateProjectOutcome: { type: "success"; projectId: string; }
+outcome DeleteInvitationOutcome: { type: "failure"; }
+outcome DeleteInvitationOutcome: { type: "not-deleted"; }
+outcome DeleteInvitationOutcome: { type: "success"; }
+outcome DeleteProjectOutcome: { type: "failure"; }
+outcome DeleteProjectOutcome: { type: "not-deleted"; }
+outcome DeleteProjectOutcome: { type: "success"; }
+outcome InviteProjectMemberOutcome: { type: "duplicate"; }
+outcome InviteProjectMemberOutcome: { type: "failure"; }
+outcome InviteProjectMemberOutcome: { type: "forbidden"; }
+outcome InviteProjectMemberOutcome: { type: "invalid"; }
+outcome InviteProjectMemberOutcome: { type: "success"; invitationId: string; }
+outcome PendingTasksAcrossOutcome: { type: "failure"; }
+outcome PendingTasksAcrossOutcome: { type: "invalid"; }
+outcome PendingTasksAcrossOutcome: { type: "success"; page: PendingTasksAcrossPage; }
+outcome ProjectExportOutcome: { type: "exported"; document: Record<string, unknown>; imageCount: number; unservedLocales: Array<string>; pendingParents: number; answersOmitted: number; }
+outcome ProjectExportOutcome: { type: "failure"; }
+outcome ProjectExportOutcome: { type: "refusedRows"; items: Array<RefusedRow>; }
+outcome ProjectHistoryOutcome: { type: "failure"; }
+outcome ProjectHistoryOutcome: { type: "forbidden"; }
+outcome ProjectHistoryOutcome: { type: "invalid"; }
+outcome ProjectHistoryOutcome: { type: "not-found"; }
+outcome ProjectHistoryOutcome: { type: "success"; page: ProjectHistoryPage; }
+outcome ProjectHostOutcome: { type: "failure"; }
+outcome ProjectHostOutcome: { type: "not-changed"; }
+outcome ProjectHostOutcome: { type: "primary-host"; }
+outcome ProjectHostOutcome: { type: "success"; }
+outcome ProjectImportOutcome: { type: "failure"; }
+outcome ProjectImportOutcome: { type: "imported"; } & { created: number; updated: number; nominations: number; invited: number; codes: { type: "candidate" | "organization"; external_id: string; code: string; }[]; } & ProjectImportReport
+outcome ProjectImportOutcome: { type: "invalid"; issues: Array<ImportIssue>; }
+outcome ProjectImportOutcome: { type: "refused"; reason: Exclude<ImportEntitiesOutcome["type"], "imported" | "failure">; }
+outcome ProjectImportOutcome: { type: "refusedRows"; items: Array<RefusedRow>; }
+outcome ProjectImportOutcome: { type: "unchanged"; } & ProjectImportReport
+outcome ProjectImportOutcome: { type: "unconfirmed"; questions: Array<string>; }
+outcome ProjectPeopleOutcome: { type: "failure"; }
+outcome ProjectPeopleOutcome: { type: "forbidden"; }
+outcome ProjectPeopleOutcome: { type: "invalid"; }
+outcome ProjectPeopleOutcome: { type: "success"; people: ProjectPeoplePage; }
+outcome ProjectsOverviewOutcome: { type: "failure"; }
+outcome ProjectsOverviewOutcome: { type: "success"; page: ProjectsOverviewPage; }
+outcome RenameOutcome: { type: "failure"; }
+outcome RenameOutcome: { type: "invalid"; }
+outcome RenameOutcome: { type: "not-changed"; }
+outcome RenameOutcome: { type: "success"; }
+outcome RevokeGrantOutcome: { type: "failure"; }
+outcome RevokeGrantOutcome: { type: "forbidden"; }
+outcome RevokeGrantOutcome: { type: "invalid"; }
+outcome RevokeGrantOutcome: { type: "not-found"; }
+outcome RevokeGrantOutcome: { type: "own-authority"; }
+outcome RevokeGrantOutcome: { type: "success"; }
+outcome SetProjectFeaturesOutcome: { type: "failure"; }
+outcome SetProjectFeaturesOutcome: { type: "feature-not-allowed"; }
+outcome SetProjectFeaturesOutcome: { type: "forbidden"; }
+outcome SetProjectFeaturesOutcome: { type: "invalid"; }
+outcome SetProjectFeaturesOutcome: { type: "not-found"; }
+outcome SetProjectFeaturesOutcome: { type: "success"; }
+outcome SetProjectLocalesOutcome: { type: "failure"; }
+outcome SetProjectLocalesOutcome: { type: "forbidden"; }
+outcome SetProjectLocalesOutcome: { type: "invalid"; }
+outcome SetProjectLocalesOutcome: { type: "not-found"; }
+outcome SetProjectLocalesOutcome: { type: "success"; }
+outcome SetProjectStatusOutcome: { type: "failure"; }
+outcome SetProjectStatusOutcome: { type: "forbidden"; }
+outcome SetProjectStatusOutcome: { type: "invalid"; }
+outcome SetProjectStatusOutcome: { type: "not-found"; }
+outcome SetProjectStatusOutcome: { type: "project-limit"; }
+outcome SetProjectStatusOutcome: { type: "success"; }
+outcome SetUpAccountOutcome: { type: "failure"; }
+outcome SetUpAccountOutcome: { type: "forbidden"; }
+outcome SetUpAccountOutcome: { type: "host-taken"; }
+outcome SetUpAccountOutcome: { type: "invalid"; }
+outcome SetUpAccountOutcome: { type: "invalid-label"; }
+outcome SetUpAccountOutcome: { type: "invalid-locales"; }
+outcome SetUpAccountOutcome: { type: "key-reused"; }
+outcome SetUpAccountOutcome: { type: "no-tenant-zone"; }
+outcome SetUpAccountOutcome: { type: "project-limit"; }
+outcome SetUpAccountOutcome: { type: "reserved-label"; }
+outcome SetUpAccountOutcome: { type: "success"; accountId: string; projectId: string; invitationId: string; created: boolean; }
+outcome SupportTicketsAcrossOutcome: { type: "failure"; }
+outcome SupportTicketsAcrossOutcome: { type: "invalid"; }
+outcome SupportTicketsAcrossOutcome: { type: "success"; page: SupportTicketsAcrossPage; }
+outcome UserProjectsOutcome: { type: "failure"; }
+outcome UserProjectsOutcome: { type: "success"; projects: Array<UserProject>; }
 props AdminDialogProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes, HTMLDialogAttributes
 props AdminDialogProps.actions?: Snippet<[]> | undefined
 props AdminDialogProps.autofocusId?: false | string | undefined
@@ -459,9 +650,19 @@ props StatusBannerProps.messageId?: string | undefined
 props StatusBannerProps.mode?: "alert" | "live" | "static" | undefined
 props StatusBannerProps.onDismiss?: (() => void) | undefined
 props StatusBannerProps.tone?: "error" | "info" | "success" | "warning" | undefined
+type AccountLimits.allowedFeatures: null | readonly string[]
+type AccountLimits.maxProjects: null | number
+type AccountsQuery.accountId?: string | undefined
+type AccountsQuery.page: number
+type AccountsQuery.q?: string | undefined
 type AdminNavEntry.icon: "addToList" | "alliance" | "calendar" | "candidate" | "candidates" | "check" | "checkAll" | "close" | "collapse" | "constituency" | "create" | "download" | "dragHandle" | "election" | "expand" | "feedback" | "filter" | "fullscreen" | "fullscreenExit" | "help" | "hide" | "home" | "important" | "info" | "language" | "list" | "locked" | "login" | "logout" | "mail" | "menu" | "missingIcon" | "moveDown" | "moveUp" | "next" | "opinion" | "organization" | "pause" | "photo" | "play" | "previewProfile" | "previous" | "privacy" | "profile" | "removeFromList" | "replay" | "required" | "research" | "results" | "search" | "settings" | "share" | "show" | "skip" | "skipNext" | "skipPrevious" | "sort" | "soundOff" | "soundOn" | "subtitlesOff" | "subtitlesOn" | "sync" | "text" | "tip" | "trash" | "uncheckAll" | "upload" | "videoOff" | "videoOn" | "warning"
 type AdminNavEntry.label: `ext.${string}`
 type AdminNavEntry.page: string
+type CreateProjectOptions.accountId: string
+type CreateProjectOptions.defaultLocale: string
+type CreateProjectOptions.locales?: string[] | undefined
+type CreateProjectOptions.name: string
+type CreateProjectOptions.subdomain?: string | undefined
 type PendingTasksAcrossQuery.kind?: "name-change" | "provisional" | "requested-alliance" | "requested-party" | "unconfirmed" | undefined
 type PendingTasksAcrossQuery.page: number
 type PendingTasksAcrossQuery.projectIds?: string[] | undefined
@@ -470,6 +671,32 @@ type ProjectChoice.current: boolean
 type ProjectChoice.id: string
 type ProjectChoice.name: string
 type ProjectChoice.status: "active" | "archived" | "suspended"
+type ProjectExportOptions.addresses?: boolean | undefined
+type ProjectExportOptions.answers?: boolean | undefined
+type ProjectExportOptions.locales: readonly string[]
+type ProjectImportOptions.confirmed?: boolean | undefined
+type ProjectImportOptions.locales: readonly string[]
+type ProjectImportOptions.removeLinks?: boolean | undefined
+type ProjectPeopleQuery.page: number
+type ProjectPeopleQuery.scope?: "entity" | "project" | undefined
+type ProjectsOverviewQuery.accountId?: string | undefined
+type ProjectsOverviewQuery.page: number
+type ProjectsOverviewQuery.projectId?: string | undefined
+type ProjectsOverviewQuery.q?: string | undefined
+type ProjectsOverviewQuery.status?: "active" | "archived" | "suspended" | undefined
+type SetUpAccountOptions.accountName: string
+type SetUpAccountOptions.adminEmail: string
+type SetUpAccountOptions.defaultLocale: string
+type SetUpAccountOptions.key: string
+type SetUpAccountOptions.limits?: AccountLimits | undefined
+type SetUpAccountOptions.locales?: string[] | undefined
+type SetUpAccountOptions.projectName: string
+type SetUpAccountOptions.subdomain?: string | undefined
+type SupportTicketsAcrossQuery.category?: "accessibility" | "nominations" | "other" | "profile" | "registration" | "results" | "sign-in" | "technical-error" | undefined
+type SupportTicketsAcrossQuery.page: number
+type SupportTicketsAcrossQuery.projectIds?: string[] | undefined
+type SupportTicketsAcrossQuery.q?: string | undefined
+type SupportTicketsAcrossQuery.status?: "all" | "open" | "resolved" | "spam" | undefined
 ```
 
 <!-- downstream-contract:end -->

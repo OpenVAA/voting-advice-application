@@ -196,6 +196,8 @@ const NON_PROJECT_SCOPED_TABLES = {
   constituency_group_constituencies: 'a join table; both sides are already project-scoped',
   election_constituency_groups: 'a join table; both sides are already project-scoped',
   projects: 'the project registry itself',
+  project_domains:
+    "the registry from a host to its project; the admin writer acts on the project its caller names, which it states in the query, and row-level security asks account.manage_projects on that project's account",
   storage_config: 'deployment-wide storage settings, not per project',
   grants:
     'the authority map: who may do what to whom, keyed by user and by a polymorphic target that is an account, a project or an entity rather than always a project'
@@ -420,6 +422,12 @@ const NON_PROJECT_SCOPED_TABLES = {
  * only those where `user_can` grants the caller `feedback.read`, so it is dispositioned by identity,
  * as `admin_pending_tasks_across` is.
  *
+ * The account functions act on the account or the project the caller names, never the adapter's. `admin_accounts` and
+ * `admin_projects` list only what `user_can` grants the caller, `admin_project_history` asks
+ * `project.manage_editors` on the project, `add_project_subdomain` asks `account.manage_projects`
+ * on the project's account, and the others refuse every caller but a global admin and the service role, so each is
+ * dispositioned by identity.
+ *
  * `admin_project_host` answers the verified primary host of one project to a caller whose Admin App
  * grant reaches it. It takes the project as a required argument, and the admin writer passes its
  * own, so it is held to check 4.
@@ -480,6 +488,18 @@ const PROJECT_SCOPED_RPCS = {
   set_project_status:
     "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
   get_user_projects: "scoped-by-identity: auth.uid() alone; lists the projects the caller's own grants reach",
+  admin_accounts: 'scoped-by-identity: each account kept only where user_can grants account.manage_projects',
+  admin_project_history:
+    'scoped-by-identity: a project id argument, authorised in the body by user_can (project.manage_editors)',
+  admin_projects: 'scoped-by-identity: each project kept only where user_can grants project.edit_project_settings',
+  add_project_subdomain:
+    "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
+  set_up_account: 'scoped-by-identity: creates its own account, for a global admin or the service role alone',
+  set_account_limits: 'scoped-by-identity: an account id, for a global admin or the service role alone',
+  suspend_account: 'scoped-by-identity: an account id, for a global admin or the service role alone',
+  resume_account: 'scoped-by-identity: an account id, for a global admin or the service role alone',
+  suspend_project: 'scoped-by-identity: a project id argument, for a global admin or the service role alone',
+  resume_project: 'scoped-by-identity: a project id argument, for a global admin or the service role alone',
   admin_project_host: 'requires p_project_id',
   project_features: 'requires p_project_id',
   set_admin_contact_opt_in: 'requires p_project_id',
@@ -563,6 +583,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/adminWriter/adminRpcOutcome.ts`,
   `${ADAPTER_DIR}/adminWriter/contestantAdminFunction.ts`,
   `${ADAPTER_DIR}/adminWriter/contestantFilters.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseAccountAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseCollectionAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseProjectAdminWriter.ts`,
@@ -1383,7 +1404,7 @@ function selfTest() {
   const outsideViolationSrc = readSource(OUTSIDE_VIOLATION_FIXTURE);
   const outsideCleanSrc = readSource(OUTSIDE_CLEAN_FIXTURE);
   if (violationSrc === null || cleanSrc === null || outsideViolationSrc === null || outsideCleanSrc === null) {
-    return { passed: false, summary: `self-test could not read its fixtures, so it proved nothing.` };
+    return { passed: false, summary: 'self-test could not read its fixtures, so it proved nothing.' };
   }
 
   const violationMessages = [];

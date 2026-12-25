@@ -47,8 +47,9 @@ import {
 } from './adminRpcOutcome';
 import { contestantAdminResult, invokeContestantAdmin } from './contestantAdminFunction';
 import { contestantFilterFields } from './contestantFilters';
+import { pageOffset } from './supabaseAccountAdminWriter';
 import { SupabaseOfficialListAdminWriter } from './supabaseOfficialListAdminWriter';
-import { pageOffset, PENDING_TASKS_PAGE_SIZE } from './supabaseProjectAdminWriter';
+import { PENDING_TASKS_PAGE_SIZE } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import {
   removePublicAssets,
