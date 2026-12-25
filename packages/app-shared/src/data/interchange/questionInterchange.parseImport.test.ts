@@ -276,7 +276,8 @@ describe('parseImportJson', () => {
   it('refuses an unknown locale in the filling info with invalid_locale at its path', () => {
     expect(
       rowIssuesOf(
-        parseQuestionImportJson(
+        parseImportJson(
+          QUESTION_FORMAT,
           json({ questions: [{ external_id: 'q1', custom_data: { fillingInfo: { fl: 'Max 100.' } } }] })
         )
       )

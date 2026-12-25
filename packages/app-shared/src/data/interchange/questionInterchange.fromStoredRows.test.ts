@@ -387,7 +387,12 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
     });
 
     const update = { external_id: 'fx-q-text', custom_data: exported?.custom_data };
-    const written = withStoredUnservedText({ question_categories: [], questions: [update] }, result.unservedText, 'en');
+    const written = withUnservedText(
+      QUESTION_FORMAT,
+      { question_categories: [], questions: [update] },
+      result.unservedText,
+      'en'
+    );
     expect(written.questions[0].custom_data).toEqual({ fillingInfo });
   });
 

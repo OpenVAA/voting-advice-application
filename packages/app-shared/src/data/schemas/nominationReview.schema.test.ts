@@ -73,6 +73,7 @@ const UNCONFIRMED = {
   entity_confirmed: true,
   election: ELECTION,
   constituency: CONSTITUENCY,
+  parent_confirmed: true,
   election_symbol: null
 };
 
@@ -328,6 +329,7 @@ describe('NominationPanelSchema', () => {
       election_round: 1,
       election_symbol: '12',
       confirmed: false,
+      confirmed_under: 0,
       custom_data: { requestedParentOrganization: 'Green' },
       updated_at: VERSION,
       writable: true,
