@@ -272,14 +272,15 @@ No user writes, changes or deletes a row.
 
 ### Copying a project
 
-`copyProject` of `apps/frontend/src/lib/server/admin/projectCopy.ts` copies the set-up of one project into another, for server code: no page of the Admin App calls it. It takes one writer for each project and any of four parts:
+`copyProject` of `apps/frontend/src/lib/server/admin/projectCopy.ts` copies the set-up of one project into another, for server code: no page of the Admin App calls it. It takes one writer for each project and any of five parts:
 
 - `structure`: the elections, constituency groups and constituencies.
 - `questions`: the question categories and questions. References to elections and constituencies the target does not have are left out and counted. A published item that the target could not publish, usually for want of a name in one of its languages, arrives as a draft and is counted. An item the target already has keeps its status.
+- `organizations`: the parties as they are in themselves, with whether they are confirmed. Their nominations, answers and users stay out.
 - `settings`: the app settings, each top-level member replacing the target's. The ids of elections, constituency groups and questions become those of the target's rows, and a setting that names a row the target does not have is left out and counted. `access`, `admin`, `mail` and `ext` belong to the source and stay out.
 - `texts`: the reworded texts, in the languages of the target.
 
-Organizations, candidates, nominations, answers, invitations and accounts are never copied, and neither are images and the branding. Rows are matched by external id and nothing is deleted. Each part is written as a whole or not at all, and the copy stops at the first part that fails. Copying again therefore finishes an interrupted copy without duplicates. It also puts back a copied value that was changed in the target since, but never changes what a question asks once it has answers there.
+Candidates, factions, alliances, nominations, answers, invitations and accounts are never copied, and neither are images and the branding. Rows are matched by external id and nothing is deleted. Each part is written as a whole or not at all, and the copy stops at the first part that fails. Copying again therefore finishes an interrupted copy without duplicates. It also puts back a copied value that was changed in the target since, but never changes what a question asks once it has answers there.
 
 ## Adding a collection
 

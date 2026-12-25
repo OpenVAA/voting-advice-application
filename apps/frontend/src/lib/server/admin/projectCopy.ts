@@ -1,4 +1,13 @@
-import { isPlainObject, PROJECT_FORMAT, STRUCTURE_FORMAT, supportedLocaleCodes } from '@openvaa/app-shared';
+import {
+  defineInterchangeFormat,
+  ENTITY_FORMAT,
+  isPlainObject,
+  ORGANIZATION_COLLECTION,
+  PROJECT_FORMAT,
+  STRUCTURE_FORMAT,
+  supportedLocaleCodes
+} from '@openvaa/app-shared';
+import { ENTITY_PLANNER_KEYS } from '#lib/admin/entities/import/entityRules.ts';
 import { storedTextsOf } from '#lib/admin/texts/storedTexts.ts';
 import { getFallbackDefaultLocale } from '#lib/i18n/index.ts';
 import { effectiveProjectLocales } from '#lib/i18n/projectLocales.ts';
@@ -15,11 +24,11 @@ import type { StoredRead } from './storedRows';
 /**
  * The copy of a project's set-up into another project, for server code of any kind. Each part is written on its own and as a whole, under the caller's own permissions in both projects. Rows are matched by external id and nothing is deleted, so a copy can be made again: it then changes only what differs from the source.
  *
- * Candidates, organizations, nominations, answers and accounts are never copied. Neither are images, the branding, and the settings and texts that belong to the source alone ({@link OWN_SETTINGS}).
+ * Of the entities only the organizations can be copied, as they are in themselves: candidates, nominations, answers, invitations and accounts are never copied. Neither are images, the branding, and the settings and texts that belong to the source alone ({@link OWN_SETTINGS}).
  */
 
 /** What can be copied, in the order it is: the questions name the elections, and the settings name both. */
-export const PROJECT_COPY_PARTS = ['structure', 'questions', 'settings', 'texts'] as const;
+export const PROJECT_COPY_PARTS = ['structure', 'questions', 'organizations', 'settings', 'texts'] as const;
 
 /** A part of a project that can be copied. */
 export type ProjectCopyPart = (typeof PROJECT_COPY_PARTS)[number];
@@ -57,6 +66,13 @@ export type ProjectCopyResult = Array<{ part: ProjectCopyPart; outcome: ProjectC
 /** The settings that are not copied: who may use the app now, the project's own contact and sender name, and the downstream's own member. */
 const OWN_SETTINGS: ReadonlyArray<string> = ['access', 'admin', 'ext', 'headerStyle', 'mail'];
 
+/** The entity format with the organizations alone, so that no other entity is read or can stop the copy. */
+const ORGANIZATION_FORMAT = defineInterchangeFormat({
+  format: ENTITY_FORMAT.format,
+  version: ENTITY_FORMAT.version,
+  collections: { organizations: ORGANIZATION_COLLECTION }
+});
+
 /** A value that refers to a row the target does not have. */
 const MISSING = Symbol('missing');
 
@@ -70,7 +86,13 @@ type CopyLocales = { locales: Array<string>; left: Array<string> };
  * @param options - See {@link ProjectCopyOptions}.
  */
 export async function copyProject({ source, target, parts }: ProjectCopyOptions): Promise<ProjectCopyResult> {
-  const copy = { structure: copyStructure, questions: copyQuestions, settings: copySettings, texts: copyTexts };
+  const copy = {
+    structure: copyStructure,
+    questions: copyQuestions,
+    organizations: copyOrganizations,
+    settings: copySettings,
+    texts: copyTexts
+  };
   const locales = await copyLocales(source, target);
   const result: ProjectCopyResult = [];
   let stopped = false;
@@ -142,6 +164,14 @@ async function copyQuestions(
         else delete item[key];
       }
   return importRows(target, locales, read, references);
+}
+
+async function copyOrganizations(source: AdminWriter, target: AdminWriter, { locales }: CopyLocales) {
+  const read = await readStoredRows(ORGANIZATION_FORMAT, source, locales, {
+    virtual: ENTITY_PLANNER_KEYS,
+    complete: () => ({ type: 'success' })
+  });
+  return importRows(target, locales, read, 0);
 }
 
 /** Import the rows read from the source into the target. */

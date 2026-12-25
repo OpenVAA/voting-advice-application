@@ -312,7 +312,7 @@ module $extension export type SelectProps: SelectProps
 module $extension export type StatusBannerProps: StatusBannerProps
 module $extension-server export ACCOUNTS_PAGE_SIZE: 50
 module $extension-server export PENDING_TASKS_PAGE_SIZE: 50
-module $extension-server export PROJECT_COPY_PARTS: readonly ["structure", "questions", "settings", "texts"]
+module $extension-server export PROJECT_COPY_PARTS: readonly ["structure", "questions", "organizations", "settings", "texts"]
 module $extension-server export PROJECT_HISTORY_PAGE_SIZE: 25
 module $extension-server export PROJECT_PEOPLE_PAGE_SIZE: 50
 module $extension-server export SUPPORT_TICKETS_PAGE_SIZE: 50
@@ -343,7 +343,7 @@ module $extension-server export type PendingTasksAcrossOutcome: PendingTasksAcro
 module $extension-server export type PendingTasksAcrossQuery: PendingTasksAcrossQuery
 module $extension-server export type ProjectCopyFailure: ProjectCopyFailure
 module $extension-server export type ProjectCopyOptions: ProjectCopyOptions
-module $extension-server export type ProjectCopyPart: "questions" | "settings" | "structure" | "texts"
+module $extension-server export type ProjectCopyPart: "organizations" | "questions" | "settings" | "structure" | "texts"
 module $extension-server export type ProjectCopyPartOutcome: ProjectCopyPartOutcome
 module $extension-server export type ProjectCopyResult: ProjectCopyResult
 module $extension-server export type ProjectExportOptions: ProjectExportOptions
@@ -681,7 +681,7 @@ type ProjectChoice.current: boolean
 type ProjectChoice.id: string
 type ProjectChoice.name: string
 type ProjectChoice.status: "active" | "archived" | "suspended"
-type ProjectCopyOptions.parts: readonly ("questions" | "settings" | "structure" | "texts")[]
+type ProjectCopyOptions.parts: readonly ("organizations" | "questions" | "settings" | "structure" | "texts")[]
 type ProjectCopyOptions.source: SupabaseAdminWriter
 type ProjectCopyOptions.target: SupabaseAdminWriter
 type ProjectExportOptions.addresses?: boolean | undefined

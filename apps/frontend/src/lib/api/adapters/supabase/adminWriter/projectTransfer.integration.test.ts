@@ -9,7 +9,7 @@
  * 3. **An export holds the addresses when they are asked for, and never a code.**
  * 4. **The export of `A` imported into `B` shows voters the same content**, read as an anonymous voter through the app's own data provider, and `B` exports the same document.
  * 5. **Importing the file again changes nothing.**
- * 6. **A copy of the set-up of `A` into `C` holds the structure, the questions, the settings and the texts**, the settings naming the rows of `C`, and no organization, candidate, nomination or invitation. Copying again changes nothing.
+ * 6. **A copy of the set-up of `A` into `C` holds the structure, the questions, the organizations, the settings and the texts**, the settings naming the rows of `C`, the organizations without answers, and no candidate, nomination or invitation. A candidate without an external id does not stop it. Copying again changes nothing.
  * 7. **A published question arrives as a draft in a project with a language it is not written in**, its category too, and stays so when copied again. A copy that its answers would not fit is refused.
  *
  * Gating and cleaning up are those of `supabaseAdminWriter.integration.test.ts`: the file skips without `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`, throws instead when `ADMIN_WRITER_INTEGRATION_REQUIRED=1`, and deletes its projects and its user at the end.
@@ -376,6 +376,11 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
         type: 'saved'
       });
 
+      const { error } = await service
+        .from('candidates')
+        .insert({ project_id: A, first_name: 'No', last_name: 'External Id' });
+      expect(error).toBeNull();
+
       function copy() {
         return copyProject({ source: writerOf(A), target: writerOf(C), parts: PROJECT_COPY_PARTS });
       }
@@ -388,10 +393,15 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
         constituencies,
         question_categories,
         questions,
-        organizations: [],
         candidates: []
       });
-      for (const table of ['organizations', 'candidates', 'nominations', 'invitations'] as const) {
+      const { data: parties } = await service
+        .from('organizations')
+        .select('external_id, name, confirmed, answers')
+        .eq('project_id', C);
+      const [{ external_id, name, confirmed }] = DOCUMENT.organizations;
+      expect(parties).toEqual([{ external_id, name, confirmed, answers: {} }]);
+      for (const table of ['candidates', 'nominations', 'invitations'] as const) {
         const { count } = await service.from(table).select('id', { count: 'exact', head: true }).eq('project_id', C);
         expect(count, table).toBe(0);
       }
