@@ -58,3 +58,13 @@ export {
   type ProjectImportOptions,
   type ProjectImportOutcome
 } from '#lib/server/admin/projectContent.ts';
+/** The copy of parts of one project into another by a writer of each. */
+export {
+  copyProject,
+  PROJECT_COPY_PARTS,
+  type ProjectCopyFailure,
+  type ProjectCopyOptions,
+  type ProjectCopyPart,
+  type ProjectCopyPartOutcome,
+  type ProjectCopyResult
+} from '#lib/server/admin/projectCopy.ts';

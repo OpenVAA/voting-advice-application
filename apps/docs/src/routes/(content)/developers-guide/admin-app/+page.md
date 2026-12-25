@@ -270,6 +270,17 @@ No user writes, changes or deletes a row.
 
 `/admin/project-file`, **Whole project** in the menu, moves a project's whole content in one JSON file: the electoral structure, the questions and the entities, with nominations and, unless the admin unticks them, answers. Importing it into another project shows voters the same content. The page is for the holders of `project.edit_structure`, and the database asks for the permission of each part the file writes. Images, the app settings, the translation overrides and accounts are not in the file. The limit is 12 MB and 5,000 rows. A downstream's server code does the same with `exportProject` and `importProject` of the [downstream contract](/developers-guide/configuration/downstream-contract), which also answer what was left out.
 
+### Copying a project
+
+`copyProject` of `apps/frontend/src/lib/server/admin/projectCopy.ts` copies the set-up of one project into another, for server code: no page of the Admin App calls it. It takes one writer for each project and any of four parts:
+
+- `structure`: the elections, constituency groups and constituencies.
+- `questions`: the question categories and questions. References to elections and constituencies the target does not have are left out and counted.
+- `settings`: the app settings, each top-level member replacing the target's. The ids of elections, constituency groups and questions become those of the target's rows, and a setting that names a row the target does not have is left out and counted. `access`, `admin`, `mail` and `ext` belong to the source and stay out.
+- `texts`: the reworded texts, in the languages of the target.
+
+Organizations, candidates, nominations, answers, invitations and accounts are never copied, and neither are images and the branding. Rows are matched by external id and nothing is deleted. Each part is written as a whole or not at all, and the copy stops at the first part that fails. Copying again therefore finishes an interrupted copy without duplicates. It also puts back a copied value that was changed in the target since, but never changes what a question asks once it has answers there.
+
 ## Adding a collection
 
 A collection of the project's rows, such as the elections or the factions, gets its list, editor, import and export from one description. Page code is written only for what is particular to it. `apps/frontend/src/lib/admin/structure/structure.ts` describes three collections and is the example to follow.

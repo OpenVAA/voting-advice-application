@@ -2,13 +2,14 @@
 /**
  * The export and import of a project against a live local Supabase, called as any server code can call them: with a writer of an explicit project, and with no page and no request.
  *
- * What it proves, with `A` and `B` two empty projects the file creates and `ADMIN` an administrator of both:
+ * What it proves, with `A`, `B` and `C` empty projects the file creates and `ADMIN` an administrator of each:
  *
  * 1. **One file fills an empty project**, in one commit: a structure, questions and entities that name each other, with nominations, answers, an invitation by email and a registration code.
  * 2. **An export holds no code, no identifier and no address that was not asked for.** The export of `A` with its answers is searched as text for each.
  * 3. **An export holds the addresses when they are asked for, and never a code.**
  * 4. **The export of `A` imported into `B` shows voters the same content**, read as an anonymous voter through the app's own data provider, and `B` exports the same document.
  * 5. **Importing the file again changes nothing.**
+ * 6. **A copy of the set-up of `A` into `C` holds the structure, the questions, the settings and the texts**, the settings naming the rows of `C`, and no organization, candidate, nomination or invitation. Copying again changes nothing.
  *
  * Gating and cleaning up are those of `supabaseAdminWriter.integration.test.ts`: the file skips without `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`, throws instead when `ADMIN_WRITER_INTEGRATION_REQUIRED=1`, and deletes its projects and its user at the end.
  */
@@ -17,6 +18,7 @@ import { PROJECT_FORMAT } from '@openvaa/app-shared';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { exportProject, importProject } from '#lib/server/admin/projectContent.ts';
+import { copyProject, PROJECT_COPY_PARTS } from '#lib/server/admin/projectCopy.ts';
 import { SupabaseAdminWriter } from './supabaseAdminWriter';
 import { SupabaseDataProvider } from '../dataProvider/supabaseDataProvider';
 import type { Database } from '@openvaa/supabase-types';
@@ -148,6 +150,7 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
   let client: SupabaseClient<Database>;
   let A: string;
   let B: string;
+  let C: string;
   let userId: string;
   let exported: Record<string, unknown>;
   let code: string;
@@ -265,6 +268,7 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
     userId = data.user.id;
     A = await createProject('Transfer A');
     B = await createProject('Transfer B');
+    C = await createProject('Transfer C');
     client = createClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, { auth });
     const { error: signInError } = await client.auth.signInWithPassword({ email, password: PASSWORD });
     if (signInError) throw new Error(`signInWithPassword failed: ${signInError.message}`);
@@ -276,7 +280,7 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
       .delete()
       .in(
         'id',
-        [A, B].filter((id) => id)
+        [A, B, C].filter((id) => id)
       );
     await service.auth.admin.deleteUser(userId);
     expect(error).toBeNull();
@@ -348,6 +352,57 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
     '5. importing the file again changes nothing',
     async () => {
       expect(await importInto(B, exported)).toEqual({ type: 'unchanged', leftOutLinks: 0, notices: [] });
+    },
+    HANG_GUARD_MS
+  );
+
+  it(
+    '6. a copy holds the set-up and nobody of the source, and copying again changes nothing',
+    async () => {
+      const { data: election } = await service.from('elections').select('id').eq('project_id', A).single();
+      const resultsPreview = { enabled: true, electionId: election!.id };
+      const saved = await writerOf(A).saveAppSettings(
+        [{ path: ['questions'] }],
+        [{ path: ['questions'], value: { resultsPreview } }]
+      );
+      expect(saved).toEqual({ type: 'saved' });
+      const texts = { 'dynamic.appName': { fi: 'Kopion nimi' } };
+      expect(await writerOf(A).saveTextOverrides({ 'dynamic.appName': { fi: null } }, texts)).toEqual({
+        type: 'saved'
+      });
+
+      function copy() {
+        return copyProject({ source: writerOf(A), target: writerOf(C), parts: PROJECT_COPY_PARTS });
+      }
+      const left = { images: 0, locales: [], references: 0 };
+      expect(await copy()).toEqual(PROJECT_COPY_PARTS.map((part) => ({ part, outcome: { type: 'copied', ...left } })));
+      const { elections, constituency_groups, constituencies, question_categories, questions } = exported;
+      expect(await exportOf(C)).toMatchObject({
+        elections,
+        constituency_groups,
+        constituencies,
+        question_categories,
+        questions,
+        organizations: [],
+        candidates: []
+      });
+      for (const table of ['organizations', 'candidates', 'nominations', 'invitations'] as const) {
+        const { count } = await service.from(table).select('id', { count: 'exact', head: true }).eq('project_id', C);
+        expect(count, table).toBe(0);
+      }
+      const { data: own } = await service.from('elections').select('id').eq('project_id', C).single();
+      const { data: row } = await service
+        .from('app_settings')
+        .select('settings, customization')
+        .eq('project_id', C)
+        .single();
+      expect(row).toMatchObject({
+        settings: { questions: { resultsPreview: { enabled: true, electionId: own!.id } } },
+        customization: { translationOverrides: texts }
+      });
+      expect(await copy()).toEqual(
+        PROJECT_COPY_PARTS.map((part) => ({ part, outcome: { type: 'unchanged', ...left } }))
+      );
     },
     HANG_GUARD_MS
   );

@@ -93,7 +93,7 @@ New files go under `instance/static/ext/` and are served at `/ext/…`, beside e
 A downstream imports upstream code from two modules only:
 
 - **`$extension`** (client-safe): `t`; `getLocale`, the locale the page is shown in; `supportedLocales` and `FEATURE_KEYWORDS`, the languages and the features a project may have; the types `AdminExtensionPageProps`, `ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry`, `ExtensionMessageKey`, `AdminColumn` and `IconName`; and the components `AdminPage`, `AdminTable`, `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `AdminDialog`, `ConfirmDialog`, `Button`, `Input`, `Select`, `Icon` and `Loading`, each with its `*Props` type. `Input` passes `maxlength` and `readonly` to its control, as it does `autocomplete` and `name`.
-- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `exportProject` and `importProject`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, the page sizes `ACCOUNTS_PAGE_SIZE`, `PENDING_TASKS_PAGE_SIZE`, `PROJECT_HISTORY_PAGE_SIZE`, `PROJECT_PEOPLE_PAGE_SIZE` and `SUPPORT_TICKETS_PAGE_SIZE`, `AdminActionFailure`, the types `ProjectExportOptions`, `ProjectExportOutcome`, `ProjectImportNotice`, `ProjectImportOptions` and `ProjectImportOutcome`, and the argument and outcome types of the writer methods named below, which the block at the end lists. `exportProject` and `importProject` move the [content of a project](/developers-guide/admin-app#project-file) as one document. They take an admin writer and act on its project, so a writer made with `createAdminWriter({ fetch, client, projectId, … })` for each of two projects copies one into the other, under the caller's own permissions in both. An export counts the images, nominations and answers it leaves out. An import that is made, or that would write nothing, answers `notices`, each with its `code` and, for a notice of one row, the row's `kind` and `external_id`, and `leftOutLinks`, the number of stored links that the file's lists leave out. They are kept unless `removeLinks` is true.
+- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `exportProject`, `importProject` and `copyProject`, `PROJECT_COPY_PARTS`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, the page sizes `ACCOUNTS_PAGE_SIZE`, `PENDING_TASKS_PAGE_SIZE`, `PROJECT_HISTORY_PAGE_SIZE`, `PROJECT_PEOPLE_PAGE_SIZE` and `SUPPORT_TICKETS_PAGE_SIZE`, `AdminActionFailure`, the types `ProjectExportOptions`, `ProjectExportOutcome`, `ProjectImportNotice`, `ProjectImportOptions`, `ProjectImportOutcome`, `ProjectCopyFailure`, `ProjectCopyOptions`, `ProjectCopyPart`, `ProjectCopyPartOutcome` and `ProjectCopyResult`, and the argument and outcome types of the writer methods named below, which the block at the end lists. `exportProject` and `importProject` move the [content of a project](/developers-guide/admin-app#project-file) as one document. They take an admin writer and act on its project, so a writer made with `createAdminWriter({ fetch, client, projectId, … })` for each of two projects copies one into the other, under the caller's own permissions in both. An export counts the images, nominations and answers it leaves out. An import that is made, or that would write nothing, answers `notices`, each with its `code` and, for a notice of one row, the row's `kind` and `external_id`, and `leftOutLinks`, the number of stored links that the file's lists leave out. They are kept unless `removeLinks` is true. `copyProject` copies the [set-up of a project](/developers-guide/admin-app#copying-a-project) in parts, from the project of one writer into that of another, and answers what became of each part.
 
 Besides those two, a downstream file may import only the framework: `svelte`, `svelte/*`, `$app/*` and `@sveltejs/kit`. No other upstream module is a supported import. A downstream cannot add a package, because it cannot edit `package.json`.
 
@@ -312,11 +312,13 @@ module $extension export type SelectProps: SelectProps
 module $extension export type StatusBannerProps: StatusBannerProps
 module $extension-server export ACCOUNTS_PAGE_SIZE: 50
 module $extension-server export PENDING_TASKS_PAGE_SIZE: 50
+module $extension-server export PROJECT_COPY_PARTS: readonly ["structure", "questions", "settings", "texts"]
 module $extension-server export PROJECT_HISTORY_PAGE_SIZE: 25
 module $extension-server export PROJECT_PEOPLE_PAGE_SIZE: 50
 module $extension-server export SUPPORT_TICKETS_PAGE_SIZE: 50
 module $extension-server export adminFormAction: <TEvent extends RequestEvent, TResult>(handler: (event: TEvent, form: FormData, writer: ReturnType<typeof createAdminWriter>) => Promise<TResult>) => (event: TEvent) => Promise<TResult | ActionFailure<AdminActionFailure>>
 module $extension-server export badInput: () => ActionFailure<{ type: "error"; error: string; }>
+module $extension-server export copyProject: ({ source, target, parts }: ProjectCopyOptions) => Promise<ProjectCopyResult>
 module $extension-server export createAdminWriter: (source: AdapterSource) => SupabaseAdminWriter
 module $extension-server export exportProject: (writer: ProjectReadWriter, { locales, answers, addresses }: ProjectExportOptions) => Promise<ProjectExportOutcome>
 module $extension-server export forbidden: () => ActionFailure<{ type: "error"; error: string; }>
@@ -339,6 +341,11 @@ module $extension-server export type DeleteProjectOutcome: DeleteProjectOutcome
 module $extension-server export type InviteProjectMemberOutcome: InviteProjectMemberOutcome
 module $extension-server export type PendingTasksAcrossOutcome: PendingTasksAcrossOutcome
 module $extension-server export type PendingTasksAcrossQuery: PendingTasksAcrossQuery
+module $extension-server export type ProjectCopyFailure: ProjectCopyFailure
+module $extension-server export type ProjectCopyOptions: ProjectCopyOptions
+module $extension-server export type ProjectCopyPart: "questions" | "settings" | "structure" | "texts"
+module $extension-server export type ProjectCopyPartOutcome: ProjectCopyPartOutcome
+module $extension-server export type ProjectCopyResult: ProjectCopyResult
 module $extension-server export type ProjectExportOptions: ProjectExportOptions
 module $extension-server export type ProjectExportOutcome: ProjectExportOutcome
 module $extension-server export type ProjectHistoryOutcome: ProjectHistoryOutcome
@@ -405,6 +412,9 @@ outcome InviteProjectMemberOutcome: { type: "success"; invitationId: string; }
 outcome PendingTasksAcrossOutcome: { type: "failure"; }
 outcome PendingTasksAcrossOutcome: { type: "invalid"; }
 outcome PendingTasksAcrossOutcome: { type: "success"; page: PendingTasksAcrossPage; }
+outcome ProjectCopyPartOutcome: { type: "copied" | "unchanged"; images: number; locales: Array<string>; references: number; }
+outcome ProjectCopyPartOutcome: { type: "failed"; reason: ProjectCopyFailure; }
+outcome ProjectCopyPartOutcome: { type: "skipped"; }
 outcome ProjectExportOutcome: { type: "exported"; document: Record<string, unknown>; imageCount: number; unservedLocales: Array<string>; pendingParents: number; answersOmitted: number; }
 outcome ProjectExportOutcome: { type: "failure"; }
 outcome ProjectExportOutcome: { type: "refusedRows"; items: Array<RefusedRow>; }
@@ -671,6 +681,9 @@ type ProjectChoice.current: boolean
 type ProjectChoice.id: string
 type ProjectChoice.name: string
 type ProjectChoice.status: "active" | "archived" | "suspended"
+type ProjectCopyOptions.parts: readonly ("settings" | "questions" | "structure" | "texts")[]
+type ProjectCopyOptions.source: SupabaseAdminWriter
+type ProjectCopyOptions.target: SupabaseAdminWriter
 type ProjectExportOptions.addresses?: boolean | undefined
 type ProjectExportOptions.answers?: boolean | undefined
 type ProjectExportOptions.locales: readonly string[]

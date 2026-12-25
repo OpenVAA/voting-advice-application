@@ -110,7 +110,11 @@ export {
   PROJECT_PEOPLE_PAGE_SIZE,
   SUPPORT_TICKETS_PAGE_SIZE
 } from './adapters/supabase/adminWriter/supabaseProjectAdminWriter';
-export type { ProjectSettings, TextOverrides } from './adapters/supabase/adminWriter/supabaseSettingsAdminWriter';
+export type {
+  ProjectSettings,
+  SaveSettingsOutcome,
+  TextOverrides
+} from './adapters/supabase/adminWriter/supabaseSettingsAdminWriter';
 export type { NominationName } from './adapters/supabase/adminWriter/supabaseStructureAdminWriter';
 export { toPublicAssetUrl } from './adapters/supabase/utils/storageUrl';
 export type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
