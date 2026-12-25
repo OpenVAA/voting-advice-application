@@ -23,7 +23,7 @@ PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=<key>=<value> \
 | ---------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `contestantApp`              | `access.contestantApp`                                        | `true`, the app is open; `false`, it is closed to every contestant                        |
 | `contestantEditing`          | `access.contestantEditing`                                    | `open`, `nominationsLocked` or `locked`                                                   |
-| `underMaintenance`           | `access.underMaintenance`                                     | `true`, every app shows the maintenance page; `false`                                     |
+| `underMaintenance`           | `access.underMaintenance`                                     | `true`, the Voter and Contestant Apps show the maintenance page; `false`                  |
 | `candidateRegistrationModes` | `contestantApp.servedEntityTypes.candidate.registrationModes` | a comma list of `identity_provider`, `email` and `code`, or nothing, which stores no mode |
 
 Expected: the read prints `contestant_app`, `contestant_editing`, `under_maintenance` and `candidate_registration_modes`, each followed by `source=stored` for a value the row holds, `source=default` for the shipped default of a value it does not hold, or `source=invalid` for a stored value the database or the screens do not read; then `open_for_voters`. A set prints the four values twice, with the prefixes `before_` and `after_`, then `open_for_voters` and `changed=yes`, or `changed=no` when the value already was the stored one and nothing was written. For example, closing the app on a project as `infra/scripts/bootstrap.sql` leaves it:
@@ -53,7 +53,7 @@ Three more things the command does not change:
 
 - The project's `open_for_voters` is not a setting. It is a column of the project's row of `public.projects`: while it is false, an anonymous visitor reads none of the project's content and only seven of its settings values, beside its published contact and [its branding](/developers-guide/configuration/app-customization#before-the-project-opens), and the Voter App shows its maintenance page. The command prints `open_for_voters` and does not write it.
 - A project made by `infra/scripts/bootstrap.sql` holds no `access` member, so until the first write it serves an open Contestant App with editing `open`. Closing it is the first step [before launch](#before-launch).
-- The Contestant App's notification, `notifications.contestantApp`, is optional and is not a key of the command, because its value is a translated object rather than a word. It is set in Supabase Studio's table editor, as [App settings § notifications](/publishers-guide/app-settings#notifications) describes.
+- The Contestant App's notification, `notifications.contestantApp`, is optional and is not a key of the command, because its value is a translated object rather than a word. It is set on the Admin App's **Settings** page, under Notices, as [App settings § notifications](/publishers-guide/app-settings#notifications) describes.
 
 The command is checked on an isolated database seeded by `bootstrap.sql` by [`infra/scripts/check-contestant-access.sh`](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/scripts/check-contestant-access.sh), which CI runs.
 
@@ -230,7 +230,7 @@ PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=underMaintenance=false \
   psql -X -f infra/scripts/contestant-access.sql
 ```
 
-Expected: `after_under_maintenance=true source=stored`, and a new page load of every app shows the maintenance page; then `after_under_maintenance=false source=stored`, and the apps are served again. The page shows in every app, the Admin App included, so it is switched off with the command, not from the Admin App. [`perm-access-disable.spec.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/tests/specs/perm/perm-access-disable.spec.ts) proves that both the Voter App and the Contestant App show it.
+Expected: `after_under_maintenance=true source=stored`, and a new page load of the Voter App and the Contestant App shows the maintenance page; then `after_under_maintenance=false source=stored`, and the apps are served again. The Admin App and the confirm page of mailed links stay open, and the Admin App's **Settings** page, under Access and registration, switches the same setting on and off. [`perm-access-disable.spec.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/tests/specs/perm/perm-access-disable.spec.ts) proves that both the Voter App and the Contestant App show it.
 
 On staging, on 2026-12-11, `underMaintenance=true` was set with the command, and the server-rendered pages of `/en` and of the Contestant App's sign-in page both carried the setting, while `/api/health` answered 200 before, during and after. After `underMaintenance=false` neither page carried it. The pages were read for the setting embedded in them, not for their title, which the server renders without the maintenance suffix. Staging was open to voters, so the limit for a project closed to voters, below, was not exercised there.
 

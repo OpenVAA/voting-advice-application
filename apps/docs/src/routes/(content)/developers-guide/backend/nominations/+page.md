@@ -1,6 +1,6 @@
 # Nominations
 
-A nomination is a row of `public.nominations`: one entity, in one election, one constituency and one round, optionally under a parent nomination. An entity's own editor may write its nominations; an administrator confirms each before voters see it. The rules below bind every writer unless one says otherwise. The Contestant App's side is in [Defining nominations](/developers-guide/contestant-app/defining-nominations).
+A nomination is a row of `public.nominations`: one entity, in one election, one constituency and one round, optionally under a parent nomination. An entity's own editor may write its nominations; an administrator confirms each before voters see it. Voters see a nomination only when it and its entity are confirmed. A nomination is confirmed only when its parent nomination and that one's entity are, all the way up, so everything above a nomination voters see is confirmed too: see [Confirmation](#confirmation). The rules below bind every writer unless one says otherwise. The Contestant App's side is in [Defining nominations](/developers-guide/contestant-app/defining-nominations).
 
 ## The nomination shape
 
@@ -67,7 +67,7 @@ It answers `{"inserted", "updated", "deleted", "unchanged", "parents_created"}`,
 | A candidate is left with neither a parent nor a typed name where the election's nomination shape requires one | `23514`  | begins `Nomination parent required: `                                             |
 | An entity type the election's nomination shape refuses                                                        | `23514`  | begins `Nomination shape refused: `                                               |
 
-Row-level security refuses an `UPDATE` and a `DELETE` without an error, by hiding the row. The function therefore counts the rows each statement affected and raises on a shortfall, so a caller is never answered that a locked or vanished row was saved. The refusals the frontend tells apart carry SQLSTATEs of their own, in class `OV`, which no PostgreSQL error uses: `OV001` the frozen name, `OV002` contestant editing `locked`, `OV003` the changed writable nominations, `OV004` the cap, `OV005` a nomination listed under and `OV006` contestant editing `nominationsLocked`. The frontend's data writer recognises each by its code alone, never by its message, and maps `OV003`, `OV005`, `OV004`, `OV002` and `OV006` to the named refusals `changed`, `hasCandidates`, `tooManyPending`, `answersLocked` and `nominationsLocked`, and rejects for every other error.
+Row-level security refuses an `UPDATE` and a `DELETE` without an error, by hiding the row. The function therefore counts the rows each statement affected and raises on a shortfall, so a caller is never answered that a locked or vanished row was saved. The refusals the frontend tells apart carry SQLSTATEs of their own, in class `OV`, which no PostgreSQL error uses: `OV001` the frozen name, `OV002` contestant editing `locked`, `OV003` the changed writable nominations, `OV004` the cap, `OV005` a nomination listed under, `OV006` contestant editing `nominationsLocked` and `OV019` a confirmed nomination with confirmed ones under it. The frontend's data writer recognises each by its code alone, never by its message, and maps `OV003`, `OV005`, `OV004`, `OV002` and `OV006` to the named refusals `changed`, `hasCandidates`, `tooManyPending`, `answersLocked` and `nominationsLocked`, answers `OV019` as `changed` too, and rejects for every other error.
 
 The function forces the end-of-transaction parent rule and sets it back to deferred before it returns. PostgreSQL offers no way to read a constraint's mode, so a caller that had set `validate_nomination_parent_required` immediate finds it deferred after the call.
 
@@ -78,6 +78,22 @@ The function does not hold a named parent to the options the next function lists
 `public.get_nomination_parent_options(p_project_id, p_entity_type, p_entity_id, p_contests)` returns the entities a candidate or an organization the caller edits may stand under: for a candidate every confirmed organization of the project, for an organization every alliance of the project, confirmed or not. Each element holds exactly `id`, `entity_type`, `name`, `short_name`, `color`, `image` and `nominated`, the last being those of the asked contests at which the option holds a nomination at the election's current round. `p_contests` is a JSON array of at most 1000 `{election_id, constituency_id}` objects; a longer one is answered with `NULL`, as a malformed one is.
 
 It is `SECURITY DEFINER`, because an entity's editor cannot read the project's organizations and alliances through its own policies, and only `authenticated` may execute it. Its gate is the caller's own editor grant on the named entity, read through `private.caller_entity_ids`; `user_can` is not asked, so a project admin is refused. It returns `NULL`, and never raises, for a refused caller and for a malformed argument; an empty array says that the project lists nothing the entity may name.
+
+## Confirmation
+
+A nomination is confirmed only under a confirmed parent: its parent nomination and that nomination's entity must both be confirmed, and so must everything above them. The trigger `enforce_nomination_confirmation` holds every writer to it, an import and the service role included.
+
+| Situation                                                                    | What happens                                                                                          |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Confirming a nomination under a parent that is not confirmed                 | Refused with `OV018`                                                                                  |
+| Confirming a nomination that asks for a parent that is not in the system     | Refused: the request is resolved first                                                                |
+| Confirming a nomination under no parent, where the election admits one       | Allowed: it is judged alone                                                                           |
+| Confirming the nomination of an entity that is not confirmed                 | Allowed: voters see it once the entity is confirmed too                                               |
+| Moving a confirmed nomination under a parent that is not confirmed           | It loses its confirmation                                                                             |
+| A nomination, or the entity of one, loses its confirmation                   | The confirmed nominations under it lose theirs, at any depth, each recorded as `nomination.unconfirm` |
+| An entity's editor edits a confirmed nomination with confirmed ones under it | Refused with `OV019`: an administrator makes the change                                               |
+
+Confirming the parent again does not confirm what is under it. `admin_nomination_actions` (`with_parents`) and `admin_save_nomination` (`confirm_parents`) confirm everything above a nomination along with it. `get_entity_nominations` and the Admin App's reads tell how many confirmed nominations are under one, as `confirmed_under`.
 
 ## The policies
 

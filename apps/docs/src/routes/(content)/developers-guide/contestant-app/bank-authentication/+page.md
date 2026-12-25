@@ -96,7 +96,7 @@ In `host` mode every [tenant host](/developers-guide/configuration/environmental
 2. It verifies the inner token's signature against the provider's public keys at `IDENTITY_PROVIDER_JWKS_URI`.
 3. It requires the audience `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID` and the issuer `IDENTITY_PROVIDER_ISSUER`. A missing audience, issuer, key set or key-set URI is an error, not a skipped check.
 
-The Idura provider module also extracts the token's personal identity code and birth date. They are kept in memory only and stored nowhere.
+The Idura provider module also extracts the token's personal identity code and birth date, and keeps them in memory only. The `identity-callback` Edge Function stores both at every sign-in, in `private.identity_identifiers`, for matching the [official nomination list](/developers-guide/admin-app#the-official-nomination-list). They are stored readable. No API role can read the table, an administrator's look-up of one account's identifiers is recorded in the audit log, no log line or export holds them, and they are deleted with the account. Which claims are kept is the provider's `identifierProps` in the function's `claimConfig.ts`: an identity code, a birth date or another identifier. An account that has not signed in since the table was added has none there until it signs in again.
 
 ## What `identity-callback` does
 
@@ -204,4 +204,24 @@ yarn check:env-local
 ## Testing
 
 - The identity-provider E2E projects run in every E2E run. `bank-auth` calls `identity-callback` directly with tokens built from committed test keys, and `contestant-identity-provider` walks a browser through the registration screen, a mock OIDC issuer, the callback, the success view, the confirmation mail and the error screen. `tests/scripts/e2e-run.sh` serves the function with a test environment and a secret generated for the run, points the dev server at the mock issuer, and restores the local stack afterwards. The opt-in `PLAYWRIGHT_FRONTEND_HOST_MODE` run serves the frontend in host mode on `*.localhost:5173` and drives the central callback through the mock issuer, which then accepts the central callback alone (the opt-in project `central-bank-id`); see [`tests/README.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/README.md#the-frontend-in-host-mode--an-opt-in-run).
-- [`tests/IDURA-TEST-RUNBOOK.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/IDURA-TEST-RUNBOOK.md) walks through a manual end-to-end test against an Idura test tenant.
+- [`tests/IDURA-TEST-RUNBOOK.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/IDURA-TEST-RUNBOOK.md) walks through a manual end-to-end test against an Idura test tenant. The bank to choose and its credentials are in the table below.
+
+### Test users of the Finnish Trust Network
+
+An Idura test tenant takes test users only. These are the ones Idura publishes for each bank; some banks also show theirs on their sign-in page. The list is Idura's and can change: its source is [Test users](https://docs.idura.app/verify/e-ids/finnish-trust-network/#test-users) in Idura's documentation (read in December 2026).
+
+| Bank or service                   | User name (_Käyttäjätunnus_)   | Password (_Salasana_) | PIN or key code               |
+| --------------------------------- | ------------------------------ | --------------------- | ----------------------------- |
+| Aktia                             | `12345678`                     | `123456`              | `1234` (_Turvaluku_)          |
+| Ålandsbanken                      | `12345678`                     | any digits            | any four digits (_Tunnusluku_) |
+| Nordea                            | `DEMOUSER1` to `DEMOUSER11`    | not needed            | not needed                    |
+| Oma Säästöpankki                  | `11111111` or `22222222`       | not needed            | not needed                    |
+| OP                                | `123456`                       | `1234`                | any four digits (_Avainluku_) |
+| POP Pankki                        | `11111111`                     | not needed            | not needed                    |
+| Säästöpankki                      | `11111111`                     | not needed            | not needed                    |
+| S-Pankki                          | `12345678`                     | any digits            | any four digits (_Tunnusluku_) |
+| Mobiilivarmenne (mobile emulator) | phone number `0401234567`      | not needed            | not needed                    |
+| Danske Bank                       | none: your own customer account | your own              | your own                      |
+| Hightrust                         | none known                     |                       |                               |
+
+Nordea and Oma Säästöpankki have several users, so use them for a test that needs more than one person. Avoid Danske Bank: it signs in a real customer, whose personal identity code and birth date the application then stores.

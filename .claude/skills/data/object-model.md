@@ -146,7 +146,7 @@ The model types `entityType` as a `FilterValue`, one entity type or a list of th
 - **OrganizationNomination -> Organization:** Links to the nominated Organization, most often a party; may contain CandidateNominations and FactionNominations as children.
 - **Party list -- an OrganizationNomination with CandidateNomination children:** The common case of the relationship above, and the name the code itself uses; CandidateNomination.list returns the parent OrganizationNomination -- `null` when the candidate is not nominated on a list -- and OrganizationNomination.candidateNominations returns its members.
 - **AllianceNomination -> Alliance:** Contains OrganizationNominations as children.
-- **FactionNomination -> Faction:** Contains CandidateNominations as children; must be part of an OrganizationNomination.
+- **FactionNomination -> Faction:** Contains CandidateNominations as children, given as nested `candidates` or as `candidateNominationIds`, never none; must be part of an OrganizationNomination.
 - **Question -> QuestionCategory:** Each question belongs to exactly one category.
 - **Entity has Answers:** Record of `Id -> Answer` stored in entity data; accessed via `entity.getAnswer(question)`.
 
@@ -175,7 +175,7 @@ The matrix is `packages/data/src/objects/election/nominationShape.ts`, a pure mo
 | `OrganizationListAndIndependents` | `organization_list_and_independents` | every entity type | an organization, optional |
 
 - `isNominableInShape(shape, entityType)` -- whether an entity of that type may be nominated. Asked wherever elections are offered to an entity or counted for it. A shape that is not a member admits nothing.
-- `allowedParentTypes(shape, entityType)` -- `{ types, required }`: the entity types the parent may be and whether one must be named. An organization for a candidate (none in `candidate_only`), an alliance for an organization, never required; an organization for a faction, required; none for an alliance. The answer is the empty one where the entity type is not nominable in the shape. A faction is never among `types`: no screen lets a candidate choose a faction's list, although the database admits a faction's nomination as a candidate's parent.
+- `allowedParentTypes(shape, entityType, { factions })` -- `{ types, required }`: the entity types the parent may be and whether one must be named. An organization for a candidate (none in `candidate_only`), an alliance for an organization, never required; an organization for a faction, required; none for an alliance. The answer is the empty one where the entity type is not nominable in the shape. With `factions: true`, which the Admin App passes, a candidate's `types` also hold the faction; the Contestant App never offers one.
 
 NEVER re-derive either answer from the shape's name in a page, a load or a component: ask the two functions. The model does not refuse a nomination its election's shape does not admit; the functions tell the application what to offer, and the database is what refuses. `packages/data/README.md` § _Nomination rules: the data model and the database_ compares the two statements rule by rule, and `nominationShape.test.ts` holds one case for each of the sixteen cells.
 

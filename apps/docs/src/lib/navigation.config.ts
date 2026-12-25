@@ -433,6 +433,10 @@ export const navigation: Navigation = [
             route: '/publishers-guide/data-collection/intro'
           },
           {
+            title: 'Setting up an election in the Admin App',
+            route: '/publishers-guide/data-collection/setting-up-in-the-admin-app'
+          },
+          {
             title: 'Initial data',
             route: '/publishers-guide/data-collection/initial-data'
           },

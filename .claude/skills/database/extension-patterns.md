@@ -61,7 +61,7 @@ Follow these steps in order. Each step names the file to create or modify.
 10. **Add test data** `tests/database/00-helpers.test.sql`
     - Add a `test_id` entry for the new entity in the predictable UUID constants section
     - Add INSERT statement in `create_test_data()` for both Project A and Project B
-    - Project A entities should be `confirmed = true` and reached by a confirmed nomination, in a project that is `open_for_voters`; Project B entities should be neither. That two-directional polarity is what every anon-read assertion discriminates on
+    - Project A entities should be `confirmed = true` and reached by a confirmed nomination under no unconfirmed parent, in a project that is `open_for_voters`; Project B entities should be neither. That two-directional polarity is what every anon-read assertion discriminates on
     - Pattern: follow existing entity insertions in create_test_data()
 
 11. **Write pgTAP tests** (see "Adding pgTAP Tests" guide below)

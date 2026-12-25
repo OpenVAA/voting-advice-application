@@ -8,6 +8,8 @@ After the two dynamic texts it shows a section on usage data, `privacy.usageData
 
 Accesses `AppContext`: `appSettings` and `analyticsPolicy`.
 
+A dynamic text shown in another language than the page carries that language as its `lang`.
+
 ### Usage
 
 ```tsx

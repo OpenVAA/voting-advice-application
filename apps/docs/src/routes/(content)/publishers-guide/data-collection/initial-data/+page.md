@@ -1,6 +1,6 @@
 # Initial data
 
-Before publishing the candidate application, you will need to provide the data below. The developer you’re working with will probably provide you spreadsheet templates to fill.
+Before publishing the candidate application, you will need to provide the data below. You enter it in the Admin App, where each list exports a spreadsheet with the columns to fill: see [Setting up an election in the Admin App](/publishers-guide/data-collection/setting-up-in-the-admin-app).
 
 - [ ] Details of the election or elections
 - [ ] Details of constituencies for each election
