@@ -24,11 +24,15 @@ export class FactionNomination
   //////////////////////////////////////////////////////////////////////////////
 
   /**
-   * The constructor can be called with data lacking an explicit `Faction` entity’s `entityId` in which case an `Faction` with a non-deterministic, unique `id` will be generated. Also, any  nested `CandidateNomination`s in the data are created during initialization.
+   * The constructor accepts the faction's `CandidateNomination`s either as nested `candidates` data, created during initialization, or as `candidateNominationIds` of nominations provided separately. At least one of the two must be non-empty.
+   *
+   * The constructor can also be called with nested `candidates` but without an explicit `entityId`, in which case a `Faction` entity with a deterministic, unique `id` will be generated. Data with `candidateNominationIds` alone must name the `entityId`.
    */
   constructor({ data, root }: { data: WithOptional<FactionNominationData, 'id'>; root: DataRoot }) {
-    if (!data.candidates?.length)
-      throw new DataProvisionError('A FactionNomination must have non-zero CandidateNominations');
+    if (!data.candidates?.length && !data.candidateNominationIds?.length)
+      throw new DataProvisionError(
+        'A FactionNomination must have at least one candidate, provided either as nested `candidates` data or as `candidateNominationIds`.'
+      );
     if (!data.parentNominationId || !data.parentNominationType)
       throw new DataProvisionError('A FactionNomination must have parentNominationType and parentNominationId');
 
@@ -51,15 +55,17 @@ export class FactionNomination
     super({ data, root });
 
     // Create nested nominations
-    const { candidateNominations } = this.root.provideNominationData(
-      this.data.candidates.map((d) => ({
-        ...d,
-        ...this.getInheritableData(),
-        entityType: ENTITY_TYPE.Candidate,
-        parentNominationType: ENTITY_TYPE.Faction
-      }))
-    );
-    this.data.candidateNominationIds = candidateNominations.map((n) => n.id);
+    if (this.data.candidates?.length) {
+      const { candidateNominations } = this.root.provideNominationData(
+        this.data.candidates.map((d) => ({
+          ...d,
+          ...this.getInheritableData(),
+          entityType: ENTITY_TYPE.Candidate,
+          parentNominationType: ENTITY_TYPE.Faction
+        }))
+      );
+      this.data.candidateNominationIds = candidateNominations.map((n) => n.id);
+    }
   }
 
   //////////////////////////////////////////////////////////////////////////////

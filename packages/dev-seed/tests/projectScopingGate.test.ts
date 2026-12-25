@@ -998,7 +998,7 @@ const CALL_SHAPES: Array<CallShape> = [
             verdict: 'admitted-by-exclusion',
             reason:
               "The rule reports a binding of ANY node on the client's member chain, and declines only when that chain TERMINATES IN A CALL — which is what stops `this.supabase.from('elections')` being reported a second time as an alias when check 1 has already reported it as an access. So this position is admitted rather than consumed: both spellings of it are bindings the rule reports, and only the terminating call is excluded. The instant a future edit re-excludes any following member access, the plain and optional renderings stop matching and this cell goes red.",
-            excludedBy: "const db = this.supabase.functions.invoke('send-email', {});"
+            excludedBy: "const db = this.supabase.functions.invoke('contestant-admin', {});"
           },
           computed: { verdict: 'reported-by', matcher: 'COMPUTED_ACCESS_RE' }
         }
@@ -1036,7 +1036,7 @@ const CALL_SHAPES: Array<CallShape> = [
       {
         id: 'invocation',
         type: 'call',
-        args: "'send-email', {}",
+        args: "'contestant-admin', {}",
         canonical: 'call',
         dispositions: { call: { verdict: 'matches' } }
       }
@@ -1060,7 +1060,7 @@ const CALL_SHAPES: Array<CallShape> = [
             verdict: 'outside-the-pattern',
             reason:
               'This matcher decides everything from the member-name literal, so the object holding `functions` is before everything the pattern reads. Both spellings match because neither is read.',
-            absent: "functions['invoke']('send-email', {});"
+            absent: "functions['invoke']('contestant-admin', {});"
           },
           computed: { verdict: 'reported-by', matcher: 'COMPUTED_FUNCTIONS_RE' }
         }
@@ -1078,7 +1078,7 @@ const CALL_SHAPES: Array<CallShape> = [
       {
         id: 'invocation',
         type: 'call',
-        args: "'send-email', {}",
+        args: "'contestant-admin', {}",
         canonical: 'call',
         dispositions: { call: { verdict: 'matches' } }
       }
@@ -1087,7 +1087,7 @@ const CALL_SHAPES: Array<CallShape> = [
   {
     matcher: 'COMPUTED_FUNCTIONS_RE',
     head: 'locals.supabase',
-    tail: ".invoke('send-email', {});",
+    tail: ".invoke('contestant-admin', {});",
     lookaheadCells: { count: 0, reason: '' },
     links: [
       {
@@ -1419,7 +1419,7 @@ describe('the project-scoped query guard sees past the receiver anchor', () => {
     expect(map.endsWith('}')).toBe(true);
 
     // Every Edge Function this repository serves. A function invoked with no entry here is already a violation by the guard's own check; this says each served function keeps its entry, so the map cannot be quietly emptied while every command stays green.
-    for (const fn of ['identity-callback', 'send-email', 'account-access']) {
+    for (const fn of ['identity-callback', 'contestant-admin', 'account-access']) {
       expect(map).toContain(fn);
     }
 
@@ -1528,7 +1528,7 @@ describe('the project-scoped query guard leaves its near misses alone', () => {
       anchor: 'invoke',
       // The plain invocation, which is INVOKE_RE's business and would be double-reported by a rule that claimed it; the same key and the same call on an identifier that merely ENDS in `functions`, which only the word boundary excludes; and a computed READ with no call at all, which the trailing parenthesis excludes.
       nearMisses: [
-        "this.supabase?.functions.invoke('send-email', {});",
+        "this.supabase?.functions.invoke('contestant-admin', {});",
         "const handler = subfunctions['invoke']('x');",
         "const inv = this.supabase.functions['invoke'];"
       ]
@@ -1538,7 +1538,10 @@ describe('the project-scoped query guard leaves its near misses alone', () => {
       // Unanchored on its receiver for the same reason, so its anchor is the member name whose computed spelling it exists to read.
       anchor: 'functions',
       // The plain member spelling, which is INVOKE_RE's business; and a key that merely BEGINS with the member name, which the closing-quote backreference is the only thing excluding.
-      nearMisses: ["this.supabase.functions.invoke('send-email', {});", "const flags = config['functionsEnabled'];"]
+      nearMisses: [
+        "this.supabase.functions.invoke('contestant-admin', {});",
+        "const flags = config['functionsEnabled'];"
+      ]
     }
   ];
 
@@ -2072,8 +2075,8 @@ describe('every punctuator at every operator position carries a written disposit
   it('leaves a computed member whose key is not a string literal unread', () => {
     // The one limitation the computed-invocation closure does not reach, measured here and stated in the docblock, so neither half can outlive the other. A key computed at runtime names a function this guard cannot read at all, which is a decided limitation rather than an unstated hole.
     const runtimeKeys = [
-      "locals.supabase.functions[method]('send-email', {});",
-      "locals.supabase[member].invoke('send-email', {});"
+      "locals.supabase.functions[method]('contestant-admin', {});",
+      "locals.supabase[member].invoke('contestant-admin', {});"
     ];
     for (const name of ['COMPUTED_INVOKE_RE', 'COMPUTED_FUNCTIONS_RE']) {
       const matcher = regexDeclarationOf(name);

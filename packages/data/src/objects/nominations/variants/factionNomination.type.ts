@@ -33,11 +33,11 @@ export interface FactionNominationData extends NominationData<
   // - electionSymbol?: string;
 
   /**
-   * The `Candidate`s being nominated.
+   * The `Candidate`s being nominated, as nested nomination data. One or more must be provided either here or as ids in `candidateNominationIds`.
    */
-  candidates: Array<NestedNomination<PublicCandidateNominationData>>;
+  candidates?: Array<NestedNomination<PublicCandidateNominationData>>;
   /**
-   * The ids of the `CandidateNomination`s being nominated. These will be automatically generated from the `candidates` array.
+   * The ids of the `CandidateNomination`s being nominated. These are generated from the `candidates` array when it is given, or set directly when the `CandidateNomination`s are provided separately.
    */
   candidateNominationIds?: Array<Id> | null;
   /**

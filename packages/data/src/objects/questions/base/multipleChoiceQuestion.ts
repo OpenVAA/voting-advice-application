@@ -163,6 +163,18 @@ export function getEffectiveSelectionBounds(
 }
 
 /**
+ * The effective bounds of a question whose data sets neither `minSelections` nor `maxSelections`, the `defaults` of `getEffectiveSelectionBounds`: a categorical question takes from one choice to every choice, a ranking every choice.
+ * @param type - The multiple-choice question type.
+ * @param choiceCount - The number of the question's choices.
+ */
+export function getDefaultSelectionBounds(
+  type: MultipleChoiceQuestionType,
+  choiceCount: number
+): { min: number; max: number } {
+  return { min: type === MULTIPLE_CHOICE_QUESTION_TYPE.PreferenceOrder ? choiceCount : 1, max: choiceCount };
+}
+
+/**
  * The rules `selectionBoundsIssues` checks the bounds against, beyond those it always applies.
  */
 export interface SelectionBoundsRules {

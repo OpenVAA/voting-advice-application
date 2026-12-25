@@ -70,4 +70,12 @@ describe('allowedParentTypes', () => {
       expect(allowedParentTypes(shape, entityType)).toEqual({ types: parentTypes, required });
     }
   );
+
+  test.each(CELLS)(
+    'Should add the faction to the parents of a candidate alone where factions are asked for, for a $entityType in $shape',
+    ({ shape, entityType, parentTypes, required }) => {
+      const types = entityType === Candidate && parentTypes.length > 0 ? [...parentTypes, Faction] : parentTypes;
+      expect(allowedParentTypes(shape, entityType, { factions: true })).toEqual({ types, required });
+    }
+  );
 });

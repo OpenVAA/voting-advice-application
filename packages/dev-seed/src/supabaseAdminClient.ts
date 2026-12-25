@@ -317,7 +317,14 @@ function readAnswersByExternalId(row: Record<string, unknown>): Record<string, u
 
 /** A table {@link SupabaseAdminClient.resolveExternalId} reads a row id from. */
 type ExternalIdTable =
-  'elections' | 'constituencies' | 'candidates' | 'organizations' | 'questions' | 'question_categories';
+  | 'elections'
+  | 'constituency_groups'
+  | 'constituencies'
+  | 'candidates'
+  | 'organizations'
+  | 'alliances'
+  | 'questions'
+  | 'question_categories';
 
 /**
  * The failure message of an `external_id` lookup, prefixed by the caller when one is named.
@@ -423,7 +430,7 @@ export class SupabaseAdminClient {
 
     // The four entity tables and `nominations` carry `confirmed boolean NOT NULL DEFAULT false`, and `confirmed` is a term of public read, so a seeded row that states nothing is given `confirmed: true`; an explicit value from a template is kept, so a template can seed an unconfirmed control.
     //
-    // For `candidates`, as for the other three entity tables, this default is the whole entity-side condition of public read: a row that is confirmed, reached by a confirmed nomination and in a project open for voters is visible to the voter app's anon client. A template that must keep an entity hidden states `confirmed: false` on the row, as `e2e/base` does for its `ca-aa-hidden` and `ca-aa-unregistered` controls.
+    // For `candidates`, as for the other three entity tables, this default is the whole entity-side condition of public read: a row that is confirmed, reached by a confirmed nomination under no unconfirmed parent and in a project open for voters is visible to the voter app's anon client. A template that must keep an entity hidden states `confirmed: false` on the row, as `e2e/base` does for its `ca-aa-hidden` and `ca-aa-unregistered` controls.
     //
     // Before adding a table to this set, read that table's anon policy: the default is sufficient only where `confirmed` is the one row-state term the policy reads.
     const CONFIRMABLE_TABLES = new Set(['organizations', 'candidates', 'factions', 'alliances', 'nominations']);

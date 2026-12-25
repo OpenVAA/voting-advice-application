@@ -1,17 +1,30 @@
 /**
- * The question interchange format: its schema, error codes, parse and mappers. The fixture is test data and not exported.
+ * The interchange formats: the core that every format is made with, and the question, structure, entity, project and text formats.
  */
 
-export * from './fromStoredRows';
-export type { LocalizedCustomDataKey } from './localizedCustomData';
-export { LOCALIZED_CUSTOM_DATA_PATHS } from './localizedCustomData';
-export * from './parseQuestionImport';
-export * from './parseQuestionInterchange';
-export * from './questionImportPatch.schema';
+export * from './core/bulkItems';
+export * from './core/clear';
+export * from './core/errors';
+export type {
+  InterchangeChoice,
+  InterchangeCodec,
+  InterchangeField,
+  InterchangeFieldType,
+  InterchangeLocalizedString
+} from './core/fields';
+export * as interchangeFields from './core/fields';
+export * from './core/format';
+export * from './core/fromStoredRows';
+export * from './core/localizedValues';
+export * from './core/parse';
+export * from './core/parseImport';
+export * from './core/patch.schema';
+export * from './core/paths';
+export * from './core/table';
+export * from './core/unservedText';
+export * from './entityInterchange.schema';
+export * from './projectInterchange.schema';
+export * from './questionInterchange';
 export * from './questionInterchange.schema';
-export * from './questionInterchangeClear';
-export * from './questionInterchangeErrors';
-export * from './questionInterchangePaths';
-export * from './table';
-export * from './toBulkImportItems';
-export * from './unservedText';
+export * from './structureInterchange.schema';
+export * from './textInterchange.schema';

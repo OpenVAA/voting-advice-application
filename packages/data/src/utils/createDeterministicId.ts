@@ -33,7 +33,8 @@ export function createDeterministicId<TType extends DynamicObjectType>({
       otherProps = [...(data as PublicAllianceNominationData).organizations!.map((o) => o.entityId)].sort();
       break;
     case 'faction':
-      otherProps = [...(data as PublicFactionNominationData).candidates.map((o) => o.entityId)].sort();
+      // As with alliances, a `FactionNomination` given by `candidateNominationIds` names its entity, so nested `candidates` are always there.
+      otherProps = [...(data as PublicFactionNominationData).candidates!.map((o) => o.entityId)].sort();
       break;
     default:
       throw new Error(`Invalid type "${type}". Expected "alliance", "faction", or "nomination".`);

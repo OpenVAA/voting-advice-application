@@ -40,7 +40,7 @@ const LIST_PAGE = {
       name: null,
       short_name: null,
       confirmed: true,
-      external_id: null,
+      external_id: 'candidate-1',
       updated_at: '2026-12-01T10:00:00.123456+00:00',
       account_state: 'email',
       account_count: 2,
@@ -60,7 +60,8 @@ const LIST_PAGE = {
     }
   ],
   elections: [{ id: 'e1', name: { en: 'Election' }, sort_order: null }],
-  constituencies: [{ id: 'k1', name: { en: 'North' }, election_ids: ['e1'] }]
+  constituencies: [{ id: 'k1', name: { en: 'North' }, election_ids: ['e1'] }],
+  organizations: [{ id: 'o1', name: { en: 'Party' } }]
 };
 
 const ACCOUNT_SUMMARY = {
@@ -88,7 +89,15 @@ const ACCOUNT_SUMMARY = {
       expires_at: null
     }
   ],
-  history: [{ action: 'entity.update', fields: ['first_name'], created_at: '2026-12-01T10:00:00Z', actor_email: null }]
+  history: [
+    {
+      action: 'entity.update',
+      fields: ['first_name'],
+      details: {},
+      created_at: '2026-12-01T10:00:00Z',
+      actor_email: null
+    }
+  ]
 };
 
 describe('contestantAdminAnswerSchema', () => {
@@ -99,9 +108,20 @@ describe('contestantAdminAnswerSchema', () => {
     expect(parsed.data).toEqual(answer);
   });
 
+  it('accepts the ids of a search, none among them, and refuses anything beside them', () => {
+    const schema = contestantAdminAnswerSchema('matches');
+    expect(schema.safeParse({ ok: true, result: { ids: ['c1', 'c2'] } }).success).toBe(true);
+    expect(schema.safeParse({ ok: true, result: { ids: [] } }).success).toBe(true);
+    expect(schema.safeParse({ ok: true, result: { ids: [1] } }).success).toBe(false);
+    expect(schema.safeParse({ ok: true, result: { ids: [], total: 0 } }).success).toBe(false);
+  });
+
   it('accepts an account summary, a reveal, an address change and both link answers', () => {
     expect(contestantAdminAnswerSchema('account').safeParse({ ok: true, result: ACCOUNT_SUMMARY }).success).toBe(true);
-    expect(contestantAdminAnswerSchema('reveal').safeParse({ ok: true, result: { value: null } }).success).toBe(true);
+    expect(
+      contestantAdminAnswerSchema('reveal').safeParse({ ok: true, result: { value: null, personal_identifiers: {} } })
+        .success
+    ).toBe(true);
     expect(
       contestantAdminAnswerSchema('change-address').safeParse({
         ok: true,

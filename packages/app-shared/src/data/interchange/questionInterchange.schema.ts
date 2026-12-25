@@ -8,15 +8,18 @@ import {
   selectionBoundsIssues,
   selectionBoundsRulesFor
 } from '@openvaa/data';
-import { z } from 'zod';
+import * as fields from './core/fields';
+import { defineInterchangeCollection, defineInterchangeFormat } from './core/format';
 import { getCustomDataBounds } from '../customDataBounds';
+import type { InterchangeChoice } from './core/fields';
+import type { InterchangeDocument, InterchangeItem, InterchangeItemIssue } from './core/format';
 
 /**
  * The question interchange format, version 1: one document of question categories and questions that the import, the export and dev-seed share.
  *
- * An item's keys are the column names `bulk_import` reads, minus every column the database owns or that carries a uuid. Every reference — a question's `category`, an item's `elections` and `constituencies` — is a plain external-id string, never a uuid, so a document is portable between projects. Every object is strict at its own level, because strictness does not descend: a key the format does not know is refused rather than dropped. Custom issues carry their interchange code in `params.code` and no message; `issuesFromZod` turns a parse's issues into interchange issues. Locale keys are checked, and empty translations dropped, by `parseQuestionInterchange`, not here.
+ * An item's keys are the column names `bulk_import` reads, minus every column the database owns or that carries a uuid. Every reference — a question's `category`, an item's `elections` and `constituencies` — is a plain external-id string, never a uuid, so a document is portable between projects. Every object is strict at its own level, because strictness does not descend: a key the format does not know is refused rather than dropped. Custom issues carry their interchange code in `params.code` and no message; `issuesFromZod` turns a parse's issues into interchange issues. Locale keys are checked, and empty translations dropped, by the parse, not here.
  *
- * Every top-level schema construction is marked pure and written without object spreads, so a bundle that imports the package root without using the format leaves the schemas out.
+ * Every top-level construction is marked pure and written without object spreads, so a bundle that imports the package root without using the format leaves it out.
  */
 
 /** The value of a document's `format` key. */
@@ -25,169 +28,111 @@ export const QUESTION_INTERCHANGE_FORMAT = 'openvaa-questions';
 /** The version this module writes. */
 export const QUESTION_INTERCHANGE_VERSION = 1;
 
-/** The versions this module reads. */
-export const SUPPORTED_QUESTION_INTERCHANGE_VERSIONS = [1] as const;
-
-/**
- * Whether a value is a version this module reads.
- * @param value - Any value, e.g. a document's `version`.
- */
-export function isSupportedQuestionInterchangeVersion(
-  value: unknown
-): value is (typeof SUPPORTED_QUESTION_INTERCHANGE_VERSIONS)[number] {
-  return (
-    typeof value === 'number' && (SUPPORTED_QUESTION_INTERCHANGE_VERSIONS as ReadonlyArray<number>).includes(value)
-  );
-}
-
-/**
- * The keys a document refuses with `forbidden_key`: the columns the database owns (`id`, `project_id`, `created_at`, `updated_at`, the last of which also guards concurrent edits), the uuid-bearing columns the format replaces with external-id references (`category_id` by `category`, `election_ids` by `elections`, `constituency_ids` by `constituencies`), and `image`, whose stored paths carry project and row uuids.
- */
-export const INTERCHANGE_FORBIDDEN_KEYS = [
-  'id',
-  'project_id',
-  'created_at',
-  'updated_at',
-  'category_id',
-  'election_ids',
-  'constituency_ids',
-  'image'
+/** The paths, within a question's `custom_data`, of the values that are records keyed by locale. */
+export const LOCALIZED_CUSTOM_DATA_PATHS = [
+  ['infoSections'],
+  ['terms'],
+  ['arguments'],
+  ['fillingInfo'],
+  ['rangeLabels', 'top'],
+  ['rangeLabels', 'bottom']
 ] as const;
 
-/** A uuid-shaped string, in any letter case. */
-const GuidSchema = /* @__PURE__ */ z.guid();
-
-/** An external id: a non-empty string. */
-const ExternalIdSchema = /* @__PURE__ */ z.string().superRefine((value, ctx) => {
-  if (value === '') ctx.addIssue({ code: 'custom', params: { code: 'empty_external_id' } });
-});
-
-/** A reference to another row by its external id; a uuid-shaped string is refused, since a uuid names a row of one project only. */
-const ReferenceSchema = /* @__PURE__ */ z.string().superRefine((value, ctx) => {
-  if (value === '') ctx.addIssue({ code: 'custom', params: { code: 'empty_external_id' } });
-  else if (GuidSchema.safeParse(value).success) ctx.addIssue({ code: 'custom', params: { code: 'uuid_reference' } });
-});
-
-/** Text by locale. Locales are checked by the parse. */
-const LocalizedStringSchema = /* @__PURE__ */ z.record(/* @__PURE__ */ z.string(), /* @__PURE__ */ z.string());
-
-/** A colour for the default and the dark theme. */
-const ColorSchema = /* @__PURE__ */ z.strictObject({
-  normal: /* @__PURE__ */ z.string(),
-  dark: /* @__PURE__ */ z.string().optional()
-});
-
-/** A free-form JSON object, carried as it is. */
-const JsonObjectSchema = /* @__PURE__ */ z.record(/* @__PURE__ */ z.string(), /* @__PURE__ */ z.json());
-
-/** The optional values of the item keys, each shared by every key of its kind. */
-const OptionalLocalizedSchema = /* @__PURE__ */ LocalizedStringSchema.optional();
-const OptionalColorSchema = /* @__PURE__ */ ColorSchema.optional();
-const OptionalFiniteNumberSchema = /* @__PURE__ */ z.number().optional();
-const OptionalTextSchema = /* @__PURE__ */ z.string().optional();
-const OptionalJsonObjectSchema = /* @__PURE__ */ JsonObjectSchema.optional();
-const OptionalBooleanSchema = /* @__PURE__ */ z.boolean().optional();
-const OptionalReferencesSchema = /* @__PURE__ */ z.array(ReferenceSchema).optional();
-const OptionalElectionRoundsSchema = /* @__PURE__ */ z.array(/* @__PURE__ */ z.number().int()).optional();
-const OptionalEntityTypesSchema = /* @__PURE__ */ z.array(/* @__PURE__ */ z.enum(ENTITY_TYPE)).optional();
-
-/** One choice of a choice question. The id is a string, as `@openvaa/data` requires; a label is text by locale, or plain text as some stored rows hold it. */
-const ChoiceSchema = /* @__PURE__ */ z.strictObject({
-  id: /* @__PURE__ */ z.string(),
-  label: /* @__PURE__ */ z.union([LocalizedStringSchema, /* @__PURE__ */ z.string()]),
-  normalizableValue: /* @__PURE__ */ z.number().optional()
-});
-
-/** A question category. */
-export const InterchangeCategorySchema = /* @__PURE__ */ z.strictObject({
-  external_id: ExternalIdSchema,
-  name: OptionalLocalizedSchema,
-  short_name: OptionalLocalizedSchema,
-  info: OptionalLocalizedSchema,
-  color: OptionalColorSchema,
-  sort_order: OptionalFiniteNumberSchema,
-  subtype: OptionalTextSchema,
-  custom_data: OptionalJsonObjectSchema,
-  category_type: /* @__PURE__ */ z.enum(QUESTION_CATEGORY_TYPE).optional(),
-  draft: OptionalBooleanSchema,
-  elections: OptionalReferencesSchema,
-  constituencies: OptionalReferencesSchema,
-  election_rounds: OptionalElectionRoundsSchema,
-  entity_type: OptionalEntityTypesSchema
-});
-
-/** A question's keys before the per-type preflight; the import's patch schema is derived from it. */
-export const InterchangeQuestionObjectSchema = /* @__PURE__ */ z.strictObject({
-  external_id: ExternalIdSchema,
-  type: /* @__PURE__ */ z.enum(QUESTION_TYPE),
-  category: ReferenceSchema,
-  name: OptionalLocalizedSchema,
-  short_name: OptionalLocalizedSchema,
-  info: OptionalLocalizedSchema,
-  color: OptionalColorSchema,
-  sort_order: OptionalFiniteNumberSchema,
-  subtype: OptionalTextSchema,
-  custom_data: OptionalJsonObjectSchema,
-  choices: /* @__PURE__ */ z.array(ChoiceSchema).optional(),
-  settings: OptionalJsonObjectSchema,
-  allow_open: OptionalBooleanSchema,
-  required: OptionalBooleanSchema,
-  draft: OptionalBooleanSchema,
-  elections: OptionalReferencesSchema,
-  constituencies: OptionalReferencesSchema,
-  election_rounds: OptionalElectionRoundsSchema,
-  entity_type: OptionalEntityTypesSchema
-});
-
-/** A question, with the per-type preflight that refuses what the database's `validate_question_choices` trigger or `@openvaa/data`'s question constructors refuse. */
-export const InterchangeQuestionSchema = /* @__PURE__ */ InterchangeQuestionObjectSchema.superRefine(
-  (question, ctx) => {
-    for (const { code, path, params } of choiceIssues(question)) {
-      ctx.addIssue({ code: 'custom', path, params: { code, ...params } });
+/** The question categories of a document. */
+export const QUESTION_CATEGORY_COLLECTION = /* @__PURE__ */ (() =>
+  defineInterchangeCollection({
+    kind: 'category',
+    fields: {
+      external_id: fields.externalId(),
+      name: fields.kept(fields.localized()),
+      short_name: fields.localized(),
+      info: fields.localized(),
+      color: fields.color(),
+      sort_order: fields.kept(fields.number()),
+      subtype: fields.text(),
+      custom_data: fields.object(),
+      category_type: fields.kept(fields.choice(QUESTION_CATEGORY_TYPE)),
+      draft: fields.kept(fields.boolean()),
+      elections: fields.referenceList('elections', 'election_ids'),
+      constituencies: fields.referenceList('constituencies', 'constituency_ids'),
+      election_rounds: fields.integerList(),
+      entity_type: fields.choiceList(ENTITY_TYPE)
     }
-  }
-);
+  }))();
 
-/**
- * A question interchange document. Both collections are required, so an export writes both even when one is empty.
- */
-export const QuestionInterchangeSchema = /* @__PURE__ */ z.strictObject({
-  format: /* @__PURE__ */ z.literal(QUESTION_INTERCHANGE_FORMAT),
-  version: /* @__PURE__ */ z.literal(SUPPORTED_QUESTION_INTERCHANGE_VERSIONS),
-  question_categories: /* @__PURE__ */ z.array(InterchangeCategorySchema),
-  questions: /* @__PURE__ */ z.array(InterchangeQuestionSchema)
-});
+/** The questions of a document. The per-type preflight refuses what the database's `validate_question_choices` trigger or `@openvaa/data`'s question constructors refuse. */
+export const QUESTION_COLLECTION = /* @__PURE__ */ (() =>
+  defineInterchangeCollection({
+    kind: 'question',
+    fields: {
+      external_id: fields.externalId(),
+      type: fields.required(fields.choice(QUESTION_TYPE)),
+      category: fields.required(fields.reference('question_categories', 'category_id')),
+      name: fields.kept(fields.localized()),
+      short_name: fields.localized(),
+      info: fields.localized(),
+      color: fields.color(),
+      sort_order: fields.kept(fields.number()),
+      subtype: fields.text(),
+      custom_data: fields.customData({ localizedPaths: LOCALIZED_CUSTOM_DATA_PATHS }),
+      choices: fields.choices(),
+      settings: fields.object(),
+      allow_open: fields.boolean(),
+      required: fields.boolean(),
+      draft: fields.kept(fields.boolean()),
+      elections: fields.referenceList('elections', 'election_ids'),
+      constituencies: fields.referenceList('constituencies', 'constituency_ids'),
+      election_rounds: fields.integerList(),
+      entity_type: fields.choiceList(ENTITY_TYPE)
+    },
+    issues: choiceIssues
+  }))();
+
+/** The question interchange format. */
+export const QUESTION_FORMAT = /* @__PURE__ */ (() =>
+  defineInterchangeFormat({
+    format: QUESTION_INTERCHANGE_FORMAT,
+    version: QUESTION_INTERCHANGE_VERSION,
+    collections: { question_categories: QUESTION_CATEGORY_COLLECTION, questions: QUESTION_COLLECTION },
+    columns: {
+      leading: ['format_version', 'kind', 'external_id', 'category', 'type', 'category_type', 'draft', 'sort_order'],
+      trailing: [
+        'choices',
+        'custom_data',
+        'settings',
+        'color',
+        'elections',
+        'constituencies',
+        'election_rounds',
+        'entity_type',
+        'allow_open',
+        'required',
+        'subtype'
+      ]
+    }
+  }))();
 
 /** A question interchange document. */
-export type QuestionInterchange = z.infer<typeof QuestionInterchangeSchema>;
+export type QuestionInterchange = InterchangeDocument<typeof QUESTION_FORMAT>;
 
 /** A question category of a document. */
-export type InterchangeCategory = z.infer<typeof InterchangeCategorySchema>;
+export type InterchangeCategory = InterchangeItem<typeof QUESTION_CATEGORY_COLLECTION>;
 
 /** A question of a document. */
-export type InterchangeQuestion = z.infer<typeof InterchangeQuestionSchema>;
-
-/** A choice of a question. */
-export type InterchangeChoice = z.infer<typeof ChoiceSchema>;
-
-/** Text by locale. */
-export type InterchangeLocalizedString = z.infer<typeof LocalizedStringSchema>;
-
-/** A preflight finding, before it becomes a zod issue. */
-type ChoiceIssue = {
-  code: string;
-  path: Array<string | number>;
-  params?: Record<string, string | number>;
-};
+export type InterchangeQuestion = InterchangeItem<typeof QUESTION_COLLECTION>;
 
 /**
  * The per-type preflight of one question. Choices are required on the choice types and refused on the others; there are at least two, their ids are unique and non-blank, and an ordinal choice has a `normalizableValue`, as `validate_question_choices` requires. The value rules of `@openvaa/data` follow: an ordinal question's values, and a number question's `min` and `max` in `custom_data`, must not form an empty range (`zero_value_range`), and the `minSelections` / `maxSelections` bounds in `custom_data` of a multiple-choice or ranking question must pass `selectionBoundsIssues`.
  */
-function choiceIssues(question: z.infer<typeof InterchangeQuestionObjectSchema>): Array<ChoiceIssue> {
+function choiceIssues(question: {
+  type: string;
+  choices?: Array<InterchangeChoice>;
+  custom_data?: Record<string, unknown>;
+}): Array<InterchangeItemIssue> {
   const { type, choices } = question;
   const isChoiceType = (Object.values(CHOICE_QUESTION_TYPE) as Array<string>).includes(type);
   if (!isChoiceType) {
-    const issues: Array<ChoiceIssue> = [];
+    const issues: Array<InterchangeItemIssue> = [];
     if (choices !== undefined) issues.push({ code: 'choices_not_allowed', path: ['choices'] });
     if (type === QUESTION_TYPE.Number) {
       const { min, max } = getCustomDataBounds(question.custom_data);
@@ -197,7 +142,7 @@ function choiceIssues(question: z.infer<typeof InterchangeQuestionObjectSchema>)
   }
   if (choices === undefined) return [{ code: 'choices_required', path: ['choices'] }];
 
-  const issues: Array<ChoiceIssue> = [];
+  const issues: Array<InterchangeItemIssue> = [];
   if (choices.length < 2)
     issues.push({ code: 'too_few_choices', path: ['choices'], params: { count: choices.length } });
 
@@ -225,9 +170,9 @@ function choiceIssues(question: z.infer<typeof InterchangeQuestionObjectSchema>)
  */
 function selectionBoundIssues(
   type: typeof QUESTION_TYPE.PreferenceOrder | typeof QUESTION_TYPE.MultipleChoiceCategorical,
-  customData: InterchangeQuestion['custom_data'],
+  customData: Record<string, unknown> | undefined,
   choiceCount: number
-): Array<ChoiceIssue> {
+): Array<InterchangeItemIssue> {
   const keys = { min: 'minSelections', max: 'maxSelections' } as const;
   const bounds = getCustomDataBounds(customData, keys);
   const invalid = new Set(
