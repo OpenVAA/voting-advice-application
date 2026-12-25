@@ -12,7 +12,8 @@
 -- - validate_nomination() - enforce nomination tenancy, the nomination-shape rule, the constituency rule, hierarchy and parent consistency
 -- - nomination_requests_parent(jsonb) - whether a nomination's custom data asks for a parent that is not in the system
 -- - validate_nomination_parent_required() - refuse, when the transaction ends, a candidate nomination that needs a parent and has none
--- - enforce_nomination_confirmation() - refuse or clear a nomination's confirmation the caller may not set
+-- - enforce_nomination_confirmation() - refuse or clear a nomination's confirmation the caller may not set, or that its parent does not allow
+-- - unconfirm_nominations_under() - unconfirm the nominations under one that is no longer confirmed, or whose entity is not
 -- - enforce_nomination_entity_columns() - bound the nomination columns a non-admin may write
 -- - enforce_entity_immutability() - gate the entity confirmation flag and freeze a confirmed entity's name and short name
 -- - validate_entity_type_list() - refuse an entity type filter that is not null or a JSON array of entity types
@@ -602,11 +603,12 @@ $$ LANGUAGE plpgsql;
 --------------------------------------------------------------------------------
 -- enforce_nomination_confirmation: the confirmation transition
 --
--- Editing a nomination turns its confirmation off. The system sets the flag, so this is a trigger rather than a policy: a policy can refuse a row but cannot rewrite one. Three rules, in order:
+-- Editing a nomination turns its confirmation off. The system sets the flag, so this is a trigger rather than a policy: a policy can refuse a row but cannot rewrite one. Four rules, in order:
 --
 --   1. On either verb, a row being confirmed while `nomination_requests_parent` holds for its custom_data is refused. A nomination with a NULL parent either stands on its own or waits for a parent that is not in the system yet, a party for a candidate and an alliance for an organization, and that key is the only difference. Confirming such a row would publish as standing on its own a nominee that asked for a parent.
---   2. On UPDATE, when the caller's effective database role is `authenticated` and the caller does not hold `nomination.confirm` on the row's project, an attempt to turn the flag on is refused by name, and any other edit has the flag forced off. The refusal is explicit so a client never believes an ignored request succeeded.
---   3. Otherwise the supplied value stands. That makes an admin's edit-and-confirm a single statement, and keeps a service-role re-seed from unconfirming every row it touches.
+--   2. On UPDATE, when the caller's effective database role is `authenticated` and the caller does not hold `nomination.confirm` on the row's project, an attempt to turn the flag on is refused by name, and any other edit has the flag forced off. The refusal is explicit so a client never believes an ignored request succeeded. A confirmed nomination with confirmed nominations under it is not edited by such a caller at all, because they would lose their confirmation with it (rule 3): the edit is refused with SQLSTATE OV019.
+--   3. A nomination is confirmed only under a parent nomination that is confirmed and whose entity is confirmed (`private.nomination_ready`), so everything above a confirmed nomination is confirmed, whoever writes it. Confirming one under another parent is refused with SQLSTATE OV018. One that was confirmed and is moved under such a parent loses its confirmation. `unconfirm_nominations_under` keeps the rule when the parent changes.
+--   4. Otherwise the supplied value stands. That makes an admin's edit-and-confirm a single statement, and keeps a service-role re-seed from unconfirming every row it touches.
 --
 -- Rule 2 is scoped to the effective database role, not to "the caller has a token": PostgREST sets claims for the service role too, so a token test would make a second `yarn db:seed` unconfirm every row it upserted. 23-nominations-write.test.sql pins that behaviour (two seed runs, zero unconfirmed rows).
 --
@@ -614,7 +616,7 @@ $$ LANGUAGE plpgsql;
 --
 -- On INSERT it also repeats the policy cap on originated unconfirmed parent nominations, so the caller is told the limit. That refusal raises SQLSTATE OV004, a code no other refusal raises, so a client recognises it by the code alone.
 --
--- SECURITY INVOKER, unlike validate_nomination: the role test must see the caller's effective role, which owner rights would replace. It reads no table directly; its authority questions go through `user_can` and the private cap-count helper.
+-- SECURITY INVOKER, unlike validate_nomination: the role test must see the caller's effective role, which owner rights would replace. It reads no table directly; its questions go through `user_can` and private helpers.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.enforce_nomination_confirmation () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER
 SET
@@ -636,6 +638,23 @@ BEGIN
       RAISE EXCEPTION 'Setting nomination % confirmed requires the nomination.confirm permission on project %; editing a nomination always turns its confirmation off',
         NEW.id, NEW.project_id;
     END IF;
+    IF OLD.confirmed AND private.nominations_confirmed_under(OLD.id) > 0 THEN
+      RAISE EXCEPTION 'Nomination % has confirmed nominations under it, so editing it requires the nomination.confirm permission on project %',
+        NEW.id, NEW.project_id
+        USING ERRCODE = 'OV019';
+    END IF;
+    NEW.confirmed := false;
+  END IF;
+
+  -- Rule 3: confirmed only under a confirmed parent. A parent that does not exist is validate_nomination's to refuse.
+  IF NEW.confirmed
+     AND (TG_OP = 'INSERT' OR NOT OLD.confirmed OR NEW.parent_nomination_id IS DISTINCT FROM OLD.parent_nomination_id)
+     AND private.nomination_ready(NEW.parent_nomination_id) IS FALSE THEN
+    IF TG_OP = 'INSERT' OR NOT OLD.confirmed THEN
+      RAISE EXCEPTION 'Nomination % cannot be confirmed: the nomination it is under, or the entity of that nomination, is not confirmed',
+        COALESCE(NEW.id::text, '(new)')
+        USING ERRCODE = 'OV018';
+    END IF;
     NEW.confirmed := false;
   END IF;
 
@@ -655,8 +674,49 @@ BEGIN
       USING ERRCODE = 'OV004';
   END IF;
 
-  -- Rule 3: the supplied value stands.
+  -- Rule 4: the supplied value stands.
   RETURN NEW;
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- unconfirm_nominations_under: a nomination that loses its confirmation takes those under it along
+--
+-- The other half of rule 3 of `enforce_nomination_confirmation`. The function of AFTER UPDATE triggers on public.nominations and on the three tables whose entities can be a parent (104-nominations.sql), which fire when the row loses its confirmation or a nomination changes its entity. It unconfirms the confirmed nominations directly under the nomination, or under the nominations of the entity, wherever the parent is no longer `private.nomination_ready`. Their own triggers take the next level.
+--
+-- Each one is recorded as `nomination.unconfirm` for the signed-in user who made the change; a write with no signed-in user records nothing.
+--
+-- SECURITY DEFINER: the nominations under a parent are mostly other entities' rows, and the rule binds whoever changed the parent.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.unconfirm_nominations_under () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_row record;
+BEGIN
+  FOR v_row IN
+    UPDATE public.nominations c
+    SET confirmed = false
+    WHERE c.confirmed
+      AND c.parent_nomination_id IN (
+        SELECT p.id
+        FROM public.nominations p
+        WHERE CASE TG_TABLE_NAME
+          WHEN 'nominations' THEN p.id = NEW.id
+          WHEN 'organizations' THEN p.organization_id = NEW.id
+          WHEN 'factions' THEN p.faction_id = NEW.id
+          WHEN 'alliances' THEN p.alliance_id = NEW.id
+        END
+      )
+      AND NOT private.nomination_ready(c.parent_nomination_id)
+    RETURNING c.id, c.project_id, c.entity_type, COALESCE(c.candidate_id, c.organization_id, c.faction_id) AS entity_id
+  LOOP
+    IF auth.uid() IS NOT NULL THEN
+      PERFORM private.audit_record_as(
+        auth.uid(), v_row.project_id, v_row.entity_type, v_row.entity_id, 'nomination.unconfirm', ARRAY[v_row.id::text]);
+    END IF;
+  END LOOP;
+  RETURN NULL;
 END;
 $$;
 

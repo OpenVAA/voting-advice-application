@@ -6,7 +6,7 @@
 -- - private.require_official_list() - refuse a caller who may not confirm the project's nominations
 -- - admin_official_list_data() - the candidates, nominations, constituencies and parties of one election
 -- - admin_match_identifiers() - the candidates that identity codes, birth dates or other identifiers name
--- - private.nomination_publish() - confirm a nomination, its candidate and everything they stand under
+-- - private.nomination_publish() - confirm a nomination, its entity and everything they stand under
 -- - admin_apply_official_list() - confirm, correct, add and unconfirm nominations, all or nothing
 --
 -- Depends on:
@@ -251,9 +251,9 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- nomination_publish: confirm a nomination, its candidate and everything they stand under
+-- nomination_publish: confirm a nomination, its entity and everything they stand under
 --
--- A nomination above it that asks for a parent of its own is passed over: that request is decided among the pending tasks. Each row that changes is recorded as `nomination.confirm` or `entity.confirm`.
+-- From the top down, because a nomination is confirmed only under a confirmed one. A nomination of the line that asks for a parent of its own cannot be confirmed before that request is decided among the pending tasks: SQLSTATE OV018, and nothing is written. Each row that changes is recorded as `nomination.confirm` or `entity.confirm`.
 --
 -- SECURITY INVOKER: the policies, the column grants and the triggers of each table decide every write.
 --------------------------------------------------------------------------------
@@ -265,9 +265,12 @@ DECLARE
 BEGIN
   FOR v_row IN
     SELECT l.* FROM private.nomination_lines(ARRAY[p_nomination_id]) AS l
-    WHERE NOT l.ready AND (l.depth = 0 OR NOT l.waiting)
+    WHERE NOT l.ready
     ORDER BY l.depth DESC
   LOOP
+    IF v_row.waiting THEN
+      RAISE EXCEPTION 'nomination_publish: nomination % asks for a parent that is not decided', v_row.id USING ERRCODE = 'OV018';
+    END IF;
     UPDATE public.nominations n SET confirmed = true WHERE n.id = v_row.id AND NOT n.confirmed;
     IF FOUND THEN
       PERFORM private.audit_record(p_project_id, v_row.entity_type, v_row.entity_id, 'nomination.confirm', ARRAY[v_row.id::text]);

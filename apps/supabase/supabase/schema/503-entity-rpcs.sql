@@ -444,6 +444,7 @@ SET
           'election_round', n.election_round, 'election_symbol', n.election_symbol,
           'confirmed', n.confirmed, 'custom_data', n.custom_data, 'updated_at', n.updated_at,
           'writable', private.nomination_writable(n, e, p_entity_type),
+          'confirmed_under', private.nominations_confirmed_under(n.id),
           'parent', CASE WHEN p.id IS NULL THEN NULL ELSE jsonb_build_object(
             'entity_type', p.entity_type,
             'entity_id', COALESCE(p.organization_id, p.faction_id, p.alliance_id),

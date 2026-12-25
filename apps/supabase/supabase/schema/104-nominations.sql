@@ -56,7 +56,7 @@ CREATE TABLE public.nominations (
   election_symbol text,
   -- The nomination this one sits under, per the hierarchy above. NO ACTION, not CASCADE, so deleting a parent never silently deletes the nominations under it: the delete is refused while children remain. NO ACTION rather than RESTRICT because the check runs at the end of the statement, which lets bulk_delete remove a parent and its children in one statement.
   parent_nomination_id uuid REFERENCES public.nominations (id) ON DELETE NO ACTION,
-  -- Whether an admin has confirmed the nomination; it is public only when this is true, and its entity and everything it is under are confirmed. The default is load-bearing: the column is absent from the INSERT column grant in 303-column-grants.sql, so every row an authenticated caller inserts starts unconfirmed.
+  -- Whether an admin has confirmed the nomination; it is public only when this is true and its entity is confirmed. It is true only while the parent nomination and its entity are confirmed too. The default is load-bearing: the column is absent from the INSERT column grant in 303-column-grants.sql, so every row an authenticated caller inserts starts unconfirmed.
   confirmed boolean NOT NULL DEFAULT false,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
   external_id text,
@@ -113,6 +113,48 @@ EXECUTE FUNCTION public.enforce_nomination_entity_columns ();
 CREATE TRIGGER enforce_nomination_confirmation_before_insert_or_update
 BEFORE INSERT OR UPDATE ON public.nominations FOR EACH ROW
 EXECUTE FUNCTION public.enforce_nomination_confirmation ();
+
+-- A nomination is confirmed only under a confirmed parent nomination of a confirmed entity, so those under one that stops being so are unconfirmed. AFTER and without a column list, because a BEFORE trigger is what turns the confirmation of an edited row off.
+CREATE TRIGGER unconfirm_nominations_under_after_update
+AFTER UPDATE ON public.nominations FOR EACH ROW WHEN (
+  (
+    OLD.confirmed
+    AND NOT NEW.confirmed
+  )
+  OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
+  OR NEW.faction_id IS DISTINCT FROM OLD.faction_id
+  OR NEW.alliance_id IS DISTINCT FROM OLD.alliance_id
+)
+EXECUTE FUNCTION public.unconfirm_nominations_under ();
+
+CREATE TRIGGER unconfirm_nominations_under_after_update
+AFTER UPDATE ON public.organizations FOR EACH ROW WHEN (
+  OLD.confirmed
+  AND NOT NEW.confirmed
+)
+EXECUTE FUNCTION public.unconfirm_nominations_under ();
+
+CREATE TRIGGER unconfirm_nominations_under_after_update
+AFTER UPDATE ON public.factions FOR EACH ROW WHEN (
+  OLD.confirmed
+  AND NOT NEW.confirmed
+)
+EXECUTE FUNCTION public.unconfirm_nominations_under ();
+
+CREATE TRIGGER unconfirm_nominations_under_after_update
+AFTER UPDATE ON public.alliances FOR EACH ROW WHEN (
+  OLD.confirmed
+  AND NOT NEW.confirmed
+)
+EXECUTE FUNCTION public.unconfirm_nominations_under ();
+
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.unconfirm_nominations_under ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
 
 -- Holds a candidate's nomination to having a parent nomination or naming a requested party, where the election's nomination shape requires one. Deferred to the end of the transaction, so that a writer may insert the candidate's row first and attach its party's row in a later statement.
 CREATE CONSTRAINT TRIGGER validate_nomination_parent_required

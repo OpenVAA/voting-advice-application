@@ -8,7 +8,7 @@
 -- - 011-validation-functions.sql (nomination_shape_rule, nomination_requests_parent), 104-nominations.sql
 -- - 301-auth-functions.sql (user_can, private.entity_project_id, private.nomination_id_in_contest, private.nominations_listed_under)
 -- - 503-entity-rpcs.sql (private.nomination_symbol_checked, private.parent_nomination_resolved, private.nomination_parent_target)
--- - 507-admin-contestant-rpcs.sql (private.audit_record), 510-tenancy-rpcs.sql (private.require_project_permission)
+-- - 507-admin-contestant-rpcs.sql (private.audit_record), 510-tenancy-rpcs.sql (private.require_project_permission), 522-official-list-rpcs.sql (private.nomination_publish)
 --------------------------------------------------------------------------------
 -- admin_parent_nomination: the nomination of any kind of parent at ONE contest, found or created
 --
@@ -76,13 +76,14 @@ $$;
 -- - `election_round`: an integer of at least 1; null or absent, the stored round, or for a new nomination the election's current one.
 -- - `election_symbol`: a string or null, as private.nomination_symbol_checked takes it.
 -- - `parent`: `{"kind": "none"}`, `{"kind": "entity", "entity_type", "entity_id"}` or, in an edit, `{"kind": "keep"}`: the same parent at the nomination's contest, or the same requested one. A candidate stands under an organization or a faction, an organization under an alliance and a faction always under its own organization, so the key is not read for a faction or an alliance. A parent with no nomination at the contest gets an unconfirmed one.
--- - `confirmed`: a boolean, optional. A new nomination is unconfirmed unless it says otherwise.
+-- - `confirmed`: a boolean, optional. A new nomination is unconfirmed unless it says otherwise. An edit that leaves it out keeps the confirmation, unless the nomination moves under a parent that is not confirmed.
+-- - `confirm_parents`: a boolean, optional. True, with `confirmed` true: the nominations it stands under and their entities are confirmed too (private.nomination_publish).
 --
 -- p_id names a nomination of the entity to edit, with the `updated_at` it was read with in p_expected_version; null adds one.
 --
 -- Returns `{"id", "updated_at", "parents_created"}`.
 --
--- Refusals: 42501 without `project.edit_nominations`, or without `nomination.confirm` when `confirmed` is true; 22023 for a value of another shape, an entity or a parent of another project, or confirming a nomination that asks for a parent; P0002 for a nomination that is not the entity's; OV007 for one written since it was read; OV016 when the election's nomination shape admits no nomination of the entity's or the parent's type; OV008 when it requires a parent and there is none; OV005 for a move to another contest while other nominations are listed under it; 23505 for a second nomination under the same parent at the same contest; and 23514 for a constituency that is not the election's.
+-- Refusals: 42501 without `project.edit_nominations`, or without `nomination.confirm` when `confirmed` is true; 22023 for a value of another shape, an entity or a parent of another project, or confirming a nomination that asks for a parent; P0002 for a nomination that is not the entity's; OV007 for one written since it was read; OV016 when the election's nomination shape admits no nomination of the entity's or the parent's type; OV008 when it requires a parent and there is none; OV005 for a move to another contest while other nominations are listed under it; OV018 for confirming it under a parent that is not confirmed; OV019, for a caller without `nomination.confirm`, for a confirmed nomination that has confirmed ones under it; 23505 for a second nomination under the same parent at the same contest; and 23514 for a constituency that is not the election's.
 --
 -- Adds one `nominations.write` row to public.admin_audit_log naming the nomination, and a `nomination.confirm` or `nomination.unconfirm` row when the save changes whether it is confirmed.
 --
@@ -127,6 +128,7 @@ BEGIN
      OR NOT COALESCE(pg_input_is_valid(p_nomination ->> 'constituency_id', 'uuid'), false)
      OR COALESCE(jsonb_typeof(p_nomination -> 'election_symbol'), 'null') NOT IN ('string', 'null')
      OR COALESCE(jsonb_typeof(p_nomination -> 'confirmed'), 'boolean') <> 'boolean'
+     OR COALESCE(jsonb_typeof(p_nomination -> 'confirm_parents'), 'boolean') <> 'boolean'
      OR COALESCE(jsonb_typeof(p_nomination -> 'election_round'), 'null') NOT IN ('number', 'null')
      OR NOT pg_input_is_valid(COALESCE(p_nomination ->> 'election_round', '1'), 'integer')
      OR (p_id IS NOT NULL AND p_expected_version IS NULL) THEN
@@ -156,7 +158,8 @@ BEGIN
     IF v_old.id IS NULL THEN
       RAISE EXCEPTION 'admin_save_nomination: no such nomination of the entity' USING ERRCODE = 'P0002';
     END IF;
-    IF v_old.updated_at <> p_expected_version THEN
+    -- now() is the transaction's own time: an import that unconfirmed the nomination with its party wrote it itself.
+    IF v_old.updated_at NOT IN (p_expected_version, now()) THEN
       RAISE EXCEPTION 'admin_save_nomination: the nomination has changed since it was read' USING ERRCODE = 'OV007';
     END IF;
     SELECT n.* INTO v_old_parent FROM public.nominations n WHERE n.id = v_old.parent_nomination_id;
@@ -213,6 +216,9 @@ BEGIN
   IF v_confirmed AND public.nomination_requests_parent(v_target.custom_data) THEN
     RAISE EXCEPTION 'admin_save_nomination: a nomination that asks for a parent cannot be confirmed' USING ERRCODE = '22023';
   END IF;
+  IF v_confirmed AND (p_nomination ->> 'confirm_parents')::boolean AND v_target.parent_nomination_id IS NOT NULL THEN
+    PERFORM private.nomination_publish(p_project_id, v_target.parent_nomination_id);
+  END IF;
 
   IF p_id IS NULL THEN
     INSERT INTO public.nominations (
@@ -247,6 +253,10 @@ BEGIN
   END IF;
   IF v_new.id IS NULL THEN
     RAISE EXCEPTION 'admin_save_nomination: the nomination could not be written' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_confirmed AND NOT v_new.confirmed THEN
+    RAISE EXCEPTION 'admin_save_nomination: the nomination is under a parent that is not confirmed' USING ERRCODE = 'OV018';
   END IF;
 
   PERFORM private.audit_record(p_project_id, p_entity_type, p_entity_id, 'nominations.write', ARRAY[v_new.id::text]);
