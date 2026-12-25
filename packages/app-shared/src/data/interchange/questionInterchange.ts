@@ -1,18 +1,14 @@
 import { bulkImportItems } from './core/bulkItems';
 import { interchangeFromStoredRows } from './core/fromStoredRows';
 import { parseInterchange } from './core/parse';
-import { parseImportJson, parseImportTable } from './core/parseImport';
-import { flattenTable, readTableRows, unflattenTable } from './core/table';
-import { withUnservedText } from './core/unservedText';
+import { unflattenTable } from './core/table';
 import { QUESTION_FORMAT } from './questionInterchange.schema';
 import type { BulkImportReference } from './core/bulkItems';
 import type { InterchangePatchItem } from './core/format';
 import type { StoredRowsInput, StoredRowsResult } from './core/fromStoredRows';
 import type { InterchangeParseResult, ParseInterchangeOptions } from './core/parse';
-import type { ImportParseResult, ParseImportOptions } from './core/parseImport';
 import type { ImportPatch } from './core/patch.schema';
-import type { TableOptions, TableParseResult, TableRowsOptions, TableRowsResult } from './core/table';
-import type { StoredUnservedText } from './core/unservedText';
+import type { TableOptions, TableParseResult } from './core/table';
 import type { InterchangeCategory, InterchangeQuestion, QuestionInterchange } from './questionInterchange.schema';
 
 /**
@@ -61,9 +57,6 @@ export type QuestionImportPatch = ImportPatch<(typeof QUESTION_FORMAT)['collecti
 /** The answer of the parse of a question document. */
 export type QuestionInterchangeParseResult = InterchangeParseResult<QuestionInterchange>;
 
-/** The answer of the parse of a question import. */
-export type QuestionImportParseResult = ImportParseResult<QuestionImportPatch>;
-
 /** The answer of the read of a question table as a document. */
 export type QuestionTableParseResult = TableParseResult<QuestionInterchange>;
 
@@ -88,38 +81,12 @@ export function parseQuestionInterchange(
   return parseInterchange(QUESTION_FORMAT, input, options);
 }
 
-/** {@link parseImportJson} of a question import. */
-export function parseQuestionImportJson(input: unknown, options?: ParseImportOptions): QuestionImportParseResult {
-  return parseImportJson(QUESTION_FORMAT, input, options);
-}
-
-/** {@link parseImportTable} of a question import. */
-export function parseQuestionImportTable(
-  rows: ReadonlyArray<ReadonlyArray<string>>,
-  options?: ParseImportOptions
-): QuestionImportParseResult {
-  return parseImportTable(QUESTION_FORMAT, rows, options);
-}
-
-/** {@link flattenTable} of a question document. */
-export function flattenQuestionTable(doc: QuestionInterchange, options?: TableOptions): Array<Array<string>> {
-  return flattenTable(QUESTION_FORMAT, doc, options);
-}
-
 /** {@link unflattenTable} of a question table. */
 export function unflattenQuestionTable(
   rows: ReadonlyArray<ReadonlyArray<string>>,
   options?: TableOptions
 ): QuestionTableParseResult {
   return unflattenTable(QUESTION_FORMAT, rows, options);
-}
-
-/** {@link readTableRows} of a question table. */
-export function readQuestionTableRows(
-  rows: ReadonlyArray<ReadonlyArray<string>>,
-  options?: TableRowsOptions
-): TableRowsResult {
-  return readTableRows(QUESTION_FORMAT, rows, options);
 }
 
 /** {@link interchangeFromStoredRows} of stored categories and questions, with the external ids of the elections and constituencies they are scoped to. */
@@ -136,7 +103,7 @@ export function questionInterchangeFromStoredRows({
   constituencyExternalIds: ReadonlyMap<string, string>;
 } & Pick<StoredRowsInput, 'locales' | 'unservedLocales'>): StoredRowsResult<QuestionInterchange> {
   return interchangeFromStoredRows(QUESTION_FORMAT, {
-    rows: { categories, questions },
+    rows: { question_categories: categories, questions },
     externalIds: { elections: electionExternalIds, constituencies: constituencyExternalIds },
     ...options
   });
@@ -148,18 +115,4 @@ export function toBulkImportItems(doc: QuestionInterchange): {
   questions: Array<BulkImportQuestionItem>;
 } {
   return bulkImportItems(QUESTION_FORMAT, doc) as unknown as ReturnType<typeof toBulkImportItems>;
-}
-
-/** {@link withUnservedText} of question categories and questions. */
-export function withStoredUnservedText<
-  TCategory extends { external_id: string },
-  TQuestion extends { external_id: string }
->(
-  items: { question_categories: ReadonlyArray<TCategory>; questions: ReadonlyArray<TQuestion> },
-  text: StoredUnservedText,
-  defaultLocale: string
-): { question_categories: Array<TCategory>; questions: Array<TQuestion> } {
-  return withUnservedText(QUESTION_FORMAT, items, text, defaultLocale) as ReturnType<
-    typeof withStoredUnservedText<TCategory, TQuestion>
-  >;
 }

@@ -10,7 +10,7 @@ import type { InterchangeCollection } from './format';
 type LocalizedValueCallback<TResult> = (value: Record<string, unknown>, path: Array<string | number>) => TResult;
 
 /**
- * A copy of an item with each localized object replaced by `fn`'s result, the key or the label deleted where `fn` answers `undefined`. A value or label that is not an object is kept as it is.
+ * A copy of an item with each localized object replaced by `fn`'s result, the key or the label deleted where `fn` answers `undefined`. A value or label that is not an object is kept as it is, and so are the locales inside answers, whose question alone tells whether a value is text by locale.
  * @param collection - The item's collection.
  * @param item - An item or a stored row.
  * @param fn - The replacement of one localized object.

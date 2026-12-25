@@ -1,7 +1,7 @@
 import { NOMINATION_SHAPE } from '@openvaa/data';
 import * as fields from './core/fields';
 import { defineInterchangeCollection, defineInterchangeFormat } from './core/format';
-import type { InterchangeDocument, InterchangeItemIssue } from './core/format';
+import type { InterchangeItemIssue } from './core/format';
 
 /**
  * The structure interchange format, version 1: one document of a project's elections, constituency groups and constituencies, which refer to each other by external id.
@@ -12,13 +12,9 @@ import type { InterchangeDocument, InterchangeItemIssue } from './core/format';
  */
 
 /** The elections of a document. */
-export const ELECTION_COLLECTION = /* @__PURE__ */ electionCollection();
-
-/** Build {@link ELECTION_COLLECTION}. */
-function electionCollection() {
-  return defineInterchangeCollection({
+export const ELECTION_COLLECTION = /* @__PURE__ */ (() =>
+  defineInterchangeCollection({
     kind: 'election',
-    key: 'elections',
     fields: {
       external_id: fields.externalId(),
       name: fields.kept(fields.localized()),
@@ -36,17 +32,12 @@ function electionCollection() {
       custom_data: fields.object()
     },
     issues: dateIssues
-  });
-}
+  }))();
 
 /** The constituency groups of a document. */
-export const CONSTITUENCY_GROUP_COLLECTION = /* @__PURE__ */ constituencyGroupCollection();
-
-/** Build {@link CONSTITUENCY_GROUP_COLLECTION}. */
-function constituencyGroupCollection() {
-  return defineInterchangeCollection({
+export const CONSTITUENCY_GROUP_COLLECTION = /* @__PURE__ */ (() =>
+  defineInterchangeCollection({
     kind: 'constituencyGroup',
-    key: 'constituency_groups',
     fields: {
       external_id: fields.externalId(),
       name: fields.kept(fields.localized()),
@@ -58,17 +49,12 @@ function constituencyGroupCollection() {
       subtype: fields.text(),
       custom_data: fields.object()
     }
-  });
-}
+  }))();
 
 /** The constituencies of a document. */
-export const CONSTITUENCY_COLLECTION = /* @__PURE__ */ constituencyCollection();
-
-/** Build {@link CONSTITUENCY_COLLECTION}. */
-function constituencyCollection() {
-  return defineInterchangeCollection({
+export const CONSTITUENCY_COLLECTION = /* @__PURE__ */ (() =>
+  defineInterchangeCollection({
     kind: 'constituency',
-    key: 'constituencies',
     fields: {
       external_id: fields.externalId(),
       name: fields.kept(fields.localized()),
@@ -81,15 +67,11 @@ function constituencyCollection() {
       subtype: fields.text(),
       custom_data: fields.object()
     }
-  });
-}
+  }))();
 
 /** The structure interchange format. */
-export const STRUCTURE_FORMAT = /* @__PURE__ */ structureFormat();
-
-/** Build {@link STRUCTURE_FORMAT}. */
-function structureFormat() {
-  return defineInterchangeFormat({
+export const STRUCTURE_FORMAT = /* @__PURE__ */ (() =>
+  defineInterchangeFormat({
     format: 'openvaa-structure',
     version: 1,
     collections: {
@@ -97,11 +79,7 @@ function structureFormat() {
       constituency_groups: CONSTITUENCY_GROUP_COLLECTION,
       constituencies: CONSTITUENCY_COLLECTION
     }
-  });
-}
-
-/** A structure interchange document. */
-export type StructureInterchange = InterchangeDocument<typeof STRUCTURE_FORMAT>;
+  }))();
 
 /** An election's first day may not be after its election day. ISO dates compare as text. */
 function dateIssues({

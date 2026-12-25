@@ -38,13 +38,9 @@ export const LOCALIZED_CUSTOM_DATA_PATHS = [
 ] as const;
 
 /** The question categories of a document. */
-export const QUESTION_CATEGORY_COLLECTION = /* @__PURE__ */ questionCategoryCollection();
-
-/** Build {@link QUESTION_CATEGORY_COLLECTION}. */
-function questionCategoryCollection() {
-  return defineInterchangeCollection({
+export const QUESTION_CATEGORY_COLLECTION = /* @__PURE__ */ (() =>
+  defineInterchangeCollection({
     kind: 'category',
-    key: 'categories',
     fields: {
       external_id: fields.externalId(),
       name: fields.kept(fields.localized()),
@@ -61,17 +57,12 @@ function questionCategoryCollection() {
       election_rounds: fields.integerList(),
       entity_type: fields.choiceList(ENTITY_TYPE)
     }
-  });
-}
+  }))();
 
 /** The questions of a document. The per-type preflight refuses what the database's `validate_question_choices` trigger or `@openvaa/data`'s question constructors refuse. */
-export const QUESTION_COLLECTION = /* @__PURE__ */ questionCollection();
-
-/** Build {@link QUESTION_COLLECTION}. */
-function questionCollection() {
-  return defineInterchangeCollection({
+export const QUESTION_COLLECTION = /* @__PURE__ */ (() =>
+  defineInterchangeCollection({
     kind: 'question',
-    key: 'questions',
     fields: {
       external_id: fields.externalId(),
       type: fields.required(fields.choice(QUESTION_TYPE)),
@@ -82,7 +73,7 @@ function questionCollection() {
       color: fields.color(),
       sort_order: fields.kept(fields.number()),
       subtype: fields.text(),
-      custom_data: fields.object({ localizedPaths: LOCALIZED_CUSTOM_DATA_PATHS }),
+      custom_data: fields.customData({ localizedPaths: LOCALIZED_CUSTOM_DATA_PATHS }),
       choices: fields.choices(),
       settings: fields.object(),
       allow_open: fields.boolean(),
@@ -94,15 +85,11 @@ function questionCollection() {
       entity_type: fields.choiceList(ENTITY_TYPE)
     },
     issues: choiceIssues
-  });
-}
+  }))();
 
 /** The question interchange format. */
-export const QUESTION_FORMAT = /* @__PURE__ */ questionFormat();
-
-/** Build {@link QUESTION_FORMAT}. */
-function questionFormat() {
-  return defineInterchangeFormat({
+export const QUESTION_FORMAT = /* @__PURE__ */ (() =>
+  defineInterchangeFormat({
     format: QUESTION_INTERCHANGE_FORMAT,
     version: QUESTION_INTERCHANGE_VERSION,
     collections: { question_categories: QUESTION_CATEGORY_COLLECTION, questions: QUESTION_COLLECTION },
@@ -122,8 +109,7 @@ function questionFormat() {
         'subtype'
       ]
     }
-  });
-}
+  }))();
 
 /** A question interchange document. */
 export type QuestionInterchange = InterchangeDocument<typeof QUESTION_FORMAT>;

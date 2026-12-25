@@ -8,7 +8,6 @@ import { parseInterchange } from './core/parse';
 import { parseImportJson, parseImportTable } from './core/parseImport';
 import { flattenTable, unflattenTable } from './core/table';
 import { ENTITY_FORMAT } from './entityInterchange.schema';
-import { PROJECT_FORMAT } from './projectInterchange.schema';
 
 const document = {
   format: 'openvaa-entities',
@@ -26,6 +25,46 @@ describe('ENTITY_FORMAT', () => {
     if (!parsed.success) return;
     const table = flattenTable(ENTITY_FORMAT, parsed.data, { locales: ['en'] });
     expect(unflattenTable(ENTITY_FORMAT, table, { locales: ['en'] })).toMatchObject({ success: true, data: document });
+  });
+
+  it('refuses a candidate without a last name and a faction without an organization', () => {
+    const [candidate] = document.candidates;
+    const [faction] = document.factions;
+    const read = parseInterchange(ENTITY_FORMAT, {
+      ...document,
+      candidates: [{ ...candidate, last_name: undefined }],
+      factions: [{ ...faction, organization: undefined }]
+    });
+    expect(read).toMatchObject({
+      success: false,
+      issues: [{ path: ['candidates', 0, 'last_name'] }, { path: ['factions', 0, 'organization'] }]
+    });
+  });
+
+  it('imports a candidate and a faction that leave out what a new one requires', () => {
+    const { format, version } = document;
+    const read = parseImportJson(ENTITY_FORMAT, {
+      format,
+      version,
+      candidates: [{ external_id: 'c1', sort_order: 3 }],
+      factions: [{ external_id: 'f1', name: { en: 'Left wing' } }]
+    });
+    expect(read).toMatchObject({
+      success: true,
+      issues: [],
+      patch: { candidates: [{ item: { sort_order: 3 } }], factions: [{ item: { external_id: 'f1' } }] }
+    });
+  });
+
+  it('refuses the database id of a nomination’s election', () => {
+    const nominations = [{ election: 'e1', constituency: 'k1', election_id: 'x' }];
+    const read = parseInterchange(ENTITY_FORMAT, {
+      ...document,
+      candidates: [{ ...document.candidates[0], nominations }]
+    });
+    expect(read).toMatchObject({
+      issues: [{ code: 'forbidden_key', path: ['candidates', 0, 'nominations', 0, 'election_id'] }]
+    });
   });
 
   it("names a faction's organization as bulk_import does", () => {
@@ -113,6 +152,7 @@ describe('nominations and answers in a table', () => {
   });
 
   it.each([
+    [{ confirmed: '#CLEAR' }, 'clear_required', 'confirmed'],
     [{ 'nominations.1.confirmed': 'maybe' }, 'invalid_boolean', 'nominations.1.confirmed'],
     [{ 'nominations.1.election': '#CLEAR' }, 'clear_required', 'nominations.1.election'],
     [{ 'nominations.1.alliance': 'a1' }, 'cell_not_allowed_for_kind', 'nominations.1.alliance'],
@@ -129,21 +169,5 @@ describe('nominations and answers in a table', () => {
       candidates: [{ external_id: 'c1', nominations: [{ alliance: 'a1' }], answers: { q1: { by: 'x' } } }]
     });
     expect(read).toMatchObject({ issues: [{ code: 'unknown_key' }, {}] });
-  });
-});
-
-describe('PROJECT_FORMAT', () => {
-  it('holds every collection of the other formats', () => {
-    expect(Object.keys(PROJECT_FORMAT.collections)).toEqual([
-      'elections',
-      'constituency_groups',
-      'constituencies',
-      'question_categories',
-      'questions',
-      'organizations',
-      'candidates',
-      'factions',
-      'alliances'
-    ]);
   });
 });

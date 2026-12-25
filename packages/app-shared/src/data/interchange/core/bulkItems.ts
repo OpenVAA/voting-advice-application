@@ -11,7 +11,7 @@ export type BulkImportReference = { external_id: string };
 /**
  * Map a parsed document to `bulk_import` items, by collection, in document order.
  *
- * A reference becomes `{ external_id }`, the form `bulk_import` resolves a relationship by, and a list of references a list of those. Every other key is carried as it is, and a key absent from the document is absent from the item, so an upsert leaves that column unchanged. No item carries a project or a row id.
+ * A reference becomes `{ external_id }`, the form `bulk_import` resolves a relationship by, and a list of references a list of those. The references of a record, such as a nomination's election, stay external ids, which the import's own rules resolve. Every other key is carried as it is, and a key absent from the document is absent from the item, so an upsert leaves that column unchanged. No item carries a project or a row id.
  * @param format - The format.
  * @param doc - A document {@link parseInterchange} accepted.
  */

@@ -34,7 +34,7 @@ test('Should have all explicit organizations and their data and nominations', ()
     const nomCandidateIds = removeDuplicates(
       orgNominationData
         .filter((n) => n.entityId === objData.id)
-        .flatMap((n) => n.candidates ?? n.factions?.flatMap((f) => f.candidates) ?? [])
+        .flatMap((n) => n.candidates ?? n.factions?.flatMap((f) => f.candidates ?? []) ?? [])
         .map((c) => c.entityId)
     );
     expect(

@@ -1,15 +1,17 @@
 /**
- * `parseQuestionImportJson` and `parseQuestionImportTable`: an import file read as a patch, with the source of every item, the issues of its items beside the accepted ones, the issues of the document refusing it outright, and a result the posted-patch schema accepts unchanged.
+ * `parseImportJson` and `parseImportTable`: an import file read as a patch, with the source of every item, the issues of its items beside the accepted ones, the issues of the document refusing it outright, and a result the posted-patch schema accepts unchanged.
  */
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { INTERCHANGE_CLEAR_TOKEN } from './core/clear';
-import { flattenQuestionTable, parseQuestionImportJson, parseQuestionImportTable } from './questionInterchange';
+import { parseImportJson, parseImportTable } from './core/parseImport';
+import { flattenTable } from './core/table';
 import { QUESTION_FORMAT } from './questionInterchange.schema';
 import { readCsv } from '../../utils/csv';
 import type { InterchangeIssue } from './core/errors';
-import type { QuestionImportParseResult, QuestionImportPatch } from './questionInterchange';
+import type { ImportParseResult } from './core/parseImport';
+import type { QuestionImportPatch } from './questionInterchange';
 
 const UUID = '0b6f1c1e-6a3d-4a8e-9c1e-2f4b5d6e7f80';
 const LOCALES = ['en', 'fi', 'sv'];
@@ -22,20 +24,20 @@ const fixture = JSON.parse(
 };
 
 /** The patch of a parse that must succeed, checked against the posted-patch schema. */
-function patchOf(result: QuestionImportParseResult): QuestionImportPatch {
+function patchOf(result: ImportParseResult<QuestionImportPatch>): QuestionImportPatch {
   if (!result.success) throw new Error(`Expected success, got ${JSON.stringify(result.issues)}`);
   expect(QUESTION_FORMAT.importSchema.parse(result.patch)).toEqual(result.patch);
   return result.patch;
 }
 
 /** The row-level issues of a parse that must succeed. */
-function rowIssuesOf(result: QuestionImportParseResult): Array<InterchangeIssue> {
+function rowIssuesOf(result: ImportParseResult<QuestionImportPatch>): Array<InterchangeIssue> {
   if (!result.success) throw new Error(`Expected success, got ${JSON.stringify(result.issues)}`);
   return result.issues;
 }
 
 /** The issues of a parse that must refuse the file. */
-function refusalOf(result: QuestionImportParseResult): Array<InterchangeIssue> {
+function refusalOf(result: ImportParseResult<QuestionImportPatch>): Array<InterchangeIssue> {
   if (result.success) throw new Error('Expected the file to be refused');
   return result.issues;
 }
@@ -59,11 +61,11 @@ function fixtureCsv(name: string): { rows: Array<Array<string>>; delimiter: ',' 
   return { rows: read.rows, delimiter: read.delimiter };
 }
 
-describe('parseQuestionImportJson', () => {
+describe('parseImportJson', () => {
   it('reads an export document into one item per category and question, in file order', () => {
-    const patch = patchOf(parseQuestionImportJson(fixture));
+    const patch = patchOf(parseImportJson(QUESTION_FORMAT, fixture));
     expect(patch.format_version).toBe(1);
-    expect(patch.categories.map(({ item }) => item.external_id)).toEqual(
+    expect(patch.question_categories.map(({ item }) => item.external_id)).toEqual(
       fixture.question_categories.map(({ external_id }) => external_id)
     );
     expect(patch.questions.map(({ item }) => item)).toEqual(fixture.questions);
@@ -73,12 +75,14 @@ describe('parseQuestionImportJson', () => {
   });
 
   it('answers no issues for an export document', () => {
-    expect(rowIssuesOf(parseQuestionImportJson(fixture))).toEqual([]);
+    expect(rowIssuesOf(parseImportJson(QUESTION_FORMAT, fixture))).toEqual([]);
   });
 
   it('reads a partial file and takes a missing collection as empty', () => {
-    const patch = patchOf(parseQuestionImportJson(json({ questions: [{ external_id: 'q1', name: { sv: 'x' } }] })));
-    expect(patch.categories).toEqual([]);
+    const patch = patchOf(
+      parseImportJson(QUESTION_FORMAT, json({ questions: [{ external_id: 'q1', name: { sv: 'x' } }] }))
+    );
+    expect(patch.question_categories).toEqual([]);
     expect(patch.questions).toEqual([
       { item: { external_id: 'q1', name: { sv: 'x' } }, source: { position: 0, columns: {}, empty: [] }, paths: [] }
     ]);
@@ -86,7 +90,8 @@ describe('parseQuestionImportJson', () => {
 
   it('moves empty-string locale values to source.empty', () => {
     const patch = patchOf(
-      parseQuestionImportJson(
+      parseImportJson(
+        QUESTION_FORMAT,
         json({
           questions: [
             {
@@ -113,36 +118,39 @@ describe('parseQuestionImportJson', () => {
 
   it('reads the clear token where it clears', () => {
     const patch = patchOf(
-      parseQuestionImportJson(json({ questions: [{ external_id: 'q1', info: { sv: '#CLEAR' }, color: '#CLEAR' }] }))
+      parseImportJson(
+        QUESTION_FORMAT,
+        json({ questions: [{ external_id: 'q1', info: { sv: '#CLEAR' }, color: '#CLEAR' }] })
+      )
     );
     expect(patch.questions[0].item).toEqual({ external_id: 'q1', info: { sv: '#CLEAR' }, color: '#CLEAR' });
   });
 
   describe('envelope', () => {
     it.each([null, [], 'x', 1])('refuses %j with not_an_object only', (input) => {
-      expect(refusalOf(parseQuestionImportJson(input))).toEqual([{ code: 'not_an_object', path: [] }]);
+      expect(refusalOf(parseImportJson(QUESTION_FORMAT, input))).toEqual([{ code: 'not_an_object', path: [] }]);
     });
 
     it('refuses another format with unsupported_format only', () => {
-      expect(refusalOf(parseQuestionImportJson({ format: 'x', version: 1, questions: 'bad' }))).toEqual([
+      expect(refusalOf(parseImportJson(QUESTION_FORMAT, { format: 'x', version: 1, questions: 'bad' }))).toEqual([
         { code: 'unsupported_format', path: ['format'] }
       ]);
     });
 
     it('refuses a missing version with missing_version only', () => {
-      expect(refusalOf(parseQuestionImportJson({ format: 'openvaa-questions', questions: 'bad' }))).toEqual([
+      expect(refusalOf(parseImportJson(QUESTION_FORMAT, { format: 'openvaa-questions', questions: 'bad' }))).toEqual([
         { code: 'missing_version', path: ['version'] }
       ]);
     });
 
     it('refuses another version with unsupported_version only', () => {
-      expect(refusalOf(parseQuestionImportJson(json({ version: 2, questions: 'bad' })))).toEqual([
+      expect(refusalOf(parseImportJson(QUESTION_FORMAT, json({ version: 2, questions: 'bad' })))).toEqual([
         { code: 'unsupported_version', path: ['version'], params: { version: '2' } }
       ]);
     });
 
     it('refuses an unknown top-level key and a collection that is not a list', () => {
-      expect(refusalOf(parseQuestionImportJson(json({ project_id: UUID, questions: {} })))).toEqual([
+      expect(refusalOf(parseImportJson(QUESTION_FORMAT, json({ project_id: UUID, questions: {} })))).toEqual([
         { code: 'forbidden_key', path: ['project_id'], params: { key: 'project_id' } },
         { code: 'invalid_type', path: ['questions'], params: { expected: 'array' } }
       ]);
@@ -163,7 +171,7 @@ describe('parseQuestionImportJson', () => {
     });
 
     it('come back beside the accepted items, with their JSON paths', () => {
-      expect(rowIssuesOf(parseQuestionImportJson(input))).toEqual([
+      expect(rowIssuesOf(parseImportJson(QUESTION_FORMAT, input))).toEqual([
         { code: 'clear_required', path: ['question_categories', 0, 'name'] },
         { code: 'uuid_reference', path: ['questions', 0, 'category'] },
         { code: 'forbidden_key', path: ['questions', 4, 'project_id'], params: { key: 'project_id' } },
@@ -174,15 +182,18 @@ describe('parseQuestionImportJson', () => {
     });
 
     it('leave their items out of the patch', () => {
-      const patch = patchOf(parseQuestionImportJson(input));
-      expect(patch.categories.map(({ item, source }) => [item.external_id, source.position])).toEqual([['c2', 1]]);
+      const patch = patchOf(parseImportJson(QUESTION_FORMAT, input));
+      expect(patch.question_categories.map(({ item, source }) => [item.external_id, source.position])).toEqual([
+        ['c2', 1]
+      ]);
       expect(patch.questions.map(({ item, source }) => [item.external_id, source.position])).toEqual([['q2', 1]]);
     });
   });
 
   it('drops the values of a supported but unserved locale with one unservedLocales notice', () => {
     const patch = patchOf(
-      parseQuestionImportJson(
+      parseImportJson(
+        QUESTION_FORMAT,
         json({
           questions: [
             { external_id: 'q1', name: { en: 'x', sv: 'y' }, info: { sv: 'z' } },
@@ -201,7 +212,8 @@ describe('parseQuestionImportJson', () => {
 
   it('drops an unserved locale from the localized records of custom_data and lists it in the notice', () => {
     const patch = patchOf(
-      parseQuestionImportJson(
+      parseImportJson(
+        QUESTION_FORMAT,
         json({
           questions: [
             {
@@ -221,7 +233,8 @@ describe('parseQuestionImportJson', () => {
 
   it('drops the unserved locales of the range labels, leaving out a label without any other and keeping plain text', () => {
     const patch = patchOf(
-      parseQuestionImportJson(
+      parseImportJson(
+        QUESTION_FORMAT,
         json({
           questions: [
             {
@@ -246,7 +259,8 @@ describe('parseQuestionImportJson', () => {
   it('refuses an unknown locale in a range label with invalid_locale at its path', () => {
     expect(
       rowIssuesOf(
-        parseQuestionImportJson(
+        parseImportJson(
+          QUESTION_FORMAT,
           json({ questions: [{ external_id: 'q1', custom_data: { rangeLabels: { bottom: { fl: 'B' } } } }] })
         )
       )
@@ -262,7 +276,10 @@ describe('parseQuestionImportJson', () => {
   it('refuses an unknown locale in the localized records of custom_data with invalid_locale', () => {
     expect(
       rowIssuesOf(
-        parseQuestionImportJson(json({ questions: [{ external_id: 'q1', custom_data: { terms: { fl: [] } } }] }))
+        parseImportJson(
+          QUESTION_FORMAT,
+          json({ questions: [{ external_id: 'q1', custom_data: { terms: { fl: [] } } }] })
+        )
       )
     ).toEqual([
       { code: 'invalid_locale', path: ['questions', 0, 'custom_data', 'terms', 'fl'], params: { locale: 'fl' } }
@@ -270,7 +287,7 @@ describe('parseQuestionImportJson', () => {
   });
 
   it('notes an external id in scientific notation', () => {
-    const patch = patchOf(parseQuestionImportJson(json({ questions: [{ external_id: '1.23E+15' }] })));
+    const patch = patchOf(parseImportJson(QUESTION_FORMAT, json({ questions: [{ external_id: '1.23E+15' }] })));
     expect(patch.notices).toEqual([
       { code: 'scientificId', column: 'external_id', params: { external_id: '1.23E+15' } }
     ]);
@@ -280,17 +297,17 @@ describe('parseQuestionImportJson', () => {
     const input = JSON.parse(
       '{"format":"openvaa-questions","version":1,"questions":[{"external_id":"q1","custom_data":{"__proto__":{"polluted":true}}}]}'
     ) as unknown;
-    expect(rowIssuesOf(parseQuestionImportJson(input))).toEqual([
+    expect(rowIssuesOf(parseImportJson(QUESTION_FORMAT, input))).toEqual([
       { code: 'invalid_value', path: ['questions', 0, 'custom_data', '__proto__'] }
     ]);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 });
 
-describe('parseQuestionImportTable', () => {
+describe('parseImportTable', () => {
   it('reads a table of external ids and one locale into a patch of that locale', () => {
     const { rows } = csv('format_version,kind,external_id,name.sv\r\n1,question,q1,Fråga\r\n');
-    const patch = patchOf(parseQuestionImportTable(rows, { locales: LOCALES }));
+    const patch = patchOf(parseImportTable(QUESTION_FORMAT, rows, { locales: LOCALES }));
     expect(patch.questions).toEqual([
       {
         item: { external_id: 'q1', name: { sv: 'Fråga' } },
@@ -298,19 +315,19 @@ describe('parseQuestionImportTable', () => {
         paths: []
       }
     ]);
-    expect(patch.categories).toEqual([]);
+    expect(patch.question_categories).toEqual([]);
   });
 
   it('lists an empty cell of a present column in source.empty and reads the clear token', () => {
     const { rows } = csv('format_version,kind,external_id,info.fi,info.sv\r\n1,question,q1,,#CLEAR\r\n');
-    const [{ item, source }] = patchOf(parseQuestionImportTable(rows, { locales: LOCALES })).questions;
+    const [{ item, source }] = patchOf(parseImportTable(QUESTION_FORMAT, rows, { locales: LOCALES })).questions;
     expect(item).toEqual({ external_id: 'q1', info: { sv: INTERCHANGE_CLEAR_TOKEN } });
     expect(source.empty).toEqual(['info.fi']);
   });
 
   it('carries the dotted values of a row and its empty dotted cells', () => {
     const { rows, delimiter } = fixtureCsv('dottedColumns.csv');
-    const patch = patchOf(parseQuestionImportTable(rows, { locales: ['en', 'fi'], delimiter }));
+    const patch = patchOf(parseImportTable(QUESTION_FORMAT, rows, { locales: ['en', 'fi'], delimiter }));
     const [likert, text] = patch.questions;
     expect(likert.paths.map(({ column }) => column)).toEqual([
       'choices.1.label.en',
@@ -326,13 +343,13 @@ describe('parseQuestionImportTable', () => {
         column: 'custom_data.infoSections'
       }
     ]);
-    expect(patch.categories[0].source).toMatchObject({ row: 1, position: 0 });
+    expect(patch.question_categories[0].source).toMatchObject({ row: 1, position: 0 });
     expect(text.source).toMatchObject({ row: 3, position: 1 });
   });
 
   it('carries the decimalComma notice of the Nordic Excel fixture', () => {
     const { rows, delimiter } = fixtureCsv('nordicExcel.csv');
-    const patch = patchOf(parseQuestionImportTable(rows, { locales: ['en', 'fi'], delimiter }));
+    const patch = patchOf(parseImportTable(QUESTION_FORMAT, rows, { locales: ['en', 'fi'], delimiter }));
     expect(patch.questions[0].item.sort_order).toBe(2.5);
     expect(patch.notices).toEqual([
       { code: 'decimalComma', row: 2, column: 'sort_order', params: { value: '2,5', number: 2.5 } }
@@ -343,7 +360,7 @@ describe('parseQuestionImportTable', () => {
     const { rows, delimiter } = fixtureCsv('spreadsheetPitfalls.csv');
 
     it('notes the scientific-notation id and refuses the near-miss token on its row', () => {
-      const result = parseQuestionImportTable(rows, { locales: ['en', 'fi'], delimiter });
+      const result = parseImportTable(QUESTION_FORMAT, rows, { locales: ['en', 'fi'], delimiter });
       expect(rowIssuesOf(result)).toEqual([
         {
           code: 'near_clear_token',
@@ -354,7 +371,7 @@ describe('parseQuestionImportTable', () => {
         }
       ]);
       const patch = patchOf(result);
-      expect(patch.categories.map(({ item }) => item.external_id)).toEqual(['007']);
+      expect(patch.question_categories.map(({ item }) => item.external_id)).toEqual(['007']);
       expect(patch.questions).toEqual([]);
       expect(patch.notices).toEqual([
         { code: 'scientificId', row: 2, column: 'external_id', params: { external_id: '1.23E+15' } }
@@ -364,7 +381,7 @@ describe('parseQuestionImportTable', () => {
     it('keeps the formula text as text once the near miss is gone', () => {
       const fixed = rows.map((row) => [...row]);
       fixed[2][fixed[0].indexOf('info.en')] = '';
-      const patch = patchOf(parseQuestionImportTable(fixed, { locales: ['en', 'fi'], delimiter }));
+      const patch = patchOf(parseImportTable(QUESTION_FORMAT, fixed, { locales: ['en', 'fi'], delimiter }));
       expect(patch.questions[0].item).toMatchObject({ external_id: '1.23E+15', name: { en: '=1+1', fi: 'Kaava' } });
     });
   });
@@ -381,7 +398,7 @@ describe('parseQuestionImportTable', () => {
         '1,category,c1,,5,,Category'
       ].join('\r\n') + '\r\n'
     );
-    const result = parseQuestionImportTable(rows, { locales: LOCALES });
+    const result = parseImportTable(QUESTION_FORMAT, rows, { locales: LOCALES });
 
     it('come back with their row and column while the file is accepted', () => {
       expect(rowIssuesOf(result)).toEqual([
@@ -403,9 +420,9 @@ describe('parseQuestionImportTable', () => {
       expect(patch.questions.map(({ item, source }) => [item.external_id, source.row, source.position])).toEqual([
         ['q1', 1, 0]
       ]);
-      expect(patch.categories.map(({ item, source }) => [item.external_id, source.row, source.position])).toEqual([
-        ['c1', 6, 0]
-      ]);
+      expect(
+        patch.question_categories.map(({ item, source }) => [item.external_id, source.row, source.position])
+      ).toEqual([['c1', 6, 0]]);
     });
   });
 
@@ -417,14 +434,14 @@ describe('parseQuestionImportTable', () => {
       ['mixed_versions', 'format_version,kind,external_id\r\n1,question,q1\r\n2,question,q2\r\n'],
       ['missing_version', 'format_version,kind,external_id\r\n,question,q1\r\n']
     ])('%s', (code, text) => {
-      expect(refusalOf(parseQuestionImportTable(csv(text).rows, { locales: LOCALES }))).toContainEqual(
+      expect(refusalOf(parseImportTable(QUESTION_FORMAT, csv(text).rows, { locales: LOCALES }))).toContainEqual(
         expect.objectContaining({ code })
       );
     });
 
     it('refuses an unsupported version', () => {
       expect(
-        refusalOf(parseQuestionImportTable(csv('format_version,kind,external_id\r\n2,question,q1\r\n').rows))
+        refusalOf(parseImportTable(QUESTION_FORMAT, csv('format_version,kind,external_id\r\n2,question,q1\r\n').rows))
       ).toEqual([
         { code: 'unsupported_version', path: ['version'], column: 'format_version', params: { version: '2' } }
       ]);
@@ -433,11 +450,11 @@ describe('parseQuestionImportTable', () => {
 
   it('reads every expansion of the export fixture into a patch the posted-patch schema accepts', () => {
     for (const expansion of ['default', 'all', 'none'] as const) {
-      const rows = flattenQuestionTable(fixture as never, { expansion });
-      const result = parseQuestionImportTable(rows);
+      const rows = flattenTable(QUESTION_FORMAT, fixture as never, { expansion });
+      const result = parseImportTable(QUESTION_FORMAT, rows);
       expect(rowIssuesOf(result)).toEqual([]);
       const patch = patchOf(result);
-      expect(patch.categories).toHaveLength(fixture.question_categories.length);
+      expect(patch.question_categories).toHaveLength(fixture.question_categories.length);
       expect(patch.questions).toHaveLength(fixture.questions.length);
     }
   });

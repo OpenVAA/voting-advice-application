@@ -3,7 +3,7 @@ import { isClearToken } from './clear';
 import { refusingPrototypeKeys } from './patch';
 import { isSafePathKey } from './paths';
 import { isPlainObject } from '../../utils/isPlainObject';
-import type { InterchangeCollections } from './format';
+import type { AnyInterchangeItem, InterchangeCollections } from './format';
 
 /**
  * The patch an import posts: what the items of a file say about stored rows, each with where it came from.
@@ -101,31 +101,41 @@ function pathValueIsConsistent({ root, choiceId, key, locale, path, value }: Imp
   return locale === undefined && path.length === 2 && typeof value === 'number';
 }
 
-/** The patch of an import: each collection's entries under the collection's import key, in file order. */
+/** The patch of an import: each collection's entries under the collection's name, in file order. */
 export type ImportPatch<TCollections extends InterchangeCollections = InterchangeCollections> = {
   format_version: number;
   notices: Array<ImportNotice>;
 } & {
-  [K in keyof TCollections as TCollections[K]['key']]: Array<ImportEntry<z.infer<TCollections[K]['patchSchema']>>>;
+  [K in keyof TCollections]: Array<ImportEntry<z.infer<TCollections[K]['patchSchema']>>>;
 };
 
 /** A patch of any format, whose items are read under the keys of its collections. */
 export type AnyImportPatch = Pick<ImportPatch, 'format_version' | 'notices'>;
 
 /**
+ * The entries of a patch under a collection's name, in file order; an empty list when the patch does not have the collection.
+ * @param patch - The patch, of any format.
+ * @param name - The collection's name.
+ */
+export function entriesOf(patch: AnyImportPatch, name: string): ReadonlyArray<ImportEntry<AnyInterchangeItem>> {
+  const entries = patch as AnyImportPatch & Readonly<Record<string, ReadonlyArray<ImportEntry<AnyInterchangeItem>>>>;
+  return Object.hasOwn(entries, name) ? entries[name] : [];
+}
+
+/**
  * The schema of the patch an import posts to the server: the file's format version, its items in file order with their sources and dotted values, and the notices of the parse. More than {@link IMPORT_MAX_ITEMS} items answer `out_of_range` before any item is read, and an own `__proto__` key anywhere `invalid_value`. The server parses the posted body with it, so it accepts exactly what the browser's parse can produce.
  * @param collections - The format's collections.
- * @param versions - The versions a read accepts.
+ * @param version - The format's version.
  */
 export function importPatchSchema<TCollections extends InterchangeCollections>(
   collections: TCollections,
-  versions: ReadonlyArray<number>
+  version: number
 ): z.ZodType<ImportPatch<TCollections>> {
-  const all = Object.values(collections);
+  const all = Object.entries(collections);
   const pathSchema = importPathValueSchema(collections);
   const entries = Object.fromEntries(
-    all.map(({ kind, key, patchSchema, pathRoots }) => [
-      key,
+    all.map(([name, { kind, patchSchema, pathRoots }]) => [
+      name,
       z.array(
         z
           .strictObject({ item: patchSchema, source: ImportSourceSchema, paths: z.array(pathSchema) })
@@ -146,13 +156,13 @@ export function importPatchSchema<TCollections extends InterchangeCollections>(
     .unknown()
     .superRefine((value, ctx) => {
       if (!isPlainObject(value)) return;
-      const count = all.reduce((sum, { key }) => sum + (Array.isArray(value[key]) ? value[key].length : 0), 0);
+      const count = all.reduce((sum, [name]) => sum + (Array.isArray(value[name]) ? value[name].length : 0), 0);
       if (count > IMPORT_MAX_ITEMS)
         ctx.addIssue({ code: 'custom', params: { code: 'out_of_range', maximum: IMPORT_MAX_ITEMS } });
     })
     .pipe(
       refusingPrototypeKeys(
-        z.strictObject({ format_version: z.literal(versions), ...entries, notices: z.array(ImportNoticeSchema) })
+        z.strictObject({ format_version: z.literal(version), ...entries, notices: z.array(ImportNoticeSchema) })
       )
     ) as unknown as z.ZodType<ImportPatch<TCollections>>;
 }

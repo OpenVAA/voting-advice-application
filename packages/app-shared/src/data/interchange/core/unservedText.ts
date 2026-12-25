@@ -10,12 +10,12 @@ import type { InterchangeCollection, InterchangeFormat } from './format';
 
 /** The stored text of one row in locales the project does not serve: by localized column, for each choice by `String(id)`, and for each record of `custom_data` keyed by locale by its path joined with `.`, such as `rangeLabels.top`. */
 export type UnservedText = {
-  [column: string]: Record<string, unknown> | undefined;
+  columns?: Record<string, Record<string, unknown>>;
   choiceLabels?: Record<string, Record<string, unknown>>;
   customData?: Record<string, Record<string, unknown>>;
 };
 
-/** The unserved text of the stored rows of each collection, under the collection's import key, by external id; a row without any is absent. */
+/** The unserved text of the stored rows of each collection, under the collection's name, by external id; a row without any is absent. */
 export type StoredUnservedText = Record<string, Map<string, UnservedText>>;
 
 /**
@@ -36,7 +36,7 @@ export function withUnservedText<TItems extends object>(
   for (const [name, collection] of collectionsOf(format))
     if (result[name])
       result[name] = result[name].map((item) =>
-        restored(collection, item, text[collection.key]?.get(item.external_id), defaultLocale)
+        restored(collection, item, text[name]?.get(item.external_id), defaultLocale)
       );
   return result as TItems;
 }
@@ -49,10 +49,10 @@ function restored<TItem extends { external_id: string }>(
   defaultLocale: string
 ): TItem {
   if (!unserved) return item;
-  const { choiceLabels, customData } = unserved;
+  const { columns, choiceLabels, customData } = unserved;
   const copy: Record<string, unknown> = { ...item };
   for (const column of collection.localizedKeys) {
-    const keys = unserved[column];
+    const keys = columns?.[column];
     if (!keys || !Object.hasOwn(copy, column)) continue;
     const value = copy[column];
     copy[column] = isPlainObject(value) ? { ...value, ...keys } : value === null ? { ...keys } : value;

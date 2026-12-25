@@ -35,7 +35,7 @@ test('Should have factions for all faction nominations', () => {
             n.constituency.id === objData.constituencyId &&
             contentsMatch(
               n.candidateNominations.map((o) => o.entity.id),
-              objData.candidates.map((o) => o.entityId)
+              objData.candidates!.map((o) => o.entityId)
             )
           )
             found++;

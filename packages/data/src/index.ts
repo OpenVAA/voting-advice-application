@@ -116,6 +116,8 @@ export {
   ensureString,
   ensureUnique,
   filtersApplyToIds,
+  formatName,
+  getDefaultSelectionBounds,
   getEffectiveSelectionBounds,
   isBooleanQuestion,
   isChoiceQuestion,

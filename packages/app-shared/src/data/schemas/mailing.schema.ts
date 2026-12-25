@@ -69,6 +69,8 @@ export const MailingTemplatesSchema = z.record(z.string(), z.strictObject({ subj
 /** A mailing as the list shows it. */
 export const MailingSummarySchema = z.strictObject({
   id: z.string(),
+  /** `message` for a mail an administrator writes, `announcement` for the fixed one to invited people, which is never a draft and holds no texts. */
+  kind: z.enum(['message', 'announcement']),
   entity_type: z.enum(['candidate', 'organization']),
   status: z.enum(MAILING_STATUSES),
   /** The subject by locale. */
@@ -126,7 +128,7 @@ export const MailingPreviewSchema = z.strictObject({
   locales: z.record(z.string(), count),
   limit: count,
   left: count,
-  problems: z.array(MassMailProblemSchema),
+  text_problems: z.array(MassMailProblemSchema),
   people: z.array(z.strictObject({ name: z.string(), email: z.string() })),
   sample: z.strictObject({ locale: z.string(), subject: z.string(), text: z.string(), html: z.string() }).nullable()
 });
@@ -137,9 +139,15 @@ export const MailingTestSchema = z.strictObject({ email: z.string() });
 /** The answer of `mailing-start`: how many people it is being sent to. */
 export const MailingStartSchema = z.strictObject({ recipients: count });
 
+/** A mailing's texts, by locale. */
 export type MailingTemplates = z.infer<typeof MailingTemplatesSchema>;
+/** A mailing as the list shows it. */
 export type MailingSummary = z.infer<typeof MailingSummarySchema>;
+/** A page of mailings. */
 export type MailingList = z.infer<typeof MailingListSchema>;
+/** One mailing, with its group and the recipients who were not sent it. */
 export type Mailing = z.infer<typeof MailingSchema>;
+/** A fault of a mailing's texts that keeps it from being sent. */
 export type MassMailProblem = z.infer<typeof MassMailProblemSchema>;
+/** Whom a draft would go to now, the faults of its texts and one recipient's copy. */
 export type MailingPreview = z.infer<typeof MailingPreviewSchema>;

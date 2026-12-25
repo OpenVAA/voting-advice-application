@@ -6,11 +6,9 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import {
-  parseQuestionInterchange,
-  questionInterchangeFromStoredRows,
-  withStoredUnservedText
-} from './questionInterchange';
+import { withUnservedText } from './core/unservedText';
+import { parseQuestionInterchange, questionInterchangeFromStoredRows } from './questionInterchange';
+import { QUESTION_FORMAT } from './questionInterchange.schema';
 import type { StoredQuestionCategoryRow, StoredQuestionRow } from './questionInterchange';
 import type { InterchangeCategory, InterchangeQuestion, QuestionInterchange } from './questionInterchange.schema';
 
@@ -207,7 +205,7 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
   const locales = ['en', 'fi', 'sv'];
 
   /** The fixture with Danish and an unknown locale added to a category's name and to the ordinal question's name, info and choice labels. */
-  function withUnservedText(): ReturnType<typeof storedFixture> {
+  function fixtureWithUnservedText(): ReturnType<typeof storedFixture> {
     const input = storedFixture();
     const categoryIndex = input.categories.findIndex(({ external_id }) => external_id === 'fx-cat-economy');
     const category = input.categories[categoryIndex];
@@ -228,7 +226,11 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
 
   it('leaves out every unserved key, keeps the served values identical and lists the left-out locales', () => {
     const plain = questionInterchangeFromStoredRows({ ...storedFixture(), locales });
-    const result = questionInterchangeFromStoredRows({ ...withUnservedText(), locales, unservedLocales: 'drop' });
+    const result = questionInterchangeFromStoredRows({
+      ...fixtureWithUnservedText(),
+      locales,
+      unservedLocales: 'drop'
+    });
     if (!plain.success || !result.success) throw new Error('expected success');
     expect(result.unservedLocales).toEqual(['da', 'xx']);
     expect(JSON.stringify(result.data)).not.toMatch(/"(da|xx)":/);
@@ -240,17 +242,22 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
   });
 
   it('answers the left-out text of the localized columns and choice labels by external id', () => {
-    const result = questionInterchangeFromStoredRows({ ...withUnservedText(), locales, unservedLocales: 'drop' });
+    const result = questionInterchangeFromStoredRows({
+      ...fixtureWithUnservedText(),
+      locales,
+      unservedLocales: 'drop'
+    });
     if (!result.success) throw new Error('expected success');
-    expect([...result.unservedText.categories]).toEqual([['fx-cat-economy', { name: { da: 'Økonomi' } }]]);
+    expect([...result.unservedText.question_categories]).toEqual([
+      ['fx-cat-economy', { columns: { name: { da: 'Økonomi' } } }]
+    ]);
     const ordinal = storedFixture().questions.find(({ external_id }) => external_id === 'fx-q-ordinal');
     const choiceIds = (ordinal?.choices as Array<{ id: string }>).map(({ id }) => id);
     expect([...result.unservedText.questions]).toEqual([
       [
         'fx-q-ordinal',
         {
-          name: { da: 'Dansk navn' },
-          info: { xx: 'Unknown' },
+          columns: { name: { da: 'Dansk navn' }, info: { xx: 'Unknown' } },
           choiceLabels: Object.fromEntries(choiceIds.map((id) => [id, { da: `da ${id}` }]))
         }
       ]
@@ -260,7 +267,7 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
   it('answers no unserved text when the unserved keys are refused', () => {
     const result = questionInterchangeFromStoredRows({ ...storedFixture(), locales });
     if (!result.success) throw new Error('expected success');
-    expect(result.unservedText.categories.size + result.unservedText.questions.size).toBe(0);
+    expect(result.unservedText.question_categories.size + result.unservedText.questions.size).toBe(0);
   });
 
   it('answers an empty list and the default document when every key is served', () => {
@@ -273,7 +280,7 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
 
   it('still refuses an unserved key by default and under refuse', () => {
     for (const unservedLocales of [undefined, 'refuse'] as const) {
-      const result = questionInterchangeFromStoredRows({ ...withUnservedText(), locales, unservedLocales });
+      const result = questionInterchangeFromStoredRows({ ...fixtureWithUnservedText(), locales, unservedLocales });
       expect(result.success).toBe(false);
       if (result.success) return;
       expect(result.issues).toContainEqual(
@@ -289,7 +296,7 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
   });
 
   it('still refuses a row without an external id under drop', () => {
-    const input = withUnservedText();
+    const input = fixtureWithUnservedText();
     input.questions[2] = { ...input.questions[2], external_id: null };
     const result = questionInterchangeFromStoredRows({ ...input, locales, unservedLocales: 'drop' });
     expect(result).toEqual({
@@ -328,7 +335,12 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
     if (!result.success) throw new Error(JSON.stringify(result.issues));
     const stored = result.data.questions.find(({ external_id }) => external_id === 'fx-q-text');
     const update = { external_id: 'fx-q-text', custom_data: { ...(stored?.custom_data as object), min: 2 } };
-    const written = withStoredUnservedText({ question_categories: [], questions: [update] }, result.unservedText, 'en');
+    const written = withUnservedText(
+      QUESTION_FORMAT,
+      { question_categories: [], questions: [update] },
+      result.unservedText,
+      'en'
+    );
     expect(written.questions[0].custom_data).toEqual({
       min: 2,
       infoSections: { en: [{ title: 'T' }], sv: [{ title: 'S' }] },
@@ -351,7 +363,12 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
     });
 
     const update = { external_id: 'fx-q-text', custom_data: exported?.custom_data };
-    const written = withStoredUnservedText({ question_categories: [], questions: [update] }, result.unservedText, 'en');
+    const written = withUnservedText(
+      QUESTION_FORMAT,
+      { question_categories: [], questions: [update] },
+      result.unservedText,
+      'en'
+    );
     expect(written.questions[0].custom_data).toEqual({ rangeLabels });
   });
 

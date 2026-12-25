@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { VersionSchema } from './rowFragments.schema';
 
 /**
- * What an administrator sends to set an entity's nominations and to invite its people, and the answers of the functions of `516-admin-nomination-rpcs.sql` that write them.
+ * What an administrator sends to set an entity's nominations and to invite its people, and the answers of the functions of `516-admin-nomination-rpcs.sql` and `523-admin-invitation-rpcs.sql` that write them.
  *
  * Every object is strict at its own level: an answer with a key that this file does not name is refused rather than silently cut.
  */
@@ -15,7 +15,7 @@ export const EXISTING_INVITATION_CHOICES = ['skip', 'replace', 'add'] as const;
 export type ExistingInvitationChoice = (typeof EXISTING_INVITATION_CHOICES)[number];
 
 /** The most entities one call makes codes for. */
-export const MAX_CODES_PER_CALL = 1000;
+export const MAX_INVITATION_CODES_PER_CALL = 1000;
 
 /** The most entities one announcement names. */
 export const MAX_ANNOUNCED_ENTITIES = 5000;
@@ -56,7 +56,7 @@ export const ContestantCreatedReplySchema = z.strictObject({
 });
 
 /** The answer of `admin_create_codes`: one entry per entity asked for, in that order. Only a `created` one has a code, which is told here alone. */
-export const CodesReplySchema = z.array(
+export const InvitationCodesReplySchema = z.array(
   z.discriminatedUnion('outcome', [
     z.strictObject({ id: z.string(), outcome: z.literal('created'), invitation_id: z.string(), code: z.string() }),
     z.strictObject({
@@ -68,7 +68,7 @@ export const CodesReplySchema = z.array(
   ])
 );
 
-/** The answer of `admin_invitation_audience`: of the entities asked for, how many there are, how many have an account, an open code and an open invitation by email (with an account or not), and how many addresses those invitations go to. */
+/** The answer of `admin_invitation_counts`: of the entities asked for, how many there are, how many have an account, an open code and an open invitation by email (with an account or not), and how many addresses those invitations go to. */
 export const InvitationAudienceSchema = z.strictObject({
   entities: z.number().int().nonnegative(),
   accounts: z.number().int().nonnegative(),
@@ -80,7 +80,7 @@ export const InvitationAudienceSchema = z.strictObject({
 /** A nomination as an administrator sets it. */
 export type NominationInput = z.infer<typeof NominationInputSchema>;
 /** One entity's outcome of `admin_create_codes`. */
-export type CodeOutcome = z.infer<typeof CodesReplySchema>[number];
+export type InvitationCodeOutcome = z.infer<typeof InvitationCodesReplySchema>[number];
 /** Whom an announcement reaches. */
 export type InvitationAudience = z.infer<typeof InvitationAudienceSchema>;
 /** How a new contestant is invited. */

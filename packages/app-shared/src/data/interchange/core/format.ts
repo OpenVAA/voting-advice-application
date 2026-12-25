@@ -26,11 +26,9 @@ export type InterchangeItemIssue = {
 };
 
 /** What a collection is described by. */
-export type InterchangeCollectionInput<TFields extends InterchangeFields, TKey extends string = string> = {
+export type InterchangeCollectionInput<TFields extends InterchangeFields> = {
   /** The value of the `kind` cell of the collection's rows in a table. */
   kind: string;
-  /** The key of the collection's items in an import. */
-  key: TKey;
   /** The fields, in the order a document writes them. */
   fields: TFields & { external_id: InterchangeField };
   /**
@@ -45,12 +43,11 @@ export type InterchangeCollectionInput<TFields extends InterchangeFields, TKey e
  * @param input - See {@link InterchangeCollectionInput}.
  * @returns The description, with the schemas and the lists derived from its fields.
  */
-export function defineInterchangeCollection<const TFields extends InterchangeFields, const TKey extends string>({
+export function defineInterchangeCollection<const TFields extends InterchangeFields>({
   kind,
-  key,
   fields,
   issues
-}: InterchangeCollectionInput<TFields, TKey>) {
+}: InterchangeCollectionInput<TFields>) {
   const entries = Object.entries<InterchangeField>(fields);
   const objectSchema = z.strictObject(mapFields(fields, ({ schema }) => schema) as DocumentShape<TFields>);
   const schema = objectSchema.superRefine((item, ctx) => {
@@ -63,7 +60,6 @@ export function defineInterchangeCollection<const TFields extends InterchangeFie
   }
   return {
     kind,
-    key,
     fields,
     issues: issues as InterchangeCollection['issues'],
     /** An item's keys before `issues`. */
@@ -92,7 +88,6 @@ export function defineInterchangeCollection<const TFields extends InterchangeFie
 /** A described collection. */
 export type InterchangeCollection = {
   kind: string;
-  key: string;
   fields: InterchangeFields;
   /** The problems of an item whose fields are each valid, as {@link InterchangeCollectionInput} gives them. */
   issues?: (item: Readonly<Record<string, unknown>>) => ReadonlyArray<InterchangeItemIssue>;
@@ -107,17 +102,15 @@ export type InterchangeCollection = {
   answerKeys: ReadonlyArray<string>;
 };
 
-/** The collections of a format by their names, which are their tables' and their keys in a document. */
+/** The collections of a format by their names, which are their tables' and their keys in a document and in an import. */
 export type InterchangeCollections = Readonly<Record<string, InterchangeCollection>>;
 
 /** What a format is described by. */
 export type InterchangeFormatInput<TCollections extends InterchangeCollections, TVersion extends number> = {
   /** The value of a document's `format` key. */
   format: string;
-  /** The version an export writes. */
+  /** The version an export writes and a read accepts. */
   version: TVersion;
-  /** The versions a read accepts. @defaultValue the written version alone */
-  supportedVersions?: ReadonlyArray<number>;
   /** The collections, in the order a document writes them. */
   collections: TCollections;
   /** The order of the table's columns around the localized ones. @defaultValue the text, number and boolean columns before them, the JSON columns after them */
@@ -135,37 +128,31 @@ const DATABASE_KEYS = ['id', 'project_id', 'created_at', 'updated_at', 'image'] 
 export function defineInterchangeFormat<
   const TCollections extends InterchangeCollections,
   const TVersion extends number
->({
-  format,
-  version,
-  supportedVersions = [version],
-  collections,
-  columns
-}: InterchangeFormatInput<TCollections, TVersion>) {
+>({ format, version, collections, columns }: InterchangeFormatInput<TCollections, TVersion>) {
   return {
     format,
     version,
-    supportedVersions,
     collections,
     /** The keys a document refuses with `forbidden_key`: the database's own and the columns that hold a reference as an id. */
     forbiddenKeys: [
       ...DATABASE_KEYS,
       ...new Set(
-        Object.values(collections).flatMap(({ fields }) =>
-          Object.values(fields).flatMap(({ reference }) => (reference ? [reference.column] : []))
-        )
+        Object.values(collections)
+          .flatMap(({ fields }) => Object.values(fields))
+          .flatMap((field) => [field, ...Object.values(field.members ?? {})])
+          .flatMap(({ reference }) => (reference ? [reference.column] : []))
       )
     ],
     /** A document. Every collection is required, so an export writes each even when it is empty. */
     documentSchema: z.strictObject({
       format: z.literal(format),
-      version: z.literal(supportedVersions as ReadonlyArray<TVersion>),
+      version: z.literal(version),
       ...(Object.fromEntries(Object.entries(collections).map(([name, { schema }]) => [name, z.array(schema)])) as {
         [K in keyof TCollections]: z.ZodArray<TCollections[K]['schema']>;
       })
     }),
     /** An import's posted patch. */
-    importSchema: importPatchSchema(collections, supportedVersions as ReadonlyArray<TVersion>),
+    importSchema: importPatchSchema(collections, version),
     /** The columns of the table form. */
     table: tableLayout(collections, columns)
   };
@@ -175,7 +162,6 @@ export function defineInterchangeFormat<
 export type InterchangeFormat<TCollections extends InterchangeCollections = InterchangeCollections> = {
   format: string;
   version: number;
-  supportedVersions: ReadonlyArray<number>;
   collections: TCollections;
   forbiddenKeys: ReadonlyArray<string>;
   documentSchema: z.ZodType;

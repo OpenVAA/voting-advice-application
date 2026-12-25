@@ -5,12 +5,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { INTERCHANGE_CLEAR_TOKEN } from './core/clear';
-import {
-  flattenQuestionTable,
-  parseQuestionInterchange,
-  readQuestionTableRows,
-  unflattenQuestionTable
-} from './questionInterchange';
+import { flattenTable, readTableRows } from './core/table';
+import { parseQuestionInterchange, unflattenQuestionTable } from './questionInterchange';
 import { QUESTION_FORMAT } from './questionInterchange.schema';
 import { readCsv, writeCsv } from '../../utils/csv';
 import type { InterchangeIssue } from './core/errors';
@@ -83,7 +79,7 @@ function semicolonLfCsv(rows: ReadonlyArray<ReadonlyArray<string>>): Uint8Array 
 
 /** Document to table to CSV bytes to table to document, under an expansion. */
 function roundTrip(document: QuestionInterchange, expansion?: TableExpansion): QuestionInterchange {
-  return dataOf(unflattenQuestionTable(rowsOf(writeCsv(flattenQuestionTable(document, { expansion })))));
+  return dataOf(unflattenQuestionTable(rowsOf(writeCsv(flattenTable(QUESTION_FORMAT, document, { expansion })))));
 }
 
 /** A small valid table to break in the refusal cases: one category and one question. */
@@ -106,16 +102,16 @@ const SMALL = doc(
 
 /** The flattened small table with one cell of a data row replaced. */
 function withCell(row: number, column: string, value: string): Array<Array<string>> {
-  const rows = flattenQuestionTable(SMALL).map((r) => [...r]);
+  const rows = flattenTable(QUESTION_FORMAT, SMALL).map((r) => [...r]);
   const index = rows[0].indexOf(column);
   if (index < 0) throw new Error(`No column ${column}`);
   rows[row][index] = value;
   return rows;
 }
 
-describe('flattenQuestionTable', () => {
+describe('flattenTable', () => {
   it('Default layout: writes the fixed columns in order around one column per localized field and locale, choice labels after choices, categories first', () => {
-    const rows = flattenQuestionTable(fixture);
+    const rows = flattenTable(QUESTION_FORMAT, fixture);
     const header = rows[0];
     expect(header.slice(0, 8)).toEqual(QUESTION_FORMAT.table.leading);
     expect(header.slice(8, 14)).toEqual(['name.en', 'name.fi', 'short_name.en', 'short_name.fi', 'info.en', 'info.fi']);
@@ -139,7 +135,7 @@ describe('flattenQuestionTable', () => {
   });
 
   it('follows the given locale order and leaves the cells of a locale the document lacks empty', () => {
-    const rows = flattenQuestionTable(fixture, { locales: ['fi', 'en', 'sv'] });
+    const rows = flattenTable(QUESTION_FORMAT, fixture, { locales: ['fi', 'en', 'sv'] });
     const header = rows[0];
     expect(header.filter((column) => column.startsWith('name.'))).toEqual(['name.fi', 'name.en', 'name.sv']);
     const sv = header.indexOf('name.sv');
@@ -171,7 +167,7 @@ describe('the expansion', () => {
   }
 
   it('Default writes choice ids, order and normalizableValue in the cell and one label column per locale, empty ones included', () => {
-    const rows = flattenQuestionTable(LIKERT, { locales: ['en', 'fi'] });
+    const rows = flattenTable(QUESTION_FORMAT, LIKERT, { locales: ['en', 'fi'] });
     expect(cellOf(rows, 2, 'choices')).toBe('[{"id":"1","normalizableValue":1}]');
     expect(cellOf(rows, 2, 'choices.1.label.en')).toBe('Agree');
     expect(cellOf(rows, 2, 'choices.1.label.fi')).toBe('');
@@ -181,7 +177,7 @@ describe('the expansion', () => {
   });
 
   it('None writes each localized field and choices as one JSON cell, and no localized or dotted column', () => {
-    const rows = flattenQuestionTable(LIKERT, { locales: ['en', 'fi'], expansion: 'none' });
+    const rows = flattenTable(QUESTION_FORMAT, LIKERT, { locales: ['en', 'fi'], expansion: 'none' });
     expect(rows[0].filter((column) => column.includes('.'))).toEqual([]);
     expect(rows[0].slice(8, 11)).toEqual(['name', 'short_name', 'info']);
     expect(cellOf(rows, 2, 'name')).toBe('{"en":"Q"}');
@@ -190,7 +186,7 @@ describe('the expansion', () => {
   });
 
   it('All expands custom_data, settings, color and every choice key into dotted columns holding JSON values', () => {
-    const rows = flattenQuestionTable(LIKERT, { locales: ['en', 'fi'], expansion: 'all' });
+    const rows = flattenTable(QUESTION_FORMAT, LIKERT, { locales: ['en', 'fi'], expansion: 'all' });
     expect(cellOf(rows, 2, 'choices')).toBe('[{"id":"1"}]');
     expect(cellOf(rows, 2, 'choices.1.normalizableValue')).toBe('1');
     expect(cellOf(rows, 2, 'custom_data')).toBe('');
@@ -221,7 +217,7 @@ describe('the expansion', () => {
           }
         ]
       );
-      const rows = flattenQuestionTable(colliding, { locales: ['en'], expansion });
+      const rows = flattenTable(QUESTION_FORMAT, colliding, { locales: ['en'], expansion });
       expect(rows[0].filter((column) => column.startsWith('choices.'))).toEqual([]);
       expect(JSON.parse(cellOf(rows, 2, 'choices'))).toEqual(colliding.questions[0].choices);
     }
@@ -252,7 +248,7 @@ describe('the expansion', () => {
         }
       ]
     );
-    const rows = flattenQuestionTable(two, { locales: ['en'], expansion: 'all' });
+    const rows = flattenTable(QUESTION_FORMAT, two, { locales: ['en'], expansion: 'all' });
     expect(rows[0].filter((column) => column.startsWith('choices.'))).toEqual([
       'choices.b.label.en',
       'choices.a.label.en',
@@ -287,12 +283,12 @@ describe('round trip through CSV bytes', () => {
   });
 
   it('round-trips the whole fixture with empty columns for a locale it lacks', () => {
-    const rows = flattenQuestionTable(fixture, { locales: ['fi', 'en', 'sv'] });
+    const rows = flattenTable(QUESTION_FORMAT, fixture, { locales: ['fi', 'en', 'sv'] });
     expect(dataOf(unflattenQuestionTable(rowsOf(writeCsv(rows))))).toEqual(fixture);
   });
 
   it('round-trips the whole fixture saved with semicolons and LF line ends', () => {
-    const bytes = semicolonLfCsv(flattenQuestionTable(fixture));
+    const bytes = semicolonLfCsv(flattenTable(QUESTION_FORMAT, fixture));
     const read = readCsv(bytes);
     expect(read.success && read.delimiter).toBe(';');
     expect(dataOf(unflattenQuestionTable(rowsOf(bytes)))).toEqual(fixture);
@@ -311,7 +307,7 @@ describe('unflattenQuestionTable cells', () => {
   });
 
   it('skips an all-empty row', () => {
-    const rows = flattenQuestionTable(SMALL);
+    const rows = flattenTable(QUESTION_FORMAT, SMALL);
     const blank = rows[0].map(() => '');
     expect(dataOf(unflattenQuestionTable([rows[0], blank, ...rows.slice(1), ['']]))).toEqual(SMALL);
   });
@@ -324,7 +320,7 @@ describe('unflattenQuestionTable cells', () => {
 
 describe('unflattenQuestionTable refusals', () => {
   it('refuses a header without kind with missing_column', () => {
-    const rows = flattenQuestionTable(SMALL);
+    const rows = flattenTable(QUESTION_FORMAT, SMALL);
     const index = rows[0].indexOf('kind');
     const without = rows.map((row) => row.filter((_, i) => i !== index));
     expect(issuesOf(unflattenQuestionTable(without))).toContainEqual(
@@ -333,21 +329,21 @@ describe('unflattenQuestionTable refusals', () => {
   });
 
   it('refuses an unknown column with unknown_column', () => {
-    const rows = flattenQuestionTable(SMALL).map((row, i) => [...row, i === 0 ? 'bogus' : '']);
+    const rows = flattenTable(QUESTION_FORMAT, SMALL).map((row, i) => [...row, i === 0 ? 'bogus' : '']);
     expect(issuesOf(unflattenQuestionTable(rows))).toContainEqual(
       expect.objectContaining({ code: 'unknown_column', column: 'bogus' })
     );
   });
 
   it('refuses a column named twice with duplicate_column', () => {
-    const rows = flattenQuestionTable(SMALL).map((row, i) => [...row, i === 0 ? 'name.en' : '']);
+    const rows = flattenTable(QUESTION_FORMAT, SMALL).map((row, i) => [...row, i === 0 ? 'name.en' : '']);
     expect(issuesOf(unflattenQuestionTable(rows))).toContainEqual(
       expect.objectContaining({ code: 'duplicate_column', column: 'name.en' })
     );
   });
 
   it('refuses a row one cell short with ragged_row', () => {
-    const rows = flattenQuestionTable(SMALL).map((row) => [...row]);
+    const rows = flattenTable(QUESTION_FORMAT, SMALL).map((row) => [...row]);
     rows[2].pop();
     expect(issuesOf(unflattenQuestionTable(rows))).toContainEqual(
       expect.objectContaining({ code: 'ragged_row', row: 2 })
@@ -446,7 +442,7 @@ describe('unflattenQuestionTable refusals', () => {
   });
 
   it('carries the localized column of a parse issue of a translation', () => {
-    const rows = flattenQuestionTable(SMALL, { locales: ['en', 'fi', 'sv'] }).map((row) => [...row]);
+    const rows = flattenTable(QUESTION_FORMAT, SMALL, { locales: ['en', 'fi', 'sv'] }).map((row) => [...row]);
     rows[1][rows[0].indexOf('name.sv')] = 'Ett';
     expect(issuesOf(unflattenQuestionTable(rows, { locales: ['en', 'fi'] }))).toContainEqual(
       expect.objectContaining({ code: 'invalid_locale', column: 'name.sv' })
@@ -469,7 +465,7 @@ describe('formula neutralisation', () => {
   );
 
   it('prefixes one apostrophe to every text cell that starts with a formula trigger', () => {
-    const rows = flattenQuestionTable(FORMULAS);
+    const rows = flattenTable(QUESTION_FORMAT, FORMULAS);
     function cell(column: string): string {
       return rows[2][rows[0].indexOf(column)];
     }
@@ -481,8 +477,8 @@ describe('formula neutralisation', () => {
 
   it('reads the escaped cells back to the original document, in both modes', () => {
     expect(roundTrip(FORMULAS)).toEqual(FORMULAS);
-    const rows = rowsOf(writeCsv(flattenQuestionTable(FORMULAS)));
-    const { item } = readsOf(readQuestionTableRows(rows, { mode: 'patch' }))[1];
+    const rows = rowsOf(writeCsv(flattenTable(QUESTION_FORMAT, FORMULAS)));
+    const { item } = readsOf(readTableRows(QUESTION_FORMAT, rows, { mode: 'patch' }))[1];
     expect(item).toMatchObject({
       external_id: '+1',
       name: FORMULAS.questions[0].name,
@@ -493,10 +489,10 @@ describe('formula neutralisation', () => {
 
   it('exports a stored text equal to the clear token escaped and reads it back as text in both modes', () => {
     const stored = doc([{ ...SMALL.question_categories[0], info: { en: INTERCHANGE_CLEAR_TOKEN } }]);
-    const rows = flattenQuestionTable(stored);
+    const rows = flattenTable(QUESTION_FORMAT, stored);
     expect(rows[1][rows[0].indexOf('info.en')]).toBe("'#CLEAR");
     expect(dataOf(unflattenQuestionTable(rows))).toEqual(stored);
-    expect(readsOf(readQuestionTableRows(rows, { mode: 'patch' }))[0].item.info).toEqual({
+    expect(readsOf(readTableRows(QUESTION_FORMAT, rows, { mode: 'patch' }))[0].item.info).toEqual({
       en: INTERCHANGE_CLEAR_TOKEN
     });
   });
@@ -505,24 +501,26 @@ describe('formula neutralisation', () => {
 describe('the clear token in a cell', () => {
   /** The small table in three locales with one cell of a data row replaced. */
   function withSvCell(row: number, column: string, value: string): Array<Array<string>> {
-    const rows = flattenQuestionTable(SMALL, { locales: ['en', 'fi', 'sv'] }).map((r) => [...r]);
+    const rows = flattenTable(QUESTION_FORMAT, SMALL, { locales: ['en', 'fi', 'sv'] }).map((r) => [...r]);
     rows[row][rows[0].indexOf(column)] = value;
     return rows;
   }
 
   it('reads the token as the value of its key in patch mode', () => {
-    const reads = readsOf(readQuestionTableRows(withSvCell(1, 'info.sv', '#CLEAR'), { mode: 'patch' }));
+    const reads = readsOf(readTableRows(QUESTION_FORMAT, withSvCell(1, 'info.sv', '#CLEAR'), { mode: 'patch' }));
     expect(reads[0].item.info).toEqual({ sv: INTERCHANGE_CLEAR_TOKEN });
   });
 
   it('reads the token in a JSON column before parsing the cell as JSON in patch mode', () => {
-    const reads = readsOf(readQuestionTableRows(withSvCell(1, 'color', '#CLEAR'), { mode: 'patch' }));
+    const reads = readsOf(readTableRows(QUESTION_FORMAT, withSvCell(1, 'color', '#CLEAR'), { mode: 'patch' }));
     expect(reads[0].item.color).toBe(INTERCHANGE_CLEAR_TOKEN);
     expect(reads[0].columns.color).toBe('color');
   });
 
   it.each(['#clear', ' #CLEAR', '#CLEAR '])('refuses the near miss %j with near_clear_token in patch mode', (cell) => {
-    expect(readIssuesOf(readQuestionTableRows(withSvCell(1, 'info.sv', cell), { mode: 'patch' }))).toContainEqual({
+    expect(
+      readIssuesOf(readTableRows(QUESTION_FORMAT, withSvCell(1, 'info.sv', cell), { mode: 'patch' }))
+    ).toContainEqual({
       code: 'near_clear_token',
       path: [],
       row: 1,
@@ -548,7 +546,7 @@ describe('decimal commas', () => {
     const read = readCsv(bytes);
     if (!read.success) throw new Error(read.code);
     expect(read.delimiter).toBe(';');
-    const result = readQuestionTableRows(read.rows, {
+    const result = readTableRows(QUESTION_FORMAT, read.rows, {
       mode: 'patch',
       delimiter: read.delimiter,
       locales: ['en', 'fi']
@@ -567,9 +565,9 @@ describe('decimal commas', () => {
       'format_version,kind,external_id,category_type,sort_order,name.en\r\n1,category,c1,opinion,2,5,One\r\n';
     const read = readCsv(new TextEncoder().encode(text));
     if (!read.success) throw new Error(read.code);
-    expect(readIssuesOf(readQuestionTableRows(read.rows, { mode: 'patch', delimiter: read.delimiter }))).toContainEqual(
-      expect.objectContaining({ code: 'ragged_row', row: 1 })
-    );
+    expect(
+      readIssuesOf(readTableRows(QUESTION_FORMAT, read.rows, { mode: 'patch', delimiter: read.delimiter }))
+    ).toContainEqual(expect.objectContaining({ code: 'ragged_row', row: 1 }));
   });
 
   it('refuses a decimal comma in a number cell unless the file is semicolon-delimited', () => {
@@ -580,18 +578,20 @@ describe('decimal commas', () => {
 
   it('refuses a date-like sort order 2.5.2026 with invalid_number in a semicolon file', () => {
     expect(
-      readIssuesOf(readQuestionTableRows(withCell(1, 'sort_order', '2.5.2026'), { mode: 'patch', delimiter: ';' }))
+      readIssuesOf(
+        readTableRows(QUESTION_FORMAT, withCell(1, 'sort_order', '2.5.2026'), { mode: 'patch', delimiter: ';' })
+      )
     ).toContainEqual(expect.objectContaining({ code: 'invalid_number', row: 1, column: 'sort_order' }));
   });
 });
 
 describe('unserved locales', () => {
-  const rows = flattenQuestionTable(SMALL, { locales: ['en', 'fi', 'sv'] }).map((r) => [...r]);
+  const rows = flattenTable(QUESTION_FORMAT, SMALL, { locales: ['en', 'fi', 'sv'] }).map((r) => [...r]);
   rows[1][rows[0].indexOf('name.sv')] = 'Ett';
   rows[1][rows[0].indexOf('info.sv')] = 'Info';
 
   it('drops the cells of a known but unserved locale in patch mode, with one file-level notice', () => {
-    const result = readQuestionTableRows(rows, { mode: 'patch', locales: ['en', 'fi'] });
+    const result = readTableRows(QUESTION_FORMAT, rows, { mode: 'patch', locales: ['en', 'fi'] });
     expect(readsOf(result)[0].item.name).toEqual({ en: 'One', fi: 'Yksi' });
     expect(result.success && result.notices).toEqual([{ code: 'unservedLocales', params: { languages: ['sv'] } }]);
   });
@@ -603,14 +603,14 @@ describe('unserved locales', () => {
   });
 
   it('refuses a language code no locale knows with invalid_locale in patch mode too', () => {
-    const unknown = flattenQuestionTable(SMALL).map((row, i) => [...row, i === 0 ? 'name.xx' : 'X']);
-    expect(readIssuesOf(readQuestionTableRows(unknown, { mode: 'patch' }))).toContainEqual(
+    const unknown = flattenTable(QUESTION_FORMAT, SMALL).map((row, i) => [...row, i === 0 ? 'name.xx' : 'X']);
+    expect(readIssuesOf(readTableRows(QUESTION_FORMAT, unknown, { mode: 'patch' }))).toContainEqual(
       expect.objectContaining({ code: 'invalid_locale', column: 'name.xx' })
     );
   });
 
   it('answers no notices in document mode', () => {
-    expect(noticesOf(unflattenQuestionTable(flattenQuestionTable(SMALL)))).toEqual([]);
+    expect(noticesOf(unflattenQuestionTable(flattenTable(QUESTION_FORMAT, SMALL)))).toEqual([]);
   });
 });
 
@@ -619,7 +619,9 @@ describe('the spreadsheet pitfalls fixture', () => {
   if (!read.success) throw new Error(read.code);
 
   it('refuses its near-miss token cell with near_clear_token in patch mode', () => {
-    expect(readIssuesOf(readQuestionTableRows(read.rows, { mode: 'patch', delimiter: read.delimiter }))).toEqual([
+    expect(
+      readIssuesOf(readTableRows(QUESTION_FORMAT, read.rows, { mode: 'patch', delimiter: read.delimiter }))
+    ).toEqual([
       {
         code: 'near_clear_token',
         path: [],
@@ -633,7 +635,7 @@ describe('the spreadsheet pitfalls fixture', () => {
   it('keeps its ids and its unescaped formula as text once the near miss is gone', () => {
     const rows = read.rows.map((row) => [...row]);
     rows[2][rows[0].indexOf('info.en')] = '';
-    const reads = readsOf(readQuestionTableRows(rows, { mode: 'patch', delimiter: read.delimiter }));
+    const reads = readsOf(readTableRows(QUESTION_FORMAT, rows, { mode: 'patch', delimiter: read.delimiter }));
     expect(reads[0].item.external_id).toBe('007');
     expect(reads[1].item.external_id).toBe('1.23E+15');
     expect(reads[1].item.name).toEqual({ en: '=1+1', fi: 'Kaava' });
@@ -673,7 +675,7 @@ describe('every expansion round-trips through CSV bytes', () => {
   }
 
   it('reads a table in the layout without dotted columns, labels inside the choices cell', () => {
-    const rows = flattenQuestionTable(fixture).map((row) => [...row]);
+    const rows = flattenTable(QUESTION_FORMAT, fixture).map((row) => [...row]);
     const header = rows[0];
     const keep = header.map((column) => !column.startsWith('choices.'));
     const choices = header.indexOf('choices');
@@ -689,7 +691,10 @@ describe('every expansion round-trips through CSV bytes', () => {
 
 describe('dotted columns read', () => {
   /** The small table with extra columns appended, the given cells on the question row and empty cells elsewhere. */
-  function withColumns(cells: Record<string, string>, base = flattenQuestionTable(SMALL, { expansion: 'none' })) {
+  function withColumns(
+    cells: Record<string, string>,
+    base = flattenTable(QUESTION_FORMAT, SMALL, { expansion: 'none' })
+  ) {
     const columns = Object.keys(cells);
     return base.map((row, index) => [
       ...row,
@@ -719,7 +724,7 @@ describe('dotted columns read', () => {
       params: { column: 'choices.a.label.en', cell: 'choices', path: 'choices.a.label.en' }
     };
     expect(issuesOf(unflattenQuestionTable(rows))).toEqual([issue]);
-    expect(readIssuesOf(readQuestionTableRows(rows, { mode: 'patch' }))).toEqual([issue]);
+    expect(readIssuesOf(readTableRows(QUESTION_FORMAT, rows, { mode: 'patch' }))).toEqual([issue]);
     expect(dataOf(unflattenQuestionTable(withColumns({ 'choices.a.label.en': 'A' })))).toEqual(SMALL);
   });
 
@@ -728,7 +733,7 @@ describe('dotted columns read', () => {
     fixed[2][fixed[0].indexOf('custom_data')] = '{"a":2}';
     const expected = expect.objectContaining({ code: 'conflicting_value', row: 2, column: 'custom_data.a' });
     expect(issuesOf(unflattenQuestionTable(fixed))).toContainEqual(expected);
-    expect(readIssuesOf(readQuestionTableRows(fixed, { mode: 'patch' }))).toContainEqual(expected);
+    expect(readIssuesOf(readTableRows(QUESTION_FORMAT, fixed, { mode: 'patch' }))).toContainEqual(expected);
     fixed[2][fixed[0].indexOf('custom_data')] = '{"a":1,"b":true}';
     expect(dataOf(unflattenQuestionTable(fixed)).questions[0].custom_data).toEqual({ a: 1, b: true });
   });
@@ -787,7 +792,7 @@ describe('dotted columns read', () => {
   });
 });
 
-describe('readQuestionTableRows', () => {
+describe('readTableRows', () => {
   const read = readCsv(fixtureBytes('dottedColumns.csv'));
   if (!read.success) throw new Error(read.code);
 
@@ -803,7 +808,7 @@ describe('readQuestionTableRows', () => {
   });
 
   it('reads each row with its columns, its dotted values unfolded and its present-but-empty cells', () => {
-    const result = readQuestionTableRows(read.rows, {
+    const result = readTableRows(QUESTION_FORMAT, read.rows, {
       mode: 'patch',
       locales: ['en', 'fi'],
       delimiter: read.delimiter
@@ -871,9 +876,9 @@ describe('readQuestionTableRows', () => {
   });
 
   it('lists an empty info.fi beside a filled info.en and keeps it out of the item', () => {
-    const rows = flattenQuestionTable(SMALL).map((row) => [...row]);
+    const rows = flattenTable(QUESTION_FORMAT, SMALL).map((row) => [...row]);
     rows[1][rows[0].indexOf('info.en')] = 'Info';
-    const [category] = readsOf(readQuestionTableRows(rows, { mode: 'patch' }));
+    const [category] = readsOf(readTableRows(QUESTION_FORMAT, rows, { mode: 'patch' }));
     expect(category.item.info).toEqual({ en: 'Info' });
     expect(category.empty).toContain('info.fi');
     expect(category.empty).not.toContain('info.en');
@@ -881,15 +886,17 @@ describe('readQuestionTableRows', () => {
   });
 
   it('reads the clear token in a choice-label cell and refuses it in other dotted cells with clear_not_allowed', () => {
-    const rows = flattenQuestionTable(SMALL, { locales: ['en', 'fi'], expansion: 'all' }).map((row) => [...row]);
+    const rows = flattenTable(QUESTION_FORMAT, SMALL, { locales: ['en', 'fi'], expansion: 'all' }).map((row) => [
+      ...row
+    ]);
     rows[2][rows[0].indexOf('choices.a.label.en')] = '#CLEAR';
-    const [, question] = readsOf(readQuestionTableRows(rows, { mode: 'patch' }));
+    const [, question] = readsOf(readTableRows(QUESTION_FORMAT, rows, { mode: 'patch' }));
     expect(question.paths).toContainEqual(
       expect.objectContaining({ column: 'choices.a.label.en', value: INTERCHANGE_CLEAR_TOKEN })
     );
     for (const column of ['custom_data.a', 'settings.min', 'color.normal', 'choices.a.normalizableValue']) {
       const withToken = rows.map((row, index) => [...row, index === 0 ? column : index === 2 ? '#CLEAR' : '']);
-      expect(readIssuesOf(readQuestionTableRows(withToken, { mode: 'patch' }))).toContainEqual(
+      expect(readIssuesOf(readTableRows(QUESTION_FORMAT, withToken, { mode: 'patch' }))).toContainEqual(
         expect.objectContaining({ code: 'clear_not_allowed', row: 2, column })
       );
     }
@@ -897,22 +904,22 @@ describe('readQuestionTableRows', () => {
 
   it('answers the issues of the rows beside the row reads under rowIssues report, and refuses on a header issue', () => {
     const rows = withCell(2, 'sort_order', 'x');
-    const result = readQuestionTableRows(rows, { mode: 'patch', rowIssues: 'report' });
+    const result = readTableRows(QUESTION_FORMAT, rows, { mode: 'patch', rowIssues: 'report' });
     expect(readsOf(result).map(({ row }) => row)).toEqual([1, 2]);
     expect(result.success && result.issues).toEqual([
       { code: 'invalid_number', path: [], row: 2, column: 'sort_order' }
     ]);
-    expect(readIssuesOf(readQuestionTableRows(rows, { mode: 'patch' }))).toEqual([
+    expect(readIssuesOf(readTableRows(QUESTION_FORMAT, rows, { mode: 'patch' }))).toEqual([
       { code: 'invalid_number', path: [], row: 2, column: 'sort_order' }
     ]);
     const unknown = rows.map((row, index) => [...row, index === 0 ? 'bogus' : '']);
-    expect(readIssuesOf(readQuestionTableRows(unknown, { mode: 'patch', rowIssues: 'report' }))).toEqual([
+    expect(readIssuesOf(readTableRows(QUESTION_FORMAT, unknown, { mode: 'patch', rowIssues: 'report' }))).toEqual([
       { code: 'unknown_column', path: [], column: 'bogus' }
     ]);
   });
 
   it('answers empty arrays in document mode', () => {
-    const reads = readsOf(readQuestionTableRows(read.rows, { mode: 'document', locales: ['en', 'fi'] }));
+    const reads = readsOf(readTableRows(QUESTION_FORMAT, read.rows, { mode: 'document', locales: ['en', 'fi'] }));
     expect(reads.every(({ empty }) => empty.length === 0)).toBe(true);
   });
 });

@@ -27,7 +27,7 @@ test('Should have nomination objects for all Organization nominations with the c
       expect(
         contentsMatch(
           obj.factionNominations.flatMap((f) => f.candidateNominations.map((c) => c.entity.id)),
-          objData.factions.flatMap((f) => f.candidates.map((c) => c.entityId))
+          objData.factions.flatMap((f) => f.candidates!.map((c) => c.entityId))
         ),
         'Have factions with the same candidates'
       ).toBe(true);
@@ -57,6 +57,51 @@ test('Should return allCandidateNominations through the factions of a faction-st
   const directList = root.organizationNominations.find((n) => n.hasCandidates);
   if (!directList) throw new Error('Test-setup error: No OrganizationNomination with candidates found');
   expect(directList.allCandidateNominations).toEqual(directList.candidateNominations);
+});
+
+test('Should return both the direct candidates and those of the factions in allCandidateNominations', () => {
+  const root = getTestDataRoot();
+  const [stored] = root.factionNominations;
+  const [direct, onFaction] = root.candidates;
+  const place = { electionId: stored.election.id, constituencyId: stored.constituency.id };
+  root.provideNominationData([
+    {
+      ...place,
+      id: 'mixed-organization',
+      entityType: ENTITY_TYPE.Organization,
+      entityId: stored.list.entity.id,
+      candidateNominationIds: ['mixed-direct'],
+      factionNominationIds: ['mixed-faction']
+    },
+    {
+      ...place,
+      id: 'mixed-faction',
+      entityType: ENTITY_TYPE.Faction,
+      entityId: stored.entity.id,
+      parentNominationId: 'mixed-organization',
+      parentNominationType: ENTITY_TYPE.Organization,
+      candidateNominationIds: ['mixed-on-faction']
+    },
+    {
+      ...place,
+      id: 'mixed-direct',
+      entityType: ENTITY_TYPE.Candidate,
+      entityId: direct.id,
+      parentNominationId: 'mixed-organization',
+      parentNominationType: ENTITY_TYPE.Organization
+    },
+    {
+      ...place,
+      id: 'mixed-on-faction',
+      entityType: ENTITY_TYPE.Candidate,
+      entityId: onFaction.id,
+      parentNominationId: 'mixed-faction',
+      parentNominationType: ENTITY_TYPE.Faction
+    }
+  ]);
+  const nomination = root.getOrganizationNomination('mixed-organization');
+  expect(nomination.allCandidateNominations.map((n) => n.id)).toEqual(['mixed-direct', 'mixed-on-faction']);
+  expect(nomination.entity.nominatedCandidates).toEqual(expect.arrayContaining([direct, onFaction]));
 });
 
 /**

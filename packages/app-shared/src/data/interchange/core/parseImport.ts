@@ -1,7 +1,7 @@
 import { issuesFromZod } from './errors';
 import { collectionsOf } from './format';
 import { mapCustomDataRecords, mapLocalizedValues } from './localizedValues';
-import { crossItemIssues, isSupportedVersion, unsupportedVersion } from './parse';
+import { crossItemIssues, unsupportedVersion } from './parse';
 import { ImportNoticeSchema, importPathValueSchema } from './patch.schema';
 import { readTableRows } from './table';
 import { columnOfPath } from './table/unflattenTable';
@@ -104,7 +104,7 @@ export function parseImportTable<TCollections extends InterchangeCollections>(
     rowIssues: 'report'
   });
   if (!read.success) return read;
-  if (!isSupportedVersion(format, read.version))
+  if (read.version !== format.version)
     return { success: false, issues: [{ ...unsupportedVersion(read.version), column: 'format_version' }] };
 
   const issues = [...read.issues];
@@ -135,7 +135,7 @@ function envelopeIssues(format: InterchangeFormat, input: unknown): Array<Interc
   if (!isPlainObject(input)) return [{ code: 'not_an_object', path: [] }];
   if (input.format !== format.format) return [{ code: 'unsupported_format', path: ['format'] }];
   if (!Object.hasOwn(input, 'version')) return [{ code: 'missing_version', path: ['version'] }];
-  if (!isSupportedVersion(format, input.version)) return [unsupportedVersion(input.version)];
+  if (input.version !== format.version) return [unsupportedVersion(input.version)];
   const names = Object.keys(format.collections);
   const issues: Array<InterchangeIssue> = [];
   for (const key of Object.keys(input))
@@ -311,7 +311,7 @@ function patchOf<TCollections extends InterchangeCollections>(
   return {
     format_version: format.version,
     ...Object.fromEntries(
-      collectionsOf(format).map(([name, { key }]) => [key, entries[name].filter((entry) => entry !== undefined)])
+      Object.entries(entries).map(([name, list]) => [name, list.filter((entry) => entry !== undefined)])
     ),
     notices
   } as ImportPatch<TCollections>;

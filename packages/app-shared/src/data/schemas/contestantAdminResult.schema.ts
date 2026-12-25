@@ -106,7 +106,7 @@ const ContestantListRowSchema = z.strictObject({
   name: LocalizedStringSchema.nullable(),
   short_name: LocalizedStringSchema.nullable(),
   confirmed: z.boolean(),
-  external_id: z.string().nullable(),
+  external_id: z.string(),
   updated_at: z.string(),
   account_state: z.enum(CONTESTANT_ACCOUNT_STATES),
   account_count: z.number().int().nonnegative(),
@@ -125,6 +125,19 @@ export const ContestantListPageSchema = z.strictObject({
     z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable(), election_ids: z.array(z.string()) })
   ),
   organizations: z.array(z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable() }))
+});
+
+/** The answer of `matches`: the ids of everyone a search of the list finds, on every page. */
+export const ContestantMatchesSchema = z.strictObject({ ids: z.array(z.string()) });
+
+/** What names a contestant: the names of its type, null those of the other, and the external id. */
+export const ContestantNameRowSchema = ContestantListRowSchema.pick({
+  id: true,
+  first_name: true,
+  last_name: true,
+  name: true,
+  short_name: true,
+  external_id: true
 });
 
 /** One account in the support summary. `privileged` marks an account holding a grant beyond editing this project's contestants, to which links and changes are refused. */
@@ -153,10 +166,11 @@ const ContestantInvitationDetailSchema = z.strictObject({
   expires_at: z.string().nullable()
 });
 
-/** One audit entry in the support summary: what was done, to which fields, when and by whom. `action` is kept as text so an action this file does not list yet still shows. */
+/** One audit entry in the support summary: what was done, to which fields, what it concerned beside them, when and by whom. `action` is kept as text so an action this file does not list yet still shows. */
 const ContestantHistoryEntrySchema = z.strictObject({
   action: z.string(),
   fields: z.array(z.string()),
+  details: z.record(z.string(), z.unknown()),
   created_at: z.string(),
   actor_email: z.string().nullable()
 });
@@ -168,14 +182,15 @@ export const ContestantAccountSummarySchema = z.strictObject({
   history: z.array(ContestantHistoryEntrySchema)
 });
 
-/** The kinds of personal identifier an identity provider gives and the project keeps. */
+/** The kinds of personal identifier an identity provider gives and the project keeps: the database's `identity_identifier_kind`, which the frontend's unit tests hold this list equal to. */
 export const PERSONAL_IDENTIFIER_KINDS = ['identity_code', 'birth_date', 'other'] as const;
+/** One of {@link PERSONAL_IDENTIFIER_KINDS}. */
 export type PersonalIdentifierKind = (typeof PERSONAL_IDENTIFIER_KINDS)[number];
 
 /** The answer of `reveal`: the full identifier, or null when the account has none, and the personal identifiers its identity provider gave, by kind. */
 export const ContestantIdentifierRevealSchema = z.strictObject({
   value: z.string().nullable(),
-  identifiers: z.partialRecord(z.enum(PERSONAL_IDENTIFIER_KINDS), z.string()).default({})
+  personal_identifiers: z.partialRecord(z.enum(PERSONAL_IDENTIFIER_KINDS), z.string())
 });
 
 /** The answer of `change-address`: the address now set, whether a notice could not be mailed and whether the change could not be recorded in the audit log. The change stands either way. */
@@ -199,13 +214,14 @@ export const ContestantLinkCopySchema = z.strictObject({ mail: ContestantLinkMai
 /** The result schema of each `contestant-admin` operation. */
 export const CONTESTANT_ADMIN_RESULT_SCHEMAS = {
   list: ContestantListPageSchema,
+  matches: ContestantMatchesSchema,
   account: ContestantAccountSummarySchema,
   reveal: ContestantIdentifierRevealSchema,
   'change-address': ContestantAddressChangeSchema,
   'send-link': ContestantLinkSentSchema,
   'copy-link': ContestantLinkCopySchema,
   notify: NotifyReplySchema,
-  announce: NotifyReplySchema,
+  announce: MailingStartSchema,
   'mailing-preview': MailingPreviewSchema,
   'mailing-test': MailingTestSchema,
   'mailing-start': MailingStartSchema
@@ -248,7 +264,7 @@ const AdminEntityRowBase = {
   short_name: LocalizedStringSchema.nullable(),
   image: StoredImageSchema.nullable(),
   confirmed: z.boolean(),
-  external_id: z.string().nullable(),
+  external_id: z.string(),
   updated_at: z.string().min(1)
 };
 
@@ -269,6 +285,8 @@ export const AdminOrganizationRowSchema = z.strictObject({
 export type ContestantListPage = z.infer<typeof ContestantListPageSchema>;
 /** One row of the contestant list. */
 export type ContestantListRow = z.infer<typeof ContestantListRowSchema>;
+/** What names a contestant. */
+export type ContestantNameRow = z.infer<typeof ContestantNameRowSchema>;
 /** One nomination of a list row. */
 export type ContestantListNomination = z.infer<typeof ContestantListNominationSchema>;
 /** The answer of `account`. */

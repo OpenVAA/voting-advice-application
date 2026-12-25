@@ -48,7 +48,7 @@ export const DEFAULT_NOMINATION_SHAPE: NominationShape = NOMINATION_SHAPE.Organi
  */
 export type AllowedParentTypes = {
   /**
-   * The entity types the parent may be. Empty when no parent is named. A faction is never among them.
+   * The entity types the parent may be. Empty when no parent is named. A faction is among them only where the caller asks for factions.
    */
   types: ReadonlyArray<EntityType>;
   /**
@@ -87,15 +87,23 @@ export function isNominableInShape(shape: NominationShape, entityType: EntityTyp
  *
  * @param shape - The election's nomination shape, as `Election.nominationShape` gives it.
  * @param entityType - The type of the entity that would be nominated.
+ * @param options.factions - Whether a candidate may also name one of an organization's factions. Default: `false`
  * @returns A fresh object on every call.
  */
-export function allowedParentTypes(shape: NominationShape, entityType: EntityType): AllowedParentTypes {
+export function allowedParentTypes(
+  shape: NominationShape,
+  entityType: EntityType,
+  { factions = false }: { factions?: boolean } = {}
+): AllowedParentTypes {
   if (!isNominableInShape(shape, entityType)) return { types: [], required: false };
   switch (entityType) {
     case ENTITY_TYPE.Candidate:
       return shape === NOMINATION_SHAPE.CandidateOnly
         ? { types: [], required: false }
-        : { types: [ENTITY_TYPE.Organization], required: shape === NOMINATION_SHAPE.OrganizationList };
+        : {
+            types: factions ? [ENTITY_TYPE.Organization, ENTITY_TYPE.Faction] : [ENTITY_TYPE.Organization],
+            required: shape === NOMINATION_SHAPE.OrganizationList
+          };
     case ENTITY_TYPE.Organization:
       return { types: [ENTITY_TYPE.Alliance], required: false };
     case ENTITY_TYPE.Faction:

@@ -14,7 +14,7 @@ import type { InterchangeDottedColumn, InterchangePathValue } from '../paths';
 export const REQUIRED_COLUMNS = ['format_version', 'kind', 'external_id'] as const;
 
 /** An item column: how its cell is read and written, and the kinds of row it applies to. A localized field is also a JSON column, as the `none` expansion writes it. */
-type ItemColumn = { codec: InterchangeCodec; kinds: ReadonlyArray<string> };
+export type ItemColumn = { codec: InterchangeCodec; kinds: ReadonlyArray<string> };
 
 /** What a header text names besides `format_version` and `kind`. */
 export type NamedColumn =

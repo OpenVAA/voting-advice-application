@@ -1,5 +1,5 @@
 /**
- * The interchange formats: the core that every format is made with, the question, structure, entity and project formats.
+ * The interchange formats: the core that every format is made with, and the question, structure, entity, project and text formats.
  */
 
 export * from './core/bulkItems';

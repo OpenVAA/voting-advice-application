@@ -15,7 +15,6 @@ import { withUnservedText } from './unservedText';
 
 const shelves = defineInterchangeCollection({
   kind: 'shelf',
-  key: 'shelves',
   fields: {
     external_id: fields.externalId(),
     title: fields.kept(fields.localized()),
@@ -24,7 +23,6 @@ const shelves = defineInterchangeCollection({
 });
 const books = defineInterchangeCollection({
   kind: 'book',
-  key: 'books',
   fields: {
     external_id: fields.externalId(),
     author: fields.required(fields.text()),
@@ -41,7 +39,6 @@ const books = defineInterchangeCollection({
 const format = defineInterchangeFormat({
   format: 'test-library',
   version: 2,
-  supportedVersions: [1, 2],
   collections: { shelves, books }
 });
 
@@ -75,9 +72,8 @@ function issuesOf(input: unknown): Array<[string, string]> {
 }
 
 describe('a format described by its fields', () => {
-  it('accepts its own documents, of every supported version', () => {
+  it('accepts its own documents, of its own version alone', () => {
     expect(parseInterchange(format, document, options)).toEqual({ success: true, data: document });
-    expect(issuesOf({ ...document, version: 1 })).toEqual([]);
     expect(issuesOf({ ...document, version: 3 })).toEqual([['unsupported_version', 'version']]);
   });
 

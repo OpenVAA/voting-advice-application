@@ -41,7 +41,7 @@ function patch(categories: number, questions: number): Record<string, unknown> {
   }
   return {
     format_version: 1,
-    categories: Array.from({ length: categories }, (_, i) => ({
+    question_categories: Array.from({ length: categories }, (_, i) => ({
       item: { external_id: `c${i}` },
       source: source(i),
       paths: []
@@ -272,10 +272,10 @@ describe('QUESTION_FORMAT.importSchema', () => {
   });
 
   it('refuses a choice or settings path on a category item', () => {
-    const posted = patch(1, 0) as { categories: Array<Record<string, unknown>> };
-    posted.categories[0].paths = [{ root: 'settings', path: ['min'], value: 1, column: 'settings.min' }];
+    const posted = patch(1, 0) as { question_categories: Array<Record<string, unknown>> };
+    posted.question_categories[0].paths = [{ root: 'settings', path: ['min'], value: 1, column: 'settings.min' }];
     expect(issues(QUESTION_FORMAT.importSchema, posted).map(({ code, path }) => ({ code, path }))).toEqual([
-      { code: 'cell_not_allowed_for_kind', path: ['categories', 0, 'paths', 0, 'root'] }
+      { code: 'cell_not_allowed_for_kind', path: ['question_categories', 0, 'paths', 0, 'root'] }
     ]);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { CodesReplySchema, NominationInputSchema } from './contestantProvisioning.schema';
+import { InvitationCodesReplySchema, NominationInputSchema } from './nominationAdmin.schema';
 
 const ID = '00000000-0000-4000-8000-00000000a001';
 
@@ -21,12 +21,12 @@ describe('NominationInputSchema', () => {
   });
 });
 
-describe('CodesReplySchema', () => {
+describe('InvitationCodesReplySchema', () => {
   test('gives a code to a created invitation alone', () => {
     const created = { id: ID, outcome: 'created', invitation_id: ID, code: 'A' };
     const leftOut = { id: ID, outcome: 'account', invitation_id: null, code: null };
-    expect(CodesReplySchema.safeParse([created, leftOut]).success).toBe(true);
-    expect(CodesReplySchema.safeParse([{ ...created, code: null }]).success).toBe(false);
-    expect(CodesReplySchema.safeParse([{ ...leftOut, code: 'A' }]).success).toBe(false);
+    expect(InvitationCodesReplySchema.safeParse([created, leftOut]).success).toBe(true);
+    expect(InvitationCodesReplySchema.safeParse([{ ...created, code: null }]).success).toBe(false);
+    expect(InvitationCodesReplySchema.safeParse([{ ...leftOut, code: 'A' }]).success).toBe(false);
   });
 });

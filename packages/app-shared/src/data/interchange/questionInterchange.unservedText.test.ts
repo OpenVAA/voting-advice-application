@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { withStoredUnservedText } from './questionInterchange';
+import { withUnservedText } from './core/unservedText';
+import { QUESTION_FORMAT } from './questionInterchange.schema';
 import type { StoredUnservedText } from './core/unservedText';
 
 type Item = { external_id: string } & Record<string, unknown>;
 
 const text: StoredUnservedText = {
-  categories: new Map([['cat-a', { name: { da: 'A da' } }]]),
+  question_categories: new Map([['cat-a', { columns: { name: { da: 'A da' } } }]]),
   questions: new Map([
-    ['q-1', { name: { da: 'Et' }, info: { da: 'Info da' }, choiceLabels: { '1': { da: 'Ja' } } }],
+    ['q-1', { columns: { name: { da: 'Et' }, info: { da: 'Info da' } }, choiceLabels: { '1': { da: 'Ja' } } }],
     ['q-2', { customData: { infoSections: { da: [{ title: 'D' }] }, terms: { da: [] } } }]
   ])
 };
@@ -17,9 +18,10 @@ function items(question_categories: Array<Item>, questions: Array<Item>) {
   return { question_categories, questions };
 }
 
-describe('withStoredUnservedText', () => {
+describe('withUnservedText of categories and questions', () => {
   it('writes the stored unserved keys back into an edited name', () => {
-    const result = withStoredUnservedText(
+    const result = withUnservedText(
+      QUESTION_FORMAT,
       items([], [{ external_id: 'q-1', name: { en: 'New', fi: 'Uusi' } }]),
       text,
       'en'
@@ -28,7 +30,8 @@ describe('withStoredUnservedText', () => {
   });
 
   it('keeps the unserved keys of a value cleared whole and leaves a clear without them null', () => {
-    const result = withStoredUnservedText(
+    const result = withUnservedText(
+      QUESTION_FORMAT,
       items([], [{ external_id: 'q-1', info: null, short_name: null }]),
       text,
       'en'
@@ -38,7 +41,8 @@ describe('withStoredUnservedText', () => {
   });
 
   it('writes the unserved keys back into each choice label by id, and never into a new choice', () => {
-    const result = withStoredUnservedText(
+    const result = withUnservedText(
+      QUESTION_FORMAT,
       items(
         [],
         [
@@ -61,7 +65,8 @@ describe('withStoredUnservedText', () => {
   });
 
   it('turns a plain-string label into the default locale with the stored unserved keys', () => {
-    const result = withStoredUnservedText(
+    const result = withUnservedText(
+      QUESTION_FORMAT,
       items([], [{ external_id: 'q-1', choices: [{ id: '1', label: 'Yes' }] }]),
       text,
       'en'
@@ -70,7 +75,8 @@ describe('withStoredUnservedText', () => {
   });
 
   it('writes the stored unserved keys back into each localized record of a custom_data sent or cleared whole', () => {
-    const result = withStoredUnservedText(
+    const result = withUnservedText(
+      QUESTION_FORMAT,
       items(
         [],
         [
@@ -99,7 +105,7 @@ describe('withStoredUnservedText', () => {
       ]
     );
     const before = structuredClone(input);
-    const result = withStoredUnservedText(input, text, 'en');
+    const result = withUnservedText(QUESTION_FORMAT, input, text, 'en');
     expect(result.question_categories).toEqual([
       { external_id: 'cat-a', name: { en: 'A2', da: 'A da' } },
       { external_id: 'cat-b', name: { en: 'B2' } }

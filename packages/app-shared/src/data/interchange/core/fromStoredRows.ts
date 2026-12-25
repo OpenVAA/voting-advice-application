@@ -16,7 +16,7 @@ export type StoredInterchangeRow = { id: string; external_id: string | null };
 
 /** The input of {@link interchangeFromStoredRows}. */
 export type StoredRowsInput = {
-  /** The rows of each collection, under its import key. They must include every row of the format's own collections that a given row refers to. */
+  /** The rows of each collection, under its name. They must include every row of the format's own collections that a given row refers to. */
   rows: Readonly<Record<string, ReadonlyArray<StoredInterchangeRow>>>;
   /** The external ids of the rows of the other collections that the format refers to, by collection and id. */
   externalIds?: Readonly<Record<string, ReadonlyMap<string, string>>>;
@@ -62,8 +62,8 @@ export function interchangeFromStoredRows<TFormat extends InterchangeFormat>(
   const dropped = new Set<string>();
   const unservedText: StoredUnservedText = {};
   const lookups = new Map<string, ReadonlyMap<string, string | null>>(Object.entries(externalIds));
-  for (const [name, { key }] of collectionsOf(format))
-    lookups.set(name, new Map(rows[key].map(({ id, external_id }) => [id, external_id])));
+  for (const [name] of collectionsOf(format))
+    lookups.set(name, new Map(rows[name].map(({ id, external_id }) => [id, external_id])));
 
   /** The row without its unserved locale keys, recording their text in `texts`. A choice label left with no key stays an empty object. */
   function servedRow<TRow extends StoredInterchangeRow>(
@@ -87,7 +87,7 @@ export function interchangeFromStoredRows<TFormat extends InterchangeFormat>(
           const { id } = (row as unknown as { choices: Array<{ id: unknown }> }).choices[Number(position[0])];
           found.choiceLabels = { ...found.choiceLabels, [String(id)]: unserved };
         } else if (key === 'custom_data') found.customData = { ...found.customData, [position.join('.')]: unserved };
-        else found[key] = unserved;
+        else found.columns = { ...found.columns, [key]: unserved };
       }
       if (Object.keys(kept).length) return kept;
       return key === 'choices' ? {} : undefined;
@@ -139,8 +139,8 @@ export function interchangeFromStoredRows<TFormat extends InterchangeFormat>(
   const document: Record<string, unknown> = { format: format.format, version: format.version };
   for (const [name, collection] of collectionsOf(format)) {
     const texts = new Map<string, UnservedText>();
-    unservedText[collection.key] = texts;
-    document[name] = rows[collection.key].map((row, index) =>
+    unservedText[name] = texts;
+    document[name] = rows[name].map((row, index) =>
       toItem(collection, unservedLocales === 'drop' ? servedRow(collection, row, texts) : row, [name, index])
     );
   }

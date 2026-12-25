@@ -299,7 +299,7 @@ export const NominationPanelSchema = z.array(NominationPanelElementSchema);
 /** The answer of `request_entity_name_change`: the pending request's id and version. */
 export const NameChangeRequestReplySchema = z.strictObject({ id: z.string(), updated_at: VersionSchema });
 
-/** The answer of `notify` and of `announce`: how many mails the transport accepted and how many it did not, and whether recipients remain for another call. */
+/** The answer of `notify`: how many mails the transport accepted and how many it did not, and whether recipients remain for another call. */
 export const NotifyReplySchema = z.strictObject({
   mailed: z.number().int().nonnegative(),
   failed: z.number().int().nonnegative(),

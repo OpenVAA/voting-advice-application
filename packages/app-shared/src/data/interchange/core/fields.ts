@@ -45,84 +45,17 @@ export type InterchangeField<TSchema extends z.ZodType = z.ZodType, TPatch exten
   clearable: boolean;
   /** For a reference, the collection it names rows of, and the column that stores the row's id, or the list of ids. */
   reference?: { to: string; column: string };
-  /** For a JSON object, the paths of the values that are records keyed by locale. */
+  /** For the `custom_data` object, the paths of the values that are records keyed by locale. */
   localizedPaths?: ReadonlyArray<ReadonlyArray<string>>;
   /** For a list of records, the fields of one record. A table holds each in a numbered column of its own, such as `nominations.1.election`. */
   members?: Readonly<Record<string, InterchangeField>>;
 };
-
-/** A uuid-shaped string, in any letter case. */
-const GuidSchema = /* @__PURE__ */ z.guid();
-
-/** An external id: a non-empty string. */
-const ExternalIdSchema = /* @__PURE__ */ z.string().superRefine((value, ctx) => {
-  if (value === '') ctx.addIssue({ code: 'custom', params: { code: 'empty_external_id' } });
-});
-
-/** A reference to another row by its external id; a uuid-shaped string is refused, since a uuid names a row of one project only. */
-const ReferenceSchema = /* @__PURE__ */ z.string().superRefine((value, ctx) => {
-  if (value === '') ctx.addIssue({ code: 'custom', params: { code: 'empty_external_id' } });
-  else if (GuidSchema.safeParse(value).success) ctx.addIssue({ code: 'custom', params: { code: 'uuid_reference' } });
-});
-
-/** Text by locale. Locales are checked by the parse. */
-const LocalizedStringSchema = /* @__PURE__ */ z.record(/* @__PURE__ */ z.string(), /* @__PURE__ */ z.string());
-
-/** A colour for the default and the dark theme. */
-const ColorSchema = /* @__PURE__ */ z.strictObject({
-  normal: /* @__PURE__ */ z.string(),
-  dark: /* @__PURE__ */ z.string().optional()
-});
-
-/** A free-form JSON object, carried as it is. */
-const JsonObjectSchema = /* @__PURE__ */ z.record(/* @__PURE__ */ z.string(), /* @__PURE__ */ z.json());
-
-/** One choice of a choice question. The id is a string, as `@openvaa/data` requires; a label is text by locale, or plain text as some stored rows hold it. */
-const ChoiceSchema = /* @__PURE__ */ z.strictObject({
-  id: /* @__PURE__ */ z.string(),
-  label: /* @__PURE__ */ z.union([LocalizedStringSchema, /* @__PURE__ */ z.string()]),
-  normalizableValue: /* @__PURE__ */ z.number().optional()
-});
-
-/** One choice as an import gives it: a label left out is kept. */
-const ChoicePatchSchema = /* @__PURE__ */ choicePatchSchema();
-
-/** Build {@link ChoicePatchSchema}. */
-function choicePatchSchema() {
-  const { id, label, normalizableValue } = ChoiceSchema.shape;
-  return z.strictObject({
-    id: refusingClear(id, 'clear_not_allowed'),
-    label: refusingClear(label, 'clear_not_allowed').optional(),
-    normalizableValue: refusingClear(normalizableValue.unwrap(), 'clear_not_allowed').optional()
-  });
-}
 
 /** Text by locale. */
 export type InterchangeLocalizedString = z.infer<typeof LocalizedStringSchema>;
 
 /** A choice of a choice question. */
 export type InterchangeChoice = z.infer<typeof ChoiceSchema>;
-
-/** A field a document may leave out and an import may clear. */
-type OptionalField<TValue extends z.ZodType> = InterchangeField<
-  z.ZodOptional<TValue>,
-  z.ZodOptional<ReturnType<typeof clearable<TValue>>>
->;
-
-/** A field whose stored value an import cannot clear. */
-type KeptField<TValue extends z.ZodType> = InterchangeField<
-  z.ZodOptional<TValue>,
-  z.ZodOptional<ReturnType<typeof refusingClear<TValue>>>
->;
-
-/** An optional field holding `value`. */
-function optionalField<TValue extends z.ZodType>(
-  type: InterchangeFieldType,
-  codec: InterchangeCodec,
-  value: TValue
-): OptionalField<TValue> {
-  return { type, codec, clearable: true, schema: value.optional(), patch: clearable(value).optional() };
-}
 
 /**
  * The same field, its stored value refusing the clear token, for a value that cannot be empty.
@@ -218,19 +151,23 @@ export function color() {
   return optionalField('color', 'json', ColorSchema);
 }
 
-/**
- * A free-form JSON object. An import merges it into the stored one by key and clears nothing in it.
- * @param options - `localizedPaths`: the paths of the values that are records keyed by locale.
- */
-export function object({ localizedPaths }: { localizedPaths?: ReadonlyArray<ReadonlyArray<string>> } = {}) {
+/** A free-form JSON object. An import merges it into the stored one by key and clears nothing in it. */
+export function object() {
   return {
     type: 'object',
     codec: 'json',
     clearable: false,
     schema: JsonObjectSchema.optional(),
-    patch: mergedObject(JsonObjectSchema).optional(),
-    localizedPaths
+    patch: mergedObject(JsonObjectSchema).optional()
   } as const satisfies InterchangeField;
+}
+
+/**
+ * A free-form JSON object, some of whose values are records keyed by locale. The field's key is `custom_data`.
+ * @param options - `localizedPaths`: the paths of those values.
+ */
+export function customData({ localizedPaths }: { localizedPaths: ReadonlyArray<ReadonlyArray<string>> }) {
+  return { ...object(), localizedPaths };
 }
 
 /** The choices of a choice question. An import merges them into the stored ones by id. The field's key is `choices`. */
@@ -263,7 +200,7 @@ export function referenceList(to: string, column: string) {
 }
 
 /**
- * A list of flat records, such as an entity's nominations. How an import matches them to the stored ones is decided by the import's own rules, and clearing is offered for a record's values only.
+ * A list of flat records, such as an entity's nominations. Their references are carried as external ids. The import's own rules resolve those and decide how the records match the stored ones, and clearing is offered for a record's values only.
  * @param members - The fields of a record, each with a scalar value.
  */
 export function records<const TMembers extends Readonly<Record<string, InterchangeField>>>(members: TMembers) {
@@ -298,3 +235,67 @@ export function answers() {
     ).optional()
   } as const satisfies InterchangeField;
 }
+
+/** A field a document may leave out and an import may clear. */
+type OptionalField<TValue extends z.ZodType> = InterchangeField<
+  z.ZodOptional<TValue>,
+  z.ZodOptional<ReturnType<typeof clearable<TValue>>>
+>;
+
+/** A field whose stored value an import cannot clear. */
+type KeptField<TValue extends z.ZodType> = InterchangeField<
+  z.ZodOptional<TValue>,
+  z.ZodOptional<ReturnType<typeof refusingClear<TValue>>>
+>;
+
+/** An optional field holding `value`. */
+function optionalField<TValue extends z.ZodType>(
+  type: InterchangeFieldType,
+  codec: InterchangeCodec,
+  value: TValue
+): OptionalField<TValue> {
+  return { type, codec, clearable: true, schema: value.optional(), patch: clearable(value).optional() };
+}
+
+/** An external id: a non-empty string. */
+const ExternalIdSchema = /* @__PURE__ */ z.string().superRefine((value, ctx) => {
+  if (value === '') ctx.addIssue({ code: 'custom', params: { code: 'empty_external_id' } });
+});
+
+/** Text by locale. Locales are checked by the parse. */
+const LocalizedStringSchema = /* @__PURE__ */ z.record(/* @__PURE__ */ z.string(), /* @__PURE__ */ z.string());
+
+/** A colour for the default and the dark theme. */
+const ColorSchema = /* @__PURE__ */ z.strictObject({
+  normal: /* @__PURE__ */ z.string(),
+  dark: /* @__PURE__ */ z.string().optional()
+});
+
+/** A free-form JSON object, carried as it is. */
+const JsonObjectSchema = /* @__PURE__ */ z.record(/* @__PURE__ */ z.string(), /* @__PURE__ */ z.json());
+
+/** One choice of a choice question. The id is a string, as `@openvaa/data` requires; a label is text by locale, or plain text as some stored rows hold it. */
+const ChoiceSchema = /* @__PURE__ */ z.strictObject({
+  id: /* @__PURE__ */ z.string(),
+  label: /* @__PURE__ */ z.union([LocalizedStringSchema, /* @__PURE__ */ z.string()]),
+  normalizableValue: /* @__PURE__ */ z.number().optional()
+});
+
+/** One choice as an import gives it: a label left out is kept. */
+const ChoicePatchSchema = /* @__PURE__ */ (() => {
+  const { id, label, normalizableValue } = ChoiceSchema.shape;
+  return z.strictObject({
+    id: refusingClear(id, 'clear_not_allowed'),
+    label: refusingClear(label, 'clear_not_allowed').optional(),
+    normalizableValue: refusingClear(normalizableValue.unwrap(), 'clear_not_allowed').optional()
+  });
+})();
+
+/** A uuid-shaped string, in any letter case. */
+const GuidSchema = /* @__PURE__ */ z.guid();
+
+/** A reference to another row by its external id; a uuid-shaped string is refused, since a uuid names a row of one project only. */
+const ReferenceSchema = /* @__PURE__ */ z.string().superRefine((value, ctx) => {
+  if (value === '') ctx.addIssue({ code: 'custom', params: { code: 'empty_external_id' } });
+  else if (GuidSchema.safeParse(value).success) ctx.addIssue({ code: 'custom', params: { code: 'uuid_reference' } });
+});

@@ -23,7 +23,7 @@ export type ParseInterchangeOptions = {
 /**
  * Parse an interchange document, answering with codes only.
  *
- * The envelope is read first: a value that is not an object answers `not_an_object`, another `format` `unsupported_format` and a `version` that is not a supported number `unsupported_version` with the version as `params.version`, each as the only issue. Then the body is parsed strictly, with each collection's own checks; then every locale key is checked against `options.locales`, and duplicate external ids within a collection and duplicate references within one list are refused. An accepted document is returned in canonical form: empty translations are dropped, and so is a localized key they leave empty (a choice label left empty stays as an empty object, since a choice requires one).
+ * The envelope is read first: a value that is not an object answers `not_an_object`, another `format` `unsupported_format` and a `version` other than the format's `unsupported_version` with the version as `params.version`, each as the only issue. Then the body is parsed strictly, with each collection's own checks; then every locale key is checked against `options.locales`, apart from those inside answers, whose question alone tells whether a value is text by locale, and duplicate external ids within a collection and duplicate references within one list are refused. An accepted document is returned in canonical form: empty translations are dropped, and so is a localized key they leave empty (a choice label left empty stays as an empty object, since a choice requires one).
  * @param format - The format.
  * @param input - The document, e.g. the result of `JSON.parse`.
  * @param options - The locales a localized value may name.
@@ -37,8 +37,7 @@ export function parseInterchange<TFormat extends InterchangeFormat>(
   if (!isPlainObject(input)) return { success: false, issues: [{ code: 'not_an_object', path: [] }] };
   if (input.format !== format.format)
     return { success: false, issues: [{ code: 'unsupported_format', path: ['format'] }] };
-  if (!isSupportedVersion(format, input.version))
-    return { success: false, issues: [unsupportedVersion(input.version)] };
+  if (input.version !== format.version) return { success: false, issues: [unsupportedVersion(input.version)] };
 
   const parsed = format.documentSchema.safeParse(input, { reportInput: true });
   if (!parsed.success) return { success: false, issues: issuesFromZod(parsed.error.issues, format.forbiddenKeys) };
@@ -53,18 +52,6 @@ export function parseInterchange<TFormat extends InterchangeFormat>(
   for (const [name, collection] of collectionsOf(format))
     canonical[name] = doc[name].map((item) => mapLocalizedValues(collection, item, withoutEmpty));
   return { success: true, data: canonical as InterchangeDocument<TFormat> };
-}
-
-/**
- * Whether a value is a version a read of the format accepts.
- * @param format - The format.
- * @param version - Any value, e.g. a document's `version`.
- */
-export function isSupportedVersion(
-  { supportedVersions }: Pick<InterchangeFormat, 'supportedVersions'>,
-  version: unknown
-): version is number {
-  return typeof version === 'number' && supportedVersions.includes(version);
 }
 
 /**
