@@ -27,7 +27,7 @@ export type StartRefusal =
 export type StartAccount = { id: string; name: string };
 
 /**
- * Answer the accounts with room for a project and the zone subdomains lie under. A caller with no session is sent to the login page, and one who reaches a project, or whose request names one, to the Admin home.
+ * Answer the accounts with room for a project and the zone subdomains lie under. A caller with no session is sent to the login page, and one who reaches a project, whose request names one or who administers no account, to the Admin home, which refuses the last.
  */
 export async function load({ fetch, locals }: RequestEvent): Promise<{
   accounts: Array<StartAccount>;
@@ -42,7 +42,8 @@ export async function load({ fetch, locals }: RequestEvent): Promise<{
     createAccountAdminWriter({ fetch, locals }).listAccounts({ page: 1 })
   ]);
   if (projects.type !== 'success' || accounts.type !== 'success') error(503, t('error.default'));
-  if (acceptedProjects(projects.projects, ADMIN_GRANTS).length > 0)
+  const administersNone = !accounts.page.may_operate && accounts.page.total === 0;
+  if (administersNone || acceptedProjects(projects.projects, ADMIN_GRANTS).length > 0)
     redirect(303, buildRoute({ route: 'AdminAppHome', locale }));
   return {
     accounts: accounts.page.rows

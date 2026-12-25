@@ -1,5 +1,5 @@
 /**
- * Decide, on the server, whether a signed-in user is let into the Admin App's protected pages and which gate they must pass first. A signed-in user on a request with no project, as on the central host when their grants reach none, is redirected to the page that creates an account's first project when they administer an account or the deployment, and refused otherwise. Four decisions, in this order:
+ * Decide, on the server, whether a signed-in user is let into the Admin App's protected pages and which gate they must pass first. A signed-in user on a request with no project, as on the central host when their grants reach none, is redirected to the page that creates an account's first project when they administer an account or the deployment, which is asked from the database when their token says so, and refused otherwise. Four decisions, in this order:
  *
  * 1. **Session.** A request without a session is redirected to the login page, with no error.
  * 2. **Admission.** The grants that reach this project are matched against `ADMIN_GRANTS`: a project grant on it, an account grant on its account or a global grant. They are read from the database through the writer's `getProjectGrants`, and only for a session whose token holds an admin grant somewhere, because the token lists the user's grants in every project. A user none of whose grants here opens the Admin App, an admin of another project only among them, is refused before any user-level data is read, and no gate is decided for them. One whose grants here open the Contestant App, as `isContestantOnly` reads them, is answered `{ admitted: false, home: 'contestant' }`, and the universal load sends them there; for a token with no admin grant those grants are read through `isContestantOnlyInProject`, which asks for them only when the token holds a contestant grant, and a read of them that fails is logged and answered as a refusal. Anyone else refused is answered `{ admitted: false }`, and the universal load signs them out. A user who also edits an entity is admitted on their admin grant. A read of the grants that fails for a token with an admin grant is answered as a failed read of the user-level data is.
@@ -19,7 +19,7 @@ import { FEATURE_KEYWORDS, log } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
 import { hasProjectSelection } from 'virtual:openvaa/admin-extension-server';
 import { ADMIN_GATES } from '#lib/admin/gates/adminGates.ts';
-import { listCallerProjects } from '#lib/api/adminWriter.ts';
+import { createAccountAdminWriter, listCallerProjects } from '#lib/api/adminWriter.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { firstNeededGate } from '#lib/auth/gates/index.ts';
 import {
@@ -55,7 +55,7 @@ export async function load({ fetch, locals, params }) {
 
   // A caller on the central host for whom no admin project was found to land on: one who may create a project is led to where the first one is made, and the universal load signs anyone else out with `userNotAuthorized`.
   if (locals.projectId === undefined) {
-    if (hasAnyGrant(readSessionGrants(session), PROJECT_CREATOR_GRANTS))
+    if (hasAnyGrant(readSessionGrants(session), PROJECT_CREATOR_GRANTS) && (await administersAccounts()))
       redirect(303, buildRoute({ route: 'AdminAppStart', locale: lang }));
     return refused(false);
   }
@@ -99,6 +99,15 @@ export async function load({ fetch, locals, params }) {
   const admitted = { admitted: true as const, gate, user, disabledFeatures, permissions };
   if (!hasProjectSelection) return admitted;
   return { ...admitted, projectChoices: projects && projectChoicesOf(projects, projectId) };
+
+  /**
+   * Whether the caller administers an account, or the deployment, now: the token of someone removed as an admin still says so until it expires.
+   */
+  async function administersAccounts(): Promise<boolean> {
+    const accounts = await createAccountAdminWriter({ fetch, locals }).listAccounts({ page: 1 });
+    if (accounts.type !== 'success') error(503, t('error.default'));
+    return accounts.page.may_operate || accounts.page.total > 0;
+  }
 
   /**
    * Answer a user the Admin App does not admit: one at home in the Contestant App alone is sent there by the universal load, and anyone else is signed out by it.

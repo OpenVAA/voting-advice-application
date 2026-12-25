@@ -109,6 +109,14 @@ describe('the load of the start page', () => {
     await expect(redirectOf(load(makeEvent()))).resolves.toBe('/admin');
   });
 
+  it('sends a caller who administers no account any more to the Admin home, which refuses them', async () => {
+    listAccounts.mockResolvedValue({
+      type: 'success',
+      page: { rows: [], total: 0, may_operate: false, tenant_zone: null }
+    });
+    await expect(redirectOf(load(makeEvent()))).resolves.toBe('/admin');
+  });
+
   it('answers a failed read with a 503', async () => {
     listAccounts.mockResolvedValue({ type: 'failure' });
     const thrown = await load(makeEvent()).catch((e: unknown) => e);

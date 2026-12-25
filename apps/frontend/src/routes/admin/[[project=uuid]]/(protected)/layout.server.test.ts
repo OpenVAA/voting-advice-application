@@ -31,6 +31,7 @@ const {
   getProjectGrants,
   isSessionGone,
   updateUserSettings,
+  listAccounts,
   listCallerProjects,
   projectResolution,
   registry,
@@ -41,6 +42,7 @@ const {
   getProjectGrants: vi.fn(),
   isSessionGone: vi.fn(),
   updateUserSettings: vi.fn(),
+  listAccounts: vi.fn(),
   listCallerProjects: vi.fn(),
   projectResolution: vi.fn(),
   registry: { hasProjectSelection: false },
@@ -49,7 +51,10 @@ const {
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
-vi.mock('#lib/api/adminWriter.ts', () => ({ listCallerProjects }));
+vi.mock('#lib/api/adminWriter.ts', () => ({
+  createAccountAdminWriter: () => ({ listAccounts }),
+  listCallerProjects
+}));
 vi.mock('#lib/server/admin/requireFeature.ts', () => ({ featureEnabled }));
 vi.mock('#lib/server/project/resolution.ts', () => ({ projectResolution }));
 vi.mock('virtual:openvaa/admin-extension-server', () => ({
@@ -205,9 +210,13 @@ describe("the Admin App's protected server load", () => {
     expect(getBasicUserData).not.toHaveBeenCalled();
   });
 
-  it.each([ACCOUNT_ADMIN_GRANT, GLOBAL_ADMIN_GRANT])(
+  it.each([
+    [ACCOUNT_ADMIN_GRANT, { may_operate: false, total: 1 }],
+    [GLOBAL_ADMIN_GRANT, { may_operate: true, total: 0 }]
+  ])(
     'redirects a caller who may create a project to the start page on a request with no project: %o',
-    async (grant) => {
+    async (grant, page) => {
+      listAccounts.mockResolvedValue({ type: 'success', page });
       const thrown = await thrownBy(makeEvent([grant], undefined, true));
 
       expect(isRedirect(thrown) && { status: thrown.status, location: thrown.location }).toEqual({
@@ -217,6 +226,17 @@ describe("the Admin App's protected server load", () => {
       expect(createDataWriter).not.toHaveBeenCalled();
     }
   );
+
+  it('refuses a caller on a request with no project whose token alone still says they administer an account', async () => {
+    listAccounts.mockResolvedValue({ type: 'success', page: { may_operate: false, total: 0 } });
+    await expect(runLoad(makeEvent([ACCOUNT_ADMIN_GRANT], undefined, true))).resolves.toEqual({ admitted: false });
+  });
+
+  it('answers a failed read of the accounts with a 503', async () => {
+    listAccounts.mockResolvedValue({ type: 'failure' });
+    const thrown = await thrownBy(makeEvent([ACCOUNT_ADMIN_GRANT], undefined, true));
+    expect(isHttpError(thrown) && thrown.status).toBe(503);
+  });
 
   it('answers a signed-in caller on a request with no project with admitted false, and builds no writer', async () => {
     createDataWriter.mockImplementation(() => {
