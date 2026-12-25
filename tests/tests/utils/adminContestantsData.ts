@@ -192,7 +192,14 @@ export const LIST_TEST_IDS = Object.freeze({
   loadFailed: 'admin-contestants-load-failed',
   pager: 'admin-contestants-pager',
   previous: 'admin-contestants-previous',
-  next: 'admin-contestants-next'
+  next: 'admin-contestants-next',
+  status: 'admin-contestants-status',
+  bulkAll: 'admin-contestants-bulk-all',
+  bulkCount: 'admin-contestants-bulk-count',
+  bulkMail: 'admin-contestants-bulk-mail',
+  bulkAnnounce: 'admin-contestants-bulk-announce',
+  announceAudience: 'admin-announce-audience',
+  announceConfirm: 'admin-announce-confirm'
 });
 
 /** A field column of the contestant list, whose cells carry `admin-contestants-cell-<column>`. */

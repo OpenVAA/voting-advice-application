@@ -618,7 +618,15 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
    * @throws Error if the read fails or the project holds no such row or several.
    */
   async idByExternalId(
-    table: 'elections' | 'constituencies' | 'candidates' | 'organizations' | 'questions' | 'question_categories',
+    table:
+      | 'elections'
+      | 'constituency_groups'
+      | 'constituencies'
+      | 'candidates'
+      | 'organizations'
+      | 'alliances'
+      | 'questions'
+      | 'question_categories',
     externalId: string
   ): Promise<string> {
     return this.resolveExternalId(table, externalId, 'idByExternalId');
@@ -1068,7 +1076,7 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
   }
 
   /**
-   * Delete every election, constituency, question, entity, nomination and invitation of the suite's project, whoever wrote it, empty its stored settings and reworded texts and close it to voters: a project as it is right after it was made.
+   * Delete every election, constituency, question, entity, nomination and invitation of the suite's project, whoever wrote it, empty its stored settings and reworded texts and close it to voters. Mailings, support tickets, feedback, admin jobs and the audit log stay.
    *
    * Only for a spec that runs after every other project of the suite. `ensureProject` opens the project again, and the next run's setups seed their own rows.
    *

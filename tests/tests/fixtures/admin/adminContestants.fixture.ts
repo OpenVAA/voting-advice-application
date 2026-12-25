@@ -558,6 +558,29 @@ export function createAdminContestantsList(page: Page) {
       await page.getByTestId(LIST_TEST_IDS.next).click();
     },
 
+    /** Select every contestant that matches the list and wait until the selection bar counts them. */
+    async selectAll(count: number): Promise<void> {
+      await page.getByTestId(LIST_TEST_IDS.bulkAll).click();
+      await expect(page.getByTestId(LIST_TEST_IDS.bulkCount)).toContainText(String(count));
+    },
+
+    /** Press the selection bar's button that starts a mail to the selected contestants. */
+    async writeMail(): Promise<void> {
+      await page.getByTestId(LIST_TEST_IDS.bulkMail).click();
+    },
+
+    /** Announce their invitations to the selected contestants, through the dialog that says to how many addresses, and wait until the list says that the sending has started. */
+    async announce(count: number): Promise<void> {
+      await page.getByTestId(LIST_TEST_IDS.bulkAnnounce).click();
+      await expect(page.getByTestId(LIST_TEST_IDS.announceAudience)).toContainText(String(count), {
+        timeout: TIMEOUTS.slowPage
+      });
+      await page.getByTestId(LIST_TEST_IDS.announceConfirm).click();
+      await expect(page.getByTestId(LIST_TEST_IDS.status)).toContainText(String(count), {
+        timeout: TIMEOUTS.slowPage
+      });
+    },
+
     /**
      * Wait until the address is the list's and its search parameters match: a string or pattern for a parameter that must hold one, `null` for one that must be absent. Parameters not named are not read.
      */

@@ -719,7 +719,7 @@ test.describe('the contestant page', () => {
 
     const unconfirmDialog = await contestant.openConfirmDialog();
     await expect(unconfirmDialog).toContainText(
-      fillMessage(messageOf(MESSAGES, 'dialogs.unconfirm.body'), { contestant: fixName })
+      fillMessage(messageOf(MESSAGES, 'dialogs.unconfirm.body.candidate'), { contestant: fixName })
     );
     await unconfirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.unconfirm'), exact: true }).click();
     await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.no'), {

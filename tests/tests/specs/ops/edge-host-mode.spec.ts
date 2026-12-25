@@ -9,12 +9,12 @@ import { functionsTemplateValue } from '../../utils/functionsTemplate';
 import { EDGE_HOST_MODE_ADDRESS_PREFIX as ADDRESS_PREFIX, freshPassword } from '../../utils/invitationConstants';
 import { linksInHtml } from '../../utils/linksInHtml';
 import { readMessage } from '../../utils/mailpit';
-import { sendEmailAs } from '../../utils/sendEmailClient';
+import { contestantAdminAs, draftMassMail, startMassMail } from '../../utils/massMailClient';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { SendEmailAnswer } from '../../utils/sendEmailClient';
+import type { MassMailDraft } from '../../utils/massMailClient';
 
 /**
  * # The Edge Functions in host mode, for two projects
@@ -23,7 +23,7 @@ import type { SendEmailAnswer } from '../../utils/sendEmailClient';
  *
  * 1. A Contestant App recovery mail of each of projects A and B carries a link on that project's own origin, `http://<its host>:5173/`, under the project's display name (A) or the deployment sender alone (B), with the project's explicit contact (A) or the deployment's default contact `MAIL_REPLY_TO` (B) as its Reply-To.
  * 2. An Admin App recovery mail of A's admin carries a link on the central origin `http://admin.localhost:5173/` (the run's `ADMIN_ORIGIN`) with `next=%2Fadmin`. The link is not opened: the frontend of this run is single mode.
- * 3. A bulk mail of each project's admin carries the same sender name and Reply-To as its account mail.
+ * 3. A mass mail of each project's admin carries the same sender name and Reply-To as its account mail.
  * 4. Project C, which has no host, is refused with each function's bad-request answer.
  * 5. The edge runtime's log (`E2E_EDGE_LOG`) holds a `mail` line of each function for each of A and B, and no line of the spec names C or a test address.
  *
@@ -143,8 +143,8 @@ test.describe('the Edge Functions in host mode, for two projects', () => {
   let service: SupabaseClient;
   /** The byte length of the edge log when the spec started. */
   let logOffset = 0;
-  /** Each project's candidate editor's user id. */
-  const candidateUserIds = {} as Record<ProjectKey, string>;
+  /** Each project's candidate. */
+  const candidateIds = {} as Record<ProjectKey, string>;
 
   /** Remove every user under the prefix, whatever run made them, then the three projects with every row in them. */
   async function removeEverything(): Promise<void> {
@@ -168,11 +168,12 @@ test.describe('the Edge Functions in host mode, for two projects', () => {
     return (await signInWithPassword({ email: addressOf(project, 'admin'), password: PASSWORD })).accessToken;
   }
 
-  /** One `send-email` call by a project's admin. */
-  async function sendEmail(project: ProjectKey, recipients: Array<string>): Promise<SendEmailAnswer> {
-    return sendEmailAs(await adminToken(project), {
+  /** A draft of a mass mail to a project's candidate, by the project's admin. */
+  async function draftTo(project: ProjectKey): Promise<MassMailDraft> {
+    return draftMassMail({
+      accessToken: await adminToken(project),
       projectId: PROJECT[project],
-      recipientUserIds: recipients,
+      candidateIds: [candidateIds[project]],
       templates: { en: { subject: `${RUN_TAG} bulk ${project}`, body: 'Hello {{ candidate.first_name }}' } }
     });
   }
@@ -202,8 +203,10 @@ test.describe('the Edge Functions in host mode, for two projects', () => {
       await dataset.forceRegisterUser(addressOf(project, 'candidate'), PASSWORD, { acceptTermsOfUse: false });
       const user = await dataset.getAuthUserByEmail(addressOf(project, 'candidate'));
       if (!user) throw new Error(`beforeAll: no user for project ${project}`);
-      candidateUserIds[project] = user.id;
-      await dataset.createCandidateEditedBy(user.id, { firstName: `Edge${project.toUpperCase()}`, lastName: RUN_TAG });
+      candidateIds[project] = await dataset.createCandidateEditedBy(user.id, {
+        firstName: `Edge${project.toUpperCase()}`,
+        lastName: RUN_TAG
+      });
     }
   });
 
@@ -275,15 +278,13 @@ test.describe('the Edge Functions in host mode, for two projects', () => {
     });
   });
 
-  test('sends each project’s bulk mail as itself', async () => {
+  test('sends each project’s mass mail as itself', async () => {
     const expected = {
       a: { fromName: SENDER_NAME_A, replyTo: [CONTACT_A] },
       b: { fromName: '', replyTo: [MAIL_REPLY_TO] }
     };
     for (const project of ['a', 'b'] as const) {
-      const answer = await sendEmail(project, [candidateUserIds[project]]);
-      expect(answer.status).toBe(200);
-      expect((answer.body as { sent?: number }).sent).toBe(1);
+      expect(await startMassMail(await draftTo(project))).toBe(1);
       const mail = await createEmailBucket(null, addressOf(project, 'candidate')).getEmail(
         `${RUN_TAG} bulk ${project}`
       );
@@ -300,15 +301,22 @@ test.describe('the Edge Functions in host mode, for two projects', () => {
       status: 400,
       body: { error: 'bad-request' }
     });
-    expect(await sendEmail('c', [candidateUserIds.c])).toEqual({ status: 400, body: { error: 'Invalid project_id' } });
+    const { accessToken, projectId, mailingId } = await draftTo('c');
+    expect(
+      await contestantAdminAs(accessToken, {
+        operation: 'mailing-preview',
+        project_id: projectId,
+        mailing_id: mailingId
+      })
+    ).toEqual({ status: 400, body: { error: 'bad-request' } });
   });
 
   test('logs each project’s mail under its own id', async () => {
     const wanted: Array<EdgeLine> = [
       { fn: 'account-access', project: PROJECT.a },
       { fn: 'account-access', project: PROJECT.b },
-      { fn: 'send-email', project: PROJECT.a },
-      { fn: 'send-email', project: PROJECT.b }
+      { fn: 'mass-mail', project: PROJECT.a },
+      { fn: 'mass-mail', project: PROJECT.b }
     ];
     await expect
       .poll(
@@ -323,7 +331,8 @@ test.describe('the Edge Functions in host mode, for two projects', () => {
       .toEqual([]);
 
     const lines = functionLines(edgeLogFrom(logOffset)).filter(
-      (line) => (line.fn === 'account-access' || line.fn === 'send-email') && line.project !== undefined
+      ({ fn = '', project }) =>
+        ['account-access', 'contestant-admin', 'mass-mail'].includes(fn) && project !== undefined
     );
     const allowed: Array<string> = [PROJECT.a, PROJECT.b, e2eProjectId];
     expect(lines.filter((line) => !allowed.includes(line.project as string))).toEqual([]);

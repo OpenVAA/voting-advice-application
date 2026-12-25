@@ -317,7 +317,7 @@ test.describe('candidate bank authentication', { tag: ['@bank-auth'] }, () => {
     });
     expect(revealError).toBeNull();
     expect(revealed).toMatchObject({
-      identifiers: { identity_code: TEST_IDENTITY.hetu, birth_date: TEST_IDENTITY.birthdate }
+      personal_identifiers: { identity_code: TEST_IDENTITY.hetu, birth_date: TEST_IDENTITY.birthdate }
     });
     expect(await registeredOrganizationOf(answer.body.token, OPEN_PROJECT_ID)).toBeUndefined();
   });

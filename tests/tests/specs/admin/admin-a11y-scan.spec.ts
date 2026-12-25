@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { staticSettings } from '@openvaa/app-shared';
 import { expect, test } from '@playwright/test';
+import { SETTINGS_GROUPS } from '../../../../apps/frontend/src/lib/admin/settings/settingsFields';
+import { ADMIN_COLLECTIONS } from '../../fixtures/admin/adminCollection.fixture';
 import {
   contestantPageAddress,
   createAdminContestantPage,
@@ -23,6 +25,7 @@ import { testIds } from '../../utils/testIds';
 import { declareLightAndDarkScans, toScanEntry } from '../../utils/themedAxeScans';
 import type { Page } from '@playwright/test';
 import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
+import type { AdminCollectionPages } from '../../fixtures/admin/adminCollection.fixture';
 import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 
 /**
@@ -32,7 +35,7 @@ import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
  *
  * The scans read and write nothing on the dataset. The contestant page scanned is that of a base-dataset candidate no other spec names, and the question editor scanned is that of a base-dataset question no other spec edits, each found by its external id. On the question-info page the scan first chooses an election and "Selected questions", so that the scrolling question list is laid out, and asserts that the list is capped at half the viewport's height.
  *
- * The states of the official list and of a mailing that show only after an action are checked by `admin-project-setup`. The entry screens a visitor with no session meets are scanned by `admin-account-flows`, and the dialogs, banners and no-result states a page reaches only through an action by `admin-contestants` and `admin-nomination-review`.
+ * The states of the official list, a mailing, the nomination dialog, the new-candidate page and the collections' import and export dialogs that show only after an action are checked by `admin-project-setup`. The entry screens a visitor with no session meets are scanned by `admin-account-flows`, and the dialogs, banners and no-result states a page reaches only through an action by `admin-contestants` and `admin-nomination-review`.
  *
  * ## What it writes
  *
@@ -74,11 +77,8 @@ test.beforeAll(async () => {
   await svc.forceRegisterAdmin(persona.email, persona.password);
   subjectId = await svc.idByExternalId('candidates', SUBJECT_EXTERNAL_ID);
   questionSubjectId = await svc.idByExternalId('questions', QUESTION_SUBJECT_EXTERNAL_ID);
-  for (const [table, externalId] of Object.entries(EDITED_ROWS) as Array<[keyof typeof EDITED_ROWS, string]>) {
-    const { data, error } = await svc.query(table).eq('external_id', externalId).single();
-    if (error) throw new Error(`admin-a11y-scan: reading ${externalId} failed: ${error.message}`);
-    editedIds.set(table, String(data.id));
-  }
+  for (const [table, externalId] of Object.entries(EDITED_ROWS) as Array<[keyof typeof EDITED_ROWS, string]>)
+    editedIds.set(table, await svc.idByExternalId(table, externalId));
 });
 
 test.afterAll(async () => {
@@ -267,73 +267,36 @@ interface CollectionPage {
   readonly route: Route;
   readonly params?: () => Record<string, string>;
   readonly contentTestId: string;
-  readonly dataRegionTestIds?: ReadonlyArray<string>;
 }
 
-/** The three pages of a collection of the project's structure or of groups of entities. */
+/** The list and the new page of a collection and, with the table of the row to edit, its editor. */
 function pagesOf(
-  name: string,
-  routes: { list: Route; create: Route; edit?: Route },
+  { testId, list, create, edit }: AdminCollectionPages,
   table?: keyof typeof EDITED_ROWS
 ): Array<CollectionPage> {
   const pages: Array<CollectionPage> = [
-    { label: `${name}-list`, route: routes.list, contentTestId: `${name}-total` },
-    { label: `${name}-new`, route: routes.create, contentTestId: `${name}-form` }
+    { label: `${testId}-list`, route: list, contentTestId: `${testId}-total` },
+    { label: `${testId}-new`, route: create, contentTestId: `${testId}-form` }
   ];
-  if (table && routes.edit)
+  if (table)
     pages.push({
-      label: `${name}-editor`,
-      route: routes.edit,
+      label: `${testId}-editor`,
+      route: edit,
       params: () => ({ id: editedIds.get(table) ?? '' }),
-      contentTestId: `${name}-form`
+      contentTestId: `${testId}-form`
     });
   return pages;
 }
 
-const SETTINGS_GROUPS = [
-  'project',
-  'languages',
-  'contact',
-  'access',
-  'questions',
-  'matching',
-  'results',
-  'entity-details',
-  'header',
-  'notifications',
-  'survey',
-  'analytics'
-];
-
 const COLLECTION_PAGES: Readonly<Record<string, ReadonlyArray<CollectionPage>>> = {
   structure: [
-    ...pagesOf(
-      'admin-elections',
-      { list: 'AdminAppElections', create: 'AdminAppElectionNew', edit: 'AdminAppElection' },
-      'elections'
-    ),
-    ...pagesOf(
-      'admin-constituency-groups',
-      {
-        list: 'AdminAppConstituencyGroups',
-        create: 'AdminAppConstituencyGroupNew',
-        edit: 'AdminAppConstituencyGroup'
-      },
-      'constituency_groups'
-    ),
-    ...pagesOf(
-      'admin-constituencies',
-      { list: 'AdminAppConstituencies', create: 'AdminAppConstituencyNew', edit: 'AdminAppConstituency' },
-      'constituencies'
-    )
+    ...pagesOf(ADMIN_COLLECTIONS.elections, 'elections'),
+    ...pagesOf(ADMIN_COLLECTIONS.constituencyGroups, 'constituency_groups'),
+    ...pagesOf(ADMIN_COLLECTIONS.constituencies, 'constituencies')
   ],
   entities: [
-    ...pagesOf(
-      'admin-alliances',
-      { list: 'AdminAppAlliances', create: 'AdminAppAllianceNew', edit: 'AdminAppAlliance' },
-      'alliances'
-    ),
-    ...pagesOf('admin-factions', { list: 'AdminAppFactions', create: 'AdminAppFactionNew' }),
+    ...pagesOf(ADMIN_COLLECTIONS.alliances, 'alliances'),
+    ...pagesOf(ADMIN_COLLECTIONS.factions),
     {
       label: 'admin-candidate-new',
       route: 'AdminAppContestantNew',
@@ -355,10 +318,10 @@ const COLLECTION_PAGES: Readonly<Record<string, ReadonlyArray<CollectionPage>>> 
   ],
   settings: [
     { label: 'admin-settings', route: 'AdminAppSettings', contentTestId: 'admin-settings-groups' },
-    ...SETTINGS_GROUPS.map((group) => ({
-      label: `admin-settings-${group}`,
+    ...SETTINGS_GROUPS.map(({ id }) => ({
+      label: `admin-settings-${id}`,
       route: 'AdminAppSettingsGroup' as const,
-      params: () => ({ group }),
+      params: () => ({ group: id }),
       contentTestId: 'admin-settings-form'
     }))
   ],
@@ -367,7 +330,7 @@ const COLLECTION_PAGES: Readonly<Record<string, ReadonlyArray<CollectionPage>>> 
     {
       label: 'admin-text-editor',
       route: 'AdminAppText',
-      params: () => ({ id: 'dynamic.frontPage.startButton' }),
+      params: () => ({ textKey: 'dynamic.frontPage.startButton' }),
       contentTestId: 'admin-text-form'
     },
     { label: 'admin-mailings-list', route: 'AdminAppMailings', contentTestId: 'admin-mailings-total' },

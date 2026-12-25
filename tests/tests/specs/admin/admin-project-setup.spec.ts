@@ -4,13 +4,22 @@ import { expect, test } from '@playwright/test';
 import {
   ADMIN_COLLECTIONS,
   createAdminCollectionEditor,
-  createAdminImport,
   openAdminPage
 } from '../../fixtures/admin/adminCollection.fixture';
-import { signInToAdminApp } from '../../fixtures/admin/adminContestants.fixture';
+import { createAdminContestantsList, signInToAdminApp } from '../../fixtures/admin/adminContestants.fixture';
+import { createAdminMailing, MAILING_TEST_IDS } from '../../fixtures/admin/adminMailing.fixture';
+import {
+  createAdminNewCandidate,
+  createAdminNominationDialog,
+  NEW_CANDIDATE_TEST_IDS,
+  NOMINATION_TEST_IDS
+} from '../../fixtures/admin/adminNominations.fixture';
+import { createAdminOfficialList, OFFICIAL_LIST_TEST_IDS } from '../../fixtures/admin/adminOfficialList.fixture';
 import { createAdminQuestionCategoryPage } from '../../fixtures/admin/adminQuestionCategoryPage';
 import { createAdminQuestionEditorPage } from '../../fixtures/admin/adminQuestionEditorPage';
+import { createAdminExportDialog, createAdminImportDialog } from '../../fixtures/admin/adminQuestionImport';
 import { createAdminQuestionsList } from '../../fixtures/admin/adminQuestionsList';
+import { createAdminSettings } from '../../fixtures/admin/adminSettings.fixture';
 import { createContestantActAsBanner } from '../../fixtures/contestant/contestantActAsBanner.fixture';
 import { createContestantEntityPages } from '../../fixtures/contestant/contestantEntityPages.fixture';
 import { createContestantQuestionPage } from '../../fixtures/contestant/contestantQuestionPage.fixture';
@@ -18,18 +27,20 @@ import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { answerAndAdvanceToResults, walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
-import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
-import { LIST_TEST_IDS } from '../../utils/adminQuestionsData';
+import { TIMEOUTS } from '../../helpers';
+import { EXPORT_TEST_IDS, IMPORT_TEST_IDS, LIST_TEST_IDS, textsFor } from '../../utils/adminQuestionsData';
 import { assertAxeScan } from '../../utils/axeScan';
 import { expectNoEnglishLeak } from '../../utils/englishLeakScan';
 import { ADMIN_PROJECT_SETUP_ADDRESS_PREFIX, freshInvitationAddress } from '../../utils/invitationConstants';
 import { localePath } from '../../utils/localePath';
+import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { toScanEntry } from '../../utils/themedAxeScans';
 import type { Page, TestInfo } from '@playwright/test';
 import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
 import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
+import type { ImportFile } from '../../fixtures/admin/adminQuestionImport';
 
 /**
  * # A project set up from nothing in the Admin App
@@ -39,26 +50,25 @@ import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
  * - The Admin App opens on a project that holds nothing, and voters are shown that the project is closed.
  * - The electoral structure: constituencies, a group made with the keyboard alone, and an election.
  * - A question category and two questions, published.
- * - A party, a faction and an alliance by hand, and candidates with their nominations and invitations from one spreadsheet; no mail is sent.
+ * - A party, a faction and an alliance by hand, the last two confirmed by a save that changes nothing else, and candidates with their nominations and invitations from one spreadsheet; no mail is sent.
  * - The official nomination list, in another notation than the stored names: nothing is written before it is confirmed, and the candidate the list leaves out stays unconfirmed.
  * - The answers, given while acting as a candidate.
- * - The settings and a reworded text.
- * - A mass mail to the invited candidates.
- * - The project opened to voters: a voter finds the confirmed candidates in the order their answers give and not the one the list left out, and reads the reworded text.
+ * - The settings, saved over another admin's change of the same page, which is kept, and a reworded text.
+ * - A mass mail to the invited candidates, and the announcement of their invitations.
+ * - The project opened to voters, with a published alliance no party is in and a published faction no candidate is in: a voter finds the confirmed candidates in the order their answers give and not the one the list left out, and reads the reworded text.
  * - The project file, which imports into the project it came from as nothing to change.
+ * - The dialogs and the pages that show a registration code, for which more candidates are added.
  *
  * The states of pages that show only with stored rows are scanned with axe and checked at 320 px here, and the mailing's page is read in Finnish; `admin-a11y-scan` does the same for every page as it loads.
  *
  * ## What it writes
  *
- * Every row of the suite's project. It therefore runs after every other project of the suite, and `afterAll` empties the project again, opens it and removes the spec's users.
+ * The structure, questions, entities, nominations, invitations, settings and texts of the suite's project, and two mailings, which stay. It therefore runs after every other project of the suite, and `afterAll` empties the project again, opens it and removes the spec's users.
  *
  * Rigidity contract: HARD assertions only (no expect.soft / try-catch / .catch around an expectation).
  */
 
 test.use({ storageState: { cookies: [], origins: [] } });
-
-const LOCALES = ['en', 'fi', 'sv'] as const;
 
 const ELECTION = 'Lakeside council election';
 const GROUP = 'Districts';
@@ -73,6 +83,7 @@ const CHOICES = [
   { label: 'Agree', value: 5 }
 ];
 const REWORDED = 'Find your Lakeside candidate';
+const MAIL_SUBJECT = 'Your candidate page is open';
 
 const CANDIDATES = [
   { key: 'aino', first: 'Aino', last: 'Saarinen' },
@@ -108,7 +119,7 @@ test.afterAll(async () => {
 
 /** The names a translated field takes in every language of the project. */
 function inEveryLocale(text: string): Record<string, string> {
-  return Object.fromEntries(LOCALES.map((locale) => [locale, locale === 'en' ? text : `${text} (${locale})`]));
+  return textsFor((code) => (code === 'en' ? text : `${text} (${code})`));
 }
 
 /** A spreadsheet saved as CSV. */
@@ -167,35 +178,66 @@ async function checkState(page: Page, { reach, ...state }: PageState, testInfo: 
   await context.close();
 }
 
-/** Choose the official list, a file in Finnish with the names in two notations, and wait for its columns. */
-async function chooseOfficialList(page: Page): Promise<void> {
-  await waitForNavigationFocusReset(page);
-  await page.getByTestId('admin-list-file').setInputFiles(
-    csv(
-      'official.csv',
-      [
-        ['Nimi', 'Vaalipiiri', 'Puolue', 'Ehdokasnumero'],
-        ['SAARINEN, Aino', 'NORTH DISTRICT', 'harbour party', '12'],
-        ['Holm Bertil', 'North district', 'Harbour Party', '13']
-      ],
-      ';'
-    )
-  );
-  await expect(page.getByTestId('admin-list-mapping')).toBeVisible();
+/** A state of a page that is reached by steps, and checked in both themes by the same ones. */
+type ReachedState = PageState & Required<Pick<PageState, 'reach'>>;
+
+/** Bring the page to a state and check it there. */
+async function reachAndCheck(page: Page, state: ReachedState, testInfo: TestInfo): Promise<void> {
+  await state.reach(page);
+  await checkState(page, state, testInfo);
 }
 
-/** Compare the chosen list with the project. */
-async function compareOfficialList(page: Page): Promise<void> {
-  await page.getByTestId('admin-list-compare').click();
-  await expect(page.getByTestId('admin-list-summary')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+/** The official list, a file in Finnish with the names in two notations. */
+const OFFICIAL_LIST = csv(
+  'official.csv',
+  [
+    ['Nimi', 'Vaalipiiri', 'Puolue', 'Ehdokasnumero'],
+    ['SAARINEN, Aino', 'NORTH DISTRICT', 'harbour party', '12'],
+    ['Holm Bertil', 'North district', 'Harbour Party', '13']
+  ],
+  ';'
+);
+
+/** An official list with identity codes, which no candidate has, and a party that is not in the project. */
+const LIST_WITH_UNKNOWNS = csv(
+  'official-with-unknowns.csv',
+  [
+    ['Nimi', 'Henkilötunnus', 'Vaalipiiri', 'Puolue', 'Ehdokasnumero'],
+    ['Saarinen Aino', '010190-900X', 'North district', 'Harbour Party', '12'],
+    ['Holm Bertil', '020285-901Y', 'North district', 'Quayside League', '13']
+  ],
+  ';'
+);
+
+/** Open the official list's page, choose a list and compare it with the project. */
+async function compareOfficialList(page: Page, file: ImportFile): Promise<void> {
+  const list = createAdminOfficialList(page);
+  await list.open();
+  await list.choose(file);
+  await list.compare();
+}
+
+/** Compare the list with unknowns and open the candidates it could not compare by identity code. */
+async function openListDetails(page: Page): Promise<void> {
+  await compareOfficialList(page, LIST_WITH_UNKNOWNS);
+  await createAdminOfficialList(page).openWithoutIdentityCode();
+}
+
+/** The import dialog of the contestants list. */
+function createContestantsImport(page: Page) {
+  return createAdminImportDialog(page, {
+    open: 'admin-contestants-import',
+    dialog: 'admin-contestants-import-dialog'
+  });
 }
 
 test('an empty project opens in the Admin App and is closed to voters', async ({ page, browser }) => {
   await signInToAdminApp(page, persona);
   await openAdminPage(page, 'AdminAppElections');
   await expect(page.getByTestId('admin-elections-empty')).toBeVisible();
-  await openAdminPage(page, 'AdminAppOfficialList');
-  await expect(page.getByTestId('admin-list-no-election')).toBeVisible();
+  const list = createAdminOfficialList(page);
+  await list.open();
+  await expect(list.noElection()).toBeVisible();
 
   const voter = await browser.newPage({ storageState: { cookies: [], origins: [] } });
   await voter.goto('/');
@@ -277,12 +319,10 @@ test('a category and its questions are written and published', async ({ page }) 
 
 test('candidates are let in by email', async ({ page }) => {
   await signInToAdminApp(page, persona);
-  await openAdminPage(page, 'AdminAppSettingsGroup', { group: 'access' });
-  const field = 'admin-setting-contestantApp.servedEntityTypes-candidate';
-  await expect(page.getByTestId(field)).toBeChecked();
-  await page.getByTestId(`${field}-email`).check();
-  await page.getByTestId('admin-settings-save').click();
-  await expect(page.getByTestId('admin-settings-announcer')).not.toBeEmpty({ timeout: TIMEOUTS.slowPage });
+  await createAdminSettings(page).allowCandidatesBy('email');
+  expect(await svc.getAppSettings()).toMatchObject({
+    contestantApp: { servedEntityTypes: { candidate: { registrationModes: expect.arrayContaining(['email']) } } }
+  });
 });
 
 test('entities are added by hand, and candidates with nominations and invitations from one sheet', async ({
@@ -298,12 +338,18 @@ test('entities are added by hand, and candidates with nominations and invitation
   await openAdminPage(page, ADMIN_COLLECTIONS.alliances.create);
   await alliances.field('name-en').fill(ALLIANCE);
   await alliances.saveToEditor();
+  await alliances.field('confirmed').check();
+  await alliances.save();
+  expect((await rowsOf('alliances')).map(({ confirmed }) => confirmed)).toEqual([true]);
 
   const factions = createAdminCollectionEditor(page, ADMIN_COLLECTIONS.factions.testId);
   await openAdminPage(page, ADMIN_COLLECTIONS.factions.create);
   await factions.field('name-en').fill(FACTION);
   await factions.pick('organization', PARTY);
   await factions.saveToEditor();
+  await factions.field('confirmed').check();
+  await factions.save();
+  expect((await rowsOf('factions')).map(({ confirmed }) => confirmed)).toEqual([true]);
   await checkState(
     page,
     { name: 'admin-faction', routeId: 'AdminAppFaction', contentTestId: 'admin-factions-save' },
@@ -339,60 +385,93 @@ test('entities are added by hand, and candidates with nominations and invitation
     ])
   ]);
   await openAdminPage(page, 'AdminAppContestants');
-  const importer = createAdminImport(page, 'admin-contestants');
-  await importer.check(sheet);
+  const importer = createContestantsImport(page);
+  await importer.open();
+  await importer.choose(sheet);
+  await importer.check();
   await expect(importer.rows()).toHaveCount(CANDIDATES.length);
-  await importer.commitButton().click();
-  await expect.poll(async () => (await rowsOf('candidates')).length).toBe(CANDIDATES.length);
+  await importer.commit();
+  expect(await rowsOf('candidates')).toHaveLength(CANDIDATES.length);
   expect((await rowsOf('nominations')).filter(({ candidate_id }) => candidate_id)).toHaveLength(CANDIDATES.length);
   for (const { email } of CANDIDATES) expect(await createEmailBucket(null, email).listSubjects()).toEqual([]);
 });
 
 test('the official list confirms the nominations it names and leaves the others', async ({ page }, testInfo) => {
   await signInToAdminApp(page, persona);
-  await openAdminPage(page, 'AdminAppOfficialList');
-  await chooseOfficialList(page);
-  await checkState(
+  const list = createAdminOfficialList(page);
+  await reachAndCheck(
     page,
     {
       routeId: 'AdminAppOfficialList',
-      name: 'admin-official-list-columns',
-      contentTestId: 'admin-list-mapping',
-      reach: chooseOfficialList
+      name: 'admin-official-list-details',
+      contentTestId: OFFICIAL_LIST_TEST_IDS.values,
+      reach: openListDetails
     },
     testInfo
   );
-  await compareOfficialList(page);
-  await checkState(
+  await reachAndCheck(
     page,
     {
       routeId: 'AdminAppOfficialList',
-      name: 'admin-official-list-result',
-      contentTestId: 'admin-list-summary',
-      reach: async (twin) => {
-        await chooseOfficialList(twin);
-        await compareOfficialList(twin);
+      name: 'admin-official-list-picker',
+      contentTestId: OFFICIAL_LIST_TEST_IDS.candidate,
+      reach: async (reached) => {
+        await openListDetails(reached);
+        await createAdminOfficialList(reached).openCandidatePicker();
       }
     },
     testInfo
   );
-  await expect(page.getByTestId('admin-list-absent-row')).toHaveCount(1);
-  await expect(page.getByTestId('admin-list-absent-row')).toContainText(LEFT_OUT.last);
-  expect((await rowsOf('nominations')).filter(({ confirmed }) => confirmed)).toEqual([]);
+  await reachAndCheck(
+    page,
+    {
+      routeId: 'AdminAppOfficialList',
+      name: 'admin-official-list-columns',
+      contentTestId: OFFICIAL_LIST_TEST_IDS.mapping,
+      reach: async (reached) => {
+        const reachedList = createAdminOfficialList(reached);
+        await reachedList.open();
+        await reachedList.choose(OFFICIAL_LIST);
+      }
+    },
+    testInfo
+  );
+  await reachAndCheck(
+    page,
+    {
+      routeId: 'AdminAppOfficialList',
+      name: 'admin-official-list-result',
+      contentTestId: OFFICIAL_LIST_TEST_IDS.summary,
+      reach: (reached) => compareOfficialList(reached, OFFICIAL_LIST)
+    },
+    testInfo
+  );
+  await expect(list.absentRows()).toHaveCount(1);
+  await expect(list.absentRows()).toContainText(LEFT_OUT.last);
 
   // A name alone is never taken as certain: the administrator says who each row is about.
-  const undecided = page.getByTestId('admin-list-section-choose').getByTestId('admin-list-suggestion');
-  await expect(undecided).toHaveCount(2);
-  await undecided.first().getByRole('button').click();
-  await expect(undecided).toHaveCount(1);
-  await undecided.getByRole('button').click();
-  const section = page.getByTestId('admin-list-section-differs');
-  await expect(section.getByTestId('admin-list-row')).toHaveCount(2);
-  await section.getByTestId('admin-list-write').click();
-  await page.getByRole('dialog').getByTestId('admin-list-write-confirm').click();
-  await expect(page.getByTestId('admin-list-section-confirmed').getByTestId('admin-list-row')).toHaveCount(2, {
-    timeout: TIMEOUTS.slowPage
-  });
+  await expect(list.suggestions()).toHaveCount(2);
+  await list.acceptSuggestions();
+  await expect(list.rows('differs')).toHaveCount(2);
+  await list.askToWriteDiffering();
+  await checkState(
+    page,
+    {
+      routeId: 'AdminAppOfficialList',
+      name: 'admin-official-list-write',
+      contentTestId: OFFICIAL_LIST_TEST_IDS.writeConfirm,
+      reach: async (twin) => {
+        const twinList = createAdminOfficialList(twin);
+        await compareOfficialList(twin, OFFICIAL_LIST);
+        await twinList.acceptSuggestions();
+        await twinList.askToWriteDiffering();
+      }
+    },
+    testInfo
+  );
+  expect((await rowsOf('nominations')).filter(({ confirmed }) => confirmed)).toEqual([]);
+  await list.confirmDiffering();
+  await expect(list.rows('published')).toHaveCount(2, { timeout: TIMEOUTS.slowPage });
   const candidates = await rowsOf('candidates');
   const confirmed = (await rowsOf('nominations')).filter((row) => row.confirmed && row.candidate_id);
   expect(confirmed.map((row) => candidates.find(({ id }) => id === row.candidate_id)?.external_id).sort()).toEqual([
@@ -427,52 +506,81 @@ test('the candidates are answered for while acting as them', async ({ page }) =>
   }
 });
 
-test('settings and a text are changed', async ({ page }) => {
+test('settings are saved over the change of another admin, which is kept, and a text is changed', async ({ page }) => {
   await signInToAdminApp(page, persona);
-  await openAdminPage(page, 'AdminAppSettingsGroup', { group: 'matching' });
-  await page.getByTestId('admin-setting-matching.minimumAnswers').fill('1');
-  await page.getByTestId('admin-settings-save').click();
-  await expect.poll(async () => (await svc.getAppSettings())?.matching).toEqual({ minimumAnswers: 1 });
+  const settings = createAdminSettings(page);
+  await settings.openGroup('matching');
+  const otherPage = await page.context().newPage();
+  const otherSettings = createAdminSettings(otherPage);
+  await otherSettings.openGroup('matching');
+  await otherSettings.setting('matching.organizationMatching').selectOption('answersOnly');
+  await otherSettings.save();
+  await otherPage.close();
 
-  await openAdminPage(page, 'AdminAppText', { id: 'dynamic.frontPage.startButton' });
-  await page.getByTestId('admin-text-en').fill(REWORDED);
-  await page.getByTestId('admin-text-save').click();
-  await expect(page.getByTestId('admin-text-announcer')).not.toBeEmpty({ timeout: TIMEOUTS.slowPage });
+  await settings.setting('matching.minimumAnswers').fill('1');
+  await settings.saveExpectingConflict();
+  expect((await svc.getAppSettings())?.matching).toEqual({ organizationMatching: 'answersOnly' });
+  await settings.save();
+  expect((await svc.getAppSettings())?.matching).toEqual({ minimumAnswers: 1, organizationMatching: 'answersOnly' });
+
+  await settings.saveText('dynamic.frontPage.startButton', REWORDED);
 });
 
 test('a mass mail reaches the invited candidates once', async ({ page }, testInfo) => {
   await signInToAdminApp(page, persona);
   await openAdminPage(page, 'AdminAppContestants');
-  await page.getByTestId('admin-contestants-bulk-all').click();
-  await expect(page.getByTestId('admin-contestants-bulk-count')).toContainText(String(CANDIDATES.length));
-  await page.getByTestId('admin-contestants-bulk-mail').click();
-  await expect(page.getByTestId('admin-mailing-group')).toBeVisible({ timeout: TIMEOUTS.slowPage });
-  await page.getByTestId('admin-mailing-en-subject').fill('Your candidate page is open');
-  await page.getByTestId('admin-mailing-en-body').fill('Dear {{candidate.first_name}}, please check your answers.');
-  await page.getByTestId('admin-mailing-save').click();
-  await expect(page.getByTestId('admin-mailing-count')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  const list = createAdminContestantsList(page);
+  await list.selectAll(CANDIDATES.length);
+  await list.writeMail();
+  const mailing = createAdminMailing(page);
+  await mailing.write({
+    subject: MAIL_SUBJECT,
+    body: 'Dear {{candidate.first_name}}, please check your answers.'
+  });
   await checkState(
     page,
-    { name: 'admin-mailing-ready', routeId: 'AdminAppMailing', contentTestId: 'admin-mailing-count' },
+    { name: 'admin-mailing-ready', routeId: 'AdminAppMailing', contentTestId: MAILING_TEST_IDS.count },
     testInfo
   );
   const address = new URL(page.url()).pathname;
   await page.goto(`${localePath('fi')}${address}`, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByTestId('admin-mailing-count')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  await mailing.expectReady();
   await expectNoEnglishLeak(page, 'fi', 'admin-mailing-ready');
   await page.goto(address, { waitUntil: 'domcontentloaded' });
-  await page.getByTestId('admin-mailing-send').click();
-  await page.getByTestId('admin-mailing-send-confirm').click();
-  await expect(page.getByTestId('admin-mailing-progress')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  await mailing.send();
+  await mailing.expectSent();
   for (const { email, first } of CANDIDATES) {
     const bucket = createEmailBucket(null, email);
-    const mail = await bucket.getEmail('Your candidate page is open');
+    const mail = await bucket.getEmail(MAIL_SUBJECT);
     expect(mail.text).toContain(`Dear ${first},`);
     expect(await bucket.listSubjects()).toHaveLength(1);
   }
   await checkState(
     page,
-    { name: 'admin-mailing-sent', routeId: 'AdminAppMailing', contentTestId: 'admin-mailing-progress' },
+    { name: 'admin-mailing-sent', routeId: 'AdminAppMailing', contentTestId: MAILING_TEST_IDS.progress },
+    testInfo
+  );
+});
+
+test('an announcement of the invitations reaches the same people once', async ({ page }, testInfo) => {
+  await signInToAdminApp(page, persona);
+  await openAdminPage(page, 'AdminAppContestants');
+  const list = createAdminContestantsList(page);
+  await list.selectAll(CANDIDATES.length);
+  await list.announce(CANDIDATES.length);
+  await openAdminPage(page, 'AdminAppMailings');
+  await page.getByRole('link', { name: messageOf('adminApp.mailings', 'announcement.name'), exact: true }).click();
+  await createAdminMailing(page).expectSent();
+  for (const { email } of CANDIDATES) {
+    const bucket = createEmailBucket(null, email);
+    await expect.poll(async () => (await bucket.listSubjects()).length, { timeout: TIMEOUTS.slowPage }).toBe(2);
+    const mail = await bucket.getEmail(0);
+    expect(mail.subject).not.toBe(MAIL_SUBJECT);
+    expect(mail.text).toContain('/contestant/register');
+  }
+  await checkState(
+    page,
+    { name: 'admin-announcement', routeId: 'AdminAppMailing', contentTestId: MAILING_TEST_IDS.announcement },
     testInfo
   );
 });
@@ -482,11 +590,24 @@ test('the project is opened and a voter gets the confirmed candidates in the ord
   browser
 }) => {
   await signInToAdminApp(page, persona);
-  await openAdminPage(page, 'AdminAppSettingsGroup', { group: 'project' });
-  await page.getByTestId('admin-setting-open_for_voters').click();
-  await page.getByTestId('admin-settings-save').click();
-  await page.getByTestId('admin-settings-effects-confirm').click();
-  await expect(page.getByTestId('admin-settings-announcer')).not.toBeEmpty({ timeout: TIMEOUTS.slowPage });
+  // An alliance no party is in and a faction no candidate is in are published too, and neither may stop the voter app.
+  const place = { election: ELECTION, constituency: DISTRICTS[0] };
+  for (const [collection, table] of [
+    [ADMIN_COLLECTIONS.alliances, 'alliances'],
+    [ADMIN_COLLECTIONS.factions, 'factions']
+  ] as const) {
+    const [{ id }] = await rowsOf(table);
+    await openAdminPage(page, collection.edit, { id: String(id) });
+    await createAdminNominationDialog(page).addConfirmed(place);
+  }
+  const nominations = await rowsOf('nominations');
+  expect(nominations.filter(({ alliance_id }) => alliance_id).map(({ confirmed }) => confirmed)).toEqual([true]);
+  expect(nominations.filter(({ faction_id }) => faction_id).map(({ confirmed }) => confirmed)).toEqual([true]);
+
+  const settings = createAdminSettings(page);
+  await settings.openGroup('project');
+  await settings.setting('open_for_voters').click();
+  await settings.saveWithEffects();
 
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const voter = await context.newPage();
@@ -515,7 +636,141 @@ test('the project file imports into its own project as nothing to change', async
   for (const { email } of CANDIDATES) expect(buffer.toString()).not.toContain(email);
 
   await openAdminPage(page, 'AdminAppProjectFile');
-  const importer = createAdminImport(page, 'admin-project-file');
-  await importer.check({ name: 'project.json', mimeType: 'application/json', buffer });
+  const importer = createAdminImportDialog(page, {
+    open: 'admin-project-file-import',
+    dialog: 'admin-project-file-import-dialog'
+  });
+  await importer.open();
+  await importer.choose({ name: 'project.json', mimeType: 'application/json', buffer });
+  await importer.check();
   await expect(importer.noChanges()).toBeVisible();
+});
+
+test('the nomination dialog and the page of a new candidate are checked', async ({ page }, testInfo) => {
+  await signInToAdminApp(page, persona);
+  await createAdminSettings(page).allowCandidatesBy('code');
+  const [{ id: allianceId }] = await rowsOf('alliances');
+  await reachAndCheck(
+    page,
+    {
+      routeId: 'AdminAppAlliance',
+      name: 'admin-alliance-nomination',
+      contentTestId: NOMINATION_TEST_IDS.dialog,
+      reach: async (reached) => {
+        await openAdminPage(reached, 'AdminAppAlliance', { id: String(allianceId) });
+        await createAdminNominationDialog(reached).open(ELECTION);
+      }
+    },
+    testInfo
+  );
+  await reachAndCheck(
+    page,
+    {
+      routeId: 'AdminAppContestantNew',
+      name: 'admin-new-candidate-email',
+      contentTestId: NEW_CANDIDATE_TEST_IDS.invitationEmail,
+      reach: async (reached) => {
+        const candidate = createAdminNewCandidate(reached);
+        await candidate.open();
+        await candidate.chooseElection(ELECTION);
+        await candidate.chooseEmailInvitation();
+      }
+    },
+    testInfo
+  );
+  await reachAndCheck(
+    page,
+    {
+      routeId: 'AdminAppContestantNew',
+      name: 'admin-new-candidate-code',
+      contentTestId: NEW_CANDIDATE_TEST_IDS.code,
+      reach: async (reached) => {
+        const candidate = createAdminNewCandidate(reached);
+        await candidate.open();
+        await candidate.createWithCode({ firstName: 'Dagmar', lastName: `Ek ${randomUUID().slice(0, 8)}` });
+      }
+    },
+    testInfo
+  );
+  // One in each theme.
+  expect((await rowsOf('candidates')).filter(({ first_name }) => first_name === 'Dagmar')).toHaveLength(2);
+});
+
+test('the dialogs of a file export and import are checked', async ({ page }, testInfo) => {
+  await signInToAdminApp(page, persona);
+  await reachAndCheck(
+    page,
+    {
+      routeId: 'AdminAppContestants',
+      name: 'admin-contestants-export',
+      contentTestId: EXPORT_TEST_IDS.options,
+      reach: async (reached) => {
+        await openAdminPage(reached, 'AdminAppContestants');
+        await createAdminExportDialog(reached, {
+          open: 'admin-contestants-export',
+          dialog: 'admin-contestants-export-dialog'
+        }).open();
+      }
+    },
+    testInfo
+  );
+
+  // The election is given another group than the stored one, which the import keeps unless it is told to remove it.
+  const [election] = await rowsOf('elections');
+  const structure = {
+    format: 'openvaa-structure',
+    version: 1,
+    elections: [{ external_id: election.external_id, constituency_groups: ['wards'] }],
+    constituency_groups: [{ external_id: 'wards', name: inEveryLocale('Wards') }]
+  };
+  await reachAndCheck(
+    page,
+    {
+      routeId: 'AdminAppElections',
+      name: 'admin-elections-import-left-out',
+      contentTestId: IMPORT_TEST_IDS.removeLinks,
+      reach: async (reached) => {
+        await openAdminPage(reached, 'AdminAppElections');
+        const importer = createAdminImportDialog(reached, {
+          open: 'admin-elections-import',
+          dialog: 'admin-elections-import-dialog'
+        });
+        await importer.open();
+        await importer.choose({
+          name: 'structure.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from(JSON.stringify(structure))
+        });
+        await importer.check();
+      }
+    },
+    testInfo
+  );
+
+  await reachAndCheck(
+    page,
+    {
+      routeId: 'AdminAppContestants',
+      name: 'admin-contestants-import-codes',
+      contentTestId: IMPORT_TEST_IDS.codes,
+      // An open invitation gets no second code, so each theme imports a candidate of its own.
+      reach: async (reached) => {
+        const key = `elsa-${randomUUID().slice(0, 8)}`;
+        await openAdminPage(reached, 'AdminAppContestants');
+        const importer = createContestantsImport(reached);
+        await importer.open();
+        await importer.choose(
+          csv('codes.csv', [
+            ['format_version', 'kind', 'external_id', 'first_name', 'last_name', 'invitation'],
+            ['1', 'candidate', key, 'Elsa', 'Nyman', 'code']
+          ])
+        );
+        await importer.check();
+        await importer.commit();
+      }
+    },
+    testInfo
+  );
+  expect((await rowsOf('candidates')).filter(({ first_name }) => first_name === 'Elsa')).toHaveLength(2);
+  expect(await rowsOf('constituency_groups')).toHaveLength(1);
 });

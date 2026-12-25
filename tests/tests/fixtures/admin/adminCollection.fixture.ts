@@ -1,5 +1,5 @@
 /**
- * @file The page objects of the Admin App's described collections: their lists, editors and imports.
+ * @file The page objects of the Admin App's described collections: their lists and editors.
  *
  * One object serves every collection, because each carries the same test ids under its own stem: `admin-elections-add`, `admin-factions-add`.
  *
@@ -8,34 +8,50 @@
 
 import { expect } from '@playwright/test';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
-import { IMPORT_TEST_IDS } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
 import type { Locator, Page } from '@playwright/test';
 import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
-import type { ImportFile } from './adminQuestionImport';
 
-/** A described collection: the stem of its test ids and the routes of its list and its new page. */
+/** A described collection: the stem of its test ids and the routes of its list, its new page and its editor. */
 export interface AdminCollectionPages {
   readonly testId: string;
   readonly list: Route;
   readonly create: Route;
+  readonly edit: Route;
 }
 
 /** The collections of the electoral structure and of the groups of entities, by name. */
 export const ADMIN_COLLECTIONS = Object.freeze({
-  elections: { testId: 'admin-elections', list: 'AdminAppElections', create: 'AdminAppElectionNew' },
+  elections: {
+    testId: 'admin-elections',
+    list: 'AdminAppElections',
+    create: 'AdminAppElectionNew',
+    edit: 'AdminAppElection'
+  },
   constituencyGroups: {
     testId: 'admin-constituency-groups',
     list: 'AdminAppConstituencyGroups',
-    create: 'AdminAppConstituencyGroupNew'
+    create: 'AdminAppConstituencyGroupNew',
+    edit: 'AdminAppConstituencyGroup'
   },
   constituencies: {
     testId: 'admin-constituencies',
     list: 'AdminAppConstituencies',
-    create: 'AdminAppConstituencyNew'
+    create: 'AdminAppConstituencyNew',
+    edit: 'AdminAppConstituency'
   },
-  alliances: { testId: 'admin-alliances', list: 'AdminAppAlliances', create: 'AdminAppAllianceNew' },
-  factions: { testId: 'admin-factions', list: 'AdminAppFactions', create: 'AdminAppFactionNew' }
+  alliances: {
+    testId: 'admin-alliances',
+    list: 'AdminAppAlliances',
+    create: 'AdminAppAllianceNew',
+    edit: 'AdminAppAlliance'
+  },
+  factions: {
+    testId: 'admin-factions',
+    list: 'AdminAppFactions',
+    create: 'AdminAppFactionNew',
+    edit: 'AdminAppFaction'
+  }
 } satisfies Record<string, AdminCollectionPages>);
 
 /**
@@ -48,6 +64,19 @@ export const ADMIN_COLLECTIONS = Object.freeze({
 export async function openAdminPage(page: Page, route: Route, params: Record<string, string> = {}): Promise<void> {
   await page.goto(buildRoute({ route, locale: 'en', params }), { waitUntil: 'domcontentloaded' });
   await waitForNavigationFocusReset(page);
+}
+
+/**
+ * Search a searchable picker for an option and choose it. The options of a picker that takes several stay open.
+ *
+ * @param page - The page.
+ * @param picker - The picker's input.
+ * @param option - The option's text.
+ */
+export async function pickOption(page: Page, picker: Locator, option: string): Promise<void> {
+  await picker.click();
+  await picker.fill(option);
+  await page.getByRole('option', { name: option }).first().click();
 }
 
 /**
@@ -67,10 +96,7 @@ export function createAdminCollectionEditor(page: Page, testId: string) {
 
     /** Choose an option in a searchable picker. */
     async pick(name: string, option: string): Promise<void> {
-      const picker = this.field(name);
-      await picker.click();
-      await picker.fill(option);
-      await page.getByRole('option', { name: option }).first().click();
+      await pickOption(page, this.field(name), option);
       await page.keyboard.press('Escape');
     },
 
@@ -102,41 +128,6 @@ export function createAdminCollectionEditor(page: Page, testId: string) {
     async save(): Promise<void> {
       await this.saveButton().click();
       await expect(announcement).not.toBeEmpty({ timeout: TIMEOUTS.slowPage });
-    }
-  };
-}
-
-/**
- * The page object of a collection's import dialog.
- *
- * @param page - The page, on a list that offers an import.
- * @param testId - The stem of the test ids of the list's import and export.
- */
-export function createAdminImport(page: Page, testId: string) {
-  const dialog = page.getByTestId(`${testId}-import-dialog`);
-
-  return {
-    /** Choose a file and wait until its preview is shown. */
-    async check(file: ImportFile): Promise<void> {
-      await page.getByTestId(`${testId}-import`).click();
-      await dialog.getByTestId(IMPORT_TEST_IDS.file).setInputFiles({ ...file });
-      await dialog.getByTestId(IMPORT_TEST_IDS.check).click();
-      await expect(dialog.getByTestId(IMPORT_TEST_IDS.preview)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-    },
-
-    /** The preview's rows, in every section. */
-    rows(): Locator {
-      return dialog.getByTestId(IMPORT_TEST_IDS.row);
-    },
-
-    /** The line a file that changes nothing shows. */
-    noChanges(): Locator {
-      return dialog.getByTestId(IMPORT_TEST_IDS.noChanges);
-    },
-
-    /** The button that writes the previewed rows. */
-    commitButton(): Locator {
-      return dialog.getByTestId(IMPORT_TEST_IDS.commit);
     }
   };
 }
