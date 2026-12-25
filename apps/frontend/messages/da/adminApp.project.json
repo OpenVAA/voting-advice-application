@@ -1,0 +1,13 @@
+{
+  "adminApp.project": {
+    "transfer": {
+      "title": "Hele projektet",
+      "intro": "Flyt et projekts valg, valgkredse, spørgsmål, kandidater, partier, valgalliancer og fraktioner i én fil, som sikkerhedskopi eller til et andet projekt.",
+      "leftOut": "Billeder, indstillinger, oversættelser af appens egne tekster og brugernes konti er ikke i filen.",
+      "exportTitle": "Eksportér hele projektet",
+      "exportScope": "Filen indeholder valgstrukturen, alle spørgsmål, også kladder, og alle kandidater, partier, valgalliancer og fraktioner med deres opstillinger.",
+      "importTitle": "Importér et helt projekt",
+      "importIntro": "Vælg en JSON-fil eksporteret fra denne side. Rækkerne matches med de gemte via eksternt id: en ny oprettes, en matchende opdateres. Intet slettes, der sendes ingen mail, og enten importeres hele filen eller intet af den."
+    }
+  }
+}

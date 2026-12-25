@@ -1,117 +1,23 @@
-import {
-  orderKeyBetween,
-  parseDottedColumn,
-  QUESTION_IMPORT_CLEARABLE_KEYS,
-  QUESTION_INTERCHANGE_CLEAR_TOKEN,
-  QUESTION_TABLE_LOCALIZED_FIELDS
-} from '@openvaa/app-shared';
+import { orderKeyBetween, parsePathColumn } from '@openvaa/app-shared';
+import { locateIssue } from '#lib/admin/collections/import/planRows.ts';
 import { closestExternalId } from '#lib/admin/questions/import/closestExternalId.ts';
-import { isEmptyValue } from '#lib/admin/questions/import/importValues.ts';
 import { categoryTypeOf, toEditorRow } from '#lib/admin/questions/import/toEditorRow.ts';
 import { rowToFormModel } from '#lib/admin/questions/questionForm.ts';
 import { categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
 import { needsConfirmation, semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
-import type {
-  AdminQuestionEditorRow,
-  AdminQuestionRow,
-  ImportPathValue,
-  ImportSource,
-  InterchangeQuestion
-} from '@openvaa/app-shared';
-import type { FieldRef } from '#lib/admin/questions/import/fieldChanges.ts';
-import type {
-  ImportIssue,
-  ImportNotice,
-  ImportPlanRow,
-  PlanQuestionImportInput
-} from '#lib/admin/questions/import/importPlan.type.ts';
-import type { ImportItem } from '#lib/admin/questions/import/importValues.ts';
+import type { AdminQuestionRow, InterchangeQuestion } from '@openvaa/app-shared';
+import type { ImportItem } from '#lib/admin/collections/import/importValues.ts';
+import type { PlanningRow } from '#lib/admin/collections/import/planRows.ts';
+import type { PlanQuestionImportInput, QuestionConfirmation } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
 import type { CategoryType } from '#lib/admin/questions/semanticDiff.ts';
 
 /**
- * The import's policy: the rules that decide, after the merge and the schema run, a row's status, its order key, the categories the import creates, its notices, the confirmation it needs and the server's verdicts on it. The planner calls each step in a fixed order on its working rows; each step writes into those rows and reads nothing but them and the planner's input.
+ * The question import's own rules: a row's status, its order key, the categories the import creates, the confirmation it needs and the server's verdicts on it. Each step writes into the planner's working rows and reads nothing but them and the planner's input.
  */
-
-/** A document collection, as an issue path names it. */
-export type PlanCollection = 'question_categories' | 'questions';
-
-/**
- * A row while it is planned.
- * - `row`: the plan row being built.
- * - `collection`: the collection its issue paths name.
- * - `patchItem`, `paths`: what the file gave; empty for an auto-created category.
- * - `storedItem`: the stored item in its interchange form, absent for a create.
- * - `storedEditorRow`: a stored question's editor row.
- * - `merged`: the item after the merge, which the policy completes with the status and order key of a create.
- * - `cleared`: the values the clear token removed.
- */
-export type PlanningRow = {
-  row: ImportPlanRow;
-  collection: PlanCollection;
-  patchItem: ImportItem;
-  paths: ReadonlyArray<ImportPathValue>;
-  storedItem?: ImportItem;
-  storedEditorRow?: AdminQuestionEditorRow;
-  merged: ImportItem;
-  cleared: ReadonlyArray<string>;
-};
-
-/** An issue with its path relative to the item. */
-export type ItemIssue = {
-  code: ImportIssue['code'];
-  path: ReadonlyArray<string | number>;
-  column?: string;
-  params?: object;
-};
 
 /** The category type a category without one gets in the database. */
 const DEFAULT_CATEGORY_TYPE: CategoryType = 'opinion';
-
-/** A localized cell, `<field>.<locale>`. */
-const LOCALIZED_ENTRY = new RegExp(`^(${QUESTION_TABLE_LOCALIZED_FIELDS.join('|')})\\.([^.]+)$`);
-
-/** An external id of digits only. */
-const DIGITS = /^\d+$/;
-
-/**
- * Locate an issue in the file. A value the file gave carries its JSON path and, in a table, its row and column; a value that comes from the stored row carries the item's path and row alone, or the `type` column when the file changed the type, which is then what made the stored value invalid.
- * @param issue - The issue, its path relative to the item.
- * @param planned - The row it concerns.
- * @param fromFile - Whether the value is known to come from the file; otherwise it is when the row is a create or the file gave its key.
- * @returns The located issue.
- */
-export function locateIssue(issue: ItemIssue, planned: PlanningRow, fromFile = false): ImportIssue {
-  const { source } = planned.row;
-  const { patchItem, paths } = planned;
-  const base: Array<string | number> = source ? [planned.collection, source.position] : [planned.collection];
-  const row = source?.row === undefined ? {} : { row: source.row };
-  const params = issue.params ? { params: issue.params } : {};
-  const column = issue.column ?? (source ? columnOf(issue.path, source, paths) : undefined);
-  const key = issue.path[0];
-  const given =
-    fromFile ||
-    !planned.storedItem ||
-    column !== undefined ||
-    (typeof key === 'string' && (Object.hasOwn(patchItem, key) || paths.some(({ root }) => root === key)));
-  if (given)
-    return {
-      code: issue.code,
-      path: [...base, ...issue.path],
-      ...row,
-      ...(column === undefined ? {} : { column }),
-      ...params
-    } as ImportIssue;
-  if (Object.hasOwn(patchItem, 'type'))
-    return {
-      code: issue.code,
-      path: [...base, 'type'],
-      ...row,
-      ...(source?.columns.type === undefined ? {} : { column: source.columns.type }),
-      ...params
-    } as ImportIssue;
-  return { code: issue.code, path: base, ...row, ...params } as ImportIssue;
-}
 
 /**
  * The server's verdict: a question whose stored answers would not fit it after the import is the error `refused_answers`.
@@ -122,7 +28,7 @@ export function serverVerdicts(rows: ReadonlyArray<PlanningRow>, input: PlanQues
   for (const planned of rows) {
     const { kind, externalId } = planned.row;
     if (kind === 'question' && input.answersFit?.[externalId] === false)
-      planned.row.issues.push(locateIssue({ code: 'refused_answers', path: [] }, planned, true));
+      planned.row.issues.push(locateIssue({ code: 'refused_answers', path: [] }, planned, { fromFile: true }));
   }
 }
 
@@ -187,8 +93,8 @@ export function applyStatus(rows: ReadonlyArray<PlanningRow>, input: PlanQuestio
   );
 
   for (const planned of rows) {
-    if (!planned.storedItem || planned.row.kind === 'autoCategory') continue;
-    const storedDraft = planned.storedItem.draft === true;
+    if (!planned.stored || planned.row.kind === 'autoCategory') continue;
+    const storedDraft = planned.stored.item.draft === true;
     planned.merged.draft = storedDraft;
     const given = planned.patchItem.draft;
     if (typeof given === 'boolean' && given !== storedDraft)
@@ -200,13 +106,13 @@ export function applyStatus(rows: ReadonlyArray<PlanningRow>, input: PlanQuestio
   }
 
   for (const planned of questions) {
-    if (planned.storedItem || planned.row.issues.length > 0) continue;
+    if (planned.stored || planned.row.issues.length > 0) continue;
     publishOrDraft(planned, () => questionReadiness(readinessItem(planned.merged), locales));
   }
 
   const afterImport = questionsAfterImport(rows, input);
   for (const planned of categories) {
-    if (planned.storedItem || planned.row.issues.length > 0) continue;
+    if (planned.stored || planned.row.issues.length > 0) continue;
     const inCategory = afterImport.filter(({ category }) => category === planned.row.externalId);
     const published = publishOrDraft(planned, () =>
       categoryReadiness(
@@ -229,7 +135,7 @@ export function applyStatus(rows: ReadonlyArray<PlanningRow>, input: PlanQuestio
       .map(({ row }) => row.externalId)
   ]);
   for (const planned of questions) {
-    if (planned.storedItem || planned.row.issues.length > 0 || planned.merged.draft !== false) continue;
+    if (planned.stored || planned.row.issues.length > 0 || planned.merged.draft !== false) continue;
     const category = String(planned.merged.category);
     planned.row.notices.push({
       code: 'newPublished',
@@ -247,7 +153,9 @@ function publishOrDraft(planned: PlanningRow, readiness: () => Array<ReadinessRe
       planned.merged.draft = false;
       return true;
     }
-    planned.row.issues.push(locateIssue({ code: 'not_ready', path: ['draft'], params: { reasons } }, planned, true));
+    planned.row.issues.push(
+      locateIssue({ code: 'not_ready', path: ['draft'], params: { reasons } }, planned, { fromFile: true })
+    );
     return false;
   }
   planned.merged.draft = true;
@@ -274,15 +182,15 @@ function clearsLeavingUnready(planned: PlanningRow, locales: ReadonlyArray<strin
     const column = planned.row.source?.columns[entry] ?? planned.paths.find(({ column }) => column === entry)?.column;
     const path = label ? ['choices', label.choiceId, 'label', label.locale] : entry.split('.');
     planned.row.issues.push(
-      locateIssue({ code: 'clear_required', path, ...(column ? { column } : {}) }, planned, true)
+      locateIssue({ code: 'clear_required', path, ...(column ? { column } : {}) }, planned, { fromFile: true })
     );
   }
 }
 
 /** The choice id and locale of a choice label entry, `choices.<id>.label.<locale>`. */
 function choiceLabelOf(entry: string): { choiceId: string; locale: string } | undefined {
-  const parsed = parseDottedColumn(entry);
-  return parsed?.root === 'choices' && parsed.key === 'label'
+  const parsed = parsePathColumn(entry, ['choices']);
+  return parsed?.choiceId !== undefined && parsed.key === 'label'
     ? { choiceId: parsed.choiceId, locale: parsed.locale }
     : undefined;
 }
@@ -345,10 +253,12 @@ export function assignOrderKeys(rows: ReadonlyArray<PlanningRow>, input: PlanQue
     ...categoryRows.filter(({ row }) => row.kind === 'autoCategory')
   ];
   for (const planned of appendedCategories) {
-    if (planned.storedItem || planned.row.issues.length > 0 || typeof planned.merged.sort_order === 'number') continue;
+    if (planned.stored || planned.row.issues.length > 0 || typeof planned.merged.sort_order === 'number') continue;
     const key = orderKeyBetween(lastCategory);
     if (key === undefined) {
-      planned.row.issues.push(locateIssue({ code: 'invalid_number', path: ['sort_order'] }, planned, true));
+      planned.row.issues.push(
+        locateIssue({ code: 'invalid_number', path: ['sort_order'] }, planned, { fromFile: true })
+      );
       continue;
     }
     planned.merged.sort_order = lastCategory = key;
@@ -366,11 +276,13 @@ export function assignOrderKeys(rows: ReadonlyArray<PlanningRow>, input: PlanQue
   for (const [category, key] of keyed)
     lastInCategory.set(String(category), maxKey([lastInCategory.get(String(category)), key]));
   for (const planned of questionRows) {
-    if (planned.storedItem || planned.row.issues.length > 0 || typeof planned.merged.sort_order === 'number') continue;
+    if (planned.stored || planned.row.issues.length > 0 || typeof planned.merged.sort_order === 'number') continue;
     const category = String(planned.merged.category);
     const key = orderKeyBetween(lastInCategory.get(category));
     if (key === undefined) {
-      planned.row.issues.push(locateIssue({ code: 'invalid_number', path: ['sort_order'] }, planned, true));
+      planned.row.issues.push(
+        locateIssue({ code: 'invalid_number', path: ['sort_order'] }, planned, { fromFile: true })
+      );
       continue;
     }
     planned.merged.sort_order = key;
@@ -386,66 +298,7 @@ function maxKey(keys: ReadonlyArray<unknown>): number | undefined {
 }
 
 /**
- * The notices of a row's cells: `emptyOverStored` for each empty cell over a non-empty stored value the clear token could remove, with the token, and `digitsId` for a new external id of digits only that a stored one equals apart from leading zeros.
- * @param rows - The planning rows.
- * @param input - The planner's input.
- */
-export function rowNotices(rows: ReadonlyArray<PlanningRow>, input: PlanQuestionImportInput): void {
-  const storedIds = {
-    question_categories: input.stored.categories.map(({ item }) => item.external_id),
-    questions: input.stored.questions.map(({ item }) => item.external_id)
-  };
-  for (const planned of rows) {
-    const { source, externalId } = planned.row;
-    if (planned.storedItem && source)
-      for (const entry of source.empty) {
-        const notice = emptyOverStored(entry, planned.storedItem, planned.paths, input.defaultLocale);
-        if (notice) planned.row.notices.push(source.row === undefined ? notice : { ...notice, column: entry });
-      }
-    if (!planned.storedItem && DIGITS.test(externalId)) {
-      const stored = storedIds[planned.collection].find(
-        (id) => DIGITS.test(id) && id !== externalId && id.replace(/^0+/, '') === externalId.replace(/^0+/, '')
-      );
-      if (stored !== undefined) planned.row.notices.push({ code: 'digitsId', params: { id: externalId, stored } });
-    }
-  }
-}
-
-/** The `emptyOverStored` notice of one empty cell, or `undefined` when the stored value is empty or the token cannot clear it. */
-function emptyOverStored(
-  entry: string,
-  stored: ImportItem,
-  paths: ReadonlyArray<ImportPathValue>,
-  defaultLocale: string
-): ImportNotice | undefined {
-  const token = QUESTION_INTERCHANGE_CLEAR_TOKEN;
-  if (paths.some(({ root }) => root === entry)) return undefined;
-  const localized = LOCALIZED_ENTRY.exec(entry);
-  if (localized) {
-    const [, field, locale] = localized;
-    const ref: FieldRef = { at: 'locale', field, locale };
-    return hasText((stored[field] as ImportItem | undefined)?.[locale])
-      ? { code: 'emptyOverStored', params: { ref, token } }
-      : undefined;
-  }
-  const label = choiceLabelOf(entry);
-  if (label) {
-    const { choiceId, locale } = label;
-    const choices = Array.isArray(stored.choices) ? (stored.choices as Array<ImportItem>) : [];
-    const text = choices.find((choice) => choice.id === choiceId)?.label;
-    const value =
-      typeof text === 'string' ? (locale === defaultLocale ? text : undefined) : (text as ImportItem)?.[locale];
-    const ref: FieldRef = { at: 'choiceLabel', choiceId, locale };
-    return hasText(value) ? { code: 'emptyOverStored', params: { ref, token } } : undefined;
-  }
-  const ref: FieldRef = { at: 'field', field: entry };
-  return (QUESTION_IMPORT_CLEARABLE_KEYS as ReadonlyArray<string>).includes(entry) && !isEmptyValue(stored[entry])
-    ? { code: 'emptyOverStored', params: { ref, token } }
-    : undefined;
-}
-
-/**
- * The confirmation an update of an answered question needs: the editor's semantic diff between the stored row and the merged question, filled-in translations not counting, and the answer counts. A question whose answers could not be counted asks too. A row with an error never asks.
+ * The confirmation an update of an answered question needs: the editor's semantic diff between the stored row and the merged question, filled-in translations not counting, and the answer counts. A question whose answers could not be counted asks too. Only an update asks.
  * @param rows - The planning rows.
  * @param input - The planner's input, with the counts.
  */
@@ -454,9 +307,10 @@ export function semanticConfirmation(rows: ReadonlyArray<PlanningRow>, input: Pl
   const fileCategories = rows
     .filter(({ collection, row }) => collection === 'question_categories' && row.kind === 'category')
     .map(({ merged }) => merged as { external_id: string; category_type?: CategoryType });
+  const editorRows = new Map(stored.questions.map(({ item, editorRow }) => [item.external_id, editorRow]));
   for (const planned of rows) {
-    const { storedEditorRow } = planned;
-    if (planned.collection !== 'questions' || !storedEditorRow || planned.row.issues.length > 0) continue;
+    const storedEditorRow = editorRows.get(planned.row.externalId);
+    if (planned.collection !== 'questions' || planned.row.outcome !== 'update' || !storedEditorRow) continue;
     const merged = planned.merged as InterchangeQuestion;
     const storedCategory = stored.categories.find(({ id }) => id === storedEditorRow.category_id);
     const model = rowToFormModel(toEditorRow(merged, storedEditorRow, stored), { locales });
@@ -469,30 +323,6 @@ export function semanticConfirmation(rows: ReadonlyArray<PlanningRow>, input: Pl
     });
     const counts = Object.hasOwn(input.counts, planned.row.externalId) ? input.counts[planned.row.externalId] : null;
     if (needsConfirmation(changes, counts ? counts.candidates + counts.organizations : null))
-      planned.row.confirm = { changes, counts };
+      planned.row.confirm = { changes, counts } satisfies QuestionConfirmation;
   }
-}
-
-/** The table column a value at an item path came from: its localized column, its dotted column or its key's column. */
-function columnOf(
-  path: ReadonlyArray<string | number>,
-  source: ImportSource,
-  paths: ReadonlyArray<ImportPathValue>
-): string | undefined {
-  const text = path.map(String);
-  const [key, next] = text;
-  if (key === undefined) return undefined;
-  if (next !== undefined && Object.hasOwn(source.columns, `${key}.${next}`)) return source.columns[`${key}.${next}`];
-  const dotted = paths.find((entry) => {
-    const full = [entry.root, ...entry.path];
-    const length = Math.min(full.length, text.length);
-    return full.slice(0, length).every((segment, index) => segment === text[index]);
-  });
-  if (dotted) return dotted.column;
-  return Object.hasOwn(source.columns, key) ? source.columns[key] : undefined;
-}
-
-/** Whether a value is a non-blank text. */
-function hasText(value: unknown): boolean {
-  return typeof value === 'string' && value.trim() !== '';
 }

@@ -36,15 +36,12 @@
       "reorder": "Reorder questions"
     },
     "filters": {
-      "any": "Any",
-      "constituency": "Constituency",
       "entityType": "Answered by",
       "categoryType": "Category type",
       "status": "Status",
       "statusVisible": "Visible to voters",
       "statusHidden": "Hidden from voters",
-      "statusDraft": "Draft",
-      "apply": "Apply filters"
+      "statusDraft": "Draft"
     },
     "entityTypes": {
       "candidate": "Candidates",
@@ -103,11 +100,6 @@
       "questionsNotReady": "questions not ready: {questions}"
     },
     "category": {
-      "leave": {
-        "title": "Leave without saving?",
-        "body": "Your changes to this category have not been saved. If you leave, they are lost.",
-        "confirm": "Leave without saving"
-      },
       "untitled": "Untitled category",
       "meta": [
         {
@@ -136,9 +128,7 @@
       "saveAgain": "Save category again",
       "created": "Category {category} added as a draft.",
       "saved": "Category {category} saved.",
-      "conflict": "Someone changed this category after you opened it. Reload to see their version, or save again to replace it.",
       "notReady": "Not saved: a published category and its published questions must stay complete: {reasons}.",
-      "reload": "Reload category",
       "typeChangeTitle": "Change the type of {category}?",
       "typeChangeBody": [
         {
@@ -404,8 +394,6 @@
       "created": "Question {question} added as a draft. Fill in what is missing, then publish it from the questions list.",
       "saved": "Question {question} saved.",
       "movedCategory": "It is now last in {category}.",
-      "conflict": "This question was changed after you opened it, by another admin or by a background job. Reload to see the current version, which discards your changes, or save again to replace it.",
-      "reload": "Reload question",
       "reloaded": "The current version is loaded.",
       "confirm": {
         "title": "Change what the stored answers mean?",
@@ -453,11 +441,6 @@
         "scopeElections": "elections",
         "scopeConstituencies": "constituencies",
         "scopeEntityTypes": "who answers it"
-      },
-      "leave": {
-        "title": "Leave without saving?",
-        "body": "Your changes to this question have not been saved. If you leave, they are lost.",
-        "confirm": "Leave without saving"
       },
       "refused": {
         "answers": "The change was not saved: some answers already given would no longer be valid. Keep the answered choices, set limits that the answers fit, or keep the type, then save again.",

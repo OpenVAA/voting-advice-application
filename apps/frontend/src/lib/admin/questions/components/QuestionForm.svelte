@@ -8,14 +8,11 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - **Question text:** the question, short name and description, one input per project locale, the default locale first; the question is required in the default locale. Under each field, a line names the languages it is missing in, as the admin types: always for the question, and for the short name and description once one locale has text. The Before-publishing line lists everything the question lacks before it may be published, by the same rule as the questions list.
 - **Type and answers:** the answer type with a hint that follows it; on an answered question a note says what a type change does. A choice type shows its choices, the several-choice and ranking types their limits too, and every other type its own settings. Choices typed in the form survive a switch to another type and back; a switch into a choice type with no choices seeds two empty ones. Allow an explanation and Answer required apply to every type.
 - **Category and scope:** the category, each named with its type and marked when a draft; a line says where the chosen category applies; the elections, shown only when the project has more than one, the constituencies, shown only when it has any, and who answers it. A warning names what is checked outside the category's scope.
-- **Save row:** the form ends in the kit's `FormActions`: Cancel left of Save question, and above them the messages about the save. It stays at the bottom of the window while the form is on screen and rests after the form's last section once scrolled past. Save question is idle, with the reason No changes to save, while the form equals what it was mounted with, and enabled after any change and after a save over a newer version. Cancel returns to the questions list without asking and writes nothing.
+- It is an `EditorForm`, which gives it the save row, the error summary, the conflict and the question asked before unsaved changes are left.
 - The form is checked in the browser before it is sent, and again on the server. Field errors are shown on the fields and in an error summary above Save question, which takes focus and links to each field.
 - A published question must stay ready to publish: the Before-publishing line then says what a save needs, and a save that would leave it lacking is refused, each reason listed in the error summary with a link to the field it names.
-- Editing, the form carries the version the question was loaded with. A save over a newer version is refused: an alert offers Reload question, the form keeps what the admin wrote, carries the newer version, and its button reads Save question again.
-- A refused write shows one dismissible alert above Save question naming why; a question deleted meanwhile, or a permission lost, also offers Back to questions. The conflict alert and the error summary cannot be dismissed.
-- The page's outcome message, `status`, is shown above Save question as a dismissible copy; the page announces it itself.
+- A refused write says why; a question deleted meanwhile, or a permission lost, also offers Back to questions.
 - **Semantic changes:** editing a question with answers, or whose answers could not be counted, a save that changes what the stored answers mean first asks in a danger dialog naming the candidate and party answer counts and listing each change. Cancel sends nothing and returns focus to Save question; Save changes sends the form confirmed. After a conflict the changes are judged against the newer question and its counts. The server's own `confirm` reply opens the same dialog with its counts and changes.
-- **Leaving:** while the form differs from what it was mounted with, a navigation away is held by a danger dialog. Cancel keeps everything and focuses Save question; Leave without saving goes on. A navigation while a save is pending is not held. Closing or reloading the tab uses the browser's own prompt, and Log out asks about the unsaved changes first.
 
 ### Properties
 
@@ -43,9 +40,8 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 <script lang="ts">
   import { SINGLE_CHOICE_QUESTION_TYPE } from '@openvaa/data';
   import { onMount, tick, untrack } from 'svelte';
-  import { ConfirmDialog, LeaveDialog } from '#lib/admin/components/dialog/index.ts';
-  import { ErrorSummary } from '#lib/admin/components/errorSummary/index.ts';
-  import { FormActions } from '#lib/admin/components/formActions/index.ts';
+  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { EditorForm } from '#lib/admin/components/editorForm/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
@@ -69,10 +65,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { concatClass } from '#lib/utils/components.ts';
   import { isBlankText } from '#lib/utils/localizedText.ts';
-  import { enhance } from '$app/forms';
-  import { refreshAll } from '$app/navigation';
   import ChoiceEditor from './ChoiceEditor.svelte';
   import QuestionStatus from './QuestionStatus.svelte';
   import ScopeFields from './ScopeFields.svelte';
@@ -91,7 +84,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import type { CategoryType, SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
   import type { AnswerTotal } from '#lib/api/adminWriter.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { SubmitFunction } from '$app/forms';
   import type { QuestionFormActionResult, QuestionFormProps } from './QuestionForm.type';
 
   let {
@@ -133,8 +125,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     settings: `${uid}-settings`,
     allowOpen: `${uid}-allow-open`,
     required: `${uid}-required`,
-    category: `${uid}-category`,
-    save: `${uid}-save`
+    category: `${uid}-category`
   } as const;
 
   /** What the form is filled with when it is mounted: the posted values after a refused save, else the stored question, else a new one. The page remounts the form on every new version, so later changes of these props never overwrite what the admin is writing. */
@@ -147,8 +138,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
   /** The form's contents, read from its inputs on every `input` and `change`. */
   let model = $state<QuestionFormModel>(initial);
-  /** The contents the form was mounted with, as canonical JSON. */
-  let baseline = $state<string | null>(null);
   /** The choices a ChoiceEditor is mounted with: the stored ones, then those typed before the type last left the choice types. */
   let choiceSnapshot = $state<Array<FormChoice>>(untrack(() => initial.choices));
 
@@ -163,14 +152,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
   let formElement = $state<HTMLFormElement | undefined>();
 
-  /** How many saves have been answered or stopped in the browser, so the error summary is mounted, and takes focus, once per refusal. */
-  let answered = $state(0);
-  let saving = $state(false);
+  let editor = $state<EditorForm | undefined>();
+  /** What the check before the save found; null once a save has been sent. */
   let browserErrors = $state<Array<QuestionFormError> | null>(null);
-
-  const dirty = $derived(baseline !== null && canonical(model) !== baseline);
-  /** Whether the form was mounted with the values of a refused post, which are not the stored question and so may be sent again unchanged. */
-  const mountedWithPostedValues = untrack(() => form?.type === 'invalid');
 
   /** The newer stored question and its counts a save over an older version was refused with; the form then carries that version. */
   let newer = $state<{ row: AdminQuestionEditorRow; counts: AnswerTotal | null } | null>(
@@ -182,8 +166,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   });
 
   let confirmDialog = $state<ConfirmDialog | undefined>();
-  /** Set once the semantic changes have been confirmed, for the one submission that follows. */
-  let confirmed = $state(false);
   /** The changes and counts the confirmation names. */
   let confirmChanges = $state<Array<SemanticChange>>([]);
   let confirmCounts = $state<AnswerTotal | null>(null);
@@ -196,8 +178,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     confirmReplyShown = reply;
     untrack(() => openConfirmation(reply.changes, reply.counts));
   });
-
-  let leaveDialog = $state<LeaveDialog | undefined>();
 
   const expectedVersion = $derived(newer?.row.updated_at ?? question?.updated_at ?? '');
   const answerTotal = $derived(totalOf(counts));
@@ -470,14 +450,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         : t('adminApp.questions.editor.save')
   );
 
-  /** Save question waits for a change, except after a conflict, whose save carries the newer version. */
-  const saveIdle = $derived(!dirty && !newer && !mountedWithPostedValues);
-
-  onMount(() => {
-    reread();
-    baseline = canonical(model);
-    if (form?.type === 'saved') focusSave();
-  });
+  onMount(reread);
 
   /** Read the form's inputs into the model; a structurally broken read keeps the last model. */
   function reread(): void {
@@ -510,66 +483,40 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   }
 
   async function handleStructureChange(): Promise<void> {
-    await tick();
+    await editor?.refresh();
     reread();
   }
 
-  function submit({ cancel }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
-    // The posted form data is already gathered, so the confirmation is cleared on every path, a cancelled one included.
-    const wasConfirmed = confirmed;
-    confirmed = false;
+  /** Check the fields, and ask before a save that changes what stored answers mean. */
+  function check({ confirmed }: { confirmed: boolean }): 'invalid' | 'ask' | undefined {
     reread();
     const found = validateQuestionModel(model, {
       locales: LOCALE_CODES,
       categoryIds: categories.map(({ id }) => id),
       scope: { elections, constituencies }
     });
-    if (found.length > 0) {
-      cancel();
-      browserErrors = found;
-      answered += 1;
-      return;
-    }
-    browserErrors = null;
+    browserErrors = found.length > 0 ? found : null;
+    if (browserErrors) return 'invalid';
     const stored = newer?.row ?? question;
-    if (mode === 'edit' && stored && !wasConfirmed) {
-      const activeCounts = newer ? newer.counts : counts;
-      const storedCategoryType = categoryTypeOf(stored.category_id) ?? 'opinion';
-      const changes = semanticDiff({
-        stored,
-        storedCategoryType,
-        model,
-        targetCategoryType: categoryTypeOf(model.category_id) ?? storedCategoryType,
-        locales: LOCALE_CODES
-      });
-      if (needsConfirmation(changes, totalOf(activeCounts))) {
-        cancel();
-        openConfirmation(changes, activeCounts);
-        return;
-      }
-    }
-    saving = true;
-    return async ({ result, update }) => {
-      try {
-        await update({ reset: false });
-        if (result.type === 'success') baseline = canonical(model);
-      } finally {
-        saving = false;
-        answered += 1;
-      }
-    };
+    if (mode !== 'edit' || !stored || confirmed) return undefined;
+    const activeCounts = newer ? newer.counts : counts;
+    const storedCategoryType = categoryTypeOf(stored.category_id) ?? 'opinion';
+    const changes = semanticDiff({
+      stored,
+      storedCategoryType,
+      model,
+      targetCategoryType: categoryTypeOf(model.category_id) ?? storedCategoryType,
+      locales: LOCALE_CODES
+    });
+    if (!needsConfirmation(changes, totalOf(activeCounts))) return undefined;
+    openConfirmation(changes, activeCounts);
+    return 'ask';
   }
 
   function openConfirmation(changes: Array<SemanticChange>, answerCounts: AnswerTotal | null): void {
     confirmChanges = changes;
     confirmCounts = answerCounts;
     confirmDialog?.openModal();
-  }
-
-  async function confirmSave(): Promise<void> {
-    confirmed = true;
-    await tick();
-    formElement?.requestSubmit();
   }
 
   function categoryTypeOf(categoryId: string): CategoryType | undefined {
@@ -580,24 +527,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     return answerCounts === null ? null : answerCounts.candidates + answerCounts.organizations;
   }
 
-  async function reload(): Promise<void> {
-    await refreshAll();
-    onreload?.();
-  }
-
-  function saveElement(): HTMLElement | null {
-    return document.getElementById(IDS.save);
-  }
-
-  function focusSave(): void {
-    saveElement()?.focus();
-  }
-
-  /** Leave for the questions list, discarding the changes, without the leave dialog. A button, so no modified click can open the list elsewhere and leave the guard released. */
-  function cancel(): void {
-    leaveDialog?.follow({ url: new URL(getRoute.current('AdminAppQuestions'), window.location.href) });
-  }
-
   function changedOf(
     reply: QuestionFormActionResult | null | undefined
   ): { row: AdminQuestionEditorRow; counts: AnswerTotal | null } | null {
@@ -605,11 +534,16 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       ? { row: reply.current, counts: reply.counts }
       : null;
   }
-
-  function canonical(value: QuestionFormModel): string {
-    return JSON.stringify(value);
-  }
 </script>
+
+{#snippet backToQuestions()}
+  <Button
+    href={getRoute.current('AdminAppQuestions')}
+    icon="previous"
+    iconPos="left"
+    class="w-auto"
+    text={t('adminApp.questions.category.back')} />
+{/snippet}
 
 {#snippet missingNote(id: string, line: string | undefined)}
   {#if line}
@@ -660,24 +594,27 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     </p>
   {/if}
 
-  <!-- bind: keep — formElement is a $state single ref; read into the model on every input and submitted again once a change is confirmed -->
-  <form
-    method="POST"
-    action="?/save"
-    novalidate
-    use:enhance={submit}
-    bind:this={formElement}
+  <!-- bind: keep — editor is a $state single ref; submitted again once a change is confirmed. formElement is a $state single ref; read into the model on every input -->
+  <EditorForm
+    {...restProps}
+    bind:this={editor}
+    bind:element={formElement}
     oninput={handleChange}
     onchange={handleChange}
-    {...concatClass(restProps, 'gap-lg flex flex-col')}
-    data-testid="admin-question-editor-form">
-    {#if mode === 'edit'}
-      <input type="hidden" name="expectedVersion" value={expectedVersion} />
-    {/if}
-    {#if confirmed}
-      <input type="hidden" name="confirmed" value="true" />
-    {/if}
-
+    testIdPrefix="admin-question-editor"
+    submitLabel={saveLabel}
+    cancelHref={getRoute.current('AdminAppQuestions')}
+    version={mode === 'edit' ? expectedVersion : undefined}
+    conflict={!!newer}
+    onReload={onreload}
+    resubmittable={form?.type === 'invalid'}
+    saved={form?.type === 'saved'}
+    errors={summaryItems}
+    refusal={refusalKey && t(refusalKey)}
+    refusalAction={refusalOffersBack ? backToQuestions : undefined}
+    reply={form}
+    {status}
+    {check}>
     <section class="gap-md flex flex-col" aria-labelledby="{uid}-text">
       <h2 id="{uid}-text">{t('adminApp.questions.editor.sections.text')}</h2>
       <LocalizedField
@@ -828,65 +765,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         </p>
       {/if}
     </section>
-
-    <FormActions
-      submitLabel={saveLabel}
-      submitId={IDS.save}
-      pending={saving}
-      submitDisabled={saveIdle}
-      submitDisabledReason={t('adminApp.components.formActions.unchanged')}
-      onCancel={cancel}
-      {status}
-      statusLive={false}
-      submitTestId="admin-question-editor-save"
-      cancelTestId="admin-question-editor-cancel"
-      statusTestId="admin-question-editor-status">
-      {#snippet messages()}
-        {#key answered}
-          <ErrorSummary errors={summaryItems} data-testid="admin-question-editor-errors" />
-        {/key}
-        {#if newer}
-          <StatusBanner
-            mode="alert"
-            tone="warning"
-            dismissible={false}
-            message={t('adminApp.questions.editor.conflict')}
-            data-testid="admin-question-editor-conflict">
-            <Button
-              type="button"
-              class="w-auto"
-              text={t('adminApp.questions.editor.reload')}
-              onclick={reload}
-              data-testid="admin-question-editor-reload" />
-          </StatusBanner>
-        {/if}
-        {#if refusalKey && refusalOffersBack}
-          <StatusBanner
-            mode="alert"
-            tone="error"
-            message={t(refusalKey)}
-            dismissKey={form}
-            focusAfterDismiss={saveElement}
-            data-testid="admin-question-editor-refused">
-            <Button
-              href={getRoute.current('AdminAppQuestions')}
-              icon="previous"
-              iconPos="left"
-              class="w-auto"
-              text={t('adminApp.questions.category.back')} />
-          </StatusBanner>
-        {:else if refusalKey}
-          <StatusBanner
-            mode="alert"
-            tone="error"
-            message={t(refusalKey)}
-            dismissKey={form}
-            focusAfterDismiss={saveElement}
-            data-testid="admin-question-editor-refused" />
-        {/if}
-      {/snippet}
-    </FormActions>
-  </form>
+  </EditorForm>
 </div>
 
 <!-- bind: keep — confirmDialog is a $state single ref; opened from the form's submit and on the server's confirm reply -->
@@ -895,8 +774,8 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   destructive
   title={t('adminApp.questions.editor.confirm.title')}
   confirmLabel={t('adminApp.questions.editor.confirm.confirm')}
-  onConfirm={confirmSave}
-  onClose={focusSave}
+  onConfirm={() => editor?.submitConfirmed()}
+  onClose={() => editor?.focusSave()}
   confirmTestId="admin-question-editor-confirm">
   <SemanticChanges
     changes={confirmChanges}
@@ -904,14 +783,3 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     intro={t('adminApp.questions.editor.confirm.listIntro')} />
   <p>{t('adminApp.questions.editor.confirm.consequence')}</p>
 </ConfirmDialog>
-
-<!-- bind: keep — leaveDialog is a $state single ref; followed by the form's Cancel -->
-<LeaveDialog
-  bind:this={leaveDialog}
-  isActive={() => dirty && !saving}
-  keep={focusSave}
-  title={t('adminApp.questions.editor.leave.title')}
-  confirmLabel={t('adminApp.questions.editor.leave.confirm')}
-  confirmTestId="admin-question-editor-leave-confirm">
-  <p>{t('adminApp.questions.editor.leave.body')}</p>
-</LeaveDialog>

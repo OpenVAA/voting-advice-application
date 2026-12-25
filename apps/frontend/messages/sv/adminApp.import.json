@@ -35,6 +35,19 @@
         }
       ],
       "unservedLocales": "Text på {languages}, som det här projektet inte använder, utelämnas ur filen. Om filen importeras senare behålls den sparade texten.",
+      "reasonNothingChosen": "Välj minst ett slags rader att exportera.",
+      "answersOmitted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 svar utelämnas ur filen: dess fråga är ett utkast eller saknar externt id.",
+            "count=*": "{count} svar utelämnas ur filen: deras frågor är utkast eller saknar externt id."
+          }
+        }
+      ],
+      "tooManyRows": "Filen blir fullständig, men den har {count} rader och en import tar högst {maxRows}. Dela upp filen innan du importerar den.",
+      "tooLarge": "Filen har laddats ner och är fullständig, men den är större än de {maxMb} MB som en import tar. Dela upp den innan du importerar den.",
       "download": "Ladda ned filen",
       "done": [
         {
@@ -102,7 +115,8 @@
             "categories=*, questions=*": "Filen innehåller alla projektets kategorier och frågor, utkast medräknade, oavsett vad filtren visar: {categories} kategorier och {questions} frågor."
           }
         }
-      ]
+      ],
+      "options": "Vad filen innehåller"
     },
     "import": {
       "title": "Importera frågor",
@@ -115,11 +129,10 @@
       "intro": "Raderna matchas mot de sparade kategorierna och frågorna via externt id. En rad med ett nytt externt id skapas; en matchande rad uppdateras. Tomma celler lämnar sparade värden oförändrade, och inget raderas.",
       "file": {
         "label": "Fil att importera",
-        "hint": "En JSON-, CSV- eller Excel-fil som exporterats från den här sidan eller skrivits i samma format. Högst {maxMb} MB och {maxRows} rader."
+        "hint": "En JSON-, CSV- eller Excel-fil som exporterats från den här sidan eller skrivits i samma format. Högst {maxMb} MB och {maxRows} rader.",
+        "hintJson": "En JSON-fil som exporterats från den här sidan. Högst {maxMb} MB och {maxRows} rader totalt."
       },
       "check": "Kontrollera filen",
-      "checking": "Filen jämförs med de sparade frågorna…",
-      "checkFailed": "Filen kunde inte kontrolleras mot de sparade frågorna, och inget importerades. Försök igen.",
       "chooseAnother": "Välj en annan fil",
       "previewRegion": "Rader i filen",
       "commit": "Importera ändringarna"
@@ -128,6 +141,7 @@
       "missing": "Välj en fil att importera.",
       "wrongType": "Välj en JSON-, CSV- eller Excel-fil.",
       "tooLarge": "Filen är större än {maxMb} MB. Dela upp den i mindre filer.",
+      "tooLargeToSend": "Filens innehåll är för stort för att skickas till servern. Dela upp den i mindre filer.",
       "tooManyRows": "Filen har fler än {maxRows} rader. Dela upp den i mindre filer.",
       "empty": "Filen är tom.",
       "readJson": "{fileName}: JSON, formatversion {version}.",
@@ -135,7 +149,8 @@
       "readXlsx": "{fileName}: Excel-arbetsbok, {rows} rader.",
       "separatorComma": "kommatecken",
       "separatorSemicolon": "semikolon",
-      "separatorTab": "tabbar"
+      "separatorTab": "tabbar",
+      "notJson": "Välj en JSON-fil."
     },
     "summary": {
       "create": "Skapas",
@@ -155,9 +170,7 @@
             "count=*": "{count} sparade kategorier och frågor finns inte i filen. De lämnas oförändrade: en import raderar eller avpublicerar aldrig."
           }
         }
-      ],
-      "noChanges": "Filen stämmer med de sparade frågorna: att importera den skulle inte ändra något.",
-      "serverCheckPending": "Filen kontrolleras mot de sparade frågorna när de här felen är åtgärdade."
+      ]
     },
     "sections": {
       "errors": "Fel ({count})",
@@ -207,7 +220,10 @@
       "empty": "(tom)",
       "cleared": "(rensad)",
       "true": "Ja",
-      "false": "Nej"
+      "false": "Nej",
+      "record": "{field} {number}: {member}",
+      "answer": "Svar på frågan {question}",
+      "answerInfo": "Kommentar till {question} ({language})"
     },
     "notices": {
       "emptyOverStored": "{field} är tom i filen, så det sparade värdet behålls. Skriv {token} i cellen för att ta bort det.",
@@ -248,13 +264,38 @@
       "autoCategory": "Skapar utkastkategorin {category}, som projektet saknar. Närmaste befintliga: {closest}. Ändra filen och välj den igen för att använda den.",
       "autoCategoryNoMatch": "Skapar utkastkategorin {category}, som projektet saknar. Projektet har ingen kategori med ett liknande externt id.",
       "unservedLocales": "Filen har text på {languages}, som det här projektet inte använder. Den importeras inte.",
-      "storedUnservedLocales": "De sparade frågorna har också text på {languages}, som det här projektet inte använder. Den visas inte här, och importen lämnar den oförändrad.",
       "sortOrderAppended": "Placeras sist i {category}.",
       "sortOrderAppendedCategory": "Placeras efter den sista kategorin.",
       "digitsId": "Det externa id:t {id} består bara av siffror, och det sparade {stored} skiljer sig bara genom inledande nollor. Ett kalkylblad kan ha tagit bort dem, så den här raden skapar ett nytt objekt i stället för att uppdatera {stored}.",
       "decimalComma": "{value} lästes som talet {number}.",
       "scientificId": "Det externa id:t {id} ser ut som ett tal som ett kalkylblad har skrivit om, till exempel 1.23E+15. Kontrollera att det är det id du menade.",
-      "clearOnEmptyStored": "{field} är redan tom, så {token} ändrar ingenting."
+      "clearOnEmptyStored": "{field} är redan tom, så {token} ändrar ingenting.",
+      "parentsCreated": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "{ids} har ingen nominering där ännu. En obekräftad skapas.",
+            "count=*": "De här partierna, fraktionerna eller valallianserna har ingen nominering där ännu. En obekräftad skapas för varje: {ids}."
+          }
+        }
+      ],
+      "linksKept": "{field}: i filen saknas {ids}. De sparade länkarna behålls.",
+      "linksRemoved": "{field}: i filen saknas {ids}, så länkarna tas bort."
+    },
+    "links": {
+      "remove": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Ta också bort den länk som saknas i filen",
+            "count=*": "Ta också bort de {count} länkar som saknas i filen"
+          }
+        }
+      ],
+      "removeHint": "Länkarna behålls om detta inte är markerat. Varje rad anger vilka av dess länkar som saknas i filen.",
+      "nothing": "Ingenting skulle ändras: i filen saknas bara sparade länkar, och de behålls."
     },
     "confirm": {
       "label": [
@@ -282,38 +323,14 @@
           }
         }
       ],
-      "reasonNothing": "Det finns inget att importera: filen stämmer med de sparade frågorna.",
       "reasonConfirm": "Kryssa först i bekräftelsen för de besvarade frågorna.",
-      "stale": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Inget importerades: kategorierna och frågorna ändrades efter kontrollen. Kontrollera filen igen för att se de aktuella ändringarna.",
-            "count=1": "Inget importerades: 1 av de här kategorierna och frågorna ändrades efter kontrollen. Kontrollera filen igen för att se de aktuella ändringarna.",
-            "count=*": "Inget importerades: {count} av de här kategorierna och frågorna ändrades efter kontrollen. Kontrollera filen igen för att se de aktuella ändringarna."
-          }
-        }
-      ],
       "recheck": "Kontrollera filen igen",
       "refusedAnswers": "Inget importerades: en ändring skulle göra redan givna svar ogiltiga. Kontrollera filen igen för att se vilka rader.",
       "refusedInvalid": "Inget importerades: databasen avvisade en frågas svarsalternativ, gränser eller kategori. Kontrollera filen igen för att se vilka rader.",
-      "refusedForbidden": "Inget importerades: du har inte längre behörighet att redigera projektets frågor.",
       "failed": "Inget importerades på grund av ett fel. Försök igen."
     },
     "result": {
       "done": "Importen är sparad.",
-      "created": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Inga kategorier eller frågor skapade",
-            "count=1": "1 kategori eller fråga skapad",
-            "count=*": "{count} kategorier och frågor skapade"
-          }
-        }
-      ],
       "updated": [
         {
           "declarations": ["input count"],

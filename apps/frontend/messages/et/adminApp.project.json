@@ -1,0 +1,13 @@
+{
+  "adminApp.project": {
+    "transfer": {
+      "title": "Kogu projekt",
+      "intro": "Vii projekti valimised, valimisringkonnad, küsimused, kandidaadid, erakonnad, valimisliidud ja rühmitused ühe failiga varukoopiaks või teise projekti.",
+      "leftOut": "Pilte, seadeid, rakenduse enda tekstide tõlkeid ja kasutajate kontosid failis ei ole.",
+      "exportTitle": "Ekspordi kogu projekt",
+      "exportScope": "Failis on valimiste ülesehitus, kõik küsimused, ka mustandid, ning kõik kandidaadid, erakonnad, valimisliidud ja rühmitused koos kandideerimistega.",
+      "importTitle": "Impordi terve projekt",
+      "importIntro": "Vali sellelt lehelt eksporditud JSON-fail. Read seotakse salvestatud ridadega välise tunnuse järgi: uus luuakse, vastav uuendatakse. Midagi ei kustutata, ühtegi kirja ei saadeta ning imporditakse kas kogu fail või mitte midagi."
+    }
+  }
+}

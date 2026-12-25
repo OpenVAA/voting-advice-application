@@ -383,7 +383,7 @@ describe('saveQuestionEdit', () => {
   });
 
   it('a semantic change with confirmed=true → written', async () => {
-    const reply = await save(numberForm({ 'settings.max': '10', confirmed: 'true' }));
+    const reply = await save(numberForm({ 'settings.max': '10', saveConfirmed: 'true' }));
     expect(reply).toEqual({ status: 200, body: { type: 'saved', version: NEW_VERSION, movedTo: null } });
     expect(writer.saveQuestion).toHaveBeenCalledWith(
       QUESTION_ID,
@@ -393,7 +393,7 @@ describe('saveQuestionEdit', () => {
   });
 
   it('confirmed with any other value than "true" still asks', async () => {
-    const reply = await save(numberForm({ 'settings.max': '10', confirmed: 'on' }));
+    const reply = await save(numberForm({ 'settings.max': '10', saveConfirmed: 'on' }));
     expect(reply.body.type).toBe('confirm');
     expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
@@ -447,7 +447,7 @@ describe('saveQuestionEdit', () => {
   });
 
   it('custom_data: clearing max keeps every key the form does not own', async () => {
-    const reply = await save(numberForm({ 'settings.max': '', confirmed: 'true' }));
+    const reply = await save(numberForm({ 'settings.max': '', saveConfirmed: 'true' }));
     expect(reply.body.type).toBe('saved');
     expect(writer.saveQuestion).toHaveBeenCalledWith(
       QUESTION_ID,

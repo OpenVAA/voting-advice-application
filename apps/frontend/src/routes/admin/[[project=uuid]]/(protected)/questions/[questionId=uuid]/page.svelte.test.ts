@@ -4,6 +4,7 @@
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type * as AppShared from '@openvaa/app-shared';
@@ -158,6 +159,11 @@ function byTestId(root: ParentNode, testId: string): HTMLElement | null {
   return root.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
 }
 
+/** Wait until the live region holds a text, which it takes a delay to be given. */
+async function announced(announcer: HTMLElement, text: string): Promise<void> {
+  await vi.waitFor(() => expect(announcer.textContent?.trim()).toBe(text), { timeout: 3 * ANNOUNCEMENT_DELAY_MS });
+}
+
 describe('the question editor page', () => {
   it('names the question in its title, links back to the questions, keeps an empty outcome banner and shows the edit form', async () => {
     const { target } = render();
@@ -180,7 +186,6 @@ describe('the question editor page', () => {
     const { target } = render();
     const announcer = byTestId(target, 'admin-question-editor-announcer');
     expect(announcer?.getAttribute('role')).toBe('status');
-    expect(announcer?.textContent?.trim()).toBe(`${E}.created{"question":"Taxes should rise"}`);
     expect(byTestId(target, 'admin-question-editor-status')?.textContent?.trim()).toBe(
       `${E}.created{"question":"Taxes should rise"}`
     );
@@ -189,6 +194,7 @@ describe('the question editor page', () => {
     const [url, options] = mocks.goto.mock.calls[0] as unknown as [URL, Record<string, unknown>];
     expect(url.href).toBe(`${PAGE_URL}?other=x`);
     expect(options).toMatchObject({ replace: true, shallow: true });
+    await announced(announcer!, `${E}.created{"question":"Taxes should rise"}`);
     await expectNoAxeViolations(target);
   });
 
@@ -211,7 +217,7 @@ describe('the question editor page', () => {
     );
   });
 
-  it('announces the saved outcome from one live region that survives the form remounting on the new version, and shows it above Save question', () => {
+  it('announces the saved outcome from one live region that survives the form remounting on the new version, and shows it above Save question', async () => {
     const { target, props } = render();
     const announcer = byTestId(target, 'admin-question-editor-announcer')!;
     expect(announcer.getAttribute('aria-live')).toBe('polite');
@@ -224,7 +230,7 @@ describe('the question editor page', () => {
     flushSync();
     expect(byTestId(target, 'admin-question-editor-form')).not.toBe(form);
     expect(byTestId(target, 'admin-question-editor-announcer')).toBe(announcer);
-    expect(announcer.textContent?.trim()).toBe(`${E}.saved{"question":"Taxes should rise"}`);
+    await announced(announcer, `${E}.saved{"question":"Taxes should rise"}`);
     const status = byTestId(target, 'admin-question-editor-status')!;
     expect(status.closest('[data-testid="admin-question-editor-form"]')).not.toBeNull();
     expect(status.getAttribute('role')).toBeNull();
