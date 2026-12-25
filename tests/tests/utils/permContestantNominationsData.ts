@@ -308,7 +308,7 @@ export const SEEDED_UNCONFIRMED_ENTITY_EXTERNAL_IDS: ReadonlyArray<string> = Obj
 ]);
 
 // ---------------------------------------------------------------------------
-// The seven seeded nominations. Each is confirmed and states its place in the order; a parent is listed before the nomination that stands under it.
+// The seven seeded nominations. Each is confirmed unless it says otherwise, and states its place in the order; a parent is listed before the nomination that stands under it.
 // ---------------------------------------------------------------------------
 
 /** One nomination as the template seeds it. */
@@ -325,6 +325,8 @@ export interface SeededNomination {
   electionSymbol?: string;
   /** The `external_id` of the nomination it stands under, when it has a parent. */
   parentExternalId?: string;
+  /** `false` when it is seeded unconfirmed. */
+  confirmed?: false;
 }
 
 /** Every nomination of the template, in the template's order. */
@@ -365,7 +367,8 @@ export const SEEDED_NOMINATIONS: ReadonlyArray<SeededNomination> = Object.freeze
     entity: CHILD_CANDIDATE,
     contest: LIST_NORTH_CONTEST,
     sortOrder: 5,
-    parentExternalId: EDIT_ORGANIZATION_LIST_NOMINATION_EXTERNAL_ID
+    parentExternalId: EDIT_ORGANIZATION_LIST_NOMINATION_EXTERNAL_ID,
+    confirmed: false
   },
   {
     externalId: EDIT_CANDIDATE_NOMINATION_EXTERNAL_ID,

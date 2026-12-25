@@ -201,6 +201,8 @@ export const testIds = {
       cardPreviousConstituency: 'nomination-editor-previous-constituency',
       cardState: 'nomination-editor-state',
       confirmedNote: 'nomination-editor-confirmed-note',
+      // Shown in place of the card's fields and Remove when confirmed nominations stand under the nomination.
+      lockedNote: 'nomination-editor-locked-note',
       newNote: 'nomination-editor-new-note',
       // The symbol field's container, and its control.
       symbol: 'nomination-editor-symbol',

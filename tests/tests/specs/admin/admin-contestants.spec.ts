@@ -709,7 +709,7 @@ test.describe('the contestant page', () => {
 
     const confirmDialog = await contestant.openConfirmDialog();
     await expect(confirmDialog).toContainText(
-      fillMessage(messageOf(MESSAGES, 'dialogs.confirm.body.candidate'), { contestant: fixName })
+      fillMessage(messageOf(MESSAGES, 'dialogs.confirm.body'), { contestant: fixName })
     );
     await confirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
     await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.yes'), {
@@ -719,7 +719,7 @@ test.describe('the contestant page', () => {
 
     const unconfirmDialog = await contestant.openConfirmDialog();
     await expect(unconfirmDialog).toContainText(
-      fillMessage(messageOf(MESSAGES, 'dialogs.unconfirm.body.candidate'), { contestant: fixName })
+      fillMessage(messageOf(MESSAGES, 'dialogs.unconfirm.body'), { contestant: fixName })
     );
     await unconfirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.unconfirm'), exact: true }).click();
     await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.no'), {

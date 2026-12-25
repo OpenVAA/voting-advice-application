@@ -228,7 +228,7 @@ export async function startFrom(entity: EntityGrantTarget, nominations: Nominati
  *
  * `none` deletes every nomination of the entity, and first every nomination that stands under one of them: removing a party's nominations removes those of the candidates listed under it.
  *
- * `seeded` deletes every nomination of the entity that is not one of its seeded rows, with what stands under it, and then writes the seeded rows again whole: each is confirmed, with its seeded symbol, order and parent, and no typed party name. A seeded row that stands under another entity's seeded nomination needs that nomination: it is written as seeded when it is missing and left as it is otherwise. An entity that is seeded with no nomination ends with none.
+ * `seeded` deletes every nomination of the entity that is not one of its seeded rows, with what stands under it, and then writes the seeded rows again whole: each with its seeded confirmation, symbol, order and parent, and no typed party name. A seeded row that stands under another entity's seeded nomination needs that nomination: it is written as seeded when it is missing and left as it is otherwise. An entity that is seeded with no nomination ends with none.
  *
  * @param entity - An entity of the dataset.
  * @param state - The state the entity's nominations are put into.
@@ -266,7 +266,7 @@ export async function setNominations(entity: NominationEntityTarget, state: Nomi
     admin,
     step,
     owner.project_id,
-    [...missingParents, ...seeded].map((row) => ({ ...row, confirmed: true }))
+    [...missingParents, ...seeded].map((row) => ({ ...row, confirmed: row.confirmed ?? true }))
   );
 }
 
@@ -485,7 +485,9 @@ export async function setNominationShape(electionExternalId: string, shape: Enum
 /**
  * Confirm a party or an alliance of the dataset, or take its confirmation away, as an administrator would. Nothing else of the entity is changed.
  *
- * A test that changes a confirmation puts the seeded one back in a `finally`, because every later test reads it.
+ * Unconfirming a party or an alliance also unconfirms the nominations under its own, which stay so when it is confirmed again.
+ *
+ * A test that changes a confirmation puts the seeded one back in a `finally`, because every later test reads it, and puts the nominations under it back after that.
  *
  * @param entity - A party or an alliance of the dataset.
  * @param on - Whether the entity is confirmed.
