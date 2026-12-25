@@ -271,7 +271,7 @@
     },
     {
       "file": "00067_nominations_under_confirmed_parents.sql",
-      "sha256": "c45b5dd63aa1fba28f9b3462dae6ef74c9f46bed82ae96603e389aa53f68cb62"
+      "sha256": "5649fe92a3e0728030001c1063fd33547187644ad9de820c843d25db23fc27a6"
     },
     {
       "file": "00068_drop_resolve_email_variables.sql",

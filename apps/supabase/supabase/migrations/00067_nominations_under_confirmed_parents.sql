@@ -959,12 +959,12 @@ $$;
 -- - `{ "action": "unconfirm", "id", "version" }`: unconfirms the nomination, and with it every one under it (public.unconfirm_nominations_under).
 -- - `{ "action": "symbol", "id", "version", "symbol" }`: writes the symbol as private.nomination_symbol_checked answers it: trimmed, a blank or null one as NULL, at most 50 characters.
 -- - `{ "action": "merge", "id", "version", "parent_entity_id" }`: places every child of the provisional parent `id` under the named party's nomination at the provisional parent's contest, then deletes the provisional parent. A confirmed child stays confirmed only where that party and its nomination are.
--- - `{ "action": "delete", "id", "version", "reason"? }`: leaves every child of the provisional parent `id` without a parent and unconfirmed, then deletes the provisional parent.
+-- - `{ "action": "delete", "id", "version", "reason"? }`: leaves every child of the provisional parent `id` without a parent, then deletes the provisional parent.
 -- - `{ "action": "approve-name", "request_id", "request_version", "entity_version" }`: writes the requested names through update_entity_properties and marks the request approved.
 -- - `{ "action": "reject-name", "request_id", "request_version", "reason"? }`: marks the request rejected.
 -- link, create, accept and reject act only on members that ask for a parent (public.nomination_requests_parent); merge and delete only on a provisional parent (private.nomination_provisional_checked), which a parent nomination an administrator created never is. No action but `confirm` sets a nomination confirmed.
 --
--- Each action is written on its own: a refused action writes nothing and the actions beside it stand. A version that differs from the stored `updated_at` refuses its action, and every write also names the version, so a row written in between is refused too (private.nomination_write_refused). A nomination that an earlier action of the same call wrote, as one unconfirmed with its party, is no other writer's change and is not refused.
+-- Each action is written on its own: a refused action writes nothing and the actions beside it stand. A version that differs from the stored `updated_at` refuses its action, and every write also names the version, so a row written in between is refused too (private.nomination_write_refused).
 --
 -- Returns `{ "batch_id", "results" }`. `results` holds one `{ "index", "outcome" }` per action, `index` counting from 0, with `outcome` one of: `done`; `changed` (OV007, a newer version); `parent-required` (OV008, or the end-of-transaction parent rule, where the election needs the nomination to have a parent); `parent-unconfirmed` (OV018, confirming under a parent that is not confirmed, or that waits for a parent of its own); `forbidden` (42501); `duplicate` (23505, the entity already stands under that parent at that contest); `ambiguous` (OV010, several parties match an accept); `not-found` (P0002: no such row in the project, no pending request, not a provisional parent); `failed` (anything else, such as confirming a nomination that still asks for a parent). A landed `link`, `create` or `accept` adds `parents_created`, the parent nominations it inserted; a landed `create`, and an `accept` that created its party, add `created_entity_id`, `created_entity_type` and `created_entity_version`. `batch_id` names the notices the call recorded, and is null when it recorded none.
 --
@@ -972,7 +972,7 @@ $$;
 --
 -- Refusals of the whole call: 42501 for a caller without `project.edit_entities`; 22023 for an argument of another shape, a reason over 1000 characters and a symbol over 50 included, before anything is read.
 --
--- Records, with each landed action: `nomination.parent` per member, child or removed parent naming the nomination; `entity.create` with the column names on a created party; `nomination.confirm`, `nomination.unconfirm` or `nomination.symbol` naming the nomination; `nomination.merge` or `nomination.delete` on the provisional parent's party naming it, and `nomination.unconfirm` for each nomination that loses its confirmation along the way; for an approved name request `entity.update` through update_entity_properties when the names changed, and `name.approve` with no fields; `name.reject` with no fields. A decided notice per member of a link, create, accept or reject, per child of a delete (`removed`) and for a decided name request, sharing one `batch_id`; a reason is stored in the notice alone.
+-- Records, with each landed action: `nomination.parent` per member, child or removed parent naming the nomination; `entity.create` with the column names on a created party; `nomination.confirm`, `nomination.unconfirm` or `nomination.symbol` naming the nomination; `nomination.merge` or `nomination.delete` on the provisional parent's party naming it; for an approved name request `entity.update` through update_entity_properties when the names changed, and `name.approve` with no fields; `name.reject` with no fields. A decided notice per member of a link, create, accept or reject, per child of a delete (`removed`) and for a decided name request, sharing one `batch_id`; a reason is stored in the notice alone.
 --
 -- SECURITY INVOKER: every write meets the policies, column grants and triggers of the rows it touches as a direct write would. The notices and the provisional test go through private definer helpers that ask the caller's permission themselves.
 --------------------------------------------------------------------------------
@@ -1371,12 +1371,10 @@ BEGIN
             USING ERRCODE = 'P0002';
         END IF;
 
-        -- now() is this call's own time: a row that carries it was written by an earlier action.
-        IF v_nomination.updated_at NOT IN (v_version, now()) THEN
+        IF v_nomination.updated_at IS DISTINCT FROM v_version THEN
           RAISE EXCEPTION 'admin_nomination_actions: % names a nomination that has changed since it was read', v_label
             USING ERRCODE = 'OV007';
         END IF;
-        v_version := v_nomination.updated_at;
 
         v_entity_id := COALESCE(v_nomination.candidate_id, v_nomination.organization_id, v_nomination.faction_id, v_nomination.alliance_id);
         v_written := v_nomination.id;
@@ -1446,20 +1444,11 @@ BEGIN
                 USING ERRCODE = 'OV008';
             END IF;
 
-            IF v_kind = 'merge' THEN
-              UPDATE public.nominations n
-              SET parent_nomination_id = v_parent_nomination
-              WHERE n.id = v_child.id
-                AND n.updated_at = v_child.updated_at
-              RETURNING n.id, n.confirmed INTO v_written, v_confirm;
-            ELSE
-              UPDATE public.nominations n
-              SET parent_nomination_id = NULL,
-                  confirmed = false
-              WHERE n.id = v_child.id
-                AND n.updated_at = v_child.updated_at
-              RETURNING n.id, n.confirmed INTO v_written, v_confirm;
-            END IF;
+            UPDATE public.nominations n
+            SET parent_nomination_id = CASE WHEN v_kind = 'merge' THEN v_parent_nomination END
+            WHERE n.id = v_child.id
+              AND n.updated_at = v_child.updated_at
+            RETURNING n.id INTO v_written;
 
             IF v_written IS NULL THEN
               RAISE EXCEPTION 'admin_nomination_actions: % names a provisional parent whose children have changed since they were read', v_label
@@ -1470,13 +1459,6 @@ BEGIN
               p_project_id, v_child.entity_type,
               COALESCE(v_child.candidate_id, v_child.organization_id, v_child.faction_id, v_child.alliance_id),
               'nomination.parent', ARRAY[v_child.id::text]);
-
-            IF v_child.confirmed AND NOT v_confirm THEN
-              PERFORM private.audit_record(
-                p_project_id, v_child.entity_type,
-                COALESCE(v_child.candidate_id, v_child.organization_id, v_child.faction_id, v_child.alliance_id),
-                'nomination.unconfirm', ARRAY[v_child.id::text]);
-            END IF;
 
             IF v_kind = 'delete' THEN
               PERFORM private.contestant_notice_record(
@@ -1934,8 +1916,7 @@ BEGIN
     IF v_old.id IS NULL THEN
       RAISE EXCEPTION 'admin_save_nomination: no such nomination of the entity' USING ERRCODE = 'P0002';
     END IF;
-    -- now() is the transaction's own time: an import that unconfirmed the nomination with its party wrote it itself.
-    IF v_old.updated_at NOT IN (p_expected_version, now()) THEN
+    IF v_old.updated_at <> p_expected_version THEN
       RAISE EXCEPTION 'admin_save_nomination: the nomination has changed since it was read' USING ERRCODE = 'OV007';
     END IF;
     SELECT n.* INTO v_old_parent FROM public.nominations n WHERE n.id = v_old.parent_nomination_id;
@@ -2043,6 +2024,179 @@ BEGIN
       ARRAY[v_new.id::text]);
   END IF;
   RETURN jsonb_build_object('id', v_new.id, 'updated_at', v_new.updated_at, 'parents_created', v_parents_created);
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- admin_import_entities: write an import of organizations, alliances, factions and candidates in one version-checked call
+--
+-- p_data is `{"organizations": [<item>, …], "alliances": [<item>, …], "factions": [<item>, …], "candidates": [<item>, …]}`, any key optional. An item holds its text `external_id` and what admin_save_entity takes as p_values, a stored row's only the columns it changes, except that:
+-- - `organization` of a faction is `{"external_id"}`, in place of `organization_id`.
+-- - `answers` is keyed by the questions' external ids.
+-- - `nominations` is an array of nominations to add or edit, each as admin_save_nomination takes one with `election` and `constituency` as `{"external_id"}` and `parent` as `{"type", "external_id"}`, or null for none. An edit names its nomination by `id` and `updated_at`, and keeps its parent when it states none. A nomination the array does not hold is left as it is.
+-- - `invitation` is `{"mode": "email", "email"}` or `{"mode": "code"}`. A code goes only to an entity with neither an account nor an open invitation.
+--
+-- A reference may name another row of the import.
+--
+-- p_versions is as import_versions_checked takes it, with the kinds `organization`, `alliance`, `faction` and `candidate`.
+--
+-- Returns `{"created", "updated", "nominations", "invited", "codes"}`: how many entities were created and changed, the changed ones including those with only a nomination or an invitation; how many nominations were written; how many addresses were invited; and an array of `{"type", "external_id", "code"}`. The codes are told in this answer alone. Nothing is sent.
+--
+-- Refusals: 42501 without `project.edit_entities`; 22023 and OV007 as import_versions_checked gives them, and 22023 for a reference that names nothing; and whatever the functions it calls refuse. Every refusal undoes the whole import.
+--
+-- SECURITY INVOKER: each of the functions it calls decides what the caller may do. The time limit, which PostgREST applies to the call, lets the largest import the Admin App takes finish and ends before the frontend's own request does.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_import_entities (p_project_id uuid, p_data jsonb, p_versions jsonb) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+SET
+  search_path = ''
+SET
+  statement_timeout = '50s' AS $$
+DECLARE
+  v_collection text;
+  v_type public.entity_type;
+  v_item jsonb;
+  v_values jsonb;
+  v_nomination jsonb;
+  v_answers jsonb;
+  v_id uuid;
+  v_version timestamptz;
+  v_coded uuid[];
+  v_coded_keys text[];
+  v_created integer := 0;
+  v_updated integer := 0;
+  v_nominations integer := 0;
+  v_invited integer := 0;
+  v_codes jsonb := '[]'::jsonb;
+  v_mail_allowed boolean;
+  v_question_ids jsonb := '{}'::jsonb;
+BEGIN
+  PERFORM private.require_project_permission('admin_import_entities', p_project_id, 'project.edit_entities');
+  PERFORM private.import_versions_checked(
+    p_project_id, p_data, p_versions,
+    '{"organizations": "organization", "alliances": "alliance", "factions": "faction", "candidates": "candidate"}'::jsonb
+  );
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_each(p_data) AS c(key, value)
+    CROSS JOIN jsonb_array_elements(c.value) AS i(value)
+    WHERE i.value ?| ARRAY['image', 'organization_id']
+      OR COALESCE(jsonb_typeof(i.value -> 'nominations'), 'array') <> 'array'
+      OR COALESCE(jsonb_typeof(i.value -> 'answers'), 'object') <> 'object'
+      OR COALESCE(jsonb_typeof(i.value -> 'invitation'), 'object') <> 'object'
+      OR (i.value ? 'invitation' AND COALESCE(i.value -> 'invitation' ->> 'mode', '') NOT IN ('email', 'code'))
+  ) THEN
+    RAISE EXCEPTION 'admin_import_entities: an item holds something the import does not take' USING ERRCODE = '22023';
+  END IF;
+
+  -- The nominations are compared with the versions the import states before anything is written: unconfirming a party's unconfirms those under it, which the import may edit too.
+  PERFORM 1
+  FROM public.nominations n
+  WHERE n.project_id = p_project_id
+    AND n.id::text IN (SELECT e.value ->> 'id' FROM jsonb_path_query(p_data, '$.*[*].nominations[*]') AS e(value))
+  FOR UPDATE;
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_path_query(p_data, '$.*[*].nominations[*]') AS e(value)
+    JOIN public.nominations n ON n.id::text = e.value ->> 'id' AND n.project_id = p_project_id
+    WHERE n.updated_at IS DISTINCT FROM (e.value ->> 'updated_at')::timestamptz
+  ) THEN
+    RAISE EXCEPTION 'admin_import_entities: a nomination has changed since it was read' USING ERRCODE = 'OV007';
+  END IF;
+
+  -- Read once: the row-level security of the questions is too dear to run for every entity.
+  IF jsonb_path_exists(p_data, '$.*[*].answers') THEN
+    SELECT COALESCE(jsonb_object_agg(q.external_id, q.id), '{}'::jsonb) INTO v_question_ids
+    FROM public.questions q
+    WHERE q.project_id = p_project_id AND q.external_id IS NOT NULL;
+  END IF;
+
+  -- An organization comes before the faction that names it, and a parent before those nominated under it.
+  FOR v_collection IN SELECT c.name FROM unnest(ARRAY['alliances', 'organizations', 'factions', 'candidates']) WITH ORDINALITY AS c(name, position) ORDER BY c.position
+  LOOP
+    v_type := left(v_collection, -1)::public.entity_type;
+    v_coded := '{}';
+    v_coded_keys := '{}';
+    v_mail_allowed := false;
+    FOR v_item IN SELECT i.value FROM jsonb_array_elements(COALESCE(p_data -> v_collection, '[]'::jsonb)) AS i(value)
+    LOOP
+      EXECUTE format('SELECT r.id, r.updated_at FROM public.%I r WHERE r.project_id = $1 AND r.external_id = $2', v_collection)
+        INTO v_id, v_version USING p_project_id, v_item ->> 'external_id';
+      v_values := v_item - ARRAY['nominations', 'invitation', 'organization'];
+      IF v_item ? 'organization' THEN
+        v_values := v_values || jsonb_build_object(
+          'organization_id', private.import_reference(p_project_id, 'organizations', v_item -> 'organization'));
+      END IF;
+      IF v_item ? 'answers' THEN
+        SELECT COALESCE(jsonb_object_agg(v_question_ids ->> a.key, a.value) FILTER (WHERE v_question_ids ? a.key), '{}'::jsonb)
+        INTO v_answers
+        FROM jsonb_each(v_item -> 'answers') AS a(key, value);
+        IF (SELECT count(*) FROM jsonb_object_keys(v_answers)) <> (SELECT count(*) FROM jsonb_object_keys(v_item -> 'answers')) THEN
+          RAISE EXCEPTION 'admin_import_entities: an answer is to a question the project does not have' USING ERRCODE = '22023';
+        END IF;
+        v_values := v_values || jsonb_build_object('answers', v_answers);
+      END IF;
+      IF v_id IS NULL THEN
+        v_id := (public.admin_save_entity(p_project_id, v_collection, NULL, v_values) ->> 'id')::uuid;
+        v_created := v_created + 1;
+      ELSE
+        IF v_values - 'external_id' <> '{}'::jsonb THEN
+          PERFORM public.admin_save_entity(p_project_id, v_collection, v_id, v_values - 'external_id', v_version);
+        END IF;
+        v_updated := v_updated + 1;
+      END IF;
+
+      FOR v_nomination IN SELECT n.value FROM jsonb_array_elements(COALESCE(v_item -> 'nominations', '[]'::jsonb)) AS n(value)
+      LOOP
+        PERFORM public.admin_save_nomination(
+          p_project_id, v_type, v_id,
+          (v_nomination - ARRAY['id', 'updated_at', 'election', 'constituency', 'parent']) || jsonb_build_object(
+            'election_id', private.import_reference(p_project_id, 'elections', v_nomination -> 'election'),
+            'constituency_id', private.import_reference(p_project_id, 'constituencies', v_nomination -> 'constituency'),
+            'parent', CASE
+              WHEN jsonb_typeof(v_nomination -> 'parent') = 'object' THEN jsonb_build_object(
+                'kind', 'entity',
+                'entity_type', v_nomination -> 'parent' -> 'type',
+                'entity_id', private.import_reference(p_project_id, (v_nomination -> 'parent' ->> 'type') || 's', v_nomination -> 'parent')
+              )
+              WHEN v_nomination ? 'id' AND NOT v_nomination ? 'parent' THEN '{"kind": "keep"}'::jsonb
+              ELSE '{"kind": "none"}'::jsonb
+            END
+          ),
+          (v_nomination ->> 'id')::uuid,
+          COALESCE((SELECT n.updated_at FROM public.nominations n WHERE n.id::text = v_nomination ->> 'id'), (v_nomination ->> 'updated_at')::timestamptz)
+        );
+        v_nominations := v_nominations + 1;
+      END LOOP;
+
+      IF v_item -> 'invitation' ->> 'mode' = 'code' THEN
+        v_coded := v_coded || v_id;
+        v_coded_keys := v_coded_keys || (v_item ->> 'external_id');
+      ELSIF v_item ? 'invitation' THEN
+        IF NOT v_mail_allowed THEN
+          PERFORM private.require_inviting(p_project_id, v_type, 'email');
+          v_mail_allowed := true;
+        END IF;
+        PERFORM public.admin_create_invitation(v_type, v_id, v_item -> 'invitation' ->> 'email');
+        v_invited := v_invited + 1;
+      END IF;
+    END LOOP;
+
+    -- admin_create_codes takes at most 1000 ids, and answers in their order.
+    FOR v_start IN 1..cardinality(v_coded) BY 1000
+    LOOP
+      v_codes := v_codes || COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+          'type', v_type, 'external_id', v_coded_keys[v_start + c.position - 1], 'code', c.value -> 'code') ORDER BY c.position)
+        FROM jsonb_array_elements(
+          public.admin_create_codes(p_project_id, v_type, v_coded[v_start:v_start + 999], 'skip')
+        ) WITH ORDINALITY AS c(value, position)
+        WHERE jsonb_typeof(c.value -> 'code') = 'string'
+      ), '[]'::jsonb);
+    END LOOP;
+  END LOOP;
+
+  RETURN jsonb_build_object(
+    'created', v_created, 'updated', v_updated, 'nominations', v_nominations, 'invited', v_invited, 'codes', v_codes);
 END;
 $$;
 

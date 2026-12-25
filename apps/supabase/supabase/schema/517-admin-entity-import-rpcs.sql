@@ -152,6 +152,21 @@ BEGIN
     RAISE EXCEPTION 'admin_import_entities: an item holds something the import does not take' USING ERRCODE = '22023';
   END IF;
 
+  -- The nominations are compared with the versions the import states before anything is written: unconfirming a party's unconfirms those under it, which the import may edit too.
+  PERFORM 1
+  FROM public.nominations n
+  WHERE n.project_id = p_project_id
+    AND n.id::text IN (SELECT e.value ->> 'id' FROM jsonb_path_query(p_data, '$.*[*].nominations[*]') AS e(value))
+  FOR UPDATE;
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_path_query(p_data, '$.*[*].nominations[*]') AS e(value)
+    JOIN public.nominations n ON n.id::text = e.value ->> 'id' AND n.project_id = p_project_id
+    WHERE n.updated_at IS DISTINCT FROM (e.value ->> 'updated_at')::timestamptz
+  ) THEN
+    RAISE EXCEPTION 'admin_import_entities: a nomination has changed since it was read' USING ERRCODE = 'OV007';
+  END IF;
+
   -- Read once: the row-level security of the questions is too dear to run for every entity.
   IF jsonb_path_exists(p_data, '$.*[*].answers') THEN
     SELECT COALESCE(jsonb_object_agg(q.external_id, q.id), '{}'::jsonb) INTO v_question_ids
@@ -212,7 +227,7 @@ BEGIN
             END
           ),
           (v_nomination ->> 'id')::uuid,
-          (v_nomination ->> 'updated_at')::timestamptz
+          COALESCE((SELECT n.updated_at FROM public.nominations n WHERE n.id::text = v_nomination ->> 'id'), (v_nomination ->> 'updated_at')::timestamptz)
         );
         v_nominations := v_nominations + 1;
       END LOOP;

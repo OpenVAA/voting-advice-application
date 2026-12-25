@@ -158,8 +158,7 @@ BEGIN
     IF v_old.id IS NULL THEN
       RAISE EXCEPTION 'admin_save_nomination: no such nomination of the entity' USING ERRCODE = 'P0002';
     END IF;
-    -- now() is the transaction's own time: an import that unconfirmed the nomination with its party wrote it itself.
-    IF v_old.updated_at NOT IN (p_expected_version, now()) THEN
+    IF v_old.updated_at <> p_expected_version THEN
       RAISE EXCEPTION 'admin_save_nomination: the nomination has changed since it was read' USING ERRCODE = 'OV007';
     END IF;
     SELECT n.* INTO v_old_parent FROM public.nominations n WHERE n.id = v_old.parent_nomination_id;

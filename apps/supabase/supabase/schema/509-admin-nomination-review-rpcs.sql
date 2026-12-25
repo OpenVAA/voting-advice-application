@@ -663,12 +663,12 @@ EXECUTE ON FUNCTION private.nomination_write_refused (text, uuid, timestamptz, t
 -- - `{ "action": "unconfirm", "id", "version" }`: unconfirms the nomination, and with it every one under it (public.unconfirm_nominations_under).
 -- - `{ "action": "symbol", "id", "version", "symbol" }`: writes the symbol as private.nomination_symbol_checked answers it: trimmed, a blank or null one as NULL, at most 50 characters.
 -- - `{ "action": "merge", "id", "version", "parent_entity_id" }`: places every child of the provisional parent `id` under the named party's nomination at the provisional parent's contest, then deletes the provisional parent. A confirmed child stays confirmed only where that party and its nomination are.
--- - `{ "action": "delete", "id", "version", "reason"? }`: leaves every child of the provisional parent `id` without a parent and unconfirmed, then deletes the provisional parent.
+-- - `{ "action": "delete", "id", "version", "reason"? }`: leaves every child of the provisional parent `id` without a parent, then deletes the provisional parent.
 -- - `{ "action": "approve-name", "request_id", "request_version", "entity_version" }`: writes the requested names through update_entity_properties and marks the request approved.
 -- - `{ "action": "reject-name", "request_id", "request_version", "reason"? }`: marks the request rejected.
 -- link, create, accept and reject act only on members that ask for a parent (public.nomination_requests_parent); merge and delete only on a provisional parent (private.nomination_provisional_checked), which a parent nomination an administrator created never is. No action but `confirm` sets a nomination confirmed.
 --
--- Each action is written on its own: a refused action writes nothing and the actions beside it stand. A version that differs from the stored `updated_at` refuses its action, and every write also names the version, so a row written in between is refused too (private.nomination_write_refused). A nomination that an earlier action of the same call wrote, as one unconfirmed with its party, is no other writer's change and is not refused.
+-- Each action is written on its own: a refused action writes nothing and the actions beside it stand. A version that differs from the stored `updated_at` refuses its action, and every write also names the version, so a row written in between is refused too (private.nomination_write_refused).
 --
 -- Returns `{ "batch_id", "results" }`. `results` holds one `{ "index", "outcome" }` per action, `index` counting from 0, with `outcome` one of: `done`; `changed` (OV007, a newer version); `parent-required` (OV008, or the end-of-transaction parent rule, where the election needs the nomination to have a parent); `parent-unconfirmed` (OV018, confirming under a parent that is not confirmed, or that waits for a parent of its own); `forbidden` (42501); `duplicate` (23505, the entity already stands under that parent at that contest); `ambiguous` (OV010, several parties match an accept); `not-found` (P0002: no such row in the project, no pending request, not a provisional parent); `failed` (anything else, such as confirming a nomination that still asks for a parent). A landed `link`, `create` or `accept` adds `parents_created`, the parent nominations it inserted; a landed `create`, and an `accept` that created its party, add `created_entity_id`, `created_entity_type` and `created_entity_version`. `batch_id` names the notices the call recorded, and is null when it recorded none.
 --
@@ -676,7 +676,7 @@ EXECUTE ON FUNCTION private.nomination_write_refused (text, uuid, timestamptz, t
 --
 -- Refusals of the whole call: 42501 for a caller without `project.edit_entities`; 22023 for an argument of another shape, a reason over 1000 characters and a symbol over 50 included, before anything is read.
 --
--- Records, with each landed action: `nomination.parent` per member, child or removed parent naming the nomination; `entity.create` with the column names on a created party; `nomination.confirm`, `nomination.unconfirm` or `nomination.symbol` naming the nomination; `nomination.merge` or `nomination.delete` on the provisional parent's party naming it, and `nomination.unconfirm` for each nomination that loses its confirmation along the way; for an approved name request `entity.update` through update_entity_properties when the names changed, and `name.approve` with no fields; `name.reject` with no fields. A decided notice per member of a link, create, accept or reject, per child of a delete (`removed`) and for a decided name request, sharing one `batch_id`; a reason is stored in the notice alone.
+-- Records, with each landed action: `nomination.parent` per member, child or removed parent naming the nomination; `entity.create` with the column names on a created party; `nomination.confirm`, `nomination.unconfirm` or `nomination.symbol` naming the nomination; `nomination.merge` or `nomination.delete` on the provisional parent's party naming it; for an approved name request `entity.update` through update_entity_properties when the names changed, and `name.approve` with no fields; `name.reject` with no fields. A decided notice per member of a link, create, accept or reject, per child of a delete (`removed`) and for a decided name request, sharing one `batch_id`; a reason is stored in the notice alone.
 --
 -- SECURITY INVOKER: every write meets the policies, column grants and triggers of the rows it touches as a direct write would. The notices and the provisional test go through private definer helpers that ask the caller's permission themselves.
 --------------------------------------------------------------------------------
@@ -1075,12 +1075,10 @@ BEGIN
             USING ERRCODE = 'P0002';
         END IF;
 
-        -- now() is this call's own time: a row that carries it was written by an earlier action.
-        IF v_nomination.updated_at NOT IN (v_version, now()) THEN
+        IF v_nomination.updated_at IS DISTINCT FROM v_version THEN
           RAISE EXCEPTION 'admin_nomination_actions: % names a nomination that has changed since it was read', v_label
             USING ERRCODE = 'OV007';
         END IF;
-        v_version := v_nomination.updated_at;
 
         v_entity_id := COALESCE(v_nomination.candidate_id, v_nomination.organization_id, v_nomination.faction_id, v_nomination.alliance_id);
         v_written := v_nomination.id;
@@ -1150,20 +1148,11 @@ BEGIN
                 USING ERRCODE = 'OV008';
             END IF;
 
-            IF v_kind = 'merge' THEN
-              UPDATE public.nominations n
-              SET parent_nomination_id = v_parent_nomination
-              WHERE n.id = v_child.id
-                AND n.updated_at = v_child.updated_at
-              RETURNING n.id, n.confirmed INTO v_written, v_confirm;
-            ELSE
-              UPDATE public.nominations n
-              SET parent_nomination_id = NULL,
-                  confirmed = false
-              WHERE n.id = v_child.id
-                AND n.updated_at = v_child.updated_at
-              RETURNING n.id, n.confirmed INTO v_written, v_confirm;
-            END IF;
+            UPDATE public.nominations n
+            SET parent_nomination_id = CASE WHEN v_kind = 'merge' THEN v_parent_nomination END
+            WHERE n.id = v_child.id
+              AND n.updated_at = v_child.updated_at
+            RETURNING n.id INTO v_written;
 
             IF v_written IS NULL THEN
               RAISE EXCEPTION 'admin_nomination_actions: % names a provisional parent whose children have changed since they were read', v_label
@@ -1174,13 +1163,6 @@ BEGIN
               p_project_id, v_child.entity_type,
               COALESCE(v_child.candidate_id, v_child.organization_id, v_child.faction_id, v_child.alliance_id),
               'nomination.parent', ARRAY[v_child.id::text]);
-
-            IF v_child.confirmed AND NOT v_confirm THEN
-              PERFORM private.audit_record(
-                p_project_id, v_child.entity_type,
-                COALESCE(v_child.candidate_id, v_child.organization_id, v_child.faction_id, v_child.alliance_id),
-                'nomination.unconfirm', ARRAY[v_child.id::text]);
-            END IF;
 
             IF v_kind = 'delete' THEN
               PERFORM private.contestant_notice_record(

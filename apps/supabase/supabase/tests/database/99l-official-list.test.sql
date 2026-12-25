@@ -684,8 +684,8 @@ SELECT
       WHERE
         n ->> 'candidate_id' = test_id ('candidate_a')::text
     ),
-    '[true, false, true]'::jsonb,
-    'OFFICIAL-LIST: a confirmed nomination under a party that waits for its own parent is not public'
+    '[false, false, true]'::jsonb,
+    'OFFICIAL-LIST: a nomination whose party begins to wait for its own parent is no longer confirmed'
   );
 
 SELECT

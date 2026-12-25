@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (32);
+  plan (36);
 
 SELECT
   create_test_data ();
@@ -111,8 +111,9 @@ SELECT
             "nominations": [{"election": {"external_id": "e1"}, "constituency": {"external_id": "k1"}, "parent": {"type": "organization", "external_id": "o1"}}],
             "invitation": {"mode": "email", "email": "ben@example.org"}}
         ],
-        "factions": [{"external_id": "f1", "name": {"en": "Left wing"}, "organization": {"external_id": "o1"}}],
-        "organizations": [{"external_id": "o1", "name": {"en": "Party"}, "nominations": [{"election": {"external_id": "e1"}, "constituency": {"external_id": "k1"}, "confirmed": true}]}],
+        "factions": [{"external_id": "f1", "name": {"en": "Left wing"}, "confirmed": true, "organization": {"external_id": "o1"},
+          "nominations": [{"election": {"external_id": "e1"}, "constituency": {"external_id": "k1"}, "confirmed": true}]}],
+        "organizations": [{"external_id": "o1", "name": {"en": "Party"}, "confirmed": true, "nominations": [{"election": {"external_id": "e1"}, "constituency": {"external_id": "k1"}, "confirmed": true}]}],
         "questions": [{"external_id": "q1", "name": {"en": "Why?"}, "type": "text", "category": {"external_id": "g1"}, "draft": false}],
         "question_categories": [{"external_id": "g1", "name": {"en": "Views"}, "category_type": "info"}],
         "constituencies": [{"external_id": "k1", "name": {"en": "North"}}],
@@ -135,7 +136,7 @@ SELECT
       WHERE
         name = 'project'
     ),
-    '{"created": 9, "updated": 0, "nominations": 3, "invited": 1}'::jsonb,
+    '{"created": 9, "updated": 0, "nominations": 4, "invited": 1}'::jsonb,
     'ENTITY IMPORT: the answer counts the rows of every collection'
   );
 
@@ -398,6 +399,89 @@ SELECT
     ),
     '[]'::jsonb,
     'ENTITY IMPORT: a candidate that has an invitation gets no second code'
+  );
+
+SELECT
+  is (
+    pg_temp.import (
+      'unconfirmed party',
+      jsonb_build_object(
+        'organizations',
+        '[{"external_id": "o1", "confirmed": false}]'::jsonb,
+        'candidates',
+        jsonb_build_array(
+          jsonb_build_object(
+            'external_id',
+            'c1',
+            'nominations',
+            jsonb_build_array(
+              jsonb_build_object(
+                'id',
+                (pg_temp.nomination ('c1')).id,
+                'updated_at',
+                (pg_temp.nomination ('c1')).updated_at,
+                'election',
+                '{"external_id": "e1"}'::jsonb,
+                'constituency',
+                '{"external_id": "k1"}'::jsonb,
+                'election_symbol',
+                '9'
+              )
+            )
+          )
+        )
+      )
+    ),
+    '00000',
+    'ENTITY IMPORT: a party is unconfirmed and a nomination under it edited in one import'
+  );
+
+SELECT
+  is (
+    (pg_temp.nomination ('c1')).election_symbol || (pg_temp.nomination ('c1')).confirmed,
+    '9false',
+    'ENTITY IMPORT: the nomination takes its symbol and loses its confirmation with the party'
+  );
+
+SELECT
+  is (
+    pg_temp.import (
+      'confirmed under unconfirmed',
+      '{"candidates": [{"external_id": "c3", "first_name": "Cy", "last_name": "Cole", "nominations": [{"election": {"external_id": "e1"}, "constituency": {"external_id": "k1"}, "parent": {"type": "organization", "external_id": "o1"}, "confirmed": true}]}]}'
+    ),
+    'OV018',
+    'ENTITY IMPORT: a nomination is not imported confirmed under a party that is not'
+  );
+
+SELECT
+  is (
+    pg_temp.import (
+      'stale nomination',
+      jsonb_build_object(
+        'candidates',
+        jsonb_build_array(
+          jsonb_build_object(
+            'external_id',
+            'c1',
+            'nominations',
+            jsonb_build_array(
+              jsonb_build_object(
+                'id',
+                (pg_temp.nomination ('c1')).id,
+                'updated_at',
+                '2020-01-01T00:00:00Z',
+                'election',
+                '{"external_id": "e1"}'::jsonb,
+                'constituency',
+                '{"external_id": "k1"}'::jsonb
+              )
+            )
+          )
+        )
+      )
+    ),
+    'OV007',
+    'ENTITY IMPORT: a nomination changed since the preview refuses the import'
   );
 
 --------------------------------------------------------------------------------

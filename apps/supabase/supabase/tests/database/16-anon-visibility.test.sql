@@ -261,6 +261,22 @@ VALUES
     true
   );
 
+-- The factions' nominations are confirmed, which they can be only under confirmed parties.
+UPDATE organizations
+SET
+  confirmed = true
+WHERE
+  id IN (test_id ('org_a'), test_id ('org_b'));
+
+UPDATE nominations
+SET
+  confirmed = true
+WHERE
+  id IN (
+    test_id ('nomination_org_a'),
+    test_id ('nomination_org_b')
+  );
+
 INSERT INTO
   nominations (
     id,

@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (62);
+  plan (66);
 
 SELECT
   create_test_data ();
@@ -189,8 +189,25 @@ SELECT
         '{"election_symbol":" 12 ","confirmed":true}'
       )
     ),
+    'OV018',
+    'NOMINATIONS: a candidate is not confirmed under an organization whose nomination is not'
+  );
+
+SELECT
+  is (
+    pg_temp.save (
+      'candidate',
+      'new',
+      pg_temp.nomination (
+        'election_list',
+        'constituency',
+        'organization',
+        'org_a',
+        '{"election_symbol":" 12 ","confirmed":true,"confirm_parents":true}'
+      )
+    ),
     '00000',
-    'NOMINATIONS: a candidate is nominated under an organization'
+    'NOMINATIONS: a candidate is nominated under an organization confirmed with it'
   );
 
 SELECT
@@ -227,8 +244,8 @@ SELECT
     (
       pg_temp.nominated ('org_a', 'election_list', 'constituency')
     ).confirmed,
-    false,
-    'NOMINATIONS: a nomination made for the parent is unconfirmed'
+    true,
+    'NOMINATIONS: the nomination made for the parent is confirmed when the call says so'
   );
 
 SELECT
@@ -557,8 +574,73 @@ SELECT
             before_edit
         )
     ),
+    false,
+    'NOMINATIONS: moved under a parent nomination that is not confirmed, it loses its confirmation'
+  );
+
+SELECT
+  is (
+    pg_temp.save (
+      'candidate',
+      'new',
+      pg_temp.nomination (
+        'election_list',
+        'constituency_a',
+        NULL,
+        NULL,
+        '{"parent":{"kind":"keep"},"election_round":2,"confirmed":true,"confirm_parents":true}'
+      ),
+      (
+        SELECT
+          id
+        FROM
+          before_edit
+      )
+    ),
+    '00000',
+    'NOMINATIONS: an edit can confirm it with its parent'
+  );
+
+SELECT
+  is (
+    pg_temp.save (
+      'candidate',
+      'new',
+      pg_temp.nomination (
+        'election_list',
+        'constituency_a',
+        NULL,
+        NULL,
+        '{"parent":{"kind":"keep"},"election_round":2}'
+      ),
+      (
+        SELECT
+          id
+        FROM
+          before_edit
+      )
+    ),
+    '00000',
+    'NOMINATIONS: an edit can say nothing of the confirmation'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        n.confirmed
+      FROM
+        public.nominations n
+      WHERE
+        n.id = (
+          SELECT
+            id
+          FROM
+            before_edit
+        )
+    ),
     true,
-    'NOMINATIONS: an edit that says nothing of the confirmation keeps it'
+    'NOMINATIONS: which keeps it'
   );
 
 SELECT
@@ -608,7 +690,7 @@ SELECT
         l.entity_id = pg_temp.id ('new')
         AND l.action LIKE 'nomination.%'
     ),
-    '["nomination.confirm true", "nomination.unconfirm true"]'::jsonb,
+    '["nomination.confirm true", "nomination.unconfirm true", "nomination.confirm true", "nomination.unconfirm true"]'::jsonb,
     'NOMINATIONS: a change of the confirmation is recorded with its nomination, and a save that keeps it is not'
   );
 
@@ -762,7 +844,7 @@ SELECT
         'constituency_a',
         'organization',
         'org_a',
-        '{"confirmed":true}'
+        '{"confirmed":true,"confirm_parents":true}'
       ),
       (
         SELECT
