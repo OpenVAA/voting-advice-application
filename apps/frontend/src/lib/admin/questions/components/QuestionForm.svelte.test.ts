@@ -631,13 +631,13 @@ describe('QuestionForm — semantic-change confirmation', () => {
     expect(requestSubmit).toHaveBeenCalledTimes(1);
     const second = await submit();
     expect(second.cancelled).toBe(false);
-    expect(second.data.get('confirmed')).toBe('true');
+    expect(second.data.get('saveConfirmed')).toBe('true');
     const update = vi.fn(async () => undefined);
     await second.after?.({ update, result: { type: 'failure' } });
     expect(update).toHaveBeenCalledWith({ reset: false });
     const third = await submit();
     expect(third.cancelled).toBe(true);
-    expect(third.data.get('confirmed')).not.toBe('true');
+    expect(third.data.get('saveConfirmed')).not.toBe('true');
   });
 
   it('asks with the unknown-count sentence when the answers could not be counted', async () => {
@@ -696,7 +696,7 @@ describe('QuestionForm — semantic-change confirmation', () => {
     byTestId(dialog, 'admin-question-editor-confirm')!.click();
     await settle();
     expect(requestSubmit).toHaveBeenCalledTimes(1);
-    expect((await submit()).data.get('confirmed')).toBe('true');
+    expect((await submit()).data.get('saveConfirmed')).toBe('true');
   });
 });
 
@@ -716,7 +716,7 @@ describe('QuestionForm — conflict and refusals', () => {
     });
     const banner = byTestId(target, 'admin-question-editor-conflict')!;
     expect(banner.getAttribute('role')).toBe('alert');
-    expect(banner.textContent).toContain(`${E}.conflict`);
+    expect(banner.textContent).toContain('adminApp.components.editorForm.conflict');
     expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(NEWER);
     expect(saveButton(target).textContent?.trim()).toBe(`${E}.saveAgain`);
     expect(field<HTMLInputElement>(choiceCard(target, 1), 'admin-question-editor-choice-label-en').value).toBe(
@@ -730,7 +730,7 @@ describe('QuestionForm — conflict and refusals', () => {
     await settle();
 
     const reload = byTestId(banner, 'admin-question-editor-reload')!;
-    expect(reload.textContent?.trim()).toBe(`${E}.reload`);
+    expect(reload.textContent?.trim()).toBe('adminApp.components.editorForm.reload');
     reload.click();
     await settle();
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
@@ -775,8 +775,8 @@ describe('QuestionForm — leave guard', () => {
     await settle();
     expect(cancelled).toHaveBeenCalledTimes(1);
     let dialog = openDialog()!;
-    expect(dialog.textContent).toContain(`${E}.leave.title`);
-    expect(dialog.textContent).toContain(`${E}.leave.body`);
+    expect(dialog.textContent).toContain('adminApp.components.editorForm.leave.title');
+    expect(dialog.textContent).toContain('adminApp.components.editorForm.leave.body');
     await expectNoAxeViolations(document.body);
     cancelOf(dialog).click();
     await settle();
@@ -789,7 +789,7 @@ describe('QuestionForm — leave guard', () => {
     await settle();
     dialog = openDialog()!;
     const confirm = byTestId(dialog, 'admin-question-editor-leave-confirm')!;
-    expect(confirm.textContent?.trim()).toBe(`${E}.leave.confirm`);
+    expect(confirm.textContent?.trim()).toBe('adminApp.components.editorForm.leave.confirm');
     confirm.click();
     await settle();
     expect(mocks.goto).toHaveBeenCalledTimes(1);

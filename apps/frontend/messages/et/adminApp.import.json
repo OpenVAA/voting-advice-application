@@ -35,6 +35,19 @@
         }
       ],
       "unservedLocales": "Tekst keeltes {languages}, mida see projekt ei kasuta, jäetakse failist välja. Kui faili hiljem imporditakse, salvestatud tekst säilib.",
+      "reasonNothingChosen": "Vali vähemalt üks eksporditav ridade liik.",
+      "answersOmitted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 vastus jäetakse failist välja: selle küsimus on mustand või sellel puudub väline tunnus.",
+            "count=*": "{count} vastust jäetakse failist välja: nende küsimused on mustandid või neil puudub väline tunnus."
+          }
+        }
+      ],
+      "tooManyRows": "Fail tuleb täielik, kuid selles on {count} rida ja üks import võtab vastu kuni {maxRows}. Jaga fail enne importimist osadeks.",
+      "tooLarge": "Fail on alla laaditud ja täielik, kuid see on suurem kui {maxMb} MB, mida üks import vastu võtab. Jaga see enne importimist osadeks.",
       "download": "Laadi fail alla",
       "done": [
         {
@@ -102,7 +115,8 @@
             "categories=*, questions=*": "Fail sisaldab kõiki projekti teemasid ja küsimusi koos mustanditega, olenemata sellest, mida filtrid näitavad: {categories} teemat ja {questions} küsimust."
           }
         }
-      ]
+      ],
+      "options": "Mida fail sisaldab"
     },
     "import": {
       "title": "Impordi küsimused",
@@ -115,11 +129,10 @@
       "intro": "Read seotakse salvestatud teemade ja küsimustega välise tunnuse järgi. Uue välise tunnusega rida luuakse; vastav rida uuendatakse. Tühjad lahtrid jätavad salvestatud väärtused muutmata ja midagi ei kustutata.",
       "file": {
         "label": "Imporditav fail",
-        "hint": "Sellelt lehelt eksporditud või samas vormingus kirjutatud JSON-, CSV- või Exceli fail. Kuni {maxMb} MB ja {maxRows} rida."
+        "hint": "Sellelt lehelt eksporditud või samas vormingus kirjutatud JSON-, CSV- või Exceli fail. Kuni {maxMb} MB ja {maxRows} rida.",
+        "hintJson": "Sellelt lehelt eksporditud JSON-fail. Kokku kõige rohkem {maxMb} MB ja {maxRows} rida."
       },
       "check": "Kontrolli faili",
-      "checking": "Faili võrreldakse salvestatud küsimustega…",
-      "checkFailed": "Faili ei õnnestunud salvestatud küsimustega võrrelda ja midagi ei imporditud. Proovi uuesti.",
       "chooseAnother": "Vali teine fail",
       "previewRegion": "Faili read",
       "commit": "Impordi muudatused"
@@ -128,6 +141,7 @@
       "missing": "Vali imporditav fail.",
       "wrongType": "Vali JSON-, CSV- või Exceli fail.",
       "tooLarge": "Fail on suurem kui {maxMb} MB. Jaga see väiksemateks failideks.",
+      "tooLargeToSend": "Faili sisu on serverisse saatmiseks liiga suur. Jaga see väiksemateks failideks.",
       "tooManyRows": "Failis on üle {maxRows} rea. Jaga see väiksemateks failideks.",
       "empty": "Fail on tühi.",
       "readJson": "{fileName}: JSON, vormingu versioon {version}.",
@@ -135,7 +149,8 @@
       "readXlsx": "{fileName}: Exceli töövihik, {rows} rida.",
       "separatorComma": "koma",
       "separatorSemicolon": "semikoolon",
-      "separatorTab": "tabulaator"
+      "separatorTab": "tabulaator",
+      "notJson": "Vali JSON-fail."
     },
     "summary": {
       "create": "Luuakse",
@@ -155,9 +170,7 @@
             "count=*": "{count} salvestatud teemat ja küsimust pole failis. Need jäetakse muutmata: import ei kustuta ega peida kunagi midagi."
           }
         }
-      ],
-      "noChanges": "Fail vastab salvestatud küsimustele: selle importimine ei muudaks midagi.",
-      "serverCheckPending": "Faili võrreldakse salvestatud küsimustega, kui need vead on parandatud."
+      ]
     },
     "sections": {
       "errors": "Vead ({count})",
@@ -207,7 +220,10 @@
       "empty": "(tühi)",
       "cleared": "(tühjendatud)",
       "true": "Jah",
-      "false": "Ei"
+      "false": "Ei",
+      "record": "{field} {number}: {member}",
+      "answer": "Vastus küsimusele {question}",
+      "answerInfo": "Kommentaar küsimusele {question} ({language})"
     },
     "notices": {
       "emptyOverStored": "{field} on failis tühi, seega salvestatud väärtus jääb alles. Selle eemaldamiseks kirjuta lahtrisse {token}.",
@@ -248,13 +264,38 @@
       "autoCategory": "Loob mustandteema {category}, mida projektis pole. Lähim olemasolev: {closest}. Selle kasutamiseks muuda faili ja vali see uuesti.",
       "autoCategoryNoMatch": "Loob mustandteema {category}, mida projektis pole. Projektis pole sarnase välise tunnusega teemat.",
       "unservedLocales": "Failis on teksti keeltes {languages}, mida see projekt ei kasuta. Seda ei impordita.",
-      "storedUnservedLocales": "Salvestatud küsimustel on teksti ka keeltes {languages}, mida see projekt ei kasuta. Seda siin ei näidata ja import jätab selle muutmata.",
       "sortOrderAppended": "Paigutatakse teema {category} viimaseks.",
       "sortOrderAppendedCategory": "Paigutatakse viimase teema järele.",
       "digitsId": "Väline tunnus {id} koosneb ainult numbritest ja salvestatud {stored} erineb sellest vaid algusnullide poolest. Arvutustabel võis need eemaldada, seega loob see rida uue elemendi, mitte ei uuenda elementi {stored}.",
       "decimalComma": "{value} loeti arvuna {number}.",
       "scientificId": "Väline tunnus {id} näeb välja nagu arv, mille arvutustabel on ümber kirjutanud, näiteks 1.23E+15. Kontrolli, et see on tunnus, mida mõtlesid.",
-      "clearOnEmptyStored": "{field} on juba tühi, seega {token} ei muuda midagi."
+      "clearOnEmptyStored": "{field} on juba tühi, seega {token} ei muuda midagi.",
+      "parentsCreated": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "{ids}: seal ei ole veel kandideerimist. Luuakse kinnitamata kandideerimine.",
+            "count=*": "Neil erakondadel, rühmitustel või valimisliitudel ei ole seal veel kandideerimist. Igaühele luuakse kinnitamata kandideerimine: {ids}."
+          }
+        }
+      ],
+      "linksKept": "{field}: failist puudub {ids}. Salvestatud seosed jäävad alles.",
+      "linksRemoved": "{field}: failist puudub {ids}, seega need seosed eemaldatakse."
+    },
+    "links": {
+      "remove": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Eemalda ka 1 seos, mis failist puudub",
+            "count=*": "Eemalda ka {count} seost, mis failist puuduvad"
+          }
+        }
+      ],
+      "removeHint": "Seosed jäävad alles, kui see pole märgitud. Iga rea juures on öeldud, millised selle seosed failist puuduvad.",
+      "nothing": "Midagi ei muutuks: failist puuduvad ainult salvestatud seosed ja need jäävad alles."
     },
     "confirm": {
       "label": [
@@ -282,38 +323,14 @@
           }
         }
       ],
-      "reasonNothing": "Pole midagi importida: fail vastab salvestatud küsimustele.",
       "reasonConfirm": "Märgi kõigepealt vastatud küsimuste kinnitus.",
-      "stale": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Midagi ei imporditud: teemad ja küsimused muutusid pärast kontrolli. Kontrolli faili uuesti, et näha praeguseid muudatusi.",
-            "count=1": "Midagi ei imporditud: 1 neist teemadest ja küsimustest muutus pärast kontrolli. Kontrolli faili uuesti, et näha praeguseid muudatusi.",
-            "count=*": "Midagi ei imporditud: {count} neist teemadest ja küsimustest muutusid pärast kontrolli. Kontrolli faili uuesti, et näha praeguseid muudatusi."
-          }
-        }
-      ],
       "recheck": "Kontrolli faili uuesti",
       "refusedAnswers": "Midagi ei imporditud: muudatus muudaks juba antud vastused kehtetuks. Kontrolli faili uuesti, et näha, millised read.",
       "refusedInvalid": "Midagi ei imporditud: andmebaas lükkas tagasi küsimuse valikud, piirid või teema. Kontrolli faili uuesti, et näha, millised read.",
-      "refusedForbidden": "Midagi ei imporditud: sul pole enam õigust selle projekti küsimusi muuta.",
       "failed": "Vea tõttu ei imporditud midagi. Proovi uuesti."
     },
     "result": {
       "done": "Import on salvestatud.",
-      "created": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Teemasid ega küsimusi ei loodud",
-            "count=1": "1 teema või küsimus loodud",
-            "count=*": "{count} teemat ja küsimust loodud"
-          }
-        }
-      ],
       "updated": [
         {
           "declarations": ["input count"],

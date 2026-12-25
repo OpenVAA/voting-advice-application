@@ -35,6 +35,19 @@
         }
       ],
       "unservedLocales": "Text op {languages}, déi dëse Projet net benotzt, gëtt aus der Datei erausgelooss. Wann d’Datei méi spéit importéiert gëtt, bleift de gespäicherten Text.",
+      "reasonNothingChosen": "Wielt op d’mannst eng Zort Zeilen fir z’exportéieren.",
+      "answersOmitted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Äntwert gëtt aus der Datei erausgelooss: hir Fro ass en Entworf oder huet keng extern ID.",
+            "count=*": "{count} Äntwerte ginn aus der Datei erausgelooss: hir Froe sinn Entwërf oder hu keng extern ID."
+          }
+        }
+      ],
+      "tooManyRows": "D’Datei gëtt komplett, mee si huet {count} Zeilen an een Import hëlt héchstens {maxRows}. Deelt d’Datei op, ier Dir se importéiert.",
+      "tooLarge": "D’Datei ass erofgelueden a komplett, mee si ass méi grouss wéi déi {maxMb} MB, déi een Import hëlt. Deelt se op, ier Dir se importéiert.",
       "download": "Datei eroflueden",
       "done": [
         {
@@ -102,7 +115,8 @@
             "categories=*, questions=*": "D’Datei enthält all Kategorien a Froe vum Projet, Entwërf inklusiv, egal wat d’Filteren uweisen: {categories} Kategorien an {questions} Froen."
           }
         }
-      ]
+      ],
+      "options": "Wat an der Datei steet"
     },
     "import": {
       "title": "Froen importéieren",
@@ -115,11 +129,10 @@
       "intro": "D’Zeile ginn iwwer d’extern ID de gespäicherte Kategorien a Froe zougeuerdnet. Eng Zeil mat enger neier externer ID gëtt erstallt; eng passend Zeil gëtt aktualiséiert. Eidel Zellen loossen déi gespäichert Wäerter onverännert, an et gëtt näischt geläscht.",
       "file": {
         "label": "Datei fir ze importéieren",
-        "hint": "Eng JSON-, CSV- oder Excel-Datei, déi vun dëser Säit exportéiert oder am selwechte Format geschriwwe gouf. Maximal {maxMb} MB a {maxRows} Zeilen."
+        "hint": "Eng JSON-, CSV- oder Excel-Datei, déi vun dëser Säit exportéiert oder am selwechte Format geschriwwe gouf. Maximal {maxMb} MB a {maxRows} Zeilen.",
+        "hintJson": "Eng JSON-Datei, déi vun dëser Säit exportéiert gouf. Héchstens {maxMb} MB a {maxRows} Zeilen am Ganzen."
       },
       "check": "Datei kontrolléieren",
-      "checking": "D’Datei gëtt mat de gespäicherte Froe verglach…",
-      "checkFailed": "D’Datei konnt net mat de gespäicherte Froe verglach ginn, an et gouf näischt importéiert. Probéiert nach eng Kéier.",
       "chooseAnother": "Eng aner Datei wielen",
       "previewRegion": "Zeilen an der Datei",
       "commit": "Ännerungen importéieren"
@@ -128,6 +141,7 @@
       "missing": "Wielt eng Datei fir ze importéieren.",
       "wrongType": "Wielt eng JSON-, CSV- oder Excel-Datei.",
       "tooLarge": "D’Datei ass méi grouss wéi {maxMb} MB. Deelt se a méi kleng Dateien op.",
+      "tooLargeToSend": "Den Inhalt vun der Datei ass ze grouss, fir en un de Server ze schécken. Deelt se a méi kleng Dateien op.",
       "tooManyRows": "D’Datei huet méi wéi {maxRows} Zeilen. Deelt se a méi kleng Dateien op.",
       "empty": "D’Datei ass eidel.",
       "readJson": "{fileName}: JSON, Formatversioun {version}.",
@@ -135,7 +149,8 @@
       "readXlsx": "{fileName}: Excel-Classeur, {rows} Zeilen.",
       "separatorComma": "Kommaen",
       "separatorSemicolon": "Semikolonen",
-      "separatorTab": "Tabulatoren"
+      "separatorTab": "Tabulatoren",
+      "notJson": "Wielt eng JSON-Datei."
     },
     "summary": {
       "create": "Ze erstellen",
@@ -155,9 +170,7 @@
             "count=*": "{count} gespäichert Kategorien a Froe sinn net an der Datei. Si bleiwen onverännert: en Import läscht oder depubliéiert ni eppes."
           }
         }
-      ],
-      "noChanges": "D’Datei entsprécht de gespäicherte Froen: en Import géif näischt änneren.",
-      "serverCheckPending": "D’Datei gëtt mat de gespäicherte Froe verglach, soubal dës Feeler korrigéiert sinn."
+      ]
     },
     "sections": {
       "errors": "Feeler ({count})",
@@ -207,7 +220,10 @@
       "empty": "(eidel)",
       "cleared": "(geläscht)",
       "true": "Jo",
-      "false": "Nee"
+      "false": "Nee",
+      "record": "{field} {number}: {member}",
+      "answer": "Äntwert op {question}",
+      "answerInfo": "Kommentar zu {question} ({language})"
     },
     "notices": {
       "emptyOverStored": "{field} ass an der Datei eidel, dofir bleift de gespäicherte Wäert. Fir en ewechzehuelen, schreift {token} an d’Zell.",
@@ -248,13 +264,38 @@
       "autoCategory": "Erstellt d’Entworf-Kategorie {category}, déi de Projet net huet. Déi nootste bestehend: {closest}. Fir déi ze benotzen, ännert d’Datei a wielt se nach eng Kéier.",
       "autoCategoryNoMatch": "Erstellt d’Entworf-Kategorie {category}, déi de Projet net huet. De Projet huet keng Kategorie mat enger ähnlecher externer ID.",
       "unservedLocales": "D’Datei huet Text op {languages}, déi dëse Projet net benotzt. En gëtt net importéiert.",
-      "storedUnservedLocales": "Déi gespäichert Froen hunn och Text op {languages}, déi dëse Projet net benotzt. En gëtt hei net gewisen, an den Import léisst en onverännert.",
       "sortOrderAppended": "Als lescht an {category} gesat.",
       "sortOrderAppendedCategory": "No der leschter Kategorie gesat.",
       "digitsId": "Déi extern ID {id} besteet nëmmen aus Zifferen, an déi gespäichert {stored} ënnerscheet sech nëmmen duerch Nullen um Ufank. En Tabelleprogramm kéint se ewechgeholl hunn, dofir erstellt dës Zeil en neit Element amplaz {stored} ze aktualiséieren.",
       "decimalComma": "{value} gouf als d’Zuel {number} gelies.",
       "scientificId": "Déi extern ID {id} gesäit aus wéi eng Zuel, déi en Tabelleprogramm ëmgeschriwwen huet, zum Beispill 1.23E+15. Kontrolléiert, ob et déi ID ass, déi Dir gemengt hutt.",
-      "clearOnEmptyStored": "{field} ass schonn eidel, dofir ännert {token} näischt."
+      "clearOnEmptyStored": "{field} ass schonn eidel, dofir ännert {token} näischt.",
+      "parentsCreated": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "{ids} huet do nach keng Nominatioun. Eng onbestätegt gëtt ugeluecht.",
+            "count=*": "Dës Parteien, Fraktiounen oder Allianzen hunn do nach keng Nominatioun. Fir all eng gëtt eng onbestätegt ugeluecht: {ids}."
+          }
+        }
+      ],
+      "linksKept": "{field}: an der Datei feelt {ids}. Déi gespäichert Linke bleiwen erhalen.",
+      "linksRemoved": "{field}: an der Datei feelt {ids}, dofir ginn dës Linken ewechgeholl."
+    },
+    "links": {
+      "remove": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Och de Link ewechhuelen, deen an der Datei feelt",
+            "count=*": "Och déi {count} Linken ewechhuelen, déi an der Datei feelen"
+          }
+        }
+      ],
+      "removeHint": "D’Linke bleiwen erhalen, ausser wann dëst ugekräizt ass. All Zeil seet, wéi eng vun hire Linken an der Datei feelen.",
+      "nothing": "Näischt géif änneren: an der Datei feelen nëmme gespäichert Linken, an déi bleiwen erhalen."
     },
     "confirm": {
       "label": [
@@ -282,38 +323,14 @@
           }
         }
       ],
-      "reasonNothing": "Et gëtt näischt ze importéieren: d’Datei entsprécht de gespäicherte Froen.",
       "reasonConfirm": "Kräizt fir d’éischt d’Confirmatioun fir déi beäntwert Froen un.",
-      "stale": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Et gouf näischt importéiert: d’Kategorien an d’Froen hu sech no der Kontroll geännert. Kontrolléiert d’Datei nach eng Kéier, fir déi aktuell Ännerungen ze gesinn.",
-            "count=1": "Et gouf näischt importéiert: 1 vun dëse Kategorien a Froen huet sech no der Kontroll geännert. Kontrolléiert d’Datei nach eng Kéier, fir déi aktuell Ännerungen ze gesinn.",
-            "count=*": "Et gouf näischt importéiert: {count} vun dëse Kategorien a Froen hu sech no der Kontroll geännert. Kontrolléiert d’Datei nach eng Kéier, fir déi aktuell Ännerungen ze gesinn."
-          }
-        }
-      ],
       "recheck": "D’Datei nach eng Kéier kontrolléieren",
       "refusedAnswers": "Et gouf näischt importéiert: eng Ännerung géif scho ginn Äntwerten ongülteg maachen. Kontrolléiert d’Datei nach eng Kéier, fir ze gesinn, wéi eng Zeilen.",
       "refusedInvalid": "Et gouf näischt importéiert: d’Datebank huet d’Optiounen, d’Limitten oder d’Kategorie vun enger Fro refuséiert. Kontrolléiert d’Datei nach eng Kéier, fir ze gesinn, wéi eng Zeilen.",
-      "refusedForbidden": "Et gouf näischt importéiert: Dir hutt net méi d’Recht, d’Froe vun dësem Projet z’änneren.",
       "failed": "Wéinst engem Feeler gouf näischt importéiert. Probéiert nach eng Kéier."
     },
     "result": {
       "done": "Den Import ass gespäichert.",
-      "created": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Keng Kategorien oder Froen erstallt",
-            "count=1": "1 Kategorie oder Fro erstallt",
-            "count=*": "{count} Kategorien a Froen erstallt"
-          }
-        }
-      ],
       "updated": [
         {
           "declarations": ["input count"],

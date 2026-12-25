@@ -1,0 +1,167 @@
+import { collectionsOf, entriesOf, IMPORT_MAX_ITEMS, parseImportJson, PROJECT_FORMAT } from '@openvaa/app-shared';
+import { ENTITY_EXPORT_OPTIONS } from '#lib/admin/entities/entityTransfer.ts';
+import { PROJECT_TRANSFER } from '#lib/admin/project/projectTransfer.ts';
+import { projectReader } from './projectReader';
+import { writePlan } from './transferPages';
+import type { AnyImportPatch } from '@openvaa/app-shared';
+import type {
+  ImportCommit,
+  ImportIssue,
+  ImportNotice,
+  ImportPlan,
+  RefusedRow
+} from '#lib/admin/collections/import/importPlan.type.ts';
+import type { EntityImportResult, ImportEntitiesOutcome } from '#lib/api/adminWriter.ts';
+import type { ProjectReadWriter } from './projectReader';
+
+/**
+ * The export and import of a project's content for server code of any kind: a writer names the project, and no page or request is needed. The Admin App's Project file page makes and takes the same file.
+ */
+
+/** What an export of a project holds. `locales`: the project's locales, the default first. */
+export type ProjectExportOptions = {
+  locales: ReadonlyArray<string>;
+  /** @defaultValue true */
+  answers?: boolean;
+  /** The addresses of accounts and open invitations, which are personal data. @defaultValue false */
+  addresses?: boolean;
+};
+
+/**
+ * The outcome of an export.
+ * - `exported`: the document, which is the content of a project file, how many images it leaves out, the locales of stored text it leaves out because the project does not serve them, how many nominations it leaves out because they ask for a parent the project does not have, and how many answers because their question is a draft or has no external id.
+ * - `refusedRows`: rows that the format cannot carry.
+ */
+export type ProjectExportOutcome =
+  | {
+      type: 'exported';
+      document: Record<string, unknown>;
+      imageCount: number;
+      unservedLocales: Array<string>;
+      pendingParents: number;
+      answersOmitted: number;
+    }
+  | { type: 'refusedRows'; items: Array<RefusedRow> }
+  | { type: 'failure' };
+
+/** How a project file is imported. `locales`: the project's locales, the default first. */
+export type ProjectImportOptions = {
+  locales: ReadonlyArray<string>;
+  /** Whether a change to what an answered question asks is made without asking. @defaultValue false */
+  confirmed?: boolean;
+  /** Whether the stored links that the file's lists leave out are removed. @defaultValue false */
+  removeLinks?: boolean;
+};
+
+/** Something an import left out or did besides what the file says: a notice of the file as a whole, or one of a row, which `kind` and `external_id` name. */
+export type ProjectImportNotice = ImportNotice & { kind?: string; external_id?: string };
+
+/** What an import that is planned without an error left out. `leftOutLinks`: how many stored links the file's lists leave out, whether they are kept or removed. */
+export type ProjectImportReport = { notices: Array<ProjectImportNotice>; leftOutLinks: number };
+
+/**
+ * The outcome of an import, which writes everything or nothing.
+ * - `imported`: what was written. The registration codes are told here alone.
+ * - `unchanged`: nothing would be written; `notices` says what was left out.
+ * - `invalid`: what the file says that cannot be imported, each with its path in the file.
+ * - `unconfirmed`: the answered questions whose meaning the file changes.
+ * - `refused`: why the database did not write it.
+ * - `refusedRows`: stored rows that the format cannot carry, so that no import can be planned against them.
+ */
+export type ProjectImportOutcome =
+  | ({ type: 'imported' } & EntityImportResult & ProjectImportReport)
+  | ({ type: 'unchanged' } & ProjectImportReport)
+  | { type: 'invalid'; issues: Array<ImportIssue> }
+  | { type: 'unconfirmed'; questions: Array<string> }
+  | { type: 'refused'; reason: Exclude<ImportEntitiesOutcome['type'], 'imported' | 'failure'> }
+  | { type: 'refusedRows'; items: Array<RefusedRow> }
+  | { type: 'failure' };
+
+/** The writer's methods that the export and the import of a project use. */
+type ProjectWriter = ProjectReadWriter & {
+  importProject: (commit: ImportCommit) => Promise<ImportEntitiesOutcome>;
+};
+
+/**
+ * Export the electoral structure, the questions and the entities of the writer's project as one document.
+ * @param writer - The admin's writer, whose project is exported.
+ * @param options - See {@link ProjectExportOptions}.
+ */
+export async function exportProject(
+  writer: ProjectReadWriter,
+  { locales, answers = true, addresses = false }: ProjectExportOptions
+): Promise<ProjectExportOutcome> {
+  const read = await projectReader(
+    writer,
+    locales
+  )({
+    options: [
+      ...(answers ? [ENTITY_EXPORT_OPTIONS.answers] : []),
+      ...(addresses ? [ENTITY_EXPORT_OPTIONS.addresses] : [])
+    ]
+  });
+  if (read.type !== 'success') return read;
+  return {
+    type: 'exported',
+    document: read.document,
+    imageCount: read.imageCount,
+    unservedLocales: [...(read.stored.unservedLocales ?? [])],
+    pendingParents: read.pendingParents ?? 0,
+    answersOmitted: read.answersOmitted ?? 0
+  };
+}
+
+/**
+ * Import a project file's content into the writer's project in one transaction. A document may hold any of the collections, and nothing is deleted and no mail is sent.
+ * @param writer - The admin's writer, whose project is written.
+ * @param document - The file's parsed JSON.
+ * @param options - See {@link ProjectImportOptions}.
+ */
+export async function importProject(
+  writer: ProjectWriter,
+  document: unknown,
+  { locales, confirmed = false, removeLinks = false }: ProjectImportOptions
+): Promise<ProjectImportOutcome> {
+  const parsed = parseImportJson(PROJECT_FORMAT, document, { locales });
+  if (!parsed.success || parsed.issues.length > 0) return { type: 'invalid', issues: [...parsed.issues] };
+  const patch: AnyImportPatch = parsed.patch;
+  const count = collectionsOf(PROJECT_FORMAT).reduce((sum, [name]) => sum + entriesOf(patch, name).length, 0);
+  if (count > IMPORT_MAX_ITEMS)
+    return {
+      type: 'invalid',
+      issues: [{ code: 'out_of_range', path: [], params: { maximum: IMPORT_MAX_ITEMS } } as ImportIssue]
+    };
+
+  const read = await projectReader(writer, locales)({ patch });
+  if (read.type !== 'success') return read;
+  const plan = PROJECT_TRANSFER.plan({
+    patch,
+    checked: { stored: read.stored },
+    locales,
+    defaultLocale: locales[0],
+    removeLinks
+  });
+  const issues = plan.rows.flatMap((row) => row.issues);
+  if (issues.length > 0) return { type: 'invalid', issues };
+  const report = reportOf(plan);
+  if (!plan.commit) return { type: 'unchanged', ...report };
+  if (!confirmed && plan.confirmSet.length > 0) return { type: 'unconfirmed', questions: [...plan.confirmSet] };
+  const outcome = await writePlan(PROJECT_TRANSFER, plan.commit, read, locales, (commit) =>
+    writer.importProject(commit)
+  );
+  if (outcome.type === 'imported') return { ...outcome, ...report };
+  return outcome.type === 'failure' ? outcome : { type: 'refused', reason: outcome.type };
+}
+
+/** What a plan leaves out. */
+function reportOf({ rows, fileNotices, leftOutLinks }: ImportPlan): ProjectImportReport {
+  return {
+    notices: [
+      ...fileNotices,
+      ...rows.flatMap(({ kind, externalId, notices }) =>
+        notices.map((notice) => ({ ...notice, kind, external_id: externalId }))
+      )
+    ],
+    leftOutLinks
+  };
+}

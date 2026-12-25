@@ -1,6 +1,6 @@
-import { isEqualJson } from '@openvaa/app-shared';
-import { mergeQuestion } from '#lib/admin/questions/import/mergeItem.ts';
-import { planQuestionImport } from '#lib/admin/questions/import/planQuestionImport.ts';
+import { isEqualJson, QUESTION_COLLECTION } from '@openvaa/app-shared';
+import { mergeItem } from '#lib/admin/collections/import/mergeItem.ts';
+import { planQuestionImport, QUESTION_PLANNER_KEYS } from '#lib/admin/questions/import/planQuestionImport.ts';
 import { TYPE_SETTING_KEYS } from '#lib/admin/questions/questionForm.ts';
 import { hasOrMayHaveAnswers } from '#lib/admin/questions/semanticDiff.ts';
 import type { InterchangeQuestion, QuestionImportPatch } from '@openvaa/app-shared';
@@ -34,12 +34,14 @@ export function answerFitItems(
       .map((row) => row.externalId)
   );
   const items: Array<AnswersFitItem> = [];
-  for (const { item, paths, source } of patch.questions) {
+  const mergeOptions = { defaultLocale, plannerKeys: QUESTION_PLANNER_KEYS };
+  for (const entry of patch.questions) {
+    const { item } = entry;
     const before = storedQuestions.get(item.external_id);
     if (!before || !updates.has(item.external_id)) continue;
     const count = counts[item.external_id];
     if (!hasOrMayHaveAnswers(count ? count.candidates + count.organizations : null)) continue;
-    const { merged } = mergeQuestion(before, item, paths, source.columns, { defaultLocale });
+    const { merged } = mergeItem(QUESTION_COLLECTION, before, entry, mergeOptions);
     const fitItem = answerFitChange(before, merged);
     if (fitItem) items.push(fitItem);
   }

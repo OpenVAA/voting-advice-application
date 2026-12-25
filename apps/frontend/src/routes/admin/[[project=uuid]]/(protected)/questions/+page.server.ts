@@ -18,22 +18,24 @@
  * Two form actions delete, each an `adminFormAction` taking `id`. The database decides what a delete takes with it: a question's answers are removed by its delete trigger, and a category's foreign key refuses the delete while questions still belong to it. They answer:
  *
  * - `deleteQuestion`: `{ type: 'done', notice: 'questionDeleted', id }`;
- * - `deleteCategory`: `{ type: 'done', notice: 'categoryDeleted', id }`, or `fail(422, { type: 'refused', reason: 'notEmpty' })` while questions belong to the category;
+ * - `deleteCategory`: `{ type: 'done', notice: 'categoryDeleted', id }`, or `fail(422, { type: 'refused', reason: 'inUse' })` while questions belong to the category;
  * - and either of them `fail(400)` for a malformed id, `fail(404, { type: 'refused', reason: 'not-found' })`, 401 or 403 from the gate or a forbidden delete, and 500 for a failed delete.
  *
- * Three form actions export and import the project's questions, each an `adminFormAction`: `exportQuestions` answers the whole project as an interchange document, `checkImport` re-validates a posted import against the stored rows and their answers, and `commitImport` plans it again and writes it in one transaction. Their handlers and every reply they give are in `importActions.server.ts`.
+ * Three form actions export and import the project's questions, those of every transfer (`transferPages.ts` in `#lib/server/admin` lists their replies): `exportRows` answers every category and question, drafts included and whatever the list's filters show, as an interchange document, `checkImport` re-validates a posted import against the stored rows and their answers, and `commitImport` plans it again and writes it in one transaction.
  */
 
 import { QuestionReorderPayloadSchema } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
+import { QUESTION_TRANSFER } from '#lib/admin/questions/import/questionTransfer.ts';
 import { categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
 import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { badInput, failed, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
+import { transferActions } from '#lib/server/admin/collectionRoutes.ts';
 import { jsonFieldOf } from '#lib/server/admin/formFields.ts';
+import { questionReader } from '#lib/server/admin/questionReader.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
-import { checkImport, commitImport, exportQuestions, LOG_PREFIX } from './importActions.server';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
 import type {
@@ -43,6 +45,9 @@ import type {
   DeleteOutcome,
   VersionedWriteOutcome
 } from '#lib/api/adminWriter.ts';
+
+/** The prefix of every record the question list's actions log. */
+const LOG_PREFIX = '[Admin App questions]';
 
 /** How many times a write refused as `changed` is made in all, each after a fresh read. */
 const WRITE_ATTEMPTS = 2;
@@ -128,14 +133,14 @@ export const actions = {
   }),
 
   /**
-   * Delete a question category. The foreign key from its questions is the authority on whether it is empty: a delete while questions belong to it is refused with `notEmpty`, never checked by a count first.
+   * Delete a question category. The foreign key from its questions is the authority on whether it is empty: a delete while questions belong to it is refused with `inUse`, never checked by a count first.
    */
   deleteCategory: adminFormAction(async (_event, form, writer) => {
     const id = uuidOf(form.get('id'));
     if (!id) return badInput();
     const outcome = await writer.deleteQuestionCategory(id);
     if (outcome.type === 'deleted') return { type: 'done' as const, notice: 'categoryDeleted' as const, id };
-    if (outcome.type === 'notEmpty') return fail(422, { type: 'refused' as const, reason: 'notEmpty' as const });
+    if (outcome.type === 'inUse') return fail(422, { type: 'refused' as const, reason: 'inUse' as const });
     return deleteRefusal(outcome, 'deleteCategory');
   }),
 
@@ -153,9 +158,11 @@ export const actions = {
     return failed(LOG_PREFIX, 'reorder');
   }),
 
-  exportQuestions: adminFormAction(exportQuestions),
-  checkImport: adminFormAction(checkImport),
-  commitImport: adminFormAction(commitImport)
+  ...transferActions(
+    QUESTION_TRANSFER,
+    (writer, { items, versions }) => writer.importQuestions(items, versions),
+    questionReader
+  )
 };
 
 /** A 404 for a row the admin cannot see in the project. */
@@ -177,7 +184,7 @@ function writeRefusal(outcome: Exclude<VersionedWriteOutcome, { type: 'saved' }>
 
 /** The answer to a delete that did not delete. */
 function deleteRefusal(
-  outcome: Exclude<DeleteOutcome | DeleteCategoryOutcome, { type: 'deleted' | 'notEmpty' }>,
+  outcome: Exclude<DeleteOutcome | DeleteCategoryOutcome, { type: 'deleted' | 'inUse' }>,
   call: string
 ) {
   if (outcome.type === 'not-found') return notFound();

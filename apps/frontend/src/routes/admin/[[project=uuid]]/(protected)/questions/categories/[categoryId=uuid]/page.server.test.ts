@@ -223,7 +223,12 @@ describe('category save', () => {
 
   it('writes only the changed columns with the version the form sent, untouched', async () => {
     const result = await save(
-      formFields({ 'name.fi': 'Talous ja työ', category_type: 'info', election_ids: [ELECTION_ID], confirmed: 'true' })
+      formFields({
+        'name.fi': 'Talous ja työ',
+        category_type: 'info',
+        election_ids: [ELECTION_ID],
+        saveConfirmed: 'true'
+      })
     );
     expect(result).toEqual({ type: 'saved', version: NEW_VERSION });
     expect(mocks.updateQuestionCategory).toHaveBeenCalledTimes(1);

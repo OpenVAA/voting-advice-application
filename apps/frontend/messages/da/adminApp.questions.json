@@ -36,15 +36,12 @@
       "reorder": "Omarranger spørgsmål"
     },
     "filters": {
-      "any": "Alle",
-      "constituency": "Valgkreds",
       "entityType": "Besvares af",
       "categoryType": "Kategoritype",
       "status": "Publiceringsstatus",
       "statusVisible": "Synlig for vælgerne",
       "statusHidden": "Skjult for vælgerne",
-      "statusDraft": "Kladde",
-      "apply": "Anvend filtre"
+      "statusDraft": "Kladde"
     },
     "entityTypes": {
       "candidate": "Kandidater",
@@ -103,11 +100,6 @@
       "questionsNotReady": "spørgsmål, der ikke er klar: {questions}"
     },
     "category": {
-      "leave": {
-        "title": "Forlad uden at gemme?",
-        "body": "Dine ændringer af denne kategori er ikke gemt. Hvis du forlader siden, går de tabt.",
-        "confirm": "Forlad uden at gemme"
-      },
       "untitled": "Unavngivet kategori",
       "meta": [
         {
@@ -136,9 +128,7 @@
       "saveAgain": "Gem kategori igen",
       "created": "Kategorien {category} er tilføjet som kladde.",
       "saved": "Kategorien {category} er gemt.",
-      "conflict": "En anden har ændret denne kategori, efter du åbnede den. Genindlæs for at se deres version, eller gem igen for at erstatte den.",
       "notReady": "Ikke gemt: en udgivet kategori og dens udgivne spørgsmål skal forblive komplette: {reasons}.",
-      "reload": "Genindlæs kategori",
       "typeChangeTitle": "Skift type for {category}?",
       "typeChangeBody": [
         {
@@ -404,8 +394,6 @@
       "created": "Spørgsmålet {question} er tilføjet som kladde. Udfyld det, der mangler, og udgiv det derefter fra spørgsmålslisten.",
       "saved": "Spørgsmålet {question} er gemt.",
       "movedCategory": "Det er nu sidst i {category}.",
-      "conflict": "Dette spørgsmål blev ændret, efter du åbnede det, af en anden administrator eller af et baggrundsjob. Genindlæs for at se den aktuelle version, hvilket kasserer dine ændringer, eller gem igen for at erstatte den.",
-      "reload": "Genindlæs spørgsmål",
       "reloaded": "Den aktuelle version er indlæst.",
       "confirm": {
         "title": "Ændre, hvad de gemte svar betyder?",
@@ -453,11 +441,6 @@
         "scopeElections": "valg",
         "scopeConstituencies": "valgkredse",
         "scopeEntityTypes": "hvem der besvarer det"
-      },
-      "leave": {
-        "title": "Forlad uden at gemme?",
-        "body": "Dine ændringer af dette spørgsmål er ikke gemt. Hvis du forlader siden, går de tabt.",
-        "confirm": "Forlad uden at gemme"
       },
       "refused": {
         "answers": "Ændringen blev ikke gemt: nogle allerede givne svar ville ikke længere være gyldige. Behold de besvarede valgmuligheder, sæt grænser, som svarene passer inden for, eller behold typen, og gem så igen.",

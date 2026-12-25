@@ -21,9 +21,9 @@ import {
   renameFirst,
   unknownElection
 } from '../fixtures/importFiles';
+import type { ImportPostAction } from '#lib/admin/collections/import/importSession.svelte.ts';
 import type { ActionResult } from '$app/forms';
 import type { EditableDocument } from '../fixtures/importFiles';
-import type { ImportPostAction } from '../importSession.svelte';
 import type { ImportDialogProps } from './ImportDialog.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -221,7 +221,7 @@ describe('ImportDialog: the server check', () => {
     const banner = byTestId(target, 'admin-import-checking')!;
     await vi.waitFor(() => {
       flushSync();
-      expect(banner.textContent).toContain(`${I}.import.checking`);
+      expect(banner.textContent).toContain('adminApp.collections.transfer.checking');
     });
     expect(byTestId(target, 'admin-import-checking')).toBe(banner);
     expect(stepHeading(target).textContent).toBe(`${I}.import.steps.checking`);
@@ -249,7 +249,9 @@ describe('ImportDialog: the server check', () => {
     byTestId(target, 'admin-import-check')!.click();
     await vi.waitFor(() => {
       flushSync();
-      expect(byTestId(target, 'admin-import-check-refused')?.textContent).toContain(`${I}.import.checkFailed`);
+      expect(byTestId(target, 'admin-import-check-refused')?.textContent).toContain(
+        'adminApp.collections.transfer.checkFailed'
+      );
     });
     expect(byTestId(target, 'admin-import-check-refused')!.getAttribute('role')).toBe('alert');
     expect(byTestId(target, 'admin-import-checking')!.textContent?.trim()).toBe('');
@@ -267,7 +269,7 @@ describe('ImportDialog: the server check', () => {
       failureReply(422, { type: 'refusedRows', items: [{ kind: 'question', id: 'q', code: 'missing_external_id' }] }),
       `${I}.export.refusedRows`
     ],
-    ['a missing permission', failureReply(403, { type: 'error' }), `${I}.commit.refusedForbidden`]
+    ['a missing permission', failureReply(403, { type: 'error' }), 'adminApp.collections.transfer.refusedForbidden']
   ])('explains a check refused for %s and offers no retry', async (_why, reply, text) => {
     const { target } = await open(reply);
     pick(target, fileOf(renameFirst));
@@ -329,7 +331,7 @@ describe('ImportDialog: the preview', () => {
     const fixture = importFixture();
     const { target, post, onImported } = await open(
       checkedReply(fixture, ANSWERED),
-      importedReply({ created: 1, updated: 2, drafts: 1 })
+      importedReply({ created: 1, updated: 2 })
     );
     await preview(
       target,
@@ -365,7 +367,9 @@ describe('ImportDialog: the preview', () => {
     await preview(target, fileOf());
     expect(byTestId(target, 'admin-import-no-changes')).not.toBeNull();
     expect(commitButton(target).getAttribute('aria-disabled')).toBe('true');
-    expect(dialogOf(target).querySelector('[id$="-commit-reason"]')?.textContent).toBe(`${I}.commit.reasonNothing`);
+    expect(dialogOf(target).querySelector('[id$="-commit-reason"]')?.textContent).toBe(
+      'adminApp.collections.transfer.reasonNothing'
+    );
     await expectNoAxeViolations(target);
   });
 
@@ -438,7 +442,7 @@ describe('ImportDialog: the commit', () => {
     });
     const stale = byTestId(target, 'admin-import-stale')!;
     expect(stale.getAttribute('role')).toBe('alert');
-    expect(stale.textContent).toContain(`${I}.commit.stale${JSON.stringify({ count: 2 })}`);
+    expect(stale.textContent).toContain(`adminApp.collections.transfer.stale${JSON.stringify({ count: 2 })}`);
     expect(document.activeElement).toBe(commitButton(target));
     await expectNoAxeViolations(target);
     byTestId(target, 'admin-import-recheck')!.click();
@@ -467,17 +471,16 @@ describe('ImportDialog: the commit', () => {
     commitButton(forbidden.target).click();
     await vi.waitFor(() => {
       flushSync();
-      expect(byTestId(forbidden.target, 'admin-import-refused')?.textContent).toContain(`${I}.commit.refusedForbidden`);
+      expect(byTestId(forbidden.target, 'admin-import-refused')?.textContent).toContain(
+        'adminApp.collections.transfer.refusedForbidden'
+      );
     });
     expect(byTestId(forbidden.target, 'admin-import-recheck')).toBeNull();
   });
 
   it('shows the result step with its counts and a single Close', async () => {
     const fixture = importFixture();
-    const { target, opener } = await open(
-      checkedReply(fixture),
-      importedReply({ created: 0, updated: 1, autoCategories: 0, drafts: 0 })
-    );
+    const { target, opener } = await open(checkedReply(fixture), importedReply({ created: 0, updated: 1 }));
     await preview(target, fileOf(renameFirst));
     commitButton(target).click();
     await reachStep(target, 'done');

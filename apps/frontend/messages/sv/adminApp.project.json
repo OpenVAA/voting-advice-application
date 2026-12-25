@@ -1,0 +1,13 @@
+{
+  "adminApp.project": {
+    "transfer": {
+      "title": "Hela projektet",
+      "intro": "Flytta ett projekts val, valkretsar, frågor, kandidater, partier, valallianser och fraktioner i en fil, som säkerhetskopia eller till ett annat projekt.",
+      "leftOut": "Bilder, inställningar, översättningar av appens egna texter och användarnas konton finns inte i filen.",
+      "exportTitle": "Exportera hela projektet",
+      "exportScope": "Filen innehåller valstrukturen, alla frågor, även utkast, och alla kandidater, partier, valallianser och fraktioner med nomineringar.",
+      "importTitle": "Importera ett helt projekt",
+      "importIntro": "Välj en JSON-fil som exporterats från den här sidan. Raderna matchas mot de sparade via externt id: en ny skapas, en matchande uppdateras. Inget raderas, ingen e-post skickas, och antingen importeras hela filen eller inget av den."
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "adminApp.project": {
+    "transfer": {
+      "title": "Whole project",
+      "intro": "Move the elections, constituencies, questions, candidates, parties, alliances and factions of a project in one file, for a backup or into another project.",
+      "leftOut": "Images, settings, translations of the app’s own texts and the users’ accounts are not in the file.",
+      "exportTitle": "Export the whole project",
+      "exportScope": "The file holds the electoral structure, every question, drafts included, and all candidates, parties, alliances and factions with their nominations.",
+      "importTitle": "Import a whole project",
+      "importIntro": "Choose a JSON file exported from this page. Rows are matched to the stored ones by external id: a new one is created, a matching one is updated. Nothing is deleted, no mail is sent, and either the whole file is imported or none of it."
+    }
+  }
+}

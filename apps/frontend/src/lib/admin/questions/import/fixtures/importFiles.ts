@@ -1,5 +1,7 @@
 import { allQuestionTypesDocument, storedSnapshot } from './storedSnapshot';
 import type { QuestionInterchange } from '@openvaa/app-shared';
+import type { CheckedReply } from '#lib/admin/collections/import/importPlan.type.ts';
+import type { QuestionImportContext } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 import type { ActionResult } from '$app/forms';
 import type { StoredSnapshotFixture, StoredSnapshotOptions } from './storedSnapshot';
@@ -93,14 +95,41 @@ export function unknownType(doc: EditableDocument): void {
  * @returns The action result.
  */
 export function checkedReply(
-  { snapshot }: Pick<StoredSnapshotFixture, 'snapshot'>,
+  fixture: Pick<StoredSnapshotFixture, 'snapshot'>,
   counts: Record<string, AnswerTotal | null> = {}
 ): ActionResult {
   return {
     type: 'success',
     status: 200,
     location: ACTION_LOCATION,
-    data: { type: 'checked', stored: snapshot, counts, answersFit: {} }
+    data: { type: 'checked', stored: storedRowsOf(fixture, counts) }
+  };
+}
+
+/**
+ * The stored rows that a check answers for a snapshot.
+ * @param fixture - The stored snapshot.
+ * @param counts - The answer counts by question external id.
+ */
+export function storedRowsOf(
+  { snapshot: { categories, questions, scope, unservedLocales } }: Pick<StoredSnapshotFixture, 'snapshot'>,
+  counts: Record<string, AnswerTotal | null> = {}
+): CheckedReply['stored'] {
+  const context: QuestionImportContext = {
+    scope,
+    counts,
+    answersFit: {},
+    categories: categories.map(({ id, draft }) => ({ id, draft })),
+    editorRows: questions.map(({ editorRow }) => editorRow)
+  };
+  return {
+    items: {
+      question_categories: categories.map(({ item, updated_at }) => ({ item, updated_at })),
+      questions: questions.map(({ item, editorRow }) => ({ item, updated_at: editorRow.updated_at }))
+    },
+    references: scope,
+    unservedLocales: [...(unservedLocales ?? [])],
+    context
   };
 }
 
@@ -109,14 +138,12 @@ export function checkedReply(
  * @param counts - The counts the server reports.
  * @returns The action result.
  */
-export function importedReply(
-  counts: Partial<{ created: number; updated: number; autoCategories: number; drafts: number }> = {}
-): ActionResult {
+export function importedReply(counts: Partial<{ created: number; updated: number }> = {}): ActionResult {
   return {
     type: 'success',
     status: 200,
     location: ACTION_LOCATION,
-    data: { type: 'imported', created: 0, updated: 1, autoCategories: 0, drafts: 0, ...counts }
+    data: { type: 'imported', created: 0, updated: 1, ...counts }
   };
 }
 

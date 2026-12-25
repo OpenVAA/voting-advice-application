@@ -53,8 +53,8 @@ describe('parseQuestionListQuery', () => {
 });
 
 describe('serializeQuestionListQuery', () => {
-  it('writes the empty query as an empty string', () => {
-    expect(serializeQuestionListQuery(EMPTY_QUESTION_LIST_QUERY)).toBe('');
+  it('writes the empty query as "?" alone', () => {
+    expect(serializeQuestionListQuery(EMPTY_QUESTION_LIST_QUERY)).toBe('?');
   });
 
   it('round-trips every filter', () => {

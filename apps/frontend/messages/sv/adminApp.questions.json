@@ -36,15 +36,12 @@
       "reorder": "Ändra frågornas ordning"
     },
     "filters": {
-      "any": "Alla",
-      "constituency": "Valkrets",
       "entityType": "Besvaras av",
       "categoryType": "Kategorityp",
       "status": "Publiceringsstatus",
       "statusVisible": "Synlig för väljarna",
       "statusHidden": "Dold för väljarna",
-      "statusDraft": "Utkast",
-      "apply": "Använd filtren"
+      "statusDraft": "Utkast"
     },
     "entityTypes": {
       "candidate": "Kandidater",
@@ -103,11 +100,6 @@
       "questionsNotReady": "frågor som inte är redo: {questions}"
     },
     "category": {
-      "leave": {
-        "title": "Lämna utan att spara?",
-        "body": "Dina ändringar av den här kategorin har inte sparats. Om du lämnar går de förlorade.",
-        "confirm": "Lämna utan att spara"
-      },
       "untitled": "Namnlös kategori",
       "meta": [
         {
@@ -136,9 +128,7 @@
       "saveAgain": "Spara kategorin igen",
       "created": "Kategorin {category} har lagts till som utkast.",
       "saved": "Kategorin {category} har sparats.",
-      "conflict": "Någon har ändrat den här kategorin efter att du öppnade den. Ladda om för att se deras version, eller spara igen för att ersätta den.",
       "notReady": "Inte sparad: en publicerad kategori och dess publicerade frågor måste förbli kompletta: {reasons}.",
-      "reload": "Ladda om kategorin",
       "typeChangeTitle": "Ändra typ för {category}?",
       "typeChangeBody": [
         {
@@ -404,8 +394,6 @@
       "created": "Frågan {question} har lagts till som utkast. Fyll i det som saknas och publicera den sedan från frågelistan.",
       "saved": "Frågan {question} har sparats.",
       "movedCategory": "Den ligger nu sist i {category}.",
-      "conflict": "Den här frågan ändrades efter att du öppnade den, av en annan administratör eller av ett bakgrundsjobb. Ladda om för att se den aktuella versionen, vilket kastar dina ändringar, eller spara igen för att ersätta den.",
-      "reload": "Ladda om frågan",
       "reloaded": "Den aktuella versionen har laddats.",
       "confirm": {
         "title": "Ändra vad de sparade svaren betyder?",
@@ -453,11 +441,6 @@
         "scopeElections": "val",
         "scopeConstituencies": "valkretsar",
         "scopeEntityTypes": "vem som svarar på den"
-      },
-      "leave": {
-        "title": "Lämna utan att spara?",
-        "body": "Dina ändringar av den här frågan har inte sparats. Om du lämnar går de förlorade.",
-        "confirm": "Lämna utan att spara"
       },
       "refused": {
         "answers": "Ändringen sparades inte: några redan givna svar skulle inte längre vara giltiga. Behåll de besvarade alternativen, ange gränser som svaren ryms inom eller behåll typen, och spara sedan igen.",
