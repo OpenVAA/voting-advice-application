@@ -1,0 +1,209 @@
+{
+  "adminApp.entities": {
+    "candidates": {
+      "newTitle": "Tilføj en kandidat",
+      "editTitle": "Rediger kandidat: {name}",
+      "kind": "Kandidat",
+      "newName": "Ny kandidat",
+      "created": "Kandidaten er tilføjet. Nu kan du tilføje et portræt og svar.",
+      "deleteBody": "Kandidaten og portrættet slettes permanent."
+    },
+    "organizations": {
+      "newTitle": "Tilføj et parti",
+      "editTitle": "Rediger parti: {name}",
+      "kind": "Parti",
+      "newName": "Nyt parti",
+      "created": "Partiet er tilføjet. Nu kan du tilføje et logo og svar.",
+      "deleteBody": "Partiet og dets logo slettes permanent."
+    },
+    "alliances": {
+      "title": "Valgalliancer",
+      "intro": "En valgalliance er en gruppe partier, der opstilles sammen.",
+      "newTitle": "Tilføj en valgalliance",
+      "editTitle": "Rediger valgalliance: {name}",
+      "kind": "Valgalliance",
+      "newName": "Ny valgalliance",
+      "created": "Valgalliancen er tilføjet. Nu kan du tilføje et logo.",
+      "deleteBody": "Valgalliancen og dens logo slettes permanent."
+    },
+    "factions": {
+      "title": "Fraktioner",
+      "intro": "En fraktion er en gruppe kandidater i et parti.",
+      "newTitle": "Tilføj en fraktion",
+      "editTitle": "Rediger fraktion: {name}",
+      "kind": "Fraktion",
+      "newName": "Ny fraktion",
+      "created": "Fraktionen er tilføjet. Nu kan du tilføje et logo.",
+      "deleteBody": "Fraktionen og dens logo slettes permanent."
+    },
+    "fields": {
+      "confirmed": "Bekræftet",
+      "confirmedHint": "Efter bekræftelsen kan kandidater og partier ikke længere selv ændre deres navn.",
+      "organization": "Parti",
+      "membersHint": "Partierne, der er opstillet i valgalliancen. Listen følger deres opstillinger."
+    },
+    "deletion": {
+      "answers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 svar slettes samtidig.",
+            "count=*": "{count} svar slettes samtidig."
+          }
+        }
+      ],
+      "accounts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 konto kan ikke længere redigere oplysningerne. Kontoen bevares.",
+            "count=*": "{count} konti kan ikke længere redigere oplysningerne. Kontiene bevares."
+          }
+        }
+      ],
+      "factions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fraktion slettes samtidig.",
+            "count=*": "{count} fraktioner slettes samtidig."
+          }
+        }
+      ],
+      "invitations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ubrugt invitation slettes samtidig.",
+            "count=*": "{count} ubrugte invitationer slettes samtidig."
+          }
+        }
+      ],
+      "listed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Den kan ikke slettes: 1 anden opstilling står på listen. Flyt eller fjern den først.",
+            "count=*": "Den kan ikke slettes: {count} andre opstillinger står på listen. Flyt eller fjern dem først."
+          }
+        }
+      ]
+    },
+    "answers": {
+      "title": "Svar på baggrundsspørgsmål"
+    },
+    "backToContestant": "Tilbage til kandidatens eller partiets side",
+    "editAll": "Rediger alle oplysninger",
+    "contestantDeleted": "Kandidaten eller partiet er slettet.",
+    "transfer": {
+      "exportTitle": "Eksportér kandidater og partier",
+      "exportScope": "Filen indeholder alt af de valgte slags med opstillinger, uanset hvad filtrene viser.",
+      "importTitle": "Importér kandidater og partier",
+      "importIntro": "Én fil kan indeholde kandidater, partier, valgalliancer og fraktioner med deres opstillinger, svar og invitationer. Rækkerne matches med de gemte via eksternt id: en ny oprettes, en matchende opdateres. Tomme celler lader gemte værdier være uændrede, intet slettes, og der sendes ingen mail.",
+      "options": {
+        "answers": "Svar og kommentarer",
+        "answersHint": "Én kolonne for hvert spørgsmål. Billeder udelades.",
+        "addresses": "E-mailadresser",
+        "addressesHint": "Adresserne på konti og åbne invitationer. De er persondata: markér kun, hvis du har brug for dem, og opbevar filen sikkert."
+      },
+      "fields": {
+        "nomination": "Opstilling",
+        "answers": "Svar",
+        "invitation": "Invitation til at registrere sig"
+      },
+      "issues": {
+        "nomination_ambiguous": "Flere gemte opstillinger passer til denne række. Angiv partiet eller alliancen for at vise, hvilken der menes.",
+        "nomination_duplicate": "Rækken indeholder den samme opstilling to gange.",
+        "nomination_not_admitted": "Valget {id} tager ikke imod opstillinger af denne slags.",
+        "constituency_not_in_election": "Valgkredsen {id} hører ikke til valget {election}.",
+        "nomination_two_parents": "Angiv enten partiet eller fraktionen, ikke begge. En fraktion viser allerede sit parti.",
+        "nomination_parent_refused": "I valget {id} kan en opstilling af denne slags ikke stå under dette.",
+        "nomination_parent_required": "I valget {id} skal alle kandidater være opstillet af et parti. Angiv partiet.",
+        "symbol_too_long": "Nummeret eller symbolet har mere end {max} tegn.",
+        "confirm_not_allowed": "Du har ikke tilladelse til at ændre, om dette er bekræftet. Lad cellen være tom.",
+        "unknown_question": "Projektet har intet spørgsmål med det eksterne id {id}.",
+        "draft_question": "Spørgsmålet {id} er en kladde og tager ikke imod svar. Offentliggør det først, eller lad cellen være tom.",
+        "image_answer": "Spørgsmålet {id} besvares med et billede, som en fil ikke kan indeholde.",
+        "invalid_answer": "Dette er ikke et svar, som spørgsmålet {id} tager imod. Skriv valgmulighedernes id, ikke deres tekst.",
+        "comment_without_answer": "Der er en kommentar til spørgsmålet {id}, men intet svar.",
+        "invalid_invitation": "Skriv en e-mailadresse eller ordet {code} for en registreringskode.",
+        "invitation_email_off": "Projektets indstillinger tillader ikke invitation via e-mail her.",
+        "invitation_code_off": "Projektets indstillinger tillader ikke registreringskoder her."
+      },
+      "notices": {
+        "nominationsKept": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 gemt opstilling er ikke i filen. Den beholdes: en import fjerner aldrig en opstilling.",
+              "count=*": "{count} gemte opstillinger er ikke i filen. De beholdes: en import fjerner aldrig en opstilling."
+            }
+          }
+        ],
+        "invitationsSkipped": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 række angiver en invitation til en, der allerede har en konto eller en åben invitation. Den inviteres ikke igen.",
+              "count=*": "{count} rækker angiver en invitation til nogen, der allerede har en konto eller en åben invitation. De inviteres ikke igen."
+            }
+          }
+        ]
+      },
+      "result": {
+        "nominations": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 opstilling tilføjet eller ændret",
+              "count=*": "{count} opstillinger tilføjet eller ændret"
+            }
+          }
+        ],
+        "invited": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 invitation via e-mail oprettet. Den sendes først, når du annoncerer den.",
+              "count=*": "{count} invitationer via e-mail oprettet. De sendes først, når du annoncerer dem."
+            }
+          }
+        ]
+      },
+      "codes": {
+        "warning": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 registreringskode blev oprettet og downloadet som et regneark. Den kan ikke vises igen, når du lukker.",
+              "count=*": "{count} registreringskoder blev oprettet og downloadet som et regneark. De kan ikke vises igen, når du lukker."
+            }
+          }
+        ],
+        "download": "Download koderne igen",
+        "failed": "Filen kunne ikke laves. Prøv igen, før du lukker."
+      },
+      "pendingParents": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 opstilling er udeladt: den beder om et parti, som projektet ikke har. Løs det under ventende opgaver.",
+            "count=*": "{count} opstillinger er udeladt: de beder om et parti, som projektet ikke har. Løs dem under ventende opgaver."
+          }
+        }
+      ],
+      "parentUnconfirmed": "Intet blev importeret: en opstilling er markeret som bekræftet, men det parti, den fraktion eller den valgalliance, den hører under, er det ikke. Markér også denne og dennes egen opstilling som bekræftet, eller lad opstillingen være ubekræftet."
+    }
+  }
+}

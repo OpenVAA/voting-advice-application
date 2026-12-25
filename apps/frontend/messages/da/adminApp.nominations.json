@@ -1,0 +1,67 @@
+{
+  "adminApp.nominations": {
+    "add": "Tilføj opstilling",
+    "choicesFailed": "Valgene og partierne kunne ikke læses, så opstillinger kan ikke tilføjes eller ændres nu. Genindlæs siden.",
+    "chooseElection": "Vælg et valg",
+    "confirmedHint": "Vælgerne ser kun bekræftede opstillinger.",
+    "edit": "Rediger opstilling",
+    "editUnconfirms": "Når du gemmer, fjernes bekræftelsen: vælgerne ser ikke opstillingen, før en administrator bekræfter den igen.",
+    "empty": "Der er ingen opstillinger endnu.",
+    "errors": {
+      "constituency": "Vælg valgkredsen.",
+      "election": "Vælg valget.",
+      "parent": "Vælg, hvad opstillingen hører under i dette valg.",
+      "round": "Angiv runden som et heltal, mindst 1."
+    },
+    "first": "Opstilling",
+    "keepRequest": "{name} (anmodet, afventer behandling)",
+    "listed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Én opstilling hører under denne. Flyt eller fjern den først.",
+          "count=*": "{count} opstillinger hører under denne. Flyt eller fjern dem først."
+        }
+      }
+    ],
+    "noElections": "Intet valg har endnu opstillinger af denne type. Angiv et valgs opstillinger på dets side.",
+    "notYet": "Ingen opstilling endnu",
+    "parentHint": "Hvis det endnu ikke har sin egen opstilling i dette valg og denne valgkreds, tilføjes en, som ikke er bekræftet.",
+    "parentOptionalHint": "Kan stå tomt. Hvis det endnu ikke har sin egen opstilling i dette valg og denne valgkreds, tilføjes en, som ikke er bekræftet.",
+    "partyOrFaction": "Parti eller fraktion",
+    "refusals": {
+      "changed": "En anden har ændret opstillingen. Siden viser nu de aktuelle værdier: luk, og foretag ændringen igen.",
+      "duplicate": "Der findes allerede en sådan opstilling i dette valg og denne valgkreds.",
+      "invalid": "Opstillingen kunne ikke gemmes sådan. Kontrollér valgene.",
+      "listed": "Andre opstillinger hører under denne. Flyt eller fjern dem først.",
+      "notFound": "Noget, som opstillingen henviser til, findes ikke længere. Genindlæs siden.",
+      "shape": "Dette valg tillader ikke en sådan opstilling. Se på valgets side, hvordan der opstilles.",
+      "parentUnconfirmed": "Opstillingen kan ikke bekræftes før det parti, den fraktion eller den valgalliance, den hører under, og dennes egen opstilling. Vælg at bekræfte dem også, eller gem opstillingen ubekræftet.",
+      "confirmedUnder": "Der er bekræftet opstillinger under denne, så kun en administrator, der må bekræfte opstillinger, kan ændre den."
+    },
+    "remove": "Fjern opstilling",
+    "removeBody": "{contestant} vil ikke længere være opstillet i {election}, {constituency}.",
+    "removeTitle": "Fjern denne opstilling?",
+    "removed": "Opstillingen blev fjernet.",
+    "requestedUnconfirmed": "Opstillingen kan ikke bekræftes, før anmodningen er behandlet.",
+    "round": "Runde",
+    "save": "Gem opstilling",
+    "saved": "Opstillingen blev gemt.",
+    "savedUnconfirmed": "Opstillingen blev gemt og er ikke længere bekræftet. Vælgerne ser den ikke, før en administrator bekræfter den igen.",
+    "savedUnconfirmedWithParents": "Opstillingen blev gemt og er ikke længere bekræftet. Vælgerne ser den ikke, før en administrator bekræfter den igen. Der blev tilføjet en ubekræftet opstilling for det, den hører under.",
+    "savedWithParents": "Opstillingen blev gemt, og der blev tilføjet en opstilling for det, den hører under.",
+    "alsoUnconfirms": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Én bekræftet opstilling under den mister også sin bekræftelse.",
+          "count=*": "{count} bekræftede opstillinger under den mister også deres bekræftelse."
+        }
+      }
+    ],
+    "confirmParents": "Bekræft også det, den hører under",
+    "confirmParentsHint": "En opstilling kan først bekræftes, når det parti, den fraktion eller den valgalliance, den hører under, er bekræftet, og det samme gælder dennes egen opstilling."
+  }
+}

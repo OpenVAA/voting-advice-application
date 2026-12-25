@@ -1,0 +1,209 @@
+{
+  "adminApp.entities": {
+    "candidates": {
+      "newTitle": "Ajouter un candidat",
+      "editTitle": "Modifier le candidat : {name}",
+      "kind": "Candidat",
+      "newName": "Nouveau candidat",
+      "created": "Le candidat a été ajouté. Vous pouvez maintenant ajouter un portrait et des réponses.",
+      "deleteBody": "Le candidat et son portrait sont supprimés définitivement."
+    },
+    "organizations": {
+      "newTitle": "Ajouter un parti",
+      "editTitle": "Modifier le parti : {name}",
+      "kind": "Parti",
+      "newName": "Nouveau parti",
+      "created": "Le parti a été ajouté. Vous pouvez maintenant ajouter un logo et des réponses.",
+      "deleteBody": "Le parti et son logo sont supprimés définitivement."
+    },
+    "alliances": {
+      "title": "Alliances",
+      "intro": "Une alliance est un groupe de partis présentés ensemble.",
+      "newTitle": "Ajouter une alliance",
+      "editTitle": "Modifier l’alliance : {name}",
+      "kind": "Alliance",
+      "newName": "Nouvelle alliance",
+      "created": "L’alliance a été ajoutée. Vous pouvez maintenant ajouter un logo.",
+      "deleteBody": "L’alliance et son logo sont supprimés définitivement."
+    },
+    "factions": {
+      "title": "Factions",
+      "intro": "Une faction est un groupe de candidats au sein d’un parti.",
+      "newTitle": "Ajouter une faction",
+      "editTitle": "Modifier la faction : {name}",
+      "kind": "Faction",
+      "newName": "Nouvelle faction",
+      "created": "La faction a été ajoutée. Vous pouvez maintenant ajouter un logo.",
+      "deleteBody": "La faction et son logo sont supprimés définitivement."
+    },
+    "fields": {
+      "confirmed": "Confirmé",
+      "confirmedHint": "Après la confirmation, les candidats et les partis ne peuvent plus modifier leur propre nom.",
+      "organization": "Parti",
+      "membersHint": "Les partis présentés au sein de l’alliance. La liste suit leurs candidatures."
+    },
+    "deletion": {
+      "answers": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 réponse est supprimée en même temps.",
+            "count=*": "{count} réponses sont supprimées en même temps."
+          }
+        }
+      ],
+      "accounts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 compte ne pourra plus modifier la fiche. Le compte est conservé.",
+            "count=*": "{count} comptes ne pourront plus modifier la fiche. Les comptes sont conservés."
+          }
+        }
+      ],
+      "factions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 faction est supprimée en même temps.",
+            "count=*": "{count} factions sont supprimées en même temps."
+          }
+        }
+      ],
+      "invitations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 invitation non utilisée est supprimée en même temps.",
+            "count=*": "{count} invitations non utilisées sont supprimées en même temps."
+          }
+        }
+      ],
+      "listed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Suppression impossible : 1 autre candidature figure sur sa liste. Déplacez-la ou supprimez-la d’abord.",
+            "count=*": "Suppression impossible : {count} autres candidatures figurent sur sa liste. Déplacez-les ou supprimez-les d’abord."
+          }
+        }
+      ]
+    },
+    "answers": {
+      "title": "Réponses aux questions d’information"
+    },
+    "backToContestant": "Retour à la page du candidat ou du parti",
+    "editAll": "Modifier toutes les informations",
+    "contestantDeleted": "Le candidat ou le parti a été supprimé.",
+    "transfer": {
+      "exportTitle": "Exporter les candidats et les partis",
+      "exportScope": "Le fichier contient tout ce qui est des types choisis, avec les candidatures, quels que soient les filtres.",
+      "importTitle": "Importer les candidats et les partis",
+      "importIntro": "Un même fichier peut contenir des candidats, des partis, des alliances et des factions avec leurs candidatures, réponses et invitations. Les lignes sont associées à celles enregistrées par leur identifiant externe : une nouvelle est créée, une ligne correspondante est mise à jour. Les cellules vides laissent les valeurs enregistrées inchangées, rien n’est supprimé et aucun e-mail n’est envoyé.",
+      "options": {
+        "answers": "Réponses et commentaires",
+        "answersHint": "Une colonne par question. Les images sont exclues.",
+        "addresses": "Adresses e-mail",
+        "addressesHint": "Les adresses des comptes et des invitations ouvertes. Ce sont des données personnelles : ne cochez cette case que si vous en avez besoin, et conservez le fichier en lieu sûr."
+      },
+      "fields": {
+        "nomination": "Candidature",
+        "answers": "Réponses",
+        "invitation": "Invitation à s’inscrire"
+      },
+      "issues": {
+        "nomination_ambiguous": "Plusieurs candidatures enregistrées correspondent à cette ligne. Indiquez le parti ou l’alliance pour préciser laquelle.",
+        "nomination_duplicate": "La ligne contient deux fois la même candidature.",
+        "nomination_not_admitted": "L’élection {id} n’accepte pas de candidatures de ce type.",
+        "constituency_not_in_election": "La circonscription {id} ne fait pas partie de l’élection {election}.",
+        "nomination_two_parents": "Indiquez soit le parti, soit la faction, pas les deux. Une faction indique déjà son parti.",
+        "nomination_parent_refused": "Dans l’élection {id}, une candidature de ce type ne peut pas en dépendre.",
+        "nomination_parent_required": "Dans l’élection {id}, chaque candidat doit être présenté par un parti. Indiquez le parti.",
+        "symbol_too_long": "Le numéro ou le symbole compte plus de {max} caractères.",
+        "confirm_not_allowed": "Vous n’êtes pas autorisé à modifier la confirmation. Laissez la cellule vide.",
+        "unknown_question": "Le projet n’a pas de question avec l’identifiant externe {id}.",
+        "draft_question": "La question {id} est un brouillon et n’accepte pas de réponses. Publiez-la d’abord, ou laissez la cellule vide.",
+        "image_answer": "On répond à la question {id} par une image, qu’un fichier ne peut pas contenir.",
+        "invalid_answer": "Ce n’est pas une réponse que la question {id} accepte. Écrivez les identifiants des choix, pas leurs libellés.",
+        "comment_without_answer": "Il y a un commentaire sur la question {id}, mais pas de réponse.",
+        "invalid_invitation": "Écrivez une adresse e-mail, ou le mot {code} pour un code d’inscription.",
+        "invitation_email_off": "Les paramètres du projet n’autorisent pas l’invitation par e-mail ici.",
+        "invitation_code_off": "Les paramètres du projet n’autorisent pas les codes d’inscription ici."
+      },
+      "notices": {
+        "nominationsKept": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 candidature enregistrée n’est pas dans le fichier. Elle est conservée : une importation ne supprime jamais de candidature.",
+              "count=*": "{count} candidatures enregistrées ne sont pas dans le fichier. Elles sont conservées : une importation ne supprime jamais de candidature."
+            }
+          }
+        ],
+        "invitationsSkipped": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 ligne prévoit une invitation pour une personne qui a déjà un compte ou une invitation ouverte. Elle n’est pas invitée à nouveau.",
+              "count=*": "{count} lignes prévoient une invitation pour des personnes qui ont déjà un compte ou une invitation ouverte. Elles ne sont pas invitées à nouveau."
+            }
+          }
+        ]
+      },
+      "result": {
+        "nominations": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 candidature ajoutée ou modifiée",
+              "count=*": "{count} candidatures ajoutées ou modifiées"
+            }
+          }
+        ],
+        "invited": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 invitation par e-mail créée. Elle n’est envoyée que lorsque vous l’annoncez.",
+              "count=*": "{count} invitations par e-mail créées. Elles ne sont envoyées que lorsque vous les annoncez."
+            }
+          }
+        ]
+      },
+      "codes": {
+        "warning": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 code d’inscription a été créé et téléchargé dans une feuille de calcul. Il ne pourra plus être affiché après la fermeture.",
+              "count=*": "{count} codes d’inscription ont été créés et téléchargés dans une feuille de calcul. Ils ne pourront plus être affichés après la fermeture."
+            }
+          }
+        ],
+        "download": "Télécharger à nouveau les codes",
+        "failed": "Le fichier n’a pas pu être créé. Réessayez avant de fermer."
+      },
+      "pendingParents": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidature est exclue : elle demande un parti que le projet n’a pas. Traitez-la dans les tâches en attente.",
+            "count=*": "{count} candidatures sont exclues : elles demandent un parti que le projet n’a pas. Traitez-les dans les tâches en attente."
+          }
+        }
+      ],
+      "parentUnconfirmed": "Rien n’a été importé : une candidature est marquée comme confirmée, mais le parti, la faction ou l’alliance auquel elle est rattachée ne l’est pas. Marquez aussi celui-ci et sa propre candidature comme confirmés, ou laissez la candidature non confirmée."
+    }
+  }
+}

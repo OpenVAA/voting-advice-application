@@ -1,0 +1,67 @@
+{
+  "adminApp.nominations": {
+    "add": "Add nomination",
+    "choicesFailed": "The elections and parties could not be read, so nominations cannot be added or changed now. Load the page again.",
+    "chooseElection": "Choose an election",
+    "confirmedHint": "Voters see only confirmed nominations.",
+    "edit": "Edit nomination",
+    "editUnconfirms": "Saving removes the confirmation: voters do not see the nomination until an administrator confirms it again.",
+    "empty": "There are no nominations yet.",
+    "errors": {
+      "constituency": "Choose the constituency.",
+      "election": "Choose the election.",
+      "parent": "In this election, choose what the nomination is under.",
+      "round": "Give the round as a whole number, 1 or more."
+    },
+    "first": "Nomination",
+    "keepRequest": "{name} (requested, awaiting review)",
+    "listed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "One nomination is listed under this one. Move or remove it first.",
+          "count=*": "{count} nominations are listed under this one. Move or remove them first."
+        }
+      }
+    ],
+    "noElections": "No election has nominations of this type yet. Set an election's nominations on its page.",
+    "notYet": "No nomination yet",
+    "parentHint": "If it has no nomination of its own in this election and constituency yet, one is added for it, not confirmed.",
+    "parentOptionalHint": "Can be left empty. If it has no nomination of its own in this election and constituency yet, one is added for it, not confirmed.",
+    "partyOrFaction": "Party or faction",
+    "refusals": {
+      "changed": "Someone else changed this nomination. The page now shows the current values: close this and make your change again.",
+      "duplicate": "There is already such a nomination in this election and constituency.",
+      "invalid": "The nomination could not be saved as it is. Check the choices.",
+      "listed": "Other nominations are listed under this one. Move or remove them first.",
+      "notFound": "Something the nomination names no longer exists. Load the page again.",
+      "shape": "This election does not allow a nomination like this. See how the election is set to nominate on its page.",
+      "parentUnconfirmed": "The nomination cannot be confirmed before the party, faction or alliance it is under, and that one's own nomination. Choose to confirm them too, or save it unconfirmed.",
+      "confirmedUnder": "Nominations have been confirmed under this one, so only an administrator who may confirm nominations can change it."
+    },
+    "remove": "Remove nomination",
+    "removeBody": "{contestant} will no longer be nominated in {election}, {constituency}.",
+    "removeTitle": "Remove this nomination?",
+    "removed": "The nomination was removed.",
+    "requestedUnconfirmed": "The nomination cannot be confirmed before its request is resolved.",
+    "round": "Round",
+    "save": "Save nomination",
+    "saved": "The nomination was saved.",
+    "savedUnconfirmed": "The nomination was saved, and it is no longer confirmed. Voters do not see it until an administrator confirms it again.",
+    "savedUnconfirmedWithParents": "The nomination was saved, and it is no longer confirmed. Voters do not see it until an administrator confirms it again. An unconfirmed nomination was added for what it is under.",
+    "savedWithParents": "The nomination was saved, and a nomination was added for what it is under.",
+    "alsoUnconfirms": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "One confirmed nomination under it loses its confirmation too.",
+          "count=*": "{count} confirmed nominations under it lose their confirmation too."
+        }
+      }
+    ],
+    "confirmParents": "Confirm also what it is under",
+    "confirmParentsHint": "A nomination can be confirmed only when the party, faction or alliance it is under is confirmed, and that one's own nomination too."
+  }
+}
