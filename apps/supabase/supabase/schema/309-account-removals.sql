@@ -5,7 +5,7 @@
 --
 -- Depends on:
 -- - 100-tenancy.sql (projects), 102-entities.sql (the four entity tables)
--- - 300-auth-tables.sql (public.grants), 305-invitations.sql (public.invitations)
+-- - 300-auth-tables.sql (public.grants), 305-invitations.sql (public.invitations), 310-account-invitations.sql (read when the job runs)
 --------------------------------------------------------------------------------
 CREATE TABLE private.account_removals (
   user_id uuid PRIMARY KEY REFERENCES auth.users (id) ON DELETE CASCADE,
@@ -82,7 +82,8 @@ BEGIN
       WHERE i.claimed_at IS NULL
         AND (i.expires_at IS NULL OR i.expires_at > now())
         AND lower(u.email) IN (i.email, i.pending_email)
-    );
+    )
+    AND NOT EXISTS (SELECT 1 FROM private.account_invitations i WHERE i.email = lower(u.email));
   GET DIAGNOSTICS v_count = ROW_COUNT;
 
   RETURN v_count;

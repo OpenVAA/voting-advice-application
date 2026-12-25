@@ -1234,7 +1234,7 @@ $$;
 -- Returns `{"email": <the address, trimmed and lower-cased>, "mail": <one of two words>}`, or null for "do nothing". The caller sends exactly one mail of the named kind to a non-null answer, or gives the answer back through invitation_link_release.
 --
 -- - `recovery` when a user with that confirmed address holds a grant that reaches p_project_id (private.email_holds_grant_in_project): a project-scope grant on it, an entity-scope grant on one of its entities, any global-scope grant, or an account-scope grant on its account, whatever its role. Whether the user has a password is not asked: opening a recovery link stores none, and the page it leads to sets one.
--- - `sign-in` when no such user exists and the project holds an open, unexpired invitation for the address whose registration mode is allowed (private.email_holds_allowed_invitation). Such an address has no password to recover, so it is sent the mail a sign-in request would have earned it.
+-- - `sign-in` when no such user exists and the project holds an open, unexpired invitation for the address whose registration mode is allowed (private.email_holds_allowed_invitation), or its account an invitation to administer it. Such an address has no password to recover, so it is sent the mail a sign-in request would have earned it.
 -- - null for everything else: an address the project knows nothing of, the holder of an account grant on another account or of grants in other projects only, an unconfirmed address, an expired or a claimed invitation, a null project and a blank address.
 --
 -- A non-null candidate then takes the address's two slots through private.email_link_slots_take, as invitation_link_request does, and the answer is null when either is taken: one per address per project per 60 seconds, and twenty per address per day in every project together. A later link of either kind stops an unopened earlier one of either kind, so the two requests are limited together. No slot is taken for an address no mail would go to.
@@ -1256,7 +1256,12 @@ BEGIN
 
   IF private.email_holds_grant_in_project(p_project_id, v_email) THEN
     v_mail := 'recovery';
-  ELSIF private.email_holds_allowed_invitation(p_project_id, v_email) THEN
+  ELSIF private.email_holds_allowed_invitation(p_project_id, v_email)
+     OR EXISTS (
+       SELECT 1
+       FROM private.account_invitations i
+       WHERE i.account_id = private.project_account_id(p_project_id) AND i.email = v_email
+     ) THEN
     v_mail := 'sign-in';
   ELSE
     RETURN NULL;
@@ -1276,7 +1281,7 @@ $$;
 -- For an Admin App recovery asked on the central host, a page that names no project. Returns `{"email": <the address, trimmed and lower-cased>, "mail": "recovery" | "sign-in"}`, or null for "do nothing". The caller sends exactly one mail of the kind `mail` names to a non-null answer, or gives its slot back through admin_recovery_link_release.
 --
 -- - `recovery` when a user with that confirmed address holds an Admin App grant shape: a `global` admin grant, an `account` admin grant, or a `project` admin or editor grant on a project whose status is not `archived`. These are the shapes that open the Admin App (the frontend's `ADMIN_GRANTS`). A mail that names no project goes only to someone the Admin App admits somewhere, so an entity editor (a candidate or an organization) is not mailed, and neither is the holder of a project grant on an archived project only, which no host serves.
--- - `sign-in` when no such user exists and a project that is not archived holds an open, unexpired project-scope invitation for the address. Such an address has no password to recover, or one that opens nothing yet, so it is sent the mail that signs it in, and the sign-in claims the invitation (claim_admin_invitations).
+-- - `sign-in` when no such user exists and a project that is not archived holds an open, unexpired project-scope invitation for the address, or an account an invitation to administer it. Such an address has no password to recover, or one that opens nothing yet, so it is sent the mail that signs it in, and the sign-in claims the invitation (claim_admin_invitations).
 -- - null for everything else: an address holding neither, an address whose one invitation names a candidate or an organization, an unconfirmed address with no such invitation, a null and a blank address, and a request inside a slot already taken.
 --
 -- A non-null candidate then takes two slots through private.email_link_slots_take, and the answer is null when either is taken: `link-central:<email_hash>`, one per address per 60 seconds, and then the address's `link-address:<email_hash>`, twenty a day, the key the project sign-in and recovery mails take, so the central and the project mails to one address share one day. The minute slot is taken first, so a request inside the minute spends nothing of the day. No slot is taken for an address no mail would go to.
@@ -1329,7 +1334,7 @@ BEGIN
       AND i.email = v_email
       AND p.status <> 'archived'
       AND private.invitation_is_open(i)
-  ) THEN
+  ) OR EXISTS (SELECT 1 FROM private.account_invitations i WHERE i.email = v_email) THEN
     v_mail := 'sign-in';
   ELSE
     RETURN NULL;
@@ -1955,6 +1960,8 @@ public.email_invitation_hold (uuid, text) TO service_role;
 --
 -- WHAT IT WRITES. One row of public.grants per claimed invitation, copying the invitation's four columns, and on the invitation `claimed_by`, `claimed_at` and a cleared pending address. It also writes one row of public.admin_audit_log per grant it writes, `grant.claim`, naming the claimer as actor and subject, with the promised grant's four columns, the invitation's id and the new grant's id in `details` and no address, through the audit writer of 307-audit-triggers.sql; a claimed invitation whose grant the caller already held writes no grant and so no row. It confirms no entity and creates nothing else. Whether the invitation's creator still holds the authority to promise the grant is not asked: a row that exists is honoured, and a promise is withdrawn by deleting its row.
 --
+-- AN ACCOUNT'S INVITATIONS. After those, the invitations of private.account_invitations to the caller's address become admin grants on their accounts: with a project named, on its account alone, and with none on every one. Each is deleted as it is claimed and recorded as `grant.claim` on the account.
+--
 -- EACH ROW BY ITSELF. Rows are taken in the order they were created, and each is claimed or skipped on its own:
 -- - an entity-scope row whose target is no longer an entity of the row's project is skipped with the reason `target_not_in_project` and stays open (no foreign key holds the target, so it is asked again here);
 -- - a grant the caller already holds exactly is left as it is, by `ON CONFLICT` on `grants_user_scope_target_role_key`: the row is marked claimed, and no second grant and no audit row are written;
@@ -1975,6 +1982,7 @@ DECLARE
   v_uid uuid := (SELECT auth.uid());
   v_email text;
   v_row public.invitations%ROWTYPE;
+  v_account_row private.account_invitations%ROWTYPE;
   v_spec jsonb;
   v_grant_id uuid;
   v_constraint text;
@@ -2067,6 +2075,34 @@ BEGIN
     END IF;
   END LOOP;
 
+  FOR v_account_row IN
+    DELETE FROM private.account_invitations i
+    WHERE i.email = v_email
+      AND (p_project_id IS NULL OR i.account_id = private.project_account_id(p_project_id))
+    RETURNING i.*
+  LOOP
+    v_spec := jsonb_build_object('scope', 'account', 'target_type', NULL, 'target_id', v_account_row.account_id, 'role', 'admin');
+    v_grant_id := NULL;
+
+    INSERT INTO public.grants (user_id, scope, target_id, role)
+    VALUES (v_uid, 'account', v_account_row.account_id, 'admin')
+    ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING
+    RETURNING id INTO v_grant_id;
+
+    IF v_grant_id IS NOT NULL THEN
+      PERFORM private.audit_append(
+        v_uid,
+        NULL,
+        v_account_row.account_id,
+        'grant.claim',
+        '{}',
+        v_spec || jsonb_build_object('invitation_id', v_account_row.id, 'grant_id', v_grant_id),
+        v_uid
+      );
+    END IF;
+    v_claimed := v_claimed || jsonb_build_array(v_spec);
+  END LOOP;
+
   RETURN jsonb_build_object('claimed', v_claimed, 'skipped', v_skipped);
 END;
 $$;
@@ -2103,7 +2139,7 @@ GRANT
 EXECUTE ON FUNCTION public.claim_invitations (uuid) TO authenticated;
 
 --------------------------------------------------------------------------------
--- claim_admin_invitations RPC: turn the caller's open project-scope invitations in every project that is not archived into grants
+-- claim_admin_invitations RPC: turn the caller's open project-scope invitations in every project that is not archived, and those to administer an account, into grants
 --
 -- For a sign-in on the central host, a page that names no project: the Admin App is served there alone, so an invited administrator's first sign-in is one. private.claim_open_invitations over every project that is not archived, for the invitations that promise a project role alone: what it trusts, matches, writes and returns is stated there. An invitation to a candidate or an organization stays open, and is claimed on its project's own host.
 --

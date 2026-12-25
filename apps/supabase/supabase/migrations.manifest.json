@@ -292,6 +292,10 @@
     {
       "file": "00072_mail_counts.sql",
       "sha256": "799356a97728f1d21d82e61192c1360ffb2f63c0816ac844f0c92de63e3bc56c"
+    },
+    {
+      "file": "00073_account_admins.sql",
+      "sha256": "07f027428094b034ad82d5a03e0630ad3e4bd72442ea952df56b596156f811d8"
     }
   ]
 }

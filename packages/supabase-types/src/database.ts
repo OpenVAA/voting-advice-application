@@ -1528,6 +1528,7 @@ export type Database = {
         Args: { p_is_primary?: boolean; p_project_id: string; p_subdomain: string };
         Returns: string;
       };
+      admin_account_people: { Args: { p_account_id: string }; Returns: Json };
       admin_accounts: {
         Args: { p_account_id?: string; p_limit?: number; p_offset?: number; p_search?: string };
         Returns: Json;
@@ -2014,6 +2015,7 @@ export type Database = {
       invitation_code_status: { Args: { p_code: string; p_project_id: string }; Returns: string };
       invitation_link_release: { Args: { p_code?: string; p_email: string; p_project_id: string }; Returns: undefined };
       invitation_link_request: { Args: { p_code?: string; p_email?: string; p_project_id: string }; Returns: string };
+      invite_account_admin: { Args: { p_account_id: string; p_email: string }; Returns: string };
       invitation_link_witness: { Args: { p_id: string; p_outcome?: string }; Returns: string };
       invitation_link_witness_open: { Args: Record<PropertyKey, never>; Returns: string };
       is_image: { Args: { p_val: Json }; Returns: boolean };
@@ -2067,6 +2069,7 @@ export type Database = {
       resolve_external_ref: { Args: { p_project_id: string; p_ref: Json; p_target_table: string }; Returns: string };
       resume_account: { Args: { p_account_id: string; p_reason: string }; Returns: undefined };
       resume_project: { Args: { p_project_id: string; p_reason: string }; Returns: undefined };
+      revoke_account_admin: { Args: { p_account_id: string; p_grant_id: string }; Returns: undefined };
       send_email_hook: { Args: { event: Json }; Returns: Json };
       set_account_limits: {
         Args: { p_account_id: string; p_allowed_features: string[]; p_max_projects: number };
@@ -2193,6 +2196,7 @@ export type Database = {
         Returns: undefined;
       };
       validate_image: { Args: { p_val: Json }; Returns: undefined };
+      withdraw_account_invitation: { Args: { p_account_id: string; p_invitation_id: string }; Returns: undefined };
     };
     Enums: {
       category_type: 'info' | 'opinion';

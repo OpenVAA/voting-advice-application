@@ -35,7 +35,7 @@
 --------------------------------------------------------------------------------
 -- admin_address_privileged: is an address promised more than contestant editing in a project?
 --
--- True when an open invitation (private.invitation_is_open) of any project is addressed to p_email, as its `email` or as a code row's pending address, and promises anything other than an entity-scope `editor` grant on a candidate or an organization of p_project_id: a project-scope invitation, an invitation of another project, or an editor invitation on a faction or an alliance. The address is compared trimmed and lower-cased, as the table stores both columns, so the indexes on each serve the lookup. False for a null or blank address.
+-- True when an open invitation (private.invitation_is_open) of any project is addressed to p_email, as its `email` or as a code row's pending address, and promises anything other than an entity-scope `editor` grant on a candidate or an organization of p_project_id: a project-scope invitation, an invitation of another project, or an editor invitation on a faction or an alliance. True also for an address invited to administer an account. The address is compared trimmed and lower-cased, as the table stores both columns, so the indexes on each serve the lookup. False for a null or blank address.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.admin_address_privileged (p_project_id uuid, p_email text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -54,7 +54,8 @@ SET
         AND i.role = 'editor'
         AND i.target_type IN ('candidate', 'organization')
       )
-  );
+  )
+  OR EXISTS (SELECT 1 FROM private.account_invitations i WHERE i.email = lower(btrim(p_email)));
 $$;
 
 --------------------------------------------------------------------------------
