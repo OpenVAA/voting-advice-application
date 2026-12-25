@@ -1524,6 +1524,14 @@ export type Database = {
       access_caller_take: { Args: { p_address: string; p_project_id: string }; Returns: number };
       access_caller_take_central: { Args: { p_address: string }; Returns: number };
       account_access_mail_settings: { Args: { p_project_id: string }; Returns: Json };
+      add_project_subdomain: {
+        Args: { p_is_primary?: boolean; p_project_id: string; p_subdomain: string };
+        Returns: string;
+      };
+      admin_accounts: {
+        Args: { p_account_id?: string; p_limit?: number; p_offset?: number; p_search?: string };
+        Returns: Json;
+      };
       admin_address_change_check: {
         Args: {
           p_entity_id: string;
@@ -1711,6 +1719,7 @@ export type Database = {
         Args: { p_kind: string; p_limit: number; p_offset: number; p_project_ids: string[]; p_search: string };
         Returns: Json;
       };
+      admin_project_history: { Args: { p_limit?: number; p_offset?: number; p_project_id: string }; Returns: Json };
       admin_project_host: { Args: { p_project_id: string }; Returns: string };
       admin_project_people: {
         Args: {
@@ -1718,6 +1727,17 @@ export type Database = {
           p_offset?: number;
           p_project_id: string;
           p_scope?: Database['public']['Enums']['grant_scope_type'];
+        };
+        Returns: Json;
+      };
+      admin_projects: {
+        Args: {
+          p_account_id?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_project_id?: string;
+          p_search?: string;
+          p_status?: Database['public']['Enums']['project_status'];
         };
         Returns: Json;
       };
@@ -2044,7 +2064,13 @@ export type Database = {
       };
       reset_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       resolve_external_ref: { Args: { p_project_id: string; p_ref: Json; p_target_table: string }; Returns: string };
+      resume_account: { Args: { p_account_id: string; p_reason: string }; Returns: undefined };
+      resume_project: { Args: { p_project_id: string; p_reason: string }; Returns: undefined };
       send_email_hook: { Args: { event: Json }; Returns: Json };
+      set_account_limits: {
+        Args: { p_account_id: string; p_allowed_features: string[]; p_max_projects: number };
+        Returns: undefined;
+      };
       set_admin_contact_opt_in: { Args: { p_opt_in: boolean; p_project_id: string }; Returns: undefined };
       set_entity_nominations: {
         Args: {
@@ -2067,6 +2093,20 @@ export type Database = {
       set_test_grants: { Args: { p_user_id: string }; Returns: undefined };
       set_test_retired_claim: { Args: { p_user_id: string; p_user_roles: Json }; Returns: undefined };
       set_test_user: { Args: { p_role: string; p_user_grants?: Json; p_user_id?: string }; Returns: undefined };
+      set_up_account: {
+        Args: {
+          p_account_name: string;
+          p_admin_email: string;
+          p_allowed_features?: string[];
+          p_default_locale: string;
+          p_key: string;
+          p_locales?: string[];
+          p_max_projects?: number;
+          p_project_name: string;
+          p_subdomain?: string;
+        };
+        Returns: Json;
+      };
       storage_path_can: {
         Args: {
           p_id: string;
@@ -2081,6 +2121,8 @@ export type Database = {
       support_ticket_claim_notification: { Args: { p_ticket_id: string }; Returns: Json };
       support_ticket_notification_failed: { Args: { p_ticket_id: string }; Returns: undefined };
       support_ticket_notification_sent: { Args: { p_ticket_id: string }; Returns: undefined };
+      suspend_account: { Args: { p_account_id: string; p_reason: string }; Returns: undefined };
+      suspend_project: { Args: { p_project_id: string; p_reason: string }; Returns: undefined };
       test_backdate_version: { Args: { p_ids: string[]; p_table: string }; Returns: undefined };
       test_create_user: {
         Args: { p_app_meta?: Json; p_confirmed?: boolean; p_email: string; p_id: string; p_user_meta?: Json };

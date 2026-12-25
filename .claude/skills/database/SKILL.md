@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 34-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 123 files planning 5644 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 38-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 126 files planning 5783 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -10,14 +10,14 @@ targets:
 
 ## Backend Overview
 
-Supabase backend with a PostgreSQL schema of 25 tables in `public` and 9 in `private`, multi-tenant
+Supabase backend with a PostgreSQL schema of 25 tables in `public` and 13 in `private`, multi-tenant
 via accounts and projects. `auth.users` carries one trigger of the project's, `sync_identity_match_value`,
 which keeps `private.identity_match_values` (the `identity_match_value` of each account's app metadata,
 indexed for `identity_account_find`); the project adds no index to an `auth` table, which hosted
 Supabase refuses.
 All content tables reference `projects` via `project_id` FK with `ON DELETE CASCADE`.
 
-Every count in this section was measured on 2026-12-24; § _Freshness Record_ names the command behind
+Every count in this section was measured on 2026-12-24, the pgTAP, table and schema-file counts on 2026-12-25; § _Freshness Record_ names the command behind
 each. A count is a snapshot: re-run its command before relying on it.
 
 - JSONB localization for all user-facing text (name, short_name, info) using locale-keyed objects
@@ -34,9 +34,9 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 5 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `support-notify`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 123 pgTAP files: 122 declare plans summing to 5644, and `00-helpers.test.sql` runs its 9 smoke tests
-  under `no_plan()` (110,756 lines in all; a run on a freshly reset database reads `Files=121, Tests=5599`)
-- Schema files: `apps/supabase/supabase/schema/` (53 SQL files, `000-enums.sql` through
+- 126 pgTAP files: 125 declare plans summing to 5783, and `00-helpers.test.sql` runs its 9 smoke tests
+  under `no_plan()` (113,574 lines in all; a run on a freshly reset database reads `Files=126, Tests=5792`)
+- Schema files: `apps/supabase/supabase/schema/` (57 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth, RLS and the audit triggers, `400` storage, `5xx` RPCs, `900` test helpers)
 
@@ -268,6 +268,13 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      folder `<project_id>/<table>/<id>/`, and is no longer referenced by the new row
      (`referenced_storage_paths (to_jsonb (NEW))`) -- 162.1 D-20. Stored paths are written by the
      entity's editor, so all three limits are load-bearing.
+   - Deleting a project is one step of its own: its `cleanup_storage_on_delete` trigger asks for every
+     object in the project's folder, whatever its name, and the entity triggers stand aside for rows its
+     cascade deletes. The daily `pg_cron` job in `600-scheduled-clean-up.sql` asks again for what is left.
+     `99n-deleted-project-clean-up.test.sql`.
+   - Its `note_accounts_on_delete` trigger (BEFORE DELETE, while the grants still exist) notes the project's
+     people in `private.account_removals`; a daily job deletes from `auth.users` those still without a grant
+     or an open invitation 30 days later. `309-account-removals.sql`, `99o-left-over-accounts.test.sql`.
    - Source: individual schema files; cleanup triggers in `400-storage.sql`.
 
 9. **Indexing strategy**: Add these indexes for every new content table:
@@ -832,6 +839,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        Unreachable under today's matrix (no role revokes its own level), so
        `91-revoke-grant.test.sql` proves it with `grant_role_permissions` replaced inside its
        transaction. No adapter maps it yet.
+     - **`OV108`, `OV109` and `OV110` belong to accounts**: a project over its account's `max_projects`
+       and a feature outside its `allowed_features`, both raised by `enforce_project_account_rules` on
+       `public.projects` (`308-account-limits.sql`) for every writer, and a `set_up_account` key
+       reused with other arguments (`524-account-rpcs.sql`). `99p-account-operations.test.sql`.
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and
        raises `42501` on a shortfall. A function that writes under invoker rights and reports success
        must do the same.

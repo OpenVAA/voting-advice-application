@@ -20,6 +20,8 @@
 -- - delete_storage_object() - delete one whitelisted object via the Storage API (pg_net)
 -- - referenced_storage_paths() - the object paths a row still references
 -- - cleanup_entity_storage_files() - AFTER DELETE trigger for entity tables
+-- - private.delete_files_of_deleted_projects() - delete every object left in the folder of a project that is gone
+-- - cleanup_project_storage_files() - AFTER DELETE trigger for projects
 -- - cleanup_old_image_file() - BEFORE UPDATE trigger for image columns
 -- - cleanup_old_answer_files() - BEFORE UPDATE trigger for photos stored in answers
 -- - RLS policies on storage.objects for the public-assets and private-assets buckets
@@ -765,7 +767,7 @@ FROM
 --
 -- Object names are random UUIDs (`supabaseDataWriter.#uploadCandidateFile`), and cleanup deletes the object a row stops referencing. A file that was public stays reachable by its URL after its entity is unpublished, because unpublishing cannot recall copies already taken; that is accepted.
 --
--- The triggers act on row changes as they happen. No sweep removes objects orphaned without a triggering change.
+-- The triggers act on row changes as they happen. The daily job of 600-scheduled-clean-up.sql removes what is left in the folder of a deleted project; no sweep removes an object orphaned inside a project that exists.
 --
 -- Degrades to a WARNING and no request when `storage_config` lacks `supabase_url` or `secret_key`, and when pg_net raises.
 --------------------------------------------------------------------------------
@@ -855,7 +857,7 @@ FROM
 --
 -- Every name still passes the whitelist. Each enumerated name goes through `delete_storage_object`'s bucket and upload-convention check, so a stray name in the folder (a `notes.txt`, a dev-seed name that is not a uuid) is left in place with a WARNING: a leak, never a destroy. The enumeration never leaves the deleted row's own folder, and no second URL-building path exists.
 --
--- One `storage.objects` scan per deleted row, so a bulk delete of many entities scans once per row.
+-- One `storage.objects` scan per deleted row, so a bulk delete of many entities scans once per row. A row deleted by its project's cascade is left to cleanup_project_storage_files, which scans once for the whole project.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.cleanup_entity_storage_files () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -865,6 +867,10 @@ DECLARE
   bucket text;
   object_name text;
 BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.projects p WHERE p.id = OLD.project_id) THEN
+    RETURN OLD;
+  END IF;
+
   -- The row's own folder: {project_id}/{TG_TABLE_NAME}/{id}/, the table name being the entity-type path segment.
   path_prefix := OLD.project_id::text || '/' || TG_TABLE_NAME || '/' || OLD.id::text || '/';
 
@@ -932,6 +938,101 @@ FROM
   PUBLIC,
   anon,
   authenticated;
+
+--------------------------------------------------------------------------------
+-- private.delete_files_of_deleted_projects: delete every object left in the folder of a project that is gone
+--
+-- An object belongs to the project its first path segment names. Every object of `public-assets` and `private-assets` whose project does not exist is deleted, one single-object DELETE each through pg_net, and the number of requests is returned. With `p_project_id`, only that project's objects are looked at. An object of an existing project is never touched, and neither is one whose first segment is no uuid.
+--
+-- The names are not held to delete_storage_object's upload convention, because the folder of a project also holds files outside it, the project's own under `<project>/project/` among them. Each name is percent-encoded byte by byte instead, so it stays inside its path segment whatever it holds; a name with an empty, `.` or `..` segment, which a URL would resolve to another path, is left in place with a WARNING.
+--
+-- A request the platform does not serve is made again by the next call, since the object's row is still there. Degrades to a WARNING and no request when `storage_config` lacks `supabase_url` or `secret_key`.
+--
+-- Not callable by any API role.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.delete_files_of_deleted_projects (p_project_id uuid DEFAULT NULL) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_base_url text;
+  v_headers jsonb;
+  v_object record;
+  v_path text;
+  v_count integer := 0;
+BEGIN
+  FOR v_object IN
+    SELECT o.bucket_id, o.name
+    FROM storage.objects o
+    WHERE o.bucket_id IN ('public-assets', 'private-assets')
+      AND CASE
+        WHEN p_project_id IS NOT NULL THEN lower(split_part(o.name, '/', 1)) = p_project_id::text
+        ELSE split_part(o.name, '/', 1) ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
+      END
+      AND NOT EXISTS (
+        SELECT 1 FROM public.projects p WHERE p.id::text = lower(split_part(o.name, '/', 1))
+      )
+  LOOP
+    IF v_base_url IS NULL THEN
+      SELECT r.base_url, r.headers INTO v_base_url, v_headers FROM private.platform_request() r;
+      IF v_base_url IS NULL THEN
+        RAISE WARNING 'Storage cleanup skipped: missing supabase_url or secret_key in storage_config';
+        RETURN 0;
+      END IF;
+    END IF;
+
+    IF v_object.name ~ '(^|/)\.{0,2}(/|$)' THEN
+      RAISE WARNING 'Storage cleanup refused a path that a URL resolves to another: bucket %, path %', v_object.bucket_id, v_object.name;
+      CONTINUE;
+    END IF;
+
+    SELECT string_agg(
+      CASE WHEN c.symbol ~ '^[A-Za-z0-9._/-]$' THEN c.symbol
+        ELSE regexp_replace(upper(encode(convert_to(c.symbol, 'UTF8'), 'hex')), '(..)', '%\1', 'g')
+      END, '' ORDER BY c.position
+    ) INTO v_path
+    FROM regexp_split_to_table(v_object.name, '') WITH ORDINALITY AS c (symbol, position);
+
+    PERFORM net.http_delete(
+      url := v_base_url || '/storage/v1/object/' || v_object.bucket_id || '/' || v_path,
+      headers := v_headers
+    );
+    v_count := v_count + 1;
+  END LOOP;
+
+  RETURN v_count;
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- cleanup_project_storage_files: AFTER DELETE trigger for projects
+--
+-- Deletes every object in the deleted project's folder, its entities' files included. The requests are sent only after the deleting transaction commits. A failure is a WARNING and never stops the delete: the daily job of 600-scheduled-clean-up.sql takes what is left.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.cleanup_project_storage_files () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  PERFORM private.delete_files_of_deleted_projects(OLD.id);
+  RETURN OLD;
+EXCEPTION
+  WHEN OTHERS THEN
+    RAISE WARNING 'Storage cleanup failed for project %: %', OLD.id, SQLERRM;
+    RETURN OLD;
+END;
+$$;
+
+CREATE TRIGGER cleanup_storage_on_delete
+AFTER DELETE ON public.projects FOR EACH ROW
+EXECUTE FUNCTION public.cleanup_project_storage_files ();
+
+REVOKE
+EXECUTE ON FUNCTION private.delete_files_of_deleted_projects (uuid),
+public.cleanup_project_storage_files ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
 
 -- =====================================================================
 -- Image column update cleanup trigger

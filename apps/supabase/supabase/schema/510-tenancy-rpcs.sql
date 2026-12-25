@@ -67,6 +67,8 @@ EXECUTE ON FUNCTION private.require_project_permission (text, uuid, public.grant
 --
 -- The only writer of public.projects.status for an API role: the column is outside every column grant, which is why the function is SECURITY DEFINER. It writes that column and nothing else, so `open_for_voters` keeps whatever the project's admin last chose. Every transition is allowed, `archived` back to `active` included.
 --
+-- The project's account decides what comes of it (enforce_project_account_rules, 308-account-limits.sql): `suspended` records the reason `manual` and `active` lifts it, so a project suspended for another reason stays `suspended`, and an archived project comes back only while the account may hold one more, else OV108.
+--
 -- The caller must hold `account.manage_projects` on the project's account, which an account admin and a global admin do and a project admin does not; any other caller is refused with 42501. Authority is asked before existence: a project that does not exist is reported, with P0002, only to a caller who holds the permission at global scope, and refused with 42501 to everyone else, so the function tells no one which project ids exist. A NULL argument is refused with 22023.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.set_project_status (p_project_id uuid, p_status public.project_status) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
@@ -79,6 +81,8 @@ BEGIN
   END IF;
 
   PERFORM private.require_project_permission('set_project_status', p_project_id, 'account.manage_projects', true);
+
+  PERFORM private.lock_account(private.project_account_id(p_project_id));
 
   UPDATE public.projects SET status = p_status WHERE id = p_project_id;
 END;

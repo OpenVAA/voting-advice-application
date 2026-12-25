@@ -276,6 +276,18 @@
     {
       "file": "00068_drop_resolve_email_variables.sql",
       "sha256": "2edfd3d036862d3784073c28c3a8bd30c7aebc01fd4ca17d56057629e810f82e"
+    },
+    {
+      "file": "00069_account_limits_and_set_up.sql",
+      "sha256": "af6f19e3a8f40c3f970e1659102c844001d99eaf871a79fcdfa2645665041b0a"
+    },
+    {
+      "file": "00070_deleted_project_clean_up.sql",
+      "sha256": "d67bb0ed6528cffdd2670662e8677cbc9cd11d2560b503278f6bcb44d16ac1b7"
+    },
+    {
+      "file": "00071_left_over_accounts.sql",
+      "sha256": "060b60bef1861d270102d6f9785b0813158db6f1502dc7032ce8b93f2e2b65ff"
     }
   ]
 }

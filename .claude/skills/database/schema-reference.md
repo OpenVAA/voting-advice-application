@@ -1,6 +1,6 @@
 # Schema Reference
 
-Column listing for the OpenVAA Supabase schema. The applied `public` schema holds 25 tables and the `private` schema 9 (`select table_schema, count(*) from information_schema.tables where table_schema in ('public','private') and table_type = 'BASE TABLE' group by 1`; the schema files hold 34 `CREATE TABLE` statements, 25 in `public` and 9 in `private`). 23 of the `public` tables are listed below, `admin_jobs` and `feedback` are not; five of the `private` ones, `deployment_settings`, `admin_contact_opt_ins`, `access_throttle`, `identity_registrations` and `identity_match_values`, are listed, and the other four, `identity_identifiers`, `mailings`, `mailing_recipients` and `mail_allowance_takes`, are described with the functions that use them. The test-only `private.invitation_link_witness`, which no schema file creates, is listed after them. Source: `apps/supabase/supabase/schema/` (53 SQL files, `git ls-files apps/supabase/supabase/schema | wc -l`).
+Column listing for the OpenVAA Supabase schema. The applied `public` schema holds 25 tables and the `private` schema 13 (`select table_schema, count(*) from information_schema.tables where table_schema in ('public','private') and table_type = 'BASE TABLE' group by 1`; the schema files hold 38 `CREATE TABLE` statements, 25 in `public` and 13 in `private`). 23 of the `public` tables are listed below, `admin_jobs` and `feedback` are not; nine of the `private` ones, `account_limits`, `suspensions`, `account_removals`, `account_set_ups`, `deployment_settings`, `admin_contact_opt_ins`, `access_throttle`, `identity_registrations` and `identity_match_values`, are listed, and the other four, `identity_identifiers`, `mailings`, `mailing_recipients` and `mail_allowance_takes`, are described with the functions that use them. The test-only `private.invitation_link_witness`, which no schema file creates, is listed after them. Source: `apps/supabase/supabase/schema/` (57 SQL files, `git ls-files apps/supabase/supabase/schema | wc -l`).
 
 ## Table Reference
 
@@ -476,6 +476,30 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 - `private.dns_labels_valid(text[])` (109, IMMUTABLE, owner only): true when every entry is one lower-case DNS label
 - RLS enabled; REVOKE ALL from public, anon, authenticated, service_role; only the owner reads it, so a test or a harness sets these values as the owner (psql), never with the service role
 
+**account_limits** (308-account-limits.sql)
+
+- Schema `private`; RLS enabled, REVOKE ALL from every API role. Written by `set_account_limits` and `set_up_account` alone
+- account_id: uuid PK, FK -> accounts ON DELETE CASCADE. No row means no limits
+- max_projects: integer NULL -- how many projects that are not archived the account may hold; NULL for no limit
+- allowed_features: text[] NULL -- the feature keywords its projects may use; NULL for every one
+- Enforced by `enforce_project_account_rules` on `public.projects` for every writer: `OV108` over `max_projects`, `OV109` for a feature outside `allowed_features`
+
+**suspensions** (308-account-limits.sql)
+
+- Schema `private`; RLS enabled, REVOKE ALL from every API role
+- account_id or project_id (exactly one), reason (keyword, unique per target); `manual` is the reason a status change through `set_project_status` records, for a project only
+- An account or project stays suspended while any reason is left
+
+**account_removals** (309-account-removals.sql)
+
+- Schema `private`; RLS enabled, REVOKE ALL from every API role
+- user_id: uuid PK, FK -> auth.users ON DELETE CASCADE; noted_at: when the latest project the account had access to was deleted
+- Written by the `note_accounts_on_delete` trigger on `public.projects`; read by the daily job's `private.remove_left_over_accounts`
+
+**account_set_ups** (524-account-rpcs.sql)
+
+- Schema `private`; the idempotency keys of `set_up_account`, with a hash of the request (no address is stored) and the ids each one created, without foreign keys so a key stays used after its account is deleted
+
 **admin_contact_opt_ins** (112-admin-contact-opt-ins.sql)
 
 - Schema `private`
@@ -685,6 +709,8 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | storage_path_is_public(text, text, text)                                     | 400  | SECURITY DEFINER | The storage visibility question, asked of a PATH; a draft category's, a draft question's and a draft category's question's files are not public |
 | private.platform_request() -> (base_url text, headers jsonb)                 | 400  | invoker, STABLE  | No API role: the platform's URL and the key header of a database-sent request, both NULL without a config row      |
 | private.edge_function_request(text, jsonb, integer)                          | 400  | SECURITY DEFINER | `(p_function, p_body, p_timeout_ms)`. No API role: queues one `pg_net` POST to an Edge Function with the headers of `private.platform_request`; asked by `private.support_notify_enqueue` and `private.mailing_run` |
+| private.delete_files_of_deleted_projects(uuid) | 400 | SECURITY DEFINER | Asks for the deletion of every object whose first path segment names a project that does not exist; run by the trigger of a deleted project and by the daily job of `600-scheduled-clean-up.sql` |
+| private.remove_left_over_accounts() | 309 | SECURITY DEFINER | Deletes the sign-in accounts noted in `private.account_removals` at least 30 days ago that hold no grant and have no open invitation; run by the daily job of `600-scheduled-clean-up.sql` |
 | delete_storage_object(text, text)                                            | 400  | SECURITY DEFINER | Deletes storage file via pg_net HTTP                                                                               |
 | cleanup_entity_storage_files()                                               | 400  | SECURITY DEFINER | Trigger: deletes storage files on entity DELETE                                                                    |
 | cleanup_old_image_file()                                                     | 400  | SECURITY DEFINER | Trigger: deletes old image file on UPDATE                                                                          |
@@ -869,6 +895,19 @@ How an account admin or a global admin manages projects, in `510-tenancy-rpcs.sq
 | private.localized_in_locales(p_val jsonb, p_locales text[]) -> jsonb | 502 | invoker, IMMUTABLE | no API role | A localized value narrowed to a project's subset: unchanged for a NULL subset or a non-object value, else only the keys whose language subtag (case-insensitive) is that of a code in the subset, `{}` when none is left. Called only by `private.mailing_variables`. `96-project-locales.test.sql` |
 | private.feature_keywords_valid(p_features text[]) -> boolean | 100 | invoker, IMMUTABLE | anon, authenticated, service_role | The CHECK of `projects.features` and of `deployment_settings.default_features`: true when the list has no NULL entry and no repeat and every entry matches `^[a-z][a-z0-9_-]{0,31}$`, the empty list included; false for a NULL list. The API roles hold EXECUTE because a CHECK runs its function as the role that writes the row. `93-project-features.test.sql` |
 | private.project_create(p_project_id uuid, p_account_id uuid, p_name text, p_default_locale text, p_locales text[], p_open_for_voters boolean, p_subdomain text) -> uuid | 510 | invoker | no API role | The one place a project is seeded; reads no caller identity and checks no authority. Writes the `projects` row, its `app_settings` row holding only `contestantApp.servedEntityTypes` (the deployment's `default_served_entity_types`) and, with a subdomain, the primary subdomain host `<label>.<tenant zone>` in `project_domains`; a row that already exists is left as it is. `22023` for a NULL id, a NULL account or a blank name; otherwise the tables' own refusals (`23503`, `23514`, `23505`, `OV101` to `OV103`; a subdomain with no tenant zone set is `OV103`). A NULL `p_subdomain` writes no host. `86-create-project.test.sql` |
+
+### Account functions
+
+How an operator (the service role or a global admin) sets up and manages the deployment's accounts, in `524-account-rpcs.sql`, over the tables and triggers of `308-account-limits.sql`. Each asks `private.require_operator` first (`42501`) unless its row says otherwise; the file's comments state each one's refusals. `99p-account-operations.test.sql`.
+
+| Function | Purpose |
+| --- | --- |
+| set_up_account | An account, its limits, its first project with an optional subdomain and its first admin's invitation in one transaction, under a caller's key: the same key and arguments answer the same ids with `created` false, other arguments are `OV110`. Mails nothing; the project starts closed to voters |
+| set_account_limits | The one writer of an existing account's limits |
+| suspend_account, resume_account, suspend_project, resume_project | Add or remove one reason; the status returns to active only when no reason is left |
+| add_project_subdomain | Adds a subdomain host under the tenant zone to a project. Asks `account.manage_projects` on the project's account through `private.require_project_permission` |
+| admin_project_history | One page of a project's audit rows without an entity, newest first, with the actor's and the subject's address, for `project.manage_editors` on the project |
+| admin_accounts, admin_projects | The paged lists of accounts and of projects, each project with its hosts and its number of pending tasks (`private.pending_tasks_page`). Each answers only the rows the caller may manage: `account.manage_projects` on the account, `project.edit_project_settings` on the project |
 
 ### Access functions
 

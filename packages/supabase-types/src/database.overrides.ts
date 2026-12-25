@@ -85,7 +85,7 @@ export type FunctionReturnOverrides = {
 /**
  * The RPC arguments that take NULL. Consumed only by `database.merged.ts`.
  *
- * NULL means no filter for the arguments of the list functions, and every project the caller reaches for `p_project_ids`; `admin_create_mailing` takes either the chosen contestants or a search, and the other is null; the stored note is kept for `p_note`; a new row is created for `p_id` of `admin_save_entity` and `admin_save_structure_row`; `file_support_ticket` is told that the ticket has no such value; and the project is reset to the deployment's default for `p_features` and to every supported locale for `p_locales`.
+ * NULL means no filter for the arguments of the list functions, and every project the caller reaches for `p_project_ids`; `admin_create_mailing` takes either the chosen contestants or a search, and the other is null; the stored note is kept for `p_note`; a new row is created for `p_id` of `admin_save_entity` and `admin_save_structure_row`; `file_support_ticket` is told that the ticket has no such value; the project is reset to the deployment's default for `p_features` and to every supported locale for `p_locales`; and the account has no limit for `p_max_projects` and `p_allowed_features`.
  */
 export type FunctionArgOverrides = {
   admin_create_mailing: WithNullableArgs<'admin_create_mailing', 'p_ids' | 'p_query'>;
@@ -103,6 +103,7 @@ export type FunctionArgOverrides = {
     'file_support_ticket',
     'p_reply_email' | 'p_entity_type' | 'p_entity_id' | 'p_user_agent'
   >;
+  set_account_limits: WithNullableArgs<'set_account_limits', 'p_max_projects' | 'p_allowed_features'>;
   set_project_features: WithNullableArgs<'set_project_features', 'p_features'>;
   set_project_locales: WithNullableArgs<'set_project_locales', 'p_locales'>;
 };
