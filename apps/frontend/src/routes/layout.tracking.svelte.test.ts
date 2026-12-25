@@ -14,7 +14,7 @@
  *
  * It also holds that a navigation from a page with no project into a project is made a full load in the page's locale, and no other navigation is.
  *
- * It also holds that a project open to voters with no elections shows the error screen everywhere but in the Admin App, where they are added, and on the confirm page of mailed links.
+ * It also holds that a project open to voters with no elections shows the error screen everywhere but in the Admin App, where they are added, in the Contestant App and on the confirm page of mailed links.
  *
  * It also holds that maintenance closes every page but those of the Admin App, where it is ended, and the confirm page.
  *
@@ -334,6 +334,8 @@ describe('the error screen', () => {
     [ROUTE.AdminAppElections, true],
     [ROUTE.AdminAppLogin, true],
     [ROUTE.AuthConfirm, true],
+    [ROUTE.ContestantAppHome, true],
+    [ROUTE.ContestantAppRegister, true],
     [ROUTE.Home, false]
   ])('on %s, a project open to voters with no elections shows the page: %s', (routeId, shown) => {
     teardown?.();

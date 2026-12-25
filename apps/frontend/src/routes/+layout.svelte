@@ -39,7 +39,7 @@
   import { ProjectTheme } from '#lib/dynamic-components/projectTheme/index.ts';
   import { SupportModal } from '#lib/dynamic-components/support/index.ts';
   import { prefixedHref } from '#lib/i18n/routing.ts';
-  import { isAdminRoute, ROUTE } from '#lib/routes/index.ts';
+  import { isAdminRoute, isContestantRoute, ROUTE } from '#lib/routes/index.ts';
   import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { isOverlayNavigation, shouldAnimate, startViewTransition } from '#lib/utils/viewTransition.ts';
@@ -94,10 +94,14 @@
   //
   // The Admin App opens on a project with no elections or constituencies, since it is where they are added. So does the confirm page, through which its mailed links sign in.
   //
+  // So does the Contestant App: a signed-in contestant reads the project's own settings row, which carries no `projectClosed`, and may register before any election is added.
+  //
   // Read through the `appSettings` alias above, never destructured (CLAUDE.md's Context Destructuring Rule). `validity` depends on the settings alias and on nothing derived from `validity`, so there is no cycle.
   const voterAppInaccessible = $derived(appSettings.projectClosed === true);
   const staysOpen = $derived(isAdminRoute(page.route.id ?? '') || page.route.id === ROUTE.AuthConfirm);
-  const structureMayBeEmpty = $derived(voterAppInaccessible || data.projectId === null || staysOpen);
+  const structureMayBeEmpty = $derived(
+    voterAppInaccessible || data.projectId === null || staysOpen || isContestantRoute(page.route.id ?? '')
+  );
 
   const validity:
     | { error: Error }
