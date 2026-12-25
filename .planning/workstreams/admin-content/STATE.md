@@ -1,17 +1,18 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.21
-milestone_name: Admin App — Component Harmonisation & Question Editing
-current_plan: None (milestone complete)
-status: milestone_complete
-stopped_at: Milestone v2.21 completed and archived
-last_updated: "2026-12-18T14:30:00.000Z"
-last_activity: 2026-12-18 — Milestone v2.21 completed and archived
+milestone: v2.24
+milestone_name: Admin App — Complete
+current_phase: 292
+current_plan: None
+status: complete
+stopped_at: Milestone built and cut into a review stack; it awaits the operator's review
+last_updated: "2026-12-25T04:00:00.000Z"
+last_activity: 2026-12-25 — nominations confirmed only under a confirmed parent; v2.18 merged in; the slices cut again
 progress:
-  total_phases: 9
-  completed_phases: 9
-  total_plans: 90
-  completed_plans: 90
+  total_phases: 13
+  completed_phases: 13
+  total_plans: 32
+  completed_plans: 32
   percent: 100
 ---
 
@@ -19,27 +20,37 @@ progress:
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-12-18 after v2.21). The milestone is archived: `.planning/milestones/v2.21-ROADMAP.md`, `v2.21-REQUIREMENTS.md`, `v2.21-MILESTONE-AUDIT.md` and `v2.21-phases/`; the `MILESTONES.md` entry is at the top of `.planning/MILESTONES.md`. This workstream's `REQUIREMENTS.md` is removed for the next milestone. Paths below of the form `phases/…` resolve under `.planning/milestones/v2.21-phases/`.
+See `REQUIREMENTS.md` (rulings R1–R4, assumptions A1–A8), `ROADMAP.md` § v2.24 and `DEPLOYMENT-READINESS-FIXES.md` beside this file.
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** v2.21 shipped; the branch awaits the operator's merge decisions (see § Coordination items for the operator). No next milestone started in this workstream.
+**Current focus:** the operator's review of phases 281 to 292.
 
 ## Current Position
 
-Phase: Milestone v2.21 complete (phases 240–248, 90 plans)
-Plan: —
-Status: Milestone complete; audit `tech_debt` with no gaps. No git tag (the operator decides tags at merge).
-Last activity: 2026-12-18 — Milestone v2.21 completed and archived
-
-Progress: [██████████] 100%
+Phase: 292 of 280–292
+Plan: 292-01, complete
+Status: Built, waiting for the operator's review in fifteen stacked draft pull requests, `ship/v2.24-01-db` to `ship/v2.24-15-planning`. Phases 280 to 292 are recorded in their `<phase>-SUMMARY.md`
+Branch: `claude/project-thread-qscwke`, cut from `ship/v2.23-13-planning` at `05604c81f`; merged on 2026-12-24 with `akita-ship-wip` at `acfa9dcb3`, which holds v2.20 and v2.23
 
 ## Progress
 
-**Phases Complete:** 9 of 9 (archived to `.planning/milestones/v2.21-phases/`)
-**Current Plan:** None (milestone complete)
-**Last full run on record:** `tests/e2e-runs/248-gaps-full-4`, 1169/1169 (0 failed, 0 flaky, 0 did not run, not void) at `3d47ac6e3`, 144 projects; then the operator's `248-tooltip-full-2`, 1169/1169 at `9ea36761f` (36.6 min, not void, every project equal to `phases/248-…/evidence/248-gaps-expected.json`). `f9c701697` changes only whitespace in `Button.svelte` (the full frontend unit suite passed on it). This is the baseline the next closing run is judged against. Earlier runs of the milestone: `248-full` 1152, `247-full` 1140, `246-full` 1114, `245-full` 1088, `restack-full` 1044, `241-full-r3`/`244-full`/`243-full`/`242-full`/`240-full` 1028–1042; see each phase's evidence.
+**Phases Complete:** 13 of 13
+**Last full run on record:** `v224-fixed` on `3caee8b84`, 2026-12-25, 1431 passed, 1 failed and 4 did not run after it, all in `admin-project-setup`. The failure was the test's own and is fixed; the project then passed alone, 14 of 14. The full suite was not repeated. Before it: `292-full3` on `26b722d16`, 1238 passed.
+
+## The merge with v2.20 and v2.23 (2026-12-24)
+
+- **Migrations renumbered.** Ours became `00053` to `00062`; the phase records name them `00049` to `00058`. v2.18 (`feat/v2.18-contestant-production`, #920) also holds a `00053` and a `00054`: whichever merges second renumbers. So do `00049` to `00051` of the SaaS upstream branch.
+- **Settings.** The 25 settings v2.20 added have fields in `lib/admin/settings/settingsFields.ts`, in the new group `pages` and in `questions`, `matching` and `header`. The retired `headerStyle` and its `css` kind of field are gone. `testConditions` has no field, with the reason stated there.
+- **Shared code.** The question format takes the base's nested localized paths, the editor form the base's leave dialog, and the branding editor is an entry of the Admin App's menu.
+- **The stack.** Cut by `ship-review-stack` from one partition; each slice's pathspec is in its pull request. Fixes go to this branch first, then the slices are cut again.
+
+## The review of the stack (2026-12-24 and 25)
+
+`openvaa-review` ran on the 14 code slices (#997 to #1010): 298 findings, 9 of them critical. All are carried out on this branch but 5 that fell away with another fix; a second review of the fixes found 9 more, fixed too. `stack/REVIEW.md` records the operator's decisions and what they changed. Migrations are now `00053` to `00064`.
 
 ## Accumulated Context
+
+Everything below down to § Session Continuity is v2.21's record.
 
 ### Decisions
 
@@ -201,11 +212,10 @@ Items acknowledged and deferred at milestone close on 2026-12-18 (pre-close arti
 
 ## Session Continuity
 
-**Stopped At:** Milestone v2.21 completed and archived (audit `tech_debt`, no gaps)
-**Resume File:** None
+**Stopped At:** v2.24 built; phases 281 to 292 await the operator's review
+**Resume File:** `phases/292-admin-app-end-to-end/292-SUMMARY.md`
 
 ## Operator Next Steps
 
-- Decide the merge order against v2.22 (PR #960) and v2.20, and the Layout at the v2.20 merge (§ Coordination items for the operator).
-- Tag at merge if wanted (no tag was created).
-- Start the workstream's next milestone with `/gsd-new-milestone --ws admin-content` when there is one.
+- Overrule any of A1–A8 in `REQUIREMENTS.md`.
+- Merge order of this stack and the deployment-readiness branch (#920).
