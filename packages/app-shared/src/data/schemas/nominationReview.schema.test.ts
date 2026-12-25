@@ -73,6 +73,7 @@ const UNCONFIRMED = {
   entity_confirmed: true,
   election: ELECTION,
   constituency: CONSTITUENCY,
+  parent_confirmed: true,
   election_symbol: null
 };
 
@@ -328,6 +329,7 @@ describe('NominationPanelSchema', () => {
       election_round: 1,
       election_symbol: '12',
       confirmed: false,
+      confirmed_under: 0,
       custom_data: { requestedParentOrganization: 'Green' },
       updated_at: VERSION,
       writable: true,
@@ -338,7 +340,8 @@ describe('NominationPanelSchema', () => {
       parent_status: status,
       parent_nomination_id: status === 'none' || status === 'requested' ? null : 'p1',
       parent_confirmed: status === 'none' || status === 'requested' ? null : status === 'linked',
-      parent_required: false
+      parent_required: false,
+      listed_under: 0
     };
   }
 

@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { flattenQuestionTable, parseQuestionInterchange, writeCsv } from '@openvaa/app-shared';
+import { flattenTable, parseQuestionInterchange, QUESTION_FORMAT, writeCsv } from '@openvaa/app-shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resolveTemplate } from '../../src/cli/resolve-template';
 import { templateFromQuestionInterchange } from '../../src/interchange/templateFromQuestionInterchange';
@@ -211,9 +211,9 @@ describe('resolveTemplate — question interchange files', () => {
 
   beforeAll(() => {
     writeFileSync(jsonPath, JSON.stringify(fixtureRaw));
-    writeFileSync(csvPath, writeCsv(flattenQuestionTable(doc)));
+    writeFileSync(csvPath, writeCsv(flattenTable(QUESTION_FORMAT, doc)));
     for (const [expansion, path] of Object.entries(expandedCsvPaths))
-      writeFileSync(path, writeCsv(flattenQuestionTable(doc, { expansion: expansion as 'all' | 'none' })));
+      writeFileSync(path, writeCsv(flattenTable(QUESTION_FORMAT, doc, { expansion: expansion as 'all' | 'none' })));
     writeFileSync(badJsonPath, JSON.stringify(badDoc));
     writeFileSync(
       badCsvPath,

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import {
   DataProvisionError,
   DataRoot,
+  getDefaultSelectionBounds,
   getEffectiveSelectionBounds,
   isMissingValue,
   isObjectType,
@@ -135,6 +136,11 @@ describe('Bounds', () => {
     expect(getEffectiveSelectionBounds(4, 6, 9)).toEqual({ min: 4, max: 4 });
     expect(getEffectiveSelectionBounds(4, 2, 9)).toEqual({ min: 2, max: 4 });
     expect(getEffectiveSelectionBounds(4, null, null, { min: 1, max: 4 })).toEqual({ min: 1, max: 4 });
+  });
+
+  test('getDefaultSelectionBounds takes one to every choice, and every choice of a ranking', () => {
+    expect(getDefaultSelectionBounds(QUESTION_TYPE.MultipleChoiceCategorical, 4)).toEqual({ min: 1, max: 4 });
+    expect(getDefaultSelectionBounds(QUESTION_TYPE.PreferenceOrder, 4)).toEqual({ min: 4, max: 4 });
   });
 
   test('getEffectiveSelectionBounds is idempotent', () => {

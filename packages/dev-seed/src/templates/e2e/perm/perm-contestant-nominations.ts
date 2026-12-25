@@ -11,8 +11,8 @@
  *   - `or-green` is a confirmed party nominated at `el-list` / `co-north` and at `el-open` / `co-nation`, and at no other pair. `ca-edit`, a candidate with an editor, is listed under its nomination at `el-list` / `co-north`, with an election symbol.
  *   - `or-long` is a confirmed party with no nomination, whose name is longer than a 320 px viewport is wide; `or-pending` is a party with no nomination that states `confirmed: false`.
  *   - `al-coast` is a confirmed alliance nominated at `el-open` / `co-nation` and at no other pair; `al-inland` is an alliance with no nomination that states `confirmed: false`.
- *   - `ca-child` is a candidate with no editor, there to be listed under `or-edit`'s nomination.
- *   - Every nomination takes the seed's confirmed default, and so does every entity that does not state otherwise.
+ *   - `ca-child` is a candidate with no editor, there to be listed under `or-edit`'s nomination. Its nomination is not confirmed, because `or-edit`'s editor could not change a nomination with confirmed ones under it.
+ *   - Every other nomination takes the seed's confirmed default, and so does every entity that does not state otherwise.
  *   - Every nomination states a `sort_order`, so an entity's nominations are read in one order: `or-edit`'s in the closed-list election before its one in the open election.
  *   - Every party and alliance has a colour pair: the normal colour is dark enough for white initials and the dark colour light enough for black ones.
  *   - `qu-info-req` is a required, editable info question. `qu-opin-all` is in a category scoped to no election; `qu-opin-list` is in a category scoped to `el-list` and `qu-opin-open` in one scoped to `el-open`. No question and no category states an entity type, so each is asked of candidates and of organizations.
@@ -338,7 +338,8 @@ export const permContestantNominationsTemplate: Template = {
         election: { external_id: `${P}el-list` },
         constituency: { external_id: `${P}co-north` },
         election_round: 1,
-        sort_order: 5
+        sort_order: 5,
+        confirmed: false
       },
       {
         external_id: 'nom-ca-edit-list-north',

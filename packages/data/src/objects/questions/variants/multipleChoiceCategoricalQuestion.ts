@@ -1,5 +1,6 @@
 import {
   COORDINATE,
+  getDefaultSelectionBounds,
   isMissingValue,
   MISSING_VALUE,
   MultipleChoiceQuestion,
@@ -51,7 +52,7 @@ export class MultipleChoiceCategoricalQuestion extends MultipleChoiceQuestion<
    * A valid answer selects at least one choice and at most every choice unless the data sets `minSelections` or `maxSelections`.
    */
   protected get defaultSelectionBounds(): { min: number; max: number } {
-    return { min: 1, max: this.choices.length };
+    return getDefaultSelectionBounds(QUESTION_TYPE.MultipleChoiceCategorical, this.choices.length);
   }
 
   /**

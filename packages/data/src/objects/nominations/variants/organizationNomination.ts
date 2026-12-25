@@ -12,7 +12,7 @@ import type {
 } from '../../../internal';
 
 /**
- * A nomination for an `Organization`, most often a party. The nomination may be contain `CandidateNomination`s, i.e., it’s a party list, or `FactionNomination`s.
+ * A nomination for an `Organization`, most often a party. The nomination may contain `CandidateNomination`s, i.e., it’s a party list, `FactionNomination`s, or both; `allCandidateNominations` holds the direct candidates and those of every faction.
  */
 export class OrganizationNomination
   extends Nomination<typeof ENTITY_TYPE.Organization, typeof ENTITY_TYPE.Alliance, OrganizationNominationData>
@@ -86,12 +86,10 @@ export class OrganizationNomination
   }
 
   /**
-   * All `CandidateNomination`s on this list: the direct ones or, when the list is split into factions, those of every `FactionNomination` in it.
+   * All `CandidateNomination`s on this list: the direct ones, and those of every `FactionNomination` in it. A candidate nominated both directly and on a faction has a nomination for each.
    */
   get allCandidateNominations(): Array<CandidateNomination> {
-    return this.hasFactions
-      ? this.factionNominations.flatMap((f) => f.candidateNominations)
-      : this.candidateNominations;
+    return [...this.candidateNominations, ...this.factionNominations.flatMap((f) => f.candidateNominations)];
   }
 
   /**

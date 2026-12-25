@@ -9,7 +9,7 @@
  */
 
 import { getCustomDataBounds } from '@openvaa/app-shared';
-import { getEffectiveSelectionBounds } from '@openvaa/data';
+import { getDefaultSelectionBounds, getEffectiveSelectionBounds } from '@openvaa/data';
 import type { Faker } from '@faker-js/faker';
 import type { Enums, TablesInsert } from '@openvaa/supabase-types';
 import type { Ctx } from '../ctx';
@@ -137,7 +137,7 @@ function pickMultipleChoiceIds(q: TablesInsert<'questions'>, faker: Faker): Arra
 /**
  * The effective bounds of a `multipleChoiceCategorical` question: how many choices an answer must select at least and may select at most.
  *
- * Reads the numeric `custom_data.minSelections` and `custom_data.maxSelections` the way `MultipleChoiceCategoricalQuestion` of `@openvaa/data` does, so the answers seeded here are the answers the app's validator accepts: a set `minSelections` below 1 counts as 1, and `getEffectiveSelectionBounds` applies with the defaults `{ min: 1, max: choiceCount }`, so with neither bound set an answer selects at least one choice and at most every choice.
+ * Reads the numeric `custom_data.minSelections` and `custom_data.maxSelections` the way `MultipleChoiceCategoricalQuestion` of `@openvaa/data` does, so the answers seeded here are the answers the app's validator accepts: a set `minSelections` below 1 counts as 1, and `getEffectiveSelectionBounds` applies with the type's `getDefaultSelectionBounds`, so with neither bound set an answer selects at least one choice and at most every choice.
  *
  * @param choiceCount - The number of choices the question has.
  * @param customData - The question's `custom_data`.
@@ -145,7 +145,12 @@ function pickMultipleChoiceIds(q: TablesInsert<'questions'>, faker: Faker): Arra
  */
 export function multiChoiceBoundsOf(choiceCount: number, customData: unknown): { min: number; max: number } {
   const { min, max } = getCustomDataBounds(customData, { min: 'minSelections', max: 'maxSelections' });
-  return getEffectiveSelectionBounds(choiceCount, min != null && min < 1 ? 1 : min, max, { min: 1, max: choiceCount });
+  return getEffectiveSelectionBounds(
+    choiceCount,
+    min != null && min < 1 ? 1 : min,
+    max,
+    getDefaultSelectionBounds('multipleChoiceCategorical', choiceCount)
+  );
 }
 
 /**
@@ -169,7 +174,7 @@ function pickRanking(q: TablesInsert<'questions'>, faker: Faker): Array<string> 
  */
 export function rankingBoundsOf(choiceCount: number, customData: unknown): { min: number; max: number } {
   const { min, max } = getCustomDataBounds(customData, { min: 'minSelections', max: 'maxSelections' });
-  return getEffectiveSelectionBounds(choiceCount, min, max);
+  return getEffectiveSelectionBounds(choiceCount, min, max, getDefaultSelectionBounds('preferenceOrder', choiceCount));
 }
 
 function extractChoiceIds(q: TablesInsert<'questions'>): Array<string> {

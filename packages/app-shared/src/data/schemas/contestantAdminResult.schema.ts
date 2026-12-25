@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { LocalizedStringSchema } from './localizedString.schema';
+import { MailingPreviewSchema, MailingStartSchema, MailingTestSchema } from './mailing.schema';
 import { NotifyReplySchema } from './nominationReview.schema';
 import { StoredImageSchema } from './storedImage.schema';
 
 /**
- * The answers an administrator's contestant management reads: the seven answers of the `contestant-admin` Edge Function (`apps/supabase/supabase/functions/contestant-admin/contract.ts`), the replies of the admin write RPCs and the entity row the admin page edits.
+ * The answers an administrator's contestant management reads: the answers of the `contestant-admin` Edge Function (`apps/supabase/supabase/functions/contestant-admin/contract.ts`), the replies of the admin write RPCs and the entity row the admin page edits.
  *
  * The shapes of the `list` and `account` answers are stated here alone: the function passes the JSON of their SQL functions through as it is.
  *
@@ -19,7 +20,11 @@ export const CONTESTANT_ADMIN_REFUSALS = [
   'suspended',
   'throttled',
   'no-address',
-  'not-found'
+  'not-found',
+  'not-ready',
+  'changed',
+  'empty',
+  'limit'
 ] as const;
 
 /** A refusal reason of a `contestant-admin` operation. */
@@ -30,6 +35,18 @@ export const CONTESTANT_ACCOUNT_STATES = ['none', 'invited', 'email', 'identity-
 
 /** A contestant's account state. */
 export type ContestantAccountState = (typeof CONTESTANT_ACCOUNT_STATES)[number];
+
+/** The times since the last sign-in a contestant list is filtered by: no account has signed in, or the last one did within seven days, more than seven or more than thirty days ago. */
+export const CONTESTANT_LAST_SIGN_INS = ['never', 'last-7-days', 'over-7-days', 'over-30-days'] as const;
+
+/** A time since the last sign-in of a contestant. */
+export type ContestantLastSignIn = (typeof CONTESTANT_LAST_SIGN_INS)[number];
+
+/** How a contestant list is filtered by the opinion questions the contestants are asked: some are unanswered, or all are. */
+export const CONTESTANT_UNANSWERED = ['any', 'all'] as const;
+
+/** How many of a contestant's opinion questions are unanswered. */
+export type ContestantUnanswered = (typeof CONTESTANT_UNANSWERED)[number];
 
 /** The actions the administrator audit log records, as its `action` check constraint lists them. */
 export const CONTESTANT_AUDIT_ACTIONS = [
@@ -43,6 +60,8 @@ export const CONTESTANT_AUDIT_ACTIONS = [
   'invitation.reissue',
   'invitation.address',
   'invitation.create',
+  'invitation.announce',
+  'mail.send',
   'editor.detach',
   'identifier.reveal',
   'answers.write',
@@ -55,6 +74,7 @@ export const CONTESTANT_AUDIT_ACTIONS = [
   'nomination.merge',
   'nomination.delete',
   'entity.create',
+  'entity.delete',
   'name.reject',
   'name.approve'
 ] as const;
@@ -86,7 +106,7 @@ const ContestantListRowSchema = z.strictObject({
   name: LocalizedStringSchema.nullable(),
   short_name: LocalizedStringSchema.nullable(),
   confirmed: z.boolean(),
-  external_id: z.string().nullable(),
+  external_id: z.string(),
   updated_at: z.string(),
   account_state: z.enum(CONTESTANT_ACCOUNT_STATES),
   account_count: z.number().int().nonnegative(),
@@ -94,7 +114,7 @@ const ContestantListRowSchema = z.strictObject({
   nominations: z.array(ContestantListNominationSchema)
 });
 
-/** The answer of `list`: one page of rows, the total over every page, and the elections and constituencies the filters offer. */
+/** The answer of `list`: one page of rows, the total over every page, and the elections, constituencies and, for candidates, parties the filters offer. */
 export const ContestantListPageSchema = z.strictObject({
   total: z.number().int().nonnegative(),
   rows: z.array(ContestantListRowSchema),
@@ -103,7 +123,21 @@ export const ContestantListPageSchema = z.strictObject({
   ),
   constituencies: z.array(
     z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable(), election_ids: z.array(z.string()) })
-  )
+  ),
+  organizations: z.array(z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable() }))
+});
+
+/** The answer of `matches`: the ids of everyone a search of the list finds, on every page. */
+export const ContestantMatchesSchema = z.strictObject({ ids: z.array(z.string()) });
+
+/** What names a contestant: the names of its type, null those of the other, and the external id. */
+export const ContestantNameRowSchema = ContestantListRowSchema.pick({
+  id: true,
+  first_name: true,
+  last_name: true,
+  name: true,
+  short_name: true,
+  external_id: true
 });
 
 /** One account in the support summary. `privileged` marks an account holding a grant beyond editing this project's contestants, to which links and changes are refused. */
@@ -132,10 +166,11 @@ const ContestantInvitationDetailSchema = z.strictObject({
   expires_at: z.string().nullable()
 });
 
-/** One audit entry in the support summary: what was done, to which fields, when and by whom. `action` is kept as text so an action this file does not list yet still shows. */
+/** One audit entry in the support summary: what was done, to which fields, what it concerned beside them, when and by whom. `action` is kept as text so an action this file does not list yet still shows. */
 const ContestantHistoryEntrySchema = z.strictObject({
   action: z.string(),
   fields: z.array(z.string()),
+  details: z.record(z.string(), z.unknown()),
   created_at: z.string(),
   actor_email: z.string().nullable()
 });
@@ -147,8 +182,16 @@ export const ContestantAccountSummarySchema = z.strictObject({
   history: z.array(ContestantHistoryEntrySchema)
 });
 
-/** The answer of `reveal`: the full identifier, or null when the account has none. */
-export const ContestantIdentifierRevealSchema = z.strictObject({ value: z.string().nullable() });
+/** The kinds of personal identifier an identity provider gives and the project keeps: the database's `identity_identifier_kind`, which the frontend's unit tests hold this list equal to. */
+export const PERSONAL_IDENTIFIER_KINDS = ['identity_code', 'birth_date', 'other'] as const;
+/** One of {@link PERSONAL_IDENTIFIER_KINDS}. */
+export type PersonalIdentifierKind = (typeof PERSONAL_IDENTIFIER_KINDS)[number];
+
+/** The answer of `reveal`: the full identifier, or null when the account has none, and the personal identifiers its identity provider gave, by kind. */
+export const ContestantIdentifierRevealSchema = z.strictObject({
+  value: z.string().nullable(),
+  personal_identifiers: z.partialRecord(z.enum(PERSONAL_IDENTIFIER_KINDS), z.string())
+});
 
 /** The answer of `change-address`: the address now set, whether a notice could not be mailed and whether the change could not be recorded in the audit log. The change stands either way. */
 export const ContestantAddressChangeSchema = z.strictObject({
@@ -157,8 +200,10 @@ export const ContestantAddressChangeSchema = z.strictObject({
   audit_failed: z.boolean()
 });
 
-/** The mail a link is: a recovery link for an account, a sign-in link for an invitation. */
-const ContestantLinkMailSchema = z.enum(['recovery', 'sign-in']);
+/** The mail a link is: a recovery link, which sets a new password, or a sign-in link. An invitation only gets a sign-in link. */
+export const CONTESTANT_LINK_MAILS = ['recovery', 'sign-in'] as const;
+
+const ContestantLinkMailSchema = z.enum(CONTESTANT_LINK_MAILS);
 
 /** The answer of `send-link`. */
 export const ContestantLinkSentSchema = z.strictObject({ mail: ContestantLinkMailSchema });
@@ -169,12 +214,17 @@ export const ContestantLinkCopySchema = z.strictObject({ mail: ContestantLinkMai
 /** The result schema of each `contestant-admin` operation. */
 export const CONTESTANT_ADMIN_RESULT_SCHEMAS = {
   list: ContestantListPageSchema,
+  matches: ContestantMatchesSchema,
   account: ContestantAccountSummarySchema,
   reveal: ContestantIdentifierRevealSchema,
   'change-address': ContestantAddressChangeSchema,
   'send-link': ContestantLinkSentSchema,
   'copy-link': ContestantLinkCopySchema,
-  notify: NotifyReplySchema
+  notify: NotifyReplySchema,
+  announce: MailingStartSchema,
+  'mailing-preview': MailingPreviewSchema,
+  'mailing-test': MailingTestSchema,
+  'mailing-start': MailingStartSchema
 } as const;
 
 /** A `contestant-admin` operation's name. */
@@ -214,7 +264,7 @@ const AdminEntityRowBase = {
   short_name: LocalizedStringSchema.nullable(),
   image: StoredImageSchema.nullable(),
   confirmed: z.boolean(),
-  external_id: z.string().nullable(),
+  external_id: z.string(),
   updated_at: z.string().min(1)
 };
 
@@ -235,6 +285,8 @@ export const AdminOrganizationRowSchema = z.strictObject({
 export type ContestantListPage = z.infer<typeof ContestantListPageSchema>;
 /** One row of the contestant list. */
 export type ContestantListRow = z.infer<typeof ContestantListRowSchema>;
+/** What names a contestant. */
+export type ContestantNameRow = z.infer<typeof ContestantNameRowSchema>;
 /** One nomination of a list row. */
 export type ContestantListNomination = z.infer<typeof ContestantListNominationSchema>;
 /** The answer of `account`. */

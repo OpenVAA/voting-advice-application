@@ -63,6 +63,7 @@ const UNCONFIRMED = {
   entity_confirmed: true,
   election: ELECTION,
   constituency: CONSTITUENCY,
+  parent_confirmed: true,
   election_symbol: null
 };
 

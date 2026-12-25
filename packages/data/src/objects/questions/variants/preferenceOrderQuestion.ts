@@ -2,6 +2,7 @@ import {
   ensureArray,
   ensureString,
   ensureUnique,
+  getDefaultSelectionBounds,
   isMissingValue,
   MISSING_VALUE,
   MultipleChoiceQuestion,
@@ -69,7 +70,7 @@ export class PreferenceOrderQuestion
    * A valid answer ranks every choice unless the data sets `minSelections` or `maxSelections`.
    */
   protected get defaultSelectionBounds(): { min: number; max: number } {
-    return { min: this.choices.length, max: this.choices.length };
+    return getDefaultSelectionBounds(QUESTION_TYPE.PreferenceOrder, this.choices.length);
   }
 
   /**

@@ -47,28 +47,14 @@ function sharedColumns() {
   };
 }
 
-/** Build {@link AdminQuestionCategoryRowSchema}. */
-function adminQuestionCategoryRowSchema() {
-  return z.strictObject({
-    ...sharedColumns(),
-    category_type: z.enum(QUESTION_CATEGORY_TYPE)
-  });
-}
-
-/** Build {@link AdminQuestionRowSchema}. */
-function adminQuestionRowSchema() {
-  return z.strictObject({
-    ...sharedColumns(),
-    category_id: z.string(),
-    type: z.enum(QUESTION_TYPE),
-    choices: z.array(AdminChoiceSchema).nullable()
-  });
-}
-
 /**
  * A question category as the admin's question list and editor read it. `updated_at` is the version every write of the row carries unchanged.
  */
-export const AdminQuestionCategoryRowSchema = /* @__PURE__ */ adminQuestionCategoryRowSchema();
+export const AdminQuestionCategoryRowSchema = /* @__PURE__ */ (() =>
+  z.strictObject({
+    ...sharedColumns(),
+    category_type: z.enum(QUESTION_CATEGORY_TYPE)
+  }))();
 
 /** A question category row. */
 export type AdminQuestionCategoryRow = z.infer<typeof AdminQuestionCategoryRowSchema>;
@@ -76,7 +62,13 @@ export type AdminQuestionCategoryRow = z.infer<typeof AdminQuestionCategoryRowSc
 /**
  * A question as the admin's question list and editor read it. `updated_at` is the version every write of the row carries unchanged.
  */
-export const AdminQuestionRowSchema = /* @__PURE__ */ adminQuestionRowSchema();
+export const AdminQuestionRowSchema = /* @__PURE__ */ (() =>
+  z.strictObject({
+    ...sharedColumns(),
+    category_id: z.string(),
+    type: z.enum(QUESTION_TYPE),
+    choices: z.array(AdminChoiceSchema).nullable()
+  }))();
 
 /** A question row. */
 export type AdminQuestionRow = z.infer<typeof AdminQuestionRowSchema>;
