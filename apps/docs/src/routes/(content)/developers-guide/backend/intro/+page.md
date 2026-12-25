@@ -7,7 +7,7 @@ In local development the Supabase CLI runs the whole stack on your machine. `yar
 ## Pages in this section
 
 - [Authentication and authorisation](/developers-guide/backend/authentication): sessions, grants, the access-token hook, row-level security and column grants.
-- [Edge Functions](/developers-guide/backend/edge-functions): `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `send-email` and `support-notify`.
+- [Edge Functions](/developers-guide/backend/edge-functions): `account-access`, `contestant-admin`, `identity-callback`, `mass-mail` and `support-notify`.
 - [Email](/developers-guide/backend/email): how the application and Supabase Auth send email, and where to read it locally.
 - [Data import and deletion](/developers-guide/backend/data-import-and-deletion): the bulk import and delete functions.
 - [Generated types](/developers-guide/backend/generated-types): the `@openvaa/supabase-types` package and `yarn db:types`.
@@ -58,7 +58,7 @@ In `single` mode, the default, a frontend deployment serves one project, named b
 PUBLIC_PROJECT_ID=00000000-0000-0000-0000-000000000001
 ```
 
-The variable has no fallback. In `single` mode, when it is unset or is not a canonical UUID, a production server refuses to start and a dev server fails every request but the health check, instead of serving some other project. The Supabase adapter takes the request's project and does not read the variable. Of the Edge Functions, `account-access`, `send-email`, `contestant-admin`, `support-notify` and `mass-mail` read it in single mode and serve that project alone; `identity-callback` takes the project from the request.
+The variable has no fallback. In `single` mode, when it is unset or is not a canonical UUID, a production server refuses to start and a dev server fails every request but the health check, instead of serving some other project. The Supabase adapter takes the request's project and does not read the variable. Of the Edge Functions, `account-access`, `contestant-admin`, `support-notify` and `mass-mail` read it in single mode and serve that project alone; `identity-callback` takes the project from the request.
 
 ## Tests and SQL lint
 

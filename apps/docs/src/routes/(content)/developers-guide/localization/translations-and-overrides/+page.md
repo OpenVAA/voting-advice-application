@@ -72,8 +72,13 @@ To move a plugin to a new version:
 A deployment can change any message without a rebuild:
 
 1. The overrides are stored in `translationOverrides` in the project's app customization, the `customization` column of `app_settings`. Each value is a localized string keyed by locale, stored like other [multi-locale data](/developers-guide/localization/storing-multi-locale-data), for example `{ "common.next": { "en": "Onwards", "fi": "Eteenpäin" } }`.
-2. The data provider's `getAppCustomization` reads them and takes each value in the request's locale. A key that has no value in that locale is not overridden there: a text reworded in one language keeps the built-in text in the others.
-3. The root `routes/+layout.ts` loads the app customization first, clears the overrides and passes the new ones to `setOverrides` for the current locale. On the server they are held in the request's own i18n scope, so one request never sees another's, and an override deleted in the database is gone from the next page load.
+2. The data provider's `getAppCustomization` reads them and takes each value in the request's locale. What a key with no value in that locale shows depends on the key:
+
+   - A key that starts with `dynamic.` holds the project's own content, such as the app's name or its privacy statement, so the project's text in another language is shown: the one in the default locale, else the first of the offered locales, in the order of their codes, that has one. The built-in text is shown only when the project has none. `overrideLang` in `overrides.ts` gives the language of such a text, for the `lang` of the element that shows it.
+   - Any other key is an interface text and is not overridden there: a text reworded in one language keeps the built-in text in the others.
+
+   A text equal to the built-in one is not stored, so for a `dynamic.` key it does not count as the project's own.
+3. The root `routes/+layout.ts` loads the app customization first, clears the overrides and passes the new ones to `setOverrides` for the current locale, with the language of each text that is written in another one. On the server they are held in the request's own i18n scope, so one request never sees another's, and an override deleted in the database is gone from the next page load.
 4. `t()` asks `getOverride` before it looks at the compiled messages. An override is an ICU message, always formatted with `intl-messageformat`: ICU quoting is resolved (`It''s` renders as `It's`), HTML tags are kept as text, and a plain or select argument `t()` is not given renders as an empty string. An override that cannot be parsed, or whose number, date, time or plural argument is missing, is skipped and the compiled message is used. A compiled message, too, renders a parameter `t()` is not given as an empty string.
 
 The defaults of the texts that deployments usually override are in `dynamic.json`, but an override can replace any key. An admin edits them on the Admin App's [Texts](/developers-guide/admin-app#texts) page. See [App customization](/developers-guide/configuration/app-customization) for how the customization is stored.

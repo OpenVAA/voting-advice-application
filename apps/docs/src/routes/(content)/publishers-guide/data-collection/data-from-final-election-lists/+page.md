@@ -41,7 +41,11 @@ A candidate whose request was linked, created or rejected, or whose party was re
 
 ### Confirming nominations against the final lists
 
+When the election authority has published its list as a file, an administrator can upload it on the **Official nomination list** page of the Admin App, which compares it with the nominations and confirms, corrects or adds them in groups. See [step 7 of Setting up an election in the Admin App](/publishers-guide/data-collection/setting-up-in-the-admin-app#7-confirm-the-nominations-from-the-official-list).
+
 Deciding a request does not confirm the nomination: confirming is a separate step, taken once you have checked the nomination against the final election lists. Confirm nominations from the unconfirmed nominations in Pending tasks, one at a time or several together, or on a candidate's or party's page in the Admin App, whose **Nominations** panel lists each nomination with its election, constituency, party, election number or symbol and whether it is confirmed. There you can also correct the election number or symbol, confirm or unconfirm a single nomination, or confirm all of them at once, and open the candidate's own nomination editor to change anything else. A nomination that still waits for a requested party to be decided cannot be confirmed.
+
+Voters see a candidate only when the party they are nominated under is confirmed too, both the party itself and its own nomination in the constituency. The same holds for a faction or an alliance above them.
 
 If a candidate changes a confirmed nomination themselves, it becomes unconfirmed again and returns to Pending tasks. Your own corrections keep it confirmed. If a candidate is editing their nominations while you change them, their save is refused and they see your version, so neither of you overwrites the other.
 

@@ -2,7 +2,7 @@
 
 This page takes you through the whole work in the Admin App, from an empty project to nominations confirmed against the official list. Everything is done in the browser, and every list can also be filled from a spreadsheet.
 
-You need an account that administers the project. An editor of the project can do most of the steps, but only an administrator can confirm nominations and open the application to voters.
+You need an account that administers the project. An editor of the project can do most of the steps, but only an administrator can choose the project's languages, confirm nominations and open the application to voters.
 
 <figure>
 <img src="/images/guides/admin-home.png"
@@ -43,7 +43,7 @@ A new category or question is a draft that only you see. **Publish** it when its
 
 <figure>
 <img src="/images/guides/admin-questions.png"
- alt="The question list with one category and its two questions, each with its status and the buttons Unpublish and Delete" class="w-full"/>
+ alt="The question list with one category of two questions; the first is shown with its status and the buttons Unpublish and Delete" class="w-full"/>
 <figcaption>The questions of a category, with how many have answered each and whether voters see it.</figcaption>
 </figure>
 
@@ -59,7 +59,7 @@ You can add a candidate with a form, which also takes the first nomination and t
 
 <figure>
 <img src="/images/guides/admin-import-preview.png"
- alt="The import dialog: three candidates to create, none to update and no errors, with the values of the first candidate" class="w-full"/>
+ alt="The import dialog: three candidates to create, none to update and no errors, with the button Import changes" class="w-full"/>
 <figcaption>The preview of an import. An import never deletes anything, so the same file can be corrected and imported again.</figcaption>
 </figure>
 
@@ -76,7 +76,7 @@ On a candidate's page you can later send a password reset link or a sign-in link
 
 ## 6. Remind those who have not answered
 
-Filter the Contestants list, for example by unanswered questions, choose all that the filters match and then **Write a mail**. Write the mail in each language of the project. You see exactly how many people it goes to and what one of them receives before you send it. Nobody gets the same mail twice.
+Filter the Contestants list, for example by unanswered questions, choose all that the filters match and then **Write an email**. Write it in each language of the project. You see exactly how many people it goes to and what one of them receives before you send it. Nobody gets the same mail twice.
 
 <figure>
 <img src="/images/guides/admin-mass-mail.png"
@@ -86,7 +86,7 @@ Filter the Contestants list, for example by unanswered questions, choose all tha
 
 ## 7. Confirm the nominations from the official list
 
-When the election authority has published the candidates, open **Official nomination list** and choose its file, CSV or XLSX, as you received it.
+When the election authority has published the candidates, open **Official nomination list** and choose its file, CSV or XLSX, as you received it. Its first row must hold the names of the columns.
 
 1. **Check the columns.** The Admin App suggests which column holds what. Correct the ones it got wrong.
 2. **Choose what to match by.** If the list has personal identity codes or birth dates, they are compared with what candidates' bank sign-ins gave. Otherwise the candidates are found by name, constituency and party. Capitals, accents, the order of the names and the way dates are written make no difference.
@@ -108,8 +108,8 @@ When the authority publishes a corrected list, compare it in the same way. Rows 
 - **Settings** holds what voters see and how matching works, such as how many questions a voter has to answer before the results.
 - **Texts** holds every text of the application in every language. Search for the words you want to change and write your own. You can always go back to the original.
 
-When all is ready, open **Settings**, choose **Project** and tick **Open to voters**. Then walk through the application yourself as a voter. Only confirmed candidates are in the results.
+When all is ready, open **Settings**, choose **Project** and tick **Open to voters**. Then walk through the application yourself as a voter. Only confirmed candidates are in the results, and only when the party, faction or alliance they are nominated under is confirmed too.
 
 ## Keep a copy
 
-**Project file** downloads the project's content in one file: the electoral structure, the questions, the parties and candidates, the nominations and, unless you untick them, the answers. Download one before large changes, and import it into a new project to start from the same content. Settings, reworded texts, images and accounts are not in the file.
+**Whole project** downloads the project's content in one file: the electoral structure, the questions, the parties and candidates, the nominations and, unless you untick them, the answers. Download one before large changes, and import it into a new project to start from the same content. Settings, reworded texts, images and accounts are not in the file.

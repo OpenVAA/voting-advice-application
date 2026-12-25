@@ -55,7 +55,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `imageFit`: How the `image` kind's preview fits its square, `cover` or `contain`. @default `'cover'`
 - `imageInfo`: The sentence on the `image` kind's size limit in its info line. @default `t('components.input.imageInfo', { maxFilesize })`
 - `form`: The id of the form the `image` kind's file input belongs to; with `name`, the chosen file is posted as that form's field.
-- Any valid attributes of the HTML element (`input` or `textarea`) used for the input, except in the case of `image` whose input is hidden. For the `select` and `select-multiple` kinds, they reach the combobox's text input.
+- Any valid attributes of the HTML element (`input` or `textarea`) used for the input, except in the case of `image`, whose hidden input takes `name` alone. For the `select` and `select-multiple` kinds, they reach the combobox's text input.
 
 ### Snippets
 

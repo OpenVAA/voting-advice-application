@@ -13,10 +13,10 @@ Every prop is in the component's type file beside it and in its `@component` doc
 | Component | Import | Essential props | Composes / replaces |
 |---|---|---|---|
 | `FormField` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `type` (`text`, `email`, `url`, `search`, `number`, `select`, `textarea`, `checkbox`, `file`), `label`, `hint`, `error` (sets `aria-invalid`, joins `aria-describedby` after the hint), `required` (marker), `id`, bindable `value` / `checked`, `containerProps`, `children` (a select's options) | native controls styled once with `vaa-control-edge`; replaces the hand-styled `input`/`select`/`textarea` |
-| `CheckboxGroup` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `legend`, `options` (`{ value, label, disabled?, testId?, rowTestId? }`), bindable `selected`, `name`, `selectAll` (indeterminate row), `scrollable` (a focusable `role="group"` region capped at `max-h-[50vh]`, named by the legend, select-all row outside it), `hint`, `error`, `onChange` | a `<fieldset>` of native checkboxes |
+| `CheckboxGroup` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `legend`, `options` (`{ value, label, disabled?, testId?, rowTestId? }`), bindable `selected`, `name`, `selectAll` (indeterminate row), `scrollable` (a focusable `role="group"` region capped at `max-h-[50vh]`, named by the legend, select-all row outside it), `hint`, `error`, `aria-describedby` (joined after them), `onChange` | a `<fieldset>` of native checkboxes |
 | `LocalizedField` | `apps/frontend/src/lib/admin/components/localizedField/index.ts` | `label`, `name` (inputs named `{name}.{code}`), `locales` (`{ code, name }`, default first), `values`, `multiline`, `required` (first locale only), `maxlength`, `testIdPrefix` (`{prefix}-{code}`) | a `<fieldset>` of native inputs, each a `FormField` with `lang` set; **not** the shared `Input` multilingual kinds |
 | `ErrorSummary` | `apps/frontend/src/lib/admin/components/errorSummary/index.ts` | `errors` (`{ fieldId, message }`), `focusOnMount` | a heading and one link per error that focuses the field; the caller remounts it per failed submit with `{#key}` |
-| `AdminDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title`, `confirmLabel`, `onConfirm` (a string result is a refusal shown in the dialog), `confirmColor`, `confirmDisabled` + `confirmDisabledReasonId`, `pending`, `error`, `autofocusId`, `boxClass` (the box's width and the like), `children`, `actions`; bindable `openModal`/`closeModal` | the shared native-`<dialog>` `Modal`, never closed by a backdrop click; holds open while pending, restores focus to the opener on close. The box is a column as tall as its content up to the window's limit: the body (`data-testid="admin-dialog-body"`) is `min-h-0` and scrolls, the actions stay outside it and in view. A body child that should give up height before the body scrolls is `min-h-0` with its own overflow (the import preview's rows region) |
+| `AdminDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title`, `confirmLabel`, `onConfirm` (a string result is a refusal shown in the dialog, `false` keeps it open without one), `confirmColor`, `confirmDisabled` + `confirmDisabledReasonId`, `pending`, `error`, `autofocusId`, `boxClass` (the box's width and the like), `children`, `actions`; bindable `openModal`/`closeModal` | the shared native-`<dialog>` `Modal`, never closed by a backdrop click; holds open while pending, restores focus to the opener on close. The box is a column as tall as its content up to the window's limit: the body (`data-testid="admin-dialog-body"`) is `min-h-0` and scrolls, the actions stay outside it and in view. A body child that should give up height before the body scrolls is `min-h-0` with its own overflow (the import preview's rows region) |
 | `ConfirmDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title` (the question), `confirmLabel` (names the action, never a bare Continue), `destructive` (warning colour, focus on Cancel), `typeToConfirm`, `onConfirm`, `children` (the consequence) | an `AdminDialog`; every dialog confirmation is one. Inline row confirms are the shared `ButtonWithConfirmation`, which confirms only inline |
 | `StatusBanner` | `apps/frontend/src/lib/admin/components/statusBanner/index.ts` | `mode` (`live` `role="status"`, `alert`, `static`), `tone` (`info`, `success`, `warning`, `error`), `message`, `children`, `dismissible` (default: on for a `success` or `error` banner whose mode is not `static`), `dismissKey` (what a dismissal hides; default the message, a caller whose identical text recurs passes something new per event, such as the action reply), `onDismiss`, `focusAfterDismiss` (default: the next focusable control in a dialog, else the page's `h1`), `messageId` (the message `span`'s id, for a control's `aria-describedby`) | a `bg-base-200` box with a 4-px start border in the tone's colour (`border-s-4`) and an icon, ending in a Dismiss message button (`type="button"`) when dismissible; replaces scattered `role` lines, ad-hoc `alert`s and the two browser `alert()` calls |
 | `AdminPage` | `apps/frontend/src/lib/admin/components/page/index.ts` | `title` (the `h1`, the document and route title), `ingress` snippet (prose at reading width), `heading` snippet (replaces the `h1`, uncapped, for a title with actions), `primaryActions`, `children` | the frame of every protected Admin page: `MainContent` with the content column as wide as the page and only the title and ingress capped |
@@ -24,21 +24,20 @@ Every prop is in the component's type file beside it and in its `@component` doc
 | `EmptyState` | `apps/frontend/src/lib/admin/components/emptyState/index.ts` | `message`, `icon`, `action` snippet | the lists' and panels' empty / no-result paragraphs |
 | `AdminTable` | `apps/frontend/src/lib/admin/components/table/index.ts` | `rows`, `rowId`, `columns` (`AdminColumn`: `id`, `header`, `cell`, `rowHeader`, `sticky`, test ids, `cellClass`), `caption`, `regionLabel`, `selection`, `pagination` (`PaginationProps`), `empty` snippet | the one admin table; renders `Pagination` below itself |
 | `Pagination` | `apps/frontend/src/lib/admin/components/table/index.ts` | `page` (from 1), `pageCount`, `href(page)` (Previous and Next are links), test ids | a labelled `<nav>` of Previous, "Page X of Y", Next; replaces the two hand-rolled pagers |
-| `Picker` | `apps/frontend/src/lib/admin/components/picker/index.ts` | `label`, `options` (`{ value, label, description?, disabled? }`; thousands are fine), `type` (`single` / `multiple`), bindable `value`, `name`, `hint`, `error`, `required`, `onChange` | `bits-ui` Combobox; a searchable choice of one or several |
-| `ActionsMenu` | `apps/frontend/src/lib/admin/components/actionsMenu/index.ts` | `label`, `items` (`{ id, label, icon?, href?, onSelect?, destructive?, disabledReason? }`) | `bits-ui` DropdownMenu; a row's secondary actions. A primary action, such as Publish, stays a button |
+| `Picker` | `apps/frontend/src/lib/admin/components/picker/index.ts` | `label`, `options` (`{ value, label, description?, disabled? }`; thousands are fine), `type` (`single` / `multiple`), bindable `value`, `name`, `hint`, `error`, `aria-describedby` (joined after them), `required`, `onChange`; `sortedOptions(options, locale)` sorts them by label | `bits-ui` Combobox; a searchable choice of one or several |
 | `ImageField` | `apps/frontend/src/lib/admin/components/imageField/index.ts` | `label`, `name`, `url` (the stored image), `hint`, `error`, `onChange` | the shared `Input` image kind in a posted form, with Remove; a removed stored image posts `<name>.remove` |
 | `ColorField` | `apps/frontend/src/lib/admin/components/colorField/index.ts` | `label`, `name`, `value` (`normal`, `dark`), `error`, `darkError` | two shared `Input` colours, posted as `<name>.normal` and `<name>.dark` |
-| `VisibilityNote` | `apps/frontend/src/lib/admin/components/visibilityNote/index.ts` | `name`, `visibility` (`writer.getVoterVisibility`), `confirmed`, `pending` | whether voters see an entity and every reason why not |
-| `Popover` | `apps/frontend/src/lib/admin/components/popover/index.ts` | `text`, `label`, bindable `isOpen`, `children(close)` | `bits-ui` Popover |
+| `VisibilityNote` | `apps/frontend/src/lib/admin/components/visibilityNote/index.ts` | `name`, `visibility` (`writer.getVoterVisibility`), `confirmed`, `prospective` | whether voters see an entity and every reason why not |
 | `DateField` | `apps/frontend/src/lib/admin/components/dateField/index.ts` | `label`, bindable `value` (`YYYY-MM-DD` or empty), `name`, `min`, `max`, `hint`, `error`, `required` | `bits-ui` DatePicker, in the interface's locale |
 | `FilterBar` | `apps/frontend/src/lib/admin/components/filterBar/index.ts` | `fields` (`search`, or `select` with options or a function of the values chosen), `kept`, `href(params)`, `testIdPrefix` | the search and filters of a list with the filters in use as removable links; a select above 20 options is a `Picker` |
 | `SelectionBar`, `createRowSelection` | `apps/frontend/src/lib/admin/components/selection/index.ts` | `label`, `count`, `children`; `rows`, `ids`, `table` (the `selection` of the table), `clear` | the actions on the selected rows |
 | `CollectionList` | `apps/frontend/src/lib/admin/components/collectionList/index.ts` | `testIdPrefix`, `filters`, `rows`, `total`, `columns`, `loadError`, `emptyText`, `noResultsText`, `pagination`, `sort`, `selection`, `bulk`, `emptyAction` | the shell of every list page: `FilterBar`, total, sortable headers (`sort`, with `sortKey` of `defineListQuery`), bulk actions, `AdminTable`, and what to say when it is empty, narrowed to nothing, past its last page or unread |
-| `EditorForm` | `apps/frontend/src/lib/admin/components/editorForm/index.ts` | `testIdPrefix`, `submitLabel`, `cancelHref`, `version`, `conflict`, `errors`, `refusal`, `reply`, `status`, `check`, `children` | the shell of every editor: `expectedVersion`, unsaved-changes guard, conflict and Reload, error summary, refusal, `FormActions`; `leave(href)` goes on without asking, as after a delete |
+| `EditorForm` | `apps/frontend/src/lib/admin/components/editorForm/index.ts` | `testIdPrefix`, `submitLabel`, `cancelHref`, `version`, `conflict`, `editsOnly` (the form posts only what was edited, and the conflict message says so), `errors`, `refusal`, `reply`, `status`, `check`, `children` | the shell of every editor: `expectedVersion`, unsaved-changes guard, conflict and Reload, error summary, refusal, `FormActions`; `leave(href)` goes on without asking, as after a delete |
 
 `apps/frontend/src/lib/admin/components/jobs` (`FeatureJobs`, `JobDetails`, `WithPolling`) and
 `apps/frontend/src/lib/admin/components/languageFeatures` (`LanguageSelector`) live in the same directory but are feature components built on the kit, not part of it.
-`apps/frontend/src/lib/admin/components/popup` holds what the popups share: where they are rendered, Escape and their look.
+`apps/frontend/src/lib/admin/components/popup` holds what the popups share: where they are rendered and placed, Escape and their look.
+A field that is not a `FormField` takes its hint, error and required marker from `FieldMessages` and `RequiredMark` of `formField`.
 
 A list page declares its address with `defineListQuery` (`apps/frontend/src/lib/admin/utils/listQuery.ts`):
 one `choiceKey`, `flagKey`, `uuidKey`, `searchKey` or `pageKey` per parameter gives the parser, the
@@ -77,6 +76,7 @@ texts), and `lib/admin/questions/import/` binds the questions' own (`QUESTION_TR
 | `ImportSummary` | the preview's summary band, seven counts in a fixed order, zeros included |
 | `ImportRow` | one plan row: title, meta line, errors and notices, and its change table (`compact` for an unchanged row without notices) |
 | `ImportChangeTable` | the field-level changes of one row, values alone for a create, now and after for an update |
+| `ImportCodes` | the registration codes an import made, downloaded at once and again on request |
 
 ### A described collection
 
@@ -91,16 +91,22 @@ write page code only for what is particular to it.
 3. `defineCollectionTransfer({ format, collections, fileSlug, rules, texts })` makes the `TransferDescription` of the dialogs
    with the generic words of `adminApp.collections.transfer`. `rules` are the planner's `ImportRules`;
    `rules.linkKeys` names the reference lists that are links, which the preview keeps when a file leaves them out and
-   offers to remove. `exportOptions` are checkboxes of the export, `fileFormats` and `limits` narrow or widen the files.
-   A transfer whose rows need more than their tables gives the list route a `StoredReader`; see `ENTITY_TRANSFER` with
-   `entityReader`, and `PROJECT_TRANSFER` with `projectReader`, which joins the rules of the other transfers.
+   offers to remove. `exportOptions` are checkboxes of the export, `jsonOnly` leaves only JSON files and `limits` sets how large a file may be.
+   `RowDetails` is a component for what a row shows besides its changes; `QuestionImportRowDetails` is the example.
+   A transfer whose rows need more than their tables gives the list route a `StoredReader`; see `QUESTION_TRANSFER`
+   with `questionReader`, `ENTITY_TRANSFER` with `entityReader`, and `PROJECT_TRANSFER` with `projectReader`, which joins the rules of the other transfers.
    `CollectionTransferActions` is the Import and Export buttons for a page that is not a `CollectionPage`.
+   It sends `adminRows_exported` and `adminRows_imported` with the `fileSlug` as `transfer`, and the pages of step 4 send
+   `adminRow_saved` with the collection's name, so page code sends neither. A new transfer or collection is first added to
+   those events' enums in `lib/analytics/events.schema.ts`; without it the code does not typecheck.
 4. The routes render `CollectionPage` and `CollectionEditor` (`collections/components/index.ts`). Each `+page.server.ts`
    exports the `load` and `actions` of `collectionListRoute`, `collectionNewRoute` or `collectionRowRoute`
-   (`#lib/server/admin/collectionRoutes.ts`; `collectionListLoad` alone for a list without a transfer). The row page's
+   (`#lib/server/admin/collectionRoutes.ts`; `collectionListLoad` alone for a list without a transfer, and
+   `structureListRoute` of `structureRoutes.ts` for the electoral structure). The row page's
    route parameter is `id` unless `collectionRowRoute` is given another, and a route that serves several collections gives
    a function from its parameters to the collection. They call the functions of
-   `#lib/server/admin/collectionPages.ts`, none of which takes a request, so other server code can call those directly.
+   `#lib/server/admin/collectionPages.ts` and `transferPages.ts`, none of which takes a request, so other server code
+   can call those directly.
    Add the routes to `pageviewRoutes.ts`, and a list's three transfer actions to `UNCAPPED_ACTIONS` in `bodySizeHandle.ts`.
 5. The page gets an entry in `ADMIN_FEATURE_PAGES` with the same permission.
 
@@ -113,7 +119,7 @@ The list reads every row and searches, sorts and pages them on the server, so it
 - `nameFields` names a row that has no one name column. A `derived` field is shown and never written, such as an alliance's
   members (`supabaseEntityAdminWriter.ts` reads them).
 - `entity` adds the image, the answers to information questions and the visibility note to the editor of a stored row.
-  `entityForm.ts` reads what they post, and the row's route needs `?/save` in `UNCAPPED_ACTIONS`.
+  `#lib/server/admin/entityForm.ts` reads what they post, and the row's route needs `?/save` in `UNCAPPED_ACTIONS`.
 - `lib/admin/structure/structure.ts` and `lib/admin/entities/entities.ts` are the real examples.
 
 Not covered yet: row selection, and filters besides the search. The contestant list has both; its bulk actions
@@ -121,10 +127,12 @@ Not covered yet: row selection, and filters besides the search. The contestant l
 
 ### Settings
 
-`apps/frontend/src/lib/admin/settings/settingsFields.ts` describes every stored setting: its path, kind of control, words, options and group.
+`apps/frontend/src/lib/admin/settings/settingsFields.ts` describes every stored setting: its path, type (which decides the control), words, options and group; `appField` writes one whose label is named by its path.
 A new setting needs a field there (the test names any that lacks one), its words in `adminApp.settings.json`, and a rule in
 `settingsAdvice.ts` if it can contradict something (`settingWarnings`) or takes something from the public (`settingEffects`).
-`SettingControl` draws a field by its kind, `SettingsForm` the form of a group; the server side is `lib/server/admin/settingsPages.ts`.
+`SettingControl` draws a field by its type, `SettingsForm` the form of a group; the server side is `lib/server/admin/settingsPages.ts`.
+A settings or text form posts only what the admin edited (`editedValues`, per language for a text), so a save over a newer version leaves
+what somebody else changed alone. Never post a whole group.
 
 ### Texts
 
@@ -135,8 +143,8 @@ unusable; a new rule needs its sentence in `TEXT_PROBLEM_LABELS` and `adminApp.t
 
 ### Nominations of an entity
 
-`EntityNominations` (`lib/admin/nominations/components/index.ts`) is the panel of any entity's nominations, with the dialog that
-adds and edits one; `NominationFields` is the form inside it, used by the page that creates a contestant as well. The server side is
+`EntityNominations` (`lib/admin/nominations/components/index.ts`; `data`, `collection`, `row`) is the panel of any entity's
+nominations, with the dialog that adds and edits one; `NominationFields` is the form inside it, used by the page that creates a contestant as well. The server side is
 `lib/server/admin/nominations.ts` (the choices, the save and the delete), and `entityRoutes.ts` adds it to the row page of a
 described entity collection. `nominationDraft.ts` holds the draft, its rules under the nomination shape and what is sent.
 `collections/fixtures/sampleCollection.ts` is a whole example, used by the tests.
@@ -227,7 +235,7 @@ the account screens and gates, `EntityProfileFields`, `Navigation`/`NavItem`.
 Phase 240 found no control that needed a library. The operator chose `bits-ui` for v2.24, for the
 controls native HTML has no accessible form of.
 
-- **What it draws:** `Picker`, `ActionsMenu`, `Popover`, `DateField`. A native control stays the first
+- **What it draws:** `Picker` and `DateField`. A native control stays the first
   choice: a `<select>` up to 20 options, a `<fieldset>` of checkboxes, visible buttons for primary actions.
 - **Import boundary:** `bits-ui` and `@internationalized/date` are importable only from
   `lib/admin/components/**`, and its `Dialog` and `AlertDialog` nowhere (`apps/frontend/eslint.config.mjs`,
@@ -238,8 +246,9 @@ controls native HTML has no accessible form of.
   (`popupTarget`) and takes Escape before the dialog does (`closeOnEscape`).
 - **Voter bundle:** `yarn check:voter-bundle` reads the production build and fails when a file the voter's
   pages load holds the library. CI runs it after the build.
-- **Known residue:** the date field's screen-reader announcement of a cleared part is the library's own
-  English "Empty".
+- **Announcements:** the library writes its own English into its live region. `DateField` rewords "Selected
+  Date:" with `localizeAnnouncement`. In 2.24.1 the date's parts announce nothing, because they take the
+  announcer before it is ready; after an upgrade that changes this, reword "Empty" in the same way.
 
 ## Baseline (production build at `8a68b5fa6`, 2026-12-12)
 

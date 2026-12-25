@@ -85,7 +85,7 @@ Creating an invitation sends nothing, and creates no entity and no user. What el
 
 `SupabaseAdminClient.createInvitations` of `@openvaa/dev-seed` passes `true` unless told otherwise; `createInvitations(items, { confirmEntity: false })` confirms no one.
 
-A confirmed entity with a confirmed nomination is visible to voters once the project is open, whether or not anyone has signed in for it, so an invitation changes what voters see only through what its call states. Confirmation also freezes the entity's name columns and its `short_name` for its own editor, so the person who signs in for an invited entity finds those fields read-only from the first sign-in, and only a holder of `entity.edit_immutable` can change them; see [Row-level security and column grants](/developers-guide/backend/authentication#row-level-security-and-column-grants).
+A confirmed entity with a confirmed nomination is visible to voters once the project is open and everything the nomination stands under is confirmed too, whether or not anyone has signed in for it, so an invitation changes what voters see only through what its call states. Confirmation also freezes the entity's name columns and its `short_name` for its own editor, so the person who signs in for an invited entity finds those fields read-only from the first sign-in, and only a holder of `entity.edit_immutable` can change them; see [Row-level security and column grants](/developers-guide/backend/authentication#row-level-security-and-column-grants).
 
 #### The nominations
 
@@ -214,7 +214,7 @@ The keys are rows of `private.access_throttle`, which no API role can read or wr
 ### What this does not do
 
 - **Registration with a bank identity claims no invitation.** `identity-callback` creates its own account and its own entity, and `claim_invitations` claims nothing for an account the identity provider created. A person an administrator invited who registers with a bank identity instead gets a second entity that is not linked to the invited one, and an administrator resolves the duplicate by hand.
-- **Creating an invitation announces nothing.** `create_invitations` sends no mail. The invited person learns of the invitation, or of the code, from the administrator, and asks for the sign-in link themselves.
+- **Creating an invitation announces nothing.** `create_invitations` sends no mail. The invited person learns of the invitation, or of the code, from the administrator, who can mail the invited addresses with the [announcement](/developers-guide/backend/email#the-announcement), and asks for the sign-in link themselves.
 
 ### Tests
 

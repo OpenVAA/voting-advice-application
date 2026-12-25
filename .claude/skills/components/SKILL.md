@@ -375,11 +375,11 @@ both to the published contact (the app settings' `admin.email`), never an opted-
 ## Admin kit
 
 The Admin App's own kit (`apps/frontend/src/lib/admin/components/`), what each kit component replaces,
-the decision not to adopt `bits-ui` and the bundle and CSS baseline it was made against are in
+the decision to use `bits-ui` for two controls, its import boundary and the bundle and CSS measurements are in
 [admin-kit.md](admin-kit.md). The delivered kit is `FormField`, `CheckboxGroup`, `LocalizedField`,
 `ErrorSummary`, `AdminDialog`, `ConfirmDialog`, `StatusBanner` (success and error banners
 dismissible), `EmptyState`, `AdminTable`, `Pagination`, the page frame `AdminPage`, the sticky save
-row `FormActions`, the `bits-ui` controls `Picker`, `ActionsMenu`, `Popover` and `DateField`, and the
+row `FormActions`, the `bits-ui` controls `Picker` and `DateField`, and the
 shells `FilterBar`, `SelectionBar`, `CollectionList` and `EditorForm`; `admin-kit.md` gives each one's import path and props and the rules the markup guard,
 the `admin-a11y-scan` project and the page, save-row and message-placement conventions hold them to. Read it before adding an Admin control or any UI library.
 It also lists the question-management components (`apps/frontend/src/lib/admin/questions/components/`

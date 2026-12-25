@@ -126,7 +126,7 @@ Settings related to the matching algorithm.
   - `manhattan`: the distances are summed. This is the default.
   - `euclidean`: the square root of the sum of the squared distances. One large disagreement weighs more than several small ones of the same total.
 
-  The directional metric the matching algorithm also supports is not offered. A value other than these two is ignored and the default applies. See [Matching](/publishers-guide/preparing/matching) for which metric suits which kind of VAA. There is no Admin App control for this setting yet.
+  The directional metric the matching algorithm also supports is not offered. A value other than these two is ignored and the default applies. See [Matching](/publishers-guide/preparing/matching) for which metric suits which kind of VAA.
 
 - `minimumAnswers`: The minimum number of voter answers needed before matching results are available. Default: `5`.
 - `organizationMatching`: The method with which parties are matched, and with them factions and electoral alliances. The options are:
@@ -139,7 +139,7 @@ Settings related to the matching algorithm.
   - `normal-double`: the weights 1× and 2×.
   - a list of your own options, each `{ "weight": <number>, "label": <optional text in each language> }`, such as `[{ "weight": 1 }, { "weight": 3, "label": { "en": "Very important" } }]`. The list needs at least two options, every weight must be a positive number and different from the others, and exactly one option must have the weight 1, which is the one selected by default.
 
-  An option without a label is labelled with its weight written in the language's number format followed by ×, e.g. `0,5×` in Finnish. Each option also has a tooltip, read out by screen readers, naming its weight. A value that breaks any of these rules is ignored and weights stay off. There is no Admin App control for this setting yet.
+  An option without a label is labelled with its weight written in the language's number format followed by ×, e.g. `0,5×` in Finnish. Each option also has a tooltip, read out by screen readers, naming its weight. A value that breaks any of these rules is ignored and weights stay off. On the Settings page you choose between no weights and the ready-made sets; a list of your own is written to the stored settings by a developer.
 
 ### `questions`
 
@@ -165,7 +165,7 @@ Settings related to the question view.
 
   The `entityType` must be one of `results.sections`, or the preview is not shown. A `numResults` above 10 is treated as 10, and a `minimumAnswers` below `matching.minimumAnswers` is raised to it. A value of the wrong kind, such as an unknown `entityType` or a `numResults` below 1, turns the preview off. If the voter opens the preview before reaching `minimumAnswers`, it says how many more answers are needed. The voter's own choice to open or close it lasts until they start over.
 
-  Showing match percentages after only a few answers can anchor the voter to an early favourite or steer their answers toward that candidate or party. This is why the preview is off by default. Setting `contents` to `[]` hides the percentages, and a higher `minimumAnswers` reduces the noise of the early matches. There is no Admin App control for this setting yet.
+  Showing match percentages after only a few answers can anchor the voter to an early favourite or steer their answers toward that candidate or party. This is why the preview is off by default. Setting `contents` to `[]` hides the percentages, and a higher `minimumAnswers` reduces the noise of the early matches.
 
 - `showArgumentsInBasicInfo`: Whether a statement's pros and cons are also shown inside the basic "Read more" info on the voter's statement page, after the info text. A statement with pros and cons but no info text then gets the "Read more" button too. The extended info dialog shows the pros and cons either way. Only applies to the Voter App. Default: `false`.
 - `showCategoryTags`: Whether to show the category tag along the question text. Default: `true`.
@@ -207,7 +207,7 @@ Settings related to election and constituency selection. Apart from `fewNominati
 
     Default: `["results", "picker"]`. An empty list shows the warning nowhere.
 
-  On the pickers, the count is the published nominations in the constituency. In the results, it is the candidates or parties the list actually shows, after `entities.hideIfMissingAnswers` has hidden those with missing answers, so the two counts can differ for the same election. A value that breaks any of these rules is ignored and no warning is shown. There is no Admin App control for this setting yet.
+  On the pickers, the count is the published nominations in the constituency. In the results, it is the candidates or parties the list actually shows, after `entities.hideIfMissingAnswers` has hidden those with missing answers, so the two counts can differ for the same election. A value that breaks any of these rules is ignored and no warning is shown.
 
 - `showElectionTags`: Whether to show the election tags along the question text. Default: `true`.
 - `startFromConstituencyGroup`: If set to the id of a `ConstituencyGroup` and there are multiple elections, the constituency selection page with this group as the only option will be shown first and the possible election selection only afterwards. Only those elections that are applicable to the selected constituency or its ancestors are shown. Election selection will be bypassed the same way as normally. Not set by default.
@@ -217,7 +217,7 @@ Settings related to election and constituency selection. Apart from `fewNominati
 Settings related to access to the applications.
 
 - `contestantApp`: If `true`, the Contestant App (the app candidates and parties use, named after `servedEntityTypes`; see below) can be accessed. Default: `true`.
-- `underMaintenance`: If `true`, an under maintenance page is shown in place of every page of the Voter App and the Contestant App. The Admin App stays open, so that maintenance can be ended there. Default: `false`.
+- `underMaintenance`: If `true`, an under maintenance page is shown in place of every page of the Voter App and the Contestant App. The Admin App stays open, so that maintenance can be ended there, and so does the page that the links in the apps' emails open, through which administrators sign in. Default: `false`.
 - `contestantEditing`: What candidates and parties may still edit in the Contestant App. Administrators and project editors can always edit everything. Default: `open`.
   - `open`: Candidates and parties edit their answers, profile and nominations.
   - `nominationsLocked`: They can no longer add, change or remove their own nominations, and still edit their answers and profile.

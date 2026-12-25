@@ -1,6 +1,6 @@
 # Nominations
 
-A nomination is a row of `public.nominations`: one entity, in one election, one constituency and one round, optionally under a parent nomination. An entity's own editor may write its nominations; an administrator confirms each before voters see it. The rules below bind every writer unless one says otherwise. The Contestant App's side is in [Defining nominations](/developers-guide/contestant-app/defining-nominations).
+A nomination is a row of `public.nominations`: one entity, in one election, one constituency and one round, optionally under a parent nomination. An entity's own editor may write its nominations; an administrator confirms each before voters see it. Voters see a nomination only when it, its entity, and every nomination above it with that one's entity are confirmed: a confirmed candidate under an unconfirmed party stays hidden until the party and its nomination are confirmed. The rules below bind every writer unless one says otherwise. The Contestant App's side is in [Defining nominations](/developers-guide/contestant-app/defining-nominations).
 
 ## The nomination shape
 
