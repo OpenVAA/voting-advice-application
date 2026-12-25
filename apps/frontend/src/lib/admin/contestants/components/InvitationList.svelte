@@ -2,19 +2,22 @@
 
 # Invitation list
 
-The invitations of a contestant on the Admin App's contestant page, and the form that invites a new address.
+The invitations of a contestant on the Admin App's contestant page, the form that invites a new address and the button that makes a registration code.
 
 - Each invitation shows its kind, its address, its state, when it was made and when it expires.
 - An open invitation can be reissued, an email invitation to a changed address, once the admin confirms in a prompt in place of the button; an open email invitation's sign-in link can be sent or copied.
-- A registration code made by reissuing a code invitation is shown above the list, in a read-only field with a copy button, until the admin dismisses it: it cannot be read again. The field carries `issuedCodeInputId`, so the page can move focus to it once the code is made.
+- Only the ways of inviting that the project allows are offered; with none, a sentence says so.
+- A registration code that was made is shown above the list, in a read-only field with a copy button, until the admin dismisses it: it cannot be read again. The field carries `issuedCodeInputId`, so the page can move focus to it once the code is made.
 - A suspended invitation is open but not honoured while the project does not allow its way of registering or the Contestant App is closed: it can be reissued, and no link is offered for it.
 - The new-invitation form's address input carries `inviteInputId`, so the page can move focus to it, as it does after removing an account's access.
 - Every control is a form posted to one of the page's actions, enhanced with `submit`.
 
 ### Properties
 
+- `entityType`: the contestant's type.
 - `invitations`: the invitations.
-- `issuedCode`: Bindable. The registration code a reissue just made, or `null`. Dismissing it sets it to `null`.
+- `modes`: the ways of inviting that the project allows.
+- `issuedCode`: Bindable. The registration code just made, or `null`. Dismissing it sets it to `null`.
 - `contestantName`: the contestant's name, which the copy-link warning names.
 - `inviteInputId`: the id of the new-invitation address input.
 - `issuedCodeInputId`: the id of the read-only field that shows an issued registration code.
@@ -25,7 +28,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
 ### Usage
 
 ```tsx
-<InvitationList {invitations} bind:issuedCode contestantName="Anna Aalto" inviteInputId="invite" issuedCodeInputId="issued-code" {submit} />
+<InvitationList entityType="candidate" {invitations} modes={['email', 'code']} bind:issuedCode contestantName="Anna Aalto" inviteInputId="invite" issuedCodeInputId="issued-code" {submit} />
 ```
 -->
 
@@ -36,15 +39,17 @@ The invitations of a contestant on the Admin App's contestant page, and the form
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
+  import ContestantLinkButtons from './ContestantLinkButtons.svelte';
   import CopyableValue from './CopyableValue.svelte';
-  import CopyLinkDialog from './CopyLinkDialog.svelte';
   import { preventImplicitSubmit, submitIfValid } from '../confirmedForm';
   import type { ContestantInvitationDetail } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/index.ts';
   import type { InvitationListProps } from './InvitationList.type';
 
   let {
+    entityType,
     invitations,
+    modes,
     issuedCode = $bindable(null),
     contestantName,
     inviteInputId,
@@ -117,7 +122,8 @@ The invitations of a contestant on the Admin App's contestant page, and the form
             {#if invitation.email}
               · <span class="break-all" data-testid="admin-contestant-invitation-email">{invitation.email}</span>
             {/if}
-            · <span data-testid="admin-contestant-invitation-state">{t(STATE_KEYS[invitation.state])}</span>
+            ·
+            <span data-testid="admin-contestant-invitation-state">{t(STATE_KEYS[invitation.state])}</span>
           </p>
           <p class="text-sm">
             {t('adminApp.contestants.invitation.created', { date: dateOf(invitation.created_at) })} ·
@@ -152,6 +158,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
                 modalTitle={t('adminApp.contestants.dialogs.replaceInvitation.title')}
                 confirmLabel={t('adminApp.contestants.actions.replaceInvitation')}
                 onConfirm={() => submitIfValid(replaceForms[invitation.id])}
+                class="w-auto"
                 data-testid="admin-contestant-replace-invitation">
                 <p data-testid="admin-contestant-replace-invitation-body">
                   {t('adminApp.contestants.dialogs.replaceInvitation.body')}
@@ -160,20 +167,13 @@ The invitations of a contestant on the Admin App's contestant page, and the form
             </div>
             {#if invitation.kind === 'email' && invitation.state === 'open'}
               <div class="gap-sm flex flex-wrap">
-                <form method="POST" action="?/sendLink" use:enhance={submit}>
-                  <input type="hidden" name="invitationId" value={invitation.id} />
-                  <Button
-                    type="submit"
-                    text={t('adminApp.contestants.actions.sendLink')}
-                    disabled={!!noLinkReasonId}
-                    disabledReasonId={noLinkReasonId}
-                    data-testid="admin-contestant-invitation-send-link" />
-                </form>
-                <CopyLinkDialog
+                <ContestantLinkButtons
+                  {entityType}
                   target={{ invitationId: invitation.id }}
                   {contestantName}
                   {noLinkReasonId}
-                  data-testid="admin-contestant-invitation-copy-link" />
+                  {submit}
+                  testIdPrefix="admin-contestant-invitation" />
               </div>
             {/if}
           {/if}
@@ -182,26 +182,40 @@ The invitations of a contestant on the Admin App's contestant page, and the form
     </ul>
   {/if}
 
-  <form
-    method="POST"
-    action="?/createInvitation"
-    use:enhance={submit}
-    class="gap-sm flex flex-wrap items-end"
-    data-testid="admin-contestant-create-invitation-form">
-    <FormField
-      type="email"
-      id={inviteInputId}
-      label={t('adminApp.contestants.dialogs.createInvitation.label')}
-      hint={t('adminApp.contestants.dialogs.createInvitation.body')}
-      name="email"
-      required
-      autocomplete="off"
-      containerProps={{ class: 'grow' }}
-      data-testid="admin-contestant-create-invitation-input" />
-    <Button
-      type="submit"
-      text={t('adminApp.contestants.actions.createInvitation')}
-      class="w-auto"
-      data-testid="admin-contestant-create-invitation" />
-  </form>
+  {#if modes.length === 0}
+    <p data-testid="admin-contestant-no-invitation-modes">{t('adminApp.invitations.notAllowed')}</p>
+  {/if}
+  {#if modes.includes('email')}
+    <form
+      method="POST"
+      action="?/createInvitation"
+      use:enhance={submit}
+      class="gap-sm flex flex-wrap items-end"
+      data-testid="admin-contestant-create-invitation-form">
+      <FormField
+        type="email"
+        id={inviteInputId}
+        label={t('adminApp.contestants.dialogs.createInvitation.label')}
+        hint={t('adminApp.contestants.dialogs.createInvitation.body')}
+        name="email"
+        required
+        autocomplete="off"
+        containerProps={{ class: 'grow' }}
+        data-testid="admin-contestant-create-invitation-input" />
+      <Button
+        type="submit"
+        text={t('adminApp.contestants.actions.createInvitation')}
+        class="w-auto"
+        data-testid="admin-contestant-create-invitation" />
+    </form>
+  {/if}
+  {#if modes.includes('code')}
+    <form method="POST" action="?/createCode" use:enhance={submit}>
+      <Button
+        type="submit"
+        text={t('adminApp.invitations.makeCode')}
+        class="w-auto"
+        data-testid="admin-contestant-create-code" />
+    </form>
+  {/if}
 </div>

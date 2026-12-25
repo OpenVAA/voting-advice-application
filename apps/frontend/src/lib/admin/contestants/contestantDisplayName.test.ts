@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { contestantDisplayName } from './contestantDisplayName';
+import { contestantDisplayName, contestantRowName } from './contestantDisplayName';
 
 const NO_NAME = 'No name';
 
@@ -27,5 +27,13 @@ describe('contestantDisplayName', () => {
   test('an organization with neither a name nor a short name is given the text for no name', () => {
     expect(contestantDisplayName('organization', { name: null, shortName: null }, 'en', NO_NAME)).toBe(NO_NAME);
     expect(contestantDisplayName('organization', { name: { en: '  ' } }, 'en', NO_NAME)).toBe(NO_NAME);
+  });
+});
+
+describe('contestantRowName', () => {
+  test('names a row by the names of its type', () => {
+    const row = { first_name: 'Alpha', last_name: 'Listed', name: { en: 'Party' }, short_name: null };
+    expect(contestantRowName('candidate', row, 'en', NO_NAME)).toBe('Alpha Listed');
+    expect(contestantRowName('organization', row, 'en', NO_NAME)).toBe('Party');
   });
 });

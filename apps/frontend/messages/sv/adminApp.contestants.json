@@ -16,13 +16,19 @@
       "passwordNotSet": "Inget lösenord",
       "passwordSet": "Lösenord angivet",
       "privileged": "Det här kontot har, eller är inbjudet till, mer åtkomst än en kandidat och kan därför inte ändras här.",
-      "signInMethod": "Loggar in med"
+      "signInMethod": "Loggar in med",
+      "identifiers": {
+        "identity_code": "Personbeteckning",
+        "birth_date": "Födelsedatum",
+        "other": "En annan identifierare"
+      }
     },
     "actions": {
       "changeAddress": "Byt adress",
       "confirm": "Bekräfta",
       "copy": "Kopiera",
       "copyLink": "Kopiera inloggningslänk",
+      "copyReset": "Kopiera länk för lösenordsåterställning",
       "createInvitation": "Bjud in",
       "detach": "Ta bort åtkomst",
       "replaceInvitation": "Förnya inbjudan",
@@ -30,6 +36,7 @@
       "save": "Spara namnen",
       "saveAgain": "Spara namnen igen",
       "sendLink": "Skicka inloggningslänk",
+      "sendReset": "Skicka lösenordsåterställning",
       "unconfirm": "Ta bort bekräftelse",
       "uploadImage": "Ladda upp bild"
     },
@@ -40,6 +47,7 @@
       "email": "E-post",
       "externalId": "Externt id",
       "identifier": "Personlig identifierare",
+      "links": "Inloggningshjälp",
       "name": "Namn",
       "nominationsRegion": "Nomineringar per val",
       "party": "Parti",
@@ -57,17 +65,15 @@
         "title": "Byt adress"
       },
       "confirm": {
-        "body": {
-          "candidate": "Väljarna ser {contestant} när också en av nomineringarna och den nomineringens parti är bekräftade, och kandidaten kan inte längre ändra sitt namn.",
-          "organization": "Väljarna ser {contestant} när också en av nomineringarna och den nomineringens valallians, om den har en, är bekräftade, och kandidaten kan inte längre ändra sitt namn."
-        },
+        "body": "Väljarna ser {contestant} när också en av nomineringarna är bekräftad, och kandidaten kan inte längre ändra sitt namn.",
         "title": "Bekräfta kandidat"
       },
       "copyLink": {
         "body": "Den som har den här länken kan logga in som {contestant}. Behandla den som ett lösenord: ge den bara till dem, via en kanal du litar på. Den fungerar en gång och bara tills en nyare länk skapas.",
         "label": "Inloggningslänk",
-        "show": "Visa länken",
-        "title": "Kopiera inloggningslänk"
+        "resetBody": "Den som har den här länken kan välja ett nytt lösenord och logga in som {contestant}. Behandla den som ett lösenord: ge den bara till dem, via en kanal du litar på. Den fungerar en gång och bara tills en nyare länk skapas.",
+        "resetLabel": "Länk för lösenordsåterställning",
+        "show": "Visa länken"
       },
       "createInvitation": {
         "body": "Inbjudan skapas för adressen. Skicka inloggningslänken för att leverera den.",
@@ -95,11 +101,23 @@
       "noImage": "Ingen bild"
     },
     "filters": {
-      "any": "Alla",
-      "apply": "Använd filter",
       "confirmed": "Bekräftelse",
-      "constituency": "Valkrets",
-      "state": "Konto"
+      "infoComplete": "Allt är ifyllt",
+      "infoMissing": "Något saknas",
+      "lastSignIns": {
+        "last7Days": "Under de senaste 7 dagarna",
+        "over30Days": "För mer än 30 dagar sedan",
+        "over7Days": "För mer än 7 dagar sedan"
+      },
+      "nominatedNo": "Inga nomineringar",
+      "nominatedYes": "Har nomineringar",
+      "opinions": "Åsiktsfrågor",
+      "requiredInfo": "Obligatoriska uppgifter",
+      "state": "Konto",
+      "unansweredCounts": {
+        "all": "Ingen är besvarad",
+        "any": "Några är obesvarade"
+      }
     },
     "history": {
       "actions": {
@@ -108,11 +126,13 @@
         "editorDetach": "Åtkomst borttagen",
         "entityConfirm": "Bekräftad",
         "entityCreate": "Skapade kandidaten",
+        "entityDelete": "Raderade kandidaten",
         "entityImage": "Bild ändrad",
         "entityUnconfirm": "Bekräftelse borttagen",
-        "entityUpdate": "Namn redigerade",
+        "entityUpdate": "Uppgifter redigerade",
         "identifierReveal": "Personlig identifierare visad",
         "invitationAddress": "Inbjudans adress bytt",
+        "invitationAnnounce": "Inbjudan meddelad med e-post",
         "invitationCreate": "Inbjudan skapad",
         "invitationReissue": "Inbjudan förnyad",
         "linkCopy": "Inloggningslänk kopierad",
@@ -128,7 +148,10 @@
         "nominationSymbol": "Ändrade en nominerings symbol",
         "nominationUnconfirm": "Tog bort bekräftelsen av en nominering",
         "nominationsWrite": "Nomineringar redigerade",
-        "profileWrite": "Profil redigerad"
+        "profileWrite": "Profil redigerad",
+        "resetCopy": "Länk för lösenordsåterställning kopierad",
+        "resetSend": "Länk för lösenordsåterställning skickad",
+        "mailSend": "Massutskick skickat"
       },
       "actor": "av {actor}",
       "changedFields": "Ändrat: {fields}",
@@ -152,6 +175,15 @@
         "open": "Öppen",
         "suspended": "Vilande tills detta sätt att registrera sig slås på och kandidatappen är öppen"
       }
+    },
+    "links": {
+      "noContestantApp": "Ingen adress hittades för projektets kandidatapp, så ingen länk kan skapas. Om projektet har en adress, ladda om sidan.",
+      "none": "Det finns ingen adress att skicka en länk till. Öppna kandidatens sida för att bjuda in en.",
+      "open": "Skicka en länk",
+      "openFor": "Skicka en länk: {name}",
+      "resetSentTo": "{name}: Länken för lösenordsåterställning skickades.",
+      "sentTo": "{name}: Inloggningslänken skickades.",
+      "title": "Skicka eller kopiera en länk: {name}"
     },
     "loadFailed": "Kandidaterna kunde inte laddas. Försök igen.",
     "noName": "Inget namn",
@@ -183,11 +215,9 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Väljarna ser {contestant} i {election}, {constituency}, när också kandidaten är bekräftad.",
-          "bodyVisible": {
-            "candidate": "Väljarna ser {contestant} i {election}, {constituency}, när också nomineringens parti, om den har ett, är bekräftat.",
-            "organization": "Väljarna ser {contestant} i {election}, {constituency}, när också nomineringens valallians, om den har en, är bekräftad."
-          },
-          "title": "Bekräfta den här nomineringen?"
+          "bodyVisible": "Väljarna ser {contestant} i {election}, {constituency}.",
+          "title": "Bekräfta den här nomineringen?",
+          "alsoConfirms": "{parent} är inte bekräftad än och bekräftas samtidigt, med sin egen nominering där."
         },
         "confirmAll": {
           "bodyHidden": {
@@ -195,10 +225,11 @@
             "organization": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i dem när också kandidaten är bekräftad. En nominering med en obehandlad begäran om valallians lämnas utanför."
           },
           "bodyVisible": {
-            "candidate": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i var och en av dem när också dess parti, om den har ett, är bekräftat. En nominering med en obehandlad partibegäran lämnas utanför.",
-            "organization": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i var och en av dem när också dess valallians, om den har en, är bekräftad. En nominering med en obehandlad begäran om valallians lämnas utanför."
+            "candidate": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i var och en av dem. En nominering med en obehandlad partibegäran lämnas utanför.",
+            "organization": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i var och en av dem. En nominering med en obehandlad begäran om valallians lämnas utanför."
           },
-          "title": "Bekräfta alla nomineringar"
+          "title": "Bekräfta alla nomineringar",
+          "alsoConfirms": "De partier, fraktioner och valallianser som de hör under och som inte är bekräftade än bekräftas samtidigt."
         },
         "unconfirm": {
           "body": "Väljarna ser inte längre {contestant} i {election}, {constituency}, förrän nomineringen bekräftas igen.",
@@ -252,6 +283,7 @@
       "invitationReplaced": "Inbjudan förnyades.",
       "linkCopied": "Länken kopierades.",
       "linkSent": "Inloggningslänken skickades.",
+      "resetSent": "Länken för lösenordsåterställning skickades.",
       "saved": "Sparat."
     },
     "page": {

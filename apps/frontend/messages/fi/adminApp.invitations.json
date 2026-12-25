@@ -1,0 +1,118 @@
+{
+  "adminApp.invitations": {
+    "added": "Ehdokas lisättiin",
+    "announce": {
+      "action": "Ilmoita kutsuista",
+      "audience": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Kukaan ei saisi viestiä.",
+            "count=1": "Viesti lähtee 1 osoitteeseen.",
+            "count=*": "Viesti lähtee {count} osoitteeseen."
+          }
+        }
+      ],
+      "body": "Valittuja ehdokkaita muokkaamaan sähköpostilla kutsutut, jotka eivät ole vielä käyttäneet kutsua, saavat viestin, joka kertoo sovelluksen nimen ja mistä kirjautumislinkin voi pyytää. Viestissä ei ole linkkiä, jolla pääsisi kirjautumaan.",
+      "confirm": "Lähetä viestit",
+      "counting": "Lasketaan vastaanottajia…",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 valitulla ehdokkaalla ei ole avointa sähköpostikutsua, joten hänet jätetään pois.",
+            "count=*": "{count} valitulla ehdokkaalla ei ole avointa sähköpostikutsua, joten heidät jätetään pois."
+          }
+        }
+      ],
+      "started": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Viestiä lähetetään 1 osoitteeseen. Seuraa lähetystä Joukkopostitus-sivulla.",
+            "count=*": "Viestiä lähetetään {count} osoitteeseen. Seuraa lähetystä Joukkopostitus-sivulla."
+          }
+        }
+      ],
+      "title": "Ilmoita kutsuista sähköpostilla"
+    },
+    "bulk": {
+      "clear": "Tyhjennä valinta",
+      "collecting": "Valitaan…",
+      "label": "Valittujen ehdokkaiden toiminnot",
+      "selectAll": "Valitse kaikki {count}",
+      "selectPage": "Valitse kaikki tämän sivun ehdokkaat",
+      "selectRow": "Valitse {name}",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ehdokas valittu",
+            "count=*": "{count} ehdokasta valittu"
+          }
+        }
+      ],
+      "tooMany": "{count} ehdokasta valittu. Näin monelle kerralla voi vain kirjoittaa viestin."
+    },
+    "code": "Rekisteröintikoodilla",
+    "codeCreated": "Rekisteröintikoodi luotiin. Kopioi se nyt: sitä ei voi näyttää uudelleen.",
+    "codeHint": "Koodi näytetään kerran heti tallennuksen jälkeen. Anna se ehdokkaalle itse.",
+    "codeShown": "Kopioi rekisteröintikoodi nyt ja anna se ehdokkaalle: sitä ei voi näyttää uudelleen. Uuden koodin voi luoda ehdokkaan sivulla.",
+    "codes": {
+      "action": "Luo rekisteröintikoodit",
+      "body": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Yksi ehdokas saa oman rekisteröintikoodin. Koodi ladataan taulukkotiedostona; mitään ei lähetetä. Ehdokas, jolla on käyttäjätili tai avoin sähköpostikutsu, ei saa koodia.",
+            "count=*": "{count} ehdokasta saa kukin oman rekisteröintikoodin. Koodit ladataan yhtenä taulukkotiedostona; mitään ei lähetetä. Ehdokas, jolla on käyttäjätili tai avoin sähköpostikutsu, ei saa koodia."
+          }
+        }
+      ],
+      "confirm": "Luo ja lataa",
+      "existing": "Ehdokas, jolla on käyttämätön rekisteröintikoodi",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ehdokas ei saanut koodia, koska hänellä on jo käyttäjätili tai kutsu tai häntä ei enää ole.",
+            "count=*": "{count} ehdokasta ei saanut koodia, koska heillä on jo käyttäjätili tai kutsu tai heitä ei enää ole."
+          }
+        }
+      ],
+      "made": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 rekisteröintikoodi luotiin. Tiedosto ladattiin.",
+            "count=*": "{count} rekisteröintikoodia luotiin. Tiedosto ladattiin."
+          }
+        }
+      ],
+      "none": "Koodeja ei luotu.",
+      "progress": "{done}/{total} valmiina",
+      "replace": "Saa uuden koodin, ja vanha koodi lakkaa toimimasta",
+      "skip": "Pitää sen eikä saa uutta koodia",
+      "stopped": "Jokin meni pieleen, kun {done}/{total} ehdokasta oli käsitelty. Tähän asti luodut koodit ladattiin. Jatka lopuilla yrittämällä uudelleen: seuraavassa tiedostossa on kaikki koodit.",
+      "title": "Luo rekisteröintikoodit",
+      "warning": "Koodeja ei voi näyttää uudelleen. Säilytä tiedosto turvallisesti: kuka tahansa, jolla on koodi, voi rekisteröityä kyseisenä ehdokkaana."
+    },
+    "email": "Sähköpostilla",
+    "emailHint": "Tallennettaessa ei lähetetä mitään. Lähetä kirjautumislinkki ehdokkaan sivulta tai ilmoita kutsuista luettelosta.",
+    "emailMissing": "Anna kelvollinen sähköpostiosoite.",
+    "how": "Kutsumistapa",
+    "later": "Kutsu myöhemmin",
+    "makeCode": "Luo rekisteröintikoodi",
+    "modeRefused": "Projekti ei enää salli tätä rekisteröitymistapaa. Lataa sivu uudelleen.",
+    "notAllowed": "Projektin asetukset eivät salli tämän tyyppisten ehdokkaiden rekisteröityä sähköpostilla tai koodilla, joten täällä ei voi kutsua ketään.",
+    "openContestant": "Avaa ehdokkaan sivu",
+    "title": "Kutsu"
+  }
+}

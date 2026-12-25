@@ -1,0 +1,118 @@
+{
+  "adminApp.invitations": {
+    "added": "Le candidat a été ajouté",
+    "announce": {
+      "action": "Annoncer les invitations",
+      "audience": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Personne ne recevrait le message.",
+            "count=1": "Le message est envoyé à 1 adresse.",
+            "count=*": "Le message est envoyé à {count} adresses."
+          }
+        }
+      ],
+      "body": "Les personnes invitées par e-mail à gérer les candidats sélectionnés et qui n’ont pas encore utilisé leur invitation reçoivent un message qui nomme l’application et indique où demander un lien de connexion. Le message ne contient aucun lien permettant de se connecter.",
+      "confirm": "Envoyer les messages",
+      "counting": "Calcul du nombre de destinataires…",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidat sélectionné n’a pas d’invitation ouverte par e-mail et n’est pas concerné.",
+            "count=*": "{count} candidats sélectionnés n’ont pas d’invitation ouverte par e-mail et ne sont pas concernés."
+          }
+        }
+      ],
+      "started": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Le message est en cours d’envoi à 1 adresse. Suivez l’envoi sous « Envois groupés ».",
+            "count=*": "Le message est en cours d’envoi à {count} adresses. Suivez l’envoi sous « Envois groupés »."
+          }
+        }
+      ],
+      "title": "Annoncer les invitations par e-mail"
+    },
+    "bulk": {
+      "clear": "Effacer la sélection",
+      "collecting": "Sélection en cours…",
+      "label": "Actions sur les candidats sélectionnés",
+      "selectAll": "Tout sélectionner ({count})",
+      "selectPage": "Sélectionner tous les candidats de la page",
+      "selectRow": "Sélectionner {name}",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidat sélectionné",
+            "count=*": "{count} candidats sélectionnés"
+          }
+        }
+      ],
+      "tooMany": "{count} candidats sélectionnés. Pour autant à la fois, seul un e-mail peut être écrit."
+    },
+    "code": "Avec un code d’inscription",
+    "codeCreated": "Le code d’inscription a été créé. Copiez-le maintenant : il ne pourra plus être affiché.",
+    "codeHint": "Le code est affiché une seule fois, juste après l’enregistrement. Transmettez-le vous-même au candidat.",
+    "codeShown": "Copiez maintenant le code d’inscription et transmettez-le au candidat : il ne pourra plus être affiché. Un nouveau code peut être créé sur la page du candidat.",
+    "codes": {
+      "action": "Créer des codes d’inscription",
+      "body": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Un candidat reçoit son propre code d’inscription. Le code est téléchargé dans une feuille de calcul ; rien n’est envoyé. Un candidat ayant un compte ou une invitation ouverte par e-mail ne reçoit pas de code.",
+            "count=*": "{count} candidats reçoivent chacun leur code d’inscription. Les codes sont téléchargés dans une seule feuille de calcul ; rien n’est envoyé. Un candidat ayant un compte ou une invitation ouverte par e-mail ne reçoit pas de code."
+          }
+        }
+      ],
+      "confirm": "Créer et télécharger",
+      "existing": "Un candidat ayant un code d’inscription inutilisé",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidat n’a pas reçu de code, parce qu’il a déjà un compte ou une invitation, ou parce qu’il n’existe plus.",
+            "count=*": "{count} candidats n’ont pas reçu de code, parce qu’ils ont déjà un compte ou une invitation, ou parce qu’ils n’existent plus."
+          }
+        }
+      ],
+      "made": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 code d’inscription a été créé. Le fichier a été téléchargé.",
+            "count=*": "{count} codes d’inscription ont été créés. Le fichier a été téléchargé."
+          }
+        }
+      ],
+      "none": "Aucun code n’a été créé.",
+      "progress": "{done} sur {total} traités",
+      "replace": "Reçoit un nouveau code, et l’ancien cesse de fonctionner",
+      "skip": "Le conserve et ne reçoit pas de nouveau code",
+      "stopped": "Une erreur s’est produite après {done} candidats sur {total}. Les codes déjà créés ont été téléchargés. Réessayez pour continuer avec les autres : le fichier suivant contiendra tous les codes.",
+      "title": "Créer des codes d’inscription",
+      "warning": "Les codes ne pourront plus être affichés. Conservez le fichier en lieu sûr : toute personne ayant un code peut s’inscrire en tant que ce candidat."
+    },
+    "email": "Par e-mail",
+    "emailHint": "Rien n’est envoyé à l’enregistrement. Envoyez un lien de connexion depuis la page du candidat, ou annoncez les invitations depuis la liste.",
+    "emailMissing": "Renseignez une adresse e-mail valide.",
+    "how": "Mode d’invitation",
+    "later": "Inviter plus tard",
+    "makeCode": "Créer un code d’inscription",
+    "modeRefused": "Le projet n’autorise plus ce mode d’inscription. Rechargez la page.",
+    "notAllowed": "Les paramètres du projet ne permettent pas aux candidats de ce type de s’inscrire par e-mail ou avec un code : personne ne peut être invité ici.",
+    "openContestant": "Ouvrir la page du candidat",
+    "title": "Invitation à s’inscrire"
+  }
+}

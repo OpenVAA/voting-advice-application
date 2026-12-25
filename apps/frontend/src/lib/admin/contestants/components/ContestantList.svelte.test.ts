@@ -1,8 +1,8 @@
 /**
- * `ContestantTable.svelte` and `NominationCell.svelte`: the contestant list's table, with a caption, column headers, one row per contestant linking to that contestant's page, the columns in a labelled, focusable scroll region, and a nomination cell per election.
+ * `ContestantList.svelte` and `NominationCell.svelte`: the contestant list's table, with a caption, column headers, one row per contestant linking to that contestant's page, the columns in a labelled, focusable scroll region, and a nomination cell per election.
  */
 
-import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
+import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { contestantColumns } from '../columns';
 import type { ContestantListNomination, ContestantListRow, ServedEntityType } from '@openvaa/app-shared';
@@ -24,7 +24,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key })
 }));
 
-const { ContestantTable } = await import('./index');
+const { ContestantList } = await import('./index');
 
 const EL_REG = '00000000-0000-4000-8000-0000000000e1';
 const EL_MUN = '00000000-0000-4000-8000-0000000000e2';
@@ -51,7 +51,7 @@ function row(overrides: Partial<ContestantListRow>): ContestantListRow {
     name: null,
     short_name: null,
     confirmed: false,
-    external_id: null,
+    external_id: 'candidate-1',
     updated_at: '2026-12-01T00:00:00.000Z',
     account_state: 'none',
     account_count: 0,
@@ -78,12 +78,11 @@ function render(
   target = document.body.appendChild(document.createElement('div'));
   const columns = contestantColumns(type, {
     elections: ELECTIONS,
-    electionFilter: undefined,
-    anyExternalId: rows.some((r) => r.external_id)
+    electionFilter: undefined
   });
-  component = mount(ContestantTable, {
+  component = mount(ContestantList, {
     target,
-    props: { type, rows, columns, caption: 'The contestants', ...extra }
+    props: { type, rows, columns, caption: 'The contestants', onLinkSent: () => {}, ...extra }
   });
   flushSync();
   return target;
@@ -94,21 +93,23 @@ function cells(target: HTMLElement, rowIndex: number): Array<HTMLElement> {
   return Array.from(tr.querySelectorAll<HTMLElement>('th, td'));
 }
 
-describe('ContestantTable', () => {
+describe('ContestantList', () => {
   it('renders a captioned table with a column header per column and a row per contestant', () => {
     const target = render('candidate', [row({}), row({ id: '00000000-0000-4000-8000-000000000002', first_name: 'B' })]);
     const table = target.querySelector('table')!;
     expect(table.getAttribute('data-testid')).toBe('admin-contestants-table');
     expect(table.querySelector('caption')?.textContent?.trim()).toBe('The contestants');
     const headers = Array.from(table.querySelectorAll('thead th'));
-    expect(headers).toHaveLength(7);
+    expect(headers).toHaveLength(9);
     for (const header of headers) expect(header.getAttribute('scope')).toBe('col');
     expect(headers.map((h) => h.textContent?.trim())).toEqual([
       'adminApp.contestants.columns.name',
       'adminApp.contestants.columns.state',
       'adminApp.contestants.columns.confirmed',
       'adminApp.contestants.columns.email',
+      'adminApp.contestants.columns.links',
       'adminApp.contestants.columns.identifier',
+      'adminApp.contestants.columns.externalId',
       'Regional election',
       'Municipal election'
     ]);
@@ -177,6 +178,9 @@ describe('ContestantTable', () => {
     expect(email).toContain('first@example.org');
     expect(email).toContain('adminApp.contestants.emailMore{"count":2}');
     expect(email).not.toContain('second@example.org');
+    expect(cells(target, 0)[4].querySelector('button')?.getAttribute('aria-label')).toBe(
+      'adminApp.contestants.links.openFor{"name":"Test Party"}'
+    );
   });
 
   it('shows no address and the masked identifier for an identity-provider account', () => {
@@ -189,32 +193,28 @@ describe('ContestantTable', () => {
     ]);
     const row0 = cells(target, 0);
     expect(row0[3].textContent?.trim()).toBe('');
-    expect(row0[4].textContent?.trim()).toBe('010190-***X');
+    expect(row0[4].querySelector('button'), 'nobody to send a link to').toBeNull();
+    expect(row0[5].textContent?.trim()).toBe('010190-***X');
   });
 
-  it('adds the external id column when a row has one', () => {
+  it('shows the external id after the identifier', () => {
     const target = render('candidate', [row({ external_id: 'ext-1' })]);
     const headers = Array.from(target.querySelectorAll('thead th')).map((h) => h.textContent?.trim());
     expect(headers).toContain('adminApp.contestants.columns.externalId');
-    expect(cells(target, 0)[5].textContent?.trim()).toBe('ext-1');
+    expect(cells(target, 0)[6].textContent?.trim()).toBe('ext-1');
   });
 
-  it('passes the pagination and the empty snippet to the table', () => {
-    const empty = createRawSnippet(() => ({ render: () => '<p data-testid="the-empty">Nothing</p>' }));
-    const pagination = {
-      page: 2,
-      pageCount: 3,
-      href: (page: number) => `/list?page=${page}`,
-      navTestId: 'the-pager',
-      previousTestId: 'the-previous',
-      nextTestId: 'the-next'
-    };
-    const target = render('candidate', [], { pagination, empty });
+  it('passes the pagination and the texts of an empty list', () => {
+    const pagination = { page: 2, pageCount: 3, href: (page: number) => `/list?page=${page}` };
+    const target = render('candidate', [], { pagination, total: 60 });
     expect(target.querySelector('table')).toBeNull();
-    expect(target.querySelector('[data-testid="the-empty"]')?.textContent).toBe('Nothing');
-    expect(target.querySelector('[data-testid="the-pager"]')).not.toBeNull();
-    expect(target.querySelector('[data-testid="the-previous"]')?.getAttribute('href')).toBe('/list?page=1');
-    expect(target.querySelector('[data-testid="the-next"]')?.getAttribute('href')).toBe('/list?page=3');
+    expect(target.querySelector('[data-testid="admin-contestants-no-result"]')?.textContent).toContain(
+      'adminApp.contestants.noResults'
+    );
+    expect(target.querySelector('[data-testid="admin-contestants-previous"]')?.getAttribute('href')).toBe(
+      '/list?page=1'
+    );
+    expect(target.querySelector('[data-testid="admin-contestants-next"]')?.getAttribute('href')).toBe('/list?page=3');
   });
 });
 

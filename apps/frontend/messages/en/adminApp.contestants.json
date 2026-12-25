@@ -16,13 +16,19 @@
       "passwordNotSet": "No password",
       "passwordSet": "Password set",
       "privileged": "This account has, or has been invited to, more access than a contestant, so it cannot be changed here.",
-      "signInMethod": "Signs in with"
+      "signInMethod": "Signs in with",
+      "identifiers": {
+        "identity_code": "Personal identity code",
+        "birth_date": "Birth date",
+        "other": "Another identifier"
+      }
     },
     "actions": {
       "changeAddress": "Change address",
       "confirm": "Confirm",
       "copy": "Copy",
       "copyLink": "Copy sign-in link",
+      "copyReset": "Copy password reset link",
       "createInvitation": "Invite",
       "detach": "Remove access",
       "replaceInvitation": "Reissue invitation",
@@ -30,6 +36,7 @@
       "save": "Save names",
       "saveAgain": "Save names again",
       "sendLink": "Send sign-in link",
+      "sendReset": "Send password reset",
       "unconfirm": "Remove confirmation",
       "uploadImage": "Upload image"
     },
@@ -40,6 +47,7 @@
       "email": "Email",
       "externalId": "External id",
       "identifier": "Personal identifier",
+      "links": "Sign-in help",
       "name": "Name",
       "nominationsRegion": "Nominations by election",
       "party": "Party",
@@ -57,17 +65,15 @@
         "title": "Change address"
       },
       "confirm": {
-        "body": {
-          "candidate": "Voters will see {contestant} once one of their nominations and that nomination's party are confirmed too, and the contestant can no longer change their name.",
-          "organization": "Voters will see {contestant} once one of their nominations, and that nomination's alliance if it has one, are confirmed too, and the contestant can no longer change their name."
-        },
+        "body": "Voters will see {contestant} once one of their nominations is confirmed too, and the contestant can no longer change their name.",
         "title": "Confirm contestant"
       },
       "copyLink": {
         "body": "Anyone who has this link can sign in as {contestant}. Treat it like a password: give it only to them, through a channel you trust. It works once, and only until a newer link is made.",
         "label": "Sign-in link",
-        "show": "Show the link",
-        "title": "Copy sign-in link"
+        "resetBody": "Anyone who has this link can set a new password and sign in as {contestant}. Treat it like a password: give it only to them, through a channel you trust. It works once, and only until a newer link is made.",
+        "resetLabel": "Password reset link",
+        "show": "Show the link"
       },
       "createInvitation": {
         "body": "The invitation is created for the address. Send the sign-in link to deliver it.",
@@ -84,7 +90,7 @@
         "title": "Reissue invitation"
       },
       "unconfirm": {
-        "body": "Voters will no longer see {contestant} in the app until they are confirmed again.",
+        "body": "Voters will no longer see {contestant} in the app until the contestant is confirmed again.",
         "title": "Remove confirmation"
       }
     },
@@ -95,11 +101,23 @@
       "noImage": "No image"
     },
     "filters": {
-      "any": "Any",
-      "apply": "Apply filters",
       "confirmed": "Confirmation",
-      "constituency": "Constituency",
-      "state": "Account"
+      "infoComplete": "All given",
+      "infoMissing": "Some is missing",
+      "lastSignIns": {
+        "last7Days": "In the last 7 days",
+        "over30Days": "More than 30 days ago",
+        "over7Days": "More than 7 days ago"
+      },
+      "nominatedNo": "No nominations",
+      "nominatedYes": "Has nominations",
+      "opinions": "Opinion questions",
+      "requiredInfo": "Required information",
+      "state": "Account",
+      "unansweredCounts": {
+        "all": "None answered",
+        "any": "Some unanswered"
+      }
     },
     "history": {
       "actions": {
@@ -108,11 +126,13 @@
         "editorDetach": "Access removed",
         "entityConfirm": "Confirmed",
         "entityCreate": "Created the contestant",
+        "entityDelete": "Deleted the contestant",
         "entityImage": "Image changed",
         "entityUnconfirm": "Confirmation removed",
-        "entityUpdate": "Names edited",
+        "entityUpdate": "Details edited",
         "identifierReveal": "Personal identifier shown",
         "invitationAddress": "Invitation address changed",
+        "invitationAnnounce": "Invitation announced by email",
         "invitationCreate": "Invitation created",
         "invitationReissue": "Invitation reissued",
         "linkCopy": "Sign-in link copied",
@@ -128,7 +148,10 @@
         "nominationSymbol": "Changed a nomination's symbol",
         "nominationUnconfirm": "Unconfirmed a nomination",
         "nominationsWrite": "Nominations edited",
-        "profileWrite": "Profile edited"
+        "profileWrite": "Profile edited",
+        "resetCopy": "Password reset link copied",
+        "resetSend": "Password reset link sent",
+        "mailSend": "Mass mail sent"
       },
       "actor": "by {actor}",
       "changedFields": "Changed: {fields}",
@@ -152,6 +175,15 @@
         "open": "Open",
         "suspended": "On hold until this way of registering is turned on and the Contestant App is open"
       }
+    },
+    "links": {
+      "noContestantApp": "No address was found for this project’s Contestant App, so no link can be made. If the project has one, reload the page.",
+      "none": "There is no address a link could be sent to. Open the contestant’s page to invite one.",
+      "open": "Send a link",
+      "openFor": "Send a link: {name}",
+      "resetSentTo": "{name}: The password reset link was sent.",
+      "sentTo": "{name}: The sign-in link was sent.",
+      "title": "Send or copy a link: {name}"
     },
     "loadFailed": "The contestants could not be loaded. Please try again.",
     "noName": "No name",
@@ -183,11 +215,9 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Voters will see {contestant} in {election}, {constituency}, once the contestant is confirmed too.",
-          "bodyVisible": {
-            "candidate": "Voters will see {contestant} in {election}, {constituency}, once the nomination's party, if it has one, is confirmed too.",
-            "organization": "Voters will see {contestant} in {election}, {constituency}, once the nomination's alliance, if it has one, is confirmed too."
-          },
-          "title": "Confirm this nomination?"
+          "bodyVisible": "Voters will see {contestant} in {election}, {constituency}.",
+          "title": "Confirm this nomination?",
+          "alsoConfirms": "{parent} is not confirmed yet, and is confirmed at the same time, with its own nomination there."
         },
         "confirmAll": {
           "bodyHidden": {
@@ -195,10 +225,11 @@
             "organization": "Nominations to confirm: {count}. Voters will see {contestant} in them once the contestant is confirmed too. A nomination with a pending alliance request is left out."
           },
           "bodyVisible": {
-            "candidate": "Nominations to confirm: {count}. Voters will see {contestant} in each of them once its party, if it has one, is confirmed too. A nomination with a pending party request is left out.",
-            "organization": "Nominations to confirm: {count}. Voters will see {contestant} in each of them once its alliance, if it has one, is confirmed too. A nomination with a pending alliance request is left out."
+            "candidate": "Nominations to confirm: {count}. Voters will see {contestant} in each of them. A nomination with a pending party request is left out.",
+            "organization": "Nominations to confirm: {count}. Voters will see {contestant} in each of them. A nomination with a pending alliance request is left out."
           },
-          "title": "Confirm all nominations"
+          "title": "Confirm all nominations",
+          "alsoConfirms": "The parties, factions and alliances they are under that are not confirmed yet are confirmed at the same time."
         },
         "unconfirm": {
           "body": "Voters will no longer see {contestant} in {election}, {constituency}, until the nomination is confirmed again.",
@@ -252,6 +283,7 @@
       "invitationReplaced": "The invitation was reissued.",
       "linkCopied": "The link was copied.",
       "linkSent": "The sign-in link was sent.",
+      "resetSent": "The password reset link was sent.",
       "saved": "Saved."
     },
     "page": {

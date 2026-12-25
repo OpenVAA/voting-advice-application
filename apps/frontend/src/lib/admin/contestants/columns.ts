@@ -5,7 +5,7 @@ import type { TranslationKey } from '#types/index.ts';
 
 /** The kinds of column the contestant list shows. Every kind but `nomination` appears at most once. */
 export type ContestantColumnKind =
-  'name' | 'state' | 'confirmed' | 'email' | 'identifier' | 'externalId' | 'nomination';
+  'name' | 'state' | 'confirmed' | 'email' | 'links' | 'identifier' | 'externalId' | 'nomination';
 
 /** A column whose content is one field of the row. */
 export interface ContestantFieldColumn {
@@ -35,19 +35,16 @@ export type ContestantListElection = ContestantListPage['elections'][number];
  * @param type - The entity type listed.
  * @param options.elections - The elections the page delivers, in any order.
  * @param options.electionFilter - The election the list is filtered by, if any; then only its column is shown.
- * @param options.anyExternalId - Whether any row of the page has an external id.
- * @returns The fixed columns, the external id column when a row has one, then one nomination column per election by sort order, an election without one last. Empty for a type the admin pages do not serve.
+ * @returns The fixed columns, then one nomination column per election by sort order, an election without one last. Empty for a type the admin pages do not serve.
  */
 export function contestantColumns(
   type: EntityType,
   {
     elections,
-    electionFilter,
-    anyExternalId
+    electionFilter
   }: {
     elections: ReadonlyArray<ContestantListElection>;
     electionFilter: string | undefined;
-    anyExternalId: boolean;
   }
 ): ReadonlyArray<ContestantColumn> {
   if (type !== 'candidate' && type !== 'organization') return [];
@@ -61,23 +58,19 @@ export function contestantColumns(
       electionName: election.name,
       parentLabel
     }));
-  return [...CONTESTANT_COLUMNS[type], ...(anyExternalId ? [EXTERNAL_ID_COLUMN] : []), ...nominationColumns];
+  return [...CONTESTANT_COLUMNS[type], ...nominationColumns];
 }
 
-/** The fixed columns every served entity type shows, before the external id and the nominations. */
+/** The fixed columns every served entity type shows, before the nominations. */
 const FIELD_COLUMNS: ReadonlyArray<ContestantFieldColumn> = [
   { kind: 'name', label: 'adminApp.contestants.columns.name' },
   { kind: 'state', label: 'adminApp.contestants.columns.state' },
   { kind: 'confirmed', label: 'adminApp.contestants.columns.confirmed' },
   { kind: 'email', label: 'adminApp.contestants.columns.email' },
-  { kind: 'identifier', label: 'adminApp.contestants.columns.identifier' }
+  { kind: 'links', label: 'adminApp.contestants.columns.links' },
+  { kind: 'identifier', label: 'adminApp.contestants.columns.identifier' },
+  { kind: 'externalId', label: 'adminApp.contestants.columns.externalId' }
 ];
-
-/** The external id column, shown only when a row of the page has one. */
-const EXTERNAL_ID_COLUMN: ContestantFieldColumn = {
-  kind: 'externalId',
-  label: 'adminApp.contestants.columns.externalId'
-};
 
 /**
  * The fixed columns of each entity type.

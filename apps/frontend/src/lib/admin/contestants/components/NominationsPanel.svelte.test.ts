@@ -1,11 +1,13 @@
 /**
- * `NominationsPanel.svelte`, mounted against a fake context whose `t` returns its key with its parameters, and an `enhance` that hands each submitted form to the panel's `submit`: the rows and their parents' status, the symbol form with its version, confirming and unconfirming one row, Confirm all over the confirmable rows, no confirm for a row with a pending request, the read-only panel, and the changed message.
+ * `NominationsPanel.svelte`, mounted against a fake context whose `t` returns its key with its parameters, and an `enhance` that hands each submitted form to the panel's `submit`: the rows and their parents' status, the symbol form with its version, confirming and unconfirming one row, Confirm all over the confirmable rows, no confirm for a row with a pending request, the read-only panel, the changed message, the names of Edit and Remove, and a removal.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { nominationRefusalKey } from '#lib/admin/nominations/labels.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import type { NominationPanelElement } from '@openvaa/app-shared';
+import type { NominationChoices } from '#lib/admin/nominations/nominationDraft.ts';
 import type { NominationsPanelProps } from './NominationsPanel.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -36,6 +38,10 @@ vi.mock('$app/forms', () => ({
   }
 }));
 
+const mocks = vi.hoisted(() => ({ postAction: vi.fn(), refreshAll: vi.fn() }));
+vi.mock('#lib/admin/utils/postAction.ts', () => ({ postAction: mocks.postAction }));
+vi.mock('$app/navigation', () => ({ refreshAll: mocks.refreshAll }));
+
 const { NominationsPanel } = await import('./index');
 
 const V1 = '2026-12-05T10:00:00.123456+00:00';
@@ -60,6 +66,8 @@ function nomination(overrides: Partial<NominationPanelElement>): NominationPanel
     parent_nomination_id: 'pn-1',
     parent_confirmed: true,
     parent_required: false,
+    listed_under: 0,
+    confirmed_under: 0,
     ...overrides
   };
 }
@@ -102,7 +110,21 @@ afterEach(() => {
   component = undefined;
   target?.remove();
   posts = [];
+  mocks.postAction.mockReset();
+  mocks.refreshAll.mockReset();
 });
+
+const CHOICES: NominationChoices = { elections: [], constituencies: {}, parents: [] };
+
+const ROW_FORMS: NonNullable<NominationsPanelProps['rowForms']> = {
+  submit: ({ action, formData }) => {
+    const fields: Record<string, string> = {};
+    formData.forEach((value, key) => (fields[key] = String(value)));
+    posts.push({ action: action.search, fields });
+  },
+  pendingTasksHref: ({ election_id }) => `/admin/pending-tasks?election=${election_id}`,
+  changed: false
+};
 
 function render(props: Partial<NominationsPanelProps> = {}): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
@@ -114,12 +136,7 @@ function render(props: Partial<NominationsPanelProps> = {}): HTMLElement {
       mayConfirm: true,
       entityType: 'candidate',
       contestantName: 'Anna Aalto',
-      pendingTasksHref: (row: NominationPanelElement) => `/admin/pending-tasks?election=${row.election_id}`,
-      submit: (({ action, formData }: { action: URL; formData: FormData }) => {
-        const fields: Record<string, string> = {};
-        formData.forEach((value, key) => (fields[key] = String(value)));
-        posts.push({ action: action.search, fields });
-      }) as unknown as NominationsPanelProps['submit'],
+      rowForms: ROW_FORMS,
       ...props
     }
   });
@@ -199,7 +216,10 @@ describe('NominationsPanel', () => {
     one(row, 'admin-contestant-nomination-confirm-confirm').click();
     flushSync();
     expect(posts).toEqual([
-      { action: '?/setNominationConfirmed', fields: { nominationId: 'n-1', version: V1, confirmed: 'true' } }
+      {
+        action: '?/setNominationConfirmed',
+        fields: { nominationId: 'n-1', version: V1, confirmed: 'true' }
+      }
     ]);
   });
 
@@ -213,19 +233,53 @@ describe('NominationsPanel', () => {
     );
   });
 
-  it('unconfirms a confirmed row', () => {
-    const root = render();
-    const row = rows(root)[1];
+  it.each(['candidate', 'organization'] as const)(
+    'unconfirms a confirmed row of a contestant of type %s',
+    (entityType) => {
+      const root = render({ entityType });
+      const row = rows(root)[1];
+      one(row, 'admin-contestant-nomination-confirm').click();
+      flushSync();
+      expect(one(row, 'admin-contestant-nomination-confirm-prompt').textContent).toContain(
+        'adminApp.contestants.nominations.dialogs.unconfirm.body'
+      );
+      one(row, 'admin-contestant-nomination-confirm-confirm').click();
+      flushSync();
+      expect(posts).toEqual([
+        { action: '?/setNominationConfirmed', fields: { nominationId: 'n-2', version: V2, confirmed: 'false' } }
+      ]);
+    }
+  );
+
+  it('confirms a row along with its parent where that is not confirmed, and says so', () => {
+    const root = render({ nominations: [nomination({ parent_confirmed: false })] });
+    const [row] = rows(root);
     one(row, 'admin-contestant-nomination-confirm').click();
     flushSync();
-    expect(one(row, 'admin-contestant-nomination-confirm-prompt').textContent).toContain(
-      'adminApp.contestants.nominations.dialogs.unconfirm.body'
-    );
+    expect(one(row, 'admin-contestant-nomination-also-confirms').textContent).toContain('{"parent":"Green Party"}');
     one(row, 'admin-contestant-nomination-confirm-confirm').click();
     flushSync();
-    expect(posts).toEqual([
-      { action: '?/setNominationConfirmed', fields: { nominationId: 'n-2', version: V2, confirmed: 'false' } }
-    ]);
+    expect(posts[0].fields).toMatchObject({ confirmed: 'true', withParents: 'true' });
+  });
+
+  it('says how many under a row lose their confirmation with it', () => {
+    const root = render({
+      entityType: 'organization',
+      nominations: [nomination({ confirmed: true, confirmed_under: 4 })]
+    });
+    const [row] = rows(root);
+    one(row, 'admin-contestant-nomination-confirm').click();
+    flushSync();
+    expect(one(row, 'admin-contestant-nomination-also-unconfirms').textContent).toContain('{"count":4}');
+  });
+
+  it('says why a caller who may not confirm cannot edit a row with confirmed ones under it', () => {
+    const locked = nomination({ confirmed: true, confirmed_under: 1 });
+    const root = render({ choices: CHOICES, mayConfirm: false, nominations: [locked, nomination({ id: 'n-4' })] });
+    const [first, second] = rows(root);
+    expect(one(first, 'admin-nomination-confirmed-under')).toBeTruthy();
+    expect(all(first, 'admin-nomination-edit')).toHaveLength(0);
+    expect(all(second, 'admin-nomination-edit')).toHaveLength(1);
   });
 
   it('offers no confirm for a row with a pending request, and links to Pending tasks narrowed to that row', () => {
@@ -252,10 +306,19 @@ describe('NominationsPanel', () => {
     flushSync();
     expect(posts).toHaveLength(1);
     expect(posts[0].action).toBe('?/confirmAllNominations');
+    expect(posts[0].fields).not.toHaveProperty('withParents');
     expect(JSON.parse(posts[0].fields.nominations)).toEqual([
       { id: 'n-1', version: V1 },
       { id: 'n-4', version: V3 }
     ]);
+  });
+
+  it('says of Confirm all that it confirms the parents that are not', () => {
+    const root = render({ nominations: [LINKED, nomination({ id: 'n-4', parent_confirmed: false })] });
+    one(root, 'admin-contestant-nominations-confirm-all').click();
+    flushSync();
+    expect(one(document.body, 'admin-contestant-nominations-confirm-all-parents')).toBeTruthy();
+    expect(root.querySelector<HTMLInputElement>('form input[name="withParents"][value="true"]')).toBeTruthy();
   });
 
   it('offers no Confirm all when no row is confirmable', () => {
@@ -274,7 +337,7 @@ describe('NominationsPanel', () => {
   });
 
   it('shows the changed message as text, leaving its announcement to the page', () => {
-    const root = render({ changed: true });
+    const root = render({ rowForms: { ...ROW_FORMS, changed: true } });
     const message = one(root, 'admin-contestant-nominations-changed');
     expect(message.getAttribute('role')).toBeNull();
     expect(message.textContent).toContain('adminApp.contestants.nominations.changed');
@@ -284,5 +347,58 @@ describe('NominationsPanel', () => {
     const root = render({ mayConfirm: false, nominations: [nomination({ election_symbol: '<b>x</b>' })] });
     expect(rows(root)[0].querySelector('b')).toBeNull();
     expect(rows(root)[0].textContent).toContain('<b>x</b>');
+  });
+
+  it('has no forms on its rows without `rowForms`', () => {
+    const root = render({ rowForms: undefined });
+    expect(root.querySelectorAll('form')).toHaveLength(0);
+    expect(rows(root)[0].textContent).toContain('12');
+  });
+
+  it('names Edit and Remove by the election and the constituency of their nomination', () => {
+    const root = render({ choices: CHOICES });
+    function nameOf(button: HTMLElement): string {
+      const ids = button.getAttribute('aria-labelledby')!.split(' ');
+      expect(ids[0]).toBe(button.id);
+      return ids.map((id) => document.getElementById(id)!.textContent!.trim()).join(' ');
+    }
+    expect(all(root, 'admin-nomination-edit').map(nameOf).slice(0, 2)).toEqual([
+      'adminApp.nominations.edit Parliament Helsinki',
+      'adminApp.nominations.edit Municipal Espoo'
+    ]);
+    expect(nameOf(one(rows(root)[1], 'admin-nomination-remove'))).toBe('adminApp.nominations.remove Municipal Espoo');
+  });
+});
+
+describe('a removal', () => {
+  /** Ask to remove the first nomination and confirm it. */
+  async function remove(answer: unknown) {
+    mocks.postAction.mockResolvedValue(answer);
+    const onSaved = vi.fn();
+    const root = render({ choices: CHOICES, onSaved });
+    one(rows(root)[0], 'admin-nomination-remove').click();
+    const dialog = one(root, 'admin-nomination-remove-dialog') as HTMLDialogElement;
+    await vi.waitFor(() => expect(dialog.open).toBe(true));
+    [...dialog.querySelectorAll('button')]
+      .find(({ textContent }) => textContent?.trim() === 'adminApp.nominations.remove')!
+      .click();
+    await vi.waitFor(() => expect(mocks.refreshAll).toHaveBeenCalledOnce());
+    expect(mocks.postAction).toHaveBeenCalledExactlyOnceWith('deleteNomination', { nominationId: 'n-1', version: V1 });
+    return { root, dialog, onSaved };
+  }
+
+  it('is posted with its version, read back and reported, with focus on the heading', async () => {
+    const { root, dialog, onSaved } = await remove({ type: 'success', status: 200, data: {} });
+    await vi.waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith('adminApp.nominations.removed'));
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(root.querySelector('h2'));
+  });
+
+  it('refused over a newer nomination reads the page again and keeps the dialog open with the refusal', async () => {
+    const data = { type: 'refused', reason: 'changed' };
+    const { dialog, onSaved } = await remove({ type: 'failure', status: 409, data });
+    await vi.waitFor(() => expect(dialog.textContent).toContain(nominationRefusalKey(data)));
+    expect(dialog.open).toBe(true);
+    expect(onSaved).not.toHaveBeenCalled();
   });
 });

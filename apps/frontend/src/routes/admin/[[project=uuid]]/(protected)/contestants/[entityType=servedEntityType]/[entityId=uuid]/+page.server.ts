@@ -1,41 +1,46 @@
 /**
- * Load one contestant for the Admin App's contestant page, and the page's thirteen form actions.
+ * Load one contestant for the Admin App's contestant page, and the page's form actions.
  *
- * The load reads the entity through the admin's own row-level security, the support summary through the `contestant-admin` Edge Function, and the nominations panel with whether the caller holds `nomination.confirm`. An entity this project does not have, or that the admin cannot see, is a 404. Nominations that could not be read are null and the page still renders. It also answers the origin the project's Contestant App is served on, null when the project has none to link to. A user the protected layout did not admit is answered with nothing and no call is made. The load never returns any part of the session.
+ * The load reads the entity through the admin's own row-level security, the support summary through the `contestant-admin` Edge Function, and the nominations with what they can be made of. An entity this project does not have, or that the admin cannot see, is a 404. Nominations that could not be read are null and the page still renders, and so is what decides whether voters see the contestant. It also answers the origin the project's Contestant App is served on, null when the project has none to link to. A user the protected layout did not admit is answered with nothing and no call is made. The load never returns any part of the session.
  *
  * Every action is an `adminFormAction`, which opens with the admin gate before the form is read and before a writer is built. The form is then parsed with explicit checks, and the writer's outcome is mapped to one of these answers:
  *
- * - `{ type: 'saved', version }` for an entity write, `{ type: 'done', … }` for the other writes, `{ type: 'link', link }` for a copied link and `{ type: 'revealed', userId, value }` for a revealed identifier;
+ * - `{ type: 'saved', version }` for an entity write, `{ type: 'done', … }` for the other writes and `{ type: 'revealed', userId, value, personal_identifiers }` for a revealed identifier;
  * - for a nomination write, `{ type: 'done', notice, nominations }` or, for a Confirm all of which only some landed, `{ type: 'partial', results, nominations }`, with the nominations read afresh;
  * - `fail(409, { type: 'changed', current })` when the entity was written since the page read it, with the entity as it now is, and `fail(409, { type: 'changed', nominations })` when a nomination was;
  * - `fail(422, { type: 'nominationRefused', outcome, nominations })` for a nomination write the database refused for another reason;
  * - `fail(422, { type: 'refused', reason })` for a refusal the page explains, `name-missing` among them for a fields save that would leave a required name empty;
  * - `fail(400 | 401 | 403 | 500, { type: 'error', error })` with a fixed text otherwise.
  *
- * A copied link and a revealed identifier are returned in that one answer only and are never logged.
+ * `saveNomination` and `deleteNomination` answer as `nominationActions` says, `sendLink` and `copyLink` as `contestantLinkActions` does.
+ *
+ * A registration code, a revealed identifier and the personal identifiers beside it are each returned in one answer only and are never logged.
  */
 
-import { log, VersionedIdsSchema } from '@openvaa/app-shared';
+import { log, MAX_ELECTION_SYMBOL_LENGTH, VersionedIdsSchema } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
+import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
 import { isAcceptedImage } from '#lib/admin/imageUpload.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { getProjectLocales, t } from '#lib/i18n/index.ts';
 import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
 import { adminRpcFailure, badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
-import { jsonFieldOf, versionOf } from '#lib/server/admin/formFields.ts';
+import { contestantAdminFailure, contestantLinkActions } from '#lib/server/admin/contestantLinks.ts';
+import { emailOf, jsonFieldOf, versionOf } from '#lib/server/admin/formFields.ts';
 import { mailNominationOutcome } from '#lib/server/admin/mailNominationOutcome.ts';
+import { nominationActions, readEntityNominations } from '#lib/server/admin/nominations.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { contestantAppOrigin } from '#lib/server/project/appOrigins.ts';
 import { sameLocalizedName } from '#lib/utils/localizedText.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
-import type { ContestantAdminRefusal, NominationAction, ServedEntityType } from '@openvaa/app-shared';
+import type { NominationAction, ServedEntityType } from '@openvaa/app-shared';
 import type { ContestantPageRefusal } from '#lib/admin/contestants/labels.ts';
 import type {
   AdminContestantEntity,
   AdminEntityChanges,
   AdminEntityUpdateOutcome,
-  ContestantLinkTarget,
+  EntityTable,
   NominationActionsOutcome
 } from '#lib/api/adminWriter.ts';
 import type { Actions, RequestEvent } from './$types';
@@ -46,18 +51,11 @@ const LOG_PREFIX = '[Admin App contestant]';
 /** The longest name or per-locale text the forms accept. */
 const MAX_NAME_LENGTH = 200;
 
-/** The longest address the forms accept, as the Edge Function's contract bounds it. */
-const MAX_EMAIL_LENGTH = 254;
-
-/** The longest election symbol the database accepts. */
-const MAX_SYMBOL_LENGTH = 50;
-
 /** The longest `nominations` field of a Confirm all, checked before it is parsed. */
 const MAX_CONFIRM_ALL_LENGTH = 256 * 1024;
 
 /** The admin writer the helpers below take. */
 type AdminWriter = ReturnType<typeof createAdminWriter>;
-type FunctionRefusal = { type: 'refused'; reason: ContestantAdminRefusal } | { type: 'failure'; status?: number };
 
 export async function load({ fetch, locals, params, parent, url, untrack }) {
   const { admitted } = await parent();
@@ -65,12 +63,12 @@ export async function load({ fetch, locals, params, parent, url, untrack }) {
 
   const type = entityTypeOf(params.entityType);
   const writer = createAdminWriter({ fetch, locals });
-  const [entity, account, nominations, mayConfirm, contestantApp] = await Promise.all([
+  const [entity, account, nominations, contestantApp, visibility] = await Promise.all([
     writer.getContestantEntity(type, params.entityId),
     writer.getContestantAccount(type, params.entityId),
-    readNominations(writer, type, params.entityId),
-    writer.callerMayOnProject('nomination.confirm'),
-    contestantAppOrigin({ url, untrack }, () => writer.getPrimaryHost())
+    readEntityNominations(writer, type, params.entityId),
+    contestantAppOrigin({ url, untrack }, () => writer.getPrimaryHost()),
+    writer.getVoterVisibility(CONTESTANTS[type].name as EntityTable, params.entityId)
   ]);
   if (entity.type === 'not-found' || (account.type === 'refused' && account.reason === 'not-found'))
     error(404, t('error.404'));
@@ -80,9 +78,9 @@ export async function load({ fetch, locals, params, parent, url, untrack }) {
   }
   return {
     contestant: { type, entity: entity.entity, summary: account.summary },
-    nominations,
-    mayConfirm,
-    contestantAppOrigin: contestantApp
+    ...nominations,
+    contestantAppOrigin: contestantApp,
+    visibility: visibility.type === 'success' ? visibility.visibility : null
   };
 }
 
@@ -119,6 +117,16 @@ export const actions = {
     const file = form.get('image');
     if (!expectedVersion || !isAcceptedImage(file)) return badInput();
     return entityWriteAnswer(await writer.uploadEntityImage(type, id, file, expectedVersion), writer, type, id);
+  }),
+
+  createCode: adminFormAction(async (event, _form, writer) => {
+    const { type, id } = target(event);
+    const outcome = await writer.createCodes(type, [id], 'add');
+    if (outcome.type === 'mode') return refused('mode');
+    if (outcome.type !== 'success') return rpcRefusal(outcome.type, 'createCode');
+    const [{ code }] = outcome.codes;
+    if (code === null) return refused('not-found');
+    return { type: 'done' as const, notice: 'codeCreated' as const, code };
   }),
 
   detach: adminFormAction(async (event, form, writer) => {
@@ -159,7 +167,7 @@ export const actions = {
     const email = emailOf(form.get('email'));
     if (!userId || !email) return badInput();
     const outcome = await writer.changeAddress(type, id, userId, email);
-    if (outcome.type !== 'success') return functionRefusal(outcome, 'changeAddress');
+    if (outcome.type !== 'success') return contestantAdminFailure(outcome, LOG_PREFIX, 'changeAddress');
     return {
       type: 'done' as const,
       notice: outcome.auditFailed
@@ -170,32 +178,23 @@ export const actions = {
     };
   }),
 
-  sendLink: adminFormAction(async (event, form, writer) => {
-    const { type, id } = target(event);
-    const linkTarget = linkTargetOf(form);
-    if (!linkTarget) return badInput();
-    const outcome = await writer.sendSignInLink(type, id, linkTarget);
-    if (outcome.type !== 'success') return functionRefusal(outcome, 'sendLink');
-    return { type: 'done' as const, notice: 'linkSent' as const };
-  }),
-
-  copyLink: adminFormAction(async (event, form, writer) => {
-    const { type, id } = target(event);
-    const linkTarget = linkTargetOf(form);
-    if (!linkTarget) return badInput();
-    const outcome = await writer.copySignInLink(type, id, linkTarget);
-    if (outcome.type !== 'success') return functionRefusal(outcome, 'copyLink');
-    return { type: 'link' as const, link: outcome.link };
-  }),
+  ...contestantLinkActions<RequestEvent>(target),
 
   reveal: adminFormAction(async (event, form, writer) => {
     const { type, id } = target(event);
     const userId = uuidOf(form.get('userId'));
     if (!userId) return badInput();
     const outcome = await writer.revealIdentifier(type, id, userId);
-    if (outcome.type !== 'success') return functionRefusal(outcome, 'reveal');
-    return { type: 'revealed' as const, userId, value: outcome.value };
+    if (outcome.type !== 'success') return contestantAdminFailure(outcome, LOG_PREFIX, 'reveal');
+    return {
+      type: 'revealed' as const,
+      userId,
+      value: outcome.value,
+      personal_identifiers: outcome.personal_identifiers
+    };
   }),
+
+  ...nominationActions<RequestEvent>(target),
 
   setNominationConfirmed: adminFormAction(async (event, form, writer) => {
     const { type, id } = target(event);
@@ -203,7 +202,10 @@ export const actions = {
     const version = versionOf(form, 'version');
     const confirmed = booleanOf(form.get('confirmed'));
     if (!nominationId || !version || confirmed === null) return badInput();
-    const action: NominationAction = { action: confirmed ? 'confirm' : 'unconfirm', id: nominationId, version };
+    const withParents = form.get('withParents') === 'true' && { with_parents: true };
+    const action: NominationAction = confirmed
+      ? { action: 'confirm', id: nominationId, version, ...withParents }
+      : { action: 'unconfirm', id: nominationId, version };
     return nominationWriteAnswer(
       await writer.nominationActions([action]),
       writer,
@@ -232,7 +234,8 @@ export const actions = {
     const { type, id } = target(event);
     const entries = confirmAllEntriesOf(form.get('nominations'));
     if (!entries) return badInput();
-    const confirms: Array<NominationAction> = entries.map((entry) => ({ action: 'confirm', ...entry }));
+    const withParents = form.get('withParents') === 'true' && { with_parents: true };
+    const confirms: Array<NominationAction> = entries.map((entry) => ({ action: 'confirm', ...entry, ...withParents }));
     return nominationWriteAnswer(await writer.nominationActions(confirms), writer, type, id, 'nominationsConfirmed');
   })
 } satisfies Actions;
@@ -302,13 +305,6 @@ async function nominationWriteAnswer(
   return { type: 'partial' as const, results, nominations };
 }
 
-/** The answer to a `contestant-admin` operation that did not succeed. A 403 from the function is a refusal for the caller. */
-function functionRefusal(outcome: FunctionRefusal, call: string) {
-  if (outcome.type === 'refused') return refused(outcome.reason);
-  if (outcome.status === 401 || outcome.status === 403) return forbidden();
-  return internalError(LOG_PREFIX, call);
-}
-
 /** The answer to an admin write RPC's refusal. */
 function rpcRefusal(type: 'forbidden' | 'invalid' | 'failure', call: string) {
   if (type === 'forbidden') return forbidden();
@@ -338,36 +334,11 @@ function uuidOf(value: FormDataEntryValue | null): string | null {
   return isCanonicalUuid(value) ? value : null;
 }
 
-/** An address under the Edge Function's rules: trimmed, lower-cased, exactly one `@` with text on both sides, no whitespace, bounded. Otherwise null. */
-function emailOf(value: FormDataEntryValue | null): string | null {
-  if (typeof value !== 'string') return null;
-  const email = value.trim().toLowerCase();
-  if (email.length === 0 || email.length > MAX_EMAIL_LENGTH || /\s/.test(email)) return null;
-  const parts = email.split('@');
-  if (parts.length !== 2 || parts[0] === '' || parts[1] === '') return null;
-  return email;
-}
-
-/** The account (`userId`) or the invitation (`invitationId`) a link is for. Exactly one must be given. */
-function linkTargetOf(form: FormData): ContestantLinkTarget | null {
-  const userId = form.get('userId');
-  const invitationId = form.get('invitationId');
-  if (userId !== null && invitationId === null) {
-    const id = uuidOf(userId);
-    return id ? { userId: id } : null;
-  }
-  if (invitationId !== null && userId === null) {
-    const id = uuidOf(invitationId);
-    return id ? { invitationId: id } : null;
-  }
-  return null;
-}
-
 /** An election symbol, trimmed; a blank one is null, which clears it. `undefined` when absent or longer than the database accepts. */
 function symbolOf(value: FormDataEntryValue | null): string | null | undefined {
   if (typeof value !== 'string') return undefined;
   const symbol = value.trim();
-  if (symbol.length > MAX_SYMBOL_LENGTH) return undefined;
+  if (symbol.length > MAX_ELECTION_SYMBOL_LENGTH) return undefined;
   return symbol === '' ? null : symbol;
 }
 

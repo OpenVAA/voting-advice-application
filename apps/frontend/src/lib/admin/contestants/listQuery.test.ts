@@ -67,8 +67,34 @@ describe('parseContestantListQuery', () => {
     expect(parse(`state=${name}&confirmed=${name}&tab=${name}`)).toEqual({ tab: 'candidate', page: 1, filters: {} });
   });
 
-  it('reads the first of a repeated key', () => {
-    expect(parse('tab=organization&tab=candidate').tab).toBe('organization');
+  it('drops a repeated key to its default', () => {
+    expect(parse('tab=organization&tab=organization').tab).toBe('candidate');
+  });
+});
+
+describe('the filters on accounts, nominations and answers', () => {
+  const PARTY = '33333333-3333-4333-8333-333333333333';
+  const SEARCH = `lastSignIn=over-7-days&nominated=no&infoMissing=yes&unanswered=all&party=${PARTY}`;
+  const FILTERS = {
+    lastSignIn: 'over-7-days',
+    nominated: false,
+    infoMissing: true,
+    unanswered: 'all',
+    party: PARTY
+  } as const;
+
+  it('are read and written', () => {
+    expect(parse(SEARCH).filters).toEqual(FILTERS);
+    expect(serializeContestantListQuery({ tab: 'candidate', page: 1, filters: FILTERS })).toBe(`?${SEARCH}`);
+  });
+
+  it('drop the party on the organizations tab', () => {
+    const { party: _party, ...others } = FILTERS;
+    expect(parse(`tab=organization&${SEARCH}`).filters).toEqual(others);
+  });
+
+  it('drop a value they do not know', () => {
+    expect(parse('lastSignIn=today&nominated=maybe&infoMissing=1&unanswered=none&party=x').filters).toEqual({});
   });
 });
 

@@ -1,0 +1,118 @@
+{
+  "adminApp.invitations": {
+    "added": "De Kandidat gouf derbäigesat",
+    "announce": {
+      "action": "Invitatiounen ukënnegen",
+      "audience": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Kee géif de Message kréien.",
+            "count=1": "De Message geet un 1 Adress.",
+            "count=*": "De Message geet un {count} Adressen."
+          }
+        }
+      ],
+      "body": "D’Leit, déi per E-Mail invitéiert goufen, fir déi ausgewielt Kandidaten ze änneren, an d’Invitatioun nach net benotzt hunn, kréien e Message, deen d’App nennt a seet, wou een e Login-Link ufreet. De Message enthält kee Link, deen iergendeen aloggt.",
+      "confirm": "D’Messagen schécken",
+      "counting": "D’Empfänger gi gezielt…",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ausgewielte Kandidat huet keng oppen E-Mail-Invitatioun a gëtt ausgelooss.",
+            "count=*": "{count} ausgewielt Kandidaten hu keng oppen E-Mail-Invitatioun a ginn ausgelooss."
+          }
+        }
+      ],
+      "started": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "De Message gëtt un 1 Adress geschéckt. Verfollegt d’Schécken ënner „Massemailen“.",
+            "count=*": "De Message gëtt un {count} Adresse geschéckt. Verfollegt d’Schécken ënner „Massemailen“."
+          }
+        }
+      ],
+      "title": "Invitatiounen per E-Mail ukënnegen"
+    },
+    "bulk": {
+      "clear": "Auswiel läschen",
+      "collecting": "Gëtt ausgewielt…",
+      "label": "Aktioune fir déi ausgewielt Kandidaten",
+      "selectAll": "All {count} auswielen",
+      "selectPage": "All d’Kandidaten op dëser Säit auswielen",
+      "selectRow": "{name} auswielen",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Kandidat ausgewielt",
+            "count=*": "{count} Kandidaten ausgewielt"
+          }
+        }
+      ],
+      "tooMany": "{count} Kandidaten ausgewielt. Fir esou vill op eemol kann nëmmen eng E-Mail geschriwwe ginn."
+    },
+    "code": "Mat engem Registréierungscode",
+    "codeCreated": "De Registréierungscode gouf erstallt. Kopéiert en elo: e kann net nach eng Kéier gewise ginn.",
+    "codeHint": "De Code gëtt eemol gewisen, direkt nom Späicheren. Gitt en dem Kandidat selwer.",
+    "codeShown": "Kopéiert de Registréierungscode elo a gitt en dem Kandidat: e kann net nach eng Kéier gewise ginn. En neie Code kann op der Säit vum Kandidat erstallt ginn.",
+    "codes": {
+      "action": "Registréierungscoden erstellen",
+      "body": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Ee Kandidat kritt säin eegene Registréierungscode. De Code gëtt als Tabell erofgelueden; et gëtt näischt geschéckt. E Kandidat mat engem Kont oder enger opener E-Mail-Invitatioun kritt kee Code.",
+            "count=*": "{count} Kandidate kréien all hiren eegene Registréierungscode. D’Coden ginn als eng Tabell erofgelueden; et gëtt näischt geschéckt. E Kandidat mat engem Kont oder enger opener E-Mail-Invitatioun kritt kee Code."
+          }
+        }
+      ],
+      "confirm": "Erstellen an eroflueden",
+      "existing": "E Kandidat mat engem net benotzte Registréierungscode",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Kandidat krut kee Code, well en schonn e Kont oder eng Invitatioun huet oder well et en net méi gëtt.",
+            "count=*": "{count} Kandidate kruten kee Code, well si schonn e Kont oder eng Invitatioun hunn oder well et si net méi gëtt."
+          }
+        }
+      ],
+      "made": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Registréierungscode gouf erstallt. De Fichier gouf erofgelueden.",
+            "count=*": "{count} Registréierungscode goufen erstallt. De Fichier gouf erofgelueden."
+          }
+        }
+      ],
+      "none": "Et goufe keng Code erstallt.",
+      "progress": "{done} vun {total} fäerdeg",
+      "replace": "Kritt en neie Code, an deen ale funktionéiert net méi",
+      "skip": "Behält en a kritt keen neie Code",
+      "stopped": "Eppes ass schifgaang no {done} vun {total} Kandidaten. Déi bis elo erstallte Coden goufen erofgelueden. Probéiert nach eng Kéier, fir mam Rescht weiderzefueren: den nächste Fichier enthält all d’Coden.",
+      "title": "Registréierungscoden erstellen",
+      "warning": "D’Coden kënnen net nach eng Kéier gewise ginn. Haalt de Fichier sécher: jiddereen, deen e Code huet, ka sech als dee Kandidat aschreiwen."
+    },
+    "email": "Per E-Mail",
+    "emailHint": "Beim Späicheren gëtt näischt geschéckt. Schéckt e Login-Link vun der Säit vum Kandidat oder kënnegt d’Invitatiounen aus der Lëscht un.",
+    "emailMissing": "Gitt eng gülteg E-Mail-Adress an.",
+    "how": "Aart vun der Invitatioun",
+    "later": "Méi spéit invitéieren",
+    "makeCode": "Registréierungscode erstellen",
+    "modeRefused": "De Projet erlaabt dës Aart vun Aschreiwung net méi. Luet d’Säit nei.",
+    "notAllowed": "D’Astellunge vum Projet erlaben et Kandidate vun dësem Typ net, sech per E-Mail oder mat engem Code anzeschreiwen, dofir kann hei keen invitéiert ginn.",
+    "openContestant": "D’Säit vum Kandidat opmaachen",
+    "title": "Invitatioun"
+  }
+}
