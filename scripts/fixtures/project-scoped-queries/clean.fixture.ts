@@ -93,7 +93,7 @@ export class CleanFixture {
   /** The same disposition satisfied by the snake_case spelling of the term. The check accepts both spellings, so each is held by a shape of its own. */
   dispositionedInvocationSnakeCase(): Promise<unknown> {
     return invokeWithEdgeRuntimeRetry(() =>
-      this.supabase.functions.invoke('send-email', {
+      this.supabase.functions.invoke('contestant-admin', {
         body: { recipient_user_ids: [], project_id: this.projectId }
       })
     );
@@ -102,7 +102,7 @@ export class CleanFixture {
   /** A dispositioned Edge Function invoked through the OPTIONAL access operator on both positions, carrying the project term its disposition requires. The point of the shape is the OPERATOR rather than the function: both live spellings of the project term are already exercised by the two methods above, and what is new here is only that the invocation matcher reads `?.` at each of its positions. */
   optionalChainedDispositionedInvocation(): Promise<unknown> {
     return invokeWithEdgeRuntimeRetry(() =>
-      this.supabase?.functions?.invoke('send-email', {
+      this.supabase?.functions?.invoke('contestant-admin', {
         body: { recipient_user_ids: [], project_id: this.projectId }
       })
     );

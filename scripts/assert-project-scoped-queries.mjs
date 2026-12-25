@@ -288,13 +288,19 @@ const NON_PROJECT_SCOPED_TABLES = {
  * caller without `project.edit_entities` on it, and reaches only that project's mailings, so each
  * is held to check 4.
  *
+ * `admin_save_app_settings`, `admin_save_project_settings` and `admin_save_text_overrides` save the
+ * settings and the reworded texts of one project. Each takes the project as a required argument,
+ * refuses with 42501 a caller without `project.edit_app_settings` on it, or without
+ * `project.edit_project_settings` for the project's own settings, and touches no other project's
+ * row, so each is held to check 4.
+ *
  * `admin_official_list_data`, `admin_match_identifiers` and `admin_apply_official_list` compare an
  * official nomination list with one project and write the choices made from it. Each takes the
  * project as its first argument, refuses with 42501 a caller who may not confirm its nominations,
  * and reaches only that project's rows, so each is held to check 4.
  *
  * `admin_save_nomination`, `admin_delete_nomination`, `admin_create_contestant`, `admin_create_codes`
- * and `admin_invitation_audience` set nominations and invite people in one project. Each takes the
+ * and `admin_invitation_counts` set nominations and invite people in one project. Each takes the
  * project as its first argument, refuses with 42501 a caller without the permission on it, and
  * reads and writes only that project's rows, so each is held to check 4.
  *
@@ -434,7 +440,7 @@ const PROJECT_SCOPED_RPCS = {
   admin_delete_nomination: 'requires p_project_id',
   admin_create_contestant: 'requires p_project_id',
   admin_create_codes: 'requires p_project_id',
-  admin_invitation_audience: 'requires p_project_id',
+  admin_invitation_counts: 'requires p_project_id',
   admin_nomination_actions: 'requires p_project_id',
   admin_pending_tasks: 'requires p_project_id',
   admin_question_answer_counts: 'requires p_project_id',
@@ -523,17 +529,16 @@ const PROJECT_SCOPED_RPCS = {
  * whichever file invokes it.
  *
  * `identity-callback` reads no project from its environment and acts in the project its request
- * names. `account-access`, `send-email` and `contestant-admin` serve a request only for a project
- * they serve: in `single` mode the one project `PUBLIC_PROJECT_ID` names, in `host` mode every
- * project with a verified primary host, and for the operations of `contestant-admin` that build no
- * link also an unarchived project that has none. In `host` mode the project the request names is the
- * only thing that chooses the project, so every call carries it. The one request that names no
- * project, an Admin App recovery sent to `account-access` from a page that names none, is served as
- * the deployment in `host` mode and is chosen inside the same invocation, which carries the project
+ * names. `account-access` and `contestant-admin` serve a request only for a project they serve: in
+ * `single` mode the one project `PUBLIC_PROJECT_ID` names, in `host` mode every project with a
+ * verified primary host, and for the operations of `contestant-admin` that build no link also an
+ * unarchived project that has none. In `host` mode the project the request names is the only thing
+ * that chooses the project, so every call carries it. The one request that names no project, an
+ * Admin App recovery sent to `account-access` from a page that names none, is served as the
+ * deployment in `host` mode and is chosen inside the same invocation, which carries the project
  * term for every other call.
  */
 const PROJECT_SCOPED_EDGE_FUNCTIONS = {
-  'send-email': 'requires a project term',
   'account-access': 'requires a project term',
   'contestant-admin': 'requires a project term',
   'identity-callback': 'requires a project term'
@@ -556,6 +561,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/dataProvider/supabaseDataProvider.ts`,
   `${ADAPTER_DIR}/dataWriter/supabaseDataWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/adminRpcOutcome.ts`,
+  `${ADAPTER_DIR}/adminWriter/contestantAdminFunction.ts`,
   `${ADAPTER_DIR}/adminWriter/contestantFilters.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseCollectionAdminWriter.ts`,
