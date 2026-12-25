@@ -1,0 +1,67 @@
+{
+  "adminApp.nominations": {
+    "add": "Lisää ehdokkuus",
+    "choicesFailed": "Vaaleja ja puolueita ei voitu lukea, joten ehdokkuuksia ei voi nyt lisätä eikä muuttaa. Lataa sivu uudelleen.",
+    "chooseElection": "Valitse vaali",
+    "confirmedHint": "Äänestäjät näkevät vain vahvistetut ehdokkuudet.",
+    "edit": "Muokkaa ehdokkuutta",
+    "editUnconfirms": "Tallentaminen poistaa vahvistuksen: äänestäjät eivät näe ehdokkuutta, ennen kuin ylläpitäjä vahvistaa sen uudelleen.",
+    "empty": "Ehdokkuuksia ei vielä ole.",
+    "errors": {
+      "constituency": "Valitse vaalipiiri.",
+      "election": "Valitse vaali.",
+      "parent": "Valitse, minkä alle ehdokkuus tässä vaalissa kuuluu.",
+      "round": "Anna kierros kokonaislukuna, vähintään 1."
+    },
+    "first": "Ehdokkuus",
+    "keepRequest": "{name} (pyydetty, odottaa käsittelyä)",
+    "listed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Tämän alla on yksi ehdokkuus. Siirrä tai poista se ensin.",
+          "count=*": "Tämän alla on {count} ehdokkuutta. Siirrä tai poista ne ensin."
+        }
+      }
+    ],
+    "noElections": "Missään vaalissa ei vielä ole tämän tyyppisiä ehdokkuuksia. Määritä vaalin ehdokkuudet sen sivulla.",
+    "notYet": "Ei vielä ehdokkuutta",
+    "parentHint": "Jos sillä ei vielä ole omaa ehdokkuutta tässä vaalissa ja vaalipiirissä, sellainen lisätään vahvistamattomana.",
+    "parentOptionalHint": "Voi jättää tyhjäksi. Jos sillä ei vielä ole omaa ehdokkuutta tässä vaalissa ja vaalipiirissä, sellainen lisätään vahvistamattomana.",
+    "partyOrFaction": "Puolue tai ryhmittymä",
+    "refusals": {
+      "changed": "Joku muu muutti tätä ehdokkuutta. Sivulla näkyvät nyt nykyiset arvot: sulje tämä ja tee muutos uudelleen.",
+      "duplicate": "Tällainen ehdokkuus on jo olemassa tässä vaalissa ja vaalipiirissä.",
+      "invalid": "Ehdokkuutta ei voitu tallentaa näin. Tarkista valinnat.",
+      "listed": "Tämän ehdokkuuden alla on muita ehdokkuuksia. Siirrä tai poista ne ensin.",
+      "notFound": "Jotain ehdokkuuteen kuuluvaa ei enää ole. Lataa sivu uudelleen.",
+      "shape": "Tämä vaali ei salli tällaista ehdokkuutta. Tarkista vaalin sivulta, millaisia ehdokkuuksia vaalissa on.",
+      "parentUnconfirmed": "Ehdokkuutta ei voi vahvistaa ennen puoluetta, ryhmittymää tai vaaliliittoa, jonka alle se kuuluu, ja tämän omaa ehdokkuutta. Valitse, että nekin vahvistetaan, tai tallenna ehdokkuus vahvistamattomana.",
+      "confirmedUnder": "Tämän alla on vahvistettuja ehdokkuuksia, joten vain ylläpitäjä, joka saa vahvistaa ehdokkuuksia, voi muuttaa tätä."
+    },
+    "remove": "Poista ehdokkuus",
+    "removeBody": "{contestant} ei ole enää ehdolla: {election}, {constituency}.",
+    "removeTitle": "Poistetaanko tämä ehdokkuus?",
+    "removed": "Ehdokkuus poistettiin.",
+    "requestedUnconfirmed": "Ehdokkuutta ei voi vahvistaa ennen kuin pyyntö on käsitelty.",
+    "round": "Kierros",
+    "save": "Tallenna ehdokkuus",
+    "saved": "Ehdokkuus tallennettiin.",
+    "savedUnconfirmed": "Ehdokkuus tallennettiin, eikä se ole enää vahvistettu. Äänestäjät eivät näe sitä ennen kuin ylläpitäjä vahvistaa sen uudelleen.",
+    "savedUnconfirmedWithParents": "Ehdokkuus tallennettiin, eikä se ole enää vahvistettu. Äänestäjät eivät näe sitä ennen kuin ylläpitäjä vahvistaa sen uudelleen. Sille, jonka alle se kuuluu, lisättiin vahvistamaton ehdokkuus.",
+    "savedWithParents": "Ehdokkuus tallennettiin, ja sille, jonka alle se kuuluu, lisättiin oma ehdokkuus.",
+    "alsoUnconfirms": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Myös yksi sen alla oleva vahvistettu ehdokkuus menettää vahvistuksensa.",
+          "count=*": "Myös {count} sen alla olevaa vahvistettua ehdokkuutta menettää vahvistuksensa."
+        }
+      }
+    ],
+    "confirmParents": "Vahvista myös se, jonka alle se kuuluu",
+    "confirmParentsHint": "Ehdokkuuden voi vahvistaa vain, kun puolue, ryhmittymä tai vaaliliitto, jonka alle se kuuluu, on vahvistettu, ja samoin tämän oma ehdokkuus."
+  }
+}

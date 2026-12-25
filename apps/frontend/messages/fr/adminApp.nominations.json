@@ -1,0 +1,67 @@
+{
+  "adminApp.nominations": {
+    "add": "Ajouter une candidature",
+    "choicesFailed": "Les élections et les partis n’ont pas pu être lus : il est impossible d’ajouter ou de modifier des candidatures pour le moment. Rechargez la page.",
+    "chooseElection": "Choisissez une élection",
+    "confirmedHint": "Les électeurs ne voient que les candidatures confirmées.",
+    "edit": "Modifier la candidature",
+    "editUnconfirms": "L’enregistrement retire la confirmation : les électeurs ne voient pas la candidature tant qu’un administrateur ne l’a pas confirmée à nouveau.",
+    "empty": "Il n’y a pas encore de candidatures.",
+    "errors": {
+      "constituency": "Choisissez la circonscription.",
+      "election": "Choisissez l’élection.",
+      "parent": "Choisissez à quoi la candidature est rattachée dans cette élection.",
+      "round": "Indiquez le tour par un nombre entier, au moins 1."
+    },
+    "first": "Candidature",
+    "keepRequest": "{name} (demandé, en attente d’examen)",
+    "listed": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Une candidature est rattachée à celle-ci. Déplacez-la ou retirez-la d’abord.",
+          "count=*": "{count} candidatures sont rattachées à celle-ci. Déplacez-les ou retirez-les d’abord."
+        }
+      }
+    ],
+    "noElections": "Aucune élection n’a encore de candidatures de ce type. Définissez celles d’une élection sur sa page.",
+    "notYet": "Pas encore de candidature",
+    "parentHint": "S’il n’a pas encore sa propre candidature dans cette élection et cette circonscription, elle est ajoutée sans être confirmée.",
+    "parentOptionalHint": "Peut rester vide. S’il n’a pas encore sa propre candidature dans cette élection et cette circonscription, elle est ajoutée sans être confirmée.",
+    "partyOrFaction": "Parti ou faction",
+    "refusals": {
+      "changed": "Quelqu’un d’autre a modifié cette candidature. La page affiche maintenant les valeurs actuelles : fermez et refaites votre modification.",
+      "duplicate": "Une telle candidature existe déjà dans cette élection et cette circonscription.",
+      "invalid": "La candidature n’a pas pu être enregistrée ainsi. Vérifiez les choix.",
+      "listed": "D’autres candidatures sont rattachées à celle-ci. Déplacez-les ou retirez-les d’abord.",
+      "notFound": "Un élément auquel la candidature renvoie n’existe plus. Rechargez la page.",
+      "shape": "Cette élection n’autorise pas une telle candidature. Voyez sur sa page comment les candidatures y sont présentées.",
+      "parentUnconfirmed": "La candidature ne peut pas être confirmée avant le parti, la faction ou l’alliance auquel elle est rattachée et la candidature de celui-ci. Choisissez de les confirmer aussi, ou enregistrez-la sans la confirmer.",
+      "confirmedUnder": "Des candidatures ont été confirmées sous celle-ci : seul un administrateur autorisé à confirmer les candidatures peut la modifier."
+    },
+    "remove": "Retirer la candidature",
+    "removeBody": "{contestant} n’aura plus de candidature : {election}, {constituency}.",
+    "removeTitle": "Retirer cette candidature ?",
+    "removed": "La candidature a été retirée.",
+    "requestedUnconfirmed": "La candidature ne peut pas être confirmée avant que la demande soit traitée.",
+    "round": "Tour",
+    "save": "Enregistrer la candidature",
+    "saved": "La candidature a été enregistrée.",
+    "savedUnconfirmed": "La candidature a été enregistrée et n’est plus confirmée. Les électeurs ne la voient pas tant qu’un administrateur ne l’a pas confirmée à nouveau.",
+    "savedUnconfirmedWithParents": "La candidature a été enregistrée et n’est plus confirmée. Les électeurs ne la voient pas tant qu’un administrateur ne l’a pas confirmée à nouveau. Une candidature non confirmée a été ajoutée pour ce à quoi elle est rattachée.",
+    "savedWithParents": "La candidature a été enregistrée, et une candidature a été ajoutée pour ce à quoi elle est rattachée.",
+    "alsoUnconfirms": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Une candidature confirmée qui y est rattachée perd aussi sa confirmation.",
+          "count=*": "{count} candidatures confirmées qui y sont rattachées perdent aussi leur confirmation."
+        }
+      }
+    ],
+    "confirmParents": "Confirmer aussi ce à quoi elle est rattachée",
+    "confirmParentsHint": "Une candidature ne peut être confirmée que si le parti, la faction ou l’alliance auquel elle est rattachée est confirmé, ainsi que la candidature de celui-ci."
+  }
+}
