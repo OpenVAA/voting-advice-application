@@ -1,6 +1,6 @@
 # Schema Reference
 
-Column listing for the OpenVAA Supabase schema. The applied `public` schema holds 25 tables and the `private` schema 13 (`select table_schema, count(*) from information_schema.tables where table_schema in ('public','private') and table_type = 'BASE TABLE' group by 1`; the schema files hold 38 `CREATE TABLE` statements, 25 in `public` and 13 in `private`). 23 of the `public` tables are listed below, `admin_jobs` and `feedback` are not; nine of the `private` ones, `account_limits`, `suspensions`, `account_removals`, `account_set_ups`, `deployment_settings`, `admin_contact_opt_ins`, `access_throttle`, `identity_registrations` and `identity_match_values`, are listed, and the other four, `identity_identifiers`, `mailings`, `mailing_recipients` and `mail_allowance_takes`, are described with the functions that use them. The test-only `private.invitation_link_witness`, which no schema file creates, is listed after them. Source: `apps/supabase/supabase/schema/` (57 SQL files, `git ls-files apps/supabase/supabase/schema | wc -l`).
+Column listing for the OpenVAA Supabase schema. The applied `public` schema holds 25 tables and the `private` schema 14 (`select table_schema, count(*) from information_schema.tables where table_schema in ('public','private') and table_type = 'BASE TABLE' group by 1`; the schema files hold 39 `CREATE TABLE` statements, 25 in `public` and 14 in `private`). 23 of the `public` tables are listed below, `admin_jobs` and `feedback` are not; ten of the `private` ones, `account_limits`, `suspensions`, `account_removals`, `account_set_ups`, `mail_counts`, `deployment_settings`, `admin_contact_opt_ins`, `access_throttle`, `identity_registrations` and `identity_match_values`, are listed, and the other four, `identity_identifiers`, `mailings`, `mailing_recipients` and `mail_allowance_takes`, are described with the functions that use them. The test-only `private.invitation_link_witness`, which no schema file creates, is listed after them. Source: `apps/supabase/supabase/schema/` (58 SQL files, `git ls-files apps/supabase/supabase/schema | wc -l`).
 
 ## Table Reference
 
@@ -496,6 +496,13 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 - user_id: uuid PK, FK -> auth.users ON DELETE CASCADE; noted_at: when the latest project the account had access to was deleted
 - Written by the `note_accounts_on_delete` trigger on `public.projects`; read by the daily job's `private.remove_left_over_accounts`
 
+**mail_counts** (525-mail-counts.sql)
+
+- Schema `private`; RLS enabled, REVOKE ALL from every API role
+- project_id: uuid FK -> projects ON DELETE CASCADE, NULL for a mail of the deployment; day: date, UTC; mail: the `mail` of the functions' log lines; sent, failed: integer
+- UNIQUE NULLS NOT DISTINCT (project_id, day, mail)
+- Written by `count_mail`; read by an operator only. `99q-mail-counts.test.sql`
+
 **account_set_ups** (524-account-rpcs.sql)
 
 - Schema `private`; the idempotency keys of `set_up_account`, with a hash of the request (no address is stored) and the ids each one created, without foreign keys so a key stays used after its account is deleted
@@ -711,6 +718,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | private.edge_function_request(text, jsonb, integer)                          | 400  | SECURITY DEFINER | `(p_function, p_body, p_timeout_ms)`. No API role: queues one `pg_net` POST to an Edge Function with the headers of `private.platform_request`; asked by `private.support_notify_enqueue` and `private.mailing_run` |
 | private.delete_files_of_deleted_projects(uuid) | 400 | SECURITY DEFINER | Asks for the deletion of every object whose first path segment names a project that does not exist; run by the trigger of a deleted project and by the daily job of `600-scheduled-clean-up.sql` |
 | private.remove_left_over_accounts() | 309 | SECURITY DEFINER | Deletes the sign-in accounts noted in `private.account_removals` at least 30 days ago that hold no grant and have no open invitation; run by the daily job of `600-scheduled-clean-up.sql` |
+| count_mail(uuid, text, boolean) | 525 | SECURITY DEFINER | service_role only: adds one sent or failed mail to `private.mail_counts`; called by `sendLogged` of the Edge Functions |
 | delete_storage_object(text, text)                                            | 400  | SECURITY DEFINER | Deletes storage file via pg_net HTTP                                                                               |
 | cleanup_entity_storage_files()                                               | 400  | SECURITY DEFINER | Trigger: deletes storage files on entity DELETE                                                                    |
 | cleanup_old_image_file()                                                     | 400  | SECURITY DEFINER | Trigger: deletes old image file on UPDATE                                                                          |

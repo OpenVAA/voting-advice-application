@@ -75,6 +75,7 @@ function run(
     sendMail: async (mail: OutgoingMail) => {
       mails.push(mail);
     },
+    countMail: async () => undefined,
     log: () => undefined
   } as unknown as ContestantAdminDeps & { rpc: ReturnType<typeof vi.fn> };
   const parsed = parseContestantAdminRequest({ operation, project_id: PROJECT, mailing_id: MAILING, ...fields });

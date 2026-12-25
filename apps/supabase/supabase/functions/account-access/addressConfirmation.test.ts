@@ -159,6 +159,7 @@ function harness(behaviour: Behaviour = {}): { deps: AddressConfirmationDeps; re
       failIf('sendMail');
       recorded.mails.push(mail);
     },
+    countMail: async () => undefined,
     log:
       behaviour.log ??
       ((...args) => {

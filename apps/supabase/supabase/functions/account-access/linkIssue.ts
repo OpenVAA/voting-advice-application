@@ -14,7 +14,7 @@ import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
 import { renderRecoveryMail, renderSignInMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import { linkOrigin } from '../_shared/servedProject.ts';
 import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
-import type { Log } from '../_shared/failureDetail.ts';
+import type { CountMail, Log } from '../_shared/failureDetail.ts';
 import type { LinkEligibility } from '../_shared/linkEligibility.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
@@ -35,6 +35,8 @@ export interface LinkIssueCore extends LinkMinter {
   sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
   /** Record the outcome on a completion record the service role opened. Resolves without writing in a database that holds no witness. */
   completeWitness(id: string, outcome: LinkIssueOutcome): Promise<void>;
+  /** Count one mail for whom the request is served for. */
+  countMail: CountMail;
   /** Write one log line. It never receives an address, a code, a token hash, a link or a request; only a `mail` line names the mail's locale. */
   log: Log;
 }

@@ -72,6 +72,7 @@ import { bearerToken } from '../_shared/guards.ts';
 import { readLinkEligibility } from '../_shared/linkEligibility.ts';
 import { linkMinter } from '../_shared/linkMinter.ts';
 import { readAssetsOrigin } from '../_shared/mailBranding.ts';
+import { mailCounter } from '../_shared/mailCount.ts';
 import { requireSmtpTransport, sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
@@ -399,6 +400,8 @@ function linkIssueDeps(served: ServedProject, requestLog: Log): LinkIssueDeps {
       if (error && !isMissingFunction(error)) throw error;
     },
 
+    countMail: mailCounter(admin, served.projectId),
+
     log: requestLog
   };
 }
@@ -435,6 +438,8 @@ function centralRecoveryDeps(adminOrigin: string): CentralRecoveryDeps {
       // A database the test setup did not install the witness in has no witness to complete.
       if (error && !isMissingFunction(error)) throw error;
     },
+
+    countMail: mailCounter(admin, null),
 
     log: deploymentScopeLog
   };
@@ -536,6 +541,8 @@ function addressConfirmationDeps(served: ServedProject, requestLog: Log): Addres
     },
 
     sendMail,
+
+    countMail: (mail, outcome) => mailCounter(admin(), served.projectId)(mail, outcome),
 
     log: requestLog
   };

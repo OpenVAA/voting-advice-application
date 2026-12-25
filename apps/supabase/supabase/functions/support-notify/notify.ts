@@ -12,7 +12,7 @@ import { isPlainObject, isUuid } from '../_shared/guards.ts';
 import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
 import { appNameOf, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import { platformRequestId } from '../_shared/platformCaller.ts';
-import type { Log } from '../_shared/failureDetail.ts';
+import type { CountMail, Log } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { MailSender } from '../_shared/mailTransport.ts';
@@ -71,6 +71,8 @@ export interface NotifyDeps {
   mailSettings: (projectId: string) => Promise<MailSettings>;
   /** Hand one mail to the transport, sent as the given sender. */
   send: (mail: OutgoingMail, sender: MailSender) => Promise<void>;
+  /** The counter of one project's mails. */
+  countMail: (projectId: string) => CountMail;
   /** The function's logger. */
   log: Log;
 }
@@ -148,11 +150,12 @@ export async function handleNotify(readBody: () => Promise<unknown>, deps: Notif
   const replyTo = claim.ticket.reply_verified && claim.ticket.reply_email ? claim.ticket.reply_email : null;
   const sender: MailSender = { senderName: settings.senderName, adminContact: null, replyTo };
 
+  const countMail = deps.countMail(claim.projectId);
   // The mails go out side by side, so the outcome is recorded after about the slowest one, within the time the caller waits.
   const outcomes = await Promise.all(
     claim.recipients.map(async (recipient) => {
       try {
-        await sendLogged({ log }, { mail: MAIL_NAME, locale: mail.locale }, () =>
+        await sendLogged({ log, countMail }, { mail: MAIL_NAME, locale: mail.locale }, () =>
           deps.send({ ...mail, to: recipient }, sender)
         );
         return true;

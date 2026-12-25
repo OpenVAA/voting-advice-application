@@ -11,6 +11,7 @@ import { normalizedEmail } from '../_shared/guards.ts';
 import { resolveIdentityMask } from '../_shared/identityMask.ts';
 import { linkMinter } from '../_shared/linkMinter.ts';
 import { readAssetsOrigin } from '../_shared/mailBranding.ts';
+import { mailCounter } from '../_shared/mailCount.ts';
 import { sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import { dailyLimit } from '../_shared/massMail.ts';
@@ -104,6 +105,8 @@ export function contestantAdminDeps(
         projectId,
         branded ? readAssetsOrigin(Deno.env.get('ASSETS_URL'), requestLog) : undefined
       ),
+
+    countMail: mailCounter(admin, project.projectId),
 
     log: requestLog
   };

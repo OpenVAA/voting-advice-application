@@ -85,6 +85,7 @@ function fakes(answer: unknown = sendAnswer(), keys: Array<string> = [SECRET]): 
     served: vi.fn(async () => served),
     mailSettings: vi.fn(async () => SETTINGS),
     send: vi.fn(async () => undefined),
+    countMail: vi.fn(() => async () => undefined),
     log: (message: string, fields?: LogFields) => lines.push({ message, fields })
   };
   return { lines, deps };

@@ -101,6 +101,7 @@ function harness(behaviour: Behaviour = {}): { deps: CentralRecoveryDeps; record
       record('completeWitness', id, outcome);
       if (behaviour.witnessRejects) throw failure('completeWitness');
     },
+    countMail: async () => undefined,
     log(message, fields) {
       recorded.lines.push(fields === undefined ? { message } : { message, fields });
     }

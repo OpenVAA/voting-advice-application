@@ -131,6 +131,7 @@ function fake(options: FakeOptions = {}): Fake {
       if (options.settings instanceof Error) throw options.settings;
       return options.settings ?? EMPTY_MAIL_SETTINGS;
     },
+    countMail: async () => undefined,
     log:
       options.log ??
       ((...args) => {

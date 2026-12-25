@@ -60,6 +60,7 @@ function run(over: Partial<MassSendDeps> = {}, body: unknown = { mailing_id: MAI
       mails.push(mail);
     },
     wait: vi.fn(async () => undefined),
+    countMail: () => async () => undefined,
     log: (message, fields) => lines.push({ message, fields }),
     ...over
   };

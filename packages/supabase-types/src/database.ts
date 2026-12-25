@@ -1845,6 +1845,7 @@ export type Database = {
       bulk_import: { Args: { p_data: Json }; Returns: Json };
       claim_admin_invitations: { Args: Record<PropertyKey, never>; Returns: Json };
       claim_invitations: { Args: { p_project_id: string }; Returns: Json };
+      count_mail: { Args: { p_mail: string; p_project_id: string; p_sent: boolean }; Returns: undefined };
       create_invitations: {
         Args: { p_confirm_entity: boolean; p_invitations: Json; p_project_id: string };
         Returns: Json;

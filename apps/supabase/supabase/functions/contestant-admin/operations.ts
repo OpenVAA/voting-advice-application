@@ -20,7 +20,7 @@ import {
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
 import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
-import type { Log } from '../_shared/failureDetail.ts';
+import type { CountMail, Log } from '../_shared/failureDetail.ts';
 import type { IdentityMaskSpec } from '../_shared/identityMask.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings, RequestOutcomeNotice } from '../_shared/mailTemplates.ts';
@@ -82,6 +82,8 @@ export interface ContestantAdminDeps extends LinkMinter {
   release(slot: { projectId: string; address: string }): Promise<void>;
   /** The project's mail settings, with its branding only when `branded`, for a sign-in or recovery mail. Rejects when they cannot be read. */
   mailSettings(projectId: string, options: { branded: boolean }): Promise<MailSettings>;
+  /** Count one mail for whom the request is served for. */
+  countMail: CountMail;
   /** Write one log line. It never receives an address, a link, a token hash, an identifier or a request; only a `mail` line names the mail's locale. */
   log: Log;
 }

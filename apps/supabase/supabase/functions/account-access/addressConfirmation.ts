@@ -22,7 +22,7 @@ import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
 import { renderAddressConfirmationMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
-import type { Log } from '../_shared/failureDetail.ts';
+import type { CountMail, Log } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { MailSender } from '../_shared/mailTransport.ts';
@@ -77,6 +77,8 @@ export interface AddressConfirmationDeps {
   restoreAddress(restoration: { userId: string; email: string }): Promise<void>;
   /** Hand one mail to the transport, sent as the given sender. Resolves once the transport has accepted it. */
   sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
+  /** Count one mail for whom the request is served for. */
+  countMail: CountMail;
   /** Write one log line. It never receives an address, a token, a token hash, a link or a user id; only a `mail` line names the mail's locale. */
   log: Log;
 }

@@ -36,6 +36,12 @@ export function describeFailure(error: unknown): LogDetail {
   return detail;
 }
 
+/** Whether the transport accepted a mail. */
+export type MailOutcome = 'sent' | 'failed';
+
+/** Counts one mail of a kind. */
+export type CountMail = (mail: string, outcome: MailOutcome) => Promise<void>;
+
 /** The members a log line may carry beyond its message. */
 export interface LogFields extends LogDetail {
   /** The project the function serves for this request; written only when it is a uuid. */
@@ -53,7 +59,7 @@ export interface LogFields extends LogDetail {
   /** The locale the mail was written in. */
   locale?: string;
   /** Whether the transport accepted the mail. */
-  outcome?: 'sent' | 'failed';
+  outcome?: MailOutcome;
 }
 
 /** A function's logger: a fixed message and, at most, the members of {@link LogFields}. */
@@ -117,23 +123,33 @@ export function bindLog(log: Log, bound: { project: string } | { scope: 'deploym
 }
 
 /**
- * Send one mail and write its one `mail` line, sent or failed. A failed line also carries what {@link describeFailure} says of the failure.
+ * Send one mail, write its one `mail` line, sent or failed, and count it. A failed line also carries what {@link describeFailure} says of the failure. A mail that could not be counted is only logged.
  *
- * @param deps - Whatever holds the logger, bound to whom the request is served for
+ * @param deps - Whatever holds the logger and the counter, both bound to whom the request is served for
  * @param line - The kind of mail and the locale it was written in
  * @param send - Hands the mail to the transport
  * @throws Whatever `send` rejects with, after the failed line is written
  */
 export async function sendLogged(
-  deps: { log: Log },
+  deps: { log: Log; countMail: CountMail },
   line: { mail: string; locale: string },
   send: () => Promise<unknown>
 ): Promise<void> {
+  async function count(outcome: MailOutcome): Promise<void> {
+    try {
+      await deps.countMail(line.mail, outcome);
+    } catch (error) {
+      say(deps, 'the mail could not be counted', describeFailure(error));
+    }
+  }
+
   try {
     await send();
   } catch (error) {
     say(deps, 'mail', { event: 'mail', ...line, outcome: 'failed', ...describeFailure(error) });
+    await count('failed');
     throw error;
   }
   say(deps, 'mail', { event: 'mail', ...line, outcome: 'sent' });
+  await count('sent');
 }
