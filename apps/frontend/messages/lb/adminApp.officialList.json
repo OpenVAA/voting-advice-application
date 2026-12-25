@@ -1,0 +1,256 @@
+{
+  "adminApp.officialList": {
+    "title": "Offiziell Kandidatelëscht",
+    "intro": "Vergläicht d’Lëscht vun der Walautoritéit mat den Nominatiounen hei a confirméiert, korrigéiert oder setzt se derbäi. Näischt gëtt geännert, ier Dir et wielt.",
+    "noPermission": "Nëmmen en Administrateur, deen d’Nominatioune confirméiere kann, kann dës Säit benotzen.",
+    "noElection": "Setzt als éischt eng Wal derbäi. Eng Lëscht gëtt mat den Nominatioune vun enger Wal verglach.",
+    "election": "Wal",
+    "file": {
+      "label": "Fichier mat der Lëscht",
+      "hint": "E CSV- oder Excel-Fichier mat engem Kandidat pro Zeil, héchstens {maxMb} MB an {maxRows} Zeilen. De Fichier bleift an Ärem Browser. D’perséinlech Identifiante ginn nëmme fir d’Sich benotzt, ni gespäichert oder protokolléiert. An der éischter Zeil mussen d’Nimm vun de Kolonne stoen.",
+      "wrongType": "Wielt en CSV- oder Excel-Fichier (.xlsx).",
+      "unreadable": "De Fichier konnt net geliest ginn. Maacht en an engem Tabelleprogramm op, späichert en als .xlsx a probéiert nach eng Kéier.",
+      "empty": "De Fichier huet keng Zeilen ënner der Kappzeil."
+    },
+    "mapping": {
+      "title": "Wat an de Kolonne steet",
+      "hint": "Kontrolléiert déi virgeschloe Kolonnen. Är Auswiel gëtt op dësem Apparat fir déi nächst Lëscht gehalen, awer näischt iwwer d’Persounen an der Lëscht.",
+      "none": "Net an der Lëscht",
+      "unnamed": "Kolonn {column}",
+      "column": "{header} (zum Beispill {sample})",
+      "matchBy": "Zouuerdnen no",
+      "matchByHint": "En eendeitegen Identifiant geet eleng duer fir e Kandidat ze fannen. E Gebuertsdatum nëmmen zesumme mam Numm. Déi aner Informatiounen ënnerscheede Kandidaten, déi déiselwecht hunn.",
+      "compare": "Vergläichen",
+      "comparing": "Gëtt verglach…",
+      "problems": {
+        "people": "Wielt eng Kolonn, déi seet, wien all Kandidat ass, en Numm oder en Identifiant, a benotzt se fir d’Zouuerdnung.",
+        "constituency": "Wielt d’Kolonn mam Walbezierk. Dës Wal huet méi wéi ee Walbezierk.",
+        "party": "Wielt d’Kolonn mat der Partei. All Nominatioun bei dëser Wal brauch eng Partei."
+      }
+    },
+    "fields": {
+      "identity_code": "Matricule",
+      "birth_date": "Gebuertsdatum",
+      "other": "En aneren Identifiant vum Bank-Login",
+      "external_id": "Extern ID",
+      "name": "Ganzen Numm",
+      "first_name": "Virnumm",
+      "last_name": "Familljennumm",
+      "constituency": "Walbezierk",
+      "party": "Partei, déi nominéiert",
+      "symbol": "Walsymbol"
+    },
+    "criteria": {
+      "name": "Numm"
+    },
+    "statuses": {
+      "choose": "Kandidat auswielen",
+      "unknown": "Onbekannt Kandidaten",
+      "unknown_value": "Onbekannte Walbezierk oder Partei",
+      "duplicate": "Méi wéi eemol an der Lëscht",
+      "differs": "Anescht wéi an der Lëscht",
+      "not_nominated": "Keng Nominatioun hei",
+      "confirmable": "Kann confirméiert ginn",
+      "published": "Scho confirméiert"
+    },
+    "hints": {
+      "choose": "Kee Kandidat passt mat Sécherheet. Wielt, ëm wien et an der Zeil geet, oder loosst se sou.",
+      "unknown": "Keen hei gläicht der Persoun an der Zeil. Wielt e Kandidat oder erstellt en neien.",
+      "unknown_value": "Sot uewen, wat dës Walbezierker a Parteien hei sinn. Wann ee feelt, setzt en als éischt bei d’Wal derbäi.",
+      "duplicate": "Dës Zeilen widderhuelen oder widdersprieche enger anerer Zeil vum selwechte Kandidat, dofir gi se net geschriwwen. Korrigéiert d’Lëscht oder huelt eng Auswiel zréck.",
+      "differs": "De Kandidat ass hei opgestallt, awer net esou wéi an der Lëscht.",
+      "not_nominated": "D’Lëscht nominéiert dës Kandidaten, awer si hu keng esou Nominatioun hei.",
+      "confirmable": "D’Nominatioun hei ass wéi an der Lëscht, awer d’Wieler gesinn se nach net.",
+      "published": "Näischt ze maachen: dës Nominatioune sinn esou publizéiert wéi an der Lëscht."
+    },
+    "columns": {
+      "name": "Kandidat",
+      "listed": "An der Lëscht",
+      "project": "Hei"
+    },
+    "rowNumber": "Zeil {row}",
+    "notNominated": "Net nominéiert",
+    "otherName": "Den Numm ass anescht wéi an der Lëscht. Kontrolléiert, ob et déiselwecht Persoun ass.",
+    "waitingForParty": "De Kandidat huet no enger Partei gefrot, déi nach net hei ass, dofir kann d’Nominatioun net vun der Lëscht aus confirméiert ginn. Decidéiert als éischt iwwer d’Ufro:",
+    "partyWaiting": "D’Partei vum Kandidat huet no enger Allianz gefrot, déi nach net hei ass, dofir gesinn d’Wieler d’Nominatioun net. Decidéiert als éischt iwwer d’Ufro:",
+    "differences": {
+      "none": "keen",
+      "constituency": "Walbezierk: {now} hei, {listed} an der Lëscht",
+      "party": "Partei: {now} hei, {listed} an der Lëscht",
+      "symbol": "Walsymbol: {now} hei, {listed} an der Lëscht"
+    },
+    "unknownValue": {
+      "constituency": "De Walbezierk ass net an dëser Wal.",
+      "party": "D’Partei ass net an dësem Projet."
+    },
+    "choose": {
+      "this": "Dës Persoun",
+      "thisFor": "Dës Persoun: {candidate} fir {name}",
+      "other": "Auswielen oder erstellen",
+      "otherFor": "E Kandidat fir {name} auswielen oder erstellen",
+      "undo": "Auswiel zrécksetzen",
+      "undoFor": "Auswiel fir {name} zrécksetzen",
+      "willCreate": "Neie Kandidat: {name}",
+      "moved": "{name} ass elo ënner „{section}“.",
+      "movedMany": "Kandidate fir {count} Zeilen ugeholl. D’Zeile sinn an aner Sektioune geréckelt.",
+      "acceptAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 wahrscheinleche Kandidat unhuelen",
+            "count=*": "{count} wahrscheinlech Kandidaten unhuelen"
+          }
+        }
+      ],
+      "title": "Wien ass {name}?",
+      "candidate": "Kandidat",
+      "createHint": "Wann d’Persoun nach net hei ass, erstellt e Kandidat mam Numm aus der Lëscht. E gëtt mat deenen aneren Nominatiounen, déi feelen, geschriwwen, wann Dir se derbäisetzt.",
+      "create": "Als neie Kandidat erstellen"
+    },
+    "actions": {
+      "confirm": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Nominatioun confirméieren",
+            "count=*": "{count} Nominatioune confirméieren"
+          }
+        }
+      ],
+      "correct": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Nominatioun korrigéieren a confirméieren",
+            "count=*": "{count} Nominatioune korrigéieren a confirméieren"
+          }
+        }
+      ],
+      "add": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Nominatioun derbäisetzen",
+            "count=*": "{count} Nominatiounen derbäisetzen"
+          }
+        }
+      ],
+      "confirmBody": "Dës Kandidate gi publizéiert: d’Wieler gesinn se, wann d’App fir si op ass. Kandidaten, Parteien, Fraktiounen an Allianze vun dësen Nominatiounen, déi nach net confirméiert sinn, ginn och confirméiert.",
+      "correctBody": "D’Nominatioune ginn no der Lëscht geännert a publizéiert: d’Wieler gesinn se, wann d’App fir si op ass. Hir Kandidaten a Parteien, déi nach net confirméiert sinn, ginn och confirméiert.",
+      "addBody": "D’Nominatioune ginn no der Lëscht derbäigesat. Déi vu Kandidaten, déi scho hei sinn, gi publizéiert: d’Wieler gesinn se, wann d’App fir si op ass.",
+      "createBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 neie Kandidat gëtt erstallt, ouni confirméiert ze ginn. E kann duerno vun der Lëscht aus confirméiert ginn.",
+            "count=*": "{count} nei Kandidate ginn erstallt, ouni confirméiert ze ginn. Si kënnen duerno vun der Lëscht aus confirméiert ginn."
+          }
+        }
+      ]
+    },
+    "selected": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 ausgewielt",
+          "count=*": "{count} ausgewielt"
+        }
+      }
+    ],
+    "selectAll": "All ugewisen Zeilen auswielen",
+    "more": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 weider weisen",
+          "count=*": "{count} weiderer weisen"
+        }
+      }
+    ],
+    "summary": "Zeilen an der Lëscht: {rows}. Scho confirméiert: {confirmed}.",
+    "compareFailed": "D’Lëscht konnt net verglach ginn. Probéiert nach eng Kéier.",
+    "writeFailed": "D’Ännerunge konnten net gespäichert ginn. Probéiert nach eng Kéier.",
+    "writeRefused": "{name}: {reason} Dofir gouf keng vun den Zeilen, déi zesumme gespäichert ginn, geännert.",
+    "partlyWritten": "{refusal} Virdru gespäichert: {count}.",
+    "written": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 Nominatioun gouf gespäichert.",
+          "count=*": "{count} Nominatioune goufe gespäichert."
+        }
+      }
+    ],
+    "unidentified": {
+      "identity_code": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Kandidat hei huet nach keng Matricule",
+            "count=*": "{count} Kandidaten hei hunn nach keng Matricule"
+          }
+        }
+      ],
+      "birth_date": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Kandidat hei huet nach kee Gebuertsdatum",
+            "count=*": "{count} Kandidaten hei hunn nach kee Gebuertsdatum"
+          }
+        }
+      ],
+      "other": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Kandidat hei huet nach keen esou en Identifiant",
+            "count=*": "{count} Kandidaten hei hunn nach keen esou en Identifiant"
+          }
+        }
+      ],
+      "hint": "Si hu sech net mat hirer Bank ageloggt, zënter dës Informatioun gehale gëtt, dofir kënnen hir Zeilen nëmmen iwwer déi aner Informatiounen zougeuerdnet ginn. No hirem nächste Login kann se benotzt ginn."
+    },
+    "values": {
+      "title": "Walbezierker a Parteien, deenen hiren Numm an der Lëscht hei net bekannt ass",
+      "hint": "Sot, wat jidderee vun hinnen hei ass. D’Auswiel gëtt op dësem Apparat fir déi nächst Lëscht gehalen a kann hei geännert ginn.",
+      "constituency": "Walbezierk „{text}“ (Zeilen: {count})",
+      "party": "Partei „{text}“ (Zeilen: {count})",
+      "unset": "Net ausgewielt",
+      "noParty": "Keng Partei"
+    },
+    "absent": {
+      "title": "Net an der Lëscht",
+      "hint": "Dës Nominatioune sinn hei, awer keng Zeil vun der Lëscht passt dobäi. Si bleiwen esou, ausser Dir wielt se aus.",
+      "none": "All Nominatiounen hei sinn an der Lëscht.",
+      "unconfirm": "Confirmatioun ewechhuelen",
+      "unconfirmBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Nominatioun ass net méi publizéiert, dofir gesinn d’Wieler se net. Si bleift hei a kann erëm confirméiert ginn.",
+            "count=*": "{count} Nominatioune sinn net méi publizéiert, dofir gesinn d’Wieler se net. Si bleiwen hei a kënnen erëm confirméiert ginn."
+          }
+        }
+      ]
+    },
+    "leave": {
+      "title": "De Verglach verloossen?",
+      "body": "E puer vun de Kandidaten, déi Dir gewielt hutt, sinn nach net gespäichert. Wann Dir erausgitt, geet Är Auswiel verluer an d’Lëscht muss nei verglach ginn.",
+      "confirm": "Erausgoen"
+    },
+    "jump": "Bei en Deel vum Resultat goen"
+  }
+}

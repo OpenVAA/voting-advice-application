@@ -1,0 +1,256 @@
+{
+  "adminApp.officialList": {
+    "title": "Virallinen ehdokasluettelo",
+    "intro": "Vertaa vaaliviranomaisen julkaisemaa luetteloa täällä oleviin ehdokkuuksiin ja vahvista, korjaa tai lisää niitä. Mitään ei muuteta, ennen kuin valitset niin.",
+    "noPermission": "Tätä sivua voi käyttää vain ylläpitäjä, joka saa vahvistaa ehdokkuuksia.",
+    "noElection": "Lisää ensin vaalit. Luetteloa verrataan yksien vaalien ehdokkuuksiin.",
+    "election": "Vaalit",
+    "file": {
+      "label": "Luettelotiedosto",
+      "hint": "CSV- tai Excel-tiedosto, jossa on yksi ehdokas rivillä, enintään {maxMb} Mt ja {maxRows} riviä. Tiedosto pysyy selaimessasi. Sen henkilötunnisteilla vain haetaan, eikä niitä tallenneta eikä kirjata lokiin. Ensimmäisellä rivillä on oltava sarakkeiden nimet.",
+      "wrongType": "Valitse CSV- tai Excel-tiedosto (.xlsx).",
+      "unreadable": "Tiedostoa ei voitu lukea. Avaa se taulukko-ohjelmassa, tallenna se .xlsx-muodossa ja yritä uudelleen.",
+      "empty": "Tiedostossa ei ole rivejä otsikkorivin alla."
+    },
+    "mapping": {
+      "title": "Mitä sarakkeet sisältävät",
+      "hint": "Tarkista ehdotetut sarakkeet. Valintasi muistetaan tällä laitteella seuraavaa luetteloa varten, mutta luettelon henkilöistä ei mitään.",
+      "none": "Ei ole luettelossa",
+      "unnamed": "Sarake {column}",
+      "column": "{header} (esimerkiksi {sample})",
+      "matchBy": "Täsmäytysperusteet",
+      "matchByHint": "Yksilöivä tunniste riittää yksin ehdokkaan täsmäämiseen. Syntymäaika riittää vain yhdessä nimen kanssa. Muut tiedot erottavat ehdokkaat, joilla nämä ovat samat.",
+      "compare": "Vertaa",
+      "comparing": "Vertaillaan…",
+      "problems": {
+        "people": "Valitse sarake, josta selviää, kuka kukin ehdokas on, eli nimi tai tunniste, ja käytä sitä täsmäytykseen.",
+        "constituency": "Valitse vaalipiirin sarake. Näissä vaaleissa on useampi kuin yksi vaalipiiri.",
+        "party": "Valitse puolueen sarake. Näissä vaaleissa jokainen ehdokkuus tarvitsee puolueen."
+      }
+    },
+    "fields": {
+      "identity_code": "Henkilötunnus",
+      "birth_date": "Syntymäaika",
+      "other": "Muu pankkitunnistautumisen tunniste",
+      "external_id": "Ulkoinen tunniste",
+      "name": "Koko nimi",
+      "first_name": "Etunimi",
+      "last_name": "Sukunimi",
+      "constituency": "Vaalipiiri",
+      "party": "Ehdokkaan asettanut puolue",
+      "symbol": "Ehdokasnumero"
+    },
+    "criteria": {
+      "name": "Nimi"
+    },
+    "statuses": {
+      "choose": "Valitse ehdokas",
+      "unknown": "Tuntemattomat ehdokkaat",
+      "unknown_value": "Tuntematon vaalipiiri tai puolue",
+      "duplicate": "Luettelossa useammin kuin kerran",
+      "differs": "Poikkeaa luettelosta",
+      "not_nominated": "Ehdokkuus puuttuu",
+      "confirmable": "Voidaan vahvistaa",
+      "published": "Jo vahvistettu"
+    },
+    "hints": {
+      "choose": "Yksikään ehdokas ei täsmää varmasti. Valitse, ketä rivi koskee, tai jätä se silleen.",
+      "unknown": "Kukaan täällä ei muistuta rivin henkilöä. Valitse ehdokas tai luo uusi.",
+      "unknown_value": "Kerro yllä, mitä nämä vaalipiirit ja puolueet ovat täällä. Jos jokin puuttuu, lisää se ensin vaaleihin.",
+      "duplicate": "Nämä rivit toistavat toisen samaa ehdokasta koskevan rivin tai ovat ristiriidassa sen kanssa, joten niitä ei tallenneta. Korjaa luettelo tai peru valinta.",
+      "differs": "Ehdokas on täällä ehdolla, mutta ei luettelon mukaisesti.",
+      "not_nominated": "Luettelon mukaan nämä ehdokkaat ovat ehdolla, mutta täällä heillä ei ole tällaista ehdokkuutta.",
+      "confirmable": "Ehdokkuus on täällä luettelon mukainen, mutta äänestäjät eivät vielä näe sitä.",
+      "published": "Ei toimenpiteitä: nämä ehdokkuudet on julkaistu luettelon mukaisina."
+    },
+    "columns": {
+      "name": "Ehdokas",
+      "listed": "Luettelossa",
+      "project": "Täällä"
+    },
+    "rowNumber": "Rivi {row}",
+    "notNominated": "Ei ehdolla",
+    "otherName": "Nimi poikkeaa luettelosta. Tarkista, että kyseessä on sama henkilö.",
+    "waitingForParty": "Ehdokas on pyytänyt puoluetta, jota täällä ei vielä ole, joten ehdokkuutta ei voi vahvistaa luettelosta. Ratkaise pyyntö ensin:",
+    "partyWaiting": "Ehdokkaan puolue on pyytänyt vaaliliittoa, jota täällä ei vielä ole, joten äänestäjät eivät näe ehdokkuutta. Ratkaise pyyntö ensin:",
+    "differences": {
+      "none": "ei mitään",
+      "constituency": "Vaalipiiri: täällä {now}, luettelossa {listed}",
+      "party": "Puolue: täällä {now}, luettelossa {listed}",
+      "symbol": "Ehdokasnumero: täällä {now}, luettelossa {listed}"
+    },
+    "unknownValue": {
+      "constituency": "Vaalipiiriä ei ole näissä vaaleissa.",
+      "party": "Puoluetta ei ole tässä projektissa."
+    },
+    "choose": {
+      "this": "Tämä henkilö",
+      "thisFor": "Tämä henkilö: {candidate}, rivi {name}",
+      "other": "Valitse tai luo",
+      "otherFor": "Valitse tai luo ehdokas: {name}",
+      "undo": "Peru valinta",
+      "undoFor": "Peru valinta: {name}",
+      "willCreate": "Uusi ehdokas: {name}",
+      "moved": "{name} on nyt osiossa ”{section}”.",
+      "movedMany": "Ehdokkaat hyväksyttiin {count} riville. Rivit siirtyivät toisiin osioihin.",
+      "acceptAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Hyväksy 1 todennäköinen ehdokas",
+            "count=*": "Hyväksy {count} todennäköistä ehdokasta"
+          }
+        }
+      ],
+      "title": "Kuka on {name}?",
+      "candidate": "Ehdokas",
+      "createHint": "Jos henkilöä ei vielä ole täällä, luo ehdokas luettelon nimellä. Se tallennetaan muiden puuttuvien ehdokkuuksien kanssa, kun lisäät ne.",
+      "create": "Luo uutena ehdokkaana"
+    },
+    "actions": {
+      "confirm": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vahvista 1 ehdokkuus",
+            "count=*": "Vahvista {count} ehdokkuutta"
+          }
+        }
+      ],
+      "correct": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Korjaa ja vahvista 1 ehdokkuus",
+            "count=*": "Korjaa ja vahvista {count} ehdokkuutta"
+          }
+        }
+      ],
+      "add": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Lisää 1 ehdokkuus",
+            "count=*": "Lisää {count} ehdokkuutta"
+          }
+        }
+      ],
+      "confirmBody": "Nämä ehdokkaat julkaistaan: äänestäjät näkevät heidät aina, kun vaalikone on avoinna. Myös ehdokkuuksien vielä vahvistamattomat ehdokkaat, puolueet, ryhmittymät ja vaaliliitot vahvistetaan.",
+      "correctBody": "Ehdokkuudet muutetaan luettelon mukaisiksi ja julkaistaan: äänestäjät näkevät ne aina, kun vaalikone on avoinna. Myös niiden vielä vahvistamattomat ehdokkaat ja puolueet vahvistetaan.",
+      "addBody": "Ehdokkuudet lisätään luettelon mukaisina. Täällä jo olevien ehdokkaiden ehdokkuudet julkaistaan: äänestäjät näkevät ne aina, kun vaalikone on avoinna.",
+      "createBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Luodaan 1 uusi ehdokas vahvistamattomana. Ehdokkaan voi vahvistaa luettelosta tämän jälkeen.",
+            "count=*": "Luodaan {count} uutta ehdokasta vahvistamattomina. Ne voi vahvistaa luettelosta tämän jälkeen."
+          }
+        }
+      ]
+    },
+    "selected": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 valittu",
+          "count=*": "{count} valittu"
+        }
+      }
+    ],
+    "selectAll": "Valitse kaikki näkyvät rivit",
+    "more": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Näytä 1 lisää",
+          "count=*": "Näytä {count} lisää"
+        }
+      }
+    ],
+    "summary": "Rivejä luettelossa: {rows}. Jo vahvistettu: {confirmed}.",
+    "compareFailed": "Luetteloa ei voitu verrata. Yritä uudelleen.",
+    "writeFailed": "Muutoksia ei voitu tallentaa. Yritä uudelleen.",
+    "writeRefused": "{name}: {reason} Siksi mitään sen kanssa yhdessä tallennettavista riveistä ei muutettu.",
+    "partlyWritten": "{refusal} Sitä ennen tallennettiin: {count}.",
+    "written": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 ehdokkuus tallennettiin.",
+          "count=*": "{count} ehdokkuutta tallennettiin."
+        }
+      }
+    ],
+    "unidentified": {
+      "identity_code": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ehdokkaalla ei ole täällä vielä henkilötunnusta",
+            "count=*": "{count} ehdokkaalla ei ole täällä vielä henkilötunnusta"
+          }
+        }
+      ],
+      "birth_date": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ehdokkaalla ei ole täällä vielä syntymäaikaa",
+            "count=*": "{count} ehdokkaalla ei ole täällä vielä syntymäaikaa"
+          }
+        }
+      ],
+      "other": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ehdokkaalla ei ole täällä vielä tällaista tunnistetta",
+            "count=*": "{count} ehdokkaalla ei ole täällä vielä tällaista tunnistetta"
+          }
+        }
+      ],
+      "hint": "He eivät ole kirjautuneet pankkitunnuksilla sen jälkeen, kun tietoa alettiin säilyttää, joten heidän rivinsä voi täsmätä vain muiden tietojen perusteella. Seuraavan kirjautumisen jälkeen tietoa voi käyttää."
+    },
+    "values": {
+      "title": "Vaalipiirit ja puolueet, joiden luettelossa olevaa nimeä ei tunneta täällä",
+      "hint": "Kerro, mikä kukin on täällä. Valinta muistetaan tällä laitteella seuraavaa luetteloa varten, ja sen voi muuttaa tässä.",
+      "constituency": "Vaalipiiri ”{text}” (rivejä: {count})",
+      "party": "Puolue ”{text}” (rivejä: {count})",
+      "unset": "Ei valittu",
+      "noParty": "Ei puoluetta"
+    },
+    "absent": {
+      "title": "Ei luettelossa",
+      "hint": "Nämä ehdokkuudet ovat täällä, mutta mikään luettelon rivi ei täsmää niihin. Ne pysyvät ennallaan, ellet valitse niitä.",
+      "none": "Kaikki täällä olevat ehdokkuudet ovat luettelossa.",
+      "unconfirm": "Poista vahvistus",
+      "unconfirmBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ehdokkuus ei ole enää julkaistuna, joten äänestäjät eivät näe sitä. Se säilyy täällä, ja sen voi vahvistaa uudelleen.",
+            "count=*": "{count} ehdokkuutta ei ole enää julkaistuna, joten äänestäjät eivät näe niitä. Ne säilyvät täällä, ja ne voi vahvistaa uudelleen."
+          }
+        }
+      ]
+    },
+    "leave": {
+      "title": "Poistutaanko vertailusta?",
+      "body": "Osaa valitsemistasi ehdokkaista ei ole vielä tallennettu. Jos poistut, valintasi menetetään ja luetteloa on verrattava uudelleen.",
+      "confirm": "Poistu"
+    },
+    "jump": "Siirry tuloksen osaan"
+  }
+}

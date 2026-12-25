@@ -1,0 +1,256 @@
+{
+  "adminApp.officialList": {
+    "title": "Liste officielle des candidatures",
+    "intro": "Comparez la liste publiée par l’autorité électorale avec les candidatures enregistrées ici, puis confirmez, corrigez ou ajoutez-les. Rien n’est modifié avant votre choix.",
+    "noPermission": "Seul un administrateur autorisé à confirmer les candidatures peut utiliser cette page.",
+    "noElection": "Ajoutez d’abord une élection. Une liste est comparée aux candidatures d’une seule élection.",
+    "election": "Élection",
+    "file": {
+      "label": "Fichier de la liste",
+      "hint": "Un fichier CSV ou Excel avec un candidat par ligne, {maxMb} Mo et {maxRows} lignes au maximum. Le fichier reste dans votre navigateur. Ses identifiants personnels servent uniquement à la recherche : ils ne sont ni enregistrés ni journalisés. La première ligne doit contenir les noms des colonnes.",
+      "wrongType": "Choisissez un fichier CSV ou Excel (.xlsx).",
+      "unreadable": "Le fichier n’a pas pu être lu. Ouvrez-le dans un tableur, enregistrez-le au format .xlsx et réessayez.",
+      "empty": "Le fichier n’a aucune ligne sous son en-tête."
+    },
+    "mapping": {
+      "title": "Contenu des colonnes",
+      "hint": "Vérifiez les colonnes proposées. Vos choix sont conservés sur cet appareil pour la prochaine liste, mais rien concernant les personnes qui y figurent.",
+      "none": "Absent de la liste",
+      "unnamed": "Colonne {column}",
+      "column": "{header} (par exemple {sample})",
+      "matchBy": "Faire correspondre selon",
+      "matchByHint": "Un identifiant unique suffit à lui seul pour trouver un candidat. Une date de naissance ne suffit qu’avec le nom. Les autres informations distinguent les candidats qui les partagent.",
+      "compare": "Comparer",
+      "comparing": "Comparaison…",
+      "problems": {
+        "people": "Choisissez une colonne qui indique qui est chaque candidat, un nom ou un identifiant, et utilisez-la pour la correspondance.",
+        "constituency": "Choisissez la colonne de la circonscription. Cette élection en compte plusieurs.",
+        "party": "Choisissez la colonne du parti. Chaque candidature à cette élection nécessite un parti."
+      }
+    },
+    "fields": {
+      "identity_code": "Numéro d’identification personnel",
+      "birth_date": "Date de naissance",
+      "other": "Autre identifiant de la connexion bancaire",
+      "external_id": "Identifiant externe",
+      "name": "Nom complet",
+      "first_name": "Prénom",
+      "last_name": "Nom de famille",
+      "constituency": "Circonscription",
+      "party": "Parti présentant la candidature",
+      "symbol": "Symbole électoral"
+    },
+    "criteria": {
+      "name": "Nom"
+    },
+    "statuses": {
+      "choose": "Choisir le candidat",
+      "unknown": "Candidats inconnus",
+      "unknown_value": "Circonscription ou parti inconnu",
+      "duplicate": "Présents plusieurs fois",
+      "differs": "Différent de la liste",
+      "not_nominated": "Sans candidature ici",
+      "confirmable": "Peut être confirmé",
+      "published": "Déjà confirmé"
+    },
+    "hints": {
+      "choose": "Aucun candidat ne correspond avec certitude. Choisissez la personne concernée ou laissez la ligne telle quelle.",
+      "unknown": "Personne ici ne ressemble à la personne de la ligne. Choisissez un candidat ou créez-en un nouveau.",
+      "unknown_value": "Indiquez ci-dessus à quoi correspondent ces circonscriptions et ces partis. S’il en manque, ajoutez-les d’abord à l’élection.",
+      "duplicate": "Ces lignes répètent ou contredisent une autre ligne du même candidat : elles ne sont donc pas enregistrées. Corrigez la liste ou annulez un choix.",
+      "differs": "Le candidat est inscrit ici, mais pas comme l’indique la liste.",
+      "not_nominated": "La liste présente ces candidats, mais ils n’ont pas de candidature correspondante ici.",
+      "confirmable": "La candidature correspond à la liste, mais les électeurs ne la voient pas encore.",
+      "published": "Rien à faire : ces candidatures sont publiées comme l’indique la liste."
+    },
+    "columns": {
+      "name": "Candidat",
+      "listed": "Dans la liste",
+      "project": "Ici"
+    },
+    "rowNumber": "Ligne {row}",
+    "notNominated": "Sans candidature",
+    "otherName": "Le nom diffère de la liste. Vérifiez qu’il s’agit de la même personne.",
+    "waitingForParty": "Le candidat a demandé un parti qui n’est pas encore ici : la candidature ne peut donc pas être confirmée à partir de la liste. Traitez d’abord la demande :",
+    "partyWaiting": "Le parti du candidat a demandé une alliance qui n’est pas encore ici : les électeurs ne voient donc pas la candidature. Traitez d’abord la demande :",
+    "differences": {
+      "none": "aucun",
+      "constituency": "Circonscription : {now} ici, {listed} dans la liste",
+      "party": "Parti : {now} ici, {listed} dans la liste",
+      "symbol": "Symbole électoral : {now} ici, {listed} dans la liste"
+    },
+    "unknownValue": {
+      "constituency": "La circonscription ne fait pas partie de cette élection.",
+      "party": "Le parti ne fait pas partie de ce projet."
+    },
+    "choose": {
+      "this": "Cette personne",
+      "thisFor": "Cette personne : {candidate} pour {name}",
+      "other": "Choisir ou créer",
+      "otherFor": "Choisir ou créer un candidat pour {name}",
+      "undo": "Annuler le choix",
+      "undoFor": "Annuler le choix pour {name}",
+      "willCreate": "Nouveau candidat : {name}",
+      "moved": "{name} se trouve maintenant sous « {section} ».",
+      "movedMany": "Candidats acceptés pour {count} lignes. Les lignes ont été déplacées vers d’autres sections.",
+      "acceptAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Accepter 1 candidat probable",
+            "count=*": "Accepter {count} candidats probables"
+          }
+        }
+      ],
+      "title": "Qui est {name} ?",
+      "candidate": "Candidat",
+      "createHint": "Si la personne n’est pas encore ici, créez un candidat avec le nom de la liste. Il est enregistré avec les autres candidatures manquantes lorsque vous les ajoutez.",
+      "create": "Créer comme nouveau candidat"
+    },
+    "actions": {
+      "confirm": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Confirmer 1 candidature",
+            "count=*": "Confirmer {count} candidatures"
+          }
+        }
+      ],
+      "correct": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Corriger et confirmer 1 candidature",
+            "count=*": "Corriger et confirmer {count} candidatures"
+          }
+        }
+      ],
+      "add": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Ajouter 1 candidature",
+            "count=*": "Ajouter {count} candidatures"
+          }
+        }
+      ],
+      "confirmBody": "Ces candidats sont publiés : les électeurs les voient dès que l’application leur est ouverte. Les candidats, partis, factions ou alliances liés à ces candidatures qui ne sont pas encore confirmés le sont aussi.",
+      "correctBody": "Les candidatures sont modifiées selon la liste et publiées : les électeurs les voient dès que l’application leur est ouverte. Leurs candidats et partis non encore confirmés le sont aussi.",
+      "addBody": "Les candidatures sont ajoutées selon la liste. Celles des candidats déjà présents sont publiées : les électeurs les voient dès que l’application leur est ouverte.",
+      "createBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 nouveau candidat est créé sans être confirmé. Il pourra ensuite être confirmé à partir de la liste.",
+            "count=*": "{count} nouveaux candidats sont créés sans être confirmés. Ils pourront ensuite être confirmés à partir de la liste."
+          }
+        }
+      ]
+    },
+    "selected": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 sélectionné",
+          "count=*": "{count} sélectionnés"
+        }
+      }
+    ],
+    "selectAll": "Sélectionner toutes les lignes affichées",
+    "more": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "Afficher 1 de plus",
+          "count=*": "Afficher {count} de plus"
+        }
+      }
+    ],
+    "summary": "Lignes de la liste : {rows}. Déjà confirmées : {confirmed}.",
+    "compareFailed": "La liste n’a pas pu être comparée. Réessayez.",
+    "writeFailed": "Les modifications n’ont pas pu être enregistrées. Réessayez.",
+    "writeRefused": "{name} : {reason} C’est pourquoi aucune des lignes enregistrées avec elle n’a été modifiée.",
+    "partlyWritten": "{refusal} Enregistrées auparavant : {count}.",
+    "written": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 candidature a été enregistrée.",
+          "count=*": "{count} candidatures ont été enregistrées."
+        }
+      }
+    ],
+    "unidentified": {
+      "identity_code": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidat ici n’a pas encore de numéro d’identification personnel",
+            "count=*": "{count} candidats ici n’ont pas encore de numéro d’identification personnel"
+          }
+        }
+      ],
+      "birth_date": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidat ici n’a pas encore de date de naissance",
+            "count=*": "{count} candidats ici n’ont pas encore de date de naissance"
+          }
+        }
+      ],
+      "other": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidat ici n’a pas encore cet identifiant",
+            "count=*": "{count} candidats ici n’ont pas encore cet identifiant"
+          }
+        }
+      ],
+      "hint": "Ils ne se sont pas connectés avec leur banque depuis que cette information est conservée : leurs lignes ne peuvent être associées que grâce aux autres informations. Elle pourra servir après leur prochaine connexion."
+    },
+    "values": {
+      "title": "Circonscriptions et partis dont le nom dans la liste n’est pas connu ici",
+      "hint": "Indiquez à quoi chacun correspond ici. Le choix est conservé sur cet appareil pour la prochaine liste et peut être modifié ici.",
+      "constituency": "Circonscription « {text} » (lignes : {count})",
+      "party": "Parti « {text} » (lignes : {count})",
+      "unset": "Non choisi",
+      "noParty": "Aucun parti"
+    },
+    "absent": {
+      "title": "Absents de la liste",
+      "hint": "Ces candidatures existent ici, mais aucune ligne de la liste ne leur correspond. Elles restent telles quelles, sauf si vous les sélectionnez.",
+      "none": "Toutes les candidatures d’ici figurent dans la liste.",
+      "unconfirm": "Retirer la confirmation",
+      "unconfirmBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 candidature n’est plus publiée : les électeurs ne peuvent pas la voir. Elle est conservée ici et peut être confirmée à nouveau.",
+            "count=*": "{count} candidatures ne sont plus publiées : les électeurs ne peuvent pas les voir. Elles sont conservées ici et peuvent être confirmées à nouveau."
+          }
+        }
+      ]
+    },
+    "leave": {
+      "title": "Quitter la comparaison ?",
+      "body": "Certains des candidats que vous avez choisis ne sont pas encore enregistrés. Si vous quittez, vos choix sont perdus et la liste devra être comparée à nouveau.",
+      "confirm": "Quitter"
+    },
+    "jump": "Aller à une partie du résultat"
+  }
+}
