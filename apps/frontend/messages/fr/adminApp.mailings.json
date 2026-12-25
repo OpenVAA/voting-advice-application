@@ -1,0 +1,246 @@
+{
+  "adminApp.mailings": {
+    "title": "Envois groupés",
+    "intro": "Les e-mails écrits à de nombreux candidats ou partis à la fois. Choisissez les destinataires dans la liste des candidats, par exemple ceux qui n’ont répondu à aucune question, et commencez l’e-mail à partir de là.",
+    "choose": "Choisir les destinataires",
+    "write": "Écrire un e-mail",
+    "empty": "Aucun e-mail n’a encore été écrit.",
+    "total": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 e-mail",
+          "count=*": "{count} e-mails"
+        }
+      }
+    ],
+    "noSubject": "Pas encore d’objet",
+    "announcement": {
+      "name": "Annonce des invitations",
+      "text": "Il s’agit du message fixe envoyé aux personnes invitées par e-mail. Il nomme l’application et indique où demander un lien de connexion."
+    },
+    "deleted": "Le brouillon a été supprimé.",
+    "columns": {
+      "subject": "Objet",
+      "to": "Destinataires",
+      "state": "État",
+      "author": "Par"
+    },
+    "statuses": {
+      "draft": "Brouillon",
+      "sending": "En cours d’envoi",
+      "sent": "Envoyé",
+      "stopped": "Arrêté"
+    },
+    "group": {
+      "chosen": {
+        "candidate": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "À 1 candidat choisi.",
+              "count=*": "À {count} candidats choisis."
+            }
+          }
+        ],
+        "organization": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "À 1 parti choisi.",
+              "count=*": "À {count} partis choisis."
+            }
+          }
+        ]
+      },
+      "search": {
+        "candidate": "À tous les candidats que la recherche trouve au moment de l’envoi.",
+        "organization": "À tous les partis que la recherche trouve au moment de l’envoi."
+      },
+      "show": "Afficher la recherche"
+    },
+    "editor": {
+      "title": "Envoi groupé",
+      "save": "Enregistrer et prévisualiser",
+      "languages": "Chaque personne reçoit l’e-mail dans sa langue s’il est écrit dans cette langue, sinon dans la langue suivante : {language}. Celle-ci est nécessaire, les autres sont facultatives.",
+      "subject": "Objet : {language}",
+      "body": "Message : {language}"
+    },
+    "variables": {
+      "title": "Informations personnelles dans le texte",
+      "hint": "Appuyez sur l’une d’elles pour l’ajouter à l’endroit du curseur dans le texte. Elle est remplacée par l’information propre à chaque personne. Pour une personne qui a plusieurs candidatures, l’élection, la circonscription et le parti proviennent d’une seule d’entre elles : celle qui correspond à l’élection, à la circonscription ou au parti utilisés pour rechercher le groupe, sinon une candidature de la première élection.",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "organization": "Parti",
+      "election": "Élection",
+      "constituency": "Circonscription",
+      "email": "Adresse de connexion",
+      "appName": "Nom de l’application",
+      "appUrl": "Lien de connexion"
+    },
+    "problems": {
+      "defaultMissing": "L’e-mail doit avoir un objet et un message dans cette langue : {language}.",
+      "halfWritten": "L’objet ou le message manque : {language}.",
+      "unknownVariable": "Cette information personnelle n’existe pas : {variable} ({language}).",
+      "needsAccount": "Certains destinataires ont été invités mais n’ont pas encore de compte : {variable} ne peut pas être utilisé ({language}). Retirez-le ou ne choisissez que des personnes qui ont un compte."
+    },
+    "send": {
+      "title": "Prévisualiser et envoyer",
+      "saveFirst": "Enregistrez les textes pour voir à qui l’e-mail est destiné et pour l’envoyer.",
+      "counting": "Décompte des destinataires…",
+      "outdated": "Quelqu’un d’autre a modifié les textes depuis l’ouverture de cette page. Rechargez la page pour les voir.",
+      "contestants": {
+        "candidate": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Le groupe compte 1 candidat.",
+              "count=*": "Le groupe compte {count} candidats."
+            }
+          }
+        ],
+        "organization": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Le groupe compte 1 parti.",
+              "count=*": "Le groupe compte {count} partis."
+            }
+          }
+        ]
+      },
+      "recipients": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "L’e-mail n’est destiné à personne.",
+            "count=1": "L’e-mail est destiné à 1 personne.",
+            "count=*": "L’e-mail est destiné à {count} personnes."
+          }
+        }
+      ],
+      "languages": "Personnes par langue : {languages}.",
+      "languageCount": "{language} : {count}",
+      "unreached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 d’entre eux n’a pas d’adresse, ou seulement celle d’un administrateur, et n’est pas pris en compte.",
+            "count=*": "{count} d’entre eux n’ont pas d’adresse, ou seulement celle d’un administrateur, et ne sont pas pris en compte."
+          }
+        }
+      ],
+      "incomplete": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 personne n’est pas prise en compte, car une information personnelle utilisée dans le texte lui manque.",
+            "count=*": "{count} personnes ne sont pas prises en compte, car une information personnelle utilisée dans le texte leur manque."
+          }
+        }
+      ],
+      "withoutAccount": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 personne a été invitée mais n’a pas encore de compte.",
+            "count=*": "{count} personnes ont été invitées mais n’ont pas encore de compte."
+          }
+        }
+      ],
+      "limit": "Il reste à ce projet {left} e-mails sur {limit} par jour.",
+      "recipient": "Afficher l’exemplaire de",
+      "copy": "L’e-mail tel que cette personne le reçoit",
+      "noCopy": "Cette personne ne recevrait pas l’e-mail : une information personnelle utilisée dans le texte manque, ou les textes ne sont pas complets.",
+      "countAgain": "Recompter",
+      "test": "M’envoyer cet exemplaire",
+      "tested": "Un exemplaire de test a été envoyé à {email}.",
+      "send": "Envoyer à tout le monde…",
+      "confirmTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Envoyer l’e-mail à 1 personne ?",
+            "count=*": "Envoyer l’e-mail à {count} personnes ?"
+          }
+        }
+      ],
+      "confirm": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Envoyer à 1 personne",
+            "count=*": "Envoyer à {count} personnes"
+          }
+        }
+      ],
+      "consequence": "Un e-mail envoyé ne peut pas être repris. L’envoi se poursuit même si vous fermez cette page, et chaque personne reçoit l’e-mail une seule fois.",
+      "changed": "Rien n’a été envoyé, car le groupe, une information du groupe ou les textes ont changé depuis le décompte. Nombre de destinataires avant : {before}. Nombre actuel : {now}. Vérifiez et envoyez de nouveau."
+    },
+    "refusals": {
+      "notFound": "L’e-mail est introuvable ou a déjà été envoyé. Rechargez la page.",
+      "notReady": "Corrigez les textes avant l’envoi.",
+      "noAddress": "Votre propre compte n’a pas d’adresse à laquelle envoyer le test.",
+      "empty": "Il n’y a personne à qui envoyer l’e-mail.",
+      "limit": "Le nombre d’e-mails restant pour aujourd’hui ne suffit pas. Choisissez un groupe plus petit ou envoyez-le demain.",
+      "changed": "Rien n’a été envoyé, car le groupe a changé depuis le décompte. Fermez cette fenêtre et recommencez.",
+      "failure": "Une erreur s’est produite. Veuillez réessayer."
+    },
+    "progress": {
+      "sent": "Envoyés : {sent} sur {total}",
+      "started": "Commencé le {time} par {author}",
+      "background": "L’envoi se poursuit même si vous fermez cette page.",
+      "unsent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Non envoyé, ou envoi incertain, pour 1 personne.",
+            "count=*": "Non envoyé, ou envoi incertain, pour {count} personnes."
+          }
+        }
+      ],
+      "never": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "L’envoi a été arrêté avant le tour de 1 personne.",
+            "count=*": "L’envoi a été arrêté avant le tour de {count} personnes."
+          }
+        }
+      ],
+      "stalled": "L’envoi est à l’arrêt depuis quelques minutes. Reprenez-le : personne ne reçoit l’e-mail deux fois.",
+      "continue": "Reprendre l’envoi",
+      "stop": "Arrêter l’envoi",
+      "stopTitle": "Arrêter l’envoi de l’e-mail ?",
+      "stopConsequence": "Les personnes dont le tour n’est pas venu ne reçoivent pas l’e-mail, et cet envoi ne peut pas être relancé. Ce qui a été envoyé le reste.",
+      "texts": "Texte de l’e-mail",
+      "problems": {
+        "title": "Non envoyé ou incertain",
+        "first": "Les {count} premières sont affichées.",
+        "failed": "le serveur de messagerie n’a pas accepté l’e-mail",
+        "incomplete": "une information personnelle utilisée dans le texte manquait",
+        "gone": "l’adresse a été supprimée avant son tour",
+        "unknown": "l’envoi a été interrompu : on ne sait pas si l’e-mail a été envoyé",
+        "withCode": "{problem} ({code})"
+      }
+    },
+    "delete": {
+      "action": "Supprimer le brouillon",
+      "title": "Supprimer ce brouillon ?",
+      "consequence": "Rien n’en a été envoyé. Les textes ne peuvent pas être récupérés."
+    }
+  }
+}

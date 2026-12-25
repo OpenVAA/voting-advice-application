@@ -1,0 +1,246 @@
+{
+  "adminApp.mailings": {
+    "title": "Massemailen",
+    "intro": "E-Mailen, déi u vill Kandidaten oder Parteien op eemol geschriwwe ginn. Wielt d’Empfänger an der Kandidatelëscht aus, zum Beispill déi, déi nach keng Fro beäntwert hunn, a fänkt d’E-Mail do un.",
+    "choose": "Empfänger auswielen",
+    "write": "Eng E-Mail schreiwen",
+    "empty": "Et gouf nach keng E-Mail geschriwwen.",
+    "total": [
+      {
+        "declarations": ["input count"],
+        "selectors": ["count"],
+        "match": {
+          "count=1": "1 E-Mail",
+          "count=*": "{count} E-Mailen"
+        }
+      }
+    ],
+    "noSubject": "Nach kee Betreff",
+    "announcement": {
+      "name": "Ukënnegung vun den Invitatiounen",
+      "text": "Dat ass de fixe Message un d’Leit, déi per E-Mail invitéiert goufen. En nennt d’App a seet, wou een e Login-Link ufreet."
+    },
+    "deleted": "De Entworf gouf geläscht.",
+    "columns": {
+      "subject": "Betreff",
+      "to": "Un",
+      "state": "Zoustand",
+      "author": "Vun"
+    },
+    "statuses": {
+      "draft": "Entworf",
+      "sending": "Gëtt geschéckt",
+      "sent": "Geschéckt",
+      "stopped": "Gestoppt"
+    },
+    "group": {
+      "chosen": {
+        "candidate": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Un 1 ausgewielte Kandidat.",
+              "count=*": "Un {count} ausgewielt Kandidaten."
+            }
+          }
+        ],
+        "organization": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Un 1 ausgewielt Partei.",
+              "count=*": "Un {count} ausgewielt Parteien."
+            }
+          }
+        ]
+      },
+      "search": {
+        "candidate": "Un all d’Kandidaten, déi d’Sich fënnt, wann d’E-Mail geschéckt gëtt.",
+        "organization": "Un all d’Parteien, déi d’Sich fënnt, wann d’E-Mail geschéckt gëtt."
+      },
+      "show": "D’Sich weisen"
+    },
+    "editor": {
+      "title": "Massemail",
+      "save": "Späicheren a virkucken",
+      "languages": "Jidderee kritt d’E-Mail a senger eegener Sprooch, wann se an där Sprooch geschriwwen ass, soss op {language}. {language} ass néideg, déi aner sinn optional.",
+      "subject": "Betreff: {language}",
+      "body": "Message: {language}"
+    },
+    "variables": {
+      "title": "Perséinlech Informatiounen am Text",
+      "hint": "Dréckt op eng, fir se do anzesetzen, wou de Cursor am Text steet. Si gëtt duerch d’Informatioun vun all Persoun ersat. Wann een e puer Nominatiounen huet, kommen d’Wal, de Walbezierk an d’Partei nëmmen aus enger dovun: där, déi zu der Wal, dem Walbezierk oder der Partei passt, mat deenen de Grupp gesicht gouf, soss aus enger vun der éischter Wal.",
+      "firstName": "Virnumm",
+      "lastName": "Familljennumm",
+      "organization": "Partei",
+      "election": "Wal",
+      "constituency": "Walbezierk",
+      "email": "Login-Adress",
+      "appName": "Numm vun der Applikatioun",
+      "appUrl": "Link fir sech anzeloggen"
+    },
+    "problems": {
+      "defaultMissing": "D’E-Mail brauch e Betreff an e Message an dëser Sprooch: {language}.",
+      "halfWritten": "De Betreff oder de Message feelt: {language}.",
+      "unknownVariable": "Dës perséinlech Informatioun gëtt et net: {variable} ({language}).",
+      "needsAccount": "E puer Empfänger sinn invitéiert, hunn awer nach kee Kont, dofir kann {variable} net benotzt ginn ({language}). Huelt et ewech oder wielt nëmme Leit mat engem Kont."
+    },
+    "send": {
+      "title": "Virkucken a schécken",
+      "saveFirst": "Späichert d’Texter, fir ze gesinn, u wien d’E-Mail geet, a fir se ze schécken.",
+      "counting": "D’Empfänger gi gezielt…",
+      "outdated": "Een aneren huet d’Texter geännert, zënter dës Säit opgemaach gouf. Luet d’Säit nei, fir se ze gesinn.",
+      "contestants": {
+        "candidate": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "De Grupp huet 1 Kandidat.",
+              "count=*": "De Grupp huet {count} Kandidaten."
+            }
+          }
+        ],
+        "organization": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "De Grupp huet 1 Partei.",
+              "count=*": "De Grupp huet {count} Parteien."
+            }
+          }
+        ]
+      },
+      "recipients": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "D’E-Mail geet u keen.",
+            "count=1": "D’E-Mail geet un 1 Persoun.",
+            "count=*": "D’E-Mail geet un {count} Leit."
+          }
+        }
+      ],
+      "languages": "Leit no Sprooch: {languages}.",
+      "languageCount": "{language}: {count}",
+      "unreached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 dovun huet keng Adress oder nëmmen déi vun engem Administrateur a gëtt ewechgelooss.",
+            "count=*": "{count} dovun hu keng Adress oder nëmmen déi vun engem Administrateur a ginn ewechgelooss."
+          }
+        }
+      ],
+      "incomplete": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Persoun gëtt ewechgelooss, well eng perséinlech Informatioun aus dem Text fir si feelt.",
+            "count=*": "{count} Leit ginn ewechgelooss, well eng perséinlech Informatioun aus dem Text fir si feelt."
+          }
+        }
+      ],
+      "withoutAccount": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Persoun gouf invitéiert, huet awer nach kee Kont.",
+            "count=*": "{count} Leit goufen invitéiert, hunn awer nach kee Kont."
+          }
+        }
+      ],
+      "limit": "Dëse Projet huet nach {left} vun {limit} E-Mailen den Dag.",
+      "recipient": "D’Kopie weise vun",
+      "copy": "D’E-Mail, wéi dës Persoun se kritt",
+      "noCopy": "Dës Persoun géif d’E-Mail net kréien: eng perséinlech Informatioun aus dem Text feelt oder d’Texter sinn net fäerdeg.",
+      "countAgain": "Nei zielen",
+      "test": "Dës Kopie u mech schécken",
+      "tested": "Eng Testkopie gouf un {email} geschéckt.",
+      "send": "U jiddereen schécken…",
+      "confirmTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "D’E-Mail un 1 Persoun schécken?",
+            "count=*": "D’E-Mail un {count} Leit schécken?"
+          }
+        }
+      ],
+      "confirm": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Un 1 Persoun schécken",
+            "count=*": "Un {count} Leit schécken"
+          }
+        }
+      ],
+      "consequence": "Eng geschéckt E-Mail kann net zréckgeholl ginn. D’Schécke geet weider, och wann Dir dës Säit zoumaacht, a jidderee kritt d’E-Mail eemol.",
+      "changed": "Näischt gouf geschéckt, well de Grupp, eng Informatioun doran oder d’Texter zënter dem Zielen geännert hunn. D’E-Mail wier u sou vill Leit gaangen: {before}. Elo geet se un: {now}. Kontrolléiert et a schéckt nach eng Kéier."
+    },
+    "refusals": {
+      "notFound": "D’E-Mail gouf net fonnt oder ass scho geschéckt ginn. Luet d’Säit nei.",
+      "notReady": "Verbessert d’Texter virum Schécken.",
+      "noAddress": "Ären eegene Kont huet keng Adress, un déi den Test geschéckt kéint ginn.",
+      "empty": "Et gëtt keen, un deen d’E-Mail geschéckt ka ginn.",
+      "limit": "D’E-Mailen, déi fir haut iwwreg sinn, ginn net duer. Wielt e méi klenge Grupp oder schéckt se muer.",
+      "changed": "Näischt gouf geschéckt, well de Grupp zënter dem Zielen geännert huet. Maacht dëst zou a fänkt nei un.",
+      "failure": "Eppes ass schifgaang. Probéiert w.e.g. nach eng Kéier."
+    },
+    "progress": {
+      "sent": "Geschéckt: {sent} vun {total}",
+      "started": "Ugefaangen {time} vun {author}",
+      "background": "D’Schécke geet weider, och wann Dir dës Säit zoumaacht.",
+      "unsent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Net geschéckt, oder net sécher geschéckt, un 1 Persoun.",
+            "count=*": "Net geschéckt, oder net sécher geschéckt, un {count} Leit."
+          }
+        }
+      ],
+      "never": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "D’Schécke gouf gestoppt, ier 1 Persoun drukoum.",
+            "count=*": "D’Schécke gouf gestoppt, ier {count} Leit drukoumen."
+          }
+        }
+      ],
+      "stalled": "D’Schécke steet zënter e puer Minutte still. Fuert weider: kee kritt d’E-Mail zweemol.",
+      "continue": "Weider schécken",
+      "stop": "D’Schécke stoppen",
+      "stopTitle": "D’Schécke vun der E-Mail stoppen?",
+      "stopConsequence": "D’Leit, déi nach net drukoumen, kréien d’E-Mail net, an dës E-Mail kann net nei gestart ginn. Wat geschéckt ass, bleift geschéckt.",
+      "texts": "Wat geschriwwe gouf",
+      "problems": {
+        "title": "Net geschéckt oder net sécher",
+        "first": "Déi éischt {count} sinn opgelëscht.",
+        "failed": "de Mailserver huet d’E-Mail net ugeholl",
+        "incomplete": "eng perséinlech Informatioun aus dem Text huet gefeelt",
+        "gone": "d’Adress gouf ewechgeholl, ier se drukoumen",
+        "unknown": "d’Schécke gouf ënnerbrach, dofir ass net bekannt, ob d’E-Mail geschéckt gouf",
+        "withCode": "{problem} ({code})"
+      }
+    },
+    "delete": {
+      "action": "Den Entworf läschen",
+      "title": "Dësen Entworf läschen?",
+      "consequence": "Näischt dovu gouf geschéckt. D’Texter kënnen net zréckgeholl ginn."
+    }
+  }
+}
