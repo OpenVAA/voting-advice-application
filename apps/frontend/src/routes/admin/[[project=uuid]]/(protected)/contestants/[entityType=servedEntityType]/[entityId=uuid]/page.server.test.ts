@@ -10,30 +10,39 @@ const mocks = vi.hoisted(() => {
   const getContestantAccount = vi.fn();
   const getNominationPanel = vi.fn();
   const callerMayOnProject = vi.fn();
+  const listCollectionRows = vi.fn();
+  const createCodes = vi.fn();
   const nominationActions = vi.fn();
   const notifyOutcome = vi.fn();
   const requireAdminIdentity = vi.fn();
   const updateEntity = vi.fn();
   const getPrimaryHost = vi.fn();
+  const getVoterVisibility = vi.fn();
   return {
     getContestantEntity,
     getContestantAccount,
     getNominationPanel,
     callerMayOnProject,
+    listCollectionRows,
+    createCodes,
     nominationActions,
     notifyOutcome,
     requireAdminIdentity,
     updateEntity,
     getPrimaryHost,
+    getVoterVisibility,
     createAdminWriter: vi.fn(() => ({
       getContestantEntity,
       getContestantAccount,
       getNominationPanel,
       callerMayOnProject,
+      listCollectionRows,
+      createCodes,
       nominationActions,
       notifyOutcome,
       updateEntity,
-      getPrimaryHost
+      getPrimaryHost,
+      getVoterVisibility
     }))
   };
 });
@@ -77,7 +86,8 @@ function runLoad(admitted = true) {
   return load(event as unknown as Parameters<typeof load>[0]);
 }
 
-type ActionName = 'setNominationConfirmed' | 'saveNominationSymbol' | 'confirmAllNominations' | 'saveFields';
+type ActionName =
+  'setNominationConfirmed' | 'saveNominationSymbol' | 'confirmAllNominations' | 'saveFields' | 'createCode';
 
 /** Post one of the actions with the given fields, recording when the form is read. */
 async function post(
@@ -102,12 +112,17 @@ async function post(
   return actions[name](event as unknown as Parameters<(typeof actions)[ActionName]>[0]);
 }
 
+const VISIBILITY = { open: true, nomination: 'shown' };
+
 beforeEach(() => {
   for (const mock of [
     mocks.getContestantEntity,
     mocks.getContestantAccount,
     mocks.getNominationPanel,
+    mocks.getVoterVisibility,
     mocks.callerMayOnProject,
+    mocks.listCollectionRows,
+    mocks.createCodes,
     mocks.nominationActions,
     mocks.notifyOutcome,
     mocks.requireAdminIdentity,
@@ -120,15 +135,33 @@ beforeEach(() => {
   mocks.getContestantEntity.mockResolvedValue({ type: 'success', entity: ENTITY });
   mocks.getContestantAccount.mockResolvedValue({ type: 'success', summary: SUMMARY });
   mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: PANEL });
+  mocks.getVoterVisibility.mockResolvedValue({ type: 'success', visibility: VISIBILITY });
   mocks.callerMayOnProject.mockResolvedValue(true);
+  mocks.listCollectionRows.mockResolvedValue({ type: 'success', rows: [] });
   mocks.requireAdminIdentity.mockResolvedValue({ outcome: 'allowed' });
 });
 
 describe('the contestant page load', () => {
   it('answers the contestant, the nominations and mayConfirm from the database', async () => {
     const data = await runLoad();
-    expect(Object.keys(data).sort()).toEqual(['contestant', 'contestantAppOrigin', 'mayConfirm', 'nominations']);
-    expect(data).toMatchObject({ nominations: PANEL, mayConfirm: true, contestantAppOrigin: '' });
+    expect(Object.keys(data).sort()).toEqual([
+      'choices',
+      'contestant',
+      'contestantAppOrigin',
+      'mayConfirm',
+      'mayEdit',
+      'nominations',
+      'visibility'
+    ]);
+    expect(data).toMatchObject({
+      nominations: PANEL,
+      choices: { elections: [], constituencies: {}, parents: [] },
+      mayEdit: true,
+      mayConfirm: true,
+      contestantAppOrigin: '',
+      visibility: VISIBILITY
+    });
+    expect(mocks.getVoterVisibility).toHaveBeenCalledWith('candidates', ENTITY_ID);
     expect(mocks.getPrimaryHost, 'one host serves both apps').not.toHaveBeenCalled();
     expect(mocks.getContestantAccount).toHaveBeenCalledWith('candidate', ENTITY_ID);
     expect(mocks.getNominationPanel).toHaveBeenCalledWith('candidate', ENTITY_ID);
@@ -170,6 +203,22 @@ describe('the contestant page load', () => {
   it('makes no call for a user the layout does not admit', async () => {
     expect(await runLoad(false)).toEqual({ contestant: null });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
+  });
+});
+
+describe('a new registration code', () => {
+  it('is told in the answer, beside those there are', async () => {
+    mocks.createCodes.mockResolvedValue({
+      type: 'success',
+      codes: [{ id: ENTITY_ID, outcome: 'created', code: 'ABCD-EFGH' }]
+    });
+    expect(await post('createCode', {})).toEqual({ type: 'done', notice: 'codeCreated', code: 'ABCD-EFGH' });
+    expect(mocks.createCodes).toHaveBeenCalledWith('candidate', [ENTITY_ID], 'add');
+  });
+
+  it('is refused by name where the project does not take codes', async () => {
+    mocks.createCodes.mockResolvedValue({ type: 'mode' });
+    expect(await post('createCode', {})).toMatchObject({ status: 422, data: { type: 'refused', reason: 'mode' } });
   });
 });
 
@@ -358,6 +407,20 @@ describe('the nomination actions', () => {
     expect(mocks.nominationActions).toHaveBeenCalledWith([{ action: 'confirm', id: NOMINATION, version: VERSION }]);
     expect(answer).toEqual({ type: 'done', notice: 'nominationConfirmed', nominations: REREAD });
     expect(mocks.notifyOutcome).not.toHaveBeenCalled();
+  });
+
+  it('confirms what the nominations are under too when asked', async () => {
+    mocks.nominationActions.mockResolvedValue({ type: 'success', batchId: null, results: [] });
+    const entry = { id: NOMINATION, version: VERSION };
+    await post('setNominationConfirmed', {
+      nominationId: NOMINATION,
+      version: VERSION,
+      confirmed: 'true',
+      withParents: 'true'
+    });
+    await post('confirmAllNominations', { nominations: JSON.stringify([entry]), withParents: 'true' });
+    const confirm = [{ action: 'confirm', ...entry, with_parents: true }];
+    expect(mocks.nominationActions.mock.calls).toEqual([[confirm], [confirm]]);
   });
 
   it('setNominationConfirmed sends one unconfirm for confirmed=false', async () => {

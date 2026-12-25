@@ -10,8 +10,9 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const track = vi.fn();
 vi.mock('#lib/contexts/app/index.ts', () => ({
-  getAppContext: () => ({ t })
+  getAppContext: () => ({ t, track: (...args: Array<unknown>) => track(...args) })
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -46,6 +47,7 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   refreshAll.mockReset();
+  track.mockReset();
   vi.unstubAllGlobals();
 });
 
@@ -66,7 +68,12 @@ function render(): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
   const component = mount(CopyLinkDialog, {
     target,
-    props: { target: { userId: 'u1' }, contestantName: 'Anna Aalto', 'data-testid': TEST_ID }
+    props: {
+      entityType: 'candidate',
+      target: { userId: 'u1', mail: 'recovery' },
+      contestantName: 'Anna Aalto',
+      'data-testid': TEST_ID
+    }
   });
   flushSync();
   teardown.push(() => {
@@ -90,14 +97,24 @@ async function settle(): Promise<void> {
 }
 
 describe('CopyLinkDialog', () => {
-  it('shows the link the action answered', async () => {
+  it('shows the link the action answered, asked for with its kind', async () => {
     const release = deferredAnswer();
     const target = render();
+    expect(target.querySelector(`[data-testid="${TEST_ID}"]`)?.textContent).toContain('actions.copyReset');
     click(target, TEST_ID);
+    expect(target.textContent).toContain('dialogs.copyLink.resetBody');
     click(target, `${TEST_ID}-show`);
+    const body = vi.mocked(fetch).mock.calls[0][1]?.body as FormData;
+    expect(Object.fromEntries(body)).toEqual({ userId: 'u1', mail: 'recovery' });
     release({ type: 'success', status: 200, data: { type: 'link', link: LINK } });
     await settle();
-    expect(target.querySelector<HTMLInputElement>(`[data-testid="${TEST_ID}-value"]`)?.value).toBe(LINK);
+    const field = target.querySelector<HTMLInputElement>(`[data-testid="${TEST_ID}-value"]`)!;
+    expect(field.value).toBe(LINK);
+    expect(document.activeElement).toBe(field);
+    expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toContain('resetBody');
+    expect(track.mock.calls).toEqual([
+      ['adminContestants_linkMade', { entityType: 'candidate', mail: 'recovery', action: 'copy' }]
+    ]);
   });
 
   it('does not show a link answered after the dialog was closed, and reads the page data again', async () => {
@@ -110,6 +127,7 @@ describe('CopyLinkDialog', () => {
     await settle();
     expect(target.querySelector(`[data-testid="${TEST_ID}-value"]`)).toBeNull();
     expect(refreshAll).toHaveBeenCalledTimes(1);
+    expect(track).not.toHaveBeenCalled();
 
     click(target, TEST_ID);
     expect(target.querySelector(`[data-testid="${TEST_ID}-value"]`)).toBeNull();

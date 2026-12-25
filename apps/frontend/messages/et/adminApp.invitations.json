@@ -1,0 +1,118 @@
+{
+  "adminApp.invitations": {
+    "added": "Kandidaat lisati",
+    "announce": {
+      "action": "Teata kutsetest",
+      "audience": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Keegi ei saaks kirja.",
+            "count=1": "Kiri läheb 1 aadressile.",
+            "count=*": "Kiri läheb {count} aadressile."
+          }
+        }
+      ],
+      "body": "Inimesed, kes on e-postiga kutsutud valitud kandidaate muutma ja kes pole kutset veel kasutanud, saavad kirja, mis nimetab rakenduse ja ütleb, kust sisselogimislinki küsida. Kirjas pole linki, mis kedagi sisse logiks.",
+      "confirm": "Saada kirjad",
+      "counting": "Loen saajaid…",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 valitud kandidaadil pole avatud e-posti kutset ja ta jäetakse välja.",
+            "count=*": "{count} valitud kandidaadil pole avatud e-posti kutset ja nad jäetakse välja."
+          }
+        }
+      ],
+      "started": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Kirja saadetakse 1 aadressile. Jälgi saatmist lehel „Massikirjad“.",
+            "count=*": "Kirja saadetakse {count} aadressile. Jälgi saatmist lehel „Massikirjad“."
+          }
+        }
+      ],
+      "title": "Teata kutsetest e-postiga"
+    },
+    "bulk": {
+      "clear": "Tühista valik",
+      "collecting": "Valin…",
+      "label": "Valitud kandidaatide toimingud",
+      "selectAll": "Vali kõik {count}",
+      "selectPage": "Vali kõik selle lehe kandidaadid",
+      "selectRow": "Vali {name}",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandidaat valitud",
+            "count=*": "{count} kandidaati valitud"
+          }
+        }
+      ],
+      "tooMany": "{count} kandidaati valitud. Nii paljudele korraga saab ainult kirja kirjutada."
+    },
+    "code": "Registreerimiskoodiga",
+    "codeCreated": "Registreerimiskood loodi. Kopeeri see kohe: seda ei saa uuesti näidata.",
+    "codeHint": "Koodi näidatakse üks kord, kohe pärast salvestamist. Anna see kandidaadile ise.",
+    "codeShown": "Kopeeri registreerimiskood kohe ja anna see kandidaadile: seda ei saa uuesti näidata. Uue koodi saab luua kandidaadi lehel.",
+    "codes": {
+      "action": "Loo registreerimiskoodid",
+      "body": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Üks kandidaat saab oma registreerimiskoodi. Kood laaditakse alla tabelina; midagi ei saadeta. Kontoga või avatud e-posti kutsega kandidaat koodi ei saa.",
+            "count=*": "{count} kandidaati saavad igaüks oma registreerimiskoodi. Koodid laaditakse alla ühe tabelina; midagi ei saadeta. Kontoga või avatud e-posti kutsega kandidaat koodi ei saa."
+          }
+        }
+      ],
+      "confirm": "Loo ja laadi alla",
+      "existing": "Kasutamata registreerimiskoodiga kandidaat",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kandidaat ei saanud koodi, sest tal on juba konto või kutse või teda pole enam olemas.",
+            "count=*": "{count} kandidaati ei saanud koodi, sest neil on juba konto või kutse või neid pole enam olemas."
+          }
+        }
+      ],
+      "made": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 registreerimiskood loodi. Fail laaditi alla.",
+            "count=*": "{count} registreerimiskoodi loodi. Fail laaditi alla."
+          }
+        }
+      ],
+      "none": "Ühtegi koodi ei loodud.",
+      "progress": "{done}/{total} valmis",
+      "replace": "Saab uue koodi ja vana kood lakkab töötamast",
+      "skip": "Jätab selle alles ega saa uut koodi",
+      "stopped": "Midagi läks valesti pärast {done}/{total} kandidaati. Seni loodud koodid laaditi alla. Ülejäänutega jätkamiseks proovi uuesti: järgmine fail sisaldab kõiki koode.",
+      "title": "Loo registreerimiskoodid",
+      "warning": "Koode ei saa uuesti näidata. Hoia faili turvaliselt: igaüks, kellel on kood, saab registreeruda selle kandidaadina."
+    },
+    "email": "E-postiga",
+    "emailHint": "Salvestamisel ei saadeta midagi. Saada sisselogimislink kandidaadi lehelt või teata kutsetest loendist.",
+    "emailMissing": "Sisesta kehtiv e-posti aadress.",
+    "how": "Kutsumise viis",
+    "later": "Kutsu hiljem",
+    "makeCode": "Loo registreerimiskood",
+    "modeRefused": "Projekt ei luba enam seda registreerimisviisi. Laadi leht uuesti.",
+    "notAllowed": "Projekti seaded ei luba seda tüüpi kandidaatidel registreeruda e-posti ega koodiga, seega ei saa siin kedagi kutsuda.",
+    "openContestant": "Ava kandidaadi leht",
+    "title": "Kutse"
+  }
+}

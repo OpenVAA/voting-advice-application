@@ -1,5 +1,7 @@
-import type { NominationPanelElement, ServedEntityType } from '@openvaa/app-shared';
+import type { NominationPanelElement } from '@openvaa/app-shared';
+import type { EntityType } from '@openvaa/data';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { NominationChoices } from '#lib/admin/nominations/nominationDraft.ts';
 import type { SubmitFunction } from '$app/forms';
 
 export type NominationsPanelProps = SvelteHTMLElements['section'] & {
@@ -7,16 +9,23 @@ export type NominationsPanelProps = SvelteHTMLElements['section'] & {
   nominations: ReadonlyArray<NominationPanelElement> | null;
   /** Whether the contestant is confirmed, which decides when voters see a confirmed nomination. */
   entityConfirmed: boolean;
-  /** Whether the caller holds `nomination.confirm`. Without it the panel is read-only. */
+  /** Whether the caller holds `nomination.confirm`. Without it the panel confirms nothing. */
   mayConfirm: boolean;
-  /** The contestant's type, which decides whether a parent is a party or an alliance. */
-  entityType: ServedEntityType;
+  /** The entity's type, which decides what a parent is called and whether there is one. */
+  entityType: EntityType;
   /** The contestant's name, which the confirmations name. */
   contestantName: string;
-  /** The address of the Pending tasks queue narrowed to a nomination's requested parent, where the request is resolved. */
-  pendingTasksHref: (nomination: NominationPanelElement) => string;
-  /** Whether the last nomination write was refused because a nomination had changed. The page then passes the nominations as they now are. */
-  changed?: boolean;
-  /** The enhance callback of every form of the panel. */
-  submit: SubmitFunction;
+  /** What a nomination can be made of, for a caller who may add, edit and remove them. Without it the panel offers none of the three. */
+  choices?: NominationChoices | null;
+  /** The forms on each row, which only a contestant's page has. Without them a nomination is confirmed and given its symbol in the dialog alone. */
+  rowForms?: {
+    /** The enhance callback of every form of the panel. */
+    submit: SubmitFunction;
+    /** The address of the Pending tasks queue narrowed to a nomination's requested parent, where the request is resolved. */
+    pendingTasksHref: (nomination: NominationPanelElement) => string;
+    /** Whether the last write by one of the forms was refused because a nomination had changed. The page then passes the nominations as they now are. */
+    changed: boolean;
+  };
+  /** Called after a nomination was added, edited or removed in a dialog and the page's data read again, with the sentence that says so. */
+  onSaved?: (message: string) => void;
 };

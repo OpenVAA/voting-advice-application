@@ -1,14 +1,28 @@
+import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
 import { isKeyOf } from '#lib/admin/utils/isKeyOf.ts';
-import type { ContestantAccountState, ContestantAdminRefusal, ContestantAuditAction } from '@openvaa/app-shared';
+import type {
+  ContestantAccountState,
+  ContestantAdminRefusal,
+  ContestantAuditAction,
+  ContestantLastSignIn,
+  ContestantLinkMail,
+  ContestantUnanswered
+} from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { TranslationKey } from '#types/index.ts';
+import type { ActionResult } from '$app/forms';
 
 /**
  * The message keys of the contestant page, for the values its data carries in their hyphenated or dotted form.
  */
 
-/** Why a write on the contestant page was refused: a refusal of the Edge Function or of an admin write RPC, or a fields save that would leave a required name empty. */
-export type ContestantPageRefusal = ContestantAdminRefusal | 'invalid' | 'duplicate' | 'name-missing';
+/** Why a write on the contestant page was refused: a refusal of the Edge Function, those of a mass mail aside, or of an admin write RPC, `mode` being a way of registering that the project does not allow, or a fields save that would leave a required name empty. */
+export type ContestantPageRefusal =
+  | Exclude<ContestantAdminRefusal, 'not-ready' | 'changed' | 'empty' | 'limit'>
+  | 'invalid'
+  | 'duplicate'
+  | 'mode'
+  | 'name-missing';
 
 /** The message of each refusal. */
 export const REFUSAL_KEYS: Readonly<Record<ContestantPageRefusal, TranslationKey>> = {
@@ -21,6 +35,7 @@ export const REFUSAL_KEYS: Readonly<Record<ContestantPageRefusal, TranslationKey
   'not-found': 'adminApp.contestants.refusals.notFound',
   invalid: 'adminApp.contestants.refusals.invalid',
   duplicate: 'adminApp.contestants.refusals.duplicate',
+  mode: 'adminApp.invitations.modeRefused',
   'name-missing': 'adminApp.contestants.fields.nameMissing'
 };
 
@@ -30,6 +45,42 @@ export const ACCOUNT_STATE_KEYS: Readonly<Record<ContestantAccountState, Transla
   invited: 'adminApp.contestants.states.invited',
   email: 'adminApp.contestants.states.email',
   'identity-provider': 'adminApp.contestants.states.identityProvider'
+};
+
+/** The label of each time since the last sign-in that the list is filtered by. */
+export const LAST_SIGN_IN_KEYS: Readonly<Record<ContestantLastSignIn, TranslationKey>> = {
+  never: 'adminApp.contestants.account.neverSignedIn',
+  'last-7-days': 'adminApp.contestants.filters.lastSignIns.last7Days',
+  'over-7-days': 'adminApp.contestants.filters.lastSignIns.over7Days',
+  'over-30-days': 'adminApp.contestants.filters.lastSignIns.over30Days'
+};
+
+/** The label of each number of unanswered opinion questions that the list is filtered by. */
+export const UNANSWERED_KEYS: Readonly<Record<ContestantUnanswered, TranslationKey>> = {
+  any: 'adminApp.contestants.filters.unansweredCounts.any',
+  all: 'adminApp.contestants.filters.unansweredCounts.all'
+};
+
+/** What each kind of link is called: on the buttons that send and copy one, beside a copied one, and once it was sent, to the contestant named with `sentTo`. */
+export const LINK_KEYS: Readonly<
+  Record<ContestantLinkMail, Record<'send' | 'copy' | 'label' | 'warning' | 'sent' | 'sentTo', TranslationKey>>
+> = {
+  recovery: {
+    send: 'adminApp.contestants.actions.sendReset',
+    copy: 'adminApp.contestants.actions.copyReset',
+    label: 'adminApp.contestants.dialogs.copyLink.resetLabel',
+    warning: 'adminApp.contestants.dialogs.copyLink.resetBody',
+    sent: 'adminApp.contestants.notices.resetSent',
+    sentTo: 'adminApp.contestants.links.resetSentTo'
+  },
+  'sign-in': {
+    send: 'adminApp.contestants.actions.sendLink',
+    copy: 'adminApp.contestants.actions.copyLink',
+    label: 'adminApp.contestants.dialogs.copyLink.label',
+    warning: 'adminApp.contestants.dialogs.copyLink.body',
+    sent: 'adminApp.contestants.notices.linkSent',
+    sentTo: 'adminApp.contestants.links.sentTo'
+  }
 };
 
 /** The label of each audit action. A nomination merge or delete is labelled here as done on a party; `ALLIANCE_ACTION_KEYS` labels it on an alliance. */
@@ -43,7 +94,9 @@ export const HISTORY_ACTION_KEYS: Readonly<Record<ContestantAuditAction, Transla
   'link.copy': 'adminApp.contestants.history.actions.linkCopy',
   'invitation.reissue': 'adminApp.contestants.history.actions.invitationReissue',
   'invitation.address': 'adminApp.contestants.history.actions.invitationAddress',
+  'invitation.announce': 'adminApp.contestants.history.actions.invitationAnnounce',
   'invitation.create': 'adminApp.contestants.history.actions.invitationCreate',
+  'mail.send': 'adminApp.contestants.history.actions.mailSend',
   'editor.detach': 'adminApp.contestants.history.actions.editorDetach',
   'identifier.reveal': 'adminApp.contestants.history.actions.identifierReveal',
   'answers.write': 'adminApp.contestants.history.actions.answersWrite',
@@ -56,6 +109,7 @@ export const HISTORY_ACTION_KEYS: Readonly<Record<ContestantAuditAction, Transla
   'nomination.merge': 'adminApp.contestants.history.actions.nominationMergeParty',
   'nomination.delete': 'adminApp.contestants.history.actions.nominationDeleteParty',
   'entity.create': 'adminApp.contestants.history.actions.entityCreate',
+  'entity.delete': 'adminApp.contestants.history.actions.entityDelete',
   'name.approve': 'adminApp.contestants.history.actions.nameApprove',
   'name.reject': 'adminApp.contestants.history.actions.nameReject'
 };
@@ -66,6 +120,12 @@ export const ALLIANCE_ACTION_KEYS: Readonly<Partial<Record<ContestantAuditAction
   'nomination.delete': 'adminApp.contestants.history.actions.nominationDeleteAlliance'
 };
 
+/** The labels of the link actions when the link was a password reset. */
+export const RESET_ACTION_KEYS: Readonly<Partial<Record<ContestantAuditAction, TranslationKey>>> = {
+  'link.send': 'adminApp.contestants.history.actions.resetSend',
+  'link.copy': 'adminApp.contestants.history.actions.resetCopy'
+};
+
 /** The label of each entity column an audit entry can name. */
 export const FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
   first_name: 'common.firstName',
@@ -73,7 +133,13 @@ export const FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
   name: 'common.name',
   short_name: 'common.shortName',
   image: 'adminApp.contestants.history.fields.image',
-  color: 'common.color'
+  color: 'common.color',
+  info: 'adminApp.structure.fields.info',
+  sort_order: 'adminApp.structure.fields.position',
+  subtype: 'adminApp.import.changes.fields.subtype',
+  custom_data: 'adminApp.import.changes.fields.customData',
+  organization_id: 'adminApp.entities.fields.organization',
+  external_id: 'adminApp.collections.editor.externalId'
 };
 
 /**
@@ -88,12 +154,31 @@ export function refusalKey(reason: unknown): TranslationKey {
 }
 
 /**
+ * The message key that says why an action on contestants did not do what it was asked.
+ * @param result - The action's answer, or null when the request itself failed.
+ * @returns The key.
+ */
+export function actionProblem(result: ActionResult | null): TranslationKey {
+  if (result && actionRefusal(result) === 'forbidden') return 'adminApp.contestants.refusals.forbidden';
+  return refusalKey(result?.type === 'failure' ? result.data?.reason : undefined);
+}
+
+/**
  * The label key of an audit action, or `undefined` for an action this list does not know.
  * @param action - The action as the history carries it.
  * @param entityType - The type of the entity the entry was recorded on.
+ * @param details - The entry's details, whose `link` is the kind of link of a link action.
  * @returns The key, or `undefined`.
  */
-export function historyActionKey(action: string, entityType: EntityType): TranslationKey | undefined {
+export function historyActionKey(
+  action: string,
+  entityType: EntityType,
+  details: Readonly<Record<string, unknown>> = {}
+): TranslationKey | undefined {
   if (!isKeyOf(HISTORY_ACTION_KEYS, action)) return undefined;
-  return (entityType === 'alliance' ? ALLIANCE_ACTION_KEYS[action] : undefined) ?? HISTORY_ACTION_KEYS[action];
+  return (
+    (details.link === 'recovery' ? RESET_ACTION_KEYS[action] : undefined) ??
+    (entityType === 'alliance' ? ALLIANCE_ACTION_KEYS[action] : undefined) ??
+    HISTORY_ACTION_KEYS[action]
+  );
 }

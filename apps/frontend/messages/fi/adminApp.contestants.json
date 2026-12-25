@@ -16,13 +16,19 @@
       "passwordNotSet": "Ei salasanaa",
       "passwordSet": "Salasana asetettu",
       "privileged": "Tällä tilillä on laajempi pääsy kuin ehdokkaalla, tai kutsu siihen, joten sitä ei voi muuttaa täällä.",
-      "signInMethod": "Kirjautumistapa"
+      "signInMethod": "Kirjautumistapa",
+      "identifiers": {
+        "identity_code": "Henkilötunnus",
+        "birth_date": "Syntymäaika",
+        "other": "Muu tunniste"
+      }
     },
     "actions": {
       "changeAddress": "Vaihda osoite",
       "confirm": "Vahvista",
       "copy": "Kopioi",
       "copyLink": "Kopioi kirjautumislinkki",
+      "copyReset": "Kopioi salasanan vaihtolinkki",
       "createInvitation": "Kutsu",
       "detach": "Poista oikeus",
       "replaceInvitation": "Uusi kutsu",
@@ -30,6 +36,7 @@
       "save": "Tallenna nimet",
       "saveAgain": "Tallenna nimet uudelleen",
       "sendLink": "Lähetä kirjautumislinkki",
+      "sendReset": "Lähetä salasanan vaihtolinkki",
       "unconfirm": "Poista vahvistus",
       "uploadImage": "Lataa kuva"
     },
@@ -40,6 +47,7 @@
       "email": "Sähköposti",
       "externalId": "Ulkoinen tunnus",
       "identifier": "Henkilötunniste",
+      "links": "Kirjautumisapu",
       "name": "Nimi",
       "nominationsRegion": "Ehdokkuudet vaaleittain",
       "party": "Puolue",
@@ -57,17 +65,15 @@
         "title": "Vaihda osoite"
       },
       "confirm": {
-        "body": {
-          "candidate": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen ehdokkuuksistaan ja sen puolue on vahvistettu, eikä ehdokas voi enää muuttaa nimeään.",
-          "organization": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen ehdokkuuksistaan ja sen vaaliliitto, jos sillä on sellainen, on vahvistettu, eikä ehdokas voi enää muuttaa nimeään."
-        },
+        "body": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen ehdokkuuksistaan on vahvistettu, eikä ehdokas voi enää muuttaa nimeään.",
         "title": "Vahvista ehdokas"
       },
       "copyLink": {
         "body": "Kuka tahansa, jolla on tämä linkki, voi kirjautua ehdokkaana {contestant}. Käsittele sitä kuin salasanaa: anna se vain hänelle luotettavaa kanavaa pitkin. Linkki toimii kerran ja vain siihen asti, kunnes uudempi linkki luodaan.",
         "label": "Kirjautumislinkki",
-        "show": "Näytä linkki",
-        "title": "Kopioi kirjautumislinkki"
+        "resetBody": "Kuka tahansa, jolla on tämä linkki, voi asettaa uuden salasanan ja kirjautua ehdokkaana {contestant}. Käsittele sitä kuin salasanaa: anna se vain hänelle luotettavaa kanavaa pitkin. Linkki toimii kerran ja vain siihen asti, kunnes uudempi linkki luodaan.",
+        "resetLabel": "Salasanan vaihtolinkki",
+        "show": "Näytä linkki"
       },
       "createInvitation": {
         "body": "Kutsu luodaan osoitteelle. Lähetä kirjautumislinkki toimittaaksesi sen.",
@@ -84,7 +90,7 @@
         "title": "Uusi kutsu"
       },
       "unconfirm": {
-        "body": "Äänestäjät eivät enää näe ehdokasta {contestant} sovelluksessa, ennen kuin hänet vahvistetaan uudelleen.",
+        "body": "Äänestäjät eivät enää näe ehdokasta {contestant} sovelluksessa, ennen kuin ehdokas vahvistetaan uudelleen.",
         "title": "Poista vahvistus"
       }
     },
@@ -95,11 +101,23 @@
       "noImage": "Ei kuvaa"
     },
     "filters": {
-      "any": "Kaikki",
-      "apply": "Käytä suodattimia",
       "confirmed": "Vahvistus",
-      "constituency": "Vaalipiiri",
-      "state": "Tili"
+      "infoComplete": "Kaikki annettu",
+      "infoMissing": "Jotain puuttuu",
+      "lastSignIns": {
+        "last7Days": "Viimeisten 7 päivän aikana",
+        "over30Days": "Yli 30 päivää sitten",
+        "over7Days": "Yli 7 päivää sitten"
+      },
+      "nominatedNo": "Ei ehdokkuuksia",
+      "nominatedYes": "On ehdokkuuksia",
+      "opinions": "Väittämät",
+      "requiredInfo": "Pakolliset tiedot",
+      "state": "Tili",
+      "unansweredCounts": {
+        "all": "Yhteenkään ei ole vastattu",
+        "any": "Osa vastaamatta"
+      }
     },
     "history": {
       "actions": {
@@ -108,11 +126,13 @@
         "editorDetach": "Oikeus poistettu",
         "entityConfirm": "Vahvistettu",
         "entityCreate": "Loi ehdokkaan",
+        "entityDelete": "Poisti ehdokkaan",
         "entityImage": "Kuva vaihdettu",
         "entityUnconfirm": "Vahvistus poistettu",
-        "entityUpdate": "Nimiä muokattu",
+        "entityUpdate": "Tietoja muokattu",
         "identifierReveal": "Henkilötunniste näytetty",
         "invitationAddress": "Kutsun osoite vaihdettu",
+        "invitationAnnounce": "Kutsusta ilmoitettu sähköpostilla",
         "invitationCreate": "Kutsu luotu",
         "invitationReissue": "Kutsu uusittu",
         "linkCopy": "Kirjautumislinkki kopioitu",
@@ -128,7 +148,10 @@
         "nominationSymbol": "Muutti ehdokkuuden vaalisymbolia",
         "nominationUnconfirm": "Poisti ehdokkuuden vahvistuksen",
         "nominationsWrite": "Ehdokkuuksia muokattu",
-        "profileWrite": "Profiilia muokattu"
+        "profileWrite": "Profiilia muokattu",
+        "resetCopy": "Salasanan vaihtolinkki kopioitu",
+        "resetSend": "Salasanan vaihtolinkki lähetetty",
+        "mailSend": "Joukkoviesti lähetetty"
       },
       "actor": "tekijä {actor}",
       "changedFields": "Muutettu: {fields}",
@@ -152,6 +175,15 @@
         "open": "Avoin",
         "suspended": "Odottaa, kunnes tämä rekisteröitymistapa otetaan käyttöön ja ehdokassovellus on avoinna"
       }
+    },
+    "links": {
+      "noContestantApp": "Tämän projektin ehdokassovellukselle ei löytynyt osoitetta, joten linkkiä ei voi luoda. Jos projektilla on osoite, lataa sivu uudelleen.",
+      "none": "Linkille ei ole osoitetta. Avaa ehdokkaan sivu ja lähetä kutsu.",
+      "open": "Lähetä linkki",
+      "openFor": "Lähetä linkki: {name}",
+      "resetSentTo": "{name}: Salasanan vaihtolinkki lähetettiin.",
+      "sentTo": "{name}: Kirjautumislinkki lähetettiin.",
+      "title": "Lähetä tai kopioi linkki: {name}"
     },
     "loadFailed": "Ehdokkaita ei voitu ladata. Yritä uudelleen.",
     "noName": "Ei nimeä",
@@ -183,11 +215,9 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös ehdokas on vahvistettu.",
-          "bodyVisible": {
-            "candidate": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös ehdokkuuden puolue, jos sillä on sellainen, on vahvistettu.",
-            "organization": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös ehdokkuuden vaaliliitto, jos sillä on sellainen, on vahvistettu."
-          },
-          "title": "Vahvistetaanko tämä ehdokkuus?"
+          "bodyVisible": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}.",
+          "title": "Vahvistetaanko tämä ehdokkuus?",
+          "alsoConfirms": "{parent} ei ole vielä vahvistettu, ja se ja sen oma ehdokkuus siellä vahvistetaan samalla."
         },
         "confirmAll": {
           "bodyHidden": {
@@ -195,10 +225,11 @@
             "organization": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} niissä, kun myös ehdokas on vahvistettu. Ehdokkuus, jonka vaaliliittopyyntö odottaa käsittelyä, jätetään pois."
           },
           "bodyVisible": {
-            "candidate": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä, kun myös sen puolue, jos sillä on sellainen, on vahvistettu. Ehdokkuus, jonka puoluepyyntö odottaa käsittelyä, jätetään pois.",
-            "organization": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä, kun myös sen vaaliliitto, jos sillä on sellainen, on vahvistettu. Ehdokkuus, jonka vaaliliittopyyntö odottaa käsittelyä, jätetään pois."
+            "candidate": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä. Ehdokkuus, jonka puoluepyyntö odottaa käsittelyä, jätetään pois.",
+            "organization": "Vahvistettavia ehdokkuuksia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä. Ehdokkuus, jonka vaaliliittopyyntö odottaa käsittelyä, jätetään pois."
           },
-          "title": "Vahvista kaikki ehdokkuudet"
+          "title": "Vahvista kaikki ehdokkuudet",
+          "alsoConfirms": "Samalla vahvistetaan ne puolueet, ryhmittymät ja vaaliliitot, joiden alla ehdokkuudet ovat ja joita ei ole vielä vahvistettu."
         },
         "unconfirm": {
           "body": "Äänestäjät eivät enää näe ehdokasta {contestant} vaalissa {election}, {constituency}, ennen kuin ehdokkuus vahvistetaan uudelleen.",
@@ -252,6 +283,7 @@
       "invitationReplaced": "Kutsu uusittiin.",
       "linkCopied": "Linkki kopioitiin.",
       "linkSent": "Kirjautumislinkki lähetettiin.",
+      "resetSent": "Salasanan vaihtolinkki lähetettiin.",
       "saved": "Tallennettu."
     },
     "page": {

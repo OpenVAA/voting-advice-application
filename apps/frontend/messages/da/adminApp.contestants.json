@@ -16,13 +16,19 @@
       "passwordNotSet": "Ingen adgangskode",
       "passwordSet": "Adgangskode angivet",
       "privileged": "Denne konto har, eller er inviteret til, mere adgang end en kandidat og kan derfor ikke ændres her.",
-      "signInMethod": "Logger ind med"
+      "signInMethod": "Logger ind med",
+      "identifiers": {
+        "identity_code": "Personnummer",
+        "birth_date": "Fødselsdato",
+        "other": "En anden identifikator"
+      }
     },
     "actions": {
       "changeAddress": "Skift adresse",
       "confirm": "Bekræft",
       "copy": "Kopiér",
       "copyLink": "Kopiér login-link",
+      "copyReset": "Kopiér link til nulstilling af adgangskode",
       "createInvitation": "Inviter",
       "detach": "Fjern adgang",
       "replaceInvitation": "Forny invitation",
@@ -30,6 +36,7 @@
       "save": "Gem navnene",
       "saveAgain": "Gem navnene igen",
       "sendLink": "Send login-link",
+      "sendReset": "Send nulstilling af adgangskode",
       "unconfirm": "Fjern bekræftelse",
       "uploadImage": "Upload billede"
     },
@@ -40,6 +47,7 @@
       "email": "E-mail",
       "externalId": "Eksternt id",
       "identifier": "Personlig identifikator",
+      "links": "Hjælp til login",
       "name": "Navn",
       "nominationsRegion": "Opstillinger pr. valg",
       "party": "Parti",
@@ -57,17 +65,15 @@
         "title": "Skift adresse"
       },
       "confirm": {
-        "body": {
-          "candidate": "Vælgerne ser {contestant}, når også en af opstillingerne og den opstillings parti er bekræftet, og kandidaten kan ikke længere ændre sit navn.",
-          "organization": "Vælgerne ser {contestant}, når også en af opstillingerne og den opstillings valgalliance, hvis den har en, er bekræftet, og kandidaten kan ikke længere ændre sit navn."
-        },
+        "body": "Vælgerne ser {contestant}, når også en af opstillingerne er bekræftet, og kandidaten kan ikke længere ændre sit navn.",
         "title": "Bekræft kandidat"
       },
       "copyLink": {
         "body": "Alle, der har dette link, kan logge ind som {contestant}. Behandl det som en adgangskode: giv det kun til dem, via en kanal du stoler på. Det virker én gang og kun indtil et nyere link oprettes.",
         "label": "Login-link",
-        "show": "Vis linket",
-        "title": "Kopiér login-link"
+        "resetBody": "Alle, der har dette link, kan vælge en ny adgangskode og logge ind som {contestant}. Behandl det som en adgangskode: giv det kun til dem, via en kanal du stoler på. Det virker én gang og kun indtil et nyere link oprettes.",
+        "resetLabel": "Link til nulstilling af adgangskode",
+        "show": "Vis linket"
       },
       "createInvitation": {
         "body": "Invitationen oprettes for adressen. Send login-linket for at levere den.",
@@ -95,11 +101,23 @@
       "noImage": "Intet billede"
     },
     "filters": {
-      "any": "Alle",
-      "apply": "Anvend filtre",
       "confirmed": "Bekræftelse",
-      "constituency": "Valgkreds",
-      "state": "Konto"
+      "infoComplete": "Alt er udfyldt",
+      "infoMissing": "Noget mangler",
+      "lastSignIns": {
+        "last7Days": "Inden for de sidste 7 dage",
+        "over30Days": "For mere end 30 dage siden",
+        "over7Days": "For mere end 7 dage siden"
+      },
+      "nominatedNo": "Ingen opstillinger",
+      "nominatedYes": "Har opstillinger",
+      "opinions": "Holdningsspørgsmål",
+      "requiredInfo": "Påkrævede oplysninger",
+      "state": "Konto",
+      "unansweredCounts": {
+        "all": "Ingen er besvaret",
+        "any": "Nogle er ubesvarede"
+      }
     },
     "history": {
       "actions": {
@@ -108,11 +126,13 @@
         "editorDetach": "Adgang fjernet",
         "entityConfirm": "Bekræftet",
         "entityCreate": "Oprettede kandidaten",
+        "entityDelete": "Slettede kandidaten",
         "entityImage": "Billede ændret",
         "entityUnconfirm": "Bekræftelse fjernet",
-        "entityUpdate": "Navne redigeret",
+        "entityUpdate": "Oplysninger redigeret",
         "identifierReveal": "Personlig identifikator vist",
         "invitationAddress": "Invitationens adresse skiftet",
+        "invitationAnnounce": "Besked om invitationen sendt med e-mail",
         "invitationCreate": "Invitation oprettet",
         "invitationReissue": "Invitation fornyet",
         "linkCopy": "Login-link kopieret",
@@ -128,7 +148,10 @@
         "nominationSymbol": "Ændrede en opstillings symbol",
         "nominationUnconfirm": "Fjernede bekræftelsen af en opstilling",
         "nominationsWrite": "Opstillinger redigeret",
-        "profileWrite": "Profil redigeret"
+        "profileWrite": "Profil redigeret",
+        "resetCopy": "Link til nulstilling af adgangskode kopieret",
+        "resetSend": "Link til nulstilling af adgangskode sendt",
+        "mailSend": "Masseudsendelse sendt"
       },
       "actor": "af {actor}",
       "changedFields": "Ændret: {fields}",
@@ -152,6 +175,15 @@
         "open": "Åben",
         "suspended": "Afventer, indtil denne måde at registrere sig på slås til, og kandidatmodulet er åbent"
       }
+    },
+    "links": {
+      "noContestantApp": "Der blev ikke fundet nogen adresse til projektets kandidatmodul, så der kan ikke laves et link. Hvis projektet har en adresse, så genindlæs siden.",
+      "none": "Der er ingen adresse, et link kan sendes til. Åbn kandidatens side for at invitere en.",
+      "open": "Send et link",
+      "openFor": "Send et link: {name}",
+      "resetSentTo": "{name}: Linket til nulstilling af adgangskoden blev sendt.",
+      "sentTo": "{name}: Login-linket blev sendt.",
+      "title": "Send eller kopiér et link: {name}"
     },
     "loadFailed": "Kandidaterne kunne ikke indlæses. Prøv igen.",
     "noName": "Intet navn",
@@ -183,11 +215,9 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Vælgerne ser {contestant} i {election}, {constituency}, når kandidaten også er bekræftet.",
-          "bodyVisible": {
-            "candidate": "Vælgerne ser {contestant} i {election}, {constituency}, når også opstillingens parti, hvis den har et, er bekræftet.",
-            "organization": "Vælgerne ser {contestant} i {election}, {constituency}, når også opstillingens valgalliance, hvis den har en, er bekræftet."
-          },
-          "title": "Bekræft denne opstilling?"
+          "bodyVisible": "Vælgerne ser {contestant} i {election}, {constituency}.",
+          "title": "Bekræft denne opstilling?",
+          "alsoConfirms": "{parent} er ikke bekræftet endnu og bekræftes samtidig med sin egen opstilling der."
         },
         "confirmAll": {
           "bodyHidden": {
@@ -195,10 +225,11 @@
             "organization": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i dem, når kandidaten også er bekræftet. En opstilling med en ubehandlet anmodning om valgalliance udelades."
           },
           "bodyVisible": {
-            "candidate": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i hver af dem, når også dens parti, hvis den har et, er bekræftet. En opstilling med en ubehandlet partianmodning udelades.",
-            "organization": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i hver af dem, når også dens valgalliance, hvis den har en, er bekræftet. En opstilling med en ubehandlet anmodning om valgalliance udelades."
+            "candidate": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i hver af dem. En opstilling med en ubehandlet partianmodning udelades.",
+            "organization": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i hver af dem. En opstilling med en ubehandlet anmodning om valgalliance udelades."
           },
-          "title": "Bekræft alle opstillinger"
+          "title": "Bekræft alle opstillinger",
+          "alsoConfirms": "De partier, fraktioner og valgalliancer, de hører under, og som endnu ikke er bekræftet, bekræftes samtidig."
         },
         "unconfirm": {
           "body": "Vælgerne ser ikke længere {contestant} i {election}, {constituency}, før opstillingen bekræftes igen.",
@@ -252,6 +283,7 @@
       "invitationReplaced": "Invitationen blev fornyet.",
       "linkCopied": "Linket blev kopieret.",
       "linkSent": "Login-linket blev sendt.",
+      "resetSent": "Linket til nulstilling af adgangskoden blev sendt.",
       "saved": "Gemt."
     },
     "page": {
