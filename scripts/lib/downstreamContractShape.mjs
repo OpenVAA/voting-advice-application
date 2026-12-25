@@ -208,7 +208,9 @@ export async function contractShapeLines({ repoRoot, readFile }) {
      * @returns {string}
      */
     function print(type) {
-      const [element] = checker.isArrayType(type) ? checker.getTypeArguments(type) : [];
+      const [element] = checker.isArrayType(type)
+        ? checker.getTypeArguments(/** @type {import('typescript').TypeReference} */ (type))
+        : [];
       if (element?.isUnion() && !element.aliasSymbol)
         return `${type.symbol.name === 'ReadonlyArray' ? 'readonly ' : ''}(${print(element)})[]`;
       if (!type.isUnion() || type.aliasSymbol) return checker.typeToString(type, source, flags);
