@@ -6,8 +6,8 @@ current_phase: 292
 current_plan: None
 status: complete
 stopped_at: Milestone built and cut into a review stack; it awaits the operator's review
-last_updated: "2026-12-24T22:00:00.000Z"
-last_activity: 2026-12-24 — merged with v2.20 and v2.23 and cut into the slices ship/v2.24-01 to 15
+last_updated: "2026-12-25T04:00:00.000Z"
+last_activity: 2026-12-25 — the review findings of the stack fixed, the slices cut again
 progress:
   total_phases: 13
   completed_phases: 13
@@ -35,14 +35,18 @@ Branch: `claude/project-thread-qscwke`, cut from `ship/v2.23-13-planning` at `05
 ## Progress
 
 **Phases Complete:** 13 of 13
-**Last full run on record:** `292-full3` on `26b722d16`, 2026-12-24, 1238 passed.
+**Last full run on record:** `v224-fixed` on `3caee8b84`, 2026-12-25, 1431 passed, 1 failed and 4 did not run after it, all in `admin-project-setup`. The failure was the test's own and is fixed; the project then passed alone, 14 of 14. The full suite was not repeated. Before it: `292-full3` on `26b722d16`, 1238 passed.
 
 ## The merge with v2.20 and v2.23 (2026-12-24)
 
-- **Migrations renumbered.** Ours are now `00053` to `00062`; the phase records name them `00049` to `00058`. v2.18 (`feat/v2.18-contestant-production`, #920) also holds a `00053` and a `00054`: whichever merges second renumbers. So do `00049` to `00051` of the SaaS upstream branch.
+- **Migrations renumbered.** Ours became `00053` to `00062`; the phase records name them `00049` to `00058`. v2.18 (`feat/v2.18-contestant-production`, #920) also holds a `00053` and a `00054`: whichever merges second renumbers. So do `00049` to `00051` of the SaaS upstream branch.
 - **Settings.** The 25 settings v2.20 added have fields in `lib/admin/settings/settingsFields.ts`, in the new group `pages` and in `questions`, `matching` and `header`. The retired `headerStyle` and its `css` kind of field are gone. `testConditions` has no field, with the reason stated there.
 - **Shared code.** The question format takes the base's nested localized paths, the editor form the base's leave dialog, and the branding editor is an entry of the Admin App's menu.
 - **The stack.** Cut by `ship-review-stack` from one partition; each slice's pathspec is in its pull request. Fixes go to this branch first, then the slices are cut again.
+
+## The review of the stack (2026-12-24 and 25)
+
+`openvaa-review` ran on the 14 code slices (#997 to #1010): 298 findings, 9 of them critical. All are carried out on this branch but 5 that fell away with another fix; a second review of the fixes found 9 more, fixed too. `stack/REVIEW.md` records the operator's decisions and what they changed. Migrations are now `00053` to `00064`.
 
 ## Accumulated Context
 
