@@ -1,21 +1,28 @@
 /**
- * The SQLSTATE of each database refusal the writers tell apart. Each is raised for that refusal alone, so a refusal is recognised by its code and never by its text:
+ * The SQLSTATE of each database refusal the writers tell apart. Each but `raised` is raised for that refusal alone, so a refusal is recognised by its code and never by its text:
  * - `nameImmutable`: a changed name or short name of a confirmed entity, raised by `public.enforce_entity_immutability` in `apps/supabase/supabase/schema/011-validation-functions.sql`.
  * - `answersLocked`: a write while the project's contestant editing is `locked`, raised by `public.upsert_answers`, `public.update_entity_properties` and `public.set_entity_nominations` in `apps/supabase/supabase/schema/503-entity-rpcs.sql`.
  * - `nominationsChanged`: a set of nominations computed from nominations that have changed since they were read, raised by `public.set_entity_nominations`.
  * - `pendingParentCap`: one unconfirmed parent nomination more than a caller may originate, raised by `public.enforce_nomination_confirmation` in `011-validation-functions.sql`.
- * - `listedUnder`: the removal or move of a nomination that other nominations are listed under, raised by `public.set_entity_nominations`.
+ * - `listedUnder`: the removal or move of a nomination that other nominations are listed under, raised by `public.set_entity_nominations`, `public.admin_save_nomination` and `public.admin_delete_nomination`.
  * - `nominationsLocked`: a write of nominations while the project's contestant editing is `nominationsLocked`, raised by `public.set_entity_nominations`.
- * - `rowChanged`: a write built on a version of a row that has been written since: an answer or property write on an entity row, raised by `public.upsert_answers` and `public.update_entity_properties`, which the admin writer calls too; by `public.enforce_row_version` on a `questions` or `question_categories` table update that names a version the row no longer holds; and by `public.admin_import_questions` in `505-question-rpcs.sql` for an import planned on a version of a category or question that has been written since, or on an external id that has been created since.
+ * - `rowChanged`: a write built on a version of a row that has been written since: an answer or property write on an entity row, raised by `public.upsert_answers` and `public.update_entity_properties`, which the admin writer calls too; by `public.enforce_row_version` on an update of a content table that names a version the row no longer holds; and by `public.admin_import_questions` in `505-question-rpcs.sql` for an import planned on a version of a category or question that has been written since, or on an external id that has been created since; and by the functions of `514-structure-rpcs.sql` for the same of the electoral structure, and for a delete that does anything else than was shown.
+ * - `parentRequired`: a nomination without the parent its election's shape requires, raised by `public.admin_save_nomination` in `516-admin-nomination-rpcs.sql`.
+ * - `shapeRefused`: a nomination of a type its election's shape does not admit, its own or its parent's, raised by the same function.
+ * - `parentUnconfirmed`: the confirmation of a nomination under a parent nomination that is not confirmed, or whose entity is not, raised by `public.enforce_nomination_confirmation`.
+ * - `confirmedUnder`: an edit, by a caller who may not confirm nominations, of a confirmed nomination with confirmed ones under it, raised by the same function.
+ * - `modeNotAllowed`: an invitation by a registration mode the project does not allow for the type, raised by the inviting functions of `523-admin-invitation-rpcs.sql`.
  * - `nameRequestNotConfirmed`: a name-change request for an entity that is not confirmed, whose editor changes its names directly, raised by `public.request_entity_name_change` in `509-admin-nomination-review-rpcs.sql`.
  * - `forbidden`: a caller without an editor or admin grant on the entity, or a write the row's policies refused, raised by the entity and admin RPCs and by row-level security.
  * - `invalid`: a value or an argument the function does not take, raised by the admin RPCs' argument checks.
  * - `duplicate`: a row a unique index refused, such as a second open invitation, a second live job or a host already taken.
  * - `notFound`: something the call names does not exist or is not the project's, told only to a caller allowed to know.
- * - `referenced`: a foreign-key violation: a delete of a row that other rows still reference, or a write naming a row that does not exist. Today it is raised by the `questions_category_id_fkey` foreign key in `103-questions.sql`, on a category delete while questions still name it.
+ * - `referenced`: a foreign-key violation: a delete of a row that other rows still reference, or a write naming a row that does not exist. It is raised by the `questions_category_id_fkey` foreign key in `103-questions.sql`, on a category delete while questions still name it, and by `public.admin_delete_structure_row` while nominations or questions depend on the row alone.
  * - `questionSetChanged`: a new order of a project's categories and questions that does not name exactly the categories and questions stored, raised by `public.admin_reorder_questions` in `505-question-rpcs.sql`.
  * - `questionDraft`: an answer to a draft question, or to a question of a draft category, raised by `public.validate_answers_jsonb` in `105-answers.sql`.
  * - `answersInvalidated`: a type, choices or bounds change of a question that would make a stored answer invalid, raised by `public.validate_question_type_change` in `105-answers.sql`, and passed through unchanged by `public.admin_import_questions`.
+ * - `parentCycle`: a parent that would nest a constituency in itself, raised by `public.validate_constituency_parent` in `514-structure-rpcs.sql`.
+ * - `nominationsContradict`: a signed-in user's change of a link, a constituency group or a nomination shape that stored nominations contradict, raised by `private.structure_change_refused` in the same file with the number of nominations and the ids of the first of them in its detail.
  * - `invalidLabel`: a subdomain that is no valid DNS label, raised by the trigger of `public.project_domains` in `306-project-domains.sql` and passed through by `public.create_project`.
  * - `reservedLabel`: a subdomain that is a label the deployment reserves, raised by the same trigger.
  * - `noTenantZone`: a subdomain given where the deployment has no tenant zone to put it under, raised by the same trigger.
@@ -23,6 +30,7 @@
  * - `projectArchived`: a NULL, unknown or archived project, one code for the three, raised by `public.enforce_feedback_project` in `apps/supabase/supabase/schema/107-feedback.sql` and by `public.file_support_ticket` in `513-support-ticket-rpcs.sql`.
  * - `supportThrottled`: a support ticket past the caller's or the project's limit, raised by `public.file_support_ticket`.
  * - `checkViolation`: a row a CHECK constraint refused; the error names the constraint.
+ * - `raised`: a trigger's own check without a code of its own, the default code of a raised exception.
  */
 export const REFUSAL_CODES = {
   nameImmutable: 'OV001',
@@ -32,6 +40,11 @@ export const REFUSAL_CODES = {
   listedUnder: 'OV005',
   nominationsLocked: 'OV006',
   rowChanged: 'OV007',
+  parentRequired: 'OV008',
+  shapeRefused: 'OV016',
+  modeNotAllowed: 'OV017',
+  parentUnconfirmed: 'OV018',
+  confirmedUnder: 'OV019',
   nameRequestNotConfirmed: 'OV009',
   questionDraft: 'OV011',
   forbidden: '42501',
@@ -41,13 +54,16 @@ export const REFUSAL_CODES = {
   referenced: '23503',
   questionSetChanged: 'OV013',
   answersInvalidated: 'OV012',
+  parentCycle: 'OV014',
+  nominationsContradict: 'OV015',
   invalidLabel: 'OV101',
   reservedLabel: 'OV102',
   noTenantZone: 'OV103',
   projectArchived: 'OV105',
   ownAuthority: 'OV106',
   supportThrottled: 'OV107',
-  checkViolation: '23514'
+  checkViolation: '23514',
+  raised: 'P0001'
 } as const;
 
 /** A refusal the writers tell apart, a key of {@link REFUSAL_CODES}. */

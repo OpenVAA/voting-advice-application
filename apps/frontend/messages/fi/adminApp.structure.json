@@ -1,0 +1,156 @@
+{
+  "adminApp.structure": {
+    "elections": {
+      "title": "Vaalit",
+      "intro": "Projektin vaalit. Vaali järjestetään siihen valittujen vaalipiiriryhmien vaalipiireissä.",
+      "newTitle": "Lisää vaali",
+      "editTitle": "Muokkaa vaalia: {name}",
+      "untitled": "Nimetön vaali",
+      "kind": "Vaali",
+      "deleteBody": "Vaali poistetaan pysyvästi."
+    },
+    "constituencyGroups": {
+      "title": "Vaalipiiriryhmät",
+      "intro": "Vaalipiiriryhmässä on keskenään samanlaisia vaalipiirejä, kuten kuntia. Vaali järjestetään siihen valittujen ryhmien vaalipiireissä.",
+      "newTitle": "Lisää vaalipiiriryhmä",
+      "editTitle": "Muokkaa vaalipiiriryhmää: {name}",
+      "untitled": "Nimetön vaalipiiriryhmä",
+      "kind": "Vaalipiiriryhmä",
+      "deleteBody": "Ryhmä poistetaan pysyvästi. Sen vaalipiirit säilyvät."
+    },
+    "constituencies": {
+      "title": "Vaalipiirit",
+      "intro": "Alueet, joilla ehdokkaat ja puolueet ovat ehdolla. Vaalipiiri on mukana vaalissa vain, jos se kuuluu johonkin vaalin vaalipiiriryhmistä.",
+      "newTitle": "Lisää vaalipiiri",
+      "editTitle": "Muokkaa vaalipiiriä: {name}",
+      "untitled": "Nimetön vaalipiiri",
+      "kind": "Vaalipiiri",
+      "deleteBody": "Vaalipiiri poistetaan pysyvästi."
+    },
+    "fields": {
+      "name": "Nimi",
+      "shortName": "Lyhyt nimi",
+      "info": "Kuvaus",
+      "position": "Sijainti",
+      "positionHint": "Pienemmät luvut näytetään ensin.",
+      "startDate": "Ensimmäinen äänestyspäivä",
+      "startDateHint": "Jätä tyhjäksi, jos äänestetään vain vaalipäivänä.",
+      "startAfterEnd": "Ensimmäinen äänestyspäivä ei voi olla vaalipäivän jälkeen.",
+      "date": "Vaalipäivä",
+      "shape": "Ketkä ovat ehdolla",
+      "multipleRounds": "Vaalissa on useita kierroksia",
+      "currentRound": "Nykyinen kierros",
+      "currentRoundHint": "Kokonaisluku, vähintään 1. Uudet ehdokkuudet tehdään tälle kierrokselle.",
+      "groups": "Vaalipiiriryhmät",
+      "groupsHint": "Vaali järjestetään näiden ryhmien vaalipiireissä.",
+      "constituencies": "Vaalipiirit",
+      "keywords": "Hakusanat",
+      "keywordsHint": "Muita sanoja, joilla äänestäjä löytää vaalipiirin, esimerkiksi kyliä. Erota sanat pilkuilla.",
+      "parent": "Osa vaalipiiriä",
+      "parentHint": "Suurempi vaalipiiri, johon tämä kuuluu, jos sellainen on."
+    },
+    "nominationShapes": {
+      "organizationOnly": "Vain puolueet ja vaaliliitot",
+      "candidateOnly": "Vain ehdokkaat",
+      "organizationList": "Puolueiden listoilla olevat ehdokkaat",
+      "organizationListAndIndependents": "Puolueiden listoilla olevat ja sitoutumattomat ehdokkaat"
+    },
+    "deletion": {
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Sen mukana poistetaan 1 ehdokkuus.",
+            "count=*": "Sen mukana poistetaan {count} ehdokkuutta."
+          }
+        }
+      ],
+      "electionLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Se irrotetaan 1 vaalipiiriryhmästä. Ryhmä säilyy.",
+            "count=*": "Se irrotetaan {count} vaalipiiriryhmästä. Ryhmät säilyvät."
+          }
+        }
+      ],
+      "groupLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 vaali menettää ryhmän ja sen vaalipiirit.",
+            "count=*": "{count} vaalia menettää ryhmän ja sen vaalipiirit."
+          }
+        }
+      ],
+      "constituencyLinks": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Se poistetaan 1 vaalipiiriryhmästä.",
+            "count=*": "Se poistetaan {count} vaalipiiriryhmästä."
+          }
+        }
+      ],
+      "members": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 vaalipiiri ei enää kuulu ryhmään.",
+            "count=*": "{count} vaalipiiriä ei enää kuulu ryhmään."
+          }
+        }
+      ],
+      "nested": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 siihen kuuluva vaalipiiri ei enää ole osa suurempaa vaalipiiriä.",
+            "count=*": "{count} siihen kuuluvaa vaalipiiriä ei enää ole osa suurempaa vaalipiiriä."
+          }
+        }
+      ],
+      "scopes": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kysymys tai teema ei enää koske sitä vaan ainoastaan muita valittuja.",
+            "count=*": "{count} kysymystä tai teemaa ei enää koske sitä vaan ainoastaan muita valittuja."
+          }
+        }
+      ],
+      "stranded": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Sitä ei voi poistaa: 1 ehdokkuuden vaalipiiri on vaalissa mukana vain sen kautta.",
+            "count=*": "Sitä ei voi poistaa: {count} ehdokkuuden vaalipiiri on vaalissa mukana vain sen kautta."
+          }
+        }
+      ],
+      "sole": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Sitä ei voi poistaa: 1 kysymys tai teema koskee vain sitä. Muuta ensin, mitä kysymys tai teema koskee.",
+            "count=*": "Sitä ei voi poistaa: {count} kysymystä tai teemaa koskee vain sitä. Muuta ensin, mitä ne koskevat."
+          }
+        }
+      ]
+    },
+    "transfer": {
+      "exportScope": "Tiedostossa ovat projektin kaikki vaalit, vaalipiiriryhmät ja vaalipiirit suodattimista riippumatta.",
+      "cycle": "Mitään ei tuotu: jostakin vaalipiiristä tulisi oma osansa. Tarkista suuremman vaalipiirin sarake.",
+      "nominations": "Mitään ei tuotu: tallennetut ehdokkuudet ovat ristiriidassa vaalin tai vaalipiiriryhmän muutoksen kanssa."
+    }
+  }
+}

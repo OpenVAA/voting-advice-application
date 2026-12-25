@@ -1,0 +1,140 @@
+{
+  "adminApp.collections": {
+    "list": {
+      "add": "Lägg till",
+      "import": "Importera",
+      "export": "Exportera",
+      "searchPlaceholder": "Namn eller externt id",
+      "total": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inga rader",
+            "count=1": "1 rad",
+            "count=*": "{total} rader"
+          }
+        }
+      ],
+      "empty": "Här finns inget ännu.",
+      "noResults": "Inget motsvarar sökningen och filtren.",
+      "loadFailed": "Listan kunde inte laddas. Ladda om sidan för att försöka igen.",
+      "imported": "Importen sparad: {created} skapade, {updated} uppdaterade.",
+      "exported": "Exporterade {fileName}.",
+      "created": "Raden har lagts till.",
+      "deleted": "Raden har tagits bort."
+    },
+    "editor": {
+      "save": "Spara",
+      "saveAgain": "Spara igen",
+      "saved": "Ändringarna har sparats.",
+      "delete": "Radera",
+      "deleteTitle": "Radera {name}?",
+      "writeFailed": "Ändringen kunde inte sparas. Ladda om sidan och försök igen.",
+      "inUse": "Den kan inte raderas så länge något annat i projektet använder den.",
+      "notFound": "Den finns inte längre. Någon kan ha raderat den.",
+      "externalId": "Externt id",
+      "externalIdHint": "Används vid import och export. Det kan inte ändras.",
+      "externalIdNewHint": "Används vid import och export och kan inte ändras senare. Lämna tomt så skapas ett.",
+      "yes": "Ja",
+      "no": "Nej",
+      "notSet": "Inte angivet",
+      "refusedValue": "Databasen godtog inte ett värde. Kontrollera fälten och spara igen.",
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Ändringen sparades inte: 1 sparad nominering strider mot den. Ändra eller ta bort nomineringen först.",
+            "count=*": "Ändringen sparades inte: {count} sparade nomineringar strider mot den. Ändra eller ta bort dem först."
+          }
+        }
+      ],
+      "nominationIn": "{nominee}, {constituency}",
+      "moreNominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "och 1 till",
+            "count=*": "och {count} till"
+          }
+        }
+      ],
+      "deleteChanged": "Det som raderingen leder till har ändrats. Kontrollera det innan du raderar.",
+      "deleteAlone": "Inget annat ändras.",
+      "none": "Inga"
+    },
+    "errors": {
+      "missing": "Fyll i det här fältet.",
+      "missingLanguage": "Skriv texten på språket: {language}.",
+      "tooLong": "Korta texten: högst {max} tecken.",
+      "invalid": "Värdet har inte rätt form.",
+      "unknownReference": "Några av valen hör inte till det här projektet. Ladda om sidan och välj igen.",
+      "duplicateExternalId": "En annan rad i projektet har redan detta externa id.",
+      "cycle": "Valkretsen skulle bli en del av sig själv. Välj en annan.",
+      "invalidImage": "Filen är inte en godkänd bild, eller så är den för stor."
+    },
+    "transfer": {
+      "exportTitle": "Exportera till en fil",
+      "exportScope": "Filen innehåller alla projektets rader, oavsett vad filtren visar.",
+      "importTitle": "Importera från en fil",
+      "importIntro": "Raderna matchas mot de sparade via externt id. En rad med ett nytt externt id skapas; en matchande rad uppdateras. Tomma celler lämnar sparade värden oförändrade, och inget raderas.",
+      "checking": "Filen jämförs med de sparade raderna…",
+      "checkFailed": "Filen kunde inte kontrolleras mot de sparade raderna, och inget importerades. Försök igen.",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Alla sparade rader finns i filen.",
+            "count=1": "1 sparad rad finns inte i filen. Den lämnas oförändrad: en import raderar aldrig.",
+            "count=*": "{count} sparade rader finns inte i filen. De lämnas oförändrade: en import raderar aldrig."
+          }
+        }
+      ],
+      "noChanges": "Filen stämmer med de sparade raderna: att importera den skulle inte ändra något.",
+      "serverCheckPending": "Filen kontrolleras mot de sparade raderna när de här felen är åtgärdade.",
+      "reasonNothing": "Det finns inget att importera: filen stämmer med de sparade raderna.",
+      "stale": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inget importerades: de sparade raderna ändrades efter kontrollen. Kontrollera filen igen för att se de aktuella ändringarna.",
+            "count=1": "Inget importerades: 1 av de här raderna ändrades efter kontrollen. Kontrollera filen igen för att se de aktuella ändringarna.",
+            "count=*": "Inget importerades: {count} av de här raderna ändrades efter kontrollen. Kontrollera filen igen för att se de aktuella ändringarna."
+          }
+        }
+      ],
+      "refusedInvalid": "Inget importerades: databasen avvisade ett värde. Kontrollera filen igen för att se vilka rader.",
+      "refusedForbidden": "Inget importerades: du har inte längre behörighet att redigera de här raderna.",
+      "created": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inga rader skapade",
+            "count=1": "1 rad skapad",
+            "count=*": "{count} rader skapade"
+          }
+        }
+      ],
+      "storedUnservedLocales": "De sparade raderna har också text på {languages}, som det här projektet inte använder. Den visas inte här, och importen lämnar den oförändrad.",
+      "notAnObject": "Filen är ingen export från den här appen: innehållet är inte ett JSON-objekt.",
+      "unsupportedFormat": "Filen är ingen export av de här raderna.",
+      "unknownKind": "Kolumnen kind anger ingen radtyp som den här importen tar emot.",
+      "cellNotAllowed": "En rad av typen {kind} kan inte ha ett värde i den här kolumnen.",
+      "refused": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 rad",
+            "count=*": "{count} rader"
+          }
+        }
+      ]
+    }
+  }
+}

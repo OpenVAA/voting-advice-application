@@ -170,7 +170,7 @@ export function parseColorColumn(stored: Json | undefined, source: ParseSource):
  *
  * `absent` and `malformed` both yield nothing HERE, and that is a deliberate LOCAL decision rather than a lost distinction. `@openvaa/data`'s `*Data.image` field is `Image | undefined` and has no third state to carry, so the honest posture at these sites is the same rendering, reached deliberately.
  *
- * The distinction survives everywhere it is actionable: in the `error` record {@link parseImageColumn} already emitted, and in the {@link ParseOutcome} this function was handed — the caller still holds it and chose to collapse it. A site that CAN act on the difference reads `.status` instead of calling this; `_getAppSettings`, `_setAnswers` and `sendEmail` are the three that do.
+ * The distinction survives everywhere it is actionable: in the `error` record {@link parseImageColumn} already emitted, and in the {@link ParseOutcome} this function was handed — the caller still holds it and chose to collapse it. A site that CAN act on the difference reads `.status` instead of calling this; `_getAppSettings` and `_setAnswers` are the two that do.
  *
  * This is NOT a branded empty value. A symbol tag is erased implicitly at every `??` and every spread — which is exactly where a lost distinction hides — whereas this erasure is a named function call, so `grep -n 'imageOf('` enumerates every site that chose it; the type still carries the distinction upstream, so a NEW caller of {@link parseImageColumn} must decide rather than being handed a pre-erased value; and the erasure happens AFTER the record is emitted rather than instead of it.
  * @param outcome - The outcome from {@link parseImageColumn}.

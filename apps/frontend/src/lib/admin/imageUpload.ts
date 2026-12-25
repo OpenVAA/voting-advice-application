@@ -22,3 +22,10 @@ export function isAcceptedImage(value: FormDataEntryValue | null): value is File
     value.size <= MAX_IMAGE_BYTES
   );
 }
+
+/** The name of the input that removes the stored image of a file input. */
+export function removalName(name: string): string {
+  return `${name}${REMOVAL_SUFFIX}`;
+}
+
+export const REMOVAL_SUFFIX = '.remove';

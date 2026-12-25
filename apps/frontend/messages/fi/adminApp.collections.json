@@ -1,0 +1,140 @@
+{
+  "adminApp.collections": {
+    "list": {
+      "add": "Lisää",
+      "import": "Tuo",
+      "export": "Vie",
+      "searchPlaceholder": "Nimi tai ulkoinen tunniste",
+      "total": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ei rivejä",
+            "count=1": "1 rivi",
+            "count=*": "{total} riviä"
+          }
+        }
+      ],
+      "empty": "Täällä ei ole vielä mitään.",
+      "noResults": "Mikään ei vastaa hakua ja suodattimia.",
+      "loadFailed": "Luetteloa ei voitu ladata. Lataa sivu uudelleen.",
+      "imported": "Tuonti tallennettu: {created} luotu, {updated} päivitetty.",
+      "exported": "Viety tiedostoon {fileName}.",
+      "created": "Rivi lisättiin.",
+      "deleted": "Rivi poistettiin."
+    },
+    "editor": {
+      "save": "Tallenna",
+      "saveAgain": "Tallenna uudelleen",
+      "saved": "Muutokset tallennettu.",
+      "delete": "Poista",
+      "deleteTitle": "Poistetaanko {name}?",
+      "writeFailed": "Muutosta ei voitu tallentaa. Lataa sivu uudelleen ja yritä uudelleen.",
+      "inUse": "Sitä ei voi poistaa niin kauan kuin jokin muu projektissa käyttää sitä.",
+      "notFound": "Sitä ei enää ole. Joku on voinut poistaa sen.",
+      "externalId": "Ulkoinen tunniste",
+      "externalIdHint": "Käytetään tuonneissa ja vienneissä. Sitä ei voi muuttaa.",
+      "externalIdNewHint": "Käytetään tuonneissa ja vienneissä, eikä sitä voi muuttaa myöhemmin. Jätä tyhjäksi, niin se luodaan puolestasi.",
+      "yes": "Kyllä",
+      "no": "Ei",
+      "notSet": "Ei asetettu",
+      "refusedValue": "Tietokanta ei hyväksynyt jotakin arvoa. Tarkista kentät ja tallenna uudelleen.",
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Muutosta ei tallennettu: 1 tallennettu ehdokkuus on ristiriidassa sen kanssa. Muuta tai poista ehdokkuus ensin.",
+            "count=*": "Muutosta ei tallennettu: {count} tallennettua ehdokkuutta on ristiriidassa sen kanssa. Muuta tai poista ne ensin."
+          }
+        }
+      ],
+      "nominationIn": "{nominee}, {constituency}",
+      "moreNominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "ja 1 muu",
+            "count=*": "ja {count} muuta"
+          }
+        }
+      ],
+      "deleteChanged": "Poistamisen vaikutukset ovat muuttuneet. Tarkista ne ennen poistamista.",
+      "deleteAlone": "Mikään muu ei muutu.",
+      "none": "Ei yhtään"
+    },
+    "errors": {
+      "missing": "Täytä tämä kenttä.",
+      "missingLanguage": "Kirjoita teksti kielellä: {language}.",
+      "tooLong": "Lyhennä tekstiä: enintään {max} merkkiä.",
+      "invalid": "Arvo ei ole oikeassa muodossa.",
+      "unknownReference": "Osa valinnoista ei kuulu tähän projektiin. Lataa sivu uudelleen ja valitse uudestaan.",
+      "duplicateExternalId": "Projektin toisella rivillä on jo tämä ulkoinen tunniste.",
+      "cycle": "Vaalipiiristä tulisi oma osansa. Valitse toinen.",
+      "invalidImage": "Tiedosto ei ole hyväksytty kuva, tai se on liian suuri."
+    },
+    "transfer": {
+      "exportTitle": "Vie tiedostoon",
+      "exportScope": "Tiedostossa on kaikki projektin rivit suodattimista riippumatta.",
+      "importTitle": "Tuo tiedostosta",
+      "importIntro": "Rivit yhdistetään tallennettuihin ulkoisen tunnisteen perusteella. Rivi, jolla on uusi ulkoinen tunniste, luodaan; vastaava rivi päivitetään. Tyhjät solut jättävät tallennetut arvot ennalleen, eikä mitään poisteta.",
+      "checking": "Tiedostoa verrataan tallennettuihin riveihin…",
+      "checkFailed": "Tiedostoa ei voitu tarkistaa tallennettuja rivejä vasten, eikä mitään tuotu. Yritä uudelleen.",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Kaikki tallennetut rivit ovat tiedostossa.",
+            "count=1": "1 tallennettu rivi puuttuu tiedostosta. Se jätetään ennalleen: tuonti ei koskaan poista.",
+            "count=*": "{count} tallennettua riviä puuttuu tiedostosta. Ne jätetään ennalleen: tuonti ei koskaan poista."
+          }
+        }
+      ],
+      "noChanges": "Tiedosto vastaa tallennettuja rivejä: sen tuominen ei muuttaisi mitään.",
+      "serverCheckPending": "Tiedosto tarkistetaan tallennettuja rivejä vasten, kun nämä virheet on korjattu.",
+      "reasonNothing": "Tuotavaa ei ole: tiedosto vastaa tallennettuja rivejä.",
+      "stale": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Mitään ei tuotu: tallennetut rivit muuttuivat tarkistuksen jälkeen. Tarkista tiedosto uudelleen nähdäksesi nykyiset muutokset.",
+            "count=1": "Mitään ei tuotu: 1 näistä riveistä muuttui tarkistuksen jälkeen. Tarkista tiedosto uudelleen nähdäksesi nykyiset muutokset.",
+            "count=*": "Mitään ei tuotu: {count} näistä riveistä muuttui tarkistuksen jälkeen. Tarkista tiedosto uudelleen nähdäksesi nykyiset muutokset."
+          }
+        }
+      ],
+      "refusedInvalid": "Mitään ei tuotu: tietokanta hylkäsi jonkin arvon. Tarkista tiedosto uudelleen nähdäksesi, mitkä rivit.",
+      "refusedForbidden": "Mitään ei tuotu: sinulla ei ole enää oikeutta muokata näitä rivejä.",
+      "created": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ei luotuja rivejä",
+            "count=1": "1 rivi luotu",
+            "count=*": "{count} riviä luotu"
+          }
+        }
+      ],
+      "storedUnservedLocales": "Tallennetuissa riveissä on tekstiä myös kielillä {languages}, joita tämä projekti ei käytä. Sitä ei näytetä tässä, ja tuonti säilyttää sen ennallaan.",
+      "notAnObject": "Tiedosto ei ole tämän sovelluksen vienti: sen sisältö ei ole JSON-objekti.",
+      "unsupportedFormat": "Tiedosto ei ole näiden rivien vienti.",
+      "unknownKind": "Kind-sarakkeen arvo ei ole tämän tuonnin tuntema rivityyppi.",
+      "cellNotAllowed": "Rivillä, jonka tyyppi on {kind}, ei voi olla arvoa tässä sarakkeessa.",
+      "refused": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 rivi",
+            "count=*": "{count} riviä"
+          }
+        }
+      ]
+    }
+  }
+}

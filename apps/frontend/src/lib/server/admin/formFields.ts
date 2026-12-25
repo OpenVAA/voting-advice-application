@@ -1,5 +1,8 @@
 import type { z } from 'zod';
 
+/** The longest address the forms accept, as the Edge Function's contract bounds it. */
+const MAX_EMAIL_LENGTH = 254;
+
 /**
  * The version a form was loaded with, as received.
  * @param form - The posted form.
@@ -32,4 +35,14 @@ export function jsonFieldOf<TSchema extends z.ZodType>(
   }
   const result = schema.safeParse(parsed);
   return result.success ? result.data : null;
+}
+
+/** An address under the Edge Function's rules: trimmed, lower-cased, exactly one `@` with text on both sides, no whitespace, bounded. Otherwise null. */
+export function emailOf(value: FormDataEntryValue | null): string | null {
+  if (typeof value !== 'string') return null;
+  const email = value.trim().toLowerCase();
+  if (email.length === 0 || email.length > MAX_EMAIL_LENGTH || /\s/.test(email)) return null;
+  const parts = email.split('@');
+  if (parts.length !== 2 || parts[0] === '' || parts[1] === '') return null;
+  return email;
 }

@@ -1,0 +1,140 @@
+{
+  "adminApp.collections": {
+    "list": {
+      "add": "Ajouter",
+      "import": "Importer",
+      "export": "Exporter",
+      "searchPlaceholder": "Nom ou identifiant externe",
+      "total": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune ligne",
+            "count=1": "1 ligne",
+            "count=*": "{total} lignes"
+          }
+        }
+      ],
+      "empty": "Il n’y a encore rien ici.",
+      "noResults": "Rien ne correspond à la recherche et aux filtres.",
+      "loadFailed": "La liste n’a pas pu être chargée. Rechargez la page pour réessayer.",
+      "imported": "Importation enregistrée : {created} créées, {updated} mises à jour.",
+      "exported": "{fileName} exporté.",
+      "created": "La ligne a été ajoutée.",
+      "deleted": "La ligne a été supprimée."
+    },
+    "editor": {
+      "save": "Enregistrer",
+      "saveAgain": "Enregistrer à nouveau",
+      "saved": "Modifications enregistrées.",
+      "delete": "Supprimer",
+      "deleteTitle": "Supprimer {name} ?",
+      "writeFailed": "La modification n’a pas pu être enregistrée. Rechargez la page et réessayez.",
+      "inUse": "La suppression est impossible tant qu’un autre élément du projet l’utilise.",
+      "notFound": "Cet élément n’existe plus. Quelqu’un l’a peut-être supprimé.",
+      "externalId": "Identifiant externe",
+      "externalIdHint": "Utilisé par les imports et les exports. Il ne peut pas être modifié.",
+      "externalIdNewHint": "Utilisé par les imports et les exports, et ne peut pas être modifié ensuite. Laissez ce champ vide pour qu’il soit créé automatiquement.",
+      "yes": "Oui",
+      "no": "Non",
+      "notSet": "Non défini",
+      "refusedValue": "La base de données a refusé une valeur. Vérifiez les champs et enregistrez à nouveau.",
+      "nominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "La modification n’a pas été enregistrée : 1 candidature enregistrée la contredit. Modifiez ou supprimez d’abord cette candidature.",
+            "count=*": "La modification n’a pas été enregistrée : {count} candidatures enregistrées la contredisent. Modifiez-les ou supprimez-les d’abord."
+          }
+        }
+      ],
+      "nominationIn": "{nominee}, {constituency}",
+      "moreNominations": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "et 1 autre",
+            "count=*": "et {count} autres"
+          }
+        }
+      ],
+      "deleteChanged": "Les effets de la suppression ont changé. Vérifiez-les avant de supprimer.",
+      "deleteAlone": "Rien d’autre ne change.",
+      "none": "Aucun"
+    },
+    "errors": {
+      "missing": "Remplissez ce champ.",
+      "missingLanguage": "Saisissez le texte dans la langue : {language}.",
+      "tooLong": "Raccourcissez le texte : {max} caractères au plus.",
+      "invalid": "La valeur n’a pas la bonne forme.",
+      "unknownReference": "Certains des choix n’appartiennent pas à ce projet. Rechargez la page et choisissez à nouveau.",
+      "duplicateExternalId": "Une autre ligne du projet a déjà cet identifiant externe.",
+      "cycle": "La circonscription ferait partie d’elle-même. Choisissez-en une autre.",
+      "invalidImage": "Le fichier n’est pas une image acceptée ou il est trop volumineux."
+    },
+    "transfer": {
+      "exportTitle": "Exporter vers un fichier",
+      "exportScope": "Le fichier contient toutes les lignes du projet, quels que soient les filtres.",
+      "importTitle": "Importer depuis un fichier",
+      "importIntro": "Les lignes sont associées à celles enregistrées par leur identifiant externe. Une ligne avec un nouvel identifiant externe est créée ; une ligne correspondante est mise à jour. Les cellules vides laissent les valeurs enregistrées inchangées, et rien n’est supprimé.",
+      "checking": "Comparaison du fichier avec les lignes enregistrées…",
+      "checkFailed": "Le fichier n’a pas pu être comparé aux lignes enregistrées, et rien n’a été importé. Réessayez.",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Toutes les lignes enregistrées sont dans le fichier.",
+            "count=1": "1 ligne enregistrée n’est pas dans le fichier. Elle reste inchangée : une importation ne supprime jamais.",
+            "count=*": "{count} lignes enregistrées ne sont pas dans le fichier. Elles restent inchangées : une importation ne supprime jamais."
+          }
+        }
+      ],
+      "noChanges": "Le fichier correspond aux lignes enregistrées : l’importer ne changerait rien.",
+      "serverCheckPending": "Le fichier sera comparé aux lignes enregistrées une fois ces erreurs corrigées.",
+      "reasonNothing": "Il n’y a rien à importer : le fichier correspond aux lignes enregistrées.",
+      "stale": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Rien n’a été importé : les lignes enregistrées ont changé après la vérification. Vérifiez à nouveau le fichier pour voir les modifications actuelles.",
+            "count=1": "Rien n’a été importé : 1 de ces lignes a changé après la vérification. Vérifiez à nouveau le fichier pour voir les modifications actuelles.",
+            "count=*": "Rien n’a été importé : {count} de ces lignes ont changé après la vérification. Vérifiez à nouveau le fichier pour voir les modifications actuelles."
+          }
+        }
+      ],
+      "refusedInvalid": "Rien n’a été importé : la base de données a refusé une valeur. Vérifiez à nouveau le fichier pour voir quelles lignes.",
+      "refusedForbidden": "Rien n’a été importé : vous n’avez plus l’autorisation de modifier ces lignes.",
+      "created": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune ligne créée",
+            "count=1": "1 ligne créée",
+            "count=*": "{count} lignes créées"
+          }
+        }
+      ],
+      "storedUnservedLocales": "Les lignes enregistrées ont aussi du texte en {languages}, que ce projet n’utilise pas. Il n’est pas affiché ici, et l’importation le conserve tel quel.",
+      "notAnObject": "Le fichier n’est pas un export de cette application : son contenu n’est pas un objet JSON.",
+      "unsupportedFormat": "Le fichier n’est pas un export de ces lignes.",
+      "unknownKind": "La colonne kind n’indique pas un type de ligne que cette importation accepte.",
+      "cellNotAllowed": "Une ligne du type {kind} ne peut pas avoir de valeur dans cette colonne.",
+      "refused": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 ligne",
+            "count=*": "{count} lignes"
+          }
+        }
+      ]
+    }
+  }
+}
