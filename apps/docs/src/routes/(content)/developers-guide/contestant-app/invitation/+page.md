@@ -107,7 +107,7 @@ Every id is a uuid: an object names its election, its constituency, its parent a
 
 The nominations are created or updated, never deleted, in the call's transaction and as the caller, after the invitation and the entity's confirmation. They pass the same checks as a write through `set_entity_nominations`, which asks the same private functions for the array's bound, the shape of each object and the parent step, and the policies, the column grants and the triggers of `public.nominations` decide each write. A caller without the authority to write a nomination is refused, and no row of the batch is written. Each nomination's confirmation is read back, and one that could not be written as stated raises SQLSTATE `42501`.
 
-For a parent of kind `entity`, the parent's nomination at the contest is found, or created when the parent has none; a parent that is no entity of the project is refused. A parent's nomination the call creates is unconfirmed, whatever the child's `confirmed` says, and an administrator confirms it as a separate act. A confirmed nomination under an unconfirmed parent nomination is therefore a state an administrator can produce.
+For a parent of kind `entity`, the parent's nomination at the contest is found, or created when the parent has none; a parent that is no entity of the project is refused. A parent's nomination the call creates is unconfirmed, whatever the child's `confirmed` says, and an administrator confirms it as a separate act. A nomination stated as confirmed under a parent that is not is refused with `OV018`, and nothing of the call is written.
 
 ### The registration modes
 

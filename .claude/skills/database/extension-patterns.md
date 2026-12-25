@@ -78,7 +78,7 @@ Follow these steps in order. Each step names the file to create or modify.
 
 Reference: standard 5-policy pattern in `schema/302-rls.sql`.
 
-Follow these steps for a new content table. Public visibility is section 3.4's all-of rule -- the project is open for voters, the nomination is confirmed, and every entity that nomination links is confirmed, and so are every nomination above it and their entities (`private.nomination_parents_confirmed`) -- and there is no per-row publication column to add; 162-16 deleted the last of them. The one exception is `draft` on `questions` and `question_categories`, an editorial state that hides a row (and, on a category, every question in it) from everyone without `project.edit_questions` and is never a second answer to "is this public"; a new content table adds no such flag:
+Follow these steps for a new content table. Public visibility is section 3.4's all-of rule -- the project is open for voters, the nomination is confirmed, and every entity that nomination links is confirmed -- and there is no per-row publication column to add; 162-16 deleted the last of them. The one exception is `draft` on `questions` and `question_categories`, an editorial state that hides a row (and, on a category, every question in it) from everyone without `project.edit_questions` and is never a second answer to "is this public"; a new content table adds no such flag:
 
 1. **Enable RLS** in `schema/302-rls.sql`:
    - `ALTER TABLE {table} ENABLE ROW LEVEL SECURITY;`

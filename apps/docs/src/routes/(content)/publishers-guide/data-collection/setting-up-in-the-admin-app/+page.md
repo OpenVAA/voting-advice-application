@@ -108,7 +108,7 @@ When the authority publishes a corrected list, compare it in the same way. Rows 
 - **Settings** holds what voters see and how matching works, such as how many questions a voter has to answer before the results.
 - **Texts** holds every text of the application in every language. Search for the words you want to change and write your own. You can always go back to the original.
 
-When all is ready, open **Settings**, choose **Project** and tick **Open to voters**. Then walk through the application yourself as a voter. Only confirmed candidates are in the results, and only when the party, faction or alliance they are nominated under is confirmed too.
+When all is ready, open **Settings**, choose **Project** and tick **Open to voters**. Then walk through the application yourself as a voter. Only candidates who are confirmed, and whose nomination is, are in the results.
 
 ## Keep a copy
 

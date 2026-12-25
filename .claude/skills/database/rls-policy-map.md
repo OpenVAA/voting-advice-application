@@ -378,9 +378,9 @@ direct form. The two helpers remain the single definition of each sub-rule; what
 
 **The public rule is three conditions, the same for all four entity types:** the project is open for voters
 (`project_open_for_voters`), the entity is `confirmed`, and a confirmed nomination links it into that
-project, everything above that nomination confirmed too (`entity_has_confirmed_nomination`, which asks
-`private.nomination_parents_confirmed`): each parent nomination and its entity, so a candidate of an
-unconfirmed party is hidden. The four anon policies are one expression apart from the table
+project (`entity_has_confirmed_nomination`). What is above that nomination is not asked: a nomination is
+confirmed only under a confirmed parent (`enforce_nomination_confirmation`), so a candidate of an
+unconfirmed party has no confirmed nomination there. The four anon policies are one expression apart from the table
 name and the entity-type literal, and so are the four authenticated ones; no table carries a condition of
 its own. `confirmed` is therefore the single entity-side lever: a confirmed, nominated entity of an open
 project is public whether or not anyone has registered for it, signed in or accepted the terms of use.

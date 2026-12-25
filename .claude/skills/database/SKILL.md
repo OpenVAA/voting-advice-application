@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 34-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 121 files planning 5590 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 34-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 123 files planning 5644 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -34,7 +34,7 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 5 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `support-notify`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 121 pgTAP files: 120 declare plans summing to 5590, and `00-helpers.test.sql` runs its 9 smoke tests
+- 123 pgTAP files: 122 declare plans summing to 5644, and `00-helpers.test.sql` runs its 9 smoke tests
   under `no_plan()` (110,756 lines in all; a run on a freshly reset database reads `Files=121, Tests=5599`)
 - Schema files: `apps/supabase/supabase/schema/` (53 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
@@ -221,6 +221,15 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      `nomination_requests_parent`, and which is judged before an edit turns the
      confirmation off — so an UPDATE that adds the key to a confirmed row must state `confirmed` false
      in the same statement, as `set_entity_nominations` does).
+   - **A nomination is confirmed only under a confirmed parent** (`enforce_nomination_confirmation`, rule 3,
+     for every writer, the service role included): the parent nomination and its entity must both be
+     confirmed (`private.nomination_ready`), so everything above a confirmed nomination is confirmed.
+     Confirming under another parent is `OV018`; moving a confirmed one there unconfirms it. The AFTER
+     triggers of `unconfirm_nominations_under` on nominations, organizations, factions and alliances take
+     the confirmation away from what is under a row that loses its own; confirming it again restores
+     nothing below. A caller without `nomination.confirm` cannot edit a confirmed nomination with
+     confirmed ones under it (`OV019`). `99m-confirmed-parents.test.sql` pins all of it. In a seed or an
+     import, write parents first and confirmed.
 
 8. **Trigger conventions**: Follow these naming patterns:
    - `set_updated_at` on all content tables (BEFORE UPDATE)
@@ -329,8 +338,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `user_can` takes a permission. The `accounts` read asks this. It reads the caller's rows of
      `public.grants`, as `user_can` does.
    - `project_open_for_voters(project_id)` and `entity_has_confirmed_nomination(type, id, project_id)`:
-     the two anon visibility sub-rules, the second asking that everything above the nomination is confirmed
-     too (`private.nomination_parents_confirmed`, which no API role may execute). Beside the first, `project_default_locale(project_id)` answers the
+     the two anon visibility sub-rules, the second needing nothing of what is above the nomination,
+     since a confirmed one stands only under confirmed ones (§ 7). Beside the first, `project_default_locale(project_id)` answers the
      project's `default_locale` to anon and authenticated (NULL for a missing project, whether or not the
      project is open): the frontend's one source of the project's default locale, since anon cannot read
      `public.projects`. No policy calls it.
@@ -1073,8 +1082,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       `p_invitations[<i>].nominations[<j>]`, and written as the caller, created or updated and never
       deleted; an `id` object moves nothing (its election, constituency and a stated round must be the
       stored row's). A parent's nomination the call creates is unconfirmed, so a confirmed nomination
-      under an unconfirmed parent nomination is a state the call can produce; voters do not see
-      it until the parent is confirmed (`private.nomination_parents_confirmed`). Every UPDATE reads back the confirmation it wrote and raises `42501`
+      stated under it is refused with `OV018`, as under any parent that is not confirmed. Every UPDATE reads back the confirmation it wrote and raises `42501`
       `... could not be written as stated` on a difference. Refused with `22023`: the key on a
       project-scope item or for a faction or an alliance, one entity's nominations on two items, and an
       invited entity that is no entity of the project the caller can read (so an unreadable entity and an absent id get the same refusal), or a parent that is no entity of the project. A call that wrote a nomination
@@ -2515,7 +2523,9 @@ three Edge Function directories are `account-access`, `identity-callback` and
 
 **Updated 2026-12-25** (v2.24 merged with v2.20 and v2.23): this milestone's migrations are `00057` to `00066`, after `00038` to `00052` of those two. pgTAP: 121 files, 5586 tests, PASS.
 
-**Updated 2026-12-24** (the review of v2.24): `00067_parent_nomination_visibility.sql` makes a nomination public only under confirmed parents (`private.nomination_parents_confirmed`). The invitation functions are in `523-admin-invitation-rpcs.sql`, `external_id` is NOT NULL on the four entity tables, and `public.identity_identifier_kind` types the personal identifiers. pgTAP: 121 files, 5603 tests, PASS. No other count was re-measured.
+**Updated 2026-12-25** (the review of v2.24): `00067_nominations_under_confirmed_parents.sql` lets a nomination be confirmed only under a confirmed parent (`private.nomination_ready`, `unconfirm_nominations_under`, `OV018`, `OV019`), and unconfirms the stored ones that are not. pgTAP: 123 files, 5653 tests, PASS. No other count was re-measured.
+
+**Updated 2026-12-24** (the review of v2.24): The invitation functions are in `523-admin-invitation-rpcs.sql`, `external_id` is NOT NULL on the four entity tables, and `public.identity_identifier_kind` types the personal identifiers. pgTAP: 121 files, 5603 tests, PASS. No other count was re-measured.
 
 **Updated 2026-12-24** (the review of v2.24, mail): an announcement of invitations is a mailing of the kind `announcement`, started by `admin_announcement_start` (521) and sent by `mass-mail`; `private.announcement_recipients` and its claim are gone. `00068_drop_resolve_email_variables.sql` drops the function of the retired `send-email`. The reveal answers `personal_identifiers`. pgTAP: 121 files, 5599 tests, PASS. No other count was re-measured.
 
