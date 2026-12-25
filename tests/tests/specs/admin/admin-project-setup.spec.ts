@@ -569,7 +569,12 @@ test('an announcement of the invitations reaches the same people once', async ({
   await list.selectAll(CANDIDATES.length);
   await list.announce(CANDIDATES.length);
   await openAdminPage(page, 'AdminAppMailings');
-  await page.getByRole('link', { name: messageOf('adminApp.mailings', 'announcement.name'), exact: true }).click();
+  // The mailings of earlier runs stay in the list, and only this run's name this admin.
+  await page
+    .getByRole('row')
+    .filter({ hasText: persona.email })
+    .getByRole('link', { name: messageOf('adminApp.mailings', 'announcement.name'), exact: true })
+    .click();
   await createAdminMailing(page).expectSent();
   for (const { email } of CANDIDATES) {
     const bucket = createEmailBucket(null, email);
