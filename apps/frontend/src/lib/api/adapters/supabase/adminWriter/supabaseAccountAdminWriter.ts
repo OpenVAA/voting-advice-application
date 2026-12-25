@@ -1,16 +1,24 @@
 import {
+  AccountPeopleSchema,
   AccountSetUpReplySchema,
   AccountsPageSchema,
   ProjectHistoryPageSchema,
   ProjectsOverviewPageSchema
 } from '@openvaa/app-shared';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
+import { isPlaceholderAddress } from '#lib/contestant/utils/identityProviderAccount.ts';
 import { isPoolLocale } from '#lib/i18n/index.ts';
 import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { REFUSAL_CODES } from '../utils/refusalCodes';
-import type { AccountsPage, PROJECT_STATUSES, ProjectHistoryPage, ProjectsOverviewPage } from '@openvaa/app-shared';
-import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
+import type {
+  AccountPeople,
+  AccountsPage,
+  PROJECT_STATUSES,
+  ProjectHistoryPage,
+  ProjectsOverviewPage
+} from '@openvaa/app-shared';
+import type { DataWriterConfig } from '../supabaseAdapter.type';
 import type { AdminRpcRefusal } from './adminRpcOutcome';
 
 /** The CHECK of `projects` that refuses a locale list: empty, with a repeat or a malformed code, or without the default locale. */
@@ -107,6 +115,36 @@ export type RenameOutcome = { type: 'success' } | { type: 'not-changed' } | { ty
 /** The outcome of deleting a project. `not-deleted`: no such project, or not one the caller may delete. */
 export type DeleteProjectOutcome = { type: 'success' } | { type: 'not-deleted' } | { type: 'failure' };
 
+/** What a new project is created with. An absent `locales` gives the project its default locale alone; an absent `subdomain` gives it no host. */
+export interface CreateProjectOptions {
+  /** The account the project is created in. */
+  accountId: string;
+  name: string;
+  defaultLocale: string;
+  locales?: Array<string>;
+  /** The label of the project's primary host under the deployment's tenant zone. */
+  subdomain?: string;
+}
+
+/**
+ * The outcome of creating a project: `success` with the new project's id, or a refusal, as {@link NewProjectRefusal} tells them apart. `forbidden`: the caller does not hold `account.manage_projects` on the account. `not-found`: the account does not exist, told only to a caller whose authority reaches every account.
+ */
+export type CreateProjectOutcome = { type: 'success'; projectId: string } | { type: 'not-found' } | NewProjectRefusal;
+
+/** The outcome of reading who administers an account. `forbidden`: the caller does not hold `account.manage_admins` on the account. */
+export type AccountPeopleOutcome = { type: 'success'; people: AccountPeople } | AdminRpcRefusal;
+
+/** The outcome of inviting an address to administer an account. `duplicate`: the address administers the account or is invited to already. `forbidden`: the caller does not hold `account.manage_admins` on the account. `not-found`: no such account, told only to a global admin. `invalid`: an address no invitation can go to. */
+export type InviteAccountAdminOutcome =
+  { type: 'success'; invitationId: string } | { type: 'duplicate' } | { type: 'not-found' } | AdminRpcRefusal;
+
+/** The outcome of withdrawing an invitation to administer an account. `not-found`: the account has no such open invitation. */
+export type WithdrawAccountInvitationOutcome = { type: 'success' } | { type: 'not-found' } | AdminRpcRefusal;
+
+/** The outcome of removing an admin of an account. `not-found`: the account has no such admin. `own-authority`: the grant is what authorises the caller to remove admins, and it is kept. */
+export type RevokeAccountAdminOutcome =
+  { type: 'success' } | { type: 'not-found' } | { type: 'own-authority' } | AdminRpcRefusal;
+
 /** The outcome of an operator's write of an account's limits or suspensions. `forbidden`: the caller is no global admin. */
 export type AccountOperationOutcome = { type: 'success' } | { type: 'not-found' } | AdminRpcRefusal;
 
@@ -124,11 +162,11 @@ export type ProjectHostOutcome =
  */
 export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAdapter) {
   /**
-   * @param config - This request's own client, its `fetch` and the locales it extracts JSONB in.
+   * @param config - This request's own client, its `fetch` and the locales it extracts JSONB in. Its project may be `null`, since no method here reads one.
    *
    * Declared explicitly rather than inherited: the mixin's construct signature erases its parameter types, so without this signature an adapter built from any argument at all would typecheck.
    */
-  constructor(config: SupabaseAdapterConfig) {
+  constructor(config: DataWriterConfig) {
     super(config);
   }
 
@@ -249,6 +287,104 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
       return rpcRefusalOf(error, ['forbidden', 'checkViolation']);
     }
     return { type: 'success', accountId: data.id };
+  }
+
+  /**
+   * Create a project in an account. The project is created closed to voters.
+   *
+   * The locales are checked against this deployment's pool, `supportedLocales`, before any request: the database checks only the shape of a code.
+   * @param options - The account, the name, the locales and the subdomain.
+   * @returns `success` with the new project's id, `forbidden`, `not-found`, `invalid`, `invalid-label`, `reserved-label`, `no-tenant-zone`, `host-taken`, `invalid-locales`, `project-limit` or a failure.
+   */
+  async createProject({
+    accountId,
+    name,
+    defaultLocale,
+    locales,
+    subdomain
+  }: CreateProjectOptions): Promise<CreateProjectOutcome> {
+    if (!isValidLocaleSubset(locales ?? null, defaultLocale)) return { type: 'invalid-locales' };
+    const { data, error } = await this.supabase.rpc('create_project', {
+      p_account_id: accountId,
+      p_name: name,
+      p_default_locale: defaultLocale,
+      ...(locales === undefined ? {} : { p_locales: locales }),
+      ...(subdomain === undefined ? {} : { p_subdomain: subdomain })
+    });
+    if (error) {
+      reportRpcFailure('create_project', error.code);
+      const refusal = rpcRefusalOf(error, ['notFound']);
+      return refusal.type === 'not-found' ? refusal : newProjectRefusalOf(error);
+    }
+    if (typeof data !== 'string') {
+      reportRpcFailure('create_project', 'reply');
+      return { type: 'failure' };
+    }
+    return { type: 'success', projectId: data };
+  }
+
+  /**
+   * Who administers an account: its own admins and the open invitations to become one, each oldest first. Global admins, who reach every account, are not listed.
+   * @param accountId - The account.
+   */
+  async listAccountPeople(accountId: string): Promise<AccountPeopleOutcome> {
+    const { data, error } = await this.supabase.rpc('admin_account_people', { p_account_id: accountId });
+    if (error) {
+      reportRpcFailure('admin_account_people', error.code);
+      return rpcRefusalOf(error, ['forbidden', 'invalid']);
+    }
+    const parsed = AccountPeopleSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_account_people', parsed.error);
+    return { type: 'success', people: parsed.data };
+  }
+
+  /**
+   * Invite an address to administer an account. Nothing is mailed: the invited person asks for a sign-in link in the Admin App, and becomes an admin when they sign in.
+   * @param accountId - The account.
+   * @param email - The address.
+   */
+  async inviteAccountAdmin(accountId: string, email: string): Promise<InviteAccountAdminOutcome> {
+    const address = email.trim().toLowerCase();
+    if (!isInvitableAddress(address)) return { type: 'invalid' };
+    const { data, error } = await this.supabase.rpc('invite_account_admin', {
+      p_account_id: accountId,
+      p_email: address
+    });
+    if (error) {
+      reportRpcFailure('invite_account_admin', error.code);
+      return rpcRefusalOf(error, ['duplicate', 'notFound', 'forbidden', 'invalid']);
+    }
+    return { type: 'success', invitationId: data };
+  }
+
+  /**
+   * Withdraw an open invitation to administer an account.
+   * @param accountId - The account.
+   * @param invitationId - The invitation.
+   */
+  async withdrawAccountInvitation(accountId: string, invitationId: string): Promise<WithdrawAccountInvitationOutcome> {
+    const { error } = await this.supabase.rpc('withdraw_account_invitation', {
+      p_account_id: accountId,
+      p_invitation_id: invitationId
+    });
+    if (!error) return { type: 'success' };
+    reportRpcFailure('withdraw_account_invitation', error.code);
+    return rpcRefusalOf(error, ['notFound', 'forbidden', 'invalid']);
+  }
+
+  /**
+   * Take an admin grant on an account away, never the one that authorises the caller.
+   * @param accountId - The account.
+   * @param grantId - The grant.
+   */
+  async revokeAccountAdmin(accountId: string, grantId: string): Promise<RevokeAccountAdminOutcome> {
+    const { error } = await this.supabase.rpc('revoke_account_admin', {
+      p_account_id: accountId,
+      p_grant_id: grantId
+    });
+    if (!error) return { type: 'success' };
+    reportRpcFailure('revoke_account_admin', error.code);
+    return rpcRefusalOf(error, ['notFound', 'ownAuthority', 'forbidden', 'invalid']);
   }
 
   /**
@@ -481,4 +617,9 @@ function hostOutcomeOf(call: string, rows: ReadonlyArray<unknown> | null, error:
     return rpcRefusalOf(error, ['primaryHost']);
   }
   return rows?.length === 1 ? { type: 'success' } : { type: 'not-changed' };
+}
+
+/** An address an invitation can go to: one `@`, no whitespace and a dot after the `@`, as `admin_create_invitation` in `507-admin-contestant-rpcs.sql` requires, and not a bank-authenticated account's placeholder, as {@link isPlaceholderAddress} tells it. */
+export function isInvitableAddress(address: string): boolean {
+  return !isPlaceholderAddress(address) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address);
 }

@@ -1,0 +1,24 @@
+{
+  "adminApp.start": {
+    "title": "Create your first project",
+    "intro": "You administer an account that has no project yet. Create one to start. Voters cannot see it until you open it.",
+    "account": "Account",
+    "name": "Name of the project",
+    "nameHint": "Voters see it in the app, for example the name of the election.",
+    "subdomain": "Address",
+    "subdomainHint": "The project's address becomes, for example, election.{zone}. Use letters, digits and hyphens.",
+    "defaultLocale": "Default language",
+    "defaultLocaleHint": "You can offer more languages in the project's settings later.",
+    "create": "Create project",
+    "noneTitle": "You cannot create a project yet",
+    "none": "Your account has no room for a project at the moment. Contact the people who run this service.",
+    "refusals": {
+      "blank-name": "Enter a name.",
+      "invalid-label": "Enter an address of letters, digits and hyphens. It cannot start or end with a hyphen.",
+      "reserved-label": "This address is reserved. Choose another one.",
+      "host-taken": "This address is already in use. Choose another one.",
+      "project-limit": "The account already has as many projects as it may have.",
+      "forbidden": "You may not create a project in this account."
+    }
+  }
+}

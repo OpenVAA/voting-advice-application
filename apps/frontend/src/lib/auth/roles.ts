@@ -77,6 +77,11 @@ export const ADMIN_GRANTS = [
   { scope: 'project', role: 'editor' }
 ] as const satisfies ReadonlyArray<GrantShape>;
 
+/** The shapes of {@link ADMIN_GRANTS} that may create a project, whether or not they reach one yet. */
+export const PROJECT_CREATOR_GRANTS: ReadonlyArray<GrantShape> = ADMIN_GRANTS.filter(
+  ({ scope }) => scope === 'global' || scope === 'account'
+);
+
 /**
  * The grant shapes that open the Contestant App: the editor grant of an entity, one shape per served entity type.
  *

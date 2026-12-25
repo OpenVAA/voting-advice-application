@@ -153,6 +153,22 @@ export const AccountsPageSchema = z.strictObject({
 /** One page of accounts. */
 export type AccountsPage = z.infer<typeof AccountsPageSchema>;
 
+/** The answer of `admin_account_people`: the account's own admins and the open invitations to become one, each oldest first. `email` is null for an account without a real address, and `is_caller` marks the caller's own grant. */
+export const AccountPeopleSchema = z.strictObject({
+  admins: z.array(
+    z.strictObject({
+      grant_id: z.string(),
+      email: z.string().nullable(),
+      created_at: z.string(),
+      is_caller: z.boolean()
+    })
+  ),
+  invitations: z.array(z.strictObject({ id: z.string(), email: z.string(), created_at: z.string() }))
+});
+
+/** Who administers an account. */
+export type AccountPeople = z.infer<typeof AccountPeopleSchema>;
+
 /** One project of `admin_projects`: its account and whether the caller manages that account's projects, the reasons it is suspended, its account's included, the features it may use now, the number of its pending tasks and its hosts, the primary first. */
 const ProjectOverviewRowSchema = z.strictObject({
   id: z.string(),

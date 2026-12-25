@@ -1,0 +1,24 @@
+{
+  "adminApp.start": {
+    "title": "Skapa ditt första projekt",
+    "intro": "Du administrerar ett konto som ännu inte har något projekt. Börja med att skapa ett. Väljarna ser det inte förrän du öppnar det.",
+    "account": "Konto",
+    "name": "Projektets namn",
+    "nameHint": "Väljarna ser namnet i appen. Det kan till exempel vara valets namn.",
+    "subdomain": "Adress",
+    "subdomainHint": "Projektets adress blir till exempel val.{zone}. Använd bokstäver, siffror och bindestreck.",
+    "defaultLocale": "Standardspråk",
+    "defaultLocaleHint": "Du kan lägga till fler språk senare i projektets inställningar.",
+    "create": "Skapa projekt",
+    "noneTitle": "Du kan inte skapa ett projekt ännu",
+    "none": "Ditt konto har inte plats för något projekt just nu. Kontakta dem som driver tjänsten.",
+    "refusals": {
+      "blank-name": "Ange ett namn.",
+      "invalid-label": "Ange en adress med bokstäver, siffror och bindestreck. Den får inte börja eller sluta med ett bindestreck.",
+      "reserved-label": "Adressen är reserverad. Välj en annan.",
+      "host-taken": "Adressen används redan. Välj en annan.",
+      "project-limit": "Kontot har redan så många projekt som det får ha.",
+      "forbidden": "Du får inte skapa ett projekt i det här kontot."
+    }
+  }
+}

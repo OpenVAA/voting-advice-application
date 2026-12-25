@@ -230,4 +230,75 @@ describe('SupabaseAccountAdminWriter', () => {
     client.rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0002' } });
     await expect(writer.addProjectSubdomain(PROJECT, 'b')).resolves.toEqual({ type: 'not-found' });
   });
+
+  describe("an account's admins", () => {
+    const GRANT = '88888888-8888-4888-8888-888888888888';
+
+    it('reads who administers the account and refuses an answer out of shape', async () => {
+      const people = {
+        admins: [{ grant_id: GRANT, email: null, created_at: '2026-12-01T10:00:00+00:00', is_caller: true }],
+        invitations: [{ id: INVITATION, email: 'new@example.test', created_at: '2026-12-01T10:00:00+00:00' }]
+      };
+      client.rpc.mockResolvedValueOnce({ data: people, error: null });
+      await expect(writer.listAccountPeople(ACCOUNT)).resolves.toEqual({ type: 'success', people });
+      expect(client.rpc).toHaveBeenCalledWith('admin_account_people', { p_account_id: ACCOUNT });
+      client.rpc.mockResolvedValueOnce({ data: { admins: [] }, error: null });
+      await expect(writer.listAccountPeople(ACCOUNT)).resolves.toEqual({ type: 'failure' });
+    });
+
+    it('invites a trimmed, lower-cased address and refuses one no mail can reach before any call', async () => {
+      client.rpc.mockResolvedValue({ data: INVITATION, error: null });
+      await expect(writer.inviteAccountAdmin(ACCOUNT, ' New@Example.test ')).resolves.toEqual({
+        type: 'success',
+        invitationId: INVITATION
+      });
+      expect(client.rpc).toHaveBeenCalledWith('invite_account_admin', {
+        p_account_id: ACCOUNT,
+        p_email: 'new@example.test'
+      });
+      await expect(writer.inviteAccountAdmin(ACCOUNT, 'nobody')).resolves.toEqual({ type: 'invalid' });
+      expect(client.rpc).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['23505', 'duplicate'],
+      ['P0002', 'not-found'],
+      ['42501', 'forbidden'],
+      ['XX000', 'failure']
+    ])('answers the refusal %s of an invitation as %s', async (code, type) => {
+      client.rpc.mockResolvedValue({ data: null, error: { code } });
+      await expect(writer.inviteAccountAdmin(ACCOUNT, 'new@example.test')).resolves.toEqual({ type });
+    });
+
+    it('withdraws an invitation and removes an admin, and tells why it could not', async () => {
+      client.rpc.mockResolvedValue({ data: null, error: null });
+      await expect(writer.withdrawAccountInvitation(ACCOUNT, INVITATION)).resolves.toEqual({ type: 'success' });
+      expect(client.rpc).toHaveBeenLastCalledWith('withdraw_account_invitation', {
+        p_account_id: ACCOUNT,
+        p_invitation_id: INVITATION
+      });
+      await expect(writer.revokeAccountAdmin(ACCOUNT, GRANT)).resolves.toEqual({ type: 'success' });
+      expect(client.rpc).toHaveBeenLastCalledWith('revoke_account_admin', {
+        p_account_id: ACCOUNT,
+        p_grant_id: GRANT
+      });
+      client.rpc.mockResolvedValue({ data: null, error: { code: 'OV106' } });
+      await expect(writer.revokeAccountAdmin(ACCOUNT, GRANT)).resolves.toEqual({ type: 'own-authority' });
+      client.rpc.mockResolvedValue({ data: null, error: { code: 'P0002' } });
+      await expect(writer.withdrawAccountInvitation(ACCOUNT, INVITATION)).resolves.toEqual({ type: 'not-found' });
+    });
+  });
+
+  it('works with no project, as on a request that names none', async () => {
+    const projectless = new SupabaseAccountAdminWriter({
+      fetch: vi.fn(),
+      // reason: the mock carries only the members this writer calls
+      client: client as unknown as SupabaseClient<Database>,
+      projectId: null
+    });
+    client.rpc.mockResolvedValue({ data: PROJECT, error: null });
+    await expect(
+      projectless.createProject({ accountId: ACCOUNT, name: 'First', defaultLocale: 'en' })
+    ).resolves.toEqual({ type: 'success', projectId: PROJECT });
+  });
 });

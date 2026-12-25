@@ -104,7 +104,7 @@ The guarded depth: the exported names and printed types of both modules; every m
 - **Accounts:** `listAccounts`, `createAccount`, `renameAccount`, `setUpAccount`, `setAccountLimits`, `suspendAccount` and `resumeAccount`.
 - **Projects:** `listProjectsOverview`, `listProjectHistory`, `createProject`, `renameProject`, `deleteProject`, `setProjectStatus`, `setProjectFeatures`, `suspendProject` and `resumeProject`.
 - **Hosts:** `addProjectSubdomain`, `setPrimaryProjectHost` and `removeProjectHost`.
-- **People:** `listProjectPeople`, `inviteProjectMember`, `deleteInvitation` and `revokeGrant`.
+- **People:** `listProjectPeople`, `inviteProjectMember`, `deleteInvitation` and `revokeGrant`, and for an account's own admins `listAccountPeople`, `inviteAccountAdmin`, `withdrawAccountInvitation` and `revokeAccountAdmin`.
 - **Queues over many projects:** `listPendingTasksAcross` and `listSupportTicketsAcross`.
 
 The writer's other methods are usable, but this version of the contract does not hold them stable.
@@ -253,7 +253,9 @@ method SupabaseAdminWriter.createAccount: (name: string) => Promise<CreateAccoun
 method SupabaseAdminWriter.createProject: ({ accountId, name, defaultLocale, locales, subdomain }: CreateProjectOptions) => Promise<CreateProjectOutcome>
 method SupabaseAdminWriter.deleteInvitation: (invitationId: string) => Promise<DeleteInvitationOutcome>
 method SupabaseAdminWriter.deleteProject: (projectId: string) => Promise<DeleteProjectOutcome>
+method SupabaseAdminWriter.inviteAccountAdmin: (accountId: string, email: string) => Promise<InviteAccountAdminOutcome>
 method SupabaseAdminWriter.inviteProjectMember: (role: "editor" | "admin", email: string, expiresAt?: string) => Promise<InviteProjectMemberOutcome>
+method SupabaseAdminWriter.listAccountPeople: (accountId: string) => Promise<AccountPeopleOutcome>
 method SupabaseAdminWriter.listAccounts: ({ accountId, q, page }: AccountsQuery) => Promise<AccountsOutcome>
 method SupabaseAdminWriter.listPendingTasksAcross: ({ projectIds, kind, q, page }: PendingTasksAcrossQuery) => Promise<PendingTasksAcrossOutcome>
 method SupabaseAdminWriter.listProjectHistory: (projectId: string, page: number) => Promise<ProjectHistoryOutcome>
@@ -265,6 +267,7 @@ method SupabaseAdminWriter.renameAccount: (accountId: string, name: string) => P
 method SupabaseAdminWriter.renameProject: (projectId: string, name: string) => Promise<RenameOutcome>
 method SupabaseAdminWriter.resumeAccount: (accountId: string, reason: string) => Promise<AccountOperationOutcome>
 method SupabaseAdminWriter.resumeProject: (projectId: string, reason: string) => Promise<AccountOperationOutcome>
+method SupabaseAdminWriter.revokeAccountAdmin: (accountId: string, grantId: string) => Promise<RevokeAccountAdminOutcome>
 method SupabaseAdminWriter.revokeGrant: (grantId: string) => Promise<RevokeGrantOutcome>
 method SupabaseAdminWriter.setAccountLimits: (accountId: string, { maxProjects, allowedFeatures }: AccountLimits) => Promise<AccountOperationOutcome>
 method SupabaseAdminWriter.setPrimaryProjectHost: (projectId: string, host: string) => Promise<ProjectHostOutcome>
@@ -273,6 +276,7 @@ method SupabaseAdminWriter.setProjectStatus: (projectId: string, status: Project
 method SupabaseAdminWriter.setUpAccount: ({ key, accountName, projectName, defaultLocale, locales, subdomain, adminEmail, limits }: SetUpAccountOptions) => Promise<SetUpAccountOutcome>
 method SupabaseAdminWriter.suspendAccount: (accountId: string, reason: string) => Promise<AccountOperationOutcome>
 method SupabaseAdminWriter.suspendProject: (projectId: string, reason: string) => Promise<AccountOperationOutcome>
+method SupabaseAdminWriter.withdrawAccountInvitation: (accountId: string, invitationId: string) => Promise<WithdrawAccountInvitationOutcome>
 module $extension export AdminDialog: LegacyComponentType
 module $extension export AdminPage: LegacyComponentType
 module $extension export AdminTable: LegacyComponentType
@@ -328,6 +332,7 @@ module $extension-server export listCallerProjects: (source: { locals: { supabas
 module $extension-server export setProjectLocalesAndRefresh: (writer: Pick<ReturnType<typeof createAdminWriter>, "setProjectLocales">, projectId: string, locales: ReadonlyArray<string> | null, defaultLocale: string, source?: Pick<ProjectLocalesSource, "forget">) => Promise<SetProjectLocalesOutcome>
 module $extension-server export type AccountLimits: AccountLimits
 module $extension-server export type AccountOperationOutcome: AccountOperationOutcome
+module $extension-server export type AccountPeopleOutcome: AccountPeopleOutcome
 module $extension-server export type AccountsOutcome: AccountsOutcome
 module $extension-server export type AccountsQuery: AccountsQuery
 module $extension-server export type AddProjectSubdomainOutcome: AddProjectSubdomainOutcome
@@ -338,6 +343,7 @@ module $extension-server export type CreateProjectOptions: CreateProjectOptions
 module $extension-server export type CreateProjectOutcome: CreateProjectOutcome
 module $extension-server export type DeleteInvitationOutcome: DeleteInvitationOutcome
 module $extension-server export type DeleteProjectOutcome: DeleteProjectOutcome
+module $extension-server export type InviteAccountAdminOutcome: InviteAccountAdminOutcome
 module $extension-server export type InviteProjectMemberOutcome: InviteProjectMemberOutcome
 module $extension-server export type PendingTasksAcrossOutcome: PendingTasksAcrossOutcome
 module $extension-server export type PendingTasksAcrossQuery: PendingTasksAcrossQuery
@@ -358,6 +364,7 @@ module $extension-server export type ProjectPeopleQuery: ProjectPeopleQuery
 module $extension-server export type ProjectsOverviewOutcome: ProjectsOverviewOutcome
 module $extension-server export type ProjectsOverviewQuery: ProjectsOverviewQuery
 module $extension-server export type RenameOutcome: RenameOutcome
+module $extension-server export type RevokeAccountAdminOutcome: RevokeAccountAdminOutcome
 module $extension-server export type RevokeGrantOutcome: RevokeGrantOutcome
 module $extension-server export type SetProjectFeaturesOutcome: SetProjectFeaturesOutcome
 module $extension-server export type SetProjectLocalesOutcome: SetProjectLocalesOutcome
@@ -367,11 +374,16 @@ module $extension-server export type SetUpAccountOutcome: SetUpAccountOutcome
 module $extension-server export type SupportTicketsAcrossOutcome: SupportTicketsAcrossOutcome
 module $extension-server export type SupportTicketsAcrossQuery: SupportTicketsAcrossQuery
 module $extension-server export type UserProjectsOutcome: UserProjectsOutcome
+module $extension-server export type WithdrawAccountInvitationOutcome: WithdrawAccountInvitationOutcome
 outcome AccountOperationOutcome: { type: "failure"; }
 outcome AccountOperationOutcome: { type: "forbidden"; }
 outcome AccountOperationOutcome: { type: "invalid"; }
 outcome AccountOperationOutcome: { type: "not-found"; }
 outcome AccountOperationOutcome: { type: "success"; }
+outcome AccountPeopleOutcome: { type: "failure"; }
+outcome AccountPeopleOutcome: { type: "forbidden"; }
+outcome AccountPeopleOutcome: { type: "invalid"; }
+outcome AccountPeopleOutcome: { type: "success"; people: AccountPeople; }
 outcome AccountsOutcome: { type: "failure"; }
 outcome AccountsOutcome: { type: "success"; page: AccountsPage; }
 outcome AddProjectSubdomainOutcome: { type: "failure"; }
@@ -404,6 +416,12 @@ outcome DeleteInvitationOutcome: { type: "success"; }
 outcome DeleteProjectOutcome: { type: "failure"; }
 outcome DeleteProjectOutcome: { type: "not-deleted"; }
 outcome DeleteProjectOutcome: { type: "success"; }
+outcome InviteAccountAdminOutcome: { type: "duplicate"; }
+outcome InviteAccountAdminOutcome: { type: "failure"; }
+outcome InviteAccountAdminOutcome: { type: "forbidden"; }
+outcome InviteAccountAdminOutcome: { type: "invalid"; }
+outcome InviteAccountAdminOutcome: { type: "not-found"; }
+outcome InviteAccountAdminOutcome: { type: "success"; invitationId: string; }
 outcome InviteProjectMemberOutcome: { type: "duplicate"; }
 outcome InviteProjectMemberOutcome: { type: "failure"; }
 outcome InviteProjectMemberOutcome: { type: "forbidden"; }
@@ -444,6 +462,12 @@ outcome RenameOutcome: { type: "failure"; }
 outcome RenameOutcome: { type: "invalid"; }
 outcome RenameOutcome: { type: "not-changed"; }
 outcome RenameOutcome: { type: "success"; }
+outcome RevokeAccountAdminOutcome: { type: "failure"; }
+outcome RevokeAccountAdminOutcome: { type: "forbidden"; }
+outcome RevokeAccountAdminOutcome: { type: "invalid"; }
+outcome RevokeAccountAdminOutcome: { type: "not-found"; }
+outcome RevokeAccountAdminOutcome: { type: "own-authority"; }
+outcome RevokeAccountAdminOutcome: { type: "success"; }
 outcome RevokeGrantOutcome: { type: "failure"; }
 outcome RevokeGrantOutcome: { type: "forbidden"; }
 outcome RevokeGrantOutcome: { type: "invalid"; }
@@ -483,6 +507,11 @@ outcome SupportTicketsAcrossOutcome: { type: "invalid"; }
 outcome SupportTicketsAcrossOutcome: { type: "success"; page: SupportTicketsAcrossPage; }
 outcome UserProjectsOutcome: { type: "failure"; }
 outcome UserProjectsOutcome: { type: "success"; projects: Array<UserProject>; }
+outcome WithdrawAccountInvitationOutcome: { type: "failure"; }
+outcome WithdrawAccountInvitationOutcome: { type: "forbidden"; }
+outcome WithdrawAccountInvitationOutcome: { type: "invalid"; }
+outcome WithdrawAccountInvitationOutcome: { type: "not-found"; }
+outcome WithdrawAccountInvitationOutcome: { type: "success"; }
 props AdminDialogProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes, HTMLDialogAttributes
 props AdminDialogProps.actions?: Snippet<[]> | undefined
 props AdminDialogProps.autofocusId?: false | string | undefined

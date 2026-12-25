@@ -28,6 +28,7 @@
       "./messages/{locale}/adminApp.questions.json",
       "./messages/{locale}/adminApp.support.json",
       "./messages/{locale}/adminApp.settings.json",
+      "./messages/{locale}/adminApp.start.json",
       "./messages/{locale}/adminApp.structure.json",
       "./messages/{locale}/adminApp.texts.json",
       "./messages/{locale}/authConfirm.json",

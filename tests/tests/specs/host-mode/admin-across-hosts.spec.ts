@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { createServiceRoleClient } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
 import { createAdminForgotPasswordPage } from '../../fixtures/admin/admin-account-flows';
 import { createAdminContestantPage } from '../../fixtures/admin/adminContestants.fixture';
@@ -10,6 +11,8 @@ import { createContestantLoginPage } from '../../fixtures/contestant/contestantL
 import { expectHostModeRun, theOneCentralLink } from '../../fixtures/host-mode/hostMode.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
 import { TIMEOUTS } from '../../helpers';
+import { rpcAs, signInWithPassword } from '../../utils/authApi';
+import { assertAxeScan } from '../../utils/axeScan';
 import {
   ADMIN_ACROSS_HOSTS_ADDRESS_PREFIX as ADDRESS_PREFIX,
   freshPassword,
@@ -20,6 +23,8 @@ import { openMailedLink } from '../../utils/mailedLink';
 import { messageOf } from '../../utils/messages';
 import { centralOriginFromEnv, runOriginFromEnv } from '../../utils/runOrigin';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
+import { supabaseUrl } from '../../utils/supabaseUrl';
 import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
 
@@ -37,12 +42,13 @@ import type { Page } from '@playwright/test';
  * 6. An address whose one invitation is a candidate's is shown the same "email sent" page and is mailed nothing.
  * 7. While the Contestant App is closed, an administrator still signs in on the project host from a contestant's link and acts as the contestant, and a visitor who opens the sign-in page there is shown the maintenance page.
  * 8. An administrator signed in on the project host who opens a contestant that does not exist is led to the central host's contestants.
+ * 9. A person invited to administer an account that has no project asks for a mail on the central host, opens its link and is asked for the account's first project; creating it leads to the set-password gate of that project's Admin App, and then to its home.
  *
  * Each test makes the user it needs, so none depends on another's outcome. Whether a request sent a mail is read from the request's completion witness, never from a fixed wait.
  *
  * ## What it writes
  *
- * Users and invitations under the spec's address prefix, removed before and after with their grants; `afterAll` asserts that nothing is left. It reads one candidate of the base dataset and changes nothing of it. Test 7 closes the Contestant App in the project's settings and opens it again, in the test's own hook and once more in `afterAll`.
+ * Users and invitations under the spec's address prefix, removed before and after with their grants; `afterAll` asserts that nothing is left. It reads one candidate of the base dataset and changes nothing of it. Test 9 makes an account named after the prefix, with the project created in it, and removes both. Test 7 closes the Contestant App in the project's settings and opens it again, in the test's own hook and once more in `afterAll`.
  *
  * Rigidity contract: hard assertions only, none soft, none inside a try-catch or a swallowed promise. No token, link or password is logged.
  */
@@ -62,12 +68,48 @@ const flow = createInvitationFlow(new SupabaseAdminClient(), {
 
 test.use({ baseURL: centralOrigin });
 
+/** The account of the start page's test, and the label its project's address starts with. */
+const ACCOUNT_NAME = `${ADDRESS_PREFIX}account`;
+const START_LABEL = 'admin-start';
+
+const service = createServiceRoleClient(supabaseUrl(), supabaseSecretKey());
+
+/** Remove the account of the start page's test with every project in it. */
+async function removeAccount(): Promise<void> {
+  const { data, error } = await service.from('accounts').select('id').eq('name', ACCOUNT_NAME);
+  if (error) throw new Error(`reading the test account failed: ${error.message}`);
+  for (const { id } of data) {
+    const projects = await service.from('projects').delete().eq('account_id', id);
+    const account = await service.from('accounts').delete().eq('id', id);
+    const failed = projects.error ?? account.error;
+    if (failed) throw new Error(`removing the test account failed: ${failed.message}`);
+  }
+}
+
+/** Make the account of the start page's test, with no project, and invite an address to administer it, as a global admin. */
+async function accountInviting(email: string): Promise<string> {
+  const { data: account, error } = await service.from('accounts').insert({ name: ACCOUNT_NAME }).select('id').single();
+  if (error) throw new Error(`creating the test account failed: ${error.message}`);
+  const operator = await flow.createUserWithPassword();
+  const operatorId = (await new SupabaseAdminClient().getAuthUserByEmail(operator.email))?.id;
+  const granted = await service
+    .from('grants')
+    .insert({ user_id: String(operatorId), scope: 'global', role: 'admin', target_type: null, target_id: null });
+  if (granted.error) throw new Error(`the operator's grant failed: ${granted.error.message}`);
+  const { accessToken } = await signInWithPassword(operator);
+  const { status } = await rpcAs('invite_account_admin', { p_account_id: account.id, p_email: email }, accessToken);
+  expect(status, 'the invitation').toBe(200);
+  return account.id;
+}
+
 test.beforeAll(async () => {
   await flow.removeEverythingUnderPrefix();
+  await removeAccount();
 });
 
 test.afterAll(async () => {
   await openContestantApp(true);
+  await removeAccount();
   await flow.removeEverythingUnderPrefix();
   expect(await flow.leftoversUnderPrefix(), 'what the spec left under its address prefix').toEqual({
     invitations: 0,
@@ -270,4 +312,46 @@ test('admin across hosts: a contestant that does not exist leads an administrato
     `/admin/${resolveE2eProjectId()}/contestants`,
     "the Admin App's contestants on the central host"
   );
+});
+
+test('admin across hosts: a person invited to an account with no project creates its first one and is in its Admin App', async ({
+  page
+}, testInfo) => {
+  const email = flow.freshAddress();
+  const accountId = await accountInviting(email);
+
+  const forgotPasswordPage = createAdminForgotPasswordPage(page);
+  await forgotPasswordPage.open(LOCALE);
+  const outcome = await flow.witnessPageRequest(page, () => forgotPasswordPage.submit(email));
+  expect(outcome, 'the request handed a mail over').toBe('sent');
+  await openMailedLink(
+    page,
+    await theOneCentralLink(email, SIGN_IN_LINK_EMAIL_SUBJECT, { locale: LOCALE, next: ADMIN_NEXT })
+  );
+
+  const start = testIds.admin.start;
+  await expect(page.getByTestId(start.page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  await expectAt(page, centralOrigin, '/admin/start', 'the start page');
+  await assertAxeScan(
+    page,
+    { name: 'admin-start', fixture: 'located', contentTestId: start.page },
+    testInfo,
+    'the start page'
+  );
+  await page.getByTestId(start.name).fill('First project');
+  await page.getByTestId(start.subdomain).fill('admin');
+  await page.getByTestId(start.create).click();
+  await expect(page.getByTestId(start.page)).toContainText(
+    messageOf('adminApp.start', 'refusals.reserved-label', LOCALE)
+  );
+  await expect(page.getByTestId(start.name), 'a refusal keeps what was typed').toHaveValue('First project');
+  await page.getByTestId(start.subdomain).fill(START_LABEL);
+  await page.getByTestId(start.create).click();
+
+  const gate = createAdminSetPasswordGate(page);
+  await gate.expectShown();
+  await gate.expectEmail(email);
+  await gate.setPassword(freshPassword());
+  const { data: project } = await service.from('projects').select('id').eq('account_id', accountId).single();
+  await createAdminLoginPage(page).expectProjectHome({ origin: centralOrigin, projectId: String(project?.id) });
 });

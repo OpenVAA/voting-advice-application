@@ -27,6 +27,7 @@ This is an automatically generated map of the route directories under `apps/fron
     │   ├── forgot-password/
     │   ├── login/
     │   ├── password-reset/
+    │   ├── start/
     │   └── [[project=uuid]]/
     │       └── (protected)/
     │           ├── alliances/

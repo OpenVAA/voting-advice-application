@@ -6,6 +6,7 @@
 export {
   type AccountLimits,
   type AccountOperationOutcome,
+  type AccountPeopleOutcome,
   ACCOUNTS_PAGE_SIZE,
   type AccountsOutcome,
   type AccountsQuery,
@@ -17,6 +18,7 @@ export {
   type CreateProjectOutcome,
   type DeleteInvitationOutcome,
   type DeleteProjectOutcome,
+  type InviteAccountAdminOutcome,
   type InviteProjectMemberOutcome,
   listCallerProjects,
   PENDING_TASKS_PAGE_SIZE,
@@ -31,6 +33,7 @@ export {
   type ProjectsOverviewOutcome,
   type ProjectsOverviewQuery,
   type RenameOutcome,
+  type RevokeAccountAdminOutcome,
   type RevokeGrantOutcome,
   type SetProjectFeaturesOutcome,
   type SetProjectLocalesOutcome,
@@ -40,7 +43,8 @@ export {
   SUPPORT_TICKETS_PAGE_SIZE,
   type SupportTicketsAcrossOutcome,
   type SupportTicketsAcrossQuery,
-  type UserProjectsOutcome
+  type UserProjectsOutcome,
+  type WithdrawAccountInvitationOutcome
 } from '#lib/api/adminWriter.ts';
 /** The write of a project's offered locales that this server's next request already reads. */
 export { setProjectLocalesAndRefresh } from '#lib/server/i18n/setProjectLocales.ts';

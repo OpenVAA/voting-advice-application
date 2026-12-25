@@ -8,11 +8,10 @@ import {
   SupportTicketsPageSchema
 } from '@openvaa/app-shared';
 import { z } from 'zod';
-import { isPlaceholderAddress } from '#lib/contestant/utils/identityProviderAccount.ts';
 import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
 import {
+  isInvitableAddress,
   isValidLocaleSubset,
-  newProjectRefusalOf,
   pageOffset,
   SupabaseAccountAdminWriter
 } from './supabaseAccountAdminWriter';
@@ -29,26 +28,9 @@ import type {
 import type { Enums } from '@openvaa/supabase-types';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type { AdminRpcRefusal } from './adminRpcOutcome';
-import type { NewProjectRefusal } from './supabaseAccountAdminWriter';
 
 /** The rows of one page of the pending-tasks queue, as `admin_pending_tasks` clamps it. */
 export const PENDING_TASKS_PAGE_SIZE = 50;
-
-/** What a new project is created with. An absent `locales` gives the project its default locale alone; an absent `subdomain` gives it no host. */
-export interface CreateProjectOptions {
-  /** The account the project is created in. */
-  accountId: string;
-  name: string;
-  defaultLocale: string;
-  locales?: Array<string>;
-  /** The label of the project's primary host under the deployment's tenant zone. */
-  subdomain?: string;
-}
-
-/**
- * The outcome of creating a project: `success` with the new project's id, or a refusal, as {@link NewProjectRefusal} tells them apart. `forbidden`: the caller does not hold `account.manage_projects` on the account. `not-found`: the account does not exist, told only to a caller whose authority reaches every account.
- */
-export type CreateProjectOutcome = { type: 'success'; projectId: string } | { type: 'not-found' } | NewProjectRefusal;
 
 /** The lifecycle statuses of a project. */
 export type ProjectStatus = Enums<'project_status'>;
@@ -184,40 +166,6 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
       return { type: 'failure' };
     }
     return { type: 'success', host: data ?? null };
-  }
-
-  /**
-   * Create a project in an account. The project is created closed to voters. Acts on the account named, never on this adapter's project.
-   *
-   * The locales are checked against this deployment's pool, `supportedLocales`, before any request: the database checks only the shape of a code.
-   * @param options - The account, the name, the locales and the subdomain.
-   * @returns `success` with the new project's id, `forbidden`, `not-found`, `invalid`, `invalid-label`, `reserved-label`, `no-tenant-zone`, `host-taken`, `invalid-locales`, `project-limit` or a failure.
-   */
-  async createProject({
-    accountId,
-    name,
-    defaultLocale,
-    locales,
-    subdomain
-  }: CreateProjectOptions): Promise<CreateProjectOutcome> {
-    if (!isValidLocaleSubset(locales ?? null, defaultLocale)) return { type: 'invalid-locales' };
-    const { data, error } = await this.supabase.rpc('create_project', {
-      p_account_id: accountId,
-      p_name: name,
-      p_default_locale: defaultLocale,
-      ...(locales === undefined ? {} : { p_locales: locales }),
-      ...(subdomain === undefined ? {} : { p_subdomain: subdomain })
-    });
-    if (error) {
-      reportRpcFailure('create_project', error.code);
-      const refusal = rpcRefusalOf(error, ['notFound']);
-      return refusal.type === 'not-found' ? refusal : newProjectRefusalOf(error);
-    }
-    if (typeof data !== 'string') {
-      reportRpcFailure('create_project', 'reply');
-      return { type: 'failure' };
-    }
-    return { type: 'success', projectId: data };
   }
 
   /**
@@ -521,9 +469,4 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
     if (!parsed.success) return reportAnswerFailure('admin_delete_support_tickets', parsed.error);
     return { type: 'success', deleted: parsed.data };
   }
-}
-
-/** An address an invitation can go to: one `@`, no whitespace and a dot after the `@`, as `admin_create_invitation` in `507-admin-contestant-rpcs.sql` requires, and not a bank-authenticated account's placeholder, as {@link isPlaceholderAddress} tells it. */
-function isInvitableAddress(address: string): boolean {
-  return !isPlaceholderAddress(address) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address);
 }

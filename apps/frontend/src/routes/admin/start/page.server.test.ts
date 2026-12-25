@@ -1,0 +1,159 @@
+import { isHttpError, isRedirect } from '@sveltejs/kit';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AccountsPage, UserProject } from '@openvaa/app-shared';
+
+const listAccounts = vi.hoisted(() => vi.fn());
+const createProject = vi.hoisted(() => vi.fn());
+const createAccountAdminWriter = vi.hoisted(() => vi.fn());
+const listCallerProjects = vi.hoisted(() => vi.fn());
+
+vi.mock('#lib/api/adminWriter.ts', () => ({ createAccountAdminWriter, listCallerProjects }));
+vi.mock('#lib/i18n/index.ts', async (original) => ({ ...(await original<object>()), t: (key: string) => key }));
+
+const { actions, load } = await import('./+page.server');
+
+const PROJECT = '00000000-0000-4000-8000-000000000001';
+const CLIENT = { id: 'request-client' };
+
+type Event = Parameters<typeof load>[0];
+
+function makeEvent({
+  session = {},
+  projectId,
+  form = {}
+}: { session?: object | null; projectId?: string; form?: Record<string, string> } = {}): Event {
+  const body = new FormData();
+  for (const [name, value] of Object.entries(form)) body.set(name, value);
+  // reason: only the members the load and the action touch
+  return {
+    fetch: vi.fn(),
+    locals: { safeGetSession: async () => ({ session, user: session }), supabase: CLIENT, projectId },
+    request: { formData: async () => body }
+  } as unknown as Event;
+}
+
+function account(id: string, over: Partial<AccountsPage['rows'][number]> = {}): AccountsPage['rows'][number] {
+  return {
+    id,
+    name: `Account ${id}`,
+    created_at: '2026-12-01T10:00:00+00:00',
+    max_projects: 1,
+    allowed_features: null,
+    suspensions: [],
+    projects: { active: 0, suspended: 0, archived: 0 },
+    ...over
+  };
+}
+
+async function redirectOf(run: Promise<unknown>): Promise<string> {
+  const thrown = await run.then(
+    () => undefined,
+    (e: unknown) => e
+  );
+  if (!isRedirect(thrown)) throw new Error('no redirect');
+  return thrown.location;
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  createAccountAdminWriter.mockReturnValue({ listAccounts, createProject });
+  listCallerProjects.mockResolvedValue({ type: 'success', projects: [] });
+  listAccounts.mockResolvedValue({
+    type: 'success',
+    page: { rows: [account('a')], total: 1, may_operate: false, tenant_zone: 'example.org' }
+  });
+});
+
+describe('the load of the start page', () => {
+  it('answers the accounts with room for a project, on the request’s own client', async () => {
+    listAccounts.mockResolvedValue({
+      type: 'success',
+      page: {
+        rows: [
+          account('a'),
+          account('b', { max_projects: null }),
+          account('c', { max_projects: 0 }),
+          account('d', { suspensions: ['billing'] })
+        ],
+        total: 4,
+        may_operate: false,
+        tenant_zone: 'example.org'
+      }
+    });
+    await expect(load(makeEvent())).resolves.toEqual({
+      accounts: [
+        { id: 'a', name: 'Account a' },
+        { id: 'b', name: 'Account b' }
+      ],
+      tenantZone: 'example.org'
+    });
+    expect(createAccountAdminWriter).toHaveBeenCalledWith(
+      expect.objectContaining({ locals: expect.objectContaining({ supabase: CLIENT }) })
+    );
+  });
+
+  it('sends a caller with no session to the login page', async () => {
+    await expect(redirectOf(load(makeEvent({ session: null })))).resolves.toBe('/admin/login');
+    expect(listAccounts).not.toHaveBeenCalled();
+  });
+
+  it('sends a caller whose request names a project, or who reaches one, to the Admin home', async () => {
+    await expect(redirectOf(load(makeEvent({ projectId: PROJECT })))).resolves.toBe('/admin');
+    const reached: Partial<UserProject> = {
+      project_id: PROJECT,
+      name: 'P',
+      status: 'active',
+      role: { scope: 'project', role: 'editor' }
+    };
+    listCallerProjects.mockResolvedValue({ type: 'success', projects: [reached] });
+    await expect(redirectOf(load(makeEvent()))).resolves.toBe('/admin');
+  });
+
+  it('answers a failed read with a 503', async () => {
+    listAccounts.mockResolvedValue({ type: 'failure' });
+    const thrown = await load(makeEvent()).catch((e: unknown) => e);
+    expect(isHttpError(thrown) && thrown.status).toBe(503);
+  });
+});
+
+describe('the action of the start page', () => {
+  const FORM = { account: 'a', name: ' First ', subdomain: 'First', defaultLocale: 'fi' };
+
+  it('creates the project and opens it', async () => {
+    createProject.mockResolvedValue({ type: 'success', projectId: PROJECT });
+    await expect(redirectOf(actions.default(makeEvent({ form: FORM })))).resolves.toBe(`/admin/${PROJECT}`);
+    expect(createProject).toHaveBeenCalledWith({
+      accountId: 'a',
+      name: 'First',
+      subdomain: 'first',
+      defaultLocale: 'fi'
+    });
+  });
+
+  it('sends no subdomain when the form has none', async () => {
+    createProject.mockResolvedValue({ type: 'success', projectId: PROJECT });
+    const { subdomain: _, ...form } = FORM;
+    await redirectOf(actions.default(makeEvent({ form })));
+    expect(createProject).toHaveBeenCalledWith({ accountId: 'a', name: 'First', defaultLocale: 'fi' });
+  });
+
+  it('creates nothing without a session or a name', async () => {
+    await expect(redirectOf(actions.default(makeEvent({ session: null, form: FORM })))).resolves.toBe('/admin/login');
+    await expect(actions.default(makeEvent({ form: { ...FORM, name: ' ' } }))).resolves.toMatchObject({
+      status: 400,
+      data: { reason: 'blank-name', values: { subdomain: FORM.subdomain } }
+    });
+    expect(createProject).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['host-taken', 400, 'host-taken'],
+    ['project-limit', 400, 'project-limit'],
+    ['forbidden', 403, 'forbidden'],
+    ['not-found', 403, 'forbidden'],
+    ['failure', 500, undefined]
+  ])('answers %s with %i and the reason %s', async (type, status, reason) => {
+    createProject.mockResolvedValue({ type });
+    await expect(actions.default(makeEvent({ form: FORM }))).resolves.toMatchObject({ status, data: { reason } });
+  });
+});

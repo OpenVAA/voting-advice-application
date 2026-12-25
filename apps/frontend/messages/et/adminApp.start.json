@@ -1,0 +1,24 @@
+{
+  "adminApp.start": {
+    "title": "Loo oma esimene projekt",
+    "intro": "Haldad kontot, millel ei ole veel projekti. Alustamiseks loo see. Valijad ei näe seda enne, kui selle avad.",
+    "account": "Konto",
+    "name": "Projekti nimi",
+    "nameHint": "Valijad näevad nime rakenduses. See võib olla näiteks valimiste nimi.",
+    "subdomain": "Aadress",
+    "subdomainHint": "Projekti aadressiks saab näiteks valimised.{zone}. Kasuta tähti, numbreid ja sidekriipse.",
+    "defaultLocale": "Vaikimisi keel",
+    "defaultLocaleHint": "Hiljem saad projekti seadetes keeli lisada.",
+    "create": "Loo projekt",
+    "noneTitle": "Sa ei saa veel projekti luua",
+    "none": "Sinu kontol ei ole praegu projekti jaoks ruumi. Võta ühendust teenuse haldajaga.",
+    "refusals": {
+      "blank-name": "Sisesta nimi.",
+      "invalid-label": "Sisesta aadress, milles on tähed, numbrid ja sidekriipsud. See ei tohi alata ega lõppeda sidekriipsuga.",
+      "reserved-label": "See aadress on reserveeritud. Vali mõni muu.",
+      "host-taken": "See aadress on juba kasutusel. Vali mõni muu.",
+      "project-limit": "Kontol on juba nii palju projekte, kui lubatud.",
+      "forbidden": "Sul ei ole õigust sellel kontol projekti luua."
+    }
+  }
+}

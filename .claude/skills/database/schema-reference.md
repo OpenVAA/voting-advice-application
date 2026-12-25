@@ -1,6 +1,6 @@
 # Schema Reference
 
-Column listing for the OpenVAA Supabase schema. The applied `public` schema holds 25 tables and the `private` schema 14 (`select table_schema, count(*) from information_schema.tables where table_schema in ('public','private') and table_type = 'BASE TABLE' group by 1`; the schema files hold 39 `CREATE TABLE` statements, 25 in `public` and 14 in `private`). 23 of the `public` tables are listed below, `admin_jobs` and `feedback` are not; ten of the `private` ones, `account_limits`, `suspensions`, `account_removals`, `account_set_ups`, `mail_counts`, `deployment_settings`, `admin_contact_opt_ins`, `access_throttle`, `identity_registrations` and `identity_match_values`, are listed, and the other four, `identity_identifiers`, `mailings`, `mailing_recipients` and `mail_allowance_takes`, are described with the functions that use them. The test-only `private.invitation_link_witness`, which no schema file creates, is listed after them. Source: `apps/supabase/supabase/schema/` (58 SQL files, `git ls-files apps/supabase/supabase/schema | wc -l`).
+Column listing for the OpenVAA Supabase schema. The applied `public` schema holds 25 tables and the `private` schema 15 (`select table_schema, count(*) from information_schema.tables where table_schema in ('public','private') and table_type = 'BASE TABLE' group by 1`; the schema files hold 40 `CREATE TABLE` statements, 25 in `public` and 15 in `private`). 23 of the `public` tables are listed below, `admin_jobs` and `feedback` are not; eleven of the `private` ones, `account_limits`, `account_invitations`, `suspensions`, `account_removals`, `account_set_ups`, `mail_counts`, `deployment_settings`, `admin_contact_opt_ins`, `access_throttle`, `identity_registrations` and `identity_match_values`, are listed, and the other four, `identity_identifiers`, `mailings`, `mailing_recipients` and `mail_allowance_takes`, are described with the functions that use them. The test-only `private.invitation_link_witness`, which no schema file creates, is listed after them. Source: `apps/supabase/supabase/schema/` (58 SQL files, `git ls-files apps/supabase/supabase/schema | wc -l`).
 
 ## Table Reference
 
@@ -490,6 +490,12 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 - account_id or project_id (exactly one), reason (keyword, unique per target); `manual` is the reason a status change through `set_project_status` records, for a project only
 - An account or project stays suspended while any reason is left
 
+**account_invitations** (310-account-invitations.sql)
+
+- `private` schema, no API role reaches it. One row per open promise of an `(account, admin)` grant: `id`, `account_id` (FK `accounts`, cascade), `email` (lower case, checked), `created_by`, `created_at`; unique on `(account_id, email)`.
+- Written by `invite_account_admin` and deleted by `withdraw_account_invitation` or by the claim, `private.claim_open_invitations`, which writes the grant.
+- The recovery and sign-in link requests count such a row as an invitation, and `private.remove_left_over_accounts` spares its address.
+
 **account_removals** (309-account-removals.sql)
 
 - Schema `private`; RLS enabled, REVOKE ALL from every API role
@@ -915,6 +921,7 @@ How an operator (the service role or a global admin) sets up and manages the dep
 | suspend_account, resume_account, suspend_project, resume_project | Add or remove one reason; the status returns to active only when no reason is left |
 | add_project_subdomain | Adds a subdomain host under the tenant zone to a project. Asks `account.manage_projects` on the project's account through `private.require_project_permission` |
 | admin_project_history | One page of a project's audit rows without an entity, newest first, with the actor's and the subject's address, for `project.manage_editors` on the project |
+| admin_account_people, invite_account_admin, withdraw_account_invitation, revoke_account_admin | (file 526) An account's own admins and open invitations, and their writes, all with `account.manage_admins` on the account, else `42501`. `invite_account_admin` answers the id, `22023` for an address no invitation can go to, `23505` for one that administers the account or is invited, `P0002` for an unknown account, told only to a global admin. `revoke_account_admin` answers `OV106` for the grant that authorises the caller. Each write is audited on the account without an address |
 | admin_accounts, admin_projects | The paged lists of accounts and of projects, each project with its hosts and its number of pending tasks (`private.pending_tasks_page`). Each answers only the rows the caller may manage: `account.manage_projects` on the account, `project.edit_project_settings` on the project |
 
 ### Access functions

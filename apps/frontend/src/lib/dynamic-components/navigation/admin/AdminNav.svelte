@@ -5,6 +5,7 @@
 
 - Accesses the `AdminContext`, `page.data.disabledFeatures`, `page.data.permissions`, `page.data.projectChoices` and `page.data.projectId`.
 - Lists the pages in groups with headings, without those of a feature the project has disabled or that need a permission the admin lacks.
+- Lists no page on the start page, whose user has no project yet.
 - Draws a downstream's navigation entries and project selection from `virtual:openvaa/admin-extension-nav`, never from the pages module, so no downstream page is in the bundle of a page that shows the navigation. An entry's label, a key of the downstream's `ext.` namespace, is translated by `$extension`'s `t`.
 
 ### Properties
@@ -28,7 +29,7 @@
   import { pageProjectIdOrNull } from '#lib/contexts/utils/pageProject.ts';
   import { NavGroup, Navigation, NavItem } from '#lib/dynamic-components/navigation/index.ts';
   import { t as translateExtension } from '#lib/extension/translate.ts';
-  import { ADMIN } from '#lib/routes/index.ts';
+  import { ADMIN, ROUTE } from '#lib/routes/index.ts';
   import { page } from '$app/state';
   import { LanguageSelection } from '../languages';
   import type { AdminNavProps } from './AdminNav.type';
@@ -48,6 +49,9 @@
   // The URL names the project on the central host only; with a pinned project the Admin App's URLs carry none.
   const urlNamesProject = $derived(page.params.project !== undefined);
 
+  // The page has no project, so no other page can be opened from it.
+  const createsFirstProject = $derived(page.route.id === ROUTE.AdminAppStart);
+
   /**
    * The Admin home of a project, unprefixed by any locale: the link reloads the document, and the target project's locales may differ from this one's.
    */
@@ -59,7 +63,7 @@
 <Navigation {onKeyboardFocusOut} {...restProps}>
   <NavItem onclick={navigation.close} icon="close" text={t('common.closeMenu')} class="pt-16" id="drawerCloseButton" />
 
-  {#if isAuthenticated}
+  {#if isAuthenticated && !createsFirstProject}
     {#if ProjectSelection && projectChoices && currentProjectId}
       <div class="pt-md px-16">
         <ProjectSelection projects={projectChoices} {currentProjectId} {hrefFor} />
@@ -85,7 +89,7 @@
         {/each}
       </NavGroup>
     {/if}
-  {:else}
+  {:else if !isAuthenticated}
     <NavGroup>
       <NavItem href={getRoute.current('AdminAppLogin')} icon="login" text={t('common.login')} />
     </NavGroup>

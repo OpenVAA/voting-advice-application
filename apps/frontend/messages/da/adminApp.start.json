@@ -1,0 +1,24 @@
+{
+  "adminApp.start": {
+    "title": "Opret dit første projekt",
+    "intro": "Du administrerer en konto, der endnu ikke har et projekt. Start med at oprette et. Vælgerne kan ikke se det, før du åbner det.",
+    "account": "Konto",
+    "name": "Projektets navn",
+    "nameHint": "Vælgerne ser navnet i appen. Det kan for eksempel være valgets navn.",
+    "subdomain": "Adresse",
+    "subdomainHint": "Projektets adresse bliver for eksempel valg.{zone}. Brug bogstaver, tal og bindestreger.",
+    "defaultLocale": "Standardsprog",
+    "defaultLocaleHint": "Du kan tilføje flere sprog senere i projektets indstillinger.",
+    "create": "Opret projekt",
+    "noneTitle": "Du kan ikke oprette et projekt endnu",
+    "none": "Din konto har ikke plads til et projekt lige nu. Kontakt dem, der driver tjenesten.",
+    "refusals": {
+      "blank-name": "Angiv et navn.",
+      "invalid-label": "Angiv en adresse med bogstaver, tal og bindestreger. Den må ikke begynde eller slutte med en bindestreg.",
+      "reserved-label": "Adressen er reserveret. Vælg en anden.",
+      "host-taken": "Adressen er allerede i brug. Vælg en anden.",
+      "project-limit": "Kontoen har allerede så mange projekter, som den må have.",
+      "forbidden": "Du må ikke oprette et projekt på denne konto."
+    }
+  }
+}

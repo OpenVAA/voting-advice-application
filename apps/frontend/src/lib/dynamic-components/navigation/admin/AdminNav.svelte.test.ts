@@ -149,6 +149,14 @@ describe('AdminNav: with no downstream registry', () => {
   });
 });
 
+describe('AdminNav: the start page, whose user has no project yet', () => {
+  it('lists no page and offers no login', () => {
+    fake.routeId = '/admin/start';
+    render();
+    expect(items()).toEqual([]);
+  });
+});
+
 describe('AdminNav: a feature the project has disabled', () => {
   it('leaves its pages out and keeps the others', () => {
     fake.data = { disabledFeatures: ['llm'] };

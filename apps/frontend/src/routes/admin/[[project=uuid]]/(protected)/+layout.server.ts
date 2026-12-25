@@ -1,5 +1,5 @@
 /**
- * Decide, on the server, whether a signed-in user is let into the Admin App's protected pages and which gate they must pass first. Four decisions, in this order:
+ * Decide, on the server, whether a signed-in user is let into the Admin App's protected pages and which gate they must pass first. A signed-in user on a request with no project, as on the central host when their grants reach none, is redirected to the page that creates an account's first project when they administer an account or the deployment, and refused otherwise. Four decisions, in this order:
  *
  * 1. **Session.** A request without a session is redirected to the login page, with no error.
  * 2. **Admission.** The grants that reach this project are matched against `ADMIN_GRANTS`: a project grant on it, an account grant on its account or a global grant. They are read from the database through the writer's `getProjectGrants`, and only for a session whose token holds an admin grant somewhere, because the token lists the user's grants in every project. A user none of whose grants here opens the Admin App, an admin of another project only among them, is refused before any user-level data is read, and no gate is decided for them. One whose grants here open the Contestant App, as `isContestantOnly` reads them, is answered `{ admitted: false, home: 'contestant' }`, and the universal load sends them there; for a token with no admin grant those grants are read through `isContestantOnlyInProject`, which asks for them only when the token holds a contestant grant, and a read of them that fails is logged and answered as a refusal. Anyone else refused is answered `{ admitted: false }`, and the universal load signs them out. A user who also edits an entity is admitted on their admin grant. A read of the grants that fails for a token with an admin grant is answered as a failed read of the user-level data is.
@@ -27,6 +27,7 @@ import {
   hasAnyGrant,
   isContestantOnly,
   isContestantOnlyInProject,
+  PROJECT_CREATOR_GRANTS,
   readSessionGrants
 } from '#lib/auth/index.ts';
 import { t } from '#lib/i18n/index.ts';
@@ -52,8 +53,12 @@ export async function load({ fetch, locals, params }) {
   const { session } = await locals.safeGetSession();
   if (!session) return redirect(307, buildRoute({ route: 'AdminAppLogin', locale: lang }));
 
-  // A caller on the central host for whom no admin project was found to land on; the universal load signs them out with `userNotAuthorized`.
-  if (locals.projectId === undefined) return refused(false);
+  // A caller on the central host for whom no admin project was found to land on: one who may create a project is led to where the first one is made, and the universal load signs anyone else out with `userNotAuthorized`.
+  if (locals.projectId === undefined) {
+    if (hasAnyGrant(readSessionGrants(session), PROJECT_CREATOR_GRANTS))
+      redirect(303, buildRoute({ route: 'AdminAppStart', locale: lang }));
+    return refused(false);
+  }
 
   // A writer this request alone holds, over the cookie-bearing client `hooks.server.ts` built for this request.
   const dataWriter = createDataWriter({ fetch, locals });

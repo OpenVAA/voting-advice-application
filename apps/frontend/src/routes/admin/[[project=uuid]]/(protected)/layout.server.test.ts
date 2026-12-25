@@ -63,6 +63,8 @@ vi.mock('virtual:openvaa/admin-extension-server', () => ({
 const LOGIN_FAILED_ROUTE = buildRoute({ route: 'AdminAppLogin', locale: 'en', errorMessage: 'loginFailed' });
 
 const ADMIN_GRANT: GrantShape = { scope: 'project', role: 'admin' };
+const ACCOUNT_ADMIN_GRANT: GrantShape = { scope: 'account', role: 'admin' };
+const GLOBAL_ADMIN_GRANT: GrantShape = { scope: 'global', role: 'admin' };
 const CANDIDATE_EDITOR_GRANT: GrantShape = { scope: 'entity', role: 'editor', target_type: 'candidate' };
 const PROJECT_EDITOR_GRANT: GrantShape = { scope: 'project', role: 'editor' };
 
@@ -202,6 +204,19 @@ describe("the Admin App's protected server load", () => {
     });
     expect(getBasicUserData).not.toHaveBeenCalled();
   });
+
+  it.each([ACCOUNT_ADMIN_GRANT, GLOBAL_ADMIN_GRANT])(
+    'redirects a caller who may create a project to the start page on a request with no project: %o',
+    async (grant) => {
+      const thrown = await thrownBy(makeEvent([grant], undefined, true));
+
+      expect(isRedirect(thrown) && { status: thrown.status, location: thrown.location }).toEqual({
+        status: 303,
+        location: buildRoute({ route: 'AdminAppStart', locale: 'en' })
+      });
+      expect(createDataWriter).not.toHaveBeenCalled();
+    }
+  );
 
   it('answers a signed-in caller on a request with no project with admitted false, and builds no writer', async () => {
     createDataWriter.mockImplementation(() => {

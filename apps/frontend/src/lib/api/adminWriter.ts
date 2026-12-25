@@ -1,3 +1,4 @@
+import { SupabaseAccountAdminWriter } from './adapters/supabase/adminWriter/supabaseAccountAdminWriter';
 import { SupabaseAdminWriter } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 import { readUserProjects } from './adapters/supabase/utils/userProjects';
 import { resolveAdapterConfig } from './dataProvider';
@@ -16,18 +17,24 @@ export { contestantFiltersOf } from './adapters/supabase/adminWriter/contestantF
 export type {
   AccountLimits,
   AccountOperationOutcome,
+  AccountPeopleOutcome,
   AccountsOutcome,
   AccountsQuery,
   AddProjectSubdomainOutcome,
   CreateAccountOutcome,
+  CreateProjectOptions,
+  CreateProjectOutcome,
   DeleteProjectOutcome,
+  InviteAccountAdminOutcome,
   ProjectHistoryOutcome,
   ProjectHostOutcome,
   ProjectsOverviewOutcome,
   ProjectsOverviewQuery,
   RenameOutcome,
+  RevokeAccountAdminOutcome,
   SetUpAccountOptions,
-  SetUpAccountOutcome
+  SetUpAccountOutcome,
+  WithdrawAccountInvitationOutcome
 } from './adapters/supabase/adminWriter/supabaseAccountAdminWriter';
 export {
   ACCOUNTS_PAGE_SIZE,
@@ -86,8 +93,6 @@ export type { MailingWriteOutcome } from './adapters/supabase/adminWriter/supaba
 export { MAILINGS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseMailingAdminWriter';
 export type { CreateContestantOutcome } from './adapters/supabase/adminWriter/supabaseNominationAdminWriter';
 export type {
-  CreateProjectOptions,
-  CreateProjectOutcome,
   DeleteInvitationOutcome,
   DeleteSupportTicketsOutcome,
   InviteProjectMemberOutcome,
@@ -133,6 +138,21 @@ export type AdminWriter = SupabaseAdminWriter;
  */
 export function createAdminWriter(source: AdapterSource): SupabaseAdminWriter {
   return new SupabaseAdminWriter(resolveAdapterConfig(source));
+}
+
+/**
+ * Obtain the writer of the operations on accounts for one request. It has no project, so it works also on a request that names none.
+ * @param source - The request's `fetch` and `locals`, whose client is the request's own.
+ * @returns A writer nothing else holds a reference to.
+ */
+export function createAccountAdminWriter({
+  fetch,
+  locals
+}: {
+  fetch: Fetch;
+  locals: { supabase: SupabaseClient<SupabaseDatabase> };
+}): SupabaseAccountAdminWriter {
+  return new SupabaseAccountAdminWriter(resolveAdapterConfig({ fetch, client: locals.supabase, projectId: null }));
 }
 
 /**

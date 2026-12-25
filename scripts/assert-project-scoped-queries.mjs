@@ -425,7 +425,8 @@ const NON_PROJECT_SCOPED_TABLES = {
  * The account functions act on the account or the project the caller names, never the adapter's. `admin_accounts` and
  * `admin_projects` list only what `user_can` grants the caller, `admin_project_history` asks
  * `project.manage_editors` on the project, `add_project_subdomain` asks `account.manage_projects`
- * on the project's account, and the others refuse every caller but a global admin and the service role, so each is
+ * on the project's account, the four functions for an account's admins ask `account.manage_admins`
+ * on the account, and the others refuse every caller but a global admin and the service role, so each is
  * dispositioned by identity.
  *
  * `admin_project_host` answers the verified primary host of one project to a caller whose Admin App
@@ -489,6 +490,11 @@ const PROJECT_SCOPED_RPCS = {
     "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
   get_user_projects: "scoped-by-identity: auth.uid() alone; lists the projects the caller's own grants reach",
   admin_accounts: 'scoped-by-identity: each account kept only where user_can grants account.manage_projects',
+  admin_account_people: 'scoped-by-identity: an account id, authorised in the body by user_can (account.manage_admins)',
+  invite_account_admin: 'scoped-by-identity: an account id, authorised in the body by user_can (account.manage_admins)',
+  withdraw_account_invitation:
+    'scoped-by-identity: an account id, authorised in the body by user_can (account.manage_admins)',
+  revoke_account_admin: 'scoped-by-identity: an account id, authorised in the body by user_can (account.manage_admins)',
   admin_project_history:
     'scoped-by-identity: a project id argument, authorised in the body by user_can (project.manage_editors)',
   admin_projects: 'scoped-by-identity: each project kept only where user_can grants project.edit_project_settings',

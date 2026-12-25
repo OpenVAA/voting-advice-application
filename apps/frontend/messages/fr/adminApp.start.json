@@ -1,0 +1,24 @@
+{
+  "adminApp.start": {
+    "title": "Créez votre premier projet",
+    "intro": "Vous administrez un compte qui n’a pas encore de projet. Créez-en un pour commencer. Les électeurs ne le voient pas avant que vous l’ouvriez.",
+    "account": "Compte",
+    "name": "Nom du projet",
+    "nameHint": "Les électeurs le voient dans l’application. Ce peut être le nom de l’élection.",
+    "subdomain": "Adresse",
+    "subdomainHint": "L’adresse du projet sera par exemple election.{zone}. Utilisez des lettres, des chiffres et des traits d’union.",
+    "defaultLocale": "Langue par défaut",
+    "defaultLocaleHint": "Vous pourrez proposer d’autres langues plus tard dans les paramètres du projet.",
+    "create": "Créer le projet",
+    "noneTitle": "Vous ne pouvez pas encore créer de projet",
+    "none": "Votre compte n’a pas de place pour un projet en ce moment. Contactez les responsables de ce service.",
+    "refusals": {
+      "blank-name": "Saisissez un nom.",
+      "invalid-label": "Saisissez une adresse composée de lettres, de chiffres et de traits d’union. Elle ne peut ni commencer ni finir par un trait d’union.",
+      "reserved-label": "Cette adresse est réservée. Choisissez-en une autre.",
+      "host-taken": "Cette adresse est déjà utilisée. Choisissez-en une autre.",
+      "project-limit": "Le compte a déjà autant de projets qu’il peut en avoir.",
+      "forbidden": "Vous ne pouvez pas créer de projet dans ce compte."
+    }
+  }
+}

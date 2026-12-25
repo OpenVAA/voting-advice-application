@@ -40,7 +40,9 @@ const NAMED_WRITER_METHODS = [
   'createProject',
   'deleteInvitation',
   'deleteProject',
+  'inviteAccountAdmin',
   'inviteProjectMember',
+  'listAccountPeople',
   'listAccounts',
   'listPendingTasksAcross',
   'listProjectPeople',
@@ -52,6 +54,7 @@ const NAMED_WRITER_METHODS = [
   'renameProject',
   'resumeAccount',
   'resumeProject',
+  'revokeAccountAdmin',
   'revokeGrant',
   'setAccountLimits',
   'setPrimaryProjectHost',
@@ -59,7 +62,8 @@ const NAMED_WRITER_METHODS = [
   'setProjectStatus',
   'setUpAccount',
   'suspendAccount',
-  'suspendProject'
+  'suspendProject',
+  'withdrawAccountInvitation'
 ];
 /** The exported object types whose members are guarded besides every `*Props`, `*Query` and `*Options` type. */
 const NAMED_MEMBER_TYPES = ['AccountLimits', 'AdminNavEntry', 'ProjectChoice'];

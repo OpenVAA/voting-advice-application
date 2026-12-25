@@ -406,6 +406,13 @@ export const testIds = {
       // The message the login page shows above its submit button: a sign-out the user did not make on the page, a link that could not be used or a refused sign-in. Rendered inside an always-present assertive live region.
       notice: 'admin-login-notice'
     },
+    start: {
+      // The page that creates an account's first project: its root, the form's name and address fields and its submit button.
+      page: 'admin-start',
+      name: 'admin-start-name',
+      subdomain: 'admin-start-subdomain',
+      create: 'admin-start-create'
+    },
     forgotPassword: {
       // The forgot-password page's root.
       page: 'admin-forgot-password'

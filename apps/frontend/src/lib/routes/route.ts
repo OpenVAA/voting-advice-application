@@ -264,6 +264,8 @@ export const ROUTE = {
   /** The one dispatcher of a downstream's Admin pages: `extPage` names the page registered under the overlay's `admin/pages/`, `extRest` is the rest of the path, which the page reads itself. */
   AdminAppExtension: `${ADMIN_PROT}/${EXTENSION_ROUTE_SEGMENT}/[extPage=extPage]/[...extRest]`,
   AdminAppLogin: `${ADMIN}/login`,
+  /** Where an administrator of an account that has no project creates the first one, on the central host. */
+  AdminAppStart: `${ADMIN}/start`,
   AdminAppForgotPassword: `${ADMIN}/forgot-password`,
   AdminAppEmailSent: `${ADMIN}/email-sent`,
   AdminAppResetPassword: `${ADMIN}/password-reset`

@@ -1,0 +1,24 @@
+{
+  "adminApp.start": {
+    "title": "Erstellt Ären éischte Projet",
+    "intro": "Dir administréiert e Kont, deen nach kee Projet huet. Erstellt een, fir unzefänken. D'Wieler gesinn en net, bis Dir en opmaacht.",
+    "account": "Kont",
+    "name": "Numm vum Projet",
+    "nameHint": "D'Wieler gesinn den Numm an der App. Et kann zum Beispill den Numm vun de Walen sinn.",
+    "subdomain": "Adress",
+    "subdomainHint": "D'Adress vum Projet gëtt zum Beispill walen.{zone}. Benotzt Buschtawen, Zifferen a Bindestrécher.",
+    "defaultLocale": "Standardsprooch",
+    "defaultLocaleHint": "Dir kënnt spéider an den Astellunge vum Projet méi Sproochen ubidden.",
+    "create": "Projet erstellen",
+    "noneTitle": "Dir kënnt nach kee Projet erstellen",
+    "none": "Äre Kont huet de Moment keng Plaz fir e Projet. Kontaktéiert déi, déi dëse Service bedreiwen.",
+    "refusals": {
+      "blank-name": "Gitt en Numm an.",
+      "invalid-label": "Gitt eng Adress mat Buschtawen, Zifferen a Bindestrécher an. Si däerf net mat engem Bindestréch ufänken oder ophalen.",
+      "reserved-label": "Dës Adress ass reservéiert. Wielt eng aner.",
+      "host-taken": "Dës Adress gëtt scho benotzt. Wielt eng aner.",
+      "project-limit": "De Kont huet schonn esou vill Projeten, wéi en hunn däerf.",
+      "forbidden": "Dir däerft an dësem Kont kee Projet erstellen."
+    }
+  }
+}
