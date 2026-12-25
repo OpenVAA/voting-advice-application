@@ -247,6 +247,17 @@ describe('AdminDialog', () => {
     expect(document.activeElement).toBe(rendered.opener);
   });
 
+  it('stays open without a refusal when the confirm answers false', async () => {
+    const rendered = render({ onConfirm: async () => false as const });
+    open(rendered);
+    byTestId(rendered.target, CONFIRM).click();
+    await settle();
+    const dialog = dialogOf(rendered.target);
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector('[role="alert"] .border-error')).toBeNull();
+    expect(byTestId<HTMLButtonElement>(rendered.target, CONFIRM).disabled).toBe(false);
+  });
+
   it('closes at once on a synchronous confirm', () => {
     const onConfirm = vi.fn();
     const rendered = render({ onConfirm });

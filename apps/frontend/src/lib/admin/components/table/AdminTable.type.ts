@@ -1,5 +1,6 @@
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { ListSort } from '#lib/admin/utils/listQuery.ts';
 import type { PaginationProps } from './Pagination.type';
 
 /**
@@ -38,6 +39,24 @@ export type AdminColumn<TRow> = {
    * Classes of the column's cells.
    */
   cellClass?: string;
+  /**
+   * Whether the rows can be sorted by the column. Its header is then a link of the table's `sort`. @default false
+   */
+  sortable?: boolean;
+};
+
+/**
+ * The order of an `AdminTable`'s rows, which the caller applies.
+ */
+export type AdminTableSort = {
+  /**
+   * The column and the direction the rows are in, or undefined for their own order.
+   */
+  current?: ListSort;
+  /**
+   * The address of the list sorted by a column.
+   */
+  href: (sort: ListSort) => string;
 };
 
 /**
@@ -103,6 +122,10 @@ export type AdminTableProps<TRow> = SvelteHTMLElements['div'] & {
    * The row selection. Without it, the table has no checkboxes.
    */
   selection?: AdminTableSelection<TRow>;
+  /**
+   * The order of the rows and the addresses of the other orders. Without it, no header is a link.
+   */
+  sort?: AdminTableSort;
   /**
    * The pagination rendered below the table.
    */

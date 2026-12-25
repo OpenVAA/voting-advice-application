@@ -25,6 +25,7 @@ export type IconName = keyof typeof ICONS;
 export const ICONS = {
   addToList: ['material', 'playlist_add_check'],
   alliance: ['material', 'link'],
+  calendar: ['material', 'calendar_month'],
   candidate: ['material', 'person'],
   candidates: ['material', 'group'],
   check: ['material', 'check'],

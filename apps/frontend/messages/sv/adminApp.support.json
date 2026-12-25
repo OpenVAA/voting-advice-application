@@ -37,8 +37,6 @@
     },
     "empty": "Det finns inga öppna supportärenden.",
     "filters": {
-      "allCategories": "Alla kategorier",
-      "apply": "Visa ärenden",
       "category": "Kategori",
       "status": "Läge"
     },
@@ -58,10 +56,6 @@
       "label": "Skicka mig e-post om nya ärenden",
       "off": "Du får inte längre e-post om nya ärenden.",
       "on": "Du får nu e-post om nya ärenden."
-    },
-    "pageOutOfRange": "Den här sidan har inga ärenden.",
-    "pager": {
-      "firstPage": "Gå till första sidan"
     },
     "regionLabel": "Supportärenden",
     "result": {

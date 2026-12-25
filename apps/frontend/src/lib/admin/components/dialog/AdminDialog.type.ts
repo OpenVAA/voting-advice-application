@@ -2,9 +2,9 @@ import type { Snippet } from 'svelte';
 import type { ModalProps } from '#lib/components/modal/index.ts';
 
 /**
- * What a dialog's confirm returns: a refusal message, which keeps the dialog open and shows it, or nothing, which closes the dialog. A promise holds the dialog open until it settles.
+ * What a dialog's confirm returns: a refusal message, which keeps the dialog open and shows it, `false`, which keeps it open for what the caller's body then shows, or nothing, which closes the dialog. A promise holds the dialog open until it settles.
  */
-export type AdminDialogConfirmResult = void | string | Promise<void | string>;
+export type AdminDialogConfirmResult = void | string | false | Promise<void | string | false>;
 
 export type AdminDialogProps = Omit<ModalProps, 'children' | 'actions' | 'holdOpen' | 'closeOnBackdropClick'> & {
   /**
@@ -20,7 +20,7 @@ export type AdminDialogProps = Omit<ModalProps, 'children' | 'actions' | 'holdOp
    */
   confirmLabel?: string;
   /**
-   * Called when the default primary button is pressed. A returned or resolved string is a refusal: it is shown in an error banner at the top of the body and the dialog stays open. Anything else closes the dialog. While a returned promise is pending the dialog holds open, the primary button shows loading and Cancel is disabled.
+   * Called when the default primary button is pressed. A returned or resolved string is a refusal: it is shown in an error banner at the top of the body and the dialog stays open. `false` keeps the dialog open without one. Anything else closes the dialog. While a returned promise is pending the dialog holds open, the primary button shows loading and Cancel is disabled.
    */
   onConfirm?: () => AdminDialogConfirmResult;
   /**

@@ -6,7 +6,7 @@ The actions of one pending-tasks row that resolve it on its own, for a user who 
 
 - A requested-parent group: Resolve, which opens the dialog that links, creates or rejects.
 - An unconfirmed party: Confirm; Merge, which moves its nominations under a party chosen from the others and removes it; and Remove, with an optional reason shown to the contestants. Remove is not offered when the election requires a party, since a nomination under it would be left without one.
-- An unconfirmed nomination: Confirm, saying that voters see it once the contestant and its party are confirmed.
+- An unconfirmed nomination: Confirm, saying that voters see it once the contestant is confirmed, and that what it is under is confirmed too when that is not yet.
 - A name change: Approve, showing the current and the requested names, and Reject, with an optional reason.
 - Confirm, Remove, Approve and Reject ask inline beside the row; Merge asks in a dialog, which holds its choice; until a party is chosen its Merge stays in the Tab order marked unavailable, described by the sentence above it that asks for a choice, and a press of it moves focus to the list. Each hands one action to `onSubmit`.
 
@@ -36,7 +36,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { rowActions } from '../bulkPlan';
+  import { confirmsParents, rowActions } from '../bulkPlan';
   import { isAllianceRow } from '../labels';
   import { namesText, nameText } from '../subject';
   import type { PendingTask } from '@openvaa/app-shared';
@@ -209,6 +209,9 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         onConfirm={() => resolveRow('accept')}
         data-testid="{TEST_ID}-confirm">
         <p>{t('adminApp.pendingTasks.row.confirmNominationBody')}</p>
+        {#if confirmsParents(row)}
+          <p data-testid="{TEST_ID}-also-confirms">{t('adminApp.pendingTasks.row.confirmsParents')}</p>
+        {/if}
       </ButtonWithConfirmation>
     {:else}
       {@const request = row}

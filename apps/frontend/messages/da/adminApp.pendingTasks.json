@@ -50,7 +50,8 @@
           "party": "Valget kræver et parti. Knyt eller flet i selve opgaven."
         }
       },
-      "skippedHeading": "Udeladt: {count}"
+      "skippedHeading": "Udeladt: {count}",
+      "confirmsParents": "De partier, fraktioner og valgalliancer, de hører under, og som endnu ikke er bekræftet, bekræftes samtidig."
     },
     "columns": {
       "actions": "Handlinger",
@@ -80,8 +81,6 @@
     "description": "Anmodninger og opstillinger, der venter på en administrator, ældste først.",
     "empty": "Der er ingen ventende opgaver.",
     "filters": {
-      "all": "Alle",
-      "apply": "Anvend",
       "kind": "Type"
     },
     "group": {
@@ -223,7 +222,7 @@
       "approve": "Godkend",
       "approvePrompt": "Godkend navneændringen?",
       "confirm": "Bekræft",
-      "confirmNominationBody": "Vælgerne ser opstillingen, når kandidaten og dennes parti er bekræftet.",
+      "confirmNominationBody": "Vælgerne ser opstillingen, når kandidaten også er bekræftet.",
       "confirmNominationPrompt": "Bekræft denne opstilling?",
       "confirmPartyBody": {
         "alliance": "Valgalliancens opstilling i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når valgalliancen selv er bekræftet.",
@@ -263,7 +262,8 @@
       "reason": "Begrundelse (valgfri, vises for kandidaten)",
       "rejectName": "Afvis",
       "rejectNamePrompt": "Afvis navneændringen?",
-      "resolve": "Afgør…"
+      "resolve": "Afgør…",
+      "confirmsParents": "Det parti, den fraktion eller den valgalliance, den hører under, er endnu ikke bekræftet og bekræftes samtidig med sin egen opstilling."
     },
     "search": {
       "placeholder": "Navn, parti eller valgkreds"

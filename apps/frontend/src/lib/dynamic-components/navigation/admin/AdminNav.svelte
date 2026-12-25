@@ -3,8 +3,8 @@
 
 ### Dynamic component
 
-- Accesses the `AdminContext`, `page.data.disabledFeatures`, `page.data.projectChoices` and `page.data.projectId`.
-- Leaves out the pages of a feature the project has disabled.
+- Accesses the `AdminContext`, `page.data.disabledFeatures`, `page.data.permissions`, `page.data.projectChoices` and `page.data.projectId`.
+- Lists the pages in groups with headings, without those of a feature the project has disabled or that need a permission the admin lacks.
 - Draws a downstream's navigation entries and project selection from `virtual:openvaa/admin-extension-nav`, never from the pages module, so no downstream page is in the bundle of a page that shows the navigation. An entry's label, a key of the downstream's `ext.` namespace, is translated by `$extension`'s `t`.
 
 ### Properties
@@ -22,7 +22,7 @@
 
 <script lang="ts">
   import { nav, ProjectSelection } from 'virtual:openvaa/admin-extension-nav';
-  import { getOfferedFeaturePages } from '#lib/admin/features.ts';
+  import { getOfferedPageGroups } from '#lib/admin/features.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { pageProjectIdOrNull } from '#lib/contexts/utils/pageProject.ts';
@@ -67,16 +67,24 @@
     {/if}
     <NavGroup>
       <NavItem href={getRoute.current('AdminAppHome')} icon="home" text={t('adminApp.common.home')} />
-      {#each getOfferedFeaturePages(page.data.disabledFeatures) as feature (feature.route)}
-        <NavItem href={getRoute.current(feature.route)} icon={feature.icon} text={t(feature.titleKey)} />
-      {/each}
-      {#each nav as entry (entry.page)}
-        <NavItem
-          href={getRoute.current({ route: 'AdminAppExtension', extPage: entry.page, extRest: '' })}
-          icon={entry.icon}
-          text={translateExtension(entry.label)} />
-      {/each}
     </NavGroup>
+    {#each getOfferedPageGroups(page.data) as { group, titleKey, pages } (group)}
+      <NavGroup title={t(titleKey)}>
+        {#each pages as feature (feature.route)}
+          <NavItem href={getRoute.current(feature.route)} icon={feature.icon} text={t(feature.titleKey)} />
+        {/each}
+      </NavGroup>
+    {/each}
+    {#if nav.length > 0}
+      <NavGroup>
+        {#each nav as entry (entry.page)}
+          <NavItem
+            href={getRoute.current({ route: 'AdminAppExtension', extPage: entry.page, extRest: '' })}
+            icon={entry.icon}
+            text={translateExtension(entry.label)} />
+        {/each}
+      </NavGroup>
+    {/if}
   {:else}
     <NavGroup>
       <NavItem href={getRoute.current('AdminAppLogin')} icon="login" text={t('common.login')} />

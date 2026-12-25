@@ -20,6 +20,7 @@ Accesses `AppContext` to get `appSettings` and `userPreferences`.
 
 <script lang="ts">
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { SurveyButton } from '..';
   import type { SurveyBannerProps } from './SurveyBanner.type';
@@ -43,7 +44,7 @@ Accesses `AppContext` to get `appSettings` and `userPreferences`.
     <!-- bind: keep — SurveyButton.clicked is $bindable(false) -->
     <SurveyButton bind:clicked />
     {#if variant !== 'compact'}
-      <div class="small-info text-center">{t('dynamic.survey.info')}</div>
+      <div class="small-info text-center" lang={overrideLang('dynamic.survey.info')}>{t('dynamic.survey.info')}</div>
     {/if}
   </div>
 {/if}

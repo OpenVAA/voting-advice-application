@@ -53,6 +53,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { toSearchKey } from '#lib/utils/text/toSearchKey.ts';
   import type { Id } from '@openvaa/core';
   import type { SelectProps } from './Select.type';
 
@@ -99,17 +100,9 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   let isOptionListOpen = $state(false);
   let focusIndex = $state(-1);
 
-  function normalize(text: string): string {
-    return text
-      .trim()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
-  }
-
   let filteredOptions = $derived(
     canonicalOptions.filter(function (option) {
-      return normalize(option.label).includes(normalize(inputValue));
+      return toSearchKey(option.label).includes(toSearchKey(inputValue));
     })
   );
 

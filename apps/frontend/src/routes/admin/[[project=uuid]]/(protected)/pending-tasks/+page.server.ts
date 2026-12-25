@@ -18,7 +18,7 @@
 import { NominationActionsSchema } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
 import { isAcceptedImage } from '#lib/admin/imageUpload.ts';
-import { parsePendingTasksQuery } from '#lib/admin/pendingTasks/listQuery.ts';
+import { PENDING_TASKS_QUERY } from '#lib/admin/pendingTasks/listQuery.ts';
 import { NO_RESOLVE_RIGHTS, resolveRightsOf } from '#lib/admin/pendingTasks/resolveRights.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { adminRpcFailure, badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
@@ -36,7 +36,7 @@ const LOG_PREFIX = '[Admin App pending tasks]';
 const MAX_ACTIONS_LENGTH = 512 * 1024;
 
 export async function load({ fetch, locals, parent, url }) {
-  const query = parsePendingTasksQuery(url.searchParams);
+  const query = PENDING_TASKS_QUERY.parse(url.searchParams);
   const { admitted } = await parent();
   if (!admitted) return { query, page: null, mayResolve: NO_RESOLVE_RIGHTS, error: false };
 

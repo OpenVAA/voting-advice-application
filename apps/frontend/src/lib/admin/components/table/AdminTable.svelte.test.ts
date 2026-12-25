@@ -6,7 +6,7 @@ import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { Snippet } from 'svelte';
-import type { AdminColumn, AdminTableSelection, PaginationProps } from '.';
+import type { AdminColumn, AdminTableSelection, AdminTableSort, PaginationProps } from '.';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -309,5 +309,39 @@ describe('AdminTable pagination and empty state', () => {
     render({ empty: EMPTY });
     expect(target.querySelector('[data-testid="test-empty"]')).toBeNull();
     expect(target.querySelectorAll('[data-testid="test-row"]')).toHaveLength(3);
+  });
+});
+
+describe('AdminTable sorting', () => {
+  async function renderSorted(current?: AdminTableSort['current']): Promise<Array<HTMLElement>> {
+    target = document.createElement('div');
+    document.body.appendChild(target);
+    component = mount(AdminTable<Row>, {
+      target,
+      props: {
+        rows: ROWS,
+        rowId: ({ id }: Row) => id,
+        columns: [{ ...COLUMNS[0], sortable: true }, COLUMNS[1]],
+        caption: 'Rows',
+        regionLabel: 'The rows',
+        sort: { current, href: ({ column, direction }) => `/list?${column}:${direction}` }
+      }
+    });
+    flushSync();
+    await expectNoAxeViolations(target);
+    return [...target.querySelectorAll('thead th')] as Array<HTMLElement>;
+  }
+
+  it('links the header of a sortable column alone, ascending first', async () => {
+    const [name, note] = await renderSorted();
+    expect(name.querySelector('a')?.getAttribute('href')).toBe('/list?name:ascending');
+    expect(name.getAttribute('aria-sort')).toBeNull();
+    expect(note.querySelector('a')).toBeNull();
+  });
+
+  it('tells the order of the sorted column and links to the opposite one', async () => {
+    const [name] = await renderSorted({ column: 'name', direction: 'ascending' });
+    expect(name.getAttribute('aria-sort')).toBe('ascending');
+    expect(name.querySelector('a')?.getAttribute('href')).toBe('/list?name:descending');
   });
 });

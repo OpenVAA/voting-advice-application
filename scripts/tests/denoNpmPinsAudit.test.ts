@@ -194,8 +194,8 @@ describe('queryBulkAdvisories', () => {
   });
 
   it('reports the planted release as a finding carrying the numeric advisory id', async () => {
-    const read = readDenoNpmPins(tree({ 'send-email/index.ts': '' }), {
-      runDenoInfo: fakeDenoInfo({ 'send-email/index.ts': info(['nodemailer@6.9.10']) }).runDenoInfo
+    const read = readDenoNpmPins(tree({ 'support-notify/index.ts': '' }), {
+      runDenoInfo: fakeDenoInfo({ 'support-notify/index.ts': info(['nodemailer@6.9.10']) }).runDenoInfo
     });
     if (read.kind !== 'pins') throw new Error(`the planted tree was not read: ${read.reason}`);
     const { calls, fetchImpl } = fakeFetch(200, JSON.stringify({ nodemailer: [HIGH_ADVISORY] }));
@@ -247,7 +247,7 @@ describe('queryBulkAdvisories', () => {
 describe('advisoriesToFindings', () => {
   const pins = [
     { name: 'nodemailer', version: '10.0.11', file: 'account-access/index.ts', direct: true },
-    { name: 'nodemailer', version: '7.0.10', file: 'send-email/index.ts', direct: true },
+    { name: 'nodemailer', version: '7.0.10', file: 'support-notify/index.ts', direct: true },
     { name: 'jose', version: '6.2.18', file: 'identity-callback/index.ts', direct: true }
   ];
   const advisory = {
@@ -273,7 +273,7 @@ describe('advisoriesToFindings', () => {
       ghsa: 'GHSA-rcmh-qjqh-p98v',
       issue: HIGH_ADVISORY.title,
       url: HIGH_ADVISORY.url,
-      dependents: ['account-access/index.ts (nodemailer@10.0.11)', 'send-email/index.ts (nodemailer@7.0.10)']
+      dependents: ['account-access/index.ts (nodemailer@10.0.11)', 'support-notify/index.ts (nodemailer@7.0.10)']
     });
   });
 });

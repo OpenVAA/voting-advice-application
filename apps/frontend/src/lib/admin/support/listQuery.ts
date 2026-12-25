@@ -1,7 +1,7 @@
 import { SUPPORT_TICKET_CATEGORIES, SUPPORT_TICKET_STATUSES } from '@openvaa/app-shared';
-import { pageCount, pageParam, searchParam } from '#lib/admin/utils/urlList.ts';
+import { choiceKey, defineListQuery, pageKey, searchKey, uuidKey } from '#lib/admin/utils/listQuery.ts';
+import { pageCount } from '#lib/admin/utils/urlList.ts';
 import { SUPPORT_TICKETS_PAGE_SIZE } from '#lib/api/adminWriter.ts';
-import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import type { SupportTicketCategory, SupportTicketStatus } from '@openvaa/app-shared';
 
 export { SUPPORT_TICKETS_PAGE_SIZE };
@@ -14,6 +14,14 @@ export const SUPPORT_STATUS_FILTERS: ReadonlyArray<SupportStatusFilter> = [...SU
 
 /** The status the Support page shows when the address names none, unless the address opens a ticket: the default is then `all`. */
 export const DEFAULT_SUPPORT_STATUS: SupportStatusFilter = 'open';
+
+const QUERY = defineListQuery({
+  status: choiceKey(SUPPORT_STATUS_FILTERS),
+  category: choiceKey<SupportTicketCategory>(SUPPORT_TICKET_CATEGORIES),
+  ticket: uuidKey(),
+  q: searchKey(),
+  page: pageKey()
+});
 
 /** The status an address that names none stands for: every status when it opens a ticket, so the ticket is found whatever its state. */
 function defaultStatus(ticket: string | undefined): SupportStatusFilter {
@@ -42,36 +50,25 @@ export interface SupportQuery {
  * @returns The query.
  */
 export function parseSupportQuery(params: URLSearchParams): SupportQuery {
-  const status = SUPPORT_STATUS_FILTERS.find((candidate) => candidate === params.get('status'));
-  const named = params.get('ticket')?.toLowerCase();
-  const ticket = isCanonicalUuid(named) ? named : undefined;
-  const query: SupportQuery = { status: status ?? defaultStatus(ticket), page: pageParam(params.get('page')) };
-  const category = SUPPORT_TICKET_CATEGORIES.find((candidate) => candidate === params.get('category'));
-  if (category) query.category = category;
-  const q = searchParam(params.get('q'));
-  if (q) query.q = q;
-  if (ticket) {
-    query.ticket = ticket;
-    query.q = ticket;
-  }
-  return query;
+  const query = QUERY.parse(params);
+  const { ticket, status = defaultStatus(ticket) } = query;
+  return { ...query, status, ...(ticket && { q: ticket }) };
 }
 
 /**
- * Write the Support page's query as URL search parameters, leaving out every key at its default; the default status is `all` when the query opens a ticket. An opened ticket is written as `ticket` alone, since it sets the search itself.
+ * The address of the Support page for a query, leaving out every key at its default; the default status is `all` when the query opens a ticket. An opened ticket is written as `ticket` alone, since it sets the search itself.
  *
  * {@link parseSupportQuery} reads the result back to the same query.
+ * @param pathname - The page's path.
  * @param query - The query.
- * @returns The parameters, empty when every key is at its default.
+ * @returns The path alone when every key is at its default, else the path with the search part.
  */
-export function supportQueryParams({ status, category, q, page, ticket }: SupportQuery): URLSearchParams {
-  const params = new URLSearchParams();
-  if (status !== defaultStatus(ticket)) params.set('status', status);
-  if (category) params.set('category', category);
-  if (ticket) params.set('ticket', ticket);
-  else if (q) params.set('q', q);
-  if (page > 1) params.set('page', String(page));
-  return params;
+export function supportHref(pathname: string, { status, q, ...query }: SupportQuery): string {
+  return QUERY.href(pathname, {
+    ...query,
+    status: status === defaultStatus(query.ticket) ? undefined : status,
+    q: query.ticket ? undefined : q
+  });
 }
 
 /**

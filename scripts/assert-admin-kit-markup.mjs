@@ -22,7 +22,7 @@
  *
  * Scope: the tracked `.svelte` and `.ts` files under `apps/frontend/src/routes/admin/` and `apps/frontend/src/lib/admin/`, and `apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte`. Markup rules apply to `.svelte` files' markup; `alert-call` applies to `.ts` files and to `.svelte` files' scripts and markup, outside `<!-- … -->` comments.
  *
- * EXEMPTIONS: the admin kit's own directories under `apps/frontend/src/lib/admin/components/` — `formField`, `localizedField`, `errorSummary`, `dialog`, `statusBanner`, `emptyState`, `table` — which are where the raw elements live. `jobs/` and `languageFeatures/` are checked like pages.
+ * EXEMPTIONS: the admin kit's own directories under `apps/frontend/src/lib/admin/components/` — `formField`, `localizedField`, `errorSummary`, `dialog`, `statusBanner`, `emptyState`, `table`, `picker`, `dateField` — which are where the raw elements live. `jobs/` and `languageFeatures/` are checked like pages.
  *
  * NOT SCANNED: `*.test.ts` and `*.testUtils.ts` files, and anything outside the scope above.
  *
@@ -49,9 +49,17 @@ import { lineIndex, runWholeFileGuard } from './lib/text-guard.mjs';
 const SELF = 'scripts/assert-admin-kit-markup.mjs';
 const TREES = ['apps/frontend/src/routes/admin/', 'apps/frontend/src/lib/admin/'];
 const ADMIN_NAV = 'apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte';
-const KIT_DIRS = ['formField', 'localizedField', 'errorSummary', 'dialog', 'statusBanner', 'emptyState', 'table'].map(
-  (dir) => `apps/frontend/src/lib/admin/components/${dir}/`
-);
+const KIT_DIRS = [
+  'formField',
+  'localizedField',
+  'errorSummary',
+  'dialog',
+  'statusBanner',
+  'emptyState',
+  'table',
+  'picker',
+  'dateField'
+].map((dir) => `apps/frontend/src/lib/admin/components/${dir}/`);
 
 /** The rule of each element or component tag the kit replaces outright. */
 const TAG_RULES = {

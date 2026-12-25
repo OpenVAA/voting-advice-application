@@ -50,7 +50,8 @@
           "party": "Valimised nõuavad erakonda. Seo või ühenda ülesande enda juures."
         }
       },
-      "skippedHeading": "Välja jäetud: {count}"
+      "skippedHeading": "Välja jäetud: {count}",
+      "confirmsParents": "Samal ajal kinnitatakse ka need erakonnad, rühmitused ja valimisliidud, mille alla need kuuluvad ja mis pole veel kinnitatud."
     },
     "columns": {
       "actions": "Toimingud",
@@ -80,8 +81,6 @@
     "description": "Administraatorit ootavad taotlused ja kandideerimised, vanimad eespool.",
     "empty": "Ootel ülesandeid ei ole.",
     "filters": {
-      "all": "Kõik",
-      "apply": "Rakenda",
       "kind": "Liik"
     },
     "group": {
@@ -223,7 +222,7 @@
       "approve": "Kinnita muudatus",
       "approvePrompt": "Kas kinnitada nimemuutus?",
       "confirm": "Kinnita",
-      "confirmNominationBody": "Valijad näevad kandideerimist, kui kandidaat ja tema erakond on kinnitatud.",
+      "confirmNominationBody": "Valijad näevad kandideerimist, kui ka kandidaat on kinnitatud.",
       "confirmNominationPrompt": "Kas kinnitada see kandideerimine?",
       "confirmPartyBody": {
         "alliance": "Valimisliidu kandideerimine nendel valimistel ja selles valimisringkonnas kinnitatakse. Valijad näevad seda, kui valimisliit ise on kinnitatud.",
@@ -263,7 +262,8 @@
       "reason": "Põhjendus (valikuline, näidatakse kandidaadile)",
       "rejectName": "Lükka tagasi",
       "rejectNamePrompt": "Kas lükata nimemuutus tagasi?",
-      "resolve": "Lahenda…"
+      "resolve": "Lahenda…",
+      "confirmsParents": "Erakond, rühmitus või valimisliit, mille alla see kuulub, ei ole veel kinnitatud ning kinnitatakse samal ajal koos oma kandideerimisega."
     },
     "search": {
       "placeholder": "Nimi, erakond või valimisringkond"

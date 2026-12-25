@@ -26,6 +26,7 @@ Accesses `AppContext` for the translations, `setDataConsent` and `research`: the
   import { onMount } from 'svelte';
   import { Modal } from '#lib/components/modal/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { DataConsent, DataConsentInfoButton } from '../';
   import type { DataConsentPopupProps } from './DataConsentPopup.type';
 
@@ -33,6 +34,12 @@ Accesses `AppContext` for the translations, `setDataConsent` and `research`: the
 
   const ctx = getAppContext();
   const { setDataConsent, t } = ctx;
+
+  const introKey = $derived(
+    ctx.research.holdsTrackingId
+      ? 'dynamic.privacy.dataConsentIntro.popupTracked'
+      : 'dynamic.privacy.dataConsentIntro.popup'
+  );
 
   let modalRef: Modal;
   let chosen = false;
@@ -58,11 +65,7 @@ Accesses `AppContext` for the translations, `setDataConsent` and `research`: the
   {...restProps}
   onClose={handleClose}>
   <div class="gap-md grid grid-flow-row">
-    <p class="my-0">
-      {ctx.research.holdsTrackingId
-        ? t('dynamic.privacy.dataConsentIntro.popupTracked')
-        : t('dynamic.privacy.dataConsentIntro.popup')}
-    </p>
+    <p class="my-0" lang={overrideLang(introKey)}>{t(introKey)}</p>
     <DataConsentInfoButton class="!inline" />
   </div>
   {#snippet actions()}

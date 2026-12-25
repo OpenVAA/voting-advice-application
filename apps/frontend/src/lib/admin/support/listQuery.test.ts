@@ -3,7 +3,7 @@
  */
 import { SUPPORT_TICKET_CATEGORIES } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { parseSupportQuery, SUPPORT_TICKETS_PAGE_SIZE, supportPageCount, supportQueryParams } from './listQuery';
+import { parseSupportQuery, SUPPORT_TICKETS_PAGE_SIZE, supportHref, supportPageCount } from './listQuery';
 import type { SupportQuery } from './listQuery';
 
 const TICKET = '11111111-1111-4111-8111-111111111111';
@@ -79,31 +79,30 @@ describe('parseSupportQuery', () => {
   });
 });
 
-describe('supportQueryParams', () => {
-  it('answers no parameter for the defaults', () => {
-    expect(supportQueryParams({ status: 'open', page: 1 }).toString()).toBe('');
+describe('supportHref', () => {
+  it('answers the path alone for the defaults', () => {
+    expect(supportHref('/support', { status: 'open', page: 1 })).toBe('/support');
   });
 
   it('round-trips every field', () => {
     const query: SupportQuery = { status: 'spam', category: 'technical-error', q: 'A & B', page: 4 };
-    expect(parse(supportQueryParams(query).toString())).toEqual(query);
+    expect(parse(supportHref('', query))).toEqual(query);
     for (const status of ['all', 'open', 'resolved'] as const) {
       const opened: SupportQuery = { status, q: TICKET, page: 1, ticket: TICKET };
-      expect(parse(supportQueryParams(opened).toString())).toEqual(opened);
+      expect(parse(supportHref('', opened))).toEqual(opened);
     }
   });
 
   it('omits every default and never writes a page size', () => {
-    const params = supportQueryParams({ status: 'open', category: 'other', page: 1 });
-    expect([...params.keys()]).toEqual(['category']);
+    expect(supportHref('/support', { status: 'open', category: 'other', page: 1 })).toBe('/support?category=other');
   });
 
   it('writes the ticket and not its search', () => {
-    expect([...supportQueryParams({ status: 'all', q: TICKET, page: 1, ticket: TICKET }).keys()]).toEqual(['ticket']);
+    expect(supportHref('', { status: 'all', q: TICKET, page: 1, ticket: TICKET })).toBe(`?ticket=${TICKET}`);
   });
 
   it('serializes a parse of hostile input to the defaults', () => {
-    expect(supportQueryParams(parse('status=x&page=0&limit=1000')).toString()).toBe('');
+    expect(supportHref('', parse('status=x&page=0&limit=1000'))).toBe('');
   });
 });
 

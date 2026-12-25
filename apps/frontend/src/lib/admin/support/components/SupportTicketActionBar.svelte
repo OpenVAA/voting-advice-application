@@ -36,6 +36,7 @@ The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `
   import { SUPPORT_RESOLUTION_NOTE_MAX_LENGTH } from '@openvaa/app-shared';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { SelectionBar } from '#lib/admin/components/selection/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { enhance } from '$app/forms';
@@ -64,14 +65,11 @@ The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `
 
 <form {...restProps} method="POST" action="?/resolve" use:enhance={enhanceResolve}>
   <input type="hidden" name="items" value={items} />
-  <div
-    class="gap-sm flex flex-wrap items-end"
-    role="group"
-    aria-label={t('adminApp.support.bulk.label')}
-    data-testid={TEST_ID}>
-    <p id={COUNT_ID} aria-live="polite" class="w-full" data-testid="{TEST_ID}-count">
-      {t('adminApp.support.bulk.selected', { count: rows.length })}
-    </p>
+  <SelectionBar
+    label={t('adminApp.support.bulk.label')}
+    count={t('adminApp.support.bulk.selected', { count: rows.length })}
+    countId={COUNT_ID}
+    testId={TEST_ID}>
     <FormField
       type="textarea"
       label={t('adminApp.support.bulk.note')}
@@ -119,7 +117,7 @@ The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `
         if (!pending) deleteDialog?.openModal();
       }}
       data-testid="{TEST_ID}-delete" />
-  </div>
+  </SelectionBar>
 </form>
 
 <!-- bind: keep — deleteDialog is a $state single ref; opened from the bar -->

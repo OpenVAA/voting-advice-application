@@ -55,6 +55,7 @@
   "dependencies": {
     "@formatjs/icu-messageformat-parser": "3.5.23",
     "@inlang/paraglide-js": "^2.15.0",
+    "@internationalized/date": "3.12.4",
     "@openvaa/app-shared": "workspace:^",
     "@openvaa/argument-condensation": "workspace:^",
     "@openvaa/core": "workspace:^",
@@ -66,6 +67,7 @@
     "@openvaa/supabase-types": "workspace:^",
     "@supabase/ssr": "catalog:",
     "@supabase/supabase-js": "catalog:",
+    "bits-ui": "2.24.1",
     "clsx": "^2.1.1",
     "intl-messageformat": "^12.2.1",
     "isomorphic-dompurify": "^4.4.0",

@@ -20,6 +20,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
 - `value`: the bindable value of every type but `file` and `checkbox`.
 - `checked`: the bindable state of a `checkbox`.
 - `selectOnFocus`: select the control's text when it takes focus. Default: `false`
+- `rows`: the height of a `textarea`, in lines. Default: `3`
 - `labelClass`: classes of the label.
 - `aria-describedby`: further descriptions, listed before the hint and the error.
 - `containerProps`: attributes of the wrapping `<div>`.
@@ -40,18 +41,17 @@ One labelled control of an Admin form: the label, the control, an optional hint 
   data-testid="admin-contestant-email" />
 
 <FormField type="select" label={t('adminApp.common.filters.election')} name="election" bind:value={election}>
-  <option value="">{t('adminApp.contestants.filters.any')}</option>
+  <option value="">{t('adminApp.common.filters.any')}</option>
 </FormField>
 ```
 -->
 
 <script lang="ts">
-  import { Icon } from '#lib/components/icon/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
+  import FieldMessages from './FieldMessages.svelte';
+  import RequiredMark from './RequiredMark.svelte';
   import type { FormFieldControlElement, FormFieldProps } from './FormField.type';
 
-  const { t } = getAppContext();
   const uid = $props.id();
 
   let {
@@ -64,6 +64,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
     value = $bindable(),
     checked = $bindable(false),
     selectOnFocus = false,
+    rows = 3,
     labelClass,
     'aria-describedby': callerDescribedBy,
     containerProps = {},
@@ -108,16 +109,12 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         bind:checked
         onfocus={handleFocus} />
       {label}
-      {#if required}
-        <span class="small-info font-normal" aria-hidden="true">{t('common.required')}</span>
-      {/if}
+      {#if required}<RequiredMark />{/if}
     </label>
   {:else}
     <label for={id} class={cn('font-bold', labelClass)}>
       {label}
-      {#if required}
-        <span class="small-info font-normal" aria-hidden="true">{t('common.required')}</span>
-      {/if}
+      {#if required}<RequiredMark />{/if}
     </label>
     {#if type === 'select'}
       <select
@@ -135,7 +132,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         {...concatClass(restProps, 'textarea w-full vaa-control-edge')}
         {...controlAria}
         {id}
-        rows="3"
+        {rows}
         {required}
         aria-required={ariaRequired}
         bind:value
@@ -168,12 +165,5 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         onfocus={handleFocus} />
     {/if}
   {/if}
-  {#if hint}
-    <p id={hintId} class="small-info">{hint}</p>
-  {/if}
-  {#if error}
-    <p id={errorId} class="text-error gap-xs flex items-start text-sm">
-      <Icon name="warning" size="sm" aria-hidden="true" />{error}
-    </p>
-  {/if}
+  <FieldMessages {id} {hint} {error} />
 </div>

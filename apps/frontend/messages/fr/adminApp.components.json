@@ -24,6 +24,54 @@
     "formActions": {
       "label": "Actions d'enregistrement",
       "unchanged": "Aucune modification à enregistrer."
+    },
+    "picker": {
+      "placeholder": "Saisissez pour rechercher",
+      "open": "Afficher les options : {field}",
+      "clear": "Effacer : {field}",
+      "noMatches": "Aucun résultat pour votre recherche.",
+      "matchCount": "Options trouvées : {count}",
+      "chosen": "Sélection : {field}",
+      "remove": "Retirer {label}",
+      "more": "et {count} de plus"
+    },
+    "dateField": {
+      "open": "Ouvrir le calendrier : {field}",
+      "clear": "Effacer : {field}",
+      "empty": "Vide",
+      "selected": "Date sélectionnée : {date}",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant"
+    },
+    "collectionList": {
+      "outOfRange": "Cette page de la liste est vide.",
+      "firstPage": "Aller à la première page"
+    },
+    "editorForm": {
+      "conflict": "Ce contenu a été modifié après que vous l’avez ouvert, par un autre administrateur ou par une tâche en arrière-plan. Rechargez pour voir la version actuelle, ce qui abandonne vos modifications, ou enregistrez à nouveau pour la remplacer.",
+      "conflictEditsOnly": "Une autre personne a modifié quelque chose ici après que vous avez ouvert la page. Rechargez pour voir la version actuelle, ce qui abandonne vos modifications, ou enregistrez à nouveau : seul ce que vous avez modifié est enregistré, et ses autres modifications sont conservées.",
+      "reload": "Recharger",
+      "leave": {
+        "title": "Quitter sans enregistrer ?",
+        "body": "Vos modifications n’ont pas été enregistrées. Si vous quittez, elles sont perdues.",
+        "confirm": "Quitter sans enregistrer"
+      }
+    },
+    "imageField": {
+      "remove": "Supprimer : {label}"
+    },
+    "colorField": {
+      "dark": "{label}, mode sombre"
+    },
+    "visibilityNote": {
+      "see": "Visible pour les électeurs : {name}.",
+      "doNotSee": "Non visible pour les électeurs : {name}.",
+      "willSee": "Sera visible pour les électeurs : {name}.",
+      "willNotSee": "Ne sera pas visible pour les électeurs : {name}.",
+      "notConfirmed": "La fiche n’est pas confirmée.",
+      "noNomination": "Il n’y a aucune candidature confirmée.",
+      "noneUnder": "Aucun candidat ni parti dont la candidature est confirmée n’y est rattaché.",
+      "notOpen": "L’application n’est pas ouverte aux électeurs."
     }
   }
 }

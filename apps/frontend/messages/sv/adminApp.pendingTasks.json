@@ -50,7 +50,8 @@
           "party": "Valet kräver ett parti. Koppla eller slå samman i själva uppgiften."
         }
       },
-      "skippedHeading": "Utelämnas: {count}"
+      "skippedHeading": "Utelämnas: {count}",
+      "confirmsParents": "De partier, fraktioner och valallianser som de hör under och som inte är bekräftade än bekräftas samtidigt."
     },
     "columns": {
       "actions": "Åtgärder",
@@ -80,8 +81,6 @@
     "description": "Förfrågningar och nomineringar som väntar på en administratör, äldst först.",
     "empty": "Det finns inga väntande uppgifter.",
     "filters": {
-      "all": "Alla",
-      "apply": "Tillämpa",
       "kind": "Typ"
     },
     "group": {
@@ -223,7 +222,7 @@
       "approve": "Godkänn",
       "approvePrompt": "Godkänna namnbytet?",
       "confirm": "Bekräfta",
-      "confirmNominationBody": "Väljarna ser nomineringen när kandidaten och dess parti har bekräftats.",
+      "confirmNominationBody": "Väljarna ser nomineringen när också kandidaten är bekräftad.",
       "confirmNominationPrompt": "Bekräfta den här nomineringen?",
       "confirmPartyBody": {
         "alliance": "Valalliansens nominering i detta val och denna valkrets bekräftas. Väljarna ser den när valalliansen själv har bekräftats.",
@@ -263,7 +262,8 @@
       "reason": "Motivering (valfri, visas för kandidaten)",
       "rejectName": "Avslå",
       "rejectNamePrompt": "Avslå namnbytet?",
-      "resolve": "Avgör…"
+      "resolve": "Avgör…",
+      "confirmsParents": "Det parti, den fraktion eller den valallians som den hör under är inte bekräftad än och bekräftas samtidigt, med sin egen nominering."
     },
     "search": {
       "placeholder": "Namn, parti eller valkrets"

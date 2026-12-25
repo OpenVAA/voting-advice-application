@@ -37,8 +37,6 @@
     },
     "empty": "Avatud tugipöördumisi ei ole.",
     "filters": {
-      "allCategories": "Kõik kategooriad",
-      "apply": "Näita pöördumisi",
       "category": "Kategooria",
       "status": "Olek"
     },
@@ -58,10 +56,6 @@
       "label": "Saada mulle e-kiri uute pöördumiste kohta",
       "off": "Sa ei saa enam e-kirju uute pöördumiste kohta.",
       "on": "Saad nüüd e-kirju uute pöördumiste kohta."
-    },
-    "pageOutOfRange": "Sellel lehel pole pöördumisi.",
-    "pager": {
-      "firstPage": "Mine esimesele lehele"
     },
     "regionLabel": "Tugipöördumised",
     "result": {

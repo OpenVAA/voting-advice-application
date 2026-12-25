@@ -37,8 +37,6 @@
     },
     "empty": "Il n’y a aucune demande d’assistance ouverte.",
     "filters": {
-      "allCategories": "Toutes les catégories",
-      "apply": "Afficher les demandes",
       "category": "Catégorie",
       "status": "État"
     },
@@ -58,10 +56,6 @@
       "label": "M’envoyer un e-mail pour les nouvelles demandes",
       "off": "Vous ne recevez plus d’e-mail pour les nouvelles demandes.",
       "on": "Vous recevez désormais un e-mail pour les nouvelles demandes."
-    },
-    "pageOutOfRange": "Cette page ne contient aucune demande.",
-    "pager": {
-      "firstPage": "Aller à la première page"
     },
     "regionLabel": "Demandes d’assistance",
     "result": {

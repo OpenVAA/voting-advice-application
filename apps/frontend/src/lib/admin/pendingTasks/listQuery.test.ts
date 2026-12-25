@@ -5,12 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PENDING_TASK_KINDS } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import {
-  parsePendingTasksQuery,
-  PENDING_TASKS_PAGE_SIZE,
-  pendingTasksPageCount,
-  serializePendingTasksQuery
-} from './listQuery';
+import { PENDING_TASKS_PAGE_SIZE, PENDING_TASKS_QUERY, pendingTasksPageCount } from './listQuery';
 import type { PendingTasksQuery } from '#lib/api/adminWriter.ts';
 
 const ELECTION = '11111111-1111-4111-8111-111111111111';
@@ -22,10 +17,10 @@ const QUEUE_SCHEMA = fileURLToPath(
 
 /** Parse a query string as the address bar hands it over. */
 function parse(search: string): PendingTasksQuery {
-  return parsePendingTasksQuery(new URLSearchParams(search));
+  return PENDING_TASKS_QUERY.parse(new URLSearchParams(search));
 }
 
-describe('parsePendingTasksQuery', () => {
+describe('PENDING_TASKS_QUERY.parse', () => {
   it('answers the defaults for an empty address', () => {
     expect(parse('')).toEqual({ page: 1 });
   });
@@ -69,23 +64,23 @@ describe('parsePendingTasksQuery', () => {
   });
 });
 
-describe('serializePendingTasksQuery', () => {
+describe('PENDING_TASKS_QUERY.serialize', () => {
   it('answers "?" alone for the defaults', () => {
-    expect(serializePendingTasksQuery({ page: 1 })).toBe('?');
+    expect(PENDING_TASKS_QUERY.serialize({ page: 1 })).toBe('?');
   });
 
   it('round-trips every valid key', () => {
     const query: PendingTasksQuery = { kind: 'requested-party', election: ELECTION, q: 'A & B', page: 4 };
-    expect(parse(serializePendingTasksQuery(query))).toEqual(query);
+    expect(parse(PENDING_TASKS_QUERY.serialize(query))).toEqual(query);
   });
 
   it('writes the keys the parser reads and never a page size', () => {
-    const params = new URLSearchParams(serializePendingTasksQuery({ kind: 'provisional', page: 2 }));
+    const params = new URLSearchParams(PENDING_TASKS_QUERY.serialize({ kind: 'provisional', page: 2 }));
     expect([...params.keys()].sort()).toEqual(['kind', 'page']);
   });
 
   it('serializes a parse of hostile input to the defaults', () => {
-    expect(serializePendingTasksQuery(parse('kind=x&page=0&limit=1000'))).toBe('?');
+    expect(PENDING_TASKS_QUERY.serialize(parse('kind=x&page=0&limit=1000'))).toBe('?');
   });
 });
 

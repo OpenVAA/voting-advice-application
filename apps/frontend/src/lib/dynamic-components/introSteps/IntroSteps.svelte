@@ -27,6 +27,7 @@ The wording is the `dynamic.intro.list.*` messages. The list depends on the elec
 
 <script lang="ts">
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { selectionStepsOf, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import type { IntroStepsProps } from './IntroSteps.type';
@@ -58,19 +59,19 @@ The wording is the `dynamic.intro.list.*` messages. The list depends on the elec
 {#if voterCtx.dataRoot.elections.length > 0}
   <ol {...concatClass(restProps, 'list-circled w-fit')}>
     {#if selectionSteps.elections && !constituencyFirst}
-      <li>{t('dynamic.intro.list.elections')}</li>
+      <li lang={overrideLang('dynamic.intro.list.elections')}>{t('dynamic.intro.list.elections')}</li>
     {/if}
     {#if selectionSteps.constituencies}
-      <li>{t('dynamic.intro.list.constituencies')}</li>
+      <li lang={overrideLang('dynamic.intro.list.constituencies')}>{t('dynamic.intro.list.constituencies')}</li>
     {/if}
     {#if selectionSteps.elections && constituencyFirst}
-      <li>{t('dynamic.intro.list.elections')}</li>
+      <li lang={overrideLang('dynamic.intro.list.elections')}>{t('dynamic.intro.list.elections')}</li>
     {/if}
-    <li>{t('dynamic.intro.list.opinions')}</li>
+    <li lang={overrideLang('dynamic.intro.list.opinions')}>{t('dynamic.intro.list.opinions')}</li>
     {#if voterCtx.questionWeights.enabled}
-      <li>{t('dynamic.intro.list.questionWeights')}</li>
+      <li lang={overrideLang('dynamic.intro.list.questionWeights')}>{t('dynamic.intro.list.questionWeights')}</li>
     {/if}
-    <li>{t('dynamic.intro.list.results')}</li>
-    <li>{t('dynamic.intro.list.details')}</li>
+    <li lang={overrideLang('dynamic.intro.list.results')}>{t('dynamic.intro.list.results')}</li>
+    <li lang={overrideLang('dynamic.intro.list.details')}>{t('dynamic.intro.list.details')}</li>
   </ol>
 {/if}

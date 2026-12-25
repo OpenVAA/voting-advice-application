@@ -1,12 +1,12 @@
 /**
  * `AdminNav`, mounted for real against fake contexts, a fake `page` and a stand-in navigation registry.
  *
- * What this file holds: with no registry the item list is the upstream one, unchanged. The pages of a feature the protected load answers as disabled are left out. A downstream's navigation entries are drawn after upstream's last item and before the language selection, in the signed-in group only, with their label translated by `$extension`'s `t` and their icon and an href to the dispatcher that keeps the current project and drops the current page's rest of path. A registered project selection is drawn at the top of the signed-in group with the protected load's `projectChoices`, the request's project and `hrefFor`, which answers the project's Admin home (`/admin/<id>` on the central host, `/admin` with a pinned project); it is not drawn when the choices are `null` or no component is registered. The pages module is mocked to throw, so loading it from the navigation, directly or through a module this file does not mock, fails the file.
+ * What this file holds: with no registry the item list is the upstream one, unchanged. The pages are listed in groups under headings; those of a feature the protected load answers as disabled, or that need a permission the admin lacks, are left out. A downstream's navigation entries are drawn after upstream's last item and before the language selection, in the signed-in group only, with their label translated by `$extension`'s `t` and their icon and an href to the dispatcher that keeps the current project and drops the current page's rest of path. A registered project selection is drawn at the top of the signed-in group with the protected load's `projectChoices`, the request's project and `hrefFor`, which answers the project's Admin home (`/admin/<id>` on the central host, `/admin` with a pinned project); it is not drawn when the choices are `null` or no component is registered. The pages module is mocked to throw, so loading it from the navigation, directly or through a module this file does not mock, fails the file.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ADMIN_FEATURE_PAGES } from '#lib/admin/features.ts';
+import { ADMIN_FEATURE_PAGES, ADMIN_PAGE_GROUPS } from '#lib/admin/features.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import type { Component } from 'svelte';
 import type { AdminNavEntry, ProjectChoice, ProjectSelectionProps } from '#lib/extension/types.ts';
@@ -160,6 +160,49 @@ describe('AdminNav: a feature the project has disabled', () => {
 
   it('draws every page when none is disabled', () => {
     fake.data = { disabledFeatures: [] };
+    render();
+    expect(items()).toEqual(UPSTREAM_ITEMS);
+  });
+});
+
+describe('AdminNav: the groups', () => {
+  /** The headings of the menu's groups with the text of each group's links. */
+  function groups(): Array<[string, Array<string>]> {
+    return [...document.querySelectorAll('[role="list"][aria-labelledby]')].map((list) => [
+      document.getElementById(list.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() ?? '',
+      [...list.querySelectorAll('a')].map((a) => a.textContent?.trim() ?? '')
+    ]);
+  }
+
+  it('name their pages under a heading', () => {
+    render();
+    expect(groups()).toEqual(
+      ADMIN_PAGE_GROUPS.map((group) => [
+        `adminApp.common.groups.${group}`,
+        ADMIN_FEATURE_PAGES.filter((page) => page.group === group).map(({ titleKey }) => titleKey)
+      ])
+    );
+  });
+
+  it('leave out a page whose permission the admin lacks, and a group left with none', () => {
+    fake.data = { permissions: ['project.edit_entities'] };
+    render();
+    expect(groups()).toEqual([
+      [
+        'adminApp.common.groups.people',
+        [
+          'adminApp.contestants.title',
+          'adminApp.entities.alliances.title',
+          'adminApp.entities.factions.title',
+          'adminApp.mailings.title',
+          'adminApp.pendingTasks.title'
+        ]
+      ]
+    ]);
+  });
+
+  it('leave nothing out when the permissions could not be read', () => {
+    fake.data = { permissions: null };
     render();
     expect(items()).toEqual(UPSTREAM_ITEMS);
   });
