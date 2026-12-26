@@ -157,7 +157,13 @@ describe('SupabaseAccountAdminWriter', () => {
   describe('setUpAccount', () => {
     it('sends only the limits that are set and answers the ids', async () => {
       client.rpc.mockResolvedValue({
-        data: { account_id: ACCOUNT, project_id: PROJECT, invitation_id: INVITATION, created: true },
+        data: {
+          account_id: ACCOUNT,
+          project_id: PROJECT,
+          invitation_id: INVITATION,
+          account_invitation_id: null,
+          created: true
+        },
         error: null
       });
       await expect(
@@ -176,6 +182,7 @@ describe('SupabaseAccountAdminWriter', () => {
         accountId: ACCOUNT,
         projectId: PROJECT,
         invitationId: INVITATION,
+        accountInvitationId: null,
         created: true
       });
       expect(client.rpc).toHaveBeenCalledWith('set_up_account', {
@@ -187,6 +194,29 @@ describe('SupabaseAccountAdminWriter', () => {
         p_max_projects: 0,
         p_max_storage_bytes: 5000,
         p_max_daily_mails: 0
+      });
+    });
+
+    it('invites an account admin alone', async () => {
+      client.rpc.mockResolvedValue({
+        data: {
+          account_id: ACCOUNT,
+          project_id: PROJECT,
+          invitation_id: null,
+          account_invitation_id: INVITATION,
+          created: true
+        },
+        error: null
+      });
+      await expect(
+        writer.setUpAccount({ ...SET_UP, adminEmail: undefined, accountAdminEmail: 'boss@example.test' })
+      ).resolves.toMatchObject({ type: 'success', invitationId: null, accountInvitationId: INVITATION });
+      expect(client.rpc).toHaveBeenCalledWith('set_up_account', {
+        p_key: 'k1',
+        p_account_name: 'City',
+        p_project_name: 'Election',
+        p_default_locale: 'fi',
+        p_account_admin_email: 'boss@example.test'
       });
     });
 

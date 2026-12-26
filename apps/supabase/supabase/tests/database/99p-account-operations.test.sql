@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (116);
+  plan (122);
 
 SELECT
   create_test_data ();
@@ -818,6 +818,8 @@ SELECT
               project_id,
               'invitation_id',
               invitation_id,
+              'account_invitation_id',
+              account_invitation_id,
               'created',
               false
             )
@@ -888,6 +890,45 @@ FROM
       (' ', 'Blank key', 'a blank key'),
       ('blank-name', ' ', 'a blank name')
   ) AS k (key, name, label);
+
+SELECT
+  is (
+    pg_temp.as_service (
+      format(
+        'SELECT public.set_up_account(%L, ''Order Four'', ''First'', ''en'', p_account_admin_email => %L)',
+        k.key,
+        k.email
+      )
+    ),
+    k.state,
+    format('ACCOUNT-OPS: %s', k.label)
+  )
+FROM
+  (
+    VALUES
+      ('order-4', ' ', '22023', 'no admin at all'),
+      ('order-4', 'not an address', '22023', 'an account admin no invitation can go to'),
+      ('order-4', ' Boss@Example.org ', '00000', 'the service role invites an account admin alone'),
+      ('order-4', 'boss@example.org', '00000', 'and repeats the call'),
+      ('order-4', 'other@example.org', 'OV110', 'the key with another account admin')
+  ) AS k (key, email, state, label);
+
+SELECT
+  is (
+    (
+      SELECT
+        format('%s|%s|%s|%s', count(*), min(a.name), min(i.email), count(s.invitation_id))
+      FROM
+        private.account_set_ups s
+        JOIN public.accounts a ON a.id = s.account_id
+        JOIN private.account_invitations i ON i.id = s.account_invitation_id
+        AND i.account_id = a.id
+      WHERE
+        s.key = 'order-4'
+    ),
+    '1|Order Four|boss@example.org|0',
+    'ACCOUNT-OPS: which leaves one invitation to the account and none to the project'
+  );
 
 -- =====================================================================
 -- Section 5: hosts and lists

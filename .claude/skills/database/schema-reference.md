@@ -919,7 +919,7 @@ How an operator (the service role or a global admin) sets up and manages the dep
 
 | Function | Purpose |
 | --- | --- |
-| set_up_account | An account, its limits, its first project with an optional subdomain and its first admin's invitation in one transaction, under a caller's key: the same key and arguments answer the same ids with `created` false, other arguments are `OV110`. Mails nothing; the project starts closed to voters |
+| set_up_account | An account, its limits, its first project with an optional subdomain and the invitations of the project's admin, the account's admin or both in one transaction, under a caller's key: the same key and arguments answer the same ids with `created` false, other arguments are `OV110`. Mails nothing; the project starts closed to voters |
 | set_account_limits | The one writer of an existing account's limits |
 | suspend_account, resume_account, suspend_project, resume_project | Add or remove one reason; the status returns to active only when no reason is left |
 | add_project_subdomain | Adds a subdomain host under the tenant zone to a project. Asks `account.manage_projects` on the project's account through `private.require_project_permission` |

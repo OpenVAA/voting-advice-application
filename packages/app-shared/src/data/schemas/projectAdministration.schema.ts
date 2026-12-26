@@ -245,6 +245,7 @@ export type ProjectNewsPage = z.infer<typeof ProjectNewsPageSchema>;
 export const AccountSetUpReplySchema = z.strictObject({
   account_id: z.string(),
   project_id: z.string(),
-  invitation_id: z.string(),
+  invitation_id: z.string().nullable(),
+  account_invitation_id: z.string().nullable(),
   created: z.boolean()
 });

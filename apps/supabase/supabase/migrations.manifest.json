@@ -300,6 +300,10 @@
     {
       "file": "00074_account_storage_and_mail_limits.sql",
       "sha256": "ff871cd3669d6cc8b6f88ec4fec2d223985a928883a337e2125589d1f2af5411"
+    },
+    {
+      "file": "00075_set_up_account_admin.sql",
+      "sha256": "68d8121903eece250d19912e2c00dce501caaf6438cd4dcfc232844b38a6c28b"
     }
   ]
 }

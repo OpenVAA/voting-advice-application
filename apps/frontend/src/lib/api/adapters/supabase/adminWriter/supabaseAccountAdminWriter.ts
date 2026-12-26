@@ -107,16 +107,25 @@ export interface SetUpAccountOptions {
   locales?: Array<string>;
   /** The label of the project's primary host under the deployment's tenant zone. */
   subdomain?: string;
-  /** The address invited to administer the project. */
-  adminEmail: string;
+  /** The address invited to administer the project. At least one of the two addresses is given. */
+  adminEmail?: string;
+  /** The address invited to administer the account with all its projects. */
+  accountAdminEmail?: string;
   limits?: AccountLimits;
 }
 
 /**
- * The outcome of setting an account up: `success` with the ids, `created` false when an earlier call with the same key made them, or a refusal, after which nothing is left behind. `forbidden`: the caller is no global admin. `key-reused`: the key was used with other values.
+ * The outcome of setting an account up: `success` with the ids, an invitation's null when none was asked for, `created` false when an earlier call with the same key made them, or a refusal, after which nothing is left behind. `forbidden`: the caller is no global admin. `key-reused`: the key was used with other values. `invalid`: a blank name, no address, or one no invitation can go to.
  */
 export type SetUpAccountOutcome =
-  | { type: 'success'; accountId: string; projectId: string; invitationId: string; created: boolean }
+  | {
+      type: 'success';
+      accountId: string;
+      projectId: string;
+      invitationId: string | null;
+      accountInvitationId: string | null;
+      created: boolean;
+    }
   | { type: 'key-reused' }
   | NewProjectRefusal;
 
@@ -271,7 +280,7 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
   }
 
   /**
-   * Create an account with its limits, its first project, closed to voters, and that project's first admin invitation, all or nothing. Nothing is mailed.
+   * Create an account with its limits, its first project, closed to voters, and the invitations of the project's and the account's first admins, all or nothing. Nothing is mailed.
    * @param options - The key and what is created.
    */
   async setUpAccount({
@@ -282,6 +291,7 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
     locales,
     subdomain,
     adminEmail,
+    accountAdminEmail,
     limits
   }: SetUpAccountOptions): Promise<SetUpAccountOutcome> {
     if (!isValidLocaleSubset(locales ?? null, defaultLocale)) return { type: 'invalid-locales' };
@@ -290,7 +300,8 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
       p_account_name: accountName,
       p_project_name: projectName,
       p_default_locale: defaultLocale,
-      p_admin_email: adminEmail,
+      ...(adminEmail === undefined ? {} : { p_admin_email: adminEmail }),
+      ...(accountAdminEmail === undefined ? {} : { p_account_admin_email: accountAdminEmail }),
       ...(locales === undefined ? {} : { p_locales: locales }),
       ...(subdomain === undefined ? {} : { p_subdomain: subdomain }),
       ...(limits?.maxProjects == null ? {} : { p_max_projects: limits.maxProjects }),
@@ -306,8 +317,15 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
     }
     const parsed = AccountSetUpReplySchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('set_up_account', parsed.error);
-    const { account_id: accountId, project_id: projectId, invitation_id: invitationId, created } = parsed.data;
-    return { type: 'success', accountId, projectId, invitationId, created };
+    const { account_id, project_id, invitation_id, account_invitation_id, created } = parsed.data;
+    return {
+      type: 'success',
+      accountId: account_id,
+      projectId: project_id,
+      invitationId: invitation_id,
+      accountInvitationId: account_invitation_id,
+      created
+    };
   }
 
   /**

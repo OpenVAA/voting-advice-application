@@ -3,6 +3,7 @@
 --
 -- - private.require_account_admin_manager() - refuse a caller who may not appoint the account's admins
 -- - admin_account_people() - the account's admins and its open invitations
+-- - private.account_invitation_create() - write such a promise and its audit row
 -- - invite_account_admin() - promise the account's admin grant to an address
 -- - withdraw_account_invitation() - take such a promise back
 -- - revoke_account_admin() - take an admin grant on the account away
@@ -65,24 +66,21 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- invite_account_admin: promise an account's admin grant to an address, and answer the invitation's id
+-- private.account_invitation_create: promise an account's admin grant to an address, for a caller already checked, and answer the invitation's id
 --
--- Nothing is mailed. The address is stored trimmed and lower-cased, and one no invitation can go to is 22023. An address already invited to the account, or whose user already administers it, is 23505. Recorded as `invitation.insert` on the account, without the address.
+-- The address is stored trimmed and lower-cased, and one no invitation can go to is 22023. An address already invited to the account, or whose user already administers it, is 23505. Recorded as `invitation.insert` on the account, without the address. `p_function` names the caller in the messages.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.invite_account_admin (p_account_id uuid, p_email text) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION private.account_invitation_create (p_function text, p_account_id uuid, p_email text) RETURNS uuid LANGUAGE plpgsql
 SET
   search_path = '' AS $$
 DECLARE
   v_email text := lower(btrim(p_email));
   v_id uuid;
 BEGIN
-  PERFORM private.require_account_admin_manager('invite_account_admin', p_account_id);
-  PERFORM private.require_account('invite_account_admin', p_account_id);
-
   IF v_email IS NULL
      OR v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
      OR private.is_placeholder_email(v_email) THEN
-    RAISE EXCEPTION 'invite_account_admin: the address is not one an invitation can be sent to'
+    RAISE EXCEPTION '%: the address is not one an invitation can be sent to', p_function
       USING ERRCODE = '22023';
   END IF;
 
@@ -92,7 +90,7 @@ BEGIN
     JOIN auth.users u ON u.id = g.user_id
     WHERE g.scope = 'account' AND g.target_id = p_account_id AND g.role = 'admin' AND lower(btrim(u.email)) = v_email
   ) THEN
-    RAISE EXCEPTION 'invite_account_admin: the address administers the account already'
+    RAISE EXCEPTION '%: the address administers the account already', p_function
       USING ERRCODE = '23505';
   END IF;
 
@@ -111,6 +109,22 @@ BEGIN
   );
 
   RETURN v_id;
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- invite_account_admin: invite an address to administer an account, and answer the invitation's id
+--
+-- Nothing is mailed. The refusals of the address are those of private.account_invitation_create.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.invite_account_admin (p_account_id uuid, p_email text) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  PERFORM private.require_account_admin_manager('invite_account_admin', p_account_id);
+  PERFORM private.require_account('invite_account_admin', p_account_id);
+
+  RETURN private.account_invitation_create('invite_account_admin', p_account_id, p_email);
 END;
 $$;
 
@@ -185,7 +199,8 @@ END;
 $$;
 
 REVOKE
-EXECUTE ON FUNCTION private.require_account_admin_manager (text, uuid)
+EXECUTE ON FUNCTION private.require_account_admin_manager (text, uuid),
+private.account_invitation_create (text, uuid, text)
 FROM
   PUBLIC,
   anon,

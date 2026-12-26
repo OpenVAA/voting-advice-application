@@ -274,7 +274,7 @@ method SupabaseAdminWriter.setAccountLimits: (accountId: string, { maxProjects, 
 method SupabaseAdminWriter.setPrimaryProjectHost: (projectId: string, host: string) => Promise<ProjectHostOutcome>
 method SupabaseAdminWriter.setProjectFeatures: (projectId: string, features: ReadonlyArray<string> | null) => Promise<SetProjectFeaturesOutcome>
 method SupabaseAdminWriter.setProjectStatus: (projectId: string, status: ProjectStatus) => Promise<SetProjectStatusOutcome>
-method SupabaseAdminWriter.setUpAccount: ({ key, accountName, projectName, defaultLocale, locales, subdomain, adminEmail, limits }: SetUpAccountOptions) => Promise<SetUpAccountOutcome>
+method SupabaseAdminWriter.setUpAccount: ({ key, accountName, projectName, defaultLocale, locales, subdomain, adminEmail, accountAdminEmail, limits }: SetUpAccountOptions) => Promise<SetUpAccountOutcome>
 method SupabaseAdminWriter.suspendAccount: (accountId: string, reason: string) => Promise<AccountOperationOutcome>
 method SupabaseAdminWriter.suspendProject: (projectId: string, reason: string) => Promise<AccountOperationOutcome>
 method SupabaseAdminWriter.withdrawAccountInvitation: (accountId: string, invitationId: string) => Promise<WithdrawAccountInvitationOutcome>
@@ -507,7 +507,7 @@ outcome SetUpAccountOutcome: { type: "key-reused"; }
 outcome SetUpAccountOutcome: { type: "no-tenant-zone"; }
 outcome SetUpAccountOutcome: { type: "project-limit"; }
 outcome SetUpAccountOutcome: { type: "reserved-label"; }
-outcome SetUpAccountOutcome: { type: "success"; accountId: string; projectId: string; invitationId: string; created: boolean; }
+outcome SetUpAccountOutcome: { type: "success"; accountId: string; projectId: string; invitationId: string | null; accountInvitationId: string | null; created: boolean; }
 outcome SupportTicketsAcrossOutcome: { type: "failure"; }
 outcome SupportTicketsAcrossOutcome: { type: "invalid"; }
 outcome SupportTicketsAcrossOutcome: { type: "success"; page: SupportTicketsAcrossPage; }
@@ -735,8 +735,9 @@ type ProjectsOverviewQuery.page: number
 type ProjectsOverviewQuery.projectId?: string | undefined
 type ProjectsOverviewQuery.q?: string | undefined
 type ProjectsOverviewQuery.status?: "active" | "archived" | "suspended" | undefined
+type SetUpAccountOptions.accountAdminEmail?: string | undefined
 type SetUpAccountOptions.accountName: string
-type SetUpAccountOptions.adminEmail: string
+type SetUpAccountOptions.adminEmail?: string | undefined
 type SetUpAccountOptions.defaultLocale: string
 type SetUpAccountOptions.key: string
 type SetUpAccountOptions.limits?: AccountLimits | undefined

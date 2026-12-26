@@ -257,7 +257,8 @@ CREATE TABLE private.account_set_ups (
   account_id uuid,
   project_id uuid,
   invitation_id uuid,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  account_invitation_id uuid
 );
 
 ALTER TABLE private.account_set_ups ENABLE ROW LEVEL SECURITY;
@@ -270,45 +271,49 @@ FROM
   service_role;
 
 --------------------------------------------------------------------------------
--- set_up_account: create an account with its limits, its first project and that project's first admin invitation, once per key
+-- set_up_account: create an account with its limits, its first project and the invitations of the project's and the account's first admins, once per key
 --
 -- One transaction: any refusal leaves nothing behind, the key included. A repeat of the call with the same key and the same arguments creates nothing and answers the first call's ids with `created` false; the same key with other arguments is refused with OV110. Of two concurrent calls with one key, the second waits and then answers as a repeat.
 --
--- Answers `{ account_id, project_id, invitation_id, created }`. The project starts closed to voters, and nothing is mailed. The caller must operate the deployment, else 42501; a blank name and an address no invitation can go to are 22023, and the refusals of a new project (public.create_project, OV108 and OV109) pass through.
+-- `p_admin_email` is invited to administer the project and `p_account_admin_email` the account with all its projects; at least one is stated.
+--
+-- Answers `{ account_id, project_id, invitation_id, account_invitation_id, created }`, NULL for an invitation not asked for. The project starts closed to voters, and nothing is mailed. The caller must operate the deployment, else 42501; a blank name, no address and an address no invitation can go to are 22023, and the refusals of a new project (public.create_project, OV108 and OV109) pass through.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.set_up_account (
   p_key text,
   p_account_name text,
   p_project_name text,
   p_default_locale text,
-  p_admin_email text,
+  p_admin_email text DEFAULT NULL,
   p_locales text[] DEFAULT NULL,
   p_subdomain text DEFAULT NULL,
   p_max_projects integer DEFAULT NULL,
   p_allowed_features text[] DEFAULT NULL,
   p_max_archived_projects integer DEFAULT NULL,
   p_max_storage_bytes bigint DEFAULT NULL,
-  p_max_daily_mails integer DEFAULT NULL
+  p_max_daily_mails integer DEFAULT NULL,
+  p_account_admin_email text DEFAULT NULL
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
-  v_email text := lower(btrim(p_admin_email));
+  v_email text := NULLIF(lower(btrim(p_admin_email)), '');
+  v_account_email text := NULLIF(lower(btrim(p_account_admin_email)), '');
   v_hash bytea := sha256(convert_to(jsonb_build_array(
     btrim(p_account_name), p_project_name, p_default_locale, v_email, p_locales, p_subdomain, p_max_projects, p_allowed_features
   )::text || CASE
-    -- A key used before these limits existed still answers its repeat.
+    -- An argument added later is hashed only when stated, so a key used before it still answers its repeat.
     WHEN num_nonnulls(p_max_archived_projects, p_max_storage_bytes, p_max_daily_mails) > 0
       THEN jsonb_build_array(p_max_archived_projects, p_max_storage_bytes, p_max_daily_mails)::text
     ELSE ''
-  END, 'UTF8'));
+  END || COALESCE(to_jsonb(v_account_email)::text, ''), 'UTF8'));
   v_set_up private.account_set_ups%ROWTYPE;
   v_created boolean;
 BEGIN
   PERFORM private.require_operator('set_up_account');
 
-  IF NULLIF(btrim(p_key), '') IS NULL OR NULLIF(btrim(p_account_name), '') IS NULL OR NULLIF(v_email, '') IS NULL THEN
-    RAISE EXCEPTION 'set_up_account: p_key, p_account_name and p_admin_email must each be stated'
+  IF NULLIF(btrim(p_key), '') IS NULL OR NULLIF(btrim(p_account_name), '') IS NULL OR COALESCE(v_email, v_account_email) IS NULL THEN
+    RAISE EXCEPTION 'set_up_account: p_key, p_account_name and one admin''s address must be stated'
       USING ERRCODE = '22023';
   END IF;
 
@@ -328,16 +333,25 @@ BEGIN
       gen_random_uuid(), v_set_up.account_id, p_project_name, p_default_locale, p_locales, false, p_subdomain
     );
 
-    v_set_up.invitation_id := (
-      public.create_invitations(
-        v_set_up.project_id,
-        jsonb_build_array(jsonb_build_object('scope', 'project', 'role', 'admin', 'email', v_email)),
-        false
-      ) -> 0 ->> 'id'
-    )::uuid;
+    IF v_email IS NOT NULL THEN
+      v_set_up.invitation_id := (
+        public.create_invitations(
+          v_set_up.project_id,
+          jsonb_build_array(jsonb_build_object('scope', 'project', 'role', 'admin', 'email', v_email)),
+          false
+        ) -> 0 ->> 'id'
+      )::uuid;
+    END IF;
+
+    IF v_account_email IS NOT NULL THEN
+      v_set_up.account_invitation_id := private.account_invitation_create(
+        'set_up_account', v_set_up.account_id, v_account_email
+      );
+    END IF;
 
     UPDATE private.account_set_ups s
-    SET account_id = v_set_up.account_id, project_id = v_set_up.project_id, invitation_id = v_set_up.invitation_id
+    SET account_id = v_set_up.account_id, project_id = v_set_up.project_id,
+        invitation_id = v_set_up.invitation_id, account_invitation_id = v_set_up.account_invitation_id
     WHERE s.key = p_key;
   ELSE
     SELECT * INTO v_set_up FROM private.account_set_ups s WHERE s.key = p_key;
@@ -352,6 +366,7 @@ BEGIN
     'account_id', v_set_up.account_id,
     'project_id', v_set_up.project_id,
     'invitation_id', v_set_up.invitation_id,
+    'account_invitation_id', v_set_up.account_invitation_id,
     'created', v_created
   );
 END;
@@ -664,7 +679,8 @@ public.set_up_account (
   text[],
   integer,
   bigint,
-  integer
+  integer,
+  text
 ),
 public.add_project_subdomain (uuid, text, boolean),
 public.admin_accounts (text, integer, integer, uuid),
@@ -701,7 +717,8 @@ public.set_up_account (
   text[],
   integer,
   bigint,
-  integer
+  integer,
+  text
 ) TO authenticated,
 service_role;
 
