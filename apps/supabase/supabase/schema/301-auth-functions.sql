@@ -1008,7 +1008,7 @@ FROM
   authenticated,
   service_role;
 
--- The grant above also reaches the helpers of 114-entitlements.sql. Only definer functions call them, as their owner. private.limits_valid is the CHECK of tables only the owner writes.
+-- The grant above also reaches the helpers of 114-entitlements.sql. Definer functions call them, as their owner. private.limits_valid is the CHECK of tables only the owner writes.
 REVOKE
 EXECUTE ON FUNCTION private.limits_valid (jsonb),
 private.project_limit (uuid, text),
@@ -1025,6 +1025,10 @@ FROM
   anon,
   authenticated,
   service_role;
+
+-- account_access_mail_settings (502-email-helpers.sql) asks it with the service role's rights.
+GRANT
+EXECUTE ON FUNCTION private.feature_allowed (uuid, text) TO service_role;
 
 --------------------------------------------------------------------------------
 -- user_password_set: does this account hold a password?

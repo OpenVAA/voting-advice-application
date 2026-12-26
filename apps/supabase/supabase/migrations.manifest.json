@@ -316,6 +316,10 @@
     {
       "file": "00078_plans_and_limits.sql",
       "sha256": "452d5a4efd64f2e1d5bc929d3ba1231bbf9b0864bac42fc3f327b81fdebb8ed6"
+    },
+    {
+      "file": "00079_one_feature_rule.sql",
+      "sha256": "a21c2a36abfb5820c847f5b39c0ba18cc5b9b627aaa73dfc3420bf06f7998356"
     }
   ]
 }

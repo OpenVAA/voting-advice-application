@@ -120,17 +120,29 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- project_allowed_features: the restricted features a project may use, or NULL for every one
+--
+-- The apps ask it with every settings read, as anon too, and leave out what a stored setting asks for beyond it. It says only which features the project has.
+--
+-- SECURITY DEFINER because no API role reads the entitlements.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_allowed_features (p_project_id uuid) RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT CASE WHEN e.features IS NOT NULL THEN e.features || e.extra_features END
+  FROM private.project_entitlements e
+  WHERE e.project_id = p_project_id;
+$$;
+
+--------------------------------------------------------------------------------
 -- private.feature_allowed: whether a project may use a restricted feature
+--
+-- Every rule of the database that depends on a feature asks it.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.feature_allowed (p_project_id uuid, p_feature text) RETURNS boolean LANGUAGE sql STABLE
 SET
   search_path = '' AS $$
-  SELECT NOT EXISTS (
-    SELECT 1 FROM private.project_entitlements e
-    WHERE e.project_id = p_project_id
-      AND e.features IS NOT NULL
-      AND p_feature <> ALL (e.features || e.extra_features)
-  );
+  SELECT COALESCE(p_feature = ANY (public.project_allowed_features(p_project_id)), true);
 $$;
 
 --------------------------------------------------------------------------------
@@ -241,21 +253,6 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- project_allowed_features: the restricted features a project may use, or NULL for every one
---
--- The apps ask it with every settings read, as anon too, and leave out what a stored setting asks for beyond it. It says only which features the project has.
---
--- SECURITY DEFINER because no API role reads the entitlements.
---------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.project_allowed_features (p_project_id uuid) RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER
-SET
-  search_path = '' AS $$
-  SELECT CASE WHEN e.features IS NOT NULL THEN e.features || e.extra_features END
-  FROM private.project_entitlements e
-  WHERE e.project_id = p_project_id;
-$$;
-
---------------------------------------------------------------------------------
 -- start_voter_session: count one visit to the project's questions or results, and say whether it may go on
 --
 -- Counts nothing and answers true for a project with no limit on `voter_sessions`, for one that is not open to voters, whose pages are closed by other rules, and for a caller who may read the project's entities, who works on it. Past the limit it lets in `voter_session_grace` percent more, and everyone while the voter app is protected. A visit it refuses is not counted.
@@ -302,7 +299,7 @@ EXECUTE ON FUNCTION public.project_allowed_features (uuid),
 public.start_voter_session (uuid) TO anon,
 authenticated;
 
--- account_access_mail_settings asks it with the service role's rights.
+-- private.feature_allowed asks it with the service role's rights for account_access_mail_settings.
 GRANT
 EXECUTE ON FUNCTION public.project_allowed_features (uuid) TO service_role;
 
