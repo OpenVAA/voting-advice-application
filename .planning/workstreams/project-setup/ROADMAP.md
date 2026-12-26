@@ -8,7 +8,7 @@ This file is the roadmap of the `project-setup` workstream (branch `claude/proje
 
 ## Phases
 
-- [ ] **Phase 300: Project Setup Wizard** — questions about languages, elections, constituencies and registration set an empty project up
+- [x] **Phase 300: Project Setup Wizard** — questions about languages, elections, constituencies and registration set an empty project up
 - [ ] **Phase 301: Project Workbook** — one spreadsheet with a sheet per thing to fill, made from the wizard's answers
 - [ ] **Phase 302: Agent Guide** — an agent fills the workbook or project file, and an administrator imports it
 - [ ] **Phase 303: Seams for an MCP Server** — what a downstream needs to host one
@@ -61,7 +61,7 @@ This file is the roadmap of the `project-setup` workstream (branch `claude/proje
 
 | Phase | Plans | Status |
 |---|---|---|
-| 300 | 0/1 | In progress |
+| 300 | 1/1 | Built, awaits review |
 | 301 | TBD | Awaits the operator |
 | 302 | TBD | Awaits the operator |
 | 303 | TBD | Awaits the operator |

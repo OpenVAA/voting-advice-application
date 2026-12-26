@@ -24,14 +24,14 @@
 
 ### The wizard (WIZ)
 
-- [ ] **WIZ-01**: An administrator of an empty project is offered the wizard on the Admin App's front page, and can pass it by.
-- [ ] **WIZ-02**: The wizard asks which languages the project is offered in and which is the default, before any name is written, and every name has a field for each chosen language.
-- [ ] **WIZ-03**: It asks for one or several elections, each with a name, an optional day and one of the four nomination shapes.
-- [ ] **WIZ-04**: It asks how the constituencies are arranged: one for the whole area, one set for every election, a set for each election, or smaller ones inside larger ones with a level for each election.
-- [ ] **WIZ-05**: It asks who answers in the Contestant App and how they register, and offers only the entity types the elections admit and the ways the deployment has. With nobody chosen the Contestant App is closed.
-- [ ] **WIZ-06**: It shows a summary, then writes the languages, the settings, the elections and the constituency groups. A failure half-way can be repeated without duplicates.
-- [ ] **WIZ-07**: Taken again, it is filled with the stored answers, changes what it made before and removes what is no longer needed.
-- [ ] **WIZ-08**: It works by keyboard and screen reader, in light and dark, on a phone, and in all seven languages.
+- [x] **WIZ-01**: An administrator of an empty project is offered the wizard on the Admin App's front page, and can pass it by.
+- [x] **WIZ-02**: The wizard asks which languages the project is offered in and which is the default, before any name is written, and every name has a field for each chosen language.
+- [x] **WIZ-03**: It asks for one or several elections, each with a name, an optional day and one of the four nomination shapes.
+- [x] **WIZ-04**: It asks how the constituencies are arranged: one for the whole area, one set for every election, a set for each election, or smaller ones inside larger ones with a level for each election.
+- [x] **WIZ-05**: It asks who answers in the Contestant App and how they register, and offers only the entity types the elections admit and the ways the deployment has. With nobody chosen the Contestant App is closed.
+- [x] **WIZ-06**: It shows a summary, then writes the languages, the settings, the elections and the constituency groups. A failure half-way can be repeated without duplicates.
+- [x] **WIZ-07**: Taken again, it is filled with the stored answers, changes what it made before and removes what is no longer needed.
+- [x] **WIZ-08**: It works by keyboard and screen reader, in light and dark, on a phone, and in all seven languages.
 
 ### The workbook (BOOK)
 
@@ -61,7 +61,7 @@
 
 | Requirements | Phase | Status |
 |---|---|---|
-| WIZ-01 to WIZ-08 | 300 | In progress |
+| WIZ-01 to WIZ-08 | 300 | Built, awaits review |
 | BOOK-01 to BOOK-05 | 301 | Not approved |
 | AGENT-01, AGENT-02 | 302 | Not approved |
 | SEAM-01 to SEAM-03 | 303 | Not approved |
