@@ -15,6 +15,7 @@ export type {
 export * as interchangeFields from './core/fields';
 export * from './core/format';
 export * from './core/fromStoredRows';
+export * from './core/jsonSchema';
 export * from './core/localizedValues';
 export * from './core/parse';
 export * from './core/parseImport';

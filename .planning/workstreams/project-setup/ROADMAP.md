@@ -10,7 +10,7 @@ This file is the roadmap of the `project-setup` workstream (branch `claude/proje
 
 - [x] **Phase 300: Project Setup Wizard** — questions about languages, elections, constituencies and registration set an empty project up
 - [x] **Phase 301: Project Workbook** — one spreadsheet with a sheet per thing to fill, made from the wizard's answers
-- [ ] **Phase 302: Agent Guide** — an agent fills the workbook or project file, and an administrator imports it
+- [x] **Phase 302: Agent Guide** — an agent fills the workbook or project file, and an administrator imports it
 - [ ] **Phase 303: Seams for an MCP Server** — what a downstream needs to host one
 
 ## Phase Details
@@ -45,7 +45,7 @@ This file is the roadmap of the `project-setup` workstream (branch `claude/proje
 **Requirements**: AGENT-01, AGENT-02
 **Success Criteria** (what must be TRUE):
   1. An agent given the guide alone writes a file that imports without an error.
-**Plans**: TBD
+**Plans**: 302-01
 
 ### Phase 303: Seams for an MCP Server
 **Goal**: A downstream hosts an MCP server without editing an upstream file.
@@ -62,6 +62,6 @@ This file is the roadmap of the `project-setup` workstream (branch `claude/proje
 | Phase | Plans | Status |
 |---|---|---|
 | 300 | 1/1 | Built, awaits review |
-| 301 | 301-01 | Built 2026-12-26, awaits review |
-| 302 | TBD | Awaits the operator |
+| 301 | 301-01 | Built and reviewed 2026-12-26 |
+| 302 | 302-01 | Built 2026-12-26, awaits review |
 | 303 | TBD | Awaits the operator |

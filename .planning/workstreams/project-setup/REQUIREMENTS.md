@@ -10,7 +10,7 @@
 **Operator rulings, 2026-12-26:**
 
 - **R1 A milestone of its own:** the wizard, the workbook and the agent work are one new milestone.
-- **R2 The wizard first:** Phase 300 was shown to the operator before Phase 301 started. The operator approved Phase 301 on 2026-12-26. Phases 302 and 303 are not approved.
+- **R2 The wizard first:** Phase 300 was shown to the operator before Phase 301 started. The operator approved Phase 301 on 2026-12-26. The operator approved Phase 302 on the same day, after the review of 301. Phase 303 is not approved.
 - **R4 The workbook checks itself (2026-12-26):** the file validates what is filled in as far as a spreadsheet can. It uses the formats of the other Admin imports, and the existing machinery wherever possible, the validation and the way errors show included.
 - **R5 Groups on the constituencies (2026-12-26):** in the workbook a constituency names its group in a column of its own, as a question names its category. JSON and CSV keep the group's list.
 - **R3 The split:** what a single deployment can use is built here. What needs several customers in one installation, a hosted MCP server first of all, is a downstream's own work; Phase 303 gives it the seams it needs.
@@ -45,8 +45,8 @@
 
 ### Agents (AGENT)
 
-- [ ] **AGENT-01**: A guide tells an agent, with or without the Supabase MCP server, how to fill a project file or workbook that an administrator then imports, and why it does not write to the database directly.
-- [ ] **AGENT-02**: The formats an agent needs are published in a form it can read, and held to the code by a test.
+- [x] **AGENT-01**: A guide tells an agent, with or without the Supabase MCP server, how to fill a project file or workbook that an administrator then imports, and why it does not write to the database directly.
+- [x] **AGENT-02**: The formats an agent needs are published in a form it can read, and held to the code by a test.
 
 ### Seams for a hosted MCP server (SEAM)
 
@@ -64,6 +64,6 @@
 | Requirements | Phase | Status |
 |---|---|---|
 | WIZ-01 to WIZ-08 | 300 | Built, awaits review |
-| BOOK-01 to BOOK-05 | 301 | Built, awaits review |
-| AGENT-01, AGENT-02 | 302 | Not approved |
+| BOOK-01 to BOOK-05 | 301 | Built, reviewed |
+| AGENT-01, AGENT-02 | 302 | Built, awaits review |
 | SEAM-01 to SEAM-03 | 303 | Not approved |

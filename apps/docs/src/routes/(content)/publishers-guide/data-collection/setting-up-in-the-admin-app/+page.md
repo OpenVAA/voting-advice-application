@@ -130,6 +130,8 @@ Instead of going through the steps page by page, you can write everything into o
 
 A new question or category stays a draft unless its `draft` cell says `FALSE`. Under **Columns** you can take all sheets and columns, also those that are rarely used.
 
+An AI agent can fill in the file for you: see [Filling a project with an AI agent](/publishers-guide/data-collection/filling-with-an-ai-agent).
+
 ## Keep a copy
 
 **Whole project** downloads the project's content in one file, as a workbook or as JSON, which keeps everything exactly: the electoral structure, the questions, the parties and candidates, the nominations and, unless you untick them, the answers. Download one before large changes, and import it into a new project to start from the same content. Settings, reworded texts, images and accounts are not in the file.
