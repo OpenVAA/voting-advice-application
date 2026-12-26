@@ -1,6 +1,6 @@
 # Schema Reference
 
-Column listing for the OpenVAA Supabase schema. The applied `public` schema holds 25 tables and the `private` schema 16 (`select table_schema, count(*) from information_schema.tables where table_schema in ('public','private') and table_type = 'BASE TABLE' group by 1`; the schema files hold 40 `CREATE TABLE` statements, 25 in `public` and 15 in `private`). 23 of the `public` tables are listed below, `admin_jobs` and `feedback` are not; eleven of the `private` ones, `account_limits`, `account_invitations`, `suspensions`, `account_removals`, `account_set_ups`, `mail_counts`, `deployment_settings`, `admin_contact_opt_ins`, `access_throttle`, `identity_registrations` and `identity_match_values`, are listed, and the other four, `identity_identifiers`, `mailings`, `mailing_recipients` and `mail_allowance_takes`, are described with the functions that use them. The test-only `private.invitation_link_witness`, which no schema file creates, is listed after them. Source: `apps/supabase/supabase/schema/` (58 SQL files, `git ls-files apps/supabase/supabase/schema | wc -l`).
+Column listing for the OpenVAA Supabase schema. The applied `public` schema holds 25 tables and the `private` schema 19 (`select table_schema, count(*) from information_schema.tables where table_schema in ('public','private') and table_type = 'BASE TABLE' group by 1`; the schema files hold 43 `CREATE TABLE` statements, 25 in `public` and 18 in `private`). 23 of the `public` tables are listed below, `admin_jobs` and `feedback` are not; fourteen of the `private` ones, `account_limits`, `plans`, `project_entitlements`, `project_usage`, `account_invitations`, `suspensions`, `account_removals`, `account_set_ups`, `mail_counts`, `deployment_settings`, `admin_contact_opt_ins`, `access_throttle`, `identity_registrations` and `identity_match_values`, are listed, and the other four, `identity_identifiers`, `mailings`, `mailing_recipients` and `mail_allowance_takes`, are described with the functions that use them. The test-only `private.invitation_link_witness`, which no schema file creates, is listed after them. Source: `apps/supabase/supabase/schema/` (63 SQL files, `git ls-files apps/supabase/supabase/schema | wc -l`).
 
 ## Table Reference
 
@@ -487,6 +487,22 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 - max_daily_mails: integer NULL -- how many mails all its projects together may send to many within 24 hours; held by `mail_allowance_take`, and counted by `private.account_daily_mails`
 - Enforced by `enforce_project_account_rules` on `public.projects` for every writer: `OV108` over `max_projects`, `OV111` over `max_archived_projects`, `OV109` for a feature outside `allowed_features`
 
+**plans** (114-entitlements.sql)
+
+- Schema `private`; RLS enabled, REVOKE ALL from every API role. Written by `save_plan` and `delete_plan` alone
+- key: text PK, name: text, limits: jsonb (keyword to whole number, `private.limits_valid`), features: text[] NULL for every one, is_default: boolean, at most one true
+
+**project_entitlements** (114-entitlements.sql)
+
+- Schema `private`; RLS enabled, REVOKE ALL from every API role. Written by `set_project_plan` and `set_project_extras`. No row means no limits and every feature
+- project_id: uuid PK, FK -> projects ON DELETE CASCADE; plan_key, plan_name, limits, features: a copy of the plan as it was when given; extra_limits, extra_features: added on top
+- voters_close_at, contestants_close_at: when each app's time runs out, kept by `private.set_closing_times`
+- Ask `private.project_limit(project, key)` and `private.feature_allowed(project, feature)`, never the table. A contestant over the limit is `OV112`, extras without a plan `OV113`
+
+**project_usage** (114-entitlements.sql)
+
+- Schema `private`; RLS enabled, REVOKE ALL from every API role. One row per project and counted or timed key: used, since. Kept for every project, with or without a plan
+
 **suspensions** (308-account-limits.sql)
 
 - Schema `private`; RLS enabled, REVOKE ALL from every API role
@@ -921,6 +937,7 @@ How an operator (the service role or a global admin) sets up and manages the dep
 | --- | --- |
 | set_up_account | An account, its limits, its first project with an optional subdomain and the invitations of the project's admin, the account's admin or both in one transaction, under a caller's key: the same key and arguments answer the same ids with `created` false, other arguments are `OV110`. Mails nothing; the project starts closed to voters |
 | set_account_limits | The one writer of an existing account's limits |
+| plans, save_plan, delete_plan, set_project_plan, set_project_extras, project_entitlements | Plans and what a project was given (`528-plan-rpcs.sql`); the last asks `project.edit_project_settings`, the others an operator. `99u` |
 | suspend_account, resume_account, suspend_project, resume_project | Add or remove one reason; the status returns to active only when no reason is left |
 | add_project_subdomain | Adds a subdomain host under the tenant zone to a project. Asks `account.manage_projects` on the project's account through `private.require_project_permission` |
 | admin_project_news | Each project's creation and first opening to voters, newest first, of the accounts whose projects the caller manages |

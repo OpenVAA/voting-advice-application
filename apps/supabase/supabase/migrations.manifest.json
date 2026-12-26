@@ -312,6 +312,10 @@
     {
       "file": "00077_project_templates.sql",
       "sha256": "fd3d9507a3c6b7f19080c11ac3ada216ba8b8f1690c00184ab1af7e7266de99e"
+    },
+    {
+      "file": "00078_plans_and_limits.sql",
+      "sha256": "452d5a4efd64f2e1d5bc929d3ba1231bbf9b0864bac42fc3f327b81fdebb8ed6"
     }
   ]
 }

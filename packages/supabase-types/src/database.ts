@@ -1866,6 +1866,7 @@ export type Database = {
         Returns: string;
       };
       custom_access_token_hook: { Args: { p_event: Json }; Returns: Json };
+      delete_plan: { Args: { p_key: string }; Returns: undefined };
       delete_storage_object: { Args: { p_bucket: string; p_file_path: string }; Returns: undefined };
       dismiss_contestant_notice: { Args: { p_project_id: string; p_request_id: string }; Returns: undefined };
       effective_contestant_editing: { Args: { p_project_id: string }; Returns: string };
@@ -2048,8 +2049,11 @@ export type Database = {
         };
         Returns: Database['public']['Enums']['nomination_admission'];
       };
+      plans: { Args: Record<PropertyKey, never>; Returns: Json };
       project_admin_contact: { Args: { p_project_id: string }; Returns: Json };
+      project_allowed_features: { Args: { p_project_id: string }; Returns: Array<string> };
       project_default_locale: { Args: { p_project_id: string }; Returns: string };
+      project_entitlements: { Args: { p_project_id: string }; Returns: Json };
       project_features: { Args: { p_project_id: string }; Returns: Array<string> };
       project_for_host: { Args: { p_host: string }; Returns: string };
       project_locale_settings: { Args: { p_project_id: string }; Returns: Json };
@@ -2077,6 +2081,10 @@ export type Database = {
       resume_account: { Args: { p_account_id: string; p_reason: string }; Returns: undefined };
       resume_project: { Args: { p_project_id: string; p_reason: string }; Returns: undefined };
       revoke_account_admin: { Args: { p_account_id: string; p_grant_id: string }; Returns: undefined };
+      save_plan: {
+        Args: { p_features: Array<string>; p_is_default: boolean; p_key: string; p_limits: Json; p_name: string };
+        Returns: undefined;
+      };
       send_email_hook: { Args: { event: Json }; Returns: Json };
       set_account_limits: {
         Args: {
@@ -2099,11 +2107,16 @@ export type Database = {
         };
         Returns: Json;
       };
+      set_project_extras: {
+        Args: { p_features: Array<string>; p_limits: Json; p_project_id: string };
+        Returns: undefined;
+      };
       set_project_features: { Args: { p_features: Array<string>; p_project_id: string }; Returns: undefined };
       set_project_locales: {
         Args: { p_default_locale: string; p_locales: Array<string>; p_project_id: string };
         Returns: undefined;
       };
+      set_project_plan: { Args: { p_plan_key: string; p_project_id: string }; Returns: undefined };
       set_project_status: {
         Args: { p_project_id: string; p_status: Database['public']['Enums']['project_status'] };
         Returns: undefined;
@@ -2126,6 +2139,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      start_voter_session: { Args: { p_project_id: string }; Returns: boolean };
       storage_has_room: { Args: { p_bytes: number; p_project: string }; Returns: boolean };
       storage_path_can: {
         Args: {

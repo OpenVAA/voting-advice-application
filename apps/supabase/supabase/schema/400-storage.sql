@@ -238,12 +238,13 @@ BEGIN
       RETURN false;
     END IF;
 
-    -- The lifecycle status: an entity-scope write is refused while the project is not `active`. The status is read inline, like the setting above.
+    -- The lifecycle status: an entity-scope write is refused while the project is not `active`, and once the time its plan gives the Contestant App has run out. The status is read inline, like the setting above.
     IF p_verb = 'write' AND NOT EXISTS (
       SELECT 1
       FROM public.projects p
       WHERE p.id = v_project_id
         AND p.status = 'active'
+        AND NOT private.contestant_time_over(p.id)
     ) THEN
       RETURN false;
     END IF;

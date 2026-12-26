@@ -46,7 +46,7 @@ $$;
 --------------------------------------------------------------------------------
 -- private.effective_project_features: the feature keywords a project may use now
 --
--- Its own list, or the deployment's `default_features` when it has none, without the keywords its account's limits leave out. NULL for a project that does not exist.
+-- Its own list, or the deployment's `default_features` when it has none, without the keywords its account's limits or its own entitlements leave out. NULL for a project that does not exist.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.effective_project_features (p_project_id uuid) RETURNS text[] LANGUAGE sql STABLE
 SET
@@ -54,7 +54,8 @@ SET
   SELECT ARRAY(
     SELECT f.keyword
     FROM unnest(COALESCE(p.features, (SELECT s.default_features FROM private.deployment_settings s))) WITH ORDINALITY AS f (keyword, position)
-    WHERE l.allowed_features IS NULL OR f.keyword = ANY (l.allowed_features)
+    WHERE (l.allowed_features IS NULL OR f.keyword = ANY (l.allowed_features))
+      AND private.feature_allowed(p.id, f.keyword)
     ORDER BY f.position
   )
   FROM public.projects p

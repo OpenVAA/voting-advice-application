@@ -89,7 +89,7 @@ FROM
 --
 -- Status. Writing `active` lifts the project's own `manual` reason and no other; while another reason is left the project is stored `suspended`, a new project of a suspended account included. A project that moves to another account keeps only the reasons that still apply to it.
 --
--- Limits. A project that is created, unarchived or moved into an account that already holds `max_projects` other projects that are not archived is refused with OV108, and one that is archived, or moved in archived, past `max_archived_projects` with OV111. A written feature list with a keyword outside `allowed_features` is refused with OV109. Lowering a limit touches no project: those past it stay as they are, and private.effective_project_features drops a keyword no longer allowed.
+-- Limits. A project that is created, unarchived or moved into an account that already holds `max_projects` other projects that are not archived is refused with OV108, and one that is archived, or moved in archived, past `max_archived_projects` with OV111. A written feature list with a keyword outside `allowed_features`, or outside what the project's own entitlements allow, is refused with OV109. Lowering a limit touches no project: those past it stay as they are, and private.effective_project_features drops a keyword no longer allowed.
 --
 -- SECURITY DEFINER because no API role reads the two tables, and the caller may not read every project of the account.
 --------------------------------------------------------------------------------
@@ -152,8 +152,13 @@ BEGIN
       USING ERRCODE = 'OV111';
   END IF;
 
-  IF v_features_change AND NOT (NEW.features <@ v_limits.allowed_features) THEN
-    RAISE EXCEPTION 'projects: the account may not use every one of these features'
+  IF v_features_change
+    AND (
+      NOT (NEW.features <@ v_limits.allowed_features)
+      OR EXISTS (SELECT 1 FROM unnest(NEW.features) AS f (keyword) WHERE NOT private.feature_allowed(NEW.id, f.keyword))
+    )
+  THEN
+    RAISE EXCEPTION 'projects: the account or the project may not use every one of these features'
       USING ERRCODE = 'OV109';
   END IF;
 

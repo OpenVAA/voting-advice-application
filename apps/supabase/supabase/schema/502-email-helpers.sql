@@ -53,7 +53,7 @@ FROM
 --
 -- `overrides` holds only the translation overrides the account-access mails read, `dynamic.appName` and the keys starting `accountAccess.`, from `app_settings.customization.translationOverrides`; each is an object of locale to text, so a value that is not an object is left out, a member that is not a string is dropped and an object left empty is dropped. A project with no settings row or no overrides answers an empty `overrides` object.
 --
--- `branding` holds what the mails are drawn in: `lightTheme` is the light theme's inputs, `customization.theme.light`, when it is an object, and `lightLogoPath` is the light logo's storage path, `customization.publisherLogo.path`, when it is a string. Each is JSON null otherwise, a project with no settings row included. `lightLogoPathByLocale` holds the storage path of each locale's own light logo, `customization.publisherLogo.byLocale.<locale>.path`, when it is a string; an entry of any other shape is left out, and a `byLocale` that is absent or not an object answers an empty object. Only the JSON types are checked here; the Edge Functions validate the colours and every path before they use them. Nothing else of the customisation is answered: not the dark theme, the font, the favicon, a dark logo, a logo's size, the posters or the publisher name.
+-- `branding` holds what the mails are drawn in: `lightTheme` is the light theme's inputs, `customization.theme.light`, when it is an object, and `lightLogoPath` is the light logo's storage path, `customization.publisherLogo.path`, when it is a string. Each is JSON null otherwise, a project with no settings row included. `lightLogoPathByLocale` holds the storage path of each locale's own light logo, `customization.publisherLogo.byLocale.<locale>.path`, when it is a string; an entry of any other shape is left out, and a `byLocale` that is absent or not an object answers an empty object. Only the JSON types are checked here; the Edge Functions validate the colours and every path before they use them. All three are empty for a project that may not use `branding` (public.project_allowed_features). Nothing else of the customisation is answered: not the dark theme, the font, the favicon, a dark logo, a logo's size, the posters or the publisher name.
 --
 -- `senderName` and `adminContact` are what a mail of the project may carry as its sender's display name and its reply-to address; the sending address is the deployment's own. `senderName` is the stored `mail.senderName` when it is a JSON string of 1 to 64 characters, holding no control character (U+0001 to U+001F, U+007F to U+009F, so no CR, LF or tab) and none of `<`, `>`, `"` and backslash, and not made of white space alone: the rule `isMailSenderName` in @openvaa/app-shared applies to the same value. Both character sets are written as code points rather than as a locale's classes, so the rule does not change with the database's locale: the control characters are Unicode's `Cc`, and the white space is what JavaScript's `trim` removes, less the control characters already refused. Any other value is answered null, so a stored value that could break out of a From header never reaches one. `adminContact` is the answer of public.project_admin_contact: the project's explicit public contact, else null, on which the sender falls back to the deployment's static `admin.email`. It is never a project admin who opted in to support-request notifications: that function reads no address of a user.
 --
@@ -118,7 +118,13 @@ BEGIN
               )
             )
           FROM (
-            SELECT (SELECT s.customization FROM public.app_settings s WHERE s.project_id = pr.id) AS customization
+            SELECT (
+              SELECT s.customization
+              FROM public.app_settings s
+              WHERE
+                s.project_id = pr.id
+                AND COALESCE('branding' = ANY (public.project_allowed_features(pr.id)), true)
+            ) AS customization
           ) b
         ),
         'senderName', (

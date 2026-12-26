@@ -150,7 +150,7 @@ $$;
 --------------------------------------------------------------------------------
 -- mail_allowance: what a project may still send to many within the last 24 hours, and under which limit
 --
--- Two limits hold: p_limit for each project, which is the deployment's and which the calling Edge Function reads from its environment, and the account's `max_daily_mails` for all its projects together. Answers `{ left, limit, shared }` of the one that leaves less; `shared` says that it is the account's. `left` is never below 0.
+-- Two limits hold: p_limit for each project, which is the deployment's and which the calling Edge Function reads from its environment, or the project's own `daily_mails` (114-entitlements.sql) when that is lower, and the account's `max_daily_mails` for all its projects together. Answers `{ left, limit, shared }` of the one that leaves less; `shared` says that it is the account's. `left` is never below 0.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.mail_allowance (p_project_id uuid, p_limit integer) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -159,12 +159,13 @@ SET
   FROM (
     SELECT
       false AS shared,
-      p_limit AS allowed,
-      p_limit - COALESCE((
+      l.max AS allowed,
+      l.max - COALESCE((
         SELECT sum(t.mails)
         FROM private.mail_allowance_takes t
         WHERE t.project_id = p_project_id AND t.taken_at > now() - interval '24 hours'
       ), 0) AS remaining
+    FROM (SELECT LEAST(p_limit, private.project_limit(p_project_id, 'daily_mails')) AS max) l
     UNION ALL
     SELECT true, l.max_daily_mails, l.max_daily_mails - private.account_daily_mails(l.account_id)
     FROM public.projects p
