@@ -2056,7 +2056,7 @@ export type Database = {
       project_open_for_voters: { Args: { p_project_id: string }; Returns: boolean };
       project_primary_host: { Args: { p_project_id: string }; Returns: string };
       project_template: { Args: { p_project_id: string }; Returns: Json };
-      project_templates: { Args: never; Returns: Json };
+      project_templates: { Args: Record<PropertyKey, never>; Returns: Json };
       publish_project_template: {
         Args: { p_content: Json; p_description: string; p_project_id: string; p_version: number };
         Returns: undefined;
