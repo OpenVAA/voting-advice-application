@@ -7,6 +7,8 @@ import {
   FEW_NOMINATIONS_PLACEMENTS,
   getPath,
   ORGANIZATION_MATCHING_METHODS,
+  PLAN_FEATURE_VALUES,
+  PLAN_FEATURES,
   staticSettings,
   SURVEY_PLACEMENTS,
   VIDEO_START_MODES,
@@ -72,8 +74,6 @@ export type SettingField = {
   required?: boolean;
   multiline?: boolean;
   maxLength?: number;
-  /** The feature without which the setting has no effect, or only some of its values have one. */
-  feature?: PlanFeature;
 };
 
 /** One page of settings. */
@@ -158,6 +158,20 @@ function appField(path: FieldPath, type: SettingType, rest: Partial<SettingField
     label: `adminApp.settings.fields.${path}`,
     ...rest
   };
+}
+
+/**
+ * The features without which some of a group's stored settings have no effect.
+ * @param group - The group.
+ */
+export function featuresOfGroup({ store, fields }: SettingsGroup): Array<PlanFeature> {
+  if (store !== 'app') return [];
+  return PLAN_FEATURES.filter((feature) =>
+    PLAN_FEATURE_VALUES[feature].some(
+      (value) =>
+        value.store === 'settings' && fields.some(({ path }) => path.every((member, i) => member === value.path[i]))
+    )
+  );
 }
 
 /** What every group of app settings has in common. */
@@ -254,7 +268,6 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
       appField('access.contestantApp', 'boolean', { hint: 'adminApp.settings.fields.access.contestantAppHint' }),
       appField('access.contestantEditing', 'choice', { options: wordsOf(CONTESTANT_EDITING_VALUES, 'editing') }),
       appField('contestantApp.servedEntityTypes', 'registration', {
-        feature: 'bank_auth',
         hint: 'adminApp.settings.fields.contestantApp.servedEntityTypesHint'
       }),
       {
@@ -415,7 +428,7 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
       appField('header.showHelp', 'boolean'),
       appField('header.showShare', 'boolean'),
       appField('header.background', 'choice', { options: HEADER_BACKGROUND_WORDS }),
-      appField('footer.showCredit', 'boolean', { feature: 'hide_credit' })
+      appField('footer.showCredit', 'boolean')
     ]
   },
   {

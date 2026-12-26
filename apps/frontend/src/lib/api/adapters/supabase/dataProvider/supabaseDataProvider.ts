@@ -44,7 +44,7 @@ import {
   parseStoredLocalizedImage
 } from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
-import { customizationWithin, settingsWithin } from '../utils/withinFeatures';
+import { withinFeatures } from '../utils/withinFeatures';
 import type { LocalizedChoice, StoredImage, StoredSettings, ThemeInput } from '@openvaa/app-shared';
 import type {
   AnyEntityVariantData,
@@ -310,7 +310,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * The admin contact is the project's explicit published contact. A readable row holds it as its own `admin.email`, kept as stored, and an open project with no row has none. Only a closed project's answer asks `project_admin_contact`, in parallel with `get_public_app_settings`, and `admin` is then `{ email }`, that address alone. With no contact no `admin` member is added, so the static `admin.email` stays in force. A project admin's address is never placed here: the function answers only the explicit contact. A failed contact read, or an answer that is not an object with a string `email` that `StoredSettingsSchema`'s address schema accepts, is reported once, without the address, and leaves `admin` unset; it affects no other setting.
    *
-   * A stored setting that asks for a feature the project may not use is left out of either answer by {@link settingsWithin}, and stays stored.
+   * A stored setting that asks for a feature the project may not use is left out of either answer by {@link withinFeatures}, and stays stored.
    *
    * `access.contestantEditing` is the one the database applies, not only the one stored: `effective_contestant_editing` is asked in parallel with the row, and when it answers `locked`, which it does for every project whose lifecycle status is not `active`, a readable row's answer and a closed project's both say `locked`, their other `access` members kept. A failed read is logged and leaves the stored value.
    */
@@ -333,7 +333,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       ]);
 
       // The same parse a readable row gets, so repeated modes collapse, they take their canonical order and an invalid value is rejected and reported in one place.
-      const declared = settingsWithin(this.#parseSettings(storedPublicSettings(answer)), allowedFeatures);
+      const declared = withinFeatures('settings', this.#parseSettings(storedPublicSettings(answer)), allowedFeatures);
       const shipped = dynamicSettings.contestantApp;
 
       return {
@@ -351,7 +351,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       };
     }
 
-    const settings = settingsWithin(this.#parseSettings(data.settings), allowedFeatures);
+    const settings = withinFeatures('settings', this.#parseSettings(data.settings), allowedFeatures);
     if (appliedLock) settings.access = { ...settings.access, ...appliedLock };
 
     // reason: `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults. Aligning the declared type would change a published app-wide contract, so the cast bridges the difference.
@@ -509,7 +509,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * The row is read with `maybeSingle`. A readable row is resolved by {@link resolveCustomization}. Zero rows asks `project_open_for_voters`, as {@link _getAppSettings} does: `true` returns `{}`; `false` reads the subset `get_public_app_settings` answers (the {@link PUBLIC_CUSTOMIZATION_KEYS}, nothing else) and resolves it the same way, so a caller who can read no settings row of a closed project, such as anon on its contestant and admin entry screens, still sees its branding and posters, and its link preview its share image. An RPC error, an answer that is not an object or a non-boolean openness throws. That path asks `project_open_for_voters` a second time per request, beside `_getAppSettings`; it serves only the entry screens of a closed project, so the call is not shared.
    *
-   * A member the project may not use is left out by {@link customizationWithin}, and stays stored.
+   * A member the project may not use is left out by {@link withinFeatures}, and stays stored.
    */
   protected async _getAppCustomization(options?: GetAppCustomizationOptions): Promise<DPDataType['appCustomization']> {
     const [{ data, error }, allowedFeatures] = await Promise.all([
@@ -523,12 +523,12 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       if (!(await this.#isClosedForVoters('getAppCustomization'))) return {};
       const answer = await this.#readPublicSettings('getAppCustomization');
       return this.resolveCustomization(
-        customizationWithin(storedPublicCustomization(answer), allowedFeatures),
+        withinFeatures('customization', storedPublicCustomization(answer), allowedFeatures),
         options
       );
     }
 
-    return this.resolveCustomization(customizationWithin(data.customization, allowedFeatures), options);
+    return this.resolveCustomization(withinFeatures('customization', data.customization, allowedFeatures), options);
   }
 
   /**

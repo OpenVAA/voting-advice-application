@@ -1,4 +1,4 @@
-import type { FeatureKeyword, GrantPermission } from '@openvaa/app-shared';
+import type { FeatureKeyword, GrantPermission, PlanFeature } from '@openvaa/app-shared';
 import type { IconName } from '#lib/components/icon/index.ts';
 import type { Route } from '#lib/routes/index.ts';
 import type { TranslationKey } from '#types/index.ts';
@@ -47,13 +47,15 @@ export type AdminFeaturePage = {
   /** The permission on the project without which the page shows nothing. */
   permission: GrantPermission;
   /** The project feature the page needs. Unset for a page every project has. */
-  feature?: FeatureKeyword;
+  feature?: PlanFeature;
 };
 
 /** What decides which pages are listed, as the protected load answers it. */
 export type AdminPageAccess = {
   /** The feature keywords known to be disabled for the project. One whose state could not be read is not among them, so its pages stay listed. */
   disabledFeatures?: ReadonlyArray<FeatureKeyword>;
+  /** The features the project's plan leaves out. */
+  withheldFeatures?: ReadonlyArray<PlanFeature>;
   /** The caller's permissions on the project. When they could not be read, no page is left out for want of one: the database decides the access. */
   permissions?: ReadonlyArray<GrantPermission> | null;
 };
@@ -210,12 +212,14 @@ export function pagePermission(route: Route): GrantPermission {
  * @returns The pages that need no disabled feature and no permission the caller is known to lack, in the same order.
  */
 export function getOfferedFeaturePages({
-  disabledFeatures,
+  disabledFeatures = [],
+  withheldFeatures = [],
   permissions
 }: AdminPageAccess): ReadonlyArray<AdminFeaturePage> {
+  const missing: ReadonlyArray<PlanFeature> = [...disabledFeatures, ...withheldFeatures];
   return ADMIN_FEATURE_PAGES.filter(
     ({ feature, permission }) =>
-      (!feature || !disabledFeatures?.includes(feature)) && (!permissions || permissions.includes(permission))
+      (!feature || !missing.includes(feature)) && (!permissions || permissions.includes(permission))
   );
 }
 

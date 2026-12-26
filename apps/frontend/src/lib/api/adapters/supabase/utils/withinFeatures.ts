@@ -1,39 +1,40 @@
-import { isFeatureAllowed, isPlainObject, REGISTRATION_MODE } from '@openvaa/app-shared';
-import type { StoredSettings } from '@openvaa/app-shared';
-
-/** The customization members that the feature `branding` allows. */
-const BRANDING_MEMBERS = ['theme', 'font', 'favicon', 'publisherLogo'];
+import { isFeatureAllowed, isPlainObject, PLAN_FEATURE_VALUES, PLAN_FEATURES } from '@openvaa/app-shared';
+import type { PlanFeatureValue } from '@openvaa/app-shared';
 
 /**
- * The stored settings without what asks for a feature the project may not use: hiding the credit in the footer, and registering with an identity provider.
- * @param settings - The parsed settings.
+ * A stored value without what belongs to a feature the project may not use, as {@link PLAN_FEATURE_VALUES} lists it.
+ * @param store - Which stored value it is.
+ * @param stored - The value, validated or not. It is not changed.
  * @param allowed - The features the project may use, or null for every one.
- * @returns The settings that apply.
+ * @returns The value that applies.
  */
-export function settingsWithin(settings: StoredSettings, allowed: ReadonlyArray<string> | null): StoredSettings {
-  const within = { ...settings };
-  if (!isFeatureAllowed(allowed, 'hide_credit')) delete within.footer;
-  const served = within.contestantApp?.servedEntityTypes;
-  if (served && !isFeatureAllowed(allowed, 'bank_auth'))
-    within.contestantApp = {
-      ...within.contestantApp,
-      servedEntityTypes: Object.fromEntries(
-        Object.entries(served).map(([type, { registrationModes }]) => [
-          type,
-          { registrationModes: registrationModes.filter((mode) => mode !== REGISTRATION_MODE.IdentityProvider) }
-        ])
-      )
-    };
-  return within;
+export function withinFeatures<TStored>(
+  store: PlanFeatureValue['store'],
+  stored: TStored,
+  allowed: ReadonlyArray<string> | null
+): TStored {
+  if (allowed === null) return stored;
+  return PLAN_FEATURES.filter((feature) => !isFeatureAllowed(allowed, feature))
+    .flatMap((feature) => PLAN_FEATURE_VALUES[feature])
+    .filter((value) => value.store === store)
+    .reduce((value, { path, item }) => without(value, path, item) as TStored, stored);
 }
 
 /**
- * The stored customization without the project's own look when the project may not use `branding`.
- * @param customization - The unvalidated stored customization.
- * @param allowed - The features the project may use, or null for every one.
- * @returns The customization that applies, still unvalidated.
+ * A copy of a value without what a path leads to.
+ *
+ * An object left empty stays, as a stored `{}` means the same as nothing stored.
  */
-export function customizationWithin(customization: unknown, allowed: ReadonlyArray<string> | null): unknown {
-  if (isFeatureAllowed(allowed, 'branding') || !isPlainObject(customization)) return customization;
-  return Object.fromEntries(Object.entries(customization).filter(([member]) => !BRANDING_MEMBERS.includes(member)));
+function without(value: unknown, path: ReadonlyArray<string>, item?: string): unknown {
+  if (!path.length) return item !== undefined && Array.isArray(value) ? value.filter((v) => v !== item) : value;
+  if (!isPlainObject(value)) return value;
+  const [key, ...rest] = path;
+  if (!rest.length && item === undefined)
+    return Object.fromEntries(Object.entries(value).filter(([member]) => member !== key));
+  return Object.fromEntries(
+    Object.entries(value).map(([member, child]) => [
+      member,
+      key === '*' || member === key ? without(child, rest, item) : child
+    ])
+  );
 }

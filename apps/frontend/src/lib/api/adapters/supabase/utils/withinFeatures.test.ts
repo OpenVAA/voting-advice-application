@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { customizationWithin, settingsWithin } from './withinFeatures';
+import { withinFeatures } from './withinFeatures';
 import type { StoredSettings } from '@openvaa/app-shared';
 
 const SETTINGS: StoredSettings = {
@@ -8,14 +8,15 @@ const SETTINGS: StoredSettings = {
   contestantApp: { servedEntityTypes: { candidate: { registrationModes: ['identity_provider', 'email'] } } }
 };
 
-describe('settingsWithin', () => {
+describe('withinFeatures of the settings', () => {
   it('keeps everything where every feature is allowed or the features are named', () => {
-    expect(settingsWithin(SETTINGS, null)).toEqual(SETTINGS);
-    expect(settingsWithin(SETTINGS, ['bank_auth', 'hide_credit'])).toEqual(SETTINGS);
+    expect(withinFeatures('settings', SETTINGS, null)).toEqual(SETTINGS);
+    expect(withinFeatures('settings', SETTINGS, ['bank_auth', 'hide_credit'])).toEqual(SETTINGS);
   });
 
   it('leaves out what the features do not allow, and nothing else', () => {
-    expect(settingsWithin(SETTINGS, [])).toEqual({
+    expect(withinFeatures('settings', SETTINGS, [])).toEqual({
+      footer: {},
       header: { showHelp: false },
       contestantApp: { servedEntityTypes: { candidate: { registrationModes: ['email'] } } }
     });
@@ -23,12 +24,12 @@ describe('settingsWithin', () => {
   });
 });
 
-describe('customizationWithin', () => {
+describe('withinFeatures of the customization', () => {
   const CUSTOMIZATION = { theme: {}, font: {}, favicon: {}, publisherLogo: {}, publisherName: {}, poster: {} };
 
   it('leaves out the look of its own only without the feature', () => {
-    expect(customizationWithin(CUSTOMIZATION, ['branding'])).toEqual(CUSTOMIZATION);
-    expect(customizationWithin(CUSTOMIZATION, ['llm'])).toEqual({ publisherName: {}, poster: {} });
-    expect(customizationWithin(null, [])).toBeNull();
+    expect(withinFeatures('customization', CUSTOMIZATION, ['branding'])).toEqual(CUSTOMIZATION);
+    expect(withinFeatures('customization', CUSTOMIZATION, ['llm'])).toEqual({ publisherName: {}, poster: {} });
+    expect(withinFeatures('customization', null, [])).toBeNull();
   });
 });

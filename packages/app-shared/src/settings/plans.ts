@@ -1,3 +1,5 @@
+import { REGISTRATION_MODE } from './contestantAppSettings';
+
 /**
  * What a plan can limit and restrict. A plan and a project's copy of it are data of the database, edited without a release; these lists name the keys this version of the app knows how to count, enforce and describe. The database takes any well-formed key, and one that is not here has no effect.
  */
@@ -36,6 +38,34 @@ export const PLAN_FEATURES = ['branding', 'hide_credit', 'bank_auth', 'llm'] as 
 
 /** One of {@link PLAN_FEATURES}. */
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
+
+/** A stored value that belongs to a feature. */
+export type PlanFeatureValue = {
+  store: 'settings' | 'customization';
+  /** Where the value is stored. `*` stands for every member of an object. */
+  path: ReadonlyArray<string>;
+  /** The one item of the list at `path` that belongs to the feature. Unset when the whole value does. */
+  item?: string;
+};
+
+/**
+ * The stored values that have no effect without each feature. The apps leave them out as they read a project, and the Admin App says so where they are set; the database applies its own rules besides. A feature that stores nothing has an empty list and is checked where it is used.
+ */
+export const PLAN_FEATURE_VALUES: Readonly<Record<PlanFeature, ReadonlyArray<PlanFeatureValue>>> = {
+  branding: ['theme', 'font', 'favicon', 'publisherLogo'].map((member) => ({
+    store: 'customization',
+    path: [member]
+  })),
+  hide_credit: [{ store: 'settings', path: ['footer', 'showCredit'] }],
+  bank_auth: [
+    {
+      store: 'settings',
+      path: ['contestantApp', 'servedEntityTypes', '*', 'registrationModes'],
+      item: REGISTRATION_MODE.IdentityProvider
+    }
+  ],
+  llm: []
+};
 
 /**
  * Whether a project may use a feature.

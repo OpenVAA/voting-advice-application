@@ -1,6 +1,6 @@
 import { StoredSettingsSchema } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { APP_SETTING_FIELDS, keyOf, SETTINGS_GROUPS, SETTINGS_WITHOUT_FIELD } from './settingsFields';
+import { APP_SETTING_FIELDS, featuresOfGroup, keyOf, SETTINGS_GROUPS, SETTINGS_WITHOUT_FIELD } from './settingsFields';
 
 /** A zod schema as far as this file walks it. */
 type Schema = {
@@ -44,5 +44,15 @@ describe('the settings the Admin App edits', () => {
   it('has every field once', () => {
     expect(new Set(keys).size).toBe(keys.length);
     expect(new Set(SETTINGS_GROUPS.map(({ id }) => id)).size).toBe(SETTINGS_GROUPS.length);
+  });
+});
+
+describe('featuresOfGroup', () => {
+  it.each([
+    ['access', ['bank_auth']],
+    ['header', ['hide_credit']],
+    ['contact', []]
+  ])('answers for %s the features %j', (id, features) => {
+    expect(featuresOfGroup(groupOf(id)!)).toEqual(features);
   });
 });
