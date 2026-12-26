@@ -40,7 +40,7 @@ export async function previewMailing(
 ): Promise<ContestantAdminOutcome> {
   const audience = await audienceOf(request, deps);
   if (audience === null) return { ok: false, refused: 'not-found' };
-  const left = await deps.rpc('mail_allowance_left', { p_project_id: request.projectId, p_limit: deps.dailyLimit });
+  const allowance = await deps.rpc('mail_allowance', { p_project_id: request.projectId, p_limit: deps.dailyLimit });
   const { recipients, mails, defaultLocale } = audience;
   const locales: Record<string, number> = {};
   for (const mail of mails) if (mail !== null) locales[mail.locale] = (locales[mail.locale] ?? 0) + 1;
@@ -56,13 +56,19 @@ export async function previewMailing(
       incomplete: mails.length - complete,
       without_account: recipients.filter(({ hasAccount }) => !hasAccount).length,
       locales,
-      limit: deps.dailyLimit,
-      left: typeof left === 'number' ? left : 0,
+      ...allowanceOf(allowance, deps.dailyLimit),
       text_problems: audience.problems,
       people: recipients.map(({ email, variables }) => ({ name: nameOf(variables, defaultLocale), email })),
       sample: mails[request.recipient] ?? null
     }
   };
+}
+
+/** The answer of `mail_allowance`: what the project may still send today, under its own limit or, `shared`, under its account's. Nothing when the answer is out of shape. */
+function allowanceOf(answer: unknown, dailyLimit: number): { limit: number; left: number; shared: boolean } {
+  if (!isPlainObject(answer) || typeof answer.left !== 'number' || typeof answer.limit !== 'number')
+    return { limit: dailyLimit, left: 0, shared: false };
+  return { limit: answer.limit, left: answer.left, shared: answer.shared === true };
 }
 
 /** `mailing-test`: the recipient's copy mailed to the caller's own address, counted against the daily limit. */

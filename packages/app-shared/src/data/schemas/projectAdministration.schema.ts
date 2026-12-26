@@ -122,18 +122,23 @@ export const ProjectInvitationReplySchema = z
   )
   .length(1);
 
-/** What an account may hold: a number of projects that are not archived and a list of feature keywords, null for no limit. */
+/** What an account may hold, null for no limit: projects that are not archived, archived ones, the bytes of all its projects' stored files, the mails to many of all of them within 24 hours, and a list of feature keywords. */
 const AccountLimitsFields = {
   max_projects: z.number().int().nonnegative().nullable(),
+  max_archived_projects: z.number().int().nonnegative().nullable(),
+  max_storage_bytes: z.number().int().nonnegative().nullable(),
+  max_daily_mails: z.number().int().nonnegative().nullable(),
   allowed_features: FeatureListSchema.nullable()
 };
 
-/** One account of `admin_accounts`: its limits, the reasons it is suspended and how many projects it holds in each status. */
+/** One account of `admin_accounts`: its limits, the bytes its files take and the mails it sent to many within the last 24 hours, the reasons it is suspended and how many projects it holds in each status. */
 const AccountRowSchema = z.strictObject({
   id: z.string(),
   name: z.string(),
   created_at: z.string(),
   ...AccountLimitsFields,
+  stored_bytes: z.number().int().nonnegative(),
+  daily_mails: z.number().int().nonnegative(),
   suspensions: z.array(z.string()),
   projects: z.strictObject({
     active: z.number().int().nonnegative(),
@@ -214,6 +219,27 @@ export const ProjectHistoryPageSchema = z.strictObject({
 
 /** One page of a project's history. */
 export type ProjectHistoryPage = z.infer<typeof ProjectHistoryPageSchema>;
+
+/** One piece of news about a project: it was created, or opened to voters for the first time. `actor_email` is null when nobody signed in did it or the account is gone or has no real address. */
+const ProjectNewsRowSchema = z.strictObject({
+  kind: z.enum(['created', 'opened']),
+  created_at: z.string(),
+  actor_email: z.string().nullable(),
+  project_id: z.string(),
+  name: z.string(),
+  status: ProjectStatusSchema,
+  account_id: z.string(),
+  account_name: z.string()
+});
+
+/** The answer of `admin_project_news`: one page of the news of the projects whose accounts the caller manages, newest first, and the number of it all. */
+export const ProjectNewsPageSchema = z.strictObject({
+  rows: z.array(ProjectNewsRowSchema),
+  total: z.number().int().nonnegative()
+});
+
+/** One page of the news of projects. */
+export type ProjectNewsPage = z.infer<typeof ProjectNewsPageSchema>;
 
 /** The answer of `set_up_account`: what the set-up made, and whether this call made it or an earlier one with the same key. */
 export const AccountSetUpReplySchema = z.strictObject({

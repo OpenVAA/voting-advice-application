@@ -14,6 +14,8 @@
 -- - the storage.buckets row public-assets - the public bucket
 -- - the storage.buckets row private-assets - the private bucket
 -- - storage_path_can() - may this caller do this verb to this path; the storage layer's authority decision, delegated to user_can
+-- - private.account_stored_bytes() - how much the files of an account's projects take
+-- - storage_has_room() - whether a file fits in what the account of a path's project may store
 -- - storage_path_is_public() - whether the object at a path is anon-readable; the tables' visibility rule, asked of a path
 -- - private.platform_request() - the base URL and the key header of a request the database sends to the platform's own API
 -- - private.edge_function_request() - queue one request to an Edge Function
@@ -55,21 +57,77 @@ SELECT
 --------------------------------------------------------------------------------
 -- Storage buckets: public-assets and private-assets
 --
--- The two buckets the policies and cleanup triggers below name. A hosted project gets its buckets from this statement alone. The local CLI also writes both, from the `[storage.buckets.*]` blocks of config.toml, whenever it starts the storage service, so the values here must equal the ones declared there: `public` is true for public-assets only, and the limit on one object is 524288000 bytes (500 MiB) in both.
+-- The two buckets the policies and cleanup triggers below name. A hosted project gets its buckets from this statement alone. The local CLI also writes both, from the `[storage.buckets.*]` blocks of config.toml, whenever it starts the storage service, so the values here must equal the ones declared there: `public` is true for public-assets only, and the limit on one object is 20971520 bytes (20 MiB) in both, the largest file the apps' own inputs take.
 --
 -- A row that already exists is left as it is.
 --------------------------------------------------------------------------------
 INSERT INTO
   storage.buckets (id, name, public, file_size_limit)
 VALUES
-  ('public-assets', 'public-assets', true, 524288000),
+  ('public-assets', 'public-assets', true, 20971520),
   (
     'private-assets',
     'private-assets',
     false,
-    524288000
+    20971520
   )
 ON CONFLICT (id) DO NOTHING;
+
+--------------------------------------------------------------------------------
+-- private.account_stored_bytes: how much the files of an account's projects take, the archived projects' included
+--
+-- Ranges over each project's folder with the index on (bucket_id, name COLLATE "C"); `0` is the character after `/`.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.account_stored_bytes (p_account_id uuid) RETURNS bigint LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(sum((o.metadata ->> 'size')::bigint), 0)::bigint
+  FROM public.projects p
+  JOIN storage.objects o
+    ON o.bucket_id IN ('public-assets', 'private-assets')
+    AND o.name COLLATE "C" >= p.id::text || '/'
+    AND o.name COLLATE "C" < p.id::text || '0'
+  WHERE p.account_id = p_account_id;
+$$;
+
+--------------------------------------------------------------------------------
+-- storage_has_room: whether a file fits in what the account of a project may store (`max_storage_bytes`)
+--
+-- True for an account without that limit and for a folder that names no project, which the other policies refuse. An account at its limit takes no file, whatever its size; an unknown size counts as 0. Files stored at the same moment do not see one another, so an account can pass its limit by those.
+--
+-- The policy on storage.objects asks it, and so does the app, to tell this refusal from another. It answers any signed-in caller, and says of a project only whether a file fits.
+--
+-- SECURITY DEFINER because no API role reads the limits, and the caller may not read every file of the account.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.storage_has_room (p_project text, p_bytes bigint) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE((
+    SELECT u.stored < l.max_storage_bytes AND u.stored + GREATEST(COALESCE(p_bytes, 0), 0) <= l.max_storage_bytes
+    FROM public.projects p
+    JOIN private.account_limits l ON l.account_id = p.account_id
+    CROSS JOIN LATERAL (SELECT private.account_stored_bytes(l.account_id) AS stored) u
+    WHERE p.id::text = lower(p_project) AND l.max_storage_bytes IS NOT NULL
+  ), true);
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.account_stored_bytes (uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+REVOKE
+EXECUTE ON FUNCTION public.storage_has_room (text, bigint)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.storage_has_room (text, bigint) TO authenticated,
+service_role;
 
 --------------------------------------------------------------------------------
 -- storage_path_can: may this caller do this verb to this path, at this scope?
@@ -430,6 +488,23 @@ SELECT
 --
 -- Each name leads with the scope its helper call asks at (`entity_` or `project_`), not with an entity type or an actor: the entity type is an argument of the helper, and the project-scope write permissions are held by project editors as well as admins.
 -- =====================================================================
+-- Restrictive: whatever a caller may write, a new or replaced file has to fit in what the project's account may store. The Storage API asks before it takes the file and states its size as `contentLength`.
+CREATE POLICY "account_storage_limit" ON storage.objects AS RESTRICTIVE FOR INSERT TO authenticated
+WITH
+  CHECK (
+    bucket_id NOT IN ('public-assets', 'private-assets')
+    OR (
+      SELECT
+        storage_has_room (
+          (storage.foldername (storage.objects.name)) [1],
+          COALESCE(
+            storage.objects.metadata ->> 'contentLength',
+            storage.objects.metadata ->> 'size'
+          )::bigint
+        )
+    )
+  );
+
 CREATE POLICY "entity_insert_public_assets" ON storage.objects FOR INSERT TO authenticated
 WITH
   CHECK (

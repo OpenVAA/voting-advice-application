@@ -87,7 +87,7 @@ FROM
       (
         'set_account_limits',
         format(
-          'SELECT public.set_account_limits(%L, NULL, NULL)',
+          'SELECT public.set_account_limits(%L, NULL, NULL, NULL, NULL, NULL)',
           test_id ('account_a')
         )
       ),
@@ -132,7 +132,7 @@ SELECT
   is (
     pg_temp.as_service (
       format(
-        'SELECT public.set_account_limits(%L, NULL, NULL)',
+        'SELECT public.set_account_limits(%L, NULL, NULL, NULL, NULL, NULL)',
         test_id ('account_a')
       )
     ),
@@ -201,7 +201,7 @@ SELECT
   is (
     test_sqlstate_as (
       'super_admin',
-      $$SELECT public.set_account_limits('00000000-0000-4000-8000-0000000000ff', 1, NULL)$$
+      $$SELECT public.set_account_limits('00000000-0000-4000-8000-0000000000ff', 1, NULL, NULL, NULL, NULL)$$
     ),
     'P0002',
     'ACCOUNT-OPS: limits of an account that does not exist'
@@ -212,7 +212,7 @@ SELECT
     test_sqlstate_as (
       'super_admin',
       format(
-        'SELECT public.set_account_limits(%L, -1, NULL)',
+        'SELECT public.set_account_limits(%L, -1, NULL, NULL, NULL, NULL)',
         test_id ('account_a')
       )
     ),
@@ -226,7 +226,7 @@ SELECT
     test_sqlstate_as (
       'super_admin',
       format(
-        'SELECT public.set_account_limits(%L, %s, ''{llm}'')',
+        'SELECT public.set_account_limits(%L, %s, ''{llm}'', NULL, NULL, NULL)',
         test_id ('account_a'),
         (
           SELECT
@@ -350,7 +350,7 @@ SELECT
     test_sqlstate_as (
       'super_admin',
       format(
-        'SELECT public.set_account_limits(%L, 0, NULL)',
+        'SELECT public.set_account_limits(%L, 0, NULL, NULL, NULL, NULL)',
         test_id ('account_a')
       )
     ),
@@ -393,7 +393,7 @@ SELECT
       LIMIT
         1
     ),
-    '{"max_projects": 0, "allowed_features": null}'::jsonb,
+    '{"max_projects": 0, "max_archived_projects": null, "max_storage_bytes": null, "max_daily_mails": null, "allowed_features": null}'::jsonb,
     'ACCOUNT-OPS: a change of limits is recorded'
   );
 
@@ -1073,7 +1073,7 @@ SELECT
       FROM
         jsonb_array_elements(public.admin_accounts ('order one') -> 'rows') r
     ),
-    '{"name": "Order One", "max_projects": 1, "allowed_features": ["llm"], "suspensions": [], "projects": {"active": 1, "suspended": 0, "archived": 0}}'::jsonb,
+    '{"name": "Order One", "max_projects": 1, "max_archived_projects": null, "max_storage_bytes": null, "max_daily_mails": null, "allowed_features": ["llm"], "stored_bytes": 0, "daily_mails": 0, "suspensions": [], "projects": {"active": 1, "suspended": 0, "archived": 0}}'::jsonb,
     'ACCOUNT-OPS: a global admin reads an account with its limits and project counts'
   );
 

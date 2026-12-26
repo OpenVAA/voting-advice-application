@@ -295,6 +295,7 @@ SELECT
       WHERE
         schemaname = 'storage'
         AND cmd = 'INSERT'
+        AND permissive = 'PERMISSIVE'
         AND COALESCE(with_check, '') LIKE '%public-assets%'
     ),
     'entity_insert_public_assets,project_insert_public_assets',
@@ -637,6 +638,7 @@ SELECT
             pg_policies
           WHERE
             schemaname = 'storage'
+            AND permissive = 'PERMISSIVE'
             AND cmd IN ('INSERT', 'UPDATE', 'DELETE')
         ) s
     )::integer,
@@ -669,7 +671,7 @@ SELECT
     'absence: no storage policy expression carries can_access_project, has_role, an identity comparison, a publication flag or an entity-type literal'
   );
 
--- 25. Every one of the fifteen reaches one of the two helpers.
+-- 25. Every one of the fifteen that grant reaches one of the two helpers. The one restrictive policy, the account's storage limit, grants nothing: 99s-account-usage-limits.test.sql pins it.
 SELECT
   is (
     (
@@ -679,10 +681,11 @@ SELECT
         pg_policies
       WHERE
         schemaname = 'storage'
+        AND permissive = 'PERMISSIVE'
         AND COALESCE(qual, '') || COALESCE(with_check, '') NOT LIKE '%storage_path_%'
     )::integer,
     0,
-    'routing: every storage policy reaches storage_path_can or storage_path_is_public, and none answers the authority question its own way'
+    'routing: every storage policy that grants reaches storage_path_can or storage_path_is_public, and none answers the authority question its own way'
   );
 
 -- 26. The storage-local publication helper is ABSENT from pg_proc, not merely unused, and no storage policy name carries an entity type. Test 11 makes the narrower claim about the public-bucket INSERT pair.

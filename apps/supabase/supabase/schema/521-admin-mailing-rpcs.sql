@@ -2,7 +2,7 @@
 --
 -- A mailing starts as a draft that names its group and holds its texts, or is an announcement, which has a fixed text and is started as it is made. Either start fixes the recipients and asks the `mass-mail` Edge Function, through pg_net, to send. Each run of the function claims one batch, sends it, records the outcomes and has the database ask for the next run, so no browser has to stay open. A recipient is claimed before the mail is handed over and never goes back once a send was tried, so nobody gets a second copy.
 --
--- - mail_allowance_left(), mail_allowance_take() - the daily limit, for every function that mails many
+-- - mail_allowance(), mail_allowance_left(), mail_allowance_take() - the daily limits, for every function that mails many
 -- - private.mailing_contacts() - the addresses of each contestant a mailing of a kind can reach
 -- - private.mailing_addresses() - whom a mailing of a kind about the given contestants reaches
 -- - private.mailing_variables() - the values a mail about each contestant can name
@@ -136,27 +136,58 @@ FROM
   service_role;
 
 --------------------------------------------------------------------------------
--- mail_allowance_left: how many more mails a project may send to many within the last 24 hours' limit
+-- private.account_daily_mails: the mails all of an account's projects sent to many within the last 24 hours
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.account_daily_mails (p_account_id uuid) RETURNS bigint LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(sum(t.mails), 0)::bigint
+  FROM public.projects p
+  JOIN private.mail_allowance_takes t ON t.project_id = p.id
+  WHERE p.account_id = p_account_id AND t.taken_at > now() - interval '24 hours';
+$$;
+
+--------------------------------------------------------------------------------
+-- mail_allowance: what a project may still send to many within the last 24 hours, and under which limit
 --
--- p_limit is the deployment's limit, which the calling Edge Function reads from its environment. Never below 0.
+-- Two limits hold: p_limit for each project, which is the deployment's and which the calling Edge Function reads from its environment, and the account's `max_daily_mails` for all its projects together. Answers `{ left, limit, shared }` of the one that leaves less; `shared` says that it is the account's. `left` is never below 0.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.mail_allowance (p_project_id uuid, p_limit integer) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object('left', greatest(a.remaining, 0), 'limit', a.allowed, 'shared', a.shared)
+  FROM (
+    SELECT
+      false AS shared,
+      p_limit AS allowed,
+      p_limit - COALESCE((
+        SELECT sum(t.mails)
+        FROM private.mail_allowance_takes t
+        WHERE t.project_id = p_project_id AND t.taken_at > now() - interval '24 hours'
+      ), 0) AS remaining
+    UNION ALL
+    SELECT true, l.max_daily_mails, l.max_daily_mails - private.account_daily_mails(l.account_id)
+    FROM public.projects p
+    JOIN private.account_limits l ON l.account_id = p.account_id
+    WHERE p.id = p_project_id AND l.max_daily_mails IS NOT NULL
+  ) a
+  ORDER BY a.remaining, a.shared
+  LIMIT 1;
+$$;
+
+--------------------------------------------------------------------------------
+-- mail_allowance_left: how many more mails a project may send to many now, `left` of public.mail_allowance
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.mail_allowance_left (p_project_id uuid, p_limit integer) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
-  SELECT greatest(
-    p_limit - COALESCE((
-      SELECT sum(t.mails)
-      FROM private.mail_allowance_takes t
-      WHERE t.project_id = p_project_id AND t.taken_at > now() - interval '24 hours'
-    ), 0),
-    0
-  )::integer;
+  SELECT (public.mail_allowance(p_project_id, p_limit) ->> 'left')::integer;
 $$;
 
 --------------------------------------------------------------------------------
--- mail_allowance_take: count mails against the project's daily limit, all of them or none
+-- mail_allowance_take: count mails against the daily limits of the project and of its account, all of them or none
 --
--- Returns whether they fit. Takes of one project wait for one another, so two at once cannot pass the limit together. Rows older than a day are deleted.
+-- Returns whether they fit. Takes of one account's projects wait for one another, so two at once cannot pass the limit together. Rows older than a day are deleted.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.mail_allowance_take (
   p_project_id uuid,
@@ -167,7 +198,7 @@ CREATE OR REPLACE FUNCTION public.mail_allowance_take (
 SET
   search_path = '' AS $$
 BEGIN
-  PERFORM pg_advisory_xact_lock(hashtextextended('mail_allowance:' || p_project_id::text, 0));
+  PERFORM pg_advisory_xact_lock(hashtextextended('mail_allowance:' || private.project_account_id(p_project_id)::text, 0));
   DELETE FROM private.mail_allowance_takes t
   WHERE t.project_id = p_project_id AND t.taken_at <= now() - interval '24 hours';
   IF p_mails > public.mail_allowance_left(p_project_id, p_limit) THEN
@@ -985,6 +1016,8 @@ private.mailing_begin (
   integer
 ),
 private.mailing_finish (uuid),
+private.account_daily_mails (uuid),
+public.mail_allowance (uuid, integer),
 public.mail_allowance_left (uuid, integer),
 public.mail_allowance_take (uuid, integer, integer, uuid),
 public.admin_create_mailing (uuid, public.entity_type, uuid[], text, jsonb),
@@ -1031,7 +1064,8 @@ public.admin_stop_mailing (uuid, uuid),
 public.admin_continue_mailing (uuid, uuid) TO authenticated;
 
 GRANT
-EXECUTE ON FUNCTION public.mail_allowance_left (uuid, integer),
+EXECUTE ON FUNCTION public.mail_allowance (uuid, integer),
+public.mail_allowance_left (uuid, integer),
 public.mail_allowance_take (uuid, integer, integer, uuid),
 public.admin_mailing_audience (uuid, uuid, jsonb),
 public.admin_mailing_start (

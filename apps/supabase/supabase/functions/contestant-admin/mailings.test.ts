@@ -59,7 +59,7 @@ function run(
 ) {
   const answers: Partial<Record<ContestantAdminRpc, unknown>> = {
     admin_mailing_audience: AUDIENCE,
-    mail_allowance_left: 40,
+    mail_allowance: { left: 40, limit: 45, shared: true },
     mail_allowance_take: true,
     admin_mailing_start: { recipients: 2 },
     ...rpc
@@ -96,8 +96,9 @@ describe('mailing-preview', () => {
         incomplete: 1,
         without_account: 1,
         locales: { fi: 1, en: 1 },
-        limit: 50,
+        limit: 45,
         left: 40,
+        shared: true,
         text_problems: [],
         people: [
           { name: 'ada X', email: 'ada@example.test' },

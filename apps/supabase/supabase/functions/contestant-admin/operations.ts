@@ -53,7 +53,7 @@ export type ContestantAdminRpc =
   | 'admin_announcement_start'
   | 'admin_mailing_audience'
   | 'admin_mailing_start'
-  | 'mail_allowance_left'
+  | 'mail_allowance'
   | 'mail_allowance_take';
 
 /** Every effect an operation has: the minting effects of {@link LinkMinter} and the rest. */

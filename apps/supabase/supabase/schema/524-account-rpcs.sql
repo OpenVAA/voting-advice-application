@@ -9,6 +9,7 @@
 -- - set_up_account() - create an account with its first project and that project's first admin invitation, once per key
 -- - add_project_subdomain() - give a project one more host under the tenant zone
 -- - admin_accounts() - one page of the accounts the caller manages
+-- - admin_project_news() - the newest projects and first openings to voters the caller may manage
 -- - admin_projects() - one page of the projects the caller administers, with their hosts, features and suspension reasons
 -- - admin_project_history() - one page of what was done to a project, its people, hosts and settings, and by whom
 --
@@ -21,6 +22,8 @@
 -- - 308-account-limits.sql (private.account_limits, private.suspensions, private.lock_account, private.suspension_reasons)
 -- - 506-invitation-rpcs.sql (create_invitations)
 -- - 509-admin-nomination-review-rpcs.sql (private.pending_tasks_page)
+-- - 400-storage.sql (private.account_stored_bytes)
+-- - 521-admin-mailing-rpcs.sql (private.account_daily_mails)
 -- - 510-tenancy-rpcs.sql (private.project_create, private.require_project_permission)
 --------------------------------------------------------------------------------
 -- private.require_operator: refuse, with 42501, a caller who is neither the service role nor a global admin
@@ -71,39 +74,54 @@ FROM
 --------------------------------------------------------------------------------
 -- set_account_limits: set what an account may hold
 --
--- Writes both limits as stated, NULL for none. The caller must operate the deployment, else 42501. P0002 for an account that does not exist, 22023 for a NULL account and 23514 for a negative number or a malformed keyword. Recorded as one `account.limits` row with the old and the new limits when they differ.
+-- Writes every limit as stated, NULL for none. The caller must operate the deployment, else 42501. P0002 for an account that does not exist, 22023 for a NULL account and 23514 for a negative number or a malformed keyword. Recorded as one `account.limits` row with the old and the new limits when they differ.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.set_account_limits (
   p_account_id uuid,
   p_max_projects integer,
-  p_allowed_features text[]
+  p_allowed_features text[],
+  p_max_archived_projects integer,
+  p_max_storage_bytes bigint,
+  p_max_daily_mails integer
 ) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
-  v_old private.account_limits%ROWTYPE;
+  c_limits CONSTANT text[] := ARRAY['max_projects', 'max_archived_projects', 'max_storage_bytes', 'max_daily_mails', 'allowed_features'];
+  v_old jsonb;
+  v_new jsonb;
 BEGIN
   PERFORM private.require_operator('set_account_limits');
   PERFORM private.require_account('set_account_limits', p_account_id);
 
-  SELECT * INTO v_old FROM private.account_limits l WHERE l.account_id = p_account_id;
+  SELECT jsonb_object_agg(k.name, to_jsonb(l) -> k.name) INTO v_old
+  FROM unnest(c_limits) AS k (name)
+  LEFT JOIN private.account_limits l ON l.account_id = p_account_id;
 
-  INSERT INTO private.account_limits (account_id, max_projects, allowed_features)
-  VALUES (p_account_id, p_max_projects, p_allowed_features)
+  INSERT INTO private.account_limits AS l (
+    account_id, max_projects, max_archived_projects, max_storage_bytes, max_daily_mails, allowed_features
+  )
+  VALUES (
+    p_account_id, p_max_projects, p_max_archived_projects, p_max_storage_bytes, p_max_daily_mails, p_allowed_features
+  )
   ON CONFLICT (account_id) DO UPDATE
-  SET max_projects = EXCLUDED.max_projects, allowed_features = EXCLUDED.allowed_features, updated_at = now();
+  SET
+    max_projects = EXCLUDED.max_projects,
+    max_archived_projects = EXCLUDED.max_archived_projects,
+    max_storage_bytes = EXCLUDED.max_storage_bytes,
+    max_daily_mails = EXCLUDED.max_daily_mails,
+    allowed_features = EXCLUDED.allowed_features,
+    updated_at = now()
+  RETURNING (SELECT jsonb_object_agg(k.name, to_jsonb(l) -> k.name) FROM unnest(c_limits) AS k (name)) INTO v_new;
 
-  IF v_old.max_projects IS DISTINCT FROM p_max_projects OR v_old.allowed_features IS DISTINCT FROM p_allowed_features THEN
+  IF v_old <> v_new THEN
     PERFORM private.audit_append(
       (SELECT auth.uid()),
       NULL,
       p_account_id,
       'account.limits',
-      ARRAY['max_projects', 'allowed_features'],
-      jsonb_build_object(
-        'from', jsonb_build_object('max_projects', v_old.max_projects, 'allowed_features', v_old.allowed_features),
-        'to', jsonb_build_object('max_projects', p_max_projects, 'allowed_features', p_allowed_features)
-      ),
+      c_limits,
+      jsonb_build_object('from', v_old, 'to', v_new),
       NULL
     );
   END IF;
@@ -267,7 +285,10 @@ CREATE OR REPLACE FUNCTION public.set_up_account (
   p_locales text[] DEFAULT NULL,
   p_subdomain text DEFAULT NULL,
   p_max_projects integer DEFAULT NULL,
-  p_allowed_features text[] DEFAULT NULL
+  p_allowed_features text[] DEFAULT NULL,
+  p_max_archived_projects integer DEFAULT NULL,
+  p_max_storage_bytes bigint DEFAULT NULL,
+  p_max_daily_mails integer DEFAULT NULL
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
@@ -275,7 +296,12 @@ DECLARE
   v_email text := lower(btrim(p_admin_email));
   v_hash bytea := sha256(convert_to(jsonb_build_array(
     btrim(p_account_name), p_project_name, p_default_locale, v_email, p_locales, p_subdomain, p_max_projects, p_allowed_features
-  )::text, 'UTF8'));
+  )::text || CASE
+    -- A key used before these limits existed still answers its repeat.
+    WHEN num_nonnulls(p_max_archived_projects, p_max_storage_bytes, p_max_daily_mails) > 0
+      THEN jsonb_build_array(p_max_archived_projects, p_max_storage_bytes, p_max_daily_mails)::text
+    ELSE ''
+  END, 'UTF8'));
   v_set_up private.account_set_ups%ROWTYPE;
   v_created boolean;
 BEGIN
@@ -292,8 +318,10 @@ BEGIN
   IF v_created THEN
     INSERT INTO public.accounts (name) VALUES (btrim(p_account_name)) RETURNING id INTO v_set_up.account_id;
 
-    IF num_nonnulls(p_max_projects, p_allowed_features) > 0 THEN
-      PERFORM public.set_account_limits(v_set_up.account_id, p_max_projects, p_allowed_features);
+    IF num_nonnulls(p_max_projects, p_allowed_features, p_max_archived_projects, p_max_storage_bytes, p_max_daily_mails) > 0 THEN
+      PERFORM public.set_account_limits(
+        v_set_up.account_id, p_max_projects, p_allowed_features, p_max_archived_projects, p_max_storage_bytes, p_max_daily_mails
+      );
     END IF;
 
     v_set_up.project_id := private.project_create(
@@ -371,7 +399,7 @@ $$;
 --
 -- An account is listed when the caller holds `account.manage_projects` on it, so a global admin reads every one and an account admin their own; anyone else reads an empty page. `p_search` narrows by name and `p_account_id` to one account.
 --
--- Answers `{ total, rows, may_operate, tenant_zone }`. `may_operate` is whether the caller is a global admin, who alone creates accounts and sets their limits and suspensions. `tenant_zone` is the zone a project's subdomains lie under, NULL when the deployment has none and for a caller who manages no account. Each row has the account's `id`, `name` and `created_at`, its limits (`max_projects`, `allowed_features`, NULL for none), the reasons it is suspended (`suspensions`) and how many projects it holds in each status (`projects`).
+-- Answers `{ total, rows, may_operate, tenant_zone }`. `may_operate` is whether the caller is a global admin, who alone creates accounts and sets their limits and suspensions. `tenant_zone` is the zone a project's subdomains lie under, NULL when the deployment has none and for a caller who manages no account. Each row has the account's `id`, `name` and `created_at`, its limits (`max_projects`, `max_archived_projects`, `max_storage_bytes`, `max_daily_mails`, `allowed_features`, NULL for none), the bytes its projects' files take now (`stored_bytes`), the mails they sent to many in the last 24 hours (`daily_mails`), the reasons it is suspended (`suspensions`) and how many projects it holds in each status (`projects`).
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_accounts (
   p_search text DEFAULT NULL,
@@ -405,7 +433,12 @@ SET
           'name', p.name,
           'created_at', p.created_at,
           'max_projects', l.max_projects,
+          'max_archived_projects', l.max_archived_projects,
+          'max_storage_bytes', l.max_storage_bytes,
+          'max_daily_mails', l.max_daily_mails,
           'allowed_features', l.allowed_features,
+          'stored_bytes', private.account_stored_bytes(p.id),
+          'daily_mails', private.account_daily_mails(p.id),
           'suspensions', private.suspension_reasons(p.id, NULL),
           'projects', (
             SELECT jsonb_build_object(
@@ -424,6 +457,65 @@ SET
     ), '[]'::jsonb),
     'may_operate', public.user_can('global', NULL, 'account.edit_settings') IS TRUE,
     'tenant_zone', (SELECT s.tenant_zone FROM private.deployment_settings s WHERE EXISTS (SELECT 1 FROM managed))
+  );
+$$;
+
+--------------------------------------------------------------------------------
+-- admin_project_news: the newest projects and first openings to voters, newest first
+--
+-- One row when a project was created and one when it was first opened, read from public.admin_audit_log, of the projects on whose account the caller holds `account.manage_projects`; anyone else reads an empty page. A project created before the log held such rows has none.
+--
+-- Answers `{ total, rows }`; each row has its `kind` (`created` or `opened`), `created_at`, the address of who did it (`actor_email`, NULL as in admin_project_history) and the project's `project_id`, `name`, `status`, `account_id` and `account_name`.
+--
+-- SECURITY DEFINER because no API role reads auth.users.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_project_news (
+  p_offset integer DEFAULT 0,
+  p_limit integer DEFAULT 20
+) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  WITH news AS (
+    SELECT n.*, p.id AS project_id, p.name, p.status, p.account_id, a.name AS account_name
+    FROM public.accounts a
+    JOIN public.projects p ON p.account_id = a.id
+    CROSS JOIN LATERAL (
+      SELECT DISTINCT ON (l.action)
+        l.id,
+        CASE l.action WHEN 'project.create' THEN 'created' ELSE 'opened' END AS kind,
+        l.created_at,
+        l.actor_id
+      FROM public.admin_audit_log l
+      WHERE l.project_id = p.id
+        AND l.entity_id IS NULL
+        AND (l.action = 'project.create' OR (l.action = 'project.open' AND l.details -> 'to' = 'true'::jsonb))
+      ORDER BY l.action, l.created_at, l.id
+    ) n
+    WHERE public.user_can('account', a.id, 'account.manage_projects')
+  ),
+  page AS (
+    SELECT * FROM news ORDER BY created_at DESC, id DESC
+    OFFSET GREATEST(COALESCE(p_offset, 0), 0)
+    LIMIT LEAST(GREATEST(COALESCE(p_limit, 20), 1), 100)
+  )
+  SELECT jsonb_build_object(
+    'total', (SELECT count(*) FROM news),
+    'rows', COALESCE((
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'kind', p.kind,
+          'created_at', p.created_at,
+          'actor_email', (SELECT private.shown_email(u.email) FROM auth.users u WHERE u.id = p.actor_id),
+          'project_id', p.project_id,
+          'name', p.name,
+          'status', p.status,
+          'account_id', p.account_id,
+          'account_name', p.account_name
+        )
+        ORDER BY p.created_at DESC, p.id DESC
+      )
+      FROM page p
+    ), '[]'::jsonb)
   );
 $$;
 
@@ -555,7 +647,7 @@ END;
 $$;
 
 REVOKE
-EXECUTE ON FUNCTION public.set_account_limits (uuid, integer, text[]),
+EXECUTE ON FUNCTION public.set_account_limits (uuid, integer, text[], integer, bigint, integer),
 public.suspend_account (uuid, text),
 public.resume_account (uuid, text),
 public.suspend_project (uuid, text),
@@ -569,10 +661,14 @@ public.set_up_account (
   text[],
   text,
   integer,
-  text[]
+  text[],
+  integer,
+  bigint,
+  integer
 ),
 public.add_project_subdomain (uuid, text, boolean),
 public.admin_accounts (text, integer, integer, uuid),
+public.admin_project_news (integer, integer),
 public.admin_projects (
   uuid,
   public.project_status,
@@ -588,7 +684,7 @@ FROM
   service_role;
 
 GRANT
-EXECUTE ON FUNCTION public.set_account_limits (uuid, integer, text[]),
+EXECUTE ON FUNCTION public.set_account_limits (uuid, integer, text[], integer, bigint, integer),
 public.suspend_account (uuid, text),
 public.resume_account (uuid, text),
 public.suspend_project (uuid, text),
@@ -602,13 +698,17 @@ public.set_up_account (
   text[],
   text,
   integer,
-  text[]
+  text[],
+  integer,
+  bigint,
+  integer
 ) TO authenticated,
 service_role;
 
 GRANT
 EXECUTE ON FUNCTION public.add_project_subdomain (uuid, text, boolean),
 public.admin_accounts (text, integer, integer, uuid),
+public.admin_project_news (integer, integer),
 public.admin_projects (
   uuid,
   public.project_status,

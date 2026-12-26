@@ -14,7 +14,13 @@ CREATE TABLE private.account_limits (
     allowed_features IS NULL
     OR private.feature_keywords_valid (allowed_features)
   ),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  -- How many archived projects the account may hold beside those. NULL for no limit.
+  max_archived_projects integer CONSTRAINT account_limits_max_archived_projects_check CHECK (max_archived_projects >= 0),
+  -- How many bytes the files of all its projects may take, the archived ones' included. NULL for no limit.
+  max_storage_bytes bigint CONSTRAINT account_limits_max_storage_bytes_check CHECK (max_storage_bytes >= 0),
+  -- How many mails all its projects together may send to many within 24 hours. NULL for no limit but each project's own.
+  max_daily_mails integer CONSTRAINT account_limits_max_daily_mails_check CHECK (max_daily_mails >= 0)
 );
 
 -- One reason an account, and with it every project it holds, or one project is suspended. The account or project stays suspended while any reason is left. `manual` is the reason a status change made through public.set_project_status records, and only a project has it.
@@ -83,7 +89,7 @@ FROM
 --
 -- Status. Writing `active` lifts the project's own `manual` reason and no other; while another reason is left the project is stored `suspended`, a new project of a suspended account included. A project that moves to another account keeps only the reasons that still apply to it.
 --
--- Limits. A project that is created, unarchived or moved into an account that already holds `max_projects` other projects that are not archived is refused with OV108. A written feature list with a keyword outside `allowed_features` is refused with OV109. Lowering a limit touches no project: those past it stay as they are, and private.effective_project_features drops a keyword no longer allowed.
+-- Limits. A project that is created, unarchived or moved into an account that already holds `max_projects` other projects that are not archived is refused with OV108, and one that is archived, or moved in archived, past `max_archived_projects` with OV111. A written feature list with a keyword outside `allowed_features` is refused with OV109. Lowering a limit touches no project: those past it stay as they are, and private.effective_project_features drops a keyword no longer allowed.
 --
 -- SECURITY DEFINER because no API role reads the two tables, and the caller may not read every project of the account.
 --------------------------------------------------------------------------------
@@ -133,6 +139,17 @@ BEGIN
   THEN
     RAISE EXCEPTION 'projects: the account already holds as many projects as it may'
       USING ERRCODE = 'OV108';
+  END IF;
+
+  IF v_status_changes
+    AND NEW.status = 'archived'
+    AND (
+      SELECT count(*) FROM public.projects p
+      WHERE p.account_id = NEW.account_id AND p.status = 'archived' AND p.id <> NEW.id
+    ) >= v_limits.max_archived_projects
+  THEN
+    RAISE EXCEPTION 'projects: the account already holds as many archived projects as it may'
+      USING ERRCODE = 'OV111';
   END IF;
 
   IF v_features_change AND NOT (NEW.features <@ v_limits.allowed_features) THEN

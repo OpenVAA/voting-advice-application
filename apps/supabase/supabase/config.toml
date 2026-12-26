@@ -127,12 +127,12 @@ file_size_limit = "50MiB"
 # Path convention: {project_id}/{entity_type}/{entity_id}/filename.ext
 [storage.buckets.public-assets]
 public = true
-file_size_limit = "500MiB"
+file_size_limit = "20MiB"
 
 # Private files accessible only by authenticated users with appropriate roles
 [storage.buckets.private-assets]
 public = false
-file_size_limit = "500MiB"
+file_size_limit = "20MiB"
 
 # Allow connections via S3 compatible clients
 [storage.s3_protocol]

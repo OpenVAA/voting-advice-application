@@ -482,7 +482,10 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 - account_id: uuid PK, FK -> accounts ON DELETE CASCADE. No row means no limits
 - max_projects: integer NULL -- how many projects that are not archived the account may hold; NULL for no limit
 - allowed_features: text[] NULL -- the feature keywords its projects may use; NULL for every one
-- Enforced by `enforce_project_account_rules` on `public.projects` for every writer: `OV108` over `max_projects`, `OV109` for a feature outside `allowed_features`
+- max_archived_projects: integer NULL -- how many archived projects it may hold beside those
+- max_storage_bytes: bigint NULL -- how many bytes the files of all its projects may take, the archived ones' included; held by the restrictive policy `account_storage_limit` through `storage_has_room`, and counted by `private.account_stored_bytes`
+- max_daily_mails: integer NULL -- how many mails all its projects together may send to many within 24 hours; held by `mail_allowance_take`, and counted by `private.account_daily_mails`
+- Enforced by `enforce_project_account_rules` on `public.projects` for every writer: `OV108` over `max_projects`, `OV111` over `max_archived_projects`, `OV109` for a feature outside `allowed_features`
 
 **suspensions** (308-account-limits.sql)
 
@@ -764,7 +767,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | admin_mailing_audience / admin_mailing_start | 521 | SECURITY DEFINER; service_role only | Whom a draft goes to now, with a digest (`private.mailing_digest`); the start fixes the recipients and takes the daily limit, or answers `changed`, `empty` or `limit` |
 | admin_announcement_start(p_actor, p_project_id, p_request_id, entity_type, p_ids uuid[], p_limit) -> jsonb | 521 | SECURITY DEFINER; service_role only | Makes and starts a mailing of the kind `announcement` to the open email invitations of the named contestants, under the request's id; a repeated id answers the first's recipients, a refusal leaves no mailing |
 | mailing_claim / mailing_record | 521 | SECURITY DEFINER; service_role only | The next batch of recipients; what became of each, and the request for the next run |
-| mail_allowance_take / mail_allowance_left | 521 | SECURITY DEFINER; service_role only | The project's mails to many in the last 24 hours against the deployment's limit |
+| mail_allowance / mail_allowance_left / mail_allowance_take | 521 | SECURITY DEFINER; service_role only | The mails to many in the last 24 hours against the deployment's limit for the project and `max_daily_mails` of its account, whichever leaves less; `mail_allowance` says which (`shared`) |
 | identity_identifiers_store(p_user_id, p_match_value, p_identifiers jsonb) | 506 | SECURITY DEFINER; service_role only | (00066) Keeps an identity's identity code, birth date or other identifier; only for the account whose match value is given |
 | private.identity_identifiers | 506 | table; RLS on, no policy, no API privileges | One readable value per user and `kind`, with the generated `match_key` = `private.identifier_key(value)`; deleted with the user |
 | admin_official_list_data / admin_match_identifiers | 522 | SECURITY DEFINER; authenticated only | (00066) What an official nomination list is compared with; whom its identifiers name, never a stored value. Both ask `project.edit_entities`, `project.edit_nominations` and `nomination.confirm` |
@@ -920,6 +923,7 @@ How an operator (the service role or a global admin) sets up and manages the dep
 | set_account_limits | The one writer of an existing account's limits |
 | suspend_account, resume_account, suspend_project, resume_project | Add or remove one reason; the status returns to active only when no reason is left |
 | add_project_subdomain | Adds a subdomain host under the tenant zone to a project. Asks `account.manage_projects` on the project's account through `private.require_project_permission` |
+| admin_project_news | Each project's creation and first opening to voters, newest first, of the accounts whose projects the caller manages |
 | admin_project_history | One page of a project's audit rows without an entity, newest first, with the actor's and the subject's address, for `project.manage_editors` on the project |
 | admin_account_people, invite_account_admin, withdraw_account_invitation, revoke_account_admin | (file 526) An account's own admins and open invitations, and their writes, all with `account.manage_admins` on the account, else `42501`. `invite_account_admin` answers the id, `22023` for an address no invitation can go to, `23505` for one that administers the account or is invited, `P0002` for an unknown account, told only to a global admin. `revoke_account_admin` answers `OV106` for the grant that authorises the caller. Each write is audited on the account without an address |
 | admin_accounts, admin_projects | The paged lists of accounts and of projects, each project with its hosts and its number of pending tasks (`private.pending_tasks_page`). Each answers only the rows the caller may manage: `account.manage_projects` on the account, `project.edit_project_settings` on the project |

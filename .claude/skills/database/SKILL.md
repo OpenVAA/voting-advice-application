@@ -490,7 +490,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `admin_link_request`, `admin_mailing_audience`, `admin_mailing_start`, `admin_recovery_link_release`, `admin_recovery_link_request`,
      `admin_request_notice_claim`, `delete_storage_object`, `email_confirmation_release`,
      `email_confirmation_request`, `email_invitation_hold`, `identity_account_find`,
-     `identity_entity_find_or_create`, `identity_identifiers_store`, `identity_provider_entity_types`, the six `invitation_*` helpers, `mail_allowance_left`,
+     `identity_entity_find_or_create`, `identity_identifiers_store`, `identity_provider_entity_types`, the six `invitation_*` helpers, `mail_allowance`, `mail_allowance_left`,
      `mail_allowance_take`, `mailing_claim`, `mailing_record`,
      `purge_support_tickets`, `recovery_link_request` and the three
      `support_ticket_*` notification functions). Two of the six `invitation_*` helpers,
@@ -839,10 +839,11 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        Unreachable under today's matrix (no role revokes its own level), so
        `91-revoke-grant.test.sql` proves it with `grant_role_permissions` replaced inside its
        transaction. No adapter maps it yet.
-     - **`OV108`, `OV109` and `OV110` belong to accounts**: a project over its account's `max_projects`
-       and a feature outside its `allowed_features`, both raised by `enforce_project_account_rules` on
+     - **`OV108` to `OV111` belong to accounts**: a project over its account's `max_projects`
+       (`OV108`), an archived one over its `max_archived_projects` (`OV111`) and a feature outside its
+       `allowed_features` (`OV109`), all raised by `enforce_project_account_rules` on
        `public.projects` (`308-account-limits.sql`) for every writer, and a `set_up_account` key
-       reused with other arguments (`524-account-rpcs.sql`). `99p-account-operations.test.sql`.
+       reused with other arguments (`OV110`, `524-account-rpcs.sql`). `99p-account-operations.test.sql`.
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and
        raises `42501` on a shortfall. A function that writes under invoker rights and reports success
        must do the same.
@@ -1456,7 +1457,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `mailing_record`, which asks for the next run. A claimed recipient is never sent to again: only a
      batch given back before any mail was tried returns to `waiting`. `DAILY_MAIL_ALLOWANCE` is read by
      `contestant-admin`; a mailing's start, an announcement's and a test copy take from one allowance per
-     project (`mail_allowance_take`).
+     project and, where set, the account's `max_daily_mails` over all its projects
+     (`mail_allowance_take`).
    - `support-notify`: called by the DATABASE ALONE. The AFTER INSERT trigger `support_ticket_notify`
      on `public.support_tickets` calls `private.support_notify_enqueue` (owner-only), which queues one
      `pg_net` POST of `{"ticket_id": <uuid>}` (nothing else) to
@@ -1529,12 +1531,17 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    FK violations. Deletion modes: prefix-based (LIKE prefix%), UUID list, external_id list.
    SECURITY INVOKER. Source: `501-bulk-operations.sql`.
 
-4. **Storage buckets**: `public-assets` (public=true, 500MiB) and `private-assets` (public=false,
-   500MiB).
+4. **Storage buckets**: `public-assets` (public=true, 20MiB) and `private-assets` (public=false,
+   20MiB).
    - Path convention: `{project_id}/{entity_type}/{entity_id}/filename.ext`.
    - Path convention, precisely: `{project_id}/{type segment}/{entity_id}/filename.ext`, where the
      type segment is the TABLE NAME (`candidates`, `elections`, `questions`, ... or `project`).
-   - 15 storage RLS policies, partitioned across exactly TWO mechanisms: **14** route their authority
+   - One RESTRICTIVE policy, `account_storage_limit` (INSERT), beside the 15 that grant: a file has to
+     fit in what the project's account may store, asked of `storage_has_room`. The Storage API makes a
+     probe insert with `metadata.contentLength` before it takes a file, so an upload past the limit is
+     refused before it is stored. It grants nothing, and the service role passes it
+     (`99s-account-usage-limits.test.sql`).
+   - 15 storage RLS policies that grant, partitioned across exactly TWO mechanisms: **14** route their authority
      question through `storage_path_can` -> `user_can`, and **1** -- `anon_select_public_assets` --
      routes through `storage_path_is_public`, because anon has no `auth.uid()`, so it holds no grant row
      and `user_can` denies it by construction. **None routes through neither.**

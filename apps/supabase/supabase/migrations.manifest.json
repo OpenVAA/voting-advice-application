@@ -296,6 +296,10 @@
     {
       "file": "00073_account_admins.sql",
       "sha256": "07f027428094b034ad82d5a03e0630ad3e4bd72442ea952df56b596156f811d8"
+    },
+    {
+      "file": "00074_account_storage_and_mail_limits.sql",
+      "sha256": "ff871cd3669d6cc8b6f88ec4fec2d223985a928883a337e2125589d1f2af5411"
     }
   ]
 }
