@@ -224,6 +224,7 @@
         }
       ],
       "stalled": "Udsendelsen har stået stille i nogle minutter. Fortsæt den: ingen får mailen to gange.",
+      "paused": "Udsendelsen står stille, fordi projektet er suspenderet eller arkiveret. Den kan fortsættes, når projektet er aktivt igen, og ingen får mailen to gange.",
       "continue": "Fortsæt udsendelsen",
       "stop": "Stop udsendelsen",
       "stopTitle": "Stop udsendelsen af mailen?",

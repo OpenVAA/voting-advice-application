@@ -5,11 +5,12 @@
 How far a mass mail has come, who was not sent it and why, and what was written, or for an announcement what its fixed message says. While it is under way, the page's data is read again every few seconds. The sending itself does not need the page.
 
 - **Stop** sends no more; what was sent stays sent.
-- **Continue** is offered when the sending has stood still for some minutes. Nobody gets a second copy.
+- **Continue** is offered when the sending has stood still for some minutes. Nobody gets a second copy. While the project is suspended or archived, the page says so instead.
 
 ### Properties
 
 - `mailing`: the mailing, under way or ended.
+- `paused`: whether the project is suspended or archived. Default: `false`.
 -->
 
 <script lang="ts">
@@ -31,7 +32,7 @@ How far a mass mail has come, who was not sent it and why, and what was written,
   import type { Mailing } from '@openvaa/app-shared';
   import type { MailingProgressProps } from './MailingProgress.type';
 
-  let { mailing }: MailingProgressProps = $props();
+  let { mailing, paused = false }: MailingProgressProps = $props();
 
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
@@ -90,7 +91,7 @@ How far a mass mail has come, who was not sent it and why, and what was written,
     continuing = false;
     await tick();
     // The Continue button, which had focus, is gone with its banner.
-    if (mailing.status !== 'sending' || !mailing.stalled) focusNavigationTarget();
+    if (mailing.status !== 'sending' || paused || !mailing.stalled) focusNavigationTarget();
   }
 </script>
 
@@ -125,8 +126,14 @@ How far a mass mail has come, who was not sent it and why, and what was written,
     {/if}
   </div>
   {#if mailing.status === 'sending'}
-    <p>{t('adminApp.mailings.progress.background')}</p>
-    {#if mailing.stalled}
+    {#if !paused}
+      <p>{t('adminApp.mailings.progress.background')}</p>
+    {/if}
+    {#if paused}
+      <StatusBanner mode="static" tone="warning" data-testid="admin-mailing-paused">
+        {t('adminApp.mailings.progress.paused')}
+      </StatusBanner>
+    {:else if mailing.stalled}
       <StatusBanner mode="static" tone="warning" data-testid="admin-mailing-stalled">
         {t('adminApp.mailings.progress.stalled')}
         <Button

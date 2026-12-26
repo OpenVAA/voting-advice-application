@@ -224,6 +224,7 @@
         }
       ],
       "stalled": "Lähetys on seissyt muutaman minuutin. Jatka sitä: kukaan ei saa viestiä kahdesti.",
+      "paused": "Lähetys seisoo, koska projekti on keskeytetty tai arkistoitu. Sitä voi jatkaa, kun projekti on taas käytössä, eikä kukaan saa viestiä kahdesti.",
       "continue": "Jatka lähetystä",
       "stop": "Pysäytä lähetys",
       "stopTitle": "Pysäytetäänkö viestin lähetys?",

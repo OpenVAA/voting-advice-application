@@ -325,6 +325,14 @@ describe('MailingProgress', () => {
     expect(mocks.postAction).toHaveBeenLastCalledWith('stop', {});
   });
 
+  it('says why it stands still in a suspended project, where it can be stopped and not continued', async () => {
+    await render(MailingProgress, { mailing: { ...SENDING, stalled: true }, paused: true });
+    expect(text('admin-mailing-paused')).toContain('adminApp.mailings.progress.paused');
+    expect(byTestId('admin-mailing-continue')).toBeNull();
+    expect(byTestId('admin-mailing-stop')).not.toBeNull();
+    await expectNoAxeViolations(document.body);
+  });
+
   it('moves focus to the page when the Stop button is gone, and leaves it when it is not', async () => {
     const props = $state({ mailing: SENDING });
     await render(MailingProgress, props);

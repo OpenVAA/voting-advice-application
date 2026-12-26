@@ -224,6 +224,7 @@
         }
       ],
       "stalled": "The sending has stood still for some minutes. Continue it: nobody gets the email twice.",
+      "paused": "The sending stands still, because the project is suspended or archived. It can be continued when the project is active again, and nobody gets the email twice.",
       "continue": "Continue sending",
       "stop": "Stop sending",
       "stopTitle": "Stop sending the email?",

@@ -224,7 +224,7 @@ Sends one batch of a mailing an administrator started, a mass mail or an announc
 4. **The mails.** Five at a time, each with one recipient in `To`. A mail the server itself put off is tried once more after two seconds; no other failure is retried, because a failure does not always say that the mail was not taken.
 5. **The record.** `mailing_record` stores what became of each recipient and queues the next request while anybody waits. So the sending goes on with no browser open.
 
-A batch that is not recorded, and a mail server out of reach, leave the mailing standing still. After five minutes the Admin App offers **Continue**, which queues a new request.
+A batch that is not recorded, and a mail server out of reach, leave the mailing standing still. After five minutes the Admin App offers **Continue**, which queues a new request. While the project is suspended or archived, it says so instead.
 
 ## `support-notify`
 

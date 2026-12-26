@@ -224,6 +224,7 @@
         }
       ],
       "stalled": "D’Schécke steet zënter e puer Minutte still. Fuert weider: kee kritt d’E-Mail zweemol.",
+      "paused": "D’Schécke steet still, well de Projet suspendéiert oder archivéiert ass. Et ka weidergoen, wann de Projet erëm aktiv ass, a kee kritt d’E-Mail zweemol.",
       "continue": "Weider schécken",
       "stop": "D’Schécke stoppen",
       "stopTitle": "D’Schécke vun der E-Mail stoppen?",

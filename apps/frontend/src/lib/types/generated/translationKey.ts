@@ -1024,6 +1024,7 @@ export type TranslationKey =
   | 'adminApp.mailings.progress.background'
   | 'adminApp.mailings.progress.continue'
   | 'adminApp.mailings.progress.never'
+  | 'adminApp.mailings.progress.paused'
   | 'adminApp.mailings.progress.problems.failed'
   | 'adminApp.mailings.progress.problems.first'
   | 'adminApp.mailings.progress.problems.gone'

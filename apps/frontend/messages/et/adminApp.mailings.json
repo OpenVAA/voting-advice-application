@@ -224,6 +224,7 @@
         }
       ],
       "stalled": "Saatmine on mõni minut seisnud. Jätka seda: keegi ei saa kirja kaks korda.",
+      "paused": "Saatmine seisab, sest projekt on peatatud või arhiveeritud. Seda saab jätkata, kui projekt on jälle aktiivne, ja keegi ei saa kirja kaks korda.",
       "continue": "Jätka saatmist",
       "stop": "Peata saatmine",
       "stopTitle": "Kas peatada kirja saatmine?",

@@ -92,7 +92,7 @@ One mail to many contestants: its texts, preview and sending while it is a draft
         onclick={() => deleteDialog?.openModal()}
         data-testid="admin-mailing-delete" />
     {:else if mailing}
-      <MailingProgress {mailing} />
+      <MailingProgress {mailing} paused={data.mail?.paused} />
     {/if}
   </div>
 </AdminPage>

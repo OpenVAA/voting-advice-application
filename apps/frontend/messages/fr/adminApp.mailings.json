@@ -224,6 +224,7 @@
         }
       ],
       "stalled": "L’envoi est à l’arrêt depuis quelques minutes. Reprenez-le : personne ne reçoit l’e-mail deux fois.",
+      "paused": "L’envoi est à l’arrêt, car le projet est suspendu ou archivé. Il pourra être repris quand le projet sera de nouveau actif, et personne ne recevra l’e-mail deux fois.",
       "continue": "Reprendre l’envoi",
       "stop": "Arrêter l’envoi",
       "stopTitle": "Arrêter l’envoi de l’e-mail ?",

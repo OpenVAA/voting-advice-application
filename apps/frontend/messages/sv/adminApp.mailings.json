@@ -224,6 +224,7 @@
         }
       ],
       "stalled": "Utskicket har stått stilla i några minuter. Fortsätt det: ingen får mejlet två gånger.",
+      "paused": "Utskicket står stilla, eftersom projektet är pausat eller arkiverat. Det kan fortsättas när projektet är aktivt igen, och ingen får mejlet två gånger.",
       "continue": "Fortsätt utskicket",
       "stop": "Stoppa utskicket",
       "stopTitle": "Stoppa utskicket av mejlet?",

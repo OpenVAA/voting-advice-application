@@ -12,6 +12,7 @@ const MAILING = { id: 'm', entity_type: 'candidate', status: 'draft', updated_at
 const writer = {
   listMailings: vi.fn(),
   getMailing: vi.fn(),
+  getProjectSettings: vi.fn(),
   saveMailing: vi.fn(),
   stopMailing: vi.fn(),
   previewMailing: vi.fn(),
@@ -49,6 +50,17 @@ describe('the loads', () => {
     writer.getMailing.mockResolvedValue({ type: 'success', mailing: { ...MAILING, group } });
     const search = new URLSearchParams((await loadMailing(asWriter, ADMIN, 'm'))?.search ?? '');
     expect(Object.fromEntries(search)).toEqual({ q: 'oak', unanswered: 'all', confirmed: 'no' });
+  });
+
+  it.each([
+    ['sending', 'suspended', true],
+    ['sending', 'archived', true],
+    ['sending', 'active', false],
+    ['sent', 'suspended', false]
+  ])('tell a mailing that is %s in a project that is %s as paused: %s', async (status, projectStatus, paused) => {
+    writer.getMailing.mockResolvedValue({ type: 'success', mailing: { ...MAILING, status } });
+    writer.getProjectSettings.mockResolvedValue({ type: 'success', project: { status: projectStatus } });
+    expect((await loadMailing(asWriter, ADMIN, 'm'))?.paused).toBe(paused);
   });
 
   it('answer 404 for a mailing the project does not have', async () => {
