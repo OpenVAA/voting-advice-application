@@ -1,5 +1,6 @@
 import { fetchAllRows } from '@openvaa/app-shared';
 import { z } from 'zod';
+import { StorageFullError } from '#lib/api/base/storageFullError.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { reportAnswerFailure, reportRpcFailure } from './adminRpcOutcome';
 import { SupabaseStructureAdminWriter } from './supabaseStructureAdminWriter';
@@ -69,7 +70,7 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
   }
 
   /**
-   * As in the base class, with the entity's files, which are uploaded first and named by the row the save writes. When the save does not land they are removed again, best effort.
+   * As in the base class, with the entity's files, which are uploaded first and named by the row the save writes. When the save does not land they are removed again, best effort. A file the project's account has no room for answers `storage-full`.
    * @param files - See {@link EntityFiles}. Only an entity takes any.
    */
   override async saveCollectionRow(
@@ -105,8 +106,9 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
         values.answers = answers;
       }
       outcome = await super.saveCollectionRow(table, id, values, expectedVersion);
-    } catch {
-      reportRpcFailure('storage.upload', undefined);
+    } catch (e) {
+      if (e instanceof StorageFullError) outcome = { type: 'storage-full' };
+      else reportRpcFailure('storage.upload', undefined);
     }
     if (outcome.type !== 'saved') await removeUploadedEntityImages(this.supabase, uploaded);
     return outcome;

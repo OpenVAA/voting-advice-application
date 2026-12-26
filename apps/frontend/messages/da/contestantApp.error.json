@@ -1,6 +1,7 @@
 {
   "contestantApp.error": {
     "saveFailed": "Beklager, der opstod et problem under gemning af dine svar. Prøv igen, og kontakt support, hvis problemet fortsætter.",
+    "storageFull": "Dine ændringer kunne ikke gemmes, fordi der ikke er plads til billedet. Prøv uden billedet, eller kontakt support.",
     "nameLocked": {
       "candidate": "Dit navn kunne ikke gemmes: en administrator har bekræftet din profil, og navnet kan ikke længere ændres her. Dine øvrige ændringer blev gemt. Hvis navnet er forkert, bedes du kontakte support.",
       "organization": "Navnet og forkortelsen kunne ikke gemmes: en administrator har bekræftet dit parti, og de kan ikke længere ændres her. Dine øvrige ændringer blev gemt. Hvis de er forkerte, bedes du kontakte support."

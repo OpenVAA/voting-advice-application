@@ -41,6 +41,7 @@ const REFUSAL_OUTCOMES = {
   ownAuthority: 'own-authority',
   primaryHost: 'primary-host',
   projectLimit: 'project-limit',
+  archivedLimit: 'archived-limit',
   featureNotAllowed: 'feature-not-allowed',
   keyReused: 'key-reused',
   duplicate: 'duplicate',

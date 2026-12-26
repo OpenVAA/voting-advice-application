@@ -36,12 +36,16 @@ export const PENDING_TASKS_PAGE_SIZE = 50;
 export type ProjectStatus = Enums<'project_status'>;
 
 /**
- * The outcome of changing a project's status. `not-found`: no such project, told only to a caller whose authority reaches every account. `project-limit`: an archived project would come back into an account that already holds as many as it may.
+ * The outcome of changing a project's status. `not-found`: no such project, told only to a caller whose authority reaches every account. `project-limit`: an archived project would come back into an account that already holds as many as it may. `archived-limit`: the account already holds as many archived projects as it may.
  *
  * `success` for `active` means that the suspension the status recorded is lifted: a project suspended for another reason too stays `suspended`, as the `suspensions` of `listProjectsOverview` tell.
  */
 export type SetProjectStatusOutcome =
-  { type: 'success' } | { type: 'not-found' } | { type: 'project-limit' } | AdminRpcRefusal;
+  | { type: 'success' }
+  | { type: 'not-found' }
+  | { type: 'project-limit' }
+  | { type: 'archived-limit' }
+  | AdminRpcRefusal;
 
 /** The grants and the unclaimed invitations of one page of a project's people, as `admin_project_people` takes its limit. */
 export const PROJECT_PEOPLE_PAGE_SIZE = 50;
@@ -172,13 +176,13 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
    * Change the lifecycle status of the project named, which need not be this adapter's.
    * @param projectId - The project.
    * @param status - The new status.
-   * @returns `success`, `forbidden`, `not-found`, `project-limit`, `invalid` or a failure.
+   * @returns `success`, `forbidden`, `not-found`, `project-limit`, `archived-limit`, `invalid` or a failure.
    */
   async setProjectStatus(projectId: string, status: ProjectStatus): Promise<SetProjectStatusOutcome> {
     const { error } = await this.supabase.rpc('set_project_status', { p_project_id: projectId, p_status: status });
     if (!error) return { type: 'success' };
     reportRpcFailure('set_project_status', error.code);
-    return rpcRefusalOf(error, ['notFound', 'projectLimit', 'forbidden', 'invalid']);
+    return rpcRefusalOf(error, ['notFound', 'projectLimit', 'archivedLimit', 'forbidden', 'invalid']);
   }
 
   /**

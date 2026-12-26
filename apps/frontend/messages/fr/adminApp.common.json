@@ -7,6 +7,7 @@
       "content": "L’application d’administration est actuellement configurée comme indisponible.",
       "title": "Désolé, l’application d’administration n’est pas disponible"
     },
+    "storageFull": "Le fichier n’a pas été enregistré, car il n’y a plus de place pour les fichiers. Supprimez les images devenues inutiles ou demandez plus d’espace.",
     "search": {
       "label": "Recherche"
     },

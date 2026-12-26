@@ -14,7 +14,7 @@ export type CollectionEditorReply =
   | { type: 'invalid'; errors: Array<CollectionFormError>; values: CollectionFormValues }
   | { type: 'changed'; current: CollectionRow }
   | { type: 'saved'; version: string }
-  | { type: 'refused'; reason: 'not-found' | 'invalid' }
+  | { type: 'refused'; reason: 'not-found' | 'invalid' | 'storage-full' }
   | { type: 'refused'; reason: 'parent-required' | 'parent-unconfirmed' | 'shape' | 'mode' }
   | { type: 'refused'; reason: 'nominations'; nominations: ContradictingNominations }
   | { type: 'error'; error: string }

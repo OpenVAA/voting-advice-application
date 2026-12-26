@@ -280,6 +280,8 @@ describe('SupabaseProjectAdminWriter', () => {
         ['42501', 'forbidden'],
         ['P0002', 'not-found'],
         ['22023', 'invalid'],
+        ['OV108', 'project-limit'],
+        ['OV111', 'archived-limit'],
         ['OV106', 'failure']
       ])('answers %s as %s', async (code, type) => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });

@@ -158,6 +158,7 @@
         }
       ],
       "limit": "{left} of {limit} emails a day are left for this project.",
+      "limitShared": "{left} of {limit} emails a day are left for all projects of this account together.",
       "recipient": "Show the copy of",
       "copy": "The email as this person gets it",
       "noCopy": "This person would not get the email: a personal detail that the text names is missing for them, or the texts are not complete.",

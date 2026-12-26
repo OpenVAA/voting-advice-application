@@ -158,6 +158,7 @@
         }
       ],
       "limit": "Il reste à ce projet {left} e-mails sur {limit} par jour.",
+      "limitShared": "Il reste {left} e-mails sur {limit} par jour pour l’ensemble des projets de ce compte.",
       "recipient": "Afficher l’exemplaire de",
       "copy": "L’e-mail tel que cette personne le reçoit",
       "noCopy": "Cette personne ne recevrait pas l’e-mail : une information personnelle utilisée dans le texte manque, ou les textes ne sont pas complets.",

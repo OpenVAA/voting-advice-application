@@ -47,6 +47,7 @@ const NAMED_WRITER_METHODS = [
   'listPendingTasksAcross',
   'listProjectPeople',
   'listProjectHistory',
+  'listProjectNews',
   'listProjectsOverview',
   'listSupportTicketsAcross',
   'removeProjectHost',

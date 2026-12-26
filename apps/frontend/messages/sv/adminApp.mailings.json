@@ -158,6 +158,7 @@
         }
       ],
       "limit": "Projektet har {left} av {limit} mejl per dygn kvar.",
+      "limitShared": "{left} av {limit} e-postmeddelanden per dag återstår för alla projekt på kontot tillsammans.",
       "recipient": "Visa exemplaret till",
       "copy": "Mejlet som den här personen får det",
       "noCopy": "Den här personen skulle inte få mejlet: en personlig uppgift som texten använder saknas, eller så är texterna inte klara.",

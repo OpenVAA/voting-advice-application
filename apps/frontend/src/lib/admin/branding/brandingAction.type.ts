@@ -82,6 +82,7 @@ export type RefusedFile =
  * - `invalidStored`: the stored row holds an invalid member outside the group being saved, so the save would write it back (400)
  * - `fontSource`: the font files lack a regular or a bold weight, or none was posted with no stored upload font, or the stylesheet URL is not a safe `https:` URL (400)
  * - `file`: the `target` file has a type or a size its input does not accept, is an SVG that is unsafe once sanitised, or is not a readable WOFF2 (400)
+ * - `storageFull`: the project's account has no room for a file of the form (422)
  */
 export type BrandingActionFailure =
   | { type: 'forbidden' }
@@ -90,5 +91,6 @@ export type BrandingActionFailure =
   | { type: 'invalid'; issues?: Array<CustomizationValidationIssue> }
   | { type: 'contrast' }
   | { type: 'invalidStored' }
+  | { type: 'storageFull' }
   | { type: 'fontSource'; reason: 'fontWeights' | 'stylesheetUrl' }
   | { type: 'file'; reason: 'fileType' | 'fileSize' | 'svgUnsafe' | 'fontFile'; target: RefusedFile };

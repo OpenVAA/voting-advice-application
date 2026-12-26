@@ -7,6 +7,7 @@
       "content": "Ligipääs haldusvaadetele on hetkel keelatud.",
       "title": "Vabandust, haldusvaade ei ole saadaval"
     },
+    "storageFull": "Faili ei salvestatud, sest failide jaoks ei ole enam ruumi. Eemaldage pildid, mida enam vaja ei ole, või küsige ruumi juurde.",
     "search": {
       "label": "Otsing"
     },

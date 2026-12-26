@@ -7,6 +7,7 @@
       "content": "Åtkomst till administrationsvyn är för närvarande inaktiverad.",
       "title": "Förlåt, administrationsvyn är inte tillgänglig"
     },
+    "storageFull": "Filen sparades inte, eftersom det inte finns plats för fler filer. Ta bort bilder som inte längre behövs eller be om mer plats.",
     "search": {
       "label": "Sök"
     },

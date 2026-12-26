@@ -158,6 +158,7 @@
         }
       ],
       "limit": "{left} af {limit} mails pr. døgn er tilbage for dette projekt.",
+      "limitShared": "{left} af {limit} e-mails om dagen er tilbage for alle kontoens projekter tilsammen.",
       "recipient": "Vis eksemplaret til",
       "copy": "Mailen, som denne person får den",
       "noCopy": "Denne person ville ikke få mailen: en personlig oplysning, som teksten nævner, mangler, eller teksterne er ikke færdige.",

@@ -31,6 +31,7 @@
  * - `supportThrottled`: a support ticket past the caller's or the project's limit, raised by `public.file_support_ticket`.
  * - `primaryHost`: the removal of a project's primary host while the project has another, raised by `public.enforce_project_domain_primary` in `306-project-domains.sql`.
  * - `projectLimit`: one more project than the account may hold, raised by `public.enforce_project_account_rules` in `308-account-limits.sql`.
+ * - `archivedLimit`: one more archived project than the account may hold, raised by the same trigger.
  * - `featureNotAllowed`: a feature keyword the project's account may not use, raised by the same trigger.
  * - `keyReused`: a set-up key already used for another request, raised by `public.set_up_account` in `524-account-rpcs.sql`.
  * - `checkViolation`: a row a CHECK constraint refused; the error names the constraint.
@@ -68,6 +69,7 @@ export const REFUSAL_CODES = {
   ownAuthority: 'OV106',
   supportThrottled: 'OV107',
   projectLimit: 'OV108',
+  archivedLimit: 'OV111',
   featureNotAllowed: 'OV109',
   keyReused: 'OV110',
   checkViolation: '23514',

@@ -175,7 +175,10 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
       {/each}
     </ul>
     <p class="small-info mt-sm" data-testid="admin-mailing-limit">
-      {t('adminApp.mailings.send.limit', { left: preview.left, limit: preview.limit })}
+      {t(preview.shared ? 'adminApp.mailings.send.limitShared' : 'adminApp.mailings.send.limit', {
+        left: preview.left,
+        limit: preview.limit
+      })}
     </p>
   </div>
 

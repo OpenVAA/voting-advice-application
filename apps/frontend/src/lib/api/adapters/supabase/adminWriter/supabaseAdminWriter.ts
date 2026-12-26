@@ -37,6 +37,7 @@ import {
 } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
+import { StorageFullError } from '#lib/api/base/storageFullError.ts';
 import { constants } from '#lib/utils/constants.ts';
 import {
   isInvalidValue,
@@ -58,6 +59,7 @@ import {
 } from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
 import { isRefusal } from '../utils/refusalCodes';
+import { storageIsFull } from '../utils/storageIsFull';
 import { parseStoredImage } from '../utils/storageUrl';
 import type {
   AdminCandidateRow,
@@ -157,6 +159,9 @@ export type AdminEntityChanges = {
 
 /** The outcome of an admin entity write, a {@link VersionedWriteOutcome}. */
 export type AdminEntityUpdateOutcome = VersionedWriteOutcome;
+
+/** The outcome of an admin write that uploads a file first. `storage-full`: the project's account has no room for the file, and nothing was written. */
+export type AdminEntityUploadOutcome = AdminEntityUpdateOutcome | { type: 'storage-full' };
 
 /**
  * The outcome of reading the project's stored customization: the column as it is, unvalidated, so the editor can show a member that no longer passes, with the row's `updated_at` as the version a save carries. `version` is null when the project has no settings row yet.
@@ -830,14 +835,14 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
    * @param id - The entity.
    * @param file - The image file.
    * @param expectedVersion - The `updated_at` the entity was read with. Never null: the database refuses a write without a version.
-   * @returns The {@link updateEntity} outcome, or a failure when the upload is refused.
+   * @returns The {@link updateEntity} outcome, `storage-full` when the project's account has no room for the file, or a failure when the upload is refused for another reason.
    */
   async uploadEntityImage(
     type: ServedEntityType,
     id: string,
     file: File,
     expectedVersion: string
-  ): Promise<AdminEntityUpdateOutcome> {
+  ): Promise<AdminEntityUploadOutcome> {
     let path: string;
     try {
       path = await uploadEntityImageFile({
@@ -847,7 +852,8 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
         id,
         file
       });
-    } catch {
+    } catch (e) {
+      if (e instanceof StorageFullError) return { type: 'storage-full' };
       reportRpcFailure('storage.upload', undefined);
       return { type: 'failure' };
     }
@@ -1705,7 +1711,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
    * @param object.path - The object path, `<project>/project/branding/<uuid>.<ext>`.
    * @param object.bytes - The file's bytes.
    * @param object.contentType - The content type the file is served with.
-   * @returns The stored path, or a failure, logged by kind alone, when Storage refuses the upload.
+   * @returns The stored path, `storage-full` when the project's account has no room for the file, or a failure, logged by kind alone, when Storage refuses the upload for another reason.
    * @throws When the path is not a file directly under this project's branding prefix.
    */
   async uploadBrandingObject({
@@ -1716,7 +1722,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     path: string;
     bytes: Uint8Array;
     contentType: string;
-  }): Promise<{ type: 'success'; path: string } | { type: 'failure' }> {
+  }): Promise<{ type: 'success'; path: string } | { type: 'storage-full' } | { type: 'failure' }> {
     if (!this.#isBrandingPath(path))
       throw new Error("uploadBrandingObject: the path is not under the project's branding prefix");
     try {
@@ -1727,6 +1733,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     } catch {
       // A transport failure is answered as a refusal is.
     }
+    if (await storageIsFull(this.supabase, this.projectId, bytes.byteLength)) return { type: 'storage-full' };
     reportRpcFailure('storage.upload', undefined);
     return { type: 'failure' };
   }

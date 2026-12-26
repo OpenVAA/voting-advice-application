@@ -442,7 +442,13 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
         projectName: `Integration first ${RUN_ID}`,
         defaultLocale: 'en',
         adminEmail: addressOf('set-up-admin'),
-        limits: { maxProjects: 1, allowedFeatures: ['llm'] }
+        limits: {
+          maxProjects: 1,
+          maxArchivedProjects: 0,
+          maxStorageBytes: 3,
+          maxDailyMails: 40,
+          allowedFeatures: ['llm']
+        }
       };
       const first = await operator.setUpAccount(setUp);
       if (first.type === 'success') accountIds.push(first.accountId);
@@ -460,15 +466,56 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
       expect(await own.renameAccount(accountId, 'Refused')).toEqual({ type: 'not-changed' });
       expect(await own.renameProject(projectId, `Renamed first ${RUN_ID}`)).toEqual({ type: 'success' });
       expect(await own.listAccounts({ page: 1 })).toMatchObject({
-        page: { total: 1, rows: [{ id: X, name: `Renamed ${RUN_ID}`, max_projects: 1, allowed_features: ['llm'] }] }
+        page: {
+          total: 1,
+          rows: [
+            {
+              id: X,
+              name: `Renamed ${RUN_ID}`,
+              max_projects: 1,
+              max_archived_projects: 0,
+              max_storage_bytes: 3,
+              stored_bytes: 0,
+              max_daily_mails: 40,
+              daily_mails: 0,
+              allowed_features: ['llm']
+            }
+          ]
+        }
       });
       expect(await own.createProject({ accountId: X, name: 'Second', defaultLocale: 'en' })).toEqual({
         type: 'project-limit'
       });
       expect(await own.setProjectFeatures(projectId, ['llm', 'other'])).toEqual({ type: 'feature-not-allowed' });
-      expect(await own.setAccountLimits(X, { maxProjects: null, allowedFeatures: null })).toEqual({
+      expect(
+        await own.setAccountLimits(X, {
+          maxProjects: null,
+          maxArchivedProjects: null,
+          maxStorageBytes: null,
+          maxDailyMails: null,
+          allowedFeatures: null
+        })
+      ).toEqual({
         type: 'forbidden'
       });
+
+      expect(await own.setProjectStatus(projectId, 'archived')).toEqual({ type: 'archived-limit' });
+      expect(await own.listProjectNews(1)).toMatchObject({
+        page: { total: 1, rows: [{ kind: 'created', project_id: projectId, account_id: X }] }
+      });
+
+      function upload(name: string, bytes: number) {
+        return own.uploadBrandingObject({
+          path: `${projectId}/project/branding/${name}.png`,
+          bytes: new Uint8Array(bytes),
+          contentType: 'image/png'
+        });
+      }
+      expect(await upload('too-large', 4)).toEqual({ type: 'storage-full' });
+      expect(await upload('fits', 3)).toMatchObject({ type: 'success' });
+      expect(await upload('no-room', 1)).toEqual({ type: 'storage-full' });
+      await own.removeBrandingObjects([`${projectId}/project/branding/fits.png`]);
+      expect(await upload('room-again', 2)).toMatchObject({ type: 'success' });
 
       expect(await operator.suspendAccount(X, 'integration')).toEqual({ type: 'success' });
       expect(await own.resumeAccount(X, 'integration')).toEqual({ type: 'forbidden' });

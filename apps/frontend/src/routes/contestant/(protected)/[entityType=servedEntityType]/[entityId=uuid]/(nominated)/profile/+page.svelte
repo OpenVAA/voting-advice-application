@@ -27,6 +27,7 @@ Which fields a profile has, and every text that differs between the two entity t
   import { NameChangeRequest } from '#contestant/components/nameChangeRequest/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
+  import { StorageFullError } from '#lib/api/base/storageFullError.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
@@ -79,7 +80,9 @@ Which fields a profile has, and every text that differs between the two entity t
   let status = $state<ActionStatus>('idle');
 
   /** What the last save left to say, while it did not lead on to another page: which of the three outcomes, and the sentence for it. */
-  let saveMessage = $state<{ outcome: 'failed' | 'name-refused' | 'changed'; text: string } | undefined>();
+  let saveMessage = $state<
+    { outcome: 'failed' | 'name-refused' | 'changed' | 'storage-full'; text: string } | undefined
+  >();
   /** The entity whose changed name the backend has refused. A refusal means that the entity has been confirmed, whatever the list of the user's entities says until it is read again. */
   let nameRefusedFor = $state<Id | undefined>();
   /** The element that holds the page's buttons, through which focus is returned to the Save button. */
@@ -368,7 +371,9 @@ Which fields a profile has, and every text that differs between the two entity t
     status = 'loading';
     saveMessage = undefined;
     // A rejection's message can hold the backend's own text, so it is logged and never shown.
+    let storageFull = false;
     const result = await userData.save().catch((e) => {
+      storageFull = e instanceof StorageFullError;
       log.error(`[Contestant app profile page] Error saving userData: ${e?.message}`);
       return undefined;
     });
@@ -389,6 +394,9 @@ Which fields a profile has, and every text that differs between the two entity t
       saveMessage = { outcome: 'name-refused', text: t(`contestantApp.error.nameLocked.${textType}`) };
       await rereadPageData(LOG_LABEL);
       status = 'idle';
+    } else if (storageFull) {
+      saveMessage = { outcome: 'storage-full', text: t('contestantApp.error.storageFull') };
+      status = 'error';
     } else {
       // The database refuses the write without naming the lock where a row it hides answers with no row, so the lock is asked of the stored settings alone, and the page's data is read again only when answers are locked.
       await lockedAfterRefusedSave({ refusedByLock: false, logLabel: LOG_LABEL });

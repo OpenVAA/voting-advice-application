@@ -71,7 +71,12 @@ describe('SupabaseAccountAdminWriter', () => {
           name: 'City',
           created_at: '2026-12-01T10:00:00+00:00',
           max_projects: 1,
+          max_archived_projects: null,
+          max_storage_bytes: 1048576,
+          max_daily_mails: 500,
           allowed_features: null,
+          stored_bytes: 2048,
+          daily_mails: 3,
           suspensions: ['billing'],
           projects: { active: 0, suspended: 1, archived: 0 }
         }
@@ -124,6 +129,31 @@ describe('SupabaseAccountAdminWriter', () => {
     await expect(writer.listProjectHistory(PROJECT, 1)).resolves.toEqual({ type: 'not-found' });
   });
 
+  it('reads a page of the news of projects, and answers a refused read or an unknown shape as a failure', async () => {
+    const page = {
+      total: 21,
+      rows: [
+        {
+          kind: 'opened',
+          created_at: '2026-12-26T10:00:00+00:00',
+          actor_email: null,
+          project_id: PROJECT,
+          name: 'Election',
+          status: 'active',
+          account_id: ACCOUNT,
+          account_name: 'City'
+        }
+      ]
+    };
+    client.rpc.mockResolvedValueOnce({ data: page, error: null });
+    await expect(writer.listProjectNews(2)).resolves.toEqual({ type: 'success', page });
+    expect(client.rpc).toHaveBeenLastCalledWith('admin_project_news', { p_offset: 20, p_limit: 20 });
+    client.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
+    await expect(writer.listProjectNews(1)).resolves.toEqual({ type: 'failure' });
+    client.rpc.mockResolvedValueOnce({ data: { total: 1, rows: [{ kind: 'closed' }] }, error: null });
+    await expect(writer.listProjectNews(1)).resolves.toEqual({ type: 'failure' });
+  });
+
   describe('setUpAccount', () => {
     it('sends only the limits that are set and answers the ids', async () => {
       client.rpc.mockResolvedValue({
@@ -131,7 +161,16 @@ describe('SupabaseAccountAdminWriter', () => {
         error: null
       });
       await expect(
-        writer.setUpAccount({ ...SET_UP, limits: { maxProjects: 0, allowedFeatures: null } })
+        writer.setUpAccount({
+          ...SET_UP,
+          limits: {
+            maxProjects: 0,
+            maxArchivedProjects: null,
+            maxStorageBytes: 5000,
+            maxDailyMails: 0,
+            allowedFeatures: null
+          }
+        })
       ).resolves.toEqual({
         type: 'success',
         accountId: ACCOUNT,
@@ -145,7 +184,9 @@ describe('SupabaseAccountAdminWriter', () => {
         p_project_name: 'Election',
         p_default_locale: 'fi',
         p_admin_email: 'admin@example.test',
-        p_max_projects: 0
+        p_max_projects: 0,
+        p_max_storage_bytes: 5000,
+        p_max_daily_mails: 0
       });
     });
 
@@ -181,8 +222,22 @@ describe('SupabaseAccountAdminWriter', () => {
     ['resume_project', () => writer.resumeProject(PROJECT, 'abuse'), { p_project_id: PROJECT, p_reason: 'abuse' }],
     [
       'set_account_limits',
-      () => writer.setAccountLimits(ACCOUNT, { maxProjects: null, allowedFeatures: ['llm'] }),
-      { p_account_id: ACCOUNT, p_max_projects: null, p_allowed_features: ['llm'] }
+      () =>
+        writer.setAccountLimits(ACCOUNT, {
+          maxProjects: null,
+          maxArchivedProjects: 2,
+          maxStorageBytes: 5000,
+          maxDailyMails: null,
+          allowedFeatures: ['llm']
+        }),
+      {
+        p_account_id: ACCOUNT,
+        p_max_projects: null,
+        p_allowed_features: ['llm'],
+        p_max_archived_projects: 2,
+        p_max_storage_bytes: 5000,
+        p_max_daily_mails: null
+      }
     ]
   ])('%s sends what it is given and tells its refusals apart', async (name, call, args) => {
     client.rpc.mockResolvedValueOnce({ data: null, error: null });

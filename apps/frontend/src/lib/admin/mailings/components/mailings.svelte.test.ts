@@ -76,6 +76,7 @@ const PREVIEW: MailingPreview = {
   locales: { en: 1, fi: 1 },
   limit: 100,
   left: 50,
+  shared: false,
   text_problems: [],
   people: [
     { name: 'Ann Oak', email: 'ann@example.org' },
@@ -263,6 +264,15 @@ describe('MailingSend', () => {
     expect(byTestId('admin-mailing-send')!.getAttribute('aria-disabled')).toBe('true');
     expect(byTestId('admin-mailing-reload') !== null).toBe(reason === 'outdated');
     if (reason === 'notReady') expect(text('admin-mailing-problems')).toContain('account.email');
+  });
+
+  it.each([
+    ['the project’s own limit', false, 'send.limit{'],
+    ['the limit its account shares', true, 'send.limitShared{']
+  ])('says what is left of %s', async (_case, shared, key) => {
+    previewing({ shared });
+    await renderSend();
+    expect(text('admin-mailing-limit')).toContain(key);
   });
 
   it('mails the copy to the administrator, or says why not', async () => {

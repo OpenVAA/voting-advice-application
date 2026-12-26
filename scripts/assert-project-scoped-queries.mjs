@@ -423,7 +423,7 @@ const NON_PROJECT_SCOPED_TABLES = {
  * as `admin_pending_tasks_across` is.
  *
  * The account functions act on the account or the project the caller names, never the adapter's. `admin_accounts` and
- * `admin_projects` list only what `user_can` grants the caller, `admin_project_history` asks
+ * `admin_projects` and `admin_project_news` list only what `user_can` grants the caller, `admin_project_history` asks
  * `project.manage_editors` on the project, `add_project_subdomain` asks `account.manage_projects`
  * on the project's account, the four functions for an account's admins ask `account.manage_admins`
  * on the account, and the others refuse every caller but a global admin and the service role, so each is
@@ -497,6 +497,8 @@ const PROJECT_SCOPED_RPCS = {
   revoke_account_admin: 'scoped-by-identity: an account id, authorised in the body by user_can (account.manage_admins)',
   admin_project_history:
     'scoped-by-identity: a project id argument, authorised in the body by user_can (project.manage_editors)',
+  admin_project_news:
+    'scoped-by-identity: the news of each project whose account user_can grants the caller (account.manage_projects)',
   admin_projects: 'scoped-by-identity: each project kept only where user_can grants project.edit_project_settings',
   add_project_subdomain:
     "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
@@ -626,6 +628,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/refusalCodes.ts`,
   `${ADAPTER_DIR}/utils/rpcAnswer.ts`,
   `${ADAPTER_DIR}/utils/setEntityNominationsAnswer.ts`,
+  `${ADAPTER_DIR}/utils/storageIsFull.ts`,
   `${ADAPTER_DIR}/utils/storageUrl.ts`,
   `${ADAPTER_DIR}/utils/toDataObject.ts`,
   `${ADAPTER_DIR}/utils/userAgent.ts`,

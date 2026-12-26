@@ -228,7 +228,7 @@ export interface DataWriter {
    * @param answers - A `LocalizedAnswers` object containing the answers to update.
    * @param expectedVersion - The version of the entity row the answers were edited on, as `getEntityUserData` or the previous write gave it.
    * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; `changed` when the row has been written since `expectedVersion`; or `questionsChanged` when an answer is to a question made a draft since the questions were read. Nothing was stored unless the write was saved.
-   * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, and an error when the write fails for any other reason.
+   * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, a `StorageFullError` when the project's account has no room for a file of the write, and an error when the write fails for any other reason.
    */
   updateAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult>;
   /**
@@ -238,7 +238,7 @@ export interface DataWriter {
    * @param answers - A `LocalizedAnswers` object containing the new `answers`.
    * @param expectedVersion - The version of the entity row the answers were edited on, as `getEntityUserData` or the previous write gave it.
    * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; `changed` when the row has been written since `expectedVersion`; or `questionsChanged` when an answer is to a question made a draft since the questions were read. Nothing was stored unless the write was saved.
-   * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, and an error when the write fails for any other reason.
+   * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, a `StorageFullError` when the project's account has no room for a file of the write, and an error when the write fails for any other reason.
    */
   overwriteAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult>;
   /**
@@ -249,7 +249,7 @@ export interface DataWriter {
    * @param locale - The locale the written names are translated to in the result, as `getEntityUserData` translates them.
    * @param expectedVersion - The version of the entity row the properties were edited on, as `getEntityUserData` or the previous write gave it.
    * @returns A `Promise` resolving to an {@link UpdateEntityPropertiesResult}: the properties as stored with the row's new version; the name-refused result when the backend refuses a changed name because the entity has been confirmed; or `changed` when the row has been written since `expectedVersion`. Nothing of the call was stored unless it was saved.
-   * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, and an error if no property is given, if `properties.image` is neither `null` nor carries a file, if a property does not belong to the entity's type, if a value does not have the form its property is stored in, or if the write fails for any reason other than a refused name or a changed row.
+   * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, a `StorageFullError` when the project's account has no room for a file of the write, and an error if no property is given, if `properties.image` is neither `null` nor carries a file, if a property does not belong to the entity's type, if a value does not have the form its property is stored in, or if the write fails for any reason other than a refused name or a changed row.
    */
   updateEntityProperties: (opts: SetPropertiesOptions) => DWReturnType<UpdateEntityPropertiesResult>;
   /**

@@ -293,6 +293,7 @@ describe('the uploadPartyImage action', () => {
   it.each([
     ['changed', 409],
     ['forbidden', 403],
+    ['storage-full', 422],
     ['failure', 500]
   ])('answers %s from the writer with %i', async (outcome, status) => {
     mocks.uploadEntityImage.mockResolvedValue({ type: outcome });

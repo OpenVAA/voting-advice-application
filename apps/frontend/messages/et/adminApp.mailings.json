@@ -158,6 +158,7 @@
         }
       ],
       "limit": "Sellel projektil on ööpäeva {limit} kirjast alles {left}.",
+      "limitShared": "Selle konto kõigil projektidel kokku on päevas lubatud {limit} e-kirjast alles {left}.",
       "recipient": "Näita koopiat, mille saab",
       "copy": "Kiri nii, nagu see inimene selle saab",
       "noCopy": "See inimene kirja ei saaks: tekstis kasutatud isiklik andmeväli puudub või tekstid pole valmis.",

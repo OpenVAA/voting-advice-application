@@ -7,6 +7,7 @@
       "content": "Admin-appen er i øjeblikket konfigureret som utilgængelig.",
       "title": "Beklager, admin-appen er ikke tilgængelig"
     },
+    "storageFull": "Filen blev ikke gemt, fordi der ikke er plads til flere filer. Fjern billeder, der ikke længere er brug for, eller bed om mere plads.",
     "search": {
       "label": "Søg"
     },

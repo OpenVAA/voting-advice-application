@@ -102,7 +102,7 @@ The repository's own `yarn typecheck` does not check the overlay's files. To che
 The guarded depth: the exported names and printed types of both modules; every member of each exported `*Props`, `*Query` and `*Options` type and of `AccountLimits`, `AdminNavEntry` and `ProjectChoice`, with the DOM attributes a component passes through summarised by the framework types that declare them; every arm of each exported `*Outcome` type; and these methods of the writer, described in [the Admin App page](/developers-guide/admin-app):
 
 - **Accounts:** `listAccounts`, `createAccount`, `renameAccount`, `setUpAccount`, `setAccountLimits`, `suspendAccount` and `resumeAccount`.
-- **Projects:** `listProjectsOverview`, `listProjectHistory`, `createProject`, `renameProject`, `deleteProject`, `setProjectStatus`, `setProjectFeatures`, `suspendProject` and `resumeProject`.
+- **Projects:** `listProjectsOverview`, `listProjectHistory`, `listProjectNews`, `createProject`, `renameProject`, `deleteProject`, `setProjectStatus`, `setProjectFeatures`, `suspendProject` and `resumeProject`.
 - **Hosts:** `addProjectSubdomain`, `setPrimaryProjectHost` and `removeProjectHost`.
 - **People:** `listProjectPeople`, `inviteProjectMember`, `deleteInvitation` and `revokeGrant`, and for an account's own admins `listAccountPeople`, `inviteAccountAdmin`, `withdrawAccountInvitation` and `revokeAccountAdmin`.
 - **Queues over many projects:** `listPendingTasksAcross` and `listSupportTicketsAcross`.
@@ -259,6 +259,7 @@ method SupabaseAdminWriter.listAccountPeople: (accountId: string) => Promise<Acc
 method SupabaseAdminWriter.listAccounts: ({ accountId, q, page }: AccountsQuery) => Promise<AccountsOutcome>
 method SupabaseAdminWriter.listPendingTasksAcross: ({ projectIds, kind, q, page }: PendingTasksAcrossQuery) => Promise<PendingTasksAcrossOutcome>
 method SupabaseAdminWriter.listProjectHistory: (projectId: string, page: number) => Promise<ProjectHistoryOutcome>
+method SupabaseAdminWriter.listProjectNews: (page: number) => Promise<ProjectNewsOutcome>
 method SupabaseAdminWriter.listProjectPeople: ({ scope, page }: ProjectPeopleQuery) => Promise<ProjectPeopleOutcome>
 method SupabaseAdminWriter.listProjectsOverview: ({ projectId, accountId, status, q, page }: ProjectsOverviewQuery) => Promise<ProjectsOverviewOutcome>
 method SupabaseAdminWriter.listSupportTicketsAcross: ({ projectIds, status, category, q, page }: SupportTicketsAcrossQuery) => Promise<SupportTicketsAcrossOutcome>
@@ -269,7 +270,7 @@ method SupabaseAdminWriter.resumeAccount: (accountId: string, reason: string) =>
 method SupabaseAdminWriter.resumeProject: (projectId: string, reason: string) => Promise<AccountOperationOutcome>
 method SupabaseAdminWriter.revokeAccountAdmin: (accountId: string, grantId: string) => Promise<RevokeAccountAdminOutcome>
 method SupabaseAdminWriter.revokeGrant: (grantId: string) => Promise<RevokeGrantOutcome>
-method SupabaseAdminWriter.setAccountLimits: (accountId: string, { maxProjects, allowedFeatures }: AccountLimits) => Promise<AccountOperationOutcome>
+method SupabaseAdminWriter.setAccountLimits: (accountId: string, { maxProjects, maxArchivedProjects, maxStorageBytes, maxDailyMails, allowedFeatures }: AccountLimits) => Promise<AccountOperationOutcome>
 method SupabaseAdminWriter.setPrimaryProjectHost: (projectId: string, host: string) => Promise<ProjectHostOutcome>
 method SupabaseAdminWriter.setProjectFeatures: (projectId: string, features: ReadonlyArray<string> | null) => Promise<SetProjectFeaturesOutcome>
 method SupabaseAdminWriter.setProjectStatus: (projectId: string, status: ProjectStatus) => Promise<SetProjectStatusOutcome>
@@ -318,6 +319,7 @@ module $extension-server export ACCOUNTS_PAGE_SIZE: 50
 module $extension-server export PENDING_TASKS_PAGE_SIZE: 50
 module $extension-server export PROJECT_COPY_PARTS: readonly ["structure", "questions", "organizations", "settings", "texts"]
 module $extension-server export PROJECT_HISTORY_PAGE_SIZE: 25
+module $extension-server export PROJECT_NEWS_PAGE_SIZE: 20
 module $extension-server export PROJECT_PEOPLE_PAGE_SIZE: 50
 module $extension-server export SUPPORT_TICKETS_PAGE_SIZE: 50
 module $extension-server export adminFormAction: <TEvent extends RequestEvent, TResult>(handler: (event: TEvent, form: FormData, writer: ReturnType<typeof createAdminWriter>) => Promise<TResult>) => (event: TEvent) => Promise<TResult | ActionFailure<AdminActionFailure>>
@@ -359,6 +361,7 @@ module $extension-server export type ProjectHostOutcome: ProjectHostOutcome
 module $extension-server export type ProjectImportNotice: ProjectImportNotice
 module $extension-server export type ProjectImportOptions: ProjectImportOptions
 module $extension-server export type ProjectImportOutcome: ProjectImportOutcome
+module $extension-server export type ProjectNewsOutcome: ProjectNewsOutcome
 module $extension-server export type ProjectPeopleOutcome: ProjectPeopleOutcome
 module $extension-server export type ProjectPeopleQuery: ProjectPeopleQuery
 module $extension-server export type ProjectsOverviewOutcome: ProjectsOverviewOutcome
@@ -452,6 +455,8 @@ outcome ProjectImportOutcome: { type: "refused"; reason: Exclude<ImportEntitiesO
 outcome ProjectImportOutcome: { type: "refusedRows"; items: Array<RefusedRow>; }
 outcome ProjectImportOutcome: { type: "unchanged"; } & ProjectImportReport
 outcome ProjectImportOutcome: { type: "unconfirmed"; questions: Array<string>; }
+outcome ProjectNewsOutcome: { type: "failure"; }
+outcome ProjectNewsOutcome: { type: "success"; page: ProjectNewsPage; }
 outcome ProjectPeopleOutcome: { type: "failure"; }
 outcome ProjectPeopleOutcome: { type: "forbidden"; }
 outcome ProjectPeopleOutcome: { type: "invalid"; }
@@ -485,6 +490,7 @@ outcome SetProjectLocalesOutcome: { type: "forbidden"; }
 outcome SetProjectLocalesOutcome: { type: "invalid"; }
 outcome SetProjectLocalesOutcome: { type: "not-found"; }
 outcome SetProjectLocalesOutcome: { type: "success"; }
+outcome SetProjectStatusOutcome: { type: "archived-limit"; }
 outcome SetProjectStatusOutcome: { type: "failure"; }
 outcome SetProjectStatusOutcome: { type: "forbidden"; }
 outcome SetProjectStatusOutcome: { type: "invalid"; }
@@ -690,7 +696,10 @@ props StatusBannerProps.mode?: "alert" | "live" | "static" | undefined
 props StatusBannerProps.onDismiss?: (() => void) | undefined
 props StatusBannerProps.tone?: "error" | "info" | "success" | "warning" | undefined
 type AccountLimits.allowedFeatures: null | readonly string[]
+type AccountLimits.maxArchivedProjects: null | number
+type AccountLimits.maxDailyMails: null | number
 type AccountLimits.maxProjects: null | number
+type AccountLimits.maxStorageBytes: null | number
 type AccountsQuery.accountId?: string | undefined
 type AccountsQuery.page: number
 type AccountsQuery.q?: string | undefined

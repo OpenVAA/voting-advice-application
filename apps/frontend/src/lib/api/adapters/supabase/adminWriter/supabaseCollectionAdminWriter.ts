@@ -43,9 +43,14 @@ export type CreateCollectionRowOutcome =
 /** A change of the electoral structure that stored nominations contradict: how many, and the ids of the first of them. */
 export type NominationsRefusal = { type: 'nominations'; total: number; ids: ReadonlyArray<string> };
 
-/** The outcome of saving a row, a {@link VersionedWriteOutcome}, or a refusal as {@link CreateCollectionRowOutcome} tells it. `cycle`: a constituency would be nested in itself. */
+/** The outcome of saving a row, a {@link VersionedWriteOutcome}, or a refusal as {@link CreateCollectionRowOutcome} tells it. `cycle`: a constituency would be nested in itself. `storage-full`: the project's account has no room for a file of the row. */
 export type SaveCollectionRowOutcome =
-  VersionedWriteOutcome | { type: 'duplicate' } | { type: 'invalid' } | { type: 'cycle' } | NominationsRefusal;
+  | VersionedWriteOutcome
+  | { type: 'duplicate' }
+  | { type: 'invalid' }
+  | { type: 'cycle' }
+  | { type: 'storage-full' }
+  | NominationsRefusal;
 
 /** What a saved row is answered with. */
 const SavedRowSchema = z.object({ id: z.string(), updated_at: z.string() });

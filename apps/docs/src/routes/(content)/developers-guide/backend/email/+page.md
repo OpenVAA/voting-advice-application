@@ -120,7 +120,7 @@ An administrator who holds `project.edit_entities` writes a mail to many contest
 - **Locale.** Each mail is written in one language throughout: the person's preferred locale, which the Contestant App stores as the language a candidate uses, when the project offers it and the mail and every name it uses exist in it, else the project's default locale.
 - **At most once.** The recipients are fixed when the administrator starts the sending, and a mail that may have been sent is never sent again.
 - **The record.** One `mail.send` row per contestant in the history, without the address or the text. The recipients are stored with a hash of the address.
-- **The daily limit.** `DAILY_MAIL_ALLOWANCE`, 10000 unless the deployment sets another, is the most mails one project can send within 24 hours, mass mails, their test copies and announcements together. A mailing takes its whole count at the start; stopping it gives the unsent ones back. See [Environment variables](/developers-guide/configuration/environmental-variables#edge-functions).
+- **The daily limit.** `DAILY_MAIL_ALLOWANCE`, 10000 unless the deployment sets another, is the most mails one project can send within 24 hours, mass mails, their test copies and announcements together. An account can have a limit of its own over all its projects together (`setAccountLimits`, see [Admin App](/developers-guide/admin-app)); the tighter of the two holds, and the mailing page says which. A mailing takes its whole count at the start; stopping it gives the unsent ones back. See [Environment variables](/developers-guide/configuration/environmental-variables#edge-functions).
 
 ## The support notice
 

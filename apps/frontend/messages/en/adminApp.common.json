@@ -7,6 +7,7 @@
       "content": "The Admin App has currently been configured to be unavailable.",
       "title": "Sorry, the Admin App is not available"
     },
+    "storageFull": "The file was not saved, because there is no room left for files. Remove images that are no longer needed, or ask for more room.",
     "search": {
       "label": "Search"
     },

@@ -409,17 +409,20 @@ describe('saveFont', () => {
     expect(removedPaths(writer)).toHaveLength(2);
   });
 
-  it('removes the uploads made so far and answers 500 when an upload fails', async () => {
+  it.each([
+    ['fails', 'failure', 500, 'error'],
+    ['has no room', 'storage-full', 422, 'storageFull']
+  ])('removes the uploads made so far when an upload %s', async (_case, outcome, status, type) => {
     const writer = fakeWriter({});
     writer.uploadBrandingObject
       .mockResolvedValueOnce({ type: 'success', path: '' })
-      .mockResolvedValueOnce({ type: 'failure' } as never);
+      .mockResolvedValueOnce({ type: outcome } as never);
     const result = await saveFont({
       writer,
       projectId: PROJECT,
       form: formOf({ ...FONT_FIELDS, regular: fileOf('brand-400.woff2'), bold: fileOf('brand-700.woff2') })
     });
-    expect(result).toEqual({ ok: false, status: 500, data: { type: 'error' } });
+    expect(result).toEqual({ ok: false, status, data: { type } });
     expect(removedPaths(writer)).toEqual([uploadedPaths(writer)[0]]);
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });

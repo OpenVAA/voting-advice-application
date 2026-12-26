@@ -28,6 +28,7 @@ export type {
   InviteAccountAdminOutcome,
   ProjectHistoryOutcome,
   ProjectHostOutcome,
+  ProjectNewsOutcome,
   ProjectsOverviewOutcome,
   ProjectsOverviewQuery,
   RenameOutcome,
@@ -38,12 +39,14 @@ export type {
 } from './adapters/supabase/adminWriter/supabaseAccountAdminWriter';
 export {
   ACCOUNTS_PAGE_SIZE,
-  PROJECT_HISTORY_PAGE_SIZE
+  PROJECT_HISTORY_PAGE_SIZE,
+  PROJECT_NEWS_PAGE_SIZE
 } from './adapters/supabase/adminWriter/supabaseAccountAdminWriter';
 export type {
   AdminContestantEntity,
   AdminEntityChanges,
   AdminEntityUpdateOutcome,
+  AdminEntityUploadOutcome,
   AdminReorderOutcome,
   AnswerCounts,
   AnswerCountsOutcome,

@@ -39,7 +39,7 @@ import type { ContestantPageRefusal } from '#lib/admin/contestants/labels.ts';
 import type {
   AdminContestantEntity,
   AdminEntityChanges,
-  AdminEntityUpdateOutcome,
+  AdminEntityUploadOutcome,
   EntityTable,
   NominationActionsOutcome
 } from '#lib/api/adminWriter.ts';
@@ -249,7 +249,7 @@ function target({ params }: RequestEvent): { type: ServedEntityType; id: string 
  * The answer to an entity write. `changed` carries the entity as it now is, read afresh.
  */
 async function entityWriteAnswer(
-  outcome: AdminEntityUpdateOutcome,
+  outcome: AdminEntityUploadOutcome,
   writer: AdminWriter,
   type: ServedEntityType,
   id: string
@@ -262,6 +262,8 @@ async function entityWriteAnswer(
       if (current.type !== 'success') return internalError(LOG_PREFIX, 'entity.reread');
       return fail(409, { type: 'changed' as const, current: current.entity });
     }
+    case 'storage-full':
+      return refused('storage-full');
     case 'forbidden':
       return forbidden();
     case 'failure':

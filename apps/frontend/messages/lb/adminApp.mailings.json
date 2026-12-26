@@ -158,6 +158,7 @@
         }
       ],
       "limit": "Dëse Projet huet nach {left} vun {limit} E-Mailen den Dag.",
+      "limitShared": "{left} vun {limit} E-Mailen den Dag bleiwe fir all d’Projete vun dësem Kont zesummen.",
       "recipient": "D’Kopie weise vun",
       "copy": "D’E-Mail, wéi dës Persoun se kritt",
       "noCopy": "Dës Persoun géif d’E-Mail net kréien: eng perséinlech Informatioun aus dem Text feelt oder d’Texter sinn net fäerdeg.",

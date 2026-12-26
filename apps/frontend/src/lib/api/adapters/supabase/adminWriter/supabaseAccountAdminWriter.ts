@@ -3,6 +3,7 @@ import {
   AccountSetUpReplySchema,
   AccountsPageSchema,
   ProjectHistoryPageSchema,
+  ProjectNewsPageSchema,
   ProjectsOverviewPageSchema
 } from '@openvaa/app-shared';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
@@ -16,6 +17,7 @@ import type {
   AccountsPage,
   PROJECT_STATUSES,
   ProjectHistoryPage,
+  ProjectNewsPage,
   ProjectsOverviewPage
 } from '@openvaa/app-shared';
 import type { DataWriterConfig } from '../supabaseAdapter.type';
@@ -31,6 +33,12 @@ export const ACCOUNTS_PAGE_SIZE = 50;
 export interface AccountLimits {
   /** How many projects that are not archived. */
   maxProjects: number | null;
+  /** How many archived projects, beside those. */
+  maxArchivedProjects: number | null;
+  /** How many bytes the stored files of all its projects take together, the archived ones' included. */
+  maxStorageBytes: number | null;
+  /** How many mails all its projects together send to many people within 24 hours. Sign-in mails are not counted. */
+  maxDailyMails: number | null;
   /** The feature keywords its projects may use. */
   allowedFeatures: ReadonlyArray<string> | null;
 }
@@ -69,6 +77,12 @@ export const PROJECT_HISTORY_PAGE_SIZE = 25;
 /** The outcome of reading one page of a project's history. `forbidden`: the caller does not hold `project.manage_editors` on the project. `not-found`: no such project, told only to a global admin. */
 export type ProjectHistoryOutcome =
   { type: 'success'; page: ProjectHistoryPage } | { type: 'not-found' } | AdminRpcRefusal;
+
+/** The entries of one page of the news of projects. */
+export const PROJECT_NEWS_PAGE_SIZE = 20;
+
+/** The outcome of reading one page of the news of projects. A caller who manages no account's projects reads an empty page. */
+export type ProjectNewsOutcome = { type: 'success'; page: ProjectNewsPage } | { type: 'failure' };
 
 /**
  * The refusals of a new project. `invalid`: an argument the function does not take, or a row a CHECK constraint other than the locales check refuses. `invalid-label`, `reserved-label`, `no-tenant-zone` and `host-taken` refuse the subdomain: no DNS label, one the deployment reserves, a deployment without a tenant zone, a host another project holds. `invalid-locales`: the default or a listed locale is outside this deployment's pool, `supportedLocales`, or the list is empty, repeats a code or leaves out the default; a locale outside the pool is refused before any request. `project-limit`: the account already holds as many projects as it may.
@@ -239,6 +253,24 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
   }
 
   /**
+   * One page of what is new among the projects whose accounts the caller manages, newest first: each project's creation and its first opening to voters.
+   * @param page - The page, from 1.
+   */
+  async listProjectNews(page: number): Promise<ProjectNewsOutcome> {
+    const { data, error } = await this.supabase.rpc('admin_project_news', {
+      p_offset: pageOffset(page, PROJECT_NEWS_PAGE_SIZE),
+      p_limit: PROJECT_NEWS_PAGE_SIZE
+    });
+    if (error) {
+      reportRpcFailure('admin_project_news', error.code);
+      return { type: 'failure' };
+    }
+    const parsed = ProjectNewsPageSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_project_news', parsed.error);
+    return { type: 'success', page: parsed.data };
+  }
+
+  /**
    * Create an account with its limits, its first project, closed to voters, and that project's first admin invitation, all or nothing. Nothing is mailed.
    * @param options - The key and what is created.
    */
@@ -262,7 +294,10 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
       ...(locales === undefined ? {} : { p_locales: locales }),
       ...(subdomain === undefined ? {} : { p_subdomain: subdomain }),
       ...(limits?.maxProjects == null ? {} : { p_max_projects: limits.maxProjects }),
-      ...(limits?.allowedFeatures == null ? {} : { p_allowed_features: [...limits.allowedFeatures] })
+      ...(limits?.allowedFeatures == null ? {} : { p_allowed_features: [...limits.allowedFeatures] }),
+      ...(limits?.maxArchivedProjects == null ? {} : { p_max_archived_projects: limits.maxArchivedProjects }),
+      ...(limits?.maxStorageBytes == null ? {} : { p_max_storage_bytes: limits.maxStorageBytes }),
+      ...(limits?.maxDailyMails == null ? {} : { p_max_daily_mails: limits.maxDailyMails })
     });
     if (error) {
       reportRpcFailure('set_up_account', error.code);
@@ -437,12 +472,15 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
    */
   async setAccountLimits(
     accountId: string,
-    { maxProjects, allowedFeatures }: AccountLimits
+    { maxProjects, maxArchivedProjects, maxStorageBytes, maxDailyMails, allowedFeatures }: AccountLimits
   ): Promise<AccountOperationOutcome> {
     const { error } = await this.supabase.rpc('set_account_limits', {
       p_account_id: accountId,
       p_max_projects: maxProjects,
-      p_allowed_features: allowedFeatures === null ? null : [...allowedFeatures]
+      p_allowed_features: allowedFeatures === null ? null : [...allowedFeatures],
+      p_max_archived_projects: maxArchivedProjects,
+      p_max_storage_bytes: maxStorageBytes,
+      p_max_daily_mails: maxDailyMails
     });
     return accountOperationOutcomeOf('set_account_limits', error);
   }

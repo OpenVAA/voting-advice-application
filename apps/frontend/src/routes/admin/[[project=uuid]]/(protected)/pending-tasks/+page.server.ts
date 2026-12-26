@@ -12,7 +12,7 @@
  * - `{ type: 'done', results, noticeFailed }`, one result per action in its order;
  * - `fail(400 | 401 | 403 | 500, { type: 'error', error })` with a fixed text otherwise.
  *
- * The `uploadPartyImage` action uploads the logo of a party the create dialog has just created. It opens with the same gate, before the form is read; the party's id must be a uuid, its version present and the file an accepted image. The entity type is always organization, and the write is guarded by the version, so a party written since is refused. It answers `{ type: 'saved', version }`, or `fail(400 | 401 | 403 | 409 | 500, { type: 'error', error })`.
+ * The `uploadPartyImage` action uploads the logo of a party the create dialog has just created. It opens with the same gate, before the form is read; the party's id must be a uuid, its version present and the file an accepted image. The entity type is always organization, and the write is guarded by the version, so a party written since is refused. It answers `{ type: 'saved', version }`, or `fail(400 | 401 | 403 | 409 | 422 | 500, { type: 'error', error })`, 422 when the project's account has no room for the file.
  */
 
 import { NominationActionsSchema } from '@openvaa/app-shared';
@@ -71,6 +71,8 @@ export const actions = {
         return { type: 'saved' as const, version: outcome.version };
       case 'changed':
         return fail(409, { type: 'error' as const, error: 'Changed since read' });
+      case 'storage-full':
+        return fail(422, { type: 'error' as const, error: 'Storage full' });
       case 'forbidden':
         return forbidden();
       case 'failure':

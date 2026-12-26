@@ -158,6 +158,7 @@
         }
       ],
       "limit": "Tällä projektilla on jäljellä {left} viestiä vuorokauden {limit} viestistä.",
+      "limitShared": "Tämän tilin kaikilla projekteilla on yhteensä jäljellä {left} sähköpostia päivän {limit} sähköpostista.",
       "recipient": "Näytä viesti, jonka saa",
       "copy": "Viesti sellaisena kuin tämä henkilö sen saa",
       "noCopy": "Tämä henkilö ei saisi viestiä: tekstissä käytetty henkilökohtainen tieto puuttuu tai tekstit ovat keskeneräisiä.",

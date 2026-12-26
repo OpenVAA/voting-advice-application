@@ -278,6 +278,8 @@ export async function saveRow(
         reason: 'nominations' as const,
         nominations: await contradictingNominations(writer, outcome)
       });
+    case 'storage-full':
+      return fail(422, { type: 'refused' as const, reason: 'storage-full' as const });
     case 'forbidden':
       return forbidden();
     case 'invalid':

@@ -38,7 +38,12 @@ function account(id: string, over: Partial<AccountsPage['rows'][number]> = {}): 
     name: `Account ${id}`,
     created_at: '2026-12-01T10:00:00+00:00',
     max_projects: 1,
+    max_archived_projects: null,
+    max_storage_bytes: null,
+    max_daily_mails: null,
     allowed_features: null,
+    stored_bytes: 0,
+    daily_mails: 0,
     suspensions: [],
     projects: { active: 0, suspended: 0, archived: 0 },
     ...over

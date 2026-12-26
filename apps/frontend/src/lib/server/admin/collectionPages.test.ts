@@ -244,6 +244,15 @@ describe('saveRow over the electoral structure', () => {
     });
   });
 
+  it('says that a file of the row has no room', async () => {
+    const writer = fakeWriter();
+    writer.saveCollectionRow.mockResolvedValue({ type: 'storage-full' });
+    expect(await saveRow(SAMPLES, writer, form, ROW_1, LOCALES)).toMatchObject({
+      status: 422,
+      data: { type: 'refused', reason: 'storage-full' }
+    });
+  });
+
   it('names the nominations that contradict the save, and only counts them when they cannot be read', async () => {
     const writer = fakeWriter();
     writer.saveCollectionRow.mockResolvedValue({ type: 'nominations', total: 7, ids: ['n1'] });

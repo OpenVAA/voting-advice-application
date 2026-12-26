@@ -1,4 +1,6 @@
 import { log, STORED_IMAGE_CACHE_CONTROL } from '@openvaa/app-shared';
+import { StorageFullError } from '#lib/api/base/storageFullError.ts';
+import { storageIsFull } from './storageIsFull';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -26,7 +28,7 @@ export type EntityTable = 'organizations' | 'candidates' | 'factions' | 'allianc
  * @param options.id - The entity's id.
  * @param options.file - The uploaded file. Its `name` is attacker-controlled and is used only to CHOOSE from the whitelist.
  * @returns The Storage object path, safe to persist in an image column.
- * @throws When Storage refuses the upload.
+ * @throws A `StorageFullError` when the project's account has no room for the file, and an error when Storage refuses the upload for another reason.
  */
 export async function uploadEntityImage({
   client,
@@ -47,7 +49,10 @@ export async function uploadEntityImage({
   const { error } = await client.storage
     .from('public-assets')
     .upload(storagePath, file, { cacheControl: STORED_IMAGE_CACHE_CONTROL, upsert: true });
-  if (error) throw new Error(`Image upload failed: ${error.message}`);
+  if (error) {
+    if (await storageIsFull(client, projectId, file.size)) throw new StorageFullError();
+    throw new Error(`Image upload failed: ${error.message}`);
+  }
   return storagePath;
 }
 

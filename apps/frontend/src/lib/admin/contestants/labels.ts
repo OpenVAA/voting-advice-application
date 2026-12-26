@@ -16,13 +16,14 @@ import type { ActionResult } from '$app/forms';
  * The message keys of the contestant page, for the values its data carries in their hyphenated or dotted form.
  */
 
-/** Why a write on the contestant page was refused: a refusal of the Edge Function, those of a mass mail aside, or of an admin write RPC, `mode` being a way of registering that the project does not allow, or a fields save that would leave a required name empty. */
+/** Why a write on the contestant page was refused: a refusal of the Edge Function, those of a mass mail aside, or of an admin write RPC, `mode` being a way of registering that the project does not allow, a fields save that would leave a required name empty, or an image the project's account has no room for. */
 export type ContestantPageRefusal =
   | Exclude<ContestantAdminRefusal, 'not-ready' | 'changed' | 'empty' | 'limit'>
   | 'invalid'
   | 'duplicate'
   | 'mode'
-  | 'name-missing';
+  | 'name-missing'
+  | 'storage-full';
 
 /** The message of each refusal. */
 export const REFUSAL_KEYS: Readonly<Record<ContestantPageRefusal, TranslationKey>> = {
@@ -36,7 +37,8 @@ export const REFUSAL_KEYS: Readonly<Record<ContestantPageRefusal, TranslationKey
   invalid: 'adminApp.contestants.refusals.invalid',
   duplicate: 'adminApp.contestants.refusals.duplicate',
   mode: 'adminApp.invitations.modeRefused',
-  'name-missing': 'adminApp.contestants.fields.nameMissing'
+  'name-missing': 'adminApp.contestants.fields.nameMissing',
+  'storage-full': 'adminApp.common.storageFull'
 };
 
 /** The label of each account state. */

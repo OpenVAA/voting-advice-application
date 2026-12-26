@@ -1,6 +1,7 @@
 {
   "contestantApp.error": {
     "saveFailed": "Vabandust! Sinu vastuste salvestamine ebaõnnestus. Palun proovi uuesti ja kui probleem jätkub, võta ühendust toega.",
+    "storageFull": "Teie muudatusi ei saanud salvestada, sest pildi jaoks ei ole enam ruumi. Proovige ilma pildita või võtke ühendust kasutajatoega.",
     "nameLocked": {
       "candidate": "Sinu nime ei saanud salvestada: administraator on sinu profiili kinnitanud ja nime ei saa siin enam muuta. Sinu muud muudatused salvestati. Kui nimi on vale, võta palun ühendust toega.",
       "organization": "Nime ja lühendit ei saanud salvestada: administraator on sinu erakonna kinnitanud ja neid ei saa siin enam muuta. Sinu muud muudatused salvestati. Kui need on valed, võta palun ühendust toega."
