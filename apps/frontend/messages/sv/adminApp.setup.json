@@ -1,0 +1,84 @@
+{
+  "adminApp.setup": {
+    "title": "Skapa projektet",
+    "intro": "Svara på några frågor, så får projektet sina språk, val och valkretsgrupper. Inget sparas före det sista steget.",
+    "progress": "Steg {step} av {total}",
+    "steps": {
+      "languages": "Språk",
+      "elections": "Val",
+      "types": "Vilka som nomineras",
+      "areas": "Valkretsar",
+      "registration": "Vilka som svarar på frågorna",
+      "summary": "Kontrollera svaren"
+    },
+    "languages": {
+      "hint": "Välj dessa först: varje namn och text du skriver från och med nu har ett fält för varje språk."
+    },
+    "elections": {
+      "hint": "Lägg till alla val som väljarna hittar i den här appen. Många projekt har bara ett.",
+      "number": "Val {number}",
+      "dateHint": "Lämna tomt om dagen inte är känd ännu.",
+      "add": "Lägg till ett val till",
+      "remove": "Ta bort val {number}"
+    },
+    "types": {
+      "hint": "Det här avgör vilka du lägger till i projektet och om väljarna ser partier, kandidater eller båda."
+    },
+    "areas": {
+      "legend": "Hur är valkretsarna indelade?",
+      "single": "Hela området är en enda valkrets",
+      "sharedOne": "Det finns flera valkretsar",
+      "shared": "Alla val har samma valkretsar",
+      "separate": "Varje val har sina egna valkretsar",
+      "nested": "Mindre valkretsar ligger inom större, till exempel kommuner inom regioner",
+      "names": {
+        "single": "Områdets namn",
+        "shared": "Vad valkretsarna kallas",
+        "separate": "Vad valkretsarna i {election} kallas",
+        "larger": "Vad de större valkretsarna kallas",
+        "smaller": "Vad de mindre valkretsarna kallas"
+      },
+      "singleHint": "Till exempel landets, kommunens eller organisationens namn.",
+      "namesHint": "Ett ord för alla, till exempel Kommuner. Själva valkretsarna lägger du till efteråt.",
+      "level": "Valkretsar i {election}",
+      "levels": {
+        "larger": "De större",
+        "smaller": "De mindre"
+      }
+    },
+    "registration": {
+      "hint": "De svarar själva i kandidatappen. Välj ingen om ni själva matar in svaren: då är kandidatappen stängd.",
+      "noBankId": "Inloggning med bank-id erbjuds inte, eftersom det inte har tagits i bruk i den här installationen."
+    },
+    "summary": {
+      "defaultLanguage": "{language} (standard)",
+      "heldIn": "Hålls i",
+      "nobody": "Ingen: kandidatappen är stängd.",
+      "closedNote": "Appen förblir stängd för väljarna tills du öppnar den i inställningarna.",
+      "openNote": "Appen är redan öppen för väljarna, som kommer att se dessa val. Du kan stänga den i inställningarna tills den är klar.",
+      "replaceNote": "De tidigare svaren ersätts. Valkretsgrupper som inte längre används raderas. Valkretsarna du har lagt till behålls."
+    },
+    "errors": {
+      "locales": "Välj minst ett språk.",
+      "elections": "Lägg till minst ett val.",
+      "area": "Välj hur valkretsarna är indelade.",
+      "modes": "Välj minst ett sätt att registrera sig.",
+      "failed": "Projektet kunde inte skapas helt. Försök igen: inget läggs till två gånger."
+    },
+    "closed": "Projektet har redan innehåll och kan inte längre skapas här. Ändra det på sidorna för val, valkretsar och inställningar.",
+    "done": {
+      "message": "Projektet är skapat.",
+      "next": "Vad du gör härnäst",
+      "constituencies": "Lägg till valkretsarna och välj sedan vilka som hör till varje valkretsgrupp.",
+      "nested": "Välj för varje mindre valkrets den större som den hör till.",
+      "questions": "Skriv frågorna och publicera dem.",
+      "contestants": "Lägg till partierna och kandidaterna med deras nomineringar.",
+      "change": "Ändra svaren",
+      "workbook": "Du kan också fylla i allt ovan i en enda Excel-arbetsbok. Den är gjord för det här projektet: exportera den, fyll i den och importera den."
+    },
+    "offer": {
+      "new": "Det här projektet är tomt. Svara på några frågor, så skapas dess språk, val och valkretsgrupper åt dig.",
+      "again": "Projektet är skapat. Tills det har frågor, kandidater eller partier kan du ännu ändra svaren det skapades med."
+    }
+  }
+}

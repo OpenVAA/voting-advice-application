@@ -129,8 +129,7 @@
       "intro": "D’Zeile ginn iwwer d’extern ID de gespäicherte Kategorien a Froe zougeuerdnet. Eng Zeil mat enger neier externer ID gëtt erstallt; eng passend Zeil gëtt aktualiséiert. Eidel Zellen loossen déi gespäichert Wäerter onverännert, an et gëtt näischt geläscht.",
       "file": {
         "label": "Datei fir ze importéieren",
-        "hint": "Eng JSON-, CSV- oder Excel-Datei, déi vun dëser Säit exportéiert oder am selwechte Format geschriwwe gouf. Maximal {maxMb} MB a {maxRows} Zeilen.",
-        "hintJson": "Eng JSON-Datei, déi vun dëser Säit exportéiert gouf. Héchstens {maxMb} MB a {maxRows} Zeilen am Ganzen."
+        "hint": "Eng JSON-, CSV- oder Excel-Datei, déi vun dëser Säit exportéiert oder am selwechte Format geschriwwe gouf. Maximal {maxMb} MB a {maxRows} Zeilen."
       },
       "check": "Datei kontrolléieren",
       "chooseAnother": "Eng aner Datei wielen",
@@ -150,7 +149,7 @@
       "separatorComma": "Kommaen",
       "separatorSemicolon": "Semikolonen",
       "separatorTab": "Tabulatoren",
-      "notJson": "Wielt eng JSON-Datei."
+      "notJsonOrWorkbook": "Wielt eng Excel- oder JSON-Datei."
     },
     "summary": {
       "create": "Ze erstellen",
@@ -190,13 +189,15 @@
       "locationTable": "Zeil {row}",
       "locationJson": "Element {position} vun {collection}",
       "collectionQuestions": "Froen",
-      "collectionCategories": "Kategorien"
+      "collectionCategories": "Kategorien",
+      "locationSheet": "Blat {sheet}, Zeil {row}"
     },
     "issue": {
       "errorPrefix": "Feeler:",
       "noticePrefix": "Hiweis:",
       "atColumn": "Kolonn {column}: {message}",
-      "atPath": "Bei {path}: {message}"
+      "atPath": "Bei {path}: {message}",
+      "atSheetColumn": "Blat {sheet}, Kolonn {column}: {message}"
     },
     "changes": {
       "caption": "Ännerungen un {name}",
@@ -281,7 +282,8 @@
         }
       ],
       "linksKept": "{field}: an der Datei feelt {ids}. Déi gespäichert Linke bleiwen erhalen.",
-      "linksRemoved": "{field}: an der Datei feelt {ids}, dofir ginn dës Linken ewechgeholl."
+      "linksRemoved": "{field}: an der Datei feelt {ids}, dofir ginn dës Linken ewechgeholl.",
+      "skippedSheets": "D’Datei huet Blieder, déi dësen Import net kennt: {sheets}. Si ginn net importéiert."
     },
     "links": {
       "remove": [

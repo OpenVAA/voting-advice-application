@@ -2,12 +2,55 @@
   "adminApp.project": {
     "transfer": {
       "title": "Hele projektet",
-      "intro": "Flyt et projekts valg, valgkredse, spørgsmål, kandidater, partier, valgalliancer og fraktioner i én fil, som sikkerhedskopi eller til et andet projekt.",
+      "intro": "Flyt et projekts valg, valgkredse, spørgsmål, kandidater, partier, valgalliancer og fraktioner i én fil: udfyld den som en Excel-projektmappe, gem den som sikkerhedskopi, eller før den over i et andet projekt.",
       "leftOut": "Billeder, indstillinger, oversættelser af appens egne tekster og brugernes konti er ikke i filen.",
       "exportTitle": "Eksportér hele projektet",
       "exportScope": "Filen indeholder valgstrukturen, alle spørgsmål, også kladder, og alle kandidater, partier, valgalliancer og fraktioner med deres opstillinger.",
       "importTitle": "Importér et helt projekt",
-      "importIntro": "Vælg en JSON-fil eksporteret fra denne side. Rækkerne matches med de gemte via eksternt id: en ny oprettes, en matchende opdateres. Intet slettes, der sendes ingen mail, og enten importeres hele filen eller intet af den."
+      "importIntro": "Vælg en Excel-projektmappe eller en JSON-fil eksporteret fra denne side. Rækkerne matches med de gemte via eksternt id: en ny oprettes, en matchende opdateres. Intet slettes, der sendes ingen mail, og enten importeres hele filen eller intet af den."
+    },
+    "workbook": {
+      "columns": {
+        "common": "Det projektet har brug for",
+        "all": "Alle, også sjældne",
+        "hint": "Kolonner, der ikke er i projektmappen, beholder deres gemte værdier ved importen."
+      },
+      "formatHint": "En projektmappe til udfyldning med et ark til hver slags indhold. Den har rullelister og kontrollerer værdierne, mens du skriver.",
+      "fileHint": "En Excel-projektmappe eller JSON-fil eksporteret fra denne side. Højst {maxMb} MB og {maxRows} rækker i alt.",
+      "guide": {
+        "title": "Sådan udfylder du projektmappen",
+        "order": "Udfyld arkene fra venstre mod højre, én række for hver post. Lad første række og arkenes navne være, som de er.",
+        "ids": "Giv hver række sit eget external_id, for eksempel party-1. De andre ark henviser til rækken med det.",
+        "help": "Vælg en celle for at se, hvad der skal stå i den. Mange celler har en liste at vælge fra.",
+        "marked": "En farvet celle mangler stadig noget, rækken har brug for.",
+        "answers": "Kolonner til kandidaternes og partiernes svar vises, når spørgsmålene er udgivet i projektet, og projektmappen eksporteres igen.",
+        "import": "Importér filen på siden Hele projektet. Du ser alle ændringer og fejl, før noget gemmes.",
+        "sheet": "Ark",
+        "holds": "Hvad det indeholder",
+        "column": "Kolonne",
+        "value": "Hvad du skriver",
+        "meaning": "Hvad det betyder"
+      },
+      "checks": {
+        "externalId": "Et eget id til rækken, for eksempel party-1. Hver række skal have sit eget, og det må ikke ændres senere.",
+        "repeatedId": "En anden række på arket har samme id. Giv hver række sit eget.",
+        "choice": "Vælg på listen. Arket {sheet} forklarer, hvad hver værdi betyder.",
+        "notInList": "Vælg en af værdierne på listen.",
+        "draft": "FALSE udgiver det, når projektmappen importeres. TRUE eller en tom celle på en ny række lader det være en kladde.",
+        "boolean": "TRUE = ja, FALSE = nej",
+        "reference": "Vælg en række på arket {sheet} med dens external_id.",
+        "notOnSheet": "Arket {sheet} har ingen række med dette external_id. Tilføj først rækken der.",
+        "referenceList": "Et eller flere external_id fra arket {sheet}, adskilt med kommaer, for eksempel area-1, area-2.",
+        "choiceList": "En eller flere af disse, adskilt med kommaer: {values}. Tomt betyder alle.",
+        "severalChoices": "Skriv svarmulighedernes id, adskilt med kommaer:",
+        "choiceValue": "Svarmulighedens plads på skalaen, for eksempel 1, 2, 3. Lad alle værdier være tomme for at nummerere dem i rækkefølge.",
+        "date": "En dato, for eksempel 2027-04-18.",
+        "notDate": "Skriv en dato, for eksempel 2027-04-18.",
+        "number": "Et tal.",
+        "notNumber": "Skriv et tal.",
+        "link": "Vælg en række på arket {sheet} ud fra dens external_id. Er der flere, så skriv dem adskilt med kommaer, for eksempel area-1, area-2.",
+        "notOneLink": "Dette er ikke ét external_id fra arket {sheet}. Behold det kun, hvis du skrev flere, adskilt med kommaer."
+      }
     }
   }
 }

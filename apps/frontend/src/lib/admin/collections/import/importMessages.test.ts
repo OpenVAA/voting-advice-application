@@ -306,6 +306,9 @@ describe('noticeMessage parameters', () => {
 describe('sourceLocation', () => {
   it('names a table row by its row, and a JSON item by its 1-based position in its collection', () => {
     expect(sourceLocation({ row: 4, position: 2 }, 'question', CTX)).toBe('adminApp.import.row.locationTable{"row":4}');
+    expect(sourceLocation({ row: 4, position: 2, place: { sheet: 'questions', row: 3 } }, 'question', CTX)).toBe(
+      'adminApp.import.row.locationSheet{"sheet":"questions","row":3}'
+    );
     expect(sourceLocation({ position: 2 }, 'category', CTX)).toBe(
       'adminApp.import.row.locationJson{"position":3,"collection":"adminApp.import.row.collectionCategories"}'
     );

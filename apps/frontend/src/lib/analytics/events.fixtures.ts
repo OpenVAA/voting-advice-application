@@ -97,6 +97,12 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { transfer: 'entities', created: 3, updated: 12 }
   },
+  adminProject_setUp: {
+    name: 'adminProject_setUp',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { elections: 2, area: 'nested' }
+  },
   adminSettings_saved: {
     name: 'adminSettings_saved',
     ago: 200,

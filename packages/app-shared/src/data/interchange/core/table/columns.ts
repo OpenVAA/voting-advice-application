@@ -81,8 +81,8 @@ export function tableLayout(
   }
   const fixed = [...columns].filter(([key]) => !localized.has(key));
   const { leading, trailing } = order ?? {
-    leading: ['format_version', 'kind', ...fixed.flatMap(([key, { codec }]) => (codec === 'json' ? [] : [key]))],
-    trailing: fixed.flatMap(([key, { codec }]) => (codec === 'json' ? [key] : []))
+    leading: ['format_version', 'kind', ...fixed.flatMap(([key, { codec }]) => (isAfterTexts(codec) ? [] : [key]))],
+    trailing: fixed.flatMap(([key, { codec }]) => (isAfterTexts(codec) ? [key] : []))
   };
   const missing = fixed.find(([key]) => !leading.includes(key) && !trailing.includes(key));
   if (missing) throw new Error(`The table leaves out the column ${missing[0]}`);
@@ -96,6 +96,11 @@ export function tableLayout(
     records,
     answers: [...answers]
   };
+}
+
+/** Whether the columns of a codec come after the localized ones by default. */
+function isAfterTexts(codec: InterchangeCodec): boolean {
+  return codec === 'json' || codec === 'list';
 }
 
 /** Add a kind of row to a column, which every kind reads in the same way. */
@@ -149,9 +154,11 @@ export function namedColumn(
  * - `all`: as `default`, and also one column per leaf key of each JSON object and one per choice id for `normalizableValue`.
  * - `none`: each localized field, `choices`, each list of records and the answers as one JSON cell.
  *
- * `default` and `all` write one column per value of each record, and one per answer and per locale of its comments.
+ * - `sheet`: as `default`, for a table that people fill in: `normalizableValue` has columns too, a list of texts is written as `a, b`, and the `choices` cell is left empty where the choice columns tell everything. Only an import that lets choice columns declare choices reads such a question back into a project without it.
+ *
+ * `default`, `all` and `sheet` write one column per value of each record, and one per answer and per locale of its comments.
  */
-export type TableExpansion = 'default' | 'all' | 'none';
+export type TableExpansion = 'default' | 'all' | 'none' | 'sheet';
 
 /** The options of the table functions. */
 export type TableOptions = {
@@ -171,6 +178,10 @@ export type TableOptions = {
    * The external ids of the questions that get a column in a flatten even when no item answers them, first and in this order.
    */
   questions?: ReadonlyArray<string>;
+  /**
+   * The choice ids that get label and value columns in a flatten under `sheet` even when no question has them, first and in this order.
+   */
+  choiceIds?: ReadonlyArray<string>;
 };
 
 /** The options of {@link readTableRows}. */
@@ -238,9 +249,41 @@ const DECIMAL_COMMA_PATTERN = /^-?\d+,\d+$/;
 /** The cell of a value. A text is escaped by `neutraliseCell`; a number, a boolean and a JSON cell never start with a formula trigger. */
 export function encodeCell(value: unknown, codec: InterchangeCodec): string {
   if (value === undefined) return '';
-  if (codec === 'json') return JSON.stringify(value);
+  if (codec === 'json' || codec === 'list') return JSON.stringify(value);
   if (codec === 'text') return neutraliseCell(String(value));
   return String(value);
+}
+
+/** What separates the texts of a list cell that is not JSON. */
+const LIST_SEPARATOR = /[,;\n]/;
+
+/**
+ * The cell of a list of texts as `a, b`, or as JSON when a text would not read back from that.
+ * @param values - The texts.
+ */
+export function encodeTextList(values: ReadonlyArray<string>): string {
+  const isPlain = values.every((value) => value !== '' && value === value.trim() && !LIST_SEPARATOR.test(value));
+  const text = values.join(', ');
+  return isPlain && !text.startsWith('[') && neutraliseCell(text) === text ? text : JSON.stringify(values);
+}
+
+/**
+ * The texts of a list cell: a JSON list, or texts with a comma, a semicolon or a line break between them.
+ * @param cell - The cell.
+ * @returns The list, or `undefined` for a cell that starts as JSON and is not a JSON list.
+ */
+export function decodeTextList(cell: string): Array<unknown> | undefined {
+  if (!/^\s*[[{"]/.test(cell))
+    return cell
+      .split(LIST_SEPARATOR)
+      .map((text) => text.trim())
+      .filter((text) => text !== '');
+  try {
+    const value: unknown = JSON.parse(cell);
+    return Array.isArray(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** A decoded cell, or the code that refuses it. */
@@ -256,6 +299,10 @@ export function decodeCell(cell: string, codec: InterchangeCodec): Decoded {
     case 'number': {
       const value = Number(cell);
       return NUMBER_PATTERN.test(cell) && Number.isFinite(value) ? { value } : { code: 'invalid_number' };
+    }
+    case 'list': {
+      const value = decodeTextList(cell);
+      return value ? { value } : { code: 'invalid_json_cell' };
     }
     case 'json':
       try {

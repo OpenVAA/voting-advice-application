@@ -437,6 +437,10 @@ export const navigation: Navigation = [
             route: '/publishers-guide/data-collection/setting-up-in-the-admin-app'
           },
           {
+            title: 'Filling a project with an AI agent',
+            route: '/publishers-guide/data-collection/filling-with-an-ai-agent'
+          },
+          {
             title: 'Initial data',
             route: '/publishers-guide/data-collection/initial-data'
           },

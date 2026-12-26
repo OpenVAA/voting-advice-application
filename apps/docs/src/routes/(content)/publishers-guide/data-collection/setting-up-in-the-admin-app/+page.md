@@ -10,6 +10,14 @@ You need an account that administers the project. An editor of the project can d
 <figcaption>The home page lists every tool. The same links are in the menu.</figcaption>
 </figure>
 
+## Start with the setup
+
+While the project is empty, the home page offers **Set up the project**. It asks for the languages, the elections, who is nominated in each, how the constituencies are arranged and who answers in the Contestant App, and then does steps 1 and 2 below for you. Nothing is saved before its last step, and it never opens the application to voters.
+
+What is left of step 2 is the constituencies themselves, unless the whole area is one: add them and choose the ones of each constituency group.
+
+You can change the answers in the same place until the project has questions, candidates or parties, or an election or constituency group that you added yourself. After that, use the pages named in the steps.
+
 ## 1. Choose the languages and how candidates sign in
 
 Open **Settings**.
@@ -110,6 +118,20 @@ When the authority publishes a corrected list, compare it in the same way. Rows 
 
 When all is ready, open **Settings**, choose **Project** and tick **Open to voters**. Then walk through the application yourself as a voter. Only candidates who are confirmed, and whose nomination is, are in the results.
 
+## Fill the project in with Excel
+
+Instead of going through the steps page by page, you can write everything into one Excel workbook. It suits long lists and work shared with colleagues.
+
+1. Set the project up first, so that the workbook has the right languages, elections and columns.
+2. Open **Whole project** and choose **Export the whole project** with the format Excel. The workbook has a sheet for each kind of content, holding what the project already has, and a first sheet, `guide`, that explains the rest.
+3. Fill in the sheets. Cells with a fixed set of values, and cells that refer to a row of another sheet, have a drop-down list. A value that does not fit is refused or warned of at once, and a cell that is still missing something is coloured. Values that are pasted in are not checked until the import. On the sheet `constituencies`, choose the group of each constituency; for several groups, write their ids separated by commas.
+4. Import the file on the same page. You see every change first. An error names its sheet, row and column, and nothing is saved until all of them are fixed.
+5. Once the questions are published, export the workbook again to get a column for each question on the sheets of candidates and parties, and fill in or correct their answers there.
+
+A new question or category stays a draft unless its `draft` cell says `FALSE`. Under **Columns** you can take all sheets and columns, also those that are rarely used.
+
+An AI agent can fill in the file for you: see [Filling a project with an AI agent](/publishers-guide/data-collection/filling-with-an-ai-agent).
+
 ## Keep a copy
 
-**Whole project** downloads the project's content in one file: the electoral structure, the questions, the parties and candidates, the nominations and, unless you untick them, the answers. Download one before large changes, and import it into a new project to start from the same content. Settings, reworded texts, images and accounts are not in the file.
+**Whole project** downloads the project's content in one file, as a workbook or as JSON, which keeps everything exactly: the electoral structure, the questions, the parties and candidates, the nominations and, unless you untick them, the answers. Download one before large changes, and import it into a new project to start from the same content. Settings, reworded texts, images and accounts are not in the file.

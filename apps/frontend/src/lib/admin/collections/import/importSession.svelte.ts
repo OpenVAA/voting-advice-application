@@ -120,7 +120,7 @@ export class ImportSession {
     const read = await readImportFile(file, {
       format: this.#options.description.format,
       locales: this.#options.locales,
-      jsonOnly: this.#options.description.jsonOnly,
+      isWorkbook: !!this.#options.description.workbook,
       limits: this.#options.description.limits
     });
     if (run !== this.#run) return;
@@ -370,10 +370,18 @@ function parseErrorPlan(read: ImportParsedFile, { format, texts }: TransferDescr
     let row = rows.get(key);
     if (!row) {
       const externalId = issue.params?.external_id;
+      const place = item.row === undefined ? undefined : read.places?.[item.row - 1];
+      const collection = item.collection ?? place?.sheet.trim().toLowerCase();
       row = {
-        kind: (item.collection && collections.get(item.collection)?.kind) ?? defaultKind,
+        kind: (collection && collections.get(collection)?.kind) ?? defaultKind,
         externalId: typeof externalId === 'string' ? externalId : '',
-        source: { row: item.row, position: item.position ?? 0, columns: {}, empty: [] },
+        source: {
+          row: item.row,
+          place,
+          position: item.position ?? 0,
+          columns: {},
+          empty: []
+        },
         outcome: 'error',
         changes: [],
         issues: [],

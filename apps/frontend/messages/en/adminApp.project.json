@@ -2,12 +2,55 @@
   "adminApp.project": {
     "transfer": {
       "title": "Whole project",
-      "intro": "Move the elections, constituencies, questions, candidates, parties, alliances and factions of a project in one file, for a backup or into another project.",
+      "intro": "Move the elections, constituencies, questions, candidates, parties, alliances and factions of a project in one file: fill it in as an Excel workbook, keep it as a backup or bring it into another project.",
       "leftOut": "Images, settings, translations of the app’s own texts and the users’ accounts are not in the file.",
       "exportTitle": "Export the whole project",
       "exportScope": "The file holds the electoral structure, every question, drafts included, and all candidates, parties, alliances and factions with their nominations.",
       "importTitle": "Import a whole project",
-      "importIntro": "Choose a JSON file exported from this page. Rows are matched to the stored ones by external id: a new one is created, a matching one is updated. Nothing is deleted, no mail is sent, and either the whole file is imported or none of it."
+      "importIntro": "Choose an Excel workbook or a JSON file exported from this page. Rows are matched to the stored ones by external id: a new one is created, a matching one is updated. Nothing is deleted, no mail is sent, and either the whole file is imported or none of it."
+    },
+    "workbook": {
+      "columns": {
+        "common": "What this project needs",
+        "all": "All, also rarely used",
+        "hint": "Columns left out of the workbook keep their stored values when it is imported."
+      },
+      "formatHint": "A workbook to fill in, with a sheet for each kind of content. It has drop-down lists and checks the values as you type.",
+      "fileHint": "An Excel workbook or a JSON file exported from this page. At most {maxMb} MB and {maxRows} rows in all.",
+      "guide": {
+        "title": "How to fill in this workbook",
+        "order": "Fill in the sheets from left to right, one row for each item. Leave the first row and the names of the sheets as they are.",
+        "ids": "Give each row an external_id of your own, such as party-1. The other sheets refer to the row by it.",
+        "help": "Select a cell to see what it takes. Many cells have a list to choose from.",
+        "marked": "A coloured cell is still missing something the row needs.",
+        "answers": "Columns for the answers of candidates and parties appear when the questions are published in the project and the workbook is exported again.",
+        "import": "Import the file on the page Whole project. You see every change and every error before anything is saved.",
+        "sheet": "Sheet",
+        "holds": "What it holds",
+        "column": "Column",
+        "value": "What to write",
+        "meaning": "What it means"
+      },
+      "checks": {
+        "externalId": "An id of your own for the row, such as party-1. Each row needs a different one, and it must stay the same later.",
+        "repeatedId": "Another row on this sheet has the same id. Give each row its own.",
+        "choice": "Choose from the list. The sheet {sheet} says what each value means.",
+        "notInList": "Choose one of the values in the list.",
+        "draft": "FALSE publishes it when the workbook is imported. TRUE or an empty cell on a new row leaves it a draft.",
+        "boolean": "TRUE = yes, FALSE = no",
+        "reference": "Choose a row of the sheet {sheet} by its external_id.",
+        "notOnSheet": "The sheet {sheet} has no row with this external_id. Add the row there first.",
+        "referenceList": "One or more external_ids of the sheet {sheet}, separated by commas, such as area-1, area-2.",
+        "choiceList": "One or more of these, separated by commas: {values}. Empty means all.",
+        "severalChoices": "Write the ids of the choices, separated by commas:",
+        "choiceValue": "The place of the choice on the scale, such as 1, 2, 3. Leave every value empty to number them in order.",
+        "date": "A date, such as 2027-04-18.",
+        "notDate": "Write a date, such as 2027-04-18.",
+        "number": "A number.",
+        "notNumber": "Write a number.",
+        "link": "Choose a row of the sheet {sheet} by its external_id. For several, write the ids separated by commas, such as area-1, area-2.",
+        "notOneLink": "This is not one external_id of the sheet {sheet}. Keep it only if you wrote several, separated by commas."
+      }
     }
   }
 }

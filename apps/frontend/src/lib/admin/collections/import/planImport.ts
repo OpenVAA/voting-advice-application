@@ -198,6 +198,14 @@ export function planImport({
           { fromFile: true }
         )
       );
+    if (source.namedOnly && !storedEntry) {
+      issues.push(
+        locateIssue({ code: 'unresolved_reference', path: ['external_id'], params: { id: externalId } }, planned, {
+          fromFile: true
+        })
+      );
+      return planned;
+    }
     const parsed = collection.schema.safeParse(merged, { reportInput: true });
     if (!parsed.success)
       issues.push(

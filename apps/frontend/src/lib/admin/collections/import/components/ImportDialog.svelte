@@ -76,7 +76,6 @@ The dialog that imports the rows of described collections from a file, one step 
   const HEADING_ID = `${uid}-step`;
   const REASON_ID = `${uid}-commit-reason`;
   const limits = $derived(description.limits ?? IMPORT_LIMITS);
-  const jsonOnly = $derived(!!description.jsonOnly);
   const localeNames = $derived(projectLocaleNames(ctx.locale));
 
   const STEP_KEYS: Readonly<Record<ImportStep, TranslationKey>> = {
@@ -237,12 +236,12 @@ The dialog that imports the rows of described collections from a file, one step 
       type="file"
       id={FILE_ID}
       label={t('adminApp.import.import.file.label')}
-      hint={t(jsonOnly ? 'adminApp.import.import.file.hintJson' : 'adminApp.import.import.file.hint', {
+      hint={t(description.workbook?.fileHint ?? 'adminApp.import.import.file.hint', {
         maxMb: limits.maxBytes / 1024 / 1024,
         maxRows: limits.maxRows
       })}
       required
-      accept={jsonOnly ? '.json,application/json' : IMPORT_ACCEPT.join(',')}
+      accept={IMPORT_ACCEPT.filter((type) => !description.workbook || !type.endsWith('csv')).join(',')}
       error={fileError}
       onchange={handleFile}
       data-testid="admin-import-file" />

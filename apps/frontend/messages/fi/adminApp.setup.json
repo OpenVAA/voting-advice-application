@@ -1,0 +1,84 @@
+{
+  "adminApp.setup": {
+    "title": "Perusta projekti",
+    "intro": "Vastaa muutamaan kysymykseen, niin projekti saa kielensä, vaalinsa ja vaalipiiriryhmänsä. Mitään ei tallenneta ennen viimeistä vaihetta.",
+    "progress": "Vaihe {step}/{total}",
+    "steps": {
+      "languages": "Kielet",
+      "elections": "Vaalit",
+      "types": "Ketkä ovat ehdolla",
+      "areas": "Vaalipiirit",
+      "registration": "Ketkä vastaavat kysymyksiin",
+      "summary": "Tarkista vastaukset"
+    },
+    "languages": {
+      "hint": "Valitse nämä ensin: jokaisella nimellä ja tekstillä, jonka tästä lähtien kirjoitat, on kenttä kullekin kielelle."
+    },
+    "elections": {
+      "hint": "Lisää kaikki vaalit, jotka äänestäjät löytävät tästä sovelluksesta. Monessa projektissa on vain yhdet.",
+      "number": "Vaali {number}",
+      "dateHint": "Jätä tyhjäksi, jos päivä ei ole vielä tiedossa.",
+      "add": "Lisää toinen vaali",
+      "remove": "Poista vaali {number}"
+    },
+    "types": {
+      "hint": "Tämä ratkaisee, keitä projektiin lisätään ja näytetäänkö äänestäjille puolueet, ehdokkaat vai molemmat."
+    },
+    "areas": {
+      "legend": "Miten vaalipiirit on järjestetty?",
+      "single": "Koko alue on yhtä vaalipiiriä",
+      "sharedOne": "Vaalipiirejä on useita",
+      "shared": "Kaikissa vaaleissa on samat vaalipiirit",
+      "separate": "Kullakin vaalilla on omat vaalipiirinsä",
+      "nested": "Pienemmät vaalipiirit ovat suurempien sisällä, kuten kunnat maakuntien",
+      "names": {
+        "single": "Alueen nimi",
+        "shared": "Miksi vaalipiirejä kutsutaan",
+        "separate": "Miksi vaalin {election} vaalipiirejä kutsutaan",
+        "larger": "Miksi suurempia vaalipiirejä kutsutaan",
+        "smaller": "Miksi pienempiä vaalipiirejä kutsutaan"
+      },
+      "singleHint": "Esimerkiksi maan, kunnan tai järjestön nimi.",
+      "namesHint": "Yksi sana niille kaikille, esimerkiksi Kunnat. Itse vaalipiirit lisätään myöhemmin.",
+      "level": "Vaalipiirit: {election}",
+      "levels": {
+        "larger": "Suuremmat",
+        "smaller": "Pienemmät"
+      }
+    },
+    "registration": {
+      "hint": "He vastaavat itse ehdokassovelluksessa. Älä valitse ketään, jos syötätte vastaukset itse: ehdokassovellus on silloin suljettu.",
+      "noBankId": "Pankkitunnuksilla kirjautumista ei tarjota, koska sitä ei ole otettu käyttöön tässä asennuksessa."
+    },
+    "summary": {
+      "defaultLanguage": "{language} (oletus)",
+      "heldIn": "Järjestetään",
+      "nobody": "Ei kukaan: ehdokassovellus on suljettu.",
+      "closedNote": "Sovellus pysyy suljettuna äänestäjiltä, kunnes avaat sen asetuksissa.",
+      "openNote": "Sovellus on jo avoinna äänestäjille, ja he näkevät nämä vaalit. Voit sulkea sen asetuksissa, kunnes se on valmis.",
+      "replaceNote": "Aiempi perustus korvataan. Vaalipiiriryhmät, joita ei enää käytetä, poistetaan. Lisäämäsi vaalipiirit säilyvät."
+    },
+    "errors": {
+      "locales": "Valitse vähintään yksi kieli.",
+      "elections": "Lisää vähintään yksi vaali.",
+      "area": "Valitse, miten vaalipiirit on järjestetty.",
+      "modes": "Valitse vähintään yksi rekisteröitymistapa.",
+      "failed": "Projektia ei saatu perustettua kokonaan. Yritä uudelleen: mitään ei lisätä kahdesti."
+    },
+    "closed": "Projektissa on jo sisältöä, joten sitä ei voi enää perustaa täällä. Muuta sitä vaalien, vaalipiirien ja asetusten sivuilla.",
+    "done": {
+      "message": "Projekti on perustettu.",
+      "next": "Mitä seuraavaksi",
+      "constituencies": "Lisää vaalipiirit ja valitse sitten kunkin vaalipiiriryhmän vaalipiirit.",
+      "nested": "Valitse kullekin pienemmälle vaalipiirille se suurempi, johon se kuuluu.",
+      "questions": "Kirjoita kysymykset ja julkaise ne.",
+      "contestants": "Lisää puolueet ja ehdokkaat ehdokkuuksineen.",
+      "change": "Muuta vastauksia",
+      "workbook": "Voit myös täyttää kaiken edellä mainitun yhdessä Excel-työkirjassa. Se on tehty tätä projektia varten: vie se, täytä se ja tuo se takaisin."
+    },
+    "offer": {
+      "new": "Tämä projekti on tyhjä. Vastaa muutamaan kysymykseen, niin sen kielet, vaalit ja vaalipiiriryhmät luodaan puolestasi.",
+      "again": "Projekti on perustettu. Voit vielä muuttaa perustamisen vastauksia, kunnes projektissa on kysymyksiä, ehdokkaita tai puolueita."
+    }
+  }
+}

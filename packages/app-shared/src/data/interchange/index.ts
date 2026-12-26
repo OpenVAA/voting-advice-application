@@ -15,15 +15,18 @@ export type {
 export * as interchangeFields from './core/fields';
 export * from './core/format';
 export * from './core/fromStoredRows';
+export * from './core/jsonSchema';
 export * from './core/localizedValues';
 export * from './core/parse';
 export * from './core/parseImport';
 export * from './core/patch.schema';
 export * from './core/paths';
+export * from './core/sheets';
 export * from './core/table';
 export * from './core/unservedText';
 export * from './entityInterchange.schema';
 export * from './projectInterchange.schema';
+export * from './projectSheets';
 export * from './questionInterchange';
 export * from './questionInterchange.schema';
 export * from './structureInterchange.schema';

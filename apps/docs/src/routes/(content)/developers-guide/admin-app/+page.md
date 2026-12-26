@@ -14,6 +14,14 @@ The Admin App, under `/admin`, holds tools for the people who run an election's 
 
 The database's row-level security decides what an admin may read or write (see [Authentication and authorisation](/developers-guide/backend/authentication)). Of the app customization, the Admin App edits the texts and the branding; the rest is changed in the database.
 
+## Project setup
+
+`/admin/setup`, offered on the Admin home page, asks an administrator of an empty project for its languages, elections, constituency arrangement and ways of registering, and writes the project settings, the app settings, the elections and the constituency groups from the answers. It needs `project.edit_project_settings`, `project.edit_app_settings` and `project.edit_structure`.
+
+- **Fixed external ids:** the rows it makes are `election-1` and so on, and `whole-area`, `districts`, `districts-1` and so on, `larger-areas` or `smaller-areas`. Taking the setup again therefore changes the same rows, and deletes those the new answers no longer make.
+- **When it is refused:** once the project has a question category, a candidate, an organization, an alliance or a faction, or an election or constituency group with another external id. The local seed holds a test candidate, so on a fresh local database delete that candidate to see the setup.
+- **Order:** languages, app settings, removed rows, then the structure in one transaction. A setup that failed half-way is repeated as it is.
+
 ## Branding
 
 `/admin/branding`, or `/admin/<project id>/branding` on the central host (Branding in the admin menu), edits the project's branding, for every holder of `project.edit_app_settings`: global, account and project admins and project editors. It has five groups, each saved on its own:
@@ -270,7 +278,9 @@ No user writes, changes or deletes a row.
 
 ### Project file
 
-`/admin/project-file`, **Whole project** in the menu, moves a project's whole content in one JSON file: the electoral structure, the questions and the entities, with nominations and, unless the admin unticks them, answers. Importing it into another project shows voters the same content. The page is for the holders of `project.edit_structure`, and the database asks for the permission of each part the file writes. Images, the app settings, the translation overrides and accounts are not in the file. The limit is 12 MB and 5,000 rows. A downstream's server code does the same with `exportProject` and `importProject` of the [downstream contract](/developers-guide/configuration/downstream-contract), which also answer what was left out.
+`/admin/project-file`, **Whole project** in the menu, moves a project's whole content in one file, an Excel workbook (the default) or JSON: the electoral structure, the questions and the entities, with nominations and, unless the admin unticks them, answers. Importing it into another project shows voters the same content. The page is for the holders of `project.edit_structure`, and the database asks for the permission of each part the file writes. Images, the app settings, the translation overrides and accounts are not in the file. The limit is 12 MB and 5,000 rows. A downstream's server code does the same with `exportProject` and `importProject` of the [downstream contract](/developers-guide/configuration/downstream-contract), which also answer what was left out.
+
+The workbook has a sheet per collection, in the [workbook form](/developers-guide/backend/question-interchange-format#the-workbook-form) of the project format, and a `guide` sheet before them. By default it has only the sheets and columns the project needs; the Columns setting adds the rest. `lib/admin/project/projectWorkbook.ts` derives each column's drop-down list, limits, input message and highlight from the fields of the format, so they say what the import checks. The import reads the sheets together and then goes through the same preview, server check and commit as a JSON file, and each row and problem is named by its sheet and row.
 
 ### Copying a project
 

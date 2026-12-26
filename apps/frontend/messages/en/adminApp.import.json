@@ -129,8 +129,7 @@
       "intro": "Rows are matched to the stored categories and questions by external id. A row with a new external id is created; a matching row is updated. Empty cells leave stored values unchanged, and nothing is deleted.",
       "file": {
         "label": "File to import",
-        "hint": "A JSON, CSV or Excel file exported from this page, or one written in the same format. At most {maxMb} MB and {maxRows} rows.",
-        "hintJson": "A JSON file exported from this page. At most {maxMb} MB and {maxRows} rows in all."
+        "hint": "A JSON, CSV or Excel file exported from this page, or one written in the same format. At most {maxMb} MB and {maxRows} rows."
       },
       "check": "Check file",
       "chooseAnother": "Choose another file",
@@ -150,7 +149,7 @@
       "separatorComma": "commas",
       "separatorSemicolon": "semicolons",
       "separatorTab": "tabs",
-      "notJson": "Choose a JSON file."
+      "notJsonOrWorkbook": "Choose an Excel or JSON file."
     },
     "summary": {
       "create": "To create",
@@ -190,13 +189,15 @@
       "locationTable": "row {row}",
       "locationJson": "item {position} of {collection}",
       "collectionQuestions": "questions",
-      "collectionCategories": "categories"
+      "collectionCategories": "categories",
+      "locationSheet": "sheet {sheet}, row {row}"
     },
     "issue": {
       "errorPrefix": "Error:",
       "noticePrefix": "Notice:",
       "atColumn": "Column {column}: {message}",
-      "atPath": "At {path}: {message}"
+      "atPath": "At {path}: {message}",
+      "atSheetColumn": "Sheet {sheet}, column {column}: {message}"
     },
     "changes": {
       "caption": "Changes to {name}",
@@ -281,7 +282,8 @@
         }
       ],
       "linksKept": "{field}: the file leaves out {ids}. The stored links are kept.",
-      "linksRemoved": "{field}: the file leaves out {ids}, so the links are removed."
+      "linksRemoved": "{field}: the file leaves out {ids}, so the links are removed.",
+      "skippedSheets": "The file has sheets this import does not know: {sheets}. They are not imported."
     },
     "links": {
       "remove": [

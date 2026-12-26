@@ -71,7 +71,7 @@ texts), and `lib/admin/questions/import/` binds the questions' own (`QUESTION_TR
 | Component | Purpose |
 |---|---|
 | `ImportDialog` | the import flow in an `AdminDialog`: choose a file, the check, the preview, the result; posts the description's check and commit actions |
-| `ExportDialog` | the export in an `AdminDialog`: XLSX (the default), CSV or JSON; posts the description's export action when it opens |
+| `ExportDialog` | the export in an `AdminDialog`: XLSX (the default), CSV or JSON, or a workbook or JSON; posts the description's export action when it opens |
 | `ImportPreview` | the preview region: the file line, the summary, the rows by section, the confirmation of answered questions' changes |
 | `ImportSummary` | the preview's summary band, seven counts in a fixed order, zeros included |
 | `ImportRow` | one plan row: title, meta line, errors and notices, and its change table (`compact` for an unchanged row without notices) |
@@ -91,7 +91,8 @@ write page code only for what is particular to it.
 3. `defineCollectionTransfer({ format, collections, fileSlug, rules, texts })` makes the `TransferDescription` of the dialogs
    with the generic words of `adminApp.collections.transfer`. `rules` are the planner's `ImportRules`;
    `rules.linkKeys` names the reference lists that are links, which the preview keeps when a file leaves them out and
-   offers to remove. `exportOptions` are checkboxes of the export, `jsonOnly` leaves only JSON files and `limits` sets how large a file may be.
+   offers to remove. `exportOptions` are checkboxes of the export, `workbook` replaces the single table with a workbook of a sheet per
+   collection (`projectWorkbook.ts`), read by `parseImportSheets`, and `limits` sets how large a file may be.
    `RowDetails` is a component for what a row shows besides its changes; `QuestionImportRowDetails` is the example.
    A transfer whose rows need more than their tables gives the list route a `StoredReader`; see `QUESTION_TRANSFER`
    with `questionReader`, `ENTITY_TRANSFER` with `entityReader`, and `PROJECT_TRANSFER` with `projectReader`, which joins the rules of the other transfers.
@@ -133,6 +134,12 @@ A new setting needs a field there (the test names any that lacks one), its words
 `SettingControl` draws a field by its type, `SettingsForm` the form of a group; the server side is `lib/server/admin/settingsPages.ts`.
 A settings or text form posts only what the admin edited (`editedValues`, per language for a text), so a save over a newer version leaves
 what somebody else changed alone. Never post a whole group.
+
+### Project setup
+
+`lib/admin/setup/projectSetup.ts` holds the setup wizard's rules for the browser and the server: the steps, what is offered, `setupErrors`, and the settings and project-file document the answers make.
+`lib/server/admin/projectSetup.ts` reads and writes. A new question needs a member of `SetupAnswersSchema`, its errors, its place in a step component and its way back in `initialAnswers`.
+Rows made by the wizard are known by their external ids alone (`isSetupOnly`): never change those ids.
 
 ### Texts
 

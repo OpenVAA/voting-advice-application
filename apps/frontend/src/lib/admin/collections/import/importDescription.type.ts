@@ -136,8 +136,25 @@ export type TransferDescription<TChecked extends object = object> = {
   fileSlug: string;
   /** What the admin chooses that the export holds. Without it the export holds everything. */
   exportOptions?: ReadonlyArray<ExportOption>;
-  /** Whether the export and the import take JSON files alone. @defaultValue false */
-  jsonOnly?: boolean;
+  /** The workbook with a sheet per collection that takes the place of the single table. Without it a table file is CSV or the first sheet of a workbook. */
+  workbook?: {
+    /** The names of its two forms: the common columns, and every column. */
+    columns: { common: TranslationKey; all: TranslationKey; hint: TranslationKey };
+    /** The hints of the export's file format and the import's file field. */
+    formatHint: TranslationKey;
+    fileHint: TranslationKey;
+    /**
+     * Write an exported document as the workbook.
+     * @param document - The canonical document.
+     * @param ctx - What its words are written with.
+     * @param options - The project's locales, default first, and whether it has every sheet and column.
+     */
+    write(
+      document: object,
+      ctx: ImportMessageContext,
+      options: { locales: ReadonlyArray<string>; extended: boolean }
+    ): Promise<Blob>;
+  };
   /** @defaultValue `IMPORT_LIMITS` */
   limits?: ImportLimits;
   /** Plan an import over the reply of the check action. */

@@ -25,15 +25,26 @@ Two parts of the Developers' Guide are generated from the frontend code: the [co
 yarn workspace @openvaa/docs generate:docs
 ```
 
-This runs `scripts/generate-all-docs-and-validate.ts` and then formats the workspace with Prettier. The script runs five steps in order and stops at the first one that fails:
+This runs `scripts/generate-all-docs-and-validate.ts` and then formats the workspace with Prettier. The script runs six steps in order and stops at the first one that fails:
 
 1. `generate-component-docs.ts` reads the `@component` docstring of every Svelte component in the directories listed as `COMPONENT_DIRS` in `scripts/docs-scripts.config.ts`. It writes one page per component, with links to the component's source and type files and the README of its directory if there is one, and an index of all components.
 2. `generate-route-map.ts` writes a map of the route directories under `apps/frontend/src/routes`.
-3. `move-generated.ts` replaces `frontend/components/generated` and `frontend/routing/generated` in the Developers' Guide with the new output, so the page of a deleted component disappears.
-4. `generate-navigation-config.ts` checks the navigation against the pages (see [Navigation](#navigation)).
-5. `validate-links.ts` checks the links (see [Link check](#link-check)) and rewrites relative Markdown links as absolute ones.
+3. `generate-project-schema.ts` writes the JSON Schema of the project file (see [Files for AI agents](#files-for-ai-agents)).
+4. `move-generated.ts` replaces `frontend/components/generated` and `frontend/routing/generated` in the Developers' Guide with the new output, so the page of a deleted component disappears.
+5. `generate-navigation-config.ts` checks the navigation against the pages (see [Navigation](#navigation)).
+6. `validate-links.ts` checks the links (see [Link check](#link-check)) and rewrites relative Markdown links as absolute ones.
 
 The generated pages are committed, and the workflow regenerates them before every deployment. Never edit one by hand: change the component's docstring or its directory README, and regenerate. The first two steps can also run alone (`yarn workspace @openvaa/docs generate:component-docs` and `yarn workspace @openvaa/docs generate:route-map`), but their output only reaches the site through `generate:docs`.
+
+## Files for AI agents
+
+Because the pages are rendered in the browser, an agent that fetches one gets no text. What an agent needs to fill a project is therefore served as plain files from `static/agents/`:
+
+- `project-file.md`: the instructions, written by hand.
+- `openvaa-project.schema.json`: the JSON Schema of the project file, generated from the format in `@openvaa/app-shared`. After a change to the format, run `yarn workspace @openvaa/docs generate:project-schema`.
+- `openvaa-project.example.json`: an example project, written by hand.
+
+Tests hold them to the code: the schema is the current one, the instructions name every collection and type, and the example imports into an empty project without an error (`apps/frontend/src/lib/admin/project/projectTransfer.test.ts`). When a rule of the import changes, change the instructions too.
 
 ## Navigation
 
