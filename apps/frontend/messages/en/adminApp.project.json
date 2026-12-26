@@ -47,7 +47,9 @@
         "date": "A date, such as 2027-04-18.",
         "notDate": "Write a date, such as 2027-04-18.",
         "number": "A number.",
-        "notNumber": "Write a number."
+        "notNumber": "Write a number.",
+        "link": "Choose a row of the sheet {sheet} by its external_id. For several, write the ids separated by commas, such as area-1, area-2.",
+        "notOneLink": "This is not one external_id of the sheet {sheet}. Keep it only if you wrote several, separated by commas."
       }
     }
   }

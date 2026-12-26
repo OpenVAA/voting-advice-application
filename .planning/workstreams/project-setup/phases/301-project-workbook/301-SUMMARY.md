@@ -7,6 +7,7 @@
 - **Whole project** (`/admin/project-file`) exports an Excel workbook by default, and imports it: a `guide` sheet and a sheet per collection, with the columns the project needs or, on request, all of them. The wizard's end links to it.
 - In the workbook: drop-down lists for fixed values and for rows of other sheets, limits on dates and numbers, a warning for a repeated external id, an input message per column, highlighted cells that are still missing, and in an answer column the question and its choices.
 - The import joins the sheets and goes through the same planner, preview, server check and commit as every other import. Errors name the sheet, the row and the column.
+- A constituency names its groups in a column of its own (R5, added on the operator's review); the groups sheet has no list of constituencies.
 - New in the formats: list cells such as `a, b` (also in CSV), and choices declared by their columns on a workbook's sheet.
 
 ## Checks

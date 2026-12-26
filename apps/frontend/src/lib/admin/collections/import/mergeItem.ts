@@ -164,7 +164,7 @@ export function mergeItem(
       else delete merged[key];
     } else if (fields[key]?.type === 'object' && isPlainObject(value)) {
       if (Object.keys(value).length > 0) merged[key] = { ...(isPlainObject(merged[key]) ? merged[key] : {}), ...value };
-    } else if (options.linkKeys?.includes(key) && Array.isArray(value) && value.length > 0)
+    } else if (options.linkKeys?.includes(key) && Array.isArray(value) && (value.length > 0 || place))
       merged[key] = mergeLinks(key, value);
     else if (!isEmptyValue(value)) defineKey(merged, key, structuredClone(value));
   }

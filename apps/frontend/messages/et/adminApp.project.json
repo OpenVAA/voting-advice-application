@@ -47,7 +47,9 @@
         "date": "Kuupäev, näiteks 2027-04-18.",
         "notDate": "Kirjuta kuupäev, näiteks 2027-04-18.",
         "number": "Arv.",
-        "notNumber": "Kirjuta arv."
+        "notNumber": "Kirjuta arv.",
+        "link": "Vali lehe {sheet} rida selle external_id järgi. Kui neid on mitu, kirjuta tunnused komadega eraldatult, näiteks area-1, area-2.",
+        "notOneLink": "See ei ole üks lehe {sheet} external_id. Jäta see alles ainult siis, kui kirjutasid mitu, komadega eraldatult."
       }
     }
   }

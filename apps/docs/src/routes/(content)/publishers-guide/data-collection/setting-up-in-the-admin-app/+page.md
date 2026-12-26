@@ -124,7 +124,7 @@ Instead of going through the steps page by page, you can write everything into o
 
 1. Set the project up first, so that the workbook has the right languages, elections and columns.
 2. Open **Whole project** and choose **Export the whole project** with the format Excel. The workbook has a sheet for each kind of content, holding what the project already has, and a first sheet, `guide`, that explains the rest.
-3. Fill in the sheets. Cells with a fixed set of values, and cells that refer to a row of another sheet, have a drop-down list. A value that does not fit is refused or warned of at once, and a cell that is still missing something is coloured. Values that are pasted in are not checked until the import.
+3. Fill in the sheets. Cells with a fixed set of values, and cells that refer to a row of another sheet, have a drop-down list. A value that does not fit is refused or warned of at once, and a cell that is still missing something is coloured. Values that are pasted in are not checked until the import. On the sheet `constituencies`, choose the group of each constituency; for several groups, write their ids separated by commas.
 4. Import the file on the same page. You see every change first. An error names its sheet, row and column, and nothing is saved until all of them are fixed.
 5. Once the questions are published, export the workbook again to get a column for each question on the sheets of candidates and parties, and fill in or correct their answers there.
 

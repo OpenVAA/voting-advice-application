@@ -47,7 +47,9 @@
         "date": "En Datum, zum Beispill 2027-04-18.",
         "notDate": "Schreift en Datum, zum Beispill 2027-04-18.",
         "number": "Eng Zuel.",
-        "notNumber": "Schreift eng Zuel."
+        "notNumber": "Schreift eng Zuel.",
+        "link": "Wielt eng Zeil vum Blat {sheet} no hirer external_id. Wann et méi sinn, schreift se mat Kommae getrennt, zum Beispill area-1, area-2.",
+        "notOneLink": "Dat ass net eng eenzel external_id vum Blat {sheet}. Haalt se nëmmen, wann Dir méi geschriwwen hutt, mat Kommae getrennt."
       }
     }
   }

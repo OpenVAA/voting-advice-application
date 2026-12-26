@@ -11,7 +11,7 @@ import type { AnyInterchangeItem } from './core/format';
 /** The columns most projects fill, by sheet. Any other is in the extended workbook, or where the project already uses it. */
 const COMMON_COLUMNS: Readonly<Record<keyof typeof PROJECT_FORMAT.collections, ReadonlyArray<string>>> = {
   elections: ['external_id', 'name', 'info', 'election_date', 'nomination_shape', 'constituency_groups'],
-  constituency_groups: ['external_id', 'name', 'constituencies'],
+  constituency_groups: ['external_id', 'name'],
   constituencies: ['external_id', 'name'],
   question_categories: ['external_id', 'name', 'category_type', 'draft'],
   questions: ['external_id', 'category', 'type', 'name', 'info', 'choices', 'draft'],

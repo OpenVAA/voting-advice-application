@@ -2,11 +2,14 @@
  * The workbook of a project: its guide, the checks and highlights each column gets from the project format, and that a filled one is read back as the project's rows with the place of each problem.
  */
 
+import { parseImportSheets, PROJECT_FORMAT } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { sourceLocation } from '#lib/admin/collections/import/importMessages.ts';
 import { ImportSession } from '#lib/admin/collections/import/importSession.svelte.ts';
+import { planImport } from '#lib/admin/collections/import/planImport.ts';
 import { readImportFile } from '#lib/admin/collections/import/readImportFile.ts';
 import { writeXlsxWorkbook } from '#lib/admin/collections/import/xlsx.ts';
+import { STRUCTURE_LINK_KEYS } from '#lib/admin/structure/structure.ts';
 import { PROJECT_TRANSFER } from './projectTransfer';
 import { projectWorkbook, writeProjectWorkbook } from './projectWorkbook';
 import type { ImportMessageContext } from '#lib/admin/collections/import/importMessages.ts';
@@ -109,6 +112,10 @@ describe('projectWorkbook', () => {
       type: 'list',
       formula: expect.stringContaining('question_categories!$A$2')
     });
+    expect(column(sheets().constituencies, 'constituency_groups').check).toMatchObject({
+      type: 'list',
+      formula: expect.stringContaining('constituency_groups!$A$2')
+    });
     expect(column(questions, 'draft').check).toMatchObject({ type: 'list', formula: '"TRUE,FALSE"' });
     expect(column(questions, 'external_id').check).toMatchObject({
       type: 'custom',
@@ -176,6 +183,69 @@ describe('a workbook read back', () => {
     expect(sourceLocation(row.source!, row.kind, WORDS)).toBe(
       'adminApp.import.row.locationSheet{"sheet":"questions","row":4}'
     );
+  });
+
+  describe('with another group on a constituency', () => {
+    /** The plan of a workbook whose one constituency names `group`; the project has it in g1. */
+    function planOf(group: string, removeLinks: boolean) {
+      const read = parseImportSheets(PROJECT_FORMAT, [
+        {
+          name: 'constituency_groups',
+          rows: [
+            ['external_id', 'name.en'],
+            ['g1', 'Area'],
+            ['g2', 'Region']
+          ]
+        },
+        {
+          name: 'constituencies',
+          rows: [
+            ['external_id', 'constituency_groups'],
+            ['a1', group]
+          ]
+        }
+      ]);
+      if (!read.success) throw new Error(JSON.stringify(read.issues));
+      const items = Object.fromEntries(
+        Object.keys(PROJECT_FORMAT.collections).map((name) => [
+          name,
+          PROJECT[name as 'elections'].map((item) => ({ item, updated_at: null }))
+        ])
+      );
+      return planImport({
+        format: PROJECT_FORMAT,
+        patch: read.patch,
+        stored: { items, references: {} } as unknown as Parameters<typeof planImport>[0]['stored'],
+        locales: LOCALES,
+        defaultLocale: 'en',
+        removeLinks,
+        rules: { linkKeys: STRUCTURE_LINK_KEYS }
+      });
+    }
+
+    it('tells of the stored group it leaves, which the admin can choose to remove', () => {
+      const kept = planOf('g2', false);
+      expect(kept.leftOutLinks).toBe(1);
+      expect(kept.rows).toMatchObject([
+        { externalId: 'g1', outcome: 'unchanged', notices: [{ code: 'linksKept', params: { ids: ['a1'] } }] },
+        { externalId: 'g2', outcome: 'create' },
+        { externalId: 'a1', outcome: 'unchanged' }
+      ]);
+      expect(planOf('g2', true).rows[0]).toMatchObject({ externalId: 'g1', outcome: 'update' });
+    });
+
+    it('names the row of a group that does not exist', () => {
+      const { commit, rows } = planOf('g1, g9', false);
+      expect(commit).toBeNull();
+      const failed = rows.filter(({ outcome }) => outcome === 'error');
+      expect(failed).toMatchObject([
+        {
+          externalId: 'g9',
+          source: { place: { sheet: 'constituencies', row: 2 } },
+          issues: [{ code: 'unresolved_reference', column: 'constituency_groups', params: { id: 'g9' } }]
+        }
+      ]);
+    });
   });
 
   it('refuses a CSV file, and a workbook with no row in it', async () => {

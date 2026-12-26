@@ -63,6 +63,7 @@ A format of several collections, such as `openvaa-project`, also has a form with
 
 - **Header.** Each sheet has a column per field without `format_version` and `kind`, which the sheet's name makes needless. The version is on the sheet `guide`, in a row `format_version`, and a file without it is read as the current version. Another sheet the format does not know is left out with a notice.
 - **Lists.** A cell that holds several external ids or fixed values is written as `area-1, area-2`. The JSON list is read too, here and in the table form.
+- **Constituency groups.** A constituency names its groups in a `constituency_groups` column of its own sheet, and the sheet of groups has no `constituencies` column. The format's `sheetLinks` says which links are turned around so. A group that the column names must have a row of its own or be stored, and a stored link that the column leaves out is kept unless the admin chooses to remove it.
 - **Choices.** A question's choices are declared by the columns `choices.<id>.label.<locale>` alone, in their order, and the choices of a `singleChoiceOrdinal` question without any `normalizableValue` get 1, 2, 3 and so on. A `choices` column is there only when a stored question has something the choice columns cannot hold.
 - **Dates.** A date cell is read as `YYYY-MM-DD`.
 - **Issues.** Each row and issue carries its `place`, the sheet and the row as the spreadsheet program numbers it.

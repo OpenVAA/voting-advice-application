@@ -83,9 +83,10 @@ describe('projectSheets', () => {
       'candidates'
     ]);
     expect(sheets[2].rows).toEqual([
-      ['external_id', 'name.en', 'name.fi'],
-      ['c1', 'Town', '']
+      ['external_id', 'constituency_groups', 'name.en', 'name.fi'],
+      ['c1', 'g1', 'Town', '']
     ]);
+    expect(headerOf(sheets, 'constituency_groups')).toEqual(['external_id', 'name.en', 'name.fi']);
     expect(headerOf(sheets, 'questions')).toContain('choices.5.label.fi');
     expect(headerOf(sheets, 'questions')).not.toContain('choices');
     expect(headerOf(sheets, 'candidates')).toContain('nominations.1.organization');
@@ -124,9 +125,71 @@ describe('parseImportSheets', () => {
     if (!read.success) throw new Error(JSON.stringify(read.issues));
     expect(read.issues).toEqual([]);
     expect(read.patch.elections[0].item.constituency_groups).toEqual(['g1', 'g2']);
+    expect(read.patch.constituency_groups.map(({ item }) => item)).toEqual(FILLED.constituency_groups);
     expect(read.patch.candidates[0].item.nominations).toEqual(FILLED.candidates[0].nominations);
     expect(read.patch.candidates[0].source.place).toEqual({ sheet: 'candidates', row: 2 });
     expect(read.patch.questions[0].paths).toHaveLength(6);
+  });
+
+  describe('the groups of a constituency', () => {
+    function read(groups: Array<Array<string>>, ...cells: Array<string>) {
+      return parseImportSheets(PROJECT_FORMAT, [
+        { name: 'constituency_groups', rows: groups },
+        {
+          name: 'constituencies',
+          rows: [['external_id', 'constituency_groups'], ...cells.map((cell, index) => [`c${index + 1}`, cell])]
+        }
+      ]);
+    }
+    function groupsOf(result: ReturnType<typeof read>) {
+      if (!result.success) throw new Error(JSON.stringify(result.issues));
+      expect(result.issues).toEqual([]);
+      return result.patch.constituency_groups;
+    }
+
+    it('are one or several, and a group that no row names has an empty list', () => {
+      const groups = groupsOf(read([['external_id'], ['g1'], ['g2'], ['g3']], 'g1', 'g1, g2', ''));
+      expect(groups.map(({ item }) => item)).toEqual([
+        { external_id: 'g1', constituencies: ['c1', 'c2'] },
+        { external_id: 'g2', constituencies: ['c2'] },
+        { external_id: 'g3', constituencies: [] }
+      ]);
+    });
+
+    it('join a list on the group’s own row', () => {
+      const groups = groupsOf(
+        read(
+          [
+            ['external_id', 'constituencies'],
+            ['g1', 'c2']
+          ],
+          'g1',
+          ''
+        )
+      );
+      expect(groups[0].item.constituencies).toEqual(['c2', 'c1']);
+    });
+
+    it('can be without a row, which places the group where it is named', () => {
+      const result = read([['external_id']], '', 'g9');
+      const [group] = groupsOf(result);
+      expect(group).toMatchObject({
+        item: { external_id: 'g9', constituencies: ['c2'] },
+        source: { place: { sheet: 'constituencies', row: 3 }, namedOnly: true }
+      });
+      expect(PROJECT_FORMAT.importSchema.safeParse(result.success && result.patch).success).toBe(true);
+    });
+
+    it.each([
+      ['g1, g1', 'duplicate_reference'],
+      ['["g1"', 'invalid_json_cell'],
+      ['#CLEAR', 'clear_not_allowed'],
+      ['00000000-0000-4000-8000-000000000001', 'uuid_reference']
+    ])('refuse %s at its row and column', (cell, code) => {
+      const { issues, places } = read([['external_id'], ['g1']], '', cell);
+      expect(issues).toMatchObject([{ code, row: 3, column: 'constituency_groups' }]);
+      expect(places[2]).toEqual({ sheet: 'constituencies', row: 3 });
+    });
   });
 
   it('counts blank rows, skips the guide and names the sheets it does not know', () => {

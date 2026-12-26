@@ -47,7 +47,9 @@
         "date": "Ett datum, till exempel 2027-04-18.",
         "notDate": "Skriv ett datum, till exempel 2027-04-18.",
         "number": "Ett tal.",
-        "notNumber": "Skriv ett tal."
+        "notNumber": "Skriv ett tal.",
+        "link": "Välj en rad på bladet {sheet} enligt dess external_id. Om de är flera, skriv dem åtskilda med kommatecken, till exempel area-1, area-2.",
+        "notOneLink": "Det här är inte ett enskilt external_id från bladet {sheet}. Behåll det bara om du skrev flera, åtskilda med kommatecken."
       }
     }
   }

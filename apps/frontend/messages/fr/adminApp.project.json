@@ -47,7 +47,9 @@
         "date": "Une date, par exemple 2027-04-18.",
         "notDate": "Écrivez une date, par exemple 2027-04-18.",
         "number": "Un nombre.",
-        "notNumber": "Écrivez un nombre."
+        "notNumber": "Écrivez un nombre.",
+        "link": "Choisissez une ligne de la feuille {sheet} par son external_id. S’il y en a plusieurs, écrivez-les séparés par des virgules, par exemple area-1, area-2.",
+        "notOneLink": "Ce n’est pas un seul external_id de la feuille {sheet}. Gardez-le uniquement si vous en avez écrit plusieurs, séparés par des virgules."
       }
     }
   }

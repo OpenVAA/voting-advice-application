@@ -11,7 +11,7 @@ import { columnLabel } from '#lib/admin/collections/import/importMessages.ts';
 import { LAST_CHECKED_ROW, writeXlsxWorkbook } from '#lib/admin/collections/import/xlsx.ts';
 import { CATEGORY_TYPE_KEYS, QUESTION_TYPE_KEYS } from '#lib/admin/questions/labels.ts';
 import { translate } from '#lib/i18n/index.ts';
-import type { InterchangeCollection, InterchangeField, InterchangeQuestion } from '@openvaa/app-shared';
+import type { InterchangeCollection, InterchangeField, InterchangeQuestion, SheetLink } from '@openvaa/app-shared';
 import type { ImportMessageContext } from '#lib/admin/collections/import/importMessages.ts';
 import type { WorkbookCheck, WorkbookColumn, WorkbookSheet } from '#lib/admin/collections/import/xlsx.ts';
 import type { TranslationKey } from '#types/index.ts';
@@ -37,6 +37,8 @@ const VALUE_KEYS: Readonly<Record<string, Readonly<Record<string, TranslationKey
 
 /** What the columns of a sheet are described with. */
 type SheetContext = {
+  /** The sheet's name. */
+  name: string;
   collection: InterchangeCollection;
   header: ReadonlyArray<string>;
   /** The names of the sheets in the workbook. */
@@ -83,7 +85,7 @@ export function projectWorkbook(
   };
   const described = sheets.map(({ name, rows }) => {
     const collection = collections.get(name)!;
-    const ctx = { ...shared, collection, header: rows[0], words: { ...words, kind: collection.kind } };
+    const ctx = { ...shared, name, collection, header: rows[0], words: { ...words, kind: collection.kind } };
     const columns = rows[0].map((text) => describeColumn(text, ctx));
     // A boolean is written as the spreadsheet program writes one, which is also what the list offers.
     const [header, ...data] = rows;
@@ -153,6 +155,8 @@ function describeColumn(text: string, ctx: SheetContext): WorkbookColumn {
   const { t } = words;
   switch (column?.kind) {
     case 'item': {
+      const link = PROJECT_FORMAT.sheetLinks.find(({ from, column }) => from === ctx.name && column === text);
+      if (link) return linkColumn(link, { title, cell }, ctx);
       const field = collection.fields[column.column];
       const isNeeded = field.type === 'externalId' || !field.schema.isOptional();
       return {
@@ -213,6 +217,26 @@ function describeColumn(text: string, ctx: SheetContext): WorkbookColumn {
   }
 }
 
+/** The column that names the rows of another sheet the row belongs to: usually one, so it is a list, but several can be written. */
+function linkColumn(
+  { to }: SheetLink,
+  { title, cell }: { title: string; cell: string },
+  { header, words: { t } }: SheetContext
+): WorkbookColumn {
+  return {
+    width: 24,
+    isText: true,
+    check: {
+      type: 'list',
+      formula: rowsFormula(to),
+      title,
+      prompt: t('adminApp.project.workbook.checks.link', { sheet: to }),
+      error: t('adminApp.project.workbook.checks.notOneLink', { sheet: to })
+    },
+    missing: `AND(COUNTA(${rowRange(header)})>0,ISBLANK(${cell}))`
+  };
+}
+
 /** The check of a field's cells. */
 function fieldCheck(
   key: string,
@@ -263,8 +287,7 @@ function fieldCheck(
       return sheet
         ? {
             type: 'list',
-            // The filled rows alone, so that the list does not end in thousands of empty lines.
-            formula: `OFFSET(${sheet}!$A$2,0,0,MAX(1,COUNTA(${sheet}!$A$2:$A$${LAST_CHECKED_ROW})),1)`,
+            formula: rowsFormula(sheet),
             title,
             prompt: t('adminApp.project.workbook.checks.reference', { sheet }),
             error: t('adminApp.project.workbook.checks.notOnSheet', { sheet })
@@ -382,6 +405,11 @@ function listFormula(values: ReadonlyArray<string>): string | undefined {
   const isPlain =
     values.length > 0 && values.every((value) => encodeTextList([value]) === value && !value.includes('"'));
   return isPlain && text.length <= MAX_LIST_LENGTH ? `"${text}"` : undefined;
+}
+
+/** The external ids of a sheet, of its filled rows alone, so that the list does not end in thousands of empty lines. */
+function rowsFormula(sheet: string): string {
+  return `OFFSET(${sheet}!$A$2,0,0,MAX(1,COUNTA(${sheet}!$A$2:$A$${LAST_CHECKED_ROW})),1)`;
 }
 
 /** A column's cell on the first data row, its column fixed. */

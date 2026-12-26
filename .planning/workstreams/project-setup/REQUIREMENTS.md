@@ -12,6 +12,7 @@
 - **R1 A milestone of its own:** the wizard, the workbook and the agent work are one new milestone.
 - **R2 The wizard first:** Phase 300 was shown to the operator before Phase 301 started. The operator approved Phase 301 on 2026-12-26. Phases 302 and 303 are not approved.
 - **R4 The workbook checks itself (2026-12-26):** the file validates what is filled in as far as a spreadsheet can. It uses the formats of the other Admin imports, and the existing machinery wherever possible, the validation and the way errors show included.
+- **R5 Groups on the constituencies (2026-12-26):** in the workbook a constituency names its group in a column of its own, as a question names its category. JSON and CSV keep the group's list.
 - **R3 The split:** what a single deployment can use is built here. What needs several customers in one installation, a hosted MCP server first of all, is a downstream's own work; Phase 303 gives it the seams it needs.
 
 **Defaults of the plan, which stand unless the operator overrules them:**

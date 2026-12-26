@@ -47,7 +47,9 @@
         "date": "En dato, for eksempel 2027-04-18.",
         "notDate": "Skriv en dato, for eksempel 2027-04-18.",
         "number": "Et tal.",
-        "notNumber": "Skriv et tal."
+        "notNumber": "Skriv et tal.",
+        "link": "Vælg en række på arket {sheet} ud fra dens external_id. Er der flere, så skriv dem adskilt med kommaer, for eksempel area-1, area-2.",
+        "notOneLink": "Dette er ikke ét external_id fra arket {sheet}. Behold det kun, hvis du skrev flere, adskilt med kommaer."
       }
     }
   }

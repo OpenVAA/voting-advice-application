@@ -26,6 +26,7 @@ export const IMPORT_NOTICE_CODES = ['decimalComma', 'unservedLocales', 'scientif
  * - `position`: the 0-based index of the item among the file's items of its kind.
  * - `columns`: in a table file, the header text of the column of each key and localized key (`name.fi`) the row set.
  * - `empty`: the present values the file left empty: in a table, the row's empty cells as item keys, `<field>.<locale>` or dotted column text; in JSON, the empty-string locale values as `<field>.<locale>` or `choices.<id>.label.<locale>`.
+ * - `namedOnly`: set when no row of the file is the item's own and another row links to it, whose place this is. Such an item must already be stored.
  */
 export const ImportSourceSchema = /* @__PURE__ */ z.strictObject({
   row: /* @__PURE__ */ z.number().int().min(1).optional(),
@@ -34,7 +35,8 @@ export const ImportSourceSchema = /* @__PURE__ */ z.strictObject({
     .optional(),
   position: /* @__PURE__ */ z.number().int().min(0),
   columns: /* @__PURE__ */ z.record(/* @__PURE__ */ z.string(), /* @__PURE__ */ z.string()),
-  empty: /* @__PURE__ */ z.array(/* @__PURE__ */ z.string())
+  empty: /* @__PURE__ */ z.array(/* @__PURE__ */ z.string()),
+  namedOnly: /* @__PURE__ */ z.literal(true).optional()
 });
 
 /** A notice of an import parse: `decimalComma` and `unservedLocales` as the table read answers them, `scientificId` for an external id a spreadsheet turned into scientific notation, and `skippedSheets` for the sheets of a workbook that hold no collection. */

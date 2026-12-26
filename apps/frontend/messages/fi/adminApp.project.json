@@ -47,7 +47,9 @@
         "date": "Päivämäärä, esimerkiksi 2027-04-18.",
         "notDate": "Kirjoita päivämäärä, esimerkiksi 2027-04-18.",
         "number": "Luku.",
-        "notNumber": "Kirjoita luku."
+        "notNumber": "Kirjoita luku.",
+        "link": "Valitse välilehden {sheet} rivi sen external_id:n perusteella. Jos niitä on useita, kirjoita tunnisteet pilkuin erotettuna, esimerkiksi area-1, area-2.",
+        "notOneLink": "Tämä ei ole yksittäinen välilehden {sheet} external_id. Pidä se vain, jos kirjoitit useita pilkuin erotettuna."
       }
     }
   }
