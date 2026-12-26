@@ -1,6 +1,13 @@
 import { StoredSettingsSchema } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { APP_SETTING_FIELDS, featuresOfGroup, keyOf, SETTINGS_GROUPS, SETTINGS_WITHOUT_FIELD } from './settingsFields';
+import {
+  APP_SETTING_FIELDS,
+  featuresOfGroup,
+  groupOf,
+  keyOf,
+  SETTINGS_GROUPS,
+  SETTINGS_WITHOUT_FIELD
+} from './settingsFields';
 
 /** A zod schema as far as this file walks it. */
 type Schema = {
