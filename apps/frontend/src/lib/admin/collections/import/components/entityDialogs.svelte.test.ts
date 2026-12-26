@@ -133,10 +133,13 @@ describe('the choice of what an export holds', () => {
     expect(byTestId('admin-export-too-large')).toBeNull();
   });
 
-  it('offers no other format of a whole project, whose answers are chosen', async () => {
+  it('offers a whole project as a workbook or JSON, and chooses its answers', async () => {
     const post = await openExport(PROJECT_TRANSFER);
     expect(optionsOf(post)).toEqual(['answers']);
-    expect(document.querySelector('input[type="radio"]')).toBeNull();
+    expect([...document.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map(({ value }) => value)).toEqual([
+      'xlsx',
+      'json'
+    ]);
     await expectNoAxeViolations(document.body);
   });
 });

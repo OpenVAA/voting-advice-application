@@ -17,23 +17,27 @@ import type { AnyInterchangeItem, InterchangeCollections } from './format';
 export const IMPORT_MAX_ITEMS = 5000;
 
 /** The notice codes an import parse can answer. */
-export const IMPORT_NOTICE_CODES = ['decimalComma', 'unservedLocales', 'scientificId'] as const;
+export const IMPORT_NOTICE_CODES = ['decimalComma', 'unservedLocales', 'scientificId', 'skippedSheets'] as const;
 
 /**
  * Where an item of a patch came from.
  * - `row`: in a table file, the 1-based data row.
+ * - `place`: in a workbook, the sheet the item is on and its row there, as the spreadsheet program numbers it.
  * - `position`: the 0-based index of the item among the file's items of its kind.
  * - `columns`: in a table file, the header text of the column of each key and localized key (`name.fi`) the row set.
  * - `empty`: the present values the file left empty: in a table, the row's empty cells as item keys, `<field>.<locale>` or dotted column text; in JSON, the empty-string locale values as `<field>.<locale>` or `choices.<id>.label.<locale>`.
  */
 export const ImportSourceSchema = /* @__PURE__ */ z.strictObject({
   row: /* @__PURE__ */ z.number().int().min(1).optional(),
+  place: /* @__PURE__ */ z
+    .strictObject({ sheet: /* @__PURE__ */ z.string(), row: /* @__PURE__ */ z.number().int().min(1) })
+    .optional(),
   position: /* @__PURE__ */ z.number().int().min(0),
   columns: /* @__PURE__ */ z.record(/* @__PURE__ */ z.string(), /* @__PURE__ */ z.string()),
   empty: /* @__PURE__ */ z.array(/* @__PURE__ */ z.string())
 });
 
-/** A notice of an import parse: `decimalComma` and `unservedLocales` as the table read answers them, and `scientificId` for an external id a spreadsheet turned into scientific notation. */
+/** A notice of an import parse: `decimalComma` and `unservedLocales` as the table read answers them, `scientificId` for an external id a spreadsheet turned into scientific notation, and `skippedSheets` for the sheets of a workbook that hold no collection. */
 export const ImportNoticeSchema = /* @__PURE__ */ z.strictObject({
   code: /* @__PURE__ */ z.enum(IMPORT_NOTICE_CODES),
   row: /* @__PURE__ */ z.number().int().min(1).optional(),

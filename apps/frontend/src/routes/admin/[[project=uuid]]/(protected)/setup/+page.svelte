@@ -99,6 +99,16 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
             </li>
           {/each}
         </ol>
+        <div class="flex flex-col items-start">
+          <p>{t('adminApp.setup.done.workbook')}</p>
+          <Button
+            href={getRoute.current('AdminAppProjectFile')}
+            class="w-auto"
+            text={t('adminApp.project.transfer.title')}
+            icon="next"
+            iconPos="right"
+            data-testid="admin-setup-workbook" />
+        </div>
       </section>
       <Button
         class="w-auto self-start"

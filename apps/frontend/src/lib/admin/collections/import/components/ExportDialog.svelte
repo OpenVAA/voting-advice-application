@@ -10,7 +10,7 @@ The dialog that exports every row of described collections as one file, built in
 - Answers and nominations that the file leaves out are counted in info notices as well.
 - A file with more rows than one import takes is warned of before the download, and one with more bytes after it, which keeps the dialog open.
 - Where the description offers options of what the file holds, each is a checkbox, and a change reads the export again. Without any kind of rows chosen Download file is disabled, with the reason shown and linked.
-- The file format is chosen with radios, Excel (XLSX) first and chosen, unless the description takes JSON alone; the Columns select shows for XLSX and CSV.
+- The file format is chosen with radios, Excel (XLSX) first and chosen, CSV left out where the description has a workbook; the Columns select shows for XLSX and CSV, and offers a workbook's common columns or all of them.
 - Download file builds the file, starts the download, reports the outcome and closes the dialog unless the file is too large to import, focus returning to the opener. While the file is built (an XLSX export loads its writer then) the dialog holds open with Download loading.
 - A failed read or a stored row the format cannot carry is shown in the dialog's error banner, and nothing is downloaded; Download file reads the export again.
 - The dialog never navigates, so no View Transition runs while it is open.
@@ -61,6 +61,7 @@ The dialog that exports every row of described collections as one file, built in
   import type { TranslationKey } from '#types/index.ts';
   import type { ActionResult } from '$app/forms';
   import type { TransferFileFormat } from '../importDescription.type';
+  import type { ImportMessageContext } from '../importMessages';
   import type { ExportedReply, RefusedRow } from '../importPlan.type';
   import type { ExportDialogProps } from './ExportDialog.type';
 
@@ -79,7 +80,7 @@ The dialog that exports every row of described collections as one file, built in
     csv: 'adminApp.import.export.format.csvHint',
     json: 'adminApp.import.export.format.jsonHint'
   };
-  const EXPANSIONS: ReadonlyArray<TableExpansion> = ['default', 'all', 'none'];
+  const EXPANSIONS = ['default', 'all', 'none'] as const satisfies ReadonlyArray<TableExpansion>;
 
   /** An export read from the server: the exported data, the rows the format cannot carry, or a failure. */
   type ExportRead = ExportedReply | { type: 'refusedRows'; items: Array<RefusedRow> } | { type: 'failed' };
@@ -94,7 +95,14 @@ The dialog that exports every row of described collections as one file, built in
   /** The file format and columns of the downloaded file that is too large to import. */
   let tooLarge = $state<{ fileFormat: TransferFileFormat; expansion: TableExpansion } | null>(null);
 
-  const formats = $derived(description.jsonOnly ? (['json'] as const) : FORMATS);
+  const workbook = $derived(description.workbook);
+  const formats = $derived(FORMATS.filter((value) => !workbook || value !== 'csv'));
+  const messageContext: ImportMessageContext = $derived({
+    t,
+    locale: ctx.locale,
+    localeNames: projectLocaleNames(ctx.locale),
+    description
+  });
   const limits = $derived(description.limits ?? IMPORT_LIMITS);
   const rowCount = $derived(exported ? rowsIn(exported.document) : 0);
   const showTooLarge = $derived(tooLarge?.fileFormat === fileFormat && tooLarge.expansion === expansion);
@@ -159,24 +167,21 @@ The dialog that exports every row of described collections as one file, built in
       reading = readExport();
       read = await reading;
     }
-    if (read.type === 'refusedRows')
-      return refusedRowsMessage(read.items, {
-        t,
-        locale: ctx.locale,
-        localeNames: projectLocaleNames(ctx.locale),
-        description
-      });
+    if (read.type === 'refusedRows') return refusedRowsMessage(read.items, messageContext);
     if (read.type !== 'exported') return t('adminApp.import.export.failed');
     const built = { fileFormat, expansion };
     let fileName: string;
     let size: number;
     try {
-      const blob = await exportBlob(
-        description.format,
-        read.document,
-        fileFormat,
-        fileFormat === 'json' ? undefined : { locales, expansion }
-      );
+      const blob =
+        workbook && fileFormat === 'xlsx'
+          ? await workbook.write(read.document, messageContext, { locales, extended: expansion === 'all' })
+          : await exportBlob(
+              description.format,
+              read.document,
+              fileFormat,
+              fileFormat === 'json' ? undefined : { locales, expansion }
+            );
       size = blob.size;
       fileName = exportFileName(read.projectName, description.fileSlug, built.fileFormat, new Date());
       downloadBlob(blob, fileName);
@@ -231,7 +236,9 @@ The dialog that exports every row of described collections as one file, built in
       radioProps={(value) => ({ id: `${FORMAT_ID}-${value}` })}
       data-testid="admin-export-format">
       {#snippet option(value)}
-        <p id="{FORMAT_ID}-hint" class="small-info">{t(FORMAT_HINTS[value])}</p>
+        <p id="{FORMAT_ID}-hint" class="small-info">
+          {t(value === 'xlsx' && workbook ? workbook.formatHint : FORMAT_HINTS[value])}
+        </p>
       {/snippet}
     </RadioGroup>
   {/if}
@@ -240,12 +247,17 @@ The dialog that exports every row of described collections as one file, built in
       type="select"
       id="{uid}-expansion"
       label={t('adminApp.import.export.expansion.label')}
-      hint={t('adminApp.import.export.expansion.hint')}
+      hint={t(workbook?.columns.hint ?? 'adminApp.import.export.expansion.hint')}
       bind:value={expansion}
       data-testid="admin-export-expansion">
-      {#each EXPANSIONS as value (value)}
-        <option {value}>{t(`adminApp.import.export.expansion.${value}`)}</option>
-      {/each}
+      {#if workbook}
+        <option value="default">{t(workbook.columns.common)}</option>
+        <option value="all">{t(workbook.columns.all)}</option>
+      {:else}
+        {#each EXPANSIONS as value (value)}
+          <option {value}>{t(`adminApp.import.export.expansion.${value}`)}</option>
+        {/each}
+      {/if}
     </FormField>
   {/if}
   {#if exported && exported.imageCount > 0}

@@ -11,7 +11,7 @@ import type { CollectionTransfer } from '#lib/admin/collections/collectionTransf
 import type { TransferTexts } from '#lib/admin/collections/import/importDescription.type.ts';
 
 /**
- * The export and import of a whole project: its electoral structure, questions and entities in one JSON file, each collection with the words and rules of its own export and import.
+ * The export and import of a whole project: its electoral structure, questions and entities in one file, a workbook with a sheet per collection or JSON, each collection with the words and rules of its own export and import.
  */
 
 /** The words of the parts, in the format's order. */
@@ -25,7 +25,17 @@ export const PROJECT_TRANSFER: CollectionTransfer<'project'> = {
   format: PROJECT_FORMAT,
   actions: TRANSFER_ACTIONS,
   fileSlug: 'project',
-  jsonOnly: true,
+  workbook: {
+    columns: {
+      common: 'adminApp.project.workbook.columns.common',
+      all: 'adminApp.project.workbook.columns.all',
+      hint: 'adminApp.project.workbook.columns.hint'
+    },
+    formatHint: 'adminApp.project.workbook.formatHint',
+    fileHint: 'adminApp.project.workbook.fileHint',
+    // The workbook's words are loaded only when one is written.
+    write: async (...args) => (await import('./projectWorkbook')).writeProjectWorkbook(...args)
+  },
   limits: PROJECT_LIMITS,
   exportOptions: ENTITY_CONTENT_OPTIONS.map((option) =>
     // The hint is about a table's columns.

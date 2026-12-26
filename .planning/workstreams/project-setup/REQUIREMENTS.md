@@ -10,7 +10,8 @@
 **Operator rulings, 2026-12-26:**
 
 - **R1 A milestone of its own:** the wizard, the workbook and the agent work are one new milestone.
-- **R2 The wizard first:** only Phase 300 is approved. It is shown to the operator before Phase 301 starts.
+- **R2 The wizard first:** Phase 300 was shown to the operator before Phase 301 started. The operator approved Phase 301 on 2026-12-26. Phases 302 and 303 are not approved.
+- **R4 The workbook checks itself (2026-12-26):** the file validates what is filled in as far as a spreadsheet can. It uses the formats of the other Admin imports, and the existing machinery wherever possible, the validation and the way errors show included.
 - **R3 The split:** what a single deployment can use is built here. What needs several customers in one installation, a hosted MCP server first of all, is a downstream's own work; Phase 303 gives it the seams it needs.
 
 **Defaults of the plan, which stand unless the operator overrules them:**
@@ -35,11 +36,11 @@
 
 ### The workbook (BOOK)
 
-- [ ] **BOOK-01**: From a set-up project an administrator downloads one workbook with a sheet for each thing left to fill: constituencies, parties, candidates, question categories and questions, with what the wizard made already in it.
-- [ ] **BOOK-02**: A sheet shows only the columns the project needs, one per language for a text; the rarer ones are in a second, extended form of the workbook.
-- [ ] **BOOK-03**: A cell that takes one of a few values has a drop-down, and one that names a row of another sheet lists those rows.
-- [ ] **BOOK-04**: The filled workbook is imported in one go, with the preview and the errors of today's imports naming the sheet, row and column.
-- [ ] **BOOK-05**: A workbook exported from a filled project has the same sheets, so it can be corrected and imported again.
+- [x] **BOOK-01**: From a set-up project an administrator downloads one workbook with a sheet for each thing left to fill: constituencies, parties, candidates, question categories and questions, with what the wizard made already in it.
+- [x] **BOOK-02**: A sheet shows only the columns the project needs, one per language for a text; the rarer ones are in a second, extended form of the workbook.
+- [x] **BOOK-03**: A cell that takes one of a few values has a drop-down, and one that names a row of another sheet lists those rows.
+- [x] **BOOK-04**: The filled workbook is imported in one go, with the preview and the errors of today's imports naming the sheet, row and column.
+- [x] **BOOK-05**: A workbook exported from a filled project has the same sheets, so it can be corrected and imported again.
 
 ### Agents (AGENT)
 
@@ -62,6 +63,6 @@
 | Requirements | Phase | Status |
 |---|---|---|
 | WIZ-01 to WIZ-08 | 300 | Built, awaits review |
-| BOOK-01 to BOOK-05 | 301 | Not approved |
+| BOOK-01 to BOOK-05 | 301 | Built, awaits review |
 | AGENT-01, AGENT-02 | 302 | Not approved |
 | SEAM-01 to SEAM-03 | 303 | Not approved |

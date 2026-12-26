@@ -57,6 +57,16 @@ CSV and XLSX share one layout: a header row, then one row per category, then one
 
 The Admin App's export writes an XLSX workbook by default: the same header and rows as the CSV form, in the first sheet, every cell a text cell. The import reads the first sheet, keeping text untrimmed; a date cell is refused. Workbooks are read and written in the browser, and their libraries are loaded only when a workbook is.
 
+## The workbook form
+
+A format of several collections, such as `openvaa-project`, also has a form with a sheet per collection, named after the collection. `flattenSheets` writes it and `parseImportSheets` reads it, joining the sheets into the table form and reading that with the same rules.
+
+- **Header.** Each sheet has a column per field without `format_version` and `kind`, which the sheet's name makes needless. The version is on the sheet `guide`, in a row `format_version`, and a file without it is read as the current version. Another sheet the format does not know is left out with a notice.
+- **Lists.** A cell that holds several external ids or fixed values is written as `area-1, area-2`. The JSON list is read too, here and in the table form.
+- **Choices.** A question's choices are declared by the columns `choices.<id>.label.<locale>` alone, in their order, and the choices of a `singleChoiceOrdinal` question without any `normalizableValue` get 1, 2, 3 and so on. A `choices` column is there only when a stored question has something the choice columns cannot hold.
+- **Dates.** A date cell is read as `YYYY-MM-DD`.
+- **Issues.** Each row and issue carries its `place`, the sheet and the row as the spreadsheet program numbers it.
+
 ## Importing into stored questions
 
 The Admin App's import reads a file as a patch rather than as a whole document: each item says only what it changes about the row of the same external id.

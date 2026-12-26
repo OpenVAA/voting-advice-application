@@ -73,7 +73,8 @@
       "nested": "Vali iga väiksema valimisringkonna jaoks suurem, kuhu see kuulub.",
       "questions": "Kirjuta küsimused ja avalda need.",
       "contestants": "Lisa erakonnad ja kandidaadid koos kandideerimistega.",
-      "change": "Muuda vastuseid"
+      "change": "Muuda vastuseid",
+      "workbook": "Soovi korral võid kõik ülaltoodu täita ühes Exceli töövihikus. See on tehtud selle projekti jaoks: ekspordi see, täida ja impordi tagasi."
     },
     "offer": {
       "new": "See projekt on tühi. Vasta mõnele küsimusele ning selle keeled, valimised ja valimisringkonnarühmad luuakse sinu eest.",

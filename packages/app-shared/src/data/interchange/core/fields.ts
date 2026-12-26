@@ -28,8 +28,8 @@ export type InterchangeFieldType =
   | 'records'
   | 'answers';
 
-/** How a table cell holds a field's value. */
-export type InterchangeCodec = 'text' | 'boolean' | 'number' | 'json';
+/** How a table cell holds a field's value. A `list` cell is read as a JSON list or as texts with a comma, a semicolon or a line break between them. */
+export type InterchangeCodec = 'text' | 'boolean' | 'number' | 'list' | 'json';
 
 /** A field of a collection. */
 export type InterchangeField<TSchema extends z.ZodType = z.ZodType, TPatch extends z.ZodType = z.ZodType> = {
@@ -43,6 +43,8 @@ export type InterchangeField<TSchema extends z.ZodType = z.ZodType, TPatch exten
   codec: InterchangeCodec;
   /** Whether an import may clear the stored value. */
   clearable: boolean;
+  /** For a choice or a list of them, the texts to choose from. */
+  values?: ReadonlyArray<string>;
   /** For a reference, the collection it names rows of, and the column that stores the row's id, or the list of ids. */
   reference?: { to: string; column: string };
   /** For the `custom_data` object, the paths of the values that are records keyed by locale. */
@@ -101,7 +103,7 @@ export function text() {
  * @param values - The texts.
  */
 export function choice<const TValues extends Readonly<Record<string, string>>>(values: TValues) {
-  return optionalField('choice', 'text', z.enum(values));
+  return { ...optionalField('choice', 'text', z.enum(values)), values: Object.values(values) };
 }
 
 /**
@@ -109,7 +111,7 @@ export function choice<const TValues extends Readonly<Record<string, string>>>(v
  * @param values - The texts.
  */
 export function choiceList<const TValues extends Readonly<Record<string, string>>>(values: TValues) {
-  return optionalField('choiceList', 'json', z.array(z.enum(values)));
+  return { ...optionalField('choiceList', 'list', z.array(z.enum(values))), values: Object.values(values) };
 }
 
 /** True or false. */
@@ -196,7 +198,7 @@ export function reference(to: string, column: string) {
  * @param column - The column that stores the rows' ids.
  */
 export function referenceList(to: string, column: string) {
-  return { ...optionalField('referenceList', 'json', z.array(ReferenceSchema)), reference: { to, column } };
+  return { ...optionalField('referenceList', 'list', z.array(ReferenceSchema)), reference: { to, column } };
 }
 
 /**

@@ -2,12 +2,53 @@
   "adminApp.project": {
     "transfer": {
       "title": "Projet entier",
-      "intro": "Déplacez les élections, circonscriptions, questions, candidats, partis, alliances et factions d’un projet dans un seul fichier, pour une sauvegarde ou vers un autre projet.",
+      "intro": "Déplacez les élections, circonscriptions, questions, candidats, partis, alliances et factions d’un projet dans un seul fichier : remplissez-le comme classeur Excel, gardez-le comme sauvegarde ou importez-le dans un autre projet.",
       "leftOut": "Les images, les paramètres, les traductions des textes de l’application et les comptes des utilisateurs ne sont pas dans le fichier.",
       "exportTitle": "Exporter le projet entier",
       "exportScope": "Le fichier contient la structure électorale, toutes les questions, brouillons compris, et tous les candidats, partis, alliances et factions avec leurs candidatures.",
       "importTitle": "Importer un projet entier",
-      "importIntro": "Choisissez un fichier JSON exporté depuis cette page. Les lignes sont associées à celles enregistrées par leur identifiant externe : une nouvelle est créée, une ligne correspondante est mise à jour. Rien n’est supprimé, aucun e-mail n’est envoyé, et le fichier est importé en entier ou pas du tout."
+      "importIntro": "Choisissez un classeur Excel ou un fichier JSON exporté depuis cette page. Les lignes sont associées à celles enregistrées par leur identifiant externe : une nouvelle est créée, une ligne correspondante est mise à jour. Rien n’est supprimé, aucun e-mail n’est envoyé, et le fichier est importé en entier ou pas du tout."
+    },
+    "workbook": {
+      "columns": {
+        "common": "Ce dont ce projet a besoin",
+        "all": "Toutes, même les plus rares",
+        "hint": "Les colonnes absentes du classeur gardent leurs valeurs enregistrées lors de l’importation."
+      },
+      "formatHint": "Un classeur à remplir, avec une feuille par type de contenu. Il a des listes déroulantes et vérifie les valeurs pendant la saisie.",
+      "fileHint": "Un classeur Excel ou un fichier JSON exporté depuis cette page. Au plus {maxMb} Mo et {maxRows} lignes au total.",
+      "guide": {
+        "title": "Comment remplir ce classeur",
+        "order": "Remplissez les feuilles de gauche à droite, une ligne par élément. Ne changez ni la première ligne ni les noms des feuilles.",
+        "ids": "Donnez à chaque ligne son propre external_id, par exemple party-1. Les autres feuilles s’y réfèrent ainsi.",
+        "help": "Sélectionnez une cellule pour voir ce qu’elle attend. Beaucoup ont une liste de choix.",
+        "marked": "Il manque encore, dans une cellule colorée, quelque chose dont la ligne a besoin.",
+        "answers": "Les colonnes des réponses des candidats et des partis apparaissent quand les questions sont publiées dans le projet et le classeur exporté à nouveau.",
+        "import": "Importez le fichier sur la page Projet entier. Vous voyez chaque changement et chaque erreur avant tout enregistrement.",
+        "sheet": "Feuille",
+        "holds": "Ce qu’elle contient",
+        "column": "Colonne",
+        "value": "Ce qu’il faut écrire",
+        "meaning": "Ce que cela signifie"
+      },
+      "checks": {
+        "externalId": "Un identifiant propre à la ligne, par exemple party-1. Chaque ligne a le sien, et il ne doit pas changer ensuite.",
+        "repeatedId": "Une autre ligne de cette feuille a le même identifiant. Donnez le sien à chaque ligne.",
+        "choice": "Choisissez dans la liste. La feuille {sheet} explique chaque valeur.",
+        "notInList": "Choisissez une des valeurs de la liste.",
+        "draft": "FALSE le publie à l’importation du classeur. TRUE, ou une cellule vide sur une nouvelle ligne, le laisse en brouillon.",
+        "boolean": "TRUE = oui, FALSE = non",
+        "reference": "Choisissez une ligne de la feuille {sheet} par son external_id.",
+        "notOnSheet": "La feuille {sheet} n’a pas de ligne avec cet external_id. Ajoutez-y d’abord la ligne.",
+        "referenceList": "Un ou plusieurs external_id de la feuille {sheet}, séparés par des virgules, par exemple area-1, area-2.",
+        "choiceList": "Une ou plusieurs de ces valeurs, séparées par des virgules : {values}. Vide signifie toutes.",
+        "severalChoices": "Écrivez les identifiants des choix, séparés par des virgules :",
+        "choiceValue": "La place du choix sur l’échelle, par exemple 1, 2, 3. Laissez toutes les valeurs vides pour les numéroter dans l’ordre.",
+        "date": "Une date, par exemple 2027-04-18.",
+        "notDate": "Écrivez une date, par exemple 2027-04-18.",
+        "number": "Un nombre.",
+        "notNumber": "Écrivez un nombre."
+      }
     }
   }
 }

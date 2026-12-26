@@ -2,12 +2,53 @@
   "adminApp.project": {
     "transfer": {
       "title": "Ganze Projet",
-      "intro": "Bréngt d’Walen, Walbezierker, Froen, Kandidaten, Parteien, Allianzen a Fraktioune vun engem Projet an enger Datei an e Backup oder an en anere Projet.",
+      "intro": "Bréngt d’Walen, Walbezierker, Froen, Kandidaten, Parteien, Allianzen a Fraktioune vun engem Projet an enger Datei: fëllt se als Excel-Workbook aus, haalt se als Backup oder huelt se an en anere Projet.",
       "leftOut": "Biller, Astellungen, Iwwersetzunge vun den eegenen Texter vun der App an d’Konte vun de Benotzer sinn net an der Datei.",
       "exportTitle": "De ganze Projet exportéieren",
       "exportScope": "D’Datei enthält d’Walstruktur, all d’Froen, och Entwërf, an all Kandidaten, Parteien, Allianzen a Fraktioune mat hiren Nominatiounen.",
       "importTitle": "E ganze Projet importéieren",
-      "importIntro": "Wielt eng JSON-Datei, déi vun dëser Säit exportéiert gouf. D’Zeile ginn iwwer d’extern ID de gespäicherten zougeuerdnet: eng nei gëtt erstallt, eng passend gëtt aktualiséiert. Et gëtt näischt geläscht, keng E-Mail geschéckt, an entweder gëtt déi ganz Datei importéiert oder guer näischt."
+      "importIntro": "Wielt en Excel-Workbook oder eng JSON-Datei, déi vun dëser Säit exportéiert gouf. D’Zeile ginn iwwer d’extern ID de gespäicherten zougeuerdnet: eng nei gëtt erstallt, eng passend gëtt aktualiséiert. Et gëtt näischt geläscht, keng E-Mail geschéckt, an entweder gëtt déi ganz Datei importéiert oder guer näischt."
+    },
+    "workbook": {
+      "columns": {
+        "common": "Wat dëse Projet brauch",
+        "all": "All, och déi rar",
+        "hint": "Kolonnen, déi net am Workbook sinn, behale beim Import hir gespäichert Wäerter."
+      },
+      "formatHint": "E Workbook fir auszefëllen, mat engem Blat fir all Zort Inhalt. En huet Dropdown-Lëschten a kontrolléiert d’Wäerter beim Tippen.",
+      "fileHint": "En Excel-Workbook oder eng JSON-Datei, déi vun dëser Säit exportéiert gouf. Héchstens {maxMb} MB a {maxRows} Zeilen am Ganzen.",
+      "guide": {
+        "title": "Esou fëllt Dir dëst Workbook aus",
+        "order": "Fëllt d’Blieder vu lénks no riets aus, eng Zeil fir all Element. Loosst déi éischt Zeil an d’Nimm vun de Blieder, wéi se sinn.",
+        "ids": "Gitt all Zeil hir eege external_id, zum Beispill party-1. Déi aner Blieder bezéie sech domat op d’Zeil.",
+        "help": "Wielt eng Zell, fir ze gesinn, wat dra kënnt. Vill Zellen hunn eng Lëscht fir ze wielen.",
+        "marked": "Enger faarweger Zell feelt nach eppes, wat d’Zeil brauch.",
+        "answers": "D’Kolonne fir d’Äntwerte vun de Kandidaten a Parteien erschéngen, wann d’Froen am Projet verëffentlecht sinn an de Workbook nei exportéiert gëtt.",
+        "import": "Importéiert d’Datei op der Säit Ganze Projet. Dir gesitt all Ännerung an all Feeler, ier eppes gespäichert gëtt.",
+        "sheet": "Blat",
+        "holds": "Wat dran ass",
+        "column": "Kolonn",
+        "value": "Wat Dir schreift",
+        "meaning": "Wat et heescht"
+      },
+      "checks": {
+        "externalId": "Eng eegen ID fir d’Zeil, zum Beispill party-1. All Zeil brauch hir eege, a se dierf sech duerno net änneren.",
+        "repeatedId": "Eng aner Zeil op dësem Blat huet déiselwecht ID. Gitt all Zeil hir eegen.",
+        "choice": "Wielt aus der Lëscht. D’Blat {sheet} erkläert, wat all Wäert heescht.",
+        "notInList": "Wielt ee vun de Wäerter aus der Lëscht.",
+        "draft": "FALSE verëffentlecht et, wann de Workbook importéiert gëtt. TRUE oder eng eidel Zell op enger neier Zeil léisst et en Entworf.",
+        "boolean": "TRUE = jo, FALSE = nee",
+        "reference": "Wielt eng Zeil vum Blat {sheet} iwwer hir external_id.",
+        "notOnSheet": "D’Blat {sheet} huet keng Zeil mat dëser external_id. Setzt d’Zeil als Éischt do derbäi.",
+        "referenceList": "Eng oder méi external_id vum Blat {sheet}, mat Kommae getrennt, zum Beispill area-1, area-2.",
+        "choiceList": "Een oder méi vun dësen, mat Kommae getrennt: {values}. Eidel heescht all.",
+        "severalChoices": "Schreift d’IDe vun den Optiounen, mat Kommae getrennt:",
+        "choiceValue": "D’Plaz vun der Optioun op der Skala, zum Beispill 1, 2, 3. Loosst all d’Wäerter eidel, fir se der Rei no ze nummeréieren.",
+        "date": "En Datum, zum Beispill 2027-04-18.",
+        "notDate": "Schreift en Datum, zum Beispill 2027-04-18.",
+        "number": "Eng Zuel.",
+        "notNumber": "Schreift eng Zuel."
+      }
     }
   }
 }

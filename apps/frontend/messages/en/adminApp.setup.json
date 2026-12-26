@@ -73,7 +73,8 @@
       "nested": "For each smaller constituency, choose the larger one it is part of.",
       "questions": "Write the questions and publish them.",
       "contestants": "Add the parties and candidates with their nominations.",
-      "change": "Change the answers"
+      "change": "Change the answers",
+      "workbook": "Fill all of the above in one Excel workbook instead, if you like. It is made for this project: export it, fill it in and import it."
     },
     "offer": {
       "new": "This project is empty. Answer a few questions, and its languages, elections and constituency groups are set up for you.",

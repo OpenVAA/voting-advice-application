@@ -2,12 +2,53 @@
   "adminApp.project": {
     "transfer": {
       "title": "Kogu projekt",
-      "intro": "Vii projekti valimised, valimisringkonnad, küsimused, kandidaadid, erakonnad, valimisliidud ja rühmitused ühe failiga varukoopiaks või teise projekti.",
+      "intro": "Vii projekti valimised, valimisringkonnad, küsimused, kandidaadid, erakonnad, valimisliidud ja rühmitused ühes failis: täida see Exceli töövihikuna, hoia varukoopiana või vii teise projekti.",
       "leftOut": "Pilte, seadeid, rakenduse enda tekstide tõlkeid ja kasutajate kontosid failis ei ole.",
       "exportTitle": "Ekspordi kogu projekt",
       "exportScope": "Failis on valimiste ülesehitus, kõik küsimused, ka mustandid, ning kõik kandidaadid, erakonnad, valimisliidud ja rühmitused koos kandideerimistega.",
       "importTitle": "Impordi terve projekt",
-      "importIntro": "Vali sellelt lehelt eksporditud JSON-fail. Read seotakse salvestatud ridadega välise tunnuse järgi: uus luuakse, vastav uuendatakse. Midagi ei kustutata, ühtegi kirja ei saadeta ning imporditakse kas kogu fail või mitte midagi."
+      "importIntro": "Vali sellelt lehelt eksporditud Exceli töövihik või JSON-fail. Read seotakse salvestatud ridadega välise tunnuse järgi: uus luuakse, vastav uuendatakse. Midagi ei kustutata, ühtegi kirja ei saadeta ning imporditakse kas kogu fail või mitte midagi."
+    },
+    "workbook": {
+      "columns": {
+        "common": "Mida see projekt vajab",
+        "all": "Kõik, ka harva kasutatavad",
+        "hint": "Töövihikust välja jäetud veergude salvestatud väärtused jäävad importimisel alles."
+      },
+      "formatHint": "Täidetav töövihik, milles on iga sisuliigi jaoks oma leht. Selles on rippmenüüd ja see kontrollib väärtusi kirjutamise ajal.",
+      "fileHint": "Sellelt lehelt eksporditud Exceli töövihik või JSON-fail. Kokku kõige rohkem {maxMb} MB ja {maxRows} rida.",
+      "guide": {
+        "title": "Kuidas seda töövihikut täita",
+        "order": "Täida lehed vasakult paremale, üks rida iga kirje kohta. Ära muuda esimest rida ega lehtede nimesid.",
+        "ids": "Anna igale reale oma external_id, näiteks party-1. Teised lehed viitavad reale selle kaudu.",
+        "help": "Vali lahter, et näha, mida sinna kirjutada. Paljudes lahtrites on loend, millest valida.",
+        "marked": "Värvilisest lahtrist on veel puudu midagi, mida rida vajab.",
+        "answers": "Kandidaatide ja erakondade vastuste veerud ilmuvad, kui küsimused on projektis avaldatud ja töövihik uuesti eksporditud.",
+        "import": "Impordi fail lehel Kogu projekt. Näed kõiki muudatusi ja vigu enne, kui midagi salvestatakse.",
+        "sheet": "Leht",
+        "holds": "Mida see sisaldab",
+        "column": "Veerg",
+        "value": "Mida kirjutada",
+        "meaning": "Mida see tähendab"
+      },
+      "checks": {
+        "externalId": "Rea oma tunnus, näiteks party-1. Igal real peab olema erinev tunnus ja see ei tohi hiljem muutuda.",
+        "repeatedId": "Teisel selle lehe real on sama tunnus. Anna igale reale oma.",
+        "choice": "Vali loendist. Leht {sheet} selgitab, mida iga väärtus tähendab.",
+        "notInList": "Vali üks loendi väärtustest.",
+        "draft": "FALSE avaldab selle töövihiku importimisel. TRUE või uue rea tühi lahter jätab selle mustandiks.",
+        "boolean": "TRUE = jah, FALSE = ei",
+        "reference": "Vali lehe {sheet} rida selle external_id järgi.",
+        "notOnSheet": "Lehel {sheet} ei ole selle external_id-ga rida. Lisa rida kõigepealt sinna.",
+        "referenceList": "Üks või mitu lehe {sheet} external_id-d, komadega eraldatud, näiteks area-1, area-2.",
+        "choiceList": "Üks või mitu järgmistest, komadega eraldatud: {values}. Tühi tähendab kõiki.",
+        "severalChoices": "Kirjuta valikute tunnused, komadega eraldatud:",
+        "choiceValue": "Valiku koht skaalal, näiteks 1, 2, 3. Jäta kõik väärtused tühjaks, et need järjest nummerdada.",
+        "date": "Kuupäev, näiteks 2027-04-18.",
+        "notDate": "Kirjuta kuupäev, näiteks 2027-04-18.",
+        "number": "Arv.",
+        "notNumber": "Kirjuta arv."
+      }
     }
   }
 }

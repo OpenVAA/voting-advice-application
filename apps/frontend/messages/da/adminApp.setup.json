@@ -73,7 +73,8 @@
       "nested": "Vælg for hver mindre valgkreds den større, som den er en del af.",
       "questions": "Skriv spørgsmålene, og udgiv dem.",
       "contestants": "Tilføj partierne og kandidaterne med deres opstillinger.",
-      "change": "Ret svarene"
+      "change": "Ret svarene",
+      "workbook": "Du kan også udfylde alt det ovenstående i én Excel-projektmappe. Den er lavet til dette projekt: eksportér den, udfyld den, og importér den."
     },
     "offer": {
       "new": "Dette projekt er tomt. Svar på nogle få spørgsmål, så oprettes dets sprog, valg og valgkredsgrupper for dig.",

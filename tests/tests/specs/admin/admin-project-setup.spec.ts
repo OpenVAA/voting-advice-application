@@ -633,6 +633,7 @@ test('the project file imports into its own project as nothing to change', async
   await signInToAdminApp(page, persona);
   await openAdminPage(page, 'AdminAppProjectFile');
   await page.getByTestId('admin-project-file-export').click();
+  await page.getByRole('radio', { name: 'JSON' }).check();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByTestId('admin-export-download').click()

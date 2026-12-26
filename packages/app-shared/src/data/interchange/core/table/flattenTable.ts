@@ -1,4 +1,4 @@
-import { encodeCell, itemColumn } from './columns';
+import { encodeCell, encodeTextList, itemColumn } from './columns';
 import { supportedLocaleCodes } from '../../../../settings/supportedLocaleCodes';
 import { isPlainObject } from '../../../utils/isPlainObject';
 import { neutraliseCell } from '../clear';
@@ -29,15 +29,30 @@ export function flattenTable(format: InterchangeFormat, doc: object, options: Ta
     expansion === 'none' ? [] : table.localized.flatMap((field) => locales.map((locale) => ({ field, locale })));
   const objectRoots = table.pathRoots.filter((root) => root !== 'choices');
   const layouts = items.map(({ item }) => itemLayout(table, item, objectRoots, expansion));
-  const dotted = dottedHeader(layouts, objectRoots, locales);
+  const dotted = dottedHeader(layouts, objectRoots, locales, expansion === 'sheet' ? options.choiceIds : undefined);
+  if (expansion === 'sheet') emptyToldChoices(items, layouts, options.choiceIds);
   if (expansion !== 'none')
     for (const [field, texts] of memberColumns(table, items, locales, options.questions)) dotted.set(field, texts);
-  /** The trailing columns written, without the JSON column that numbered or per-question columns replace. */
+  /** The cell of a trailing column that is not dotted. */
+  function trailingCell(index: number, column: string): string {
+    const { codec } = itemColumn(table, column);
+    const value = items[index].item[column];
+    return (
+      layouts[index].cells.get(column) ??
+      (codec === 'list' && expansion === 'sheet' && Array.isArray(value)
+        ? encodeTextList(value.map(String))
+        : encodeCell(value, codec))
+    );
+  }
+
+  /** The trailing columns written, without the JSON column that numbered, per-question or choice columns replace. */
   const trailing = table.trailing.flatMap((column) => {
     const unused =
       expansion !== 'none' &&
-      (table.records.has(column) || table.answers.includes(column)) &&
-      layouts.every(({ cells }) => !cells.get(column));
+      (table.records.has(column) ||
+        table.answers.includes(column) ||
+        (expansion === 'sheet' && column === 'choices' && !!dotted.get(column)?.length)) &&
+      items.every((_, index) => trailingCell(index, column) === '');
     return [...(unused ? [] : [column]), ...(dotted.get(column) ?? [])];
   });
   const header = [
@@ -47,7 +62,7 @@ export function flattenTable(format: InterchangeFormat, doc: object, options: Ta
   ];
   const version = String((doc as { version: number }).version);
   const rows = items.map(({ collection, item }, index) => {
-    const { cells, dotted: values } = layouts[index];
+    const { dotted: values } = layouts[index];
     return [
       ...table.leading.map((column) =>
         column === 'format_version'
@@ -60,8 +75,7 @@ export function flattenTable(format: InterchangeFormat, doc: object, options: Ta
         ? table.localized.map((field) => encodeCell(item[field], 'json'))
         : localizedColumns.map(({ field, locale }) => localizedText(item[field], locale))),
       ...trailing.map((column) => {
-        if (!table.columns.has(column)) return values.get(column) ?? '';
-        return cells.get(column) ?? encodeCell(item[column], itemColumn(table, column).codec);
+        return table.columns.has(column) ? trailingCell(index, column) : (values.get(column) ?? '');
       })
     ];
   });
@@ -96,7 +110,7 @@ function itemLayout(
         for (const [locale, text] of Object.entries(label))
           layout.dotted.set(`choices.${id}.label.${locale}`, neutraliseCell(String(text)));
       else if (label !== undefined) kept.label = label;
-      const valueApart = expansion === 'all' && choice.normalizableValue !== undefined;
+      const valueApart = (expansion === 'all' || expansion === 'sheet') && choice.normalizableValue !== undefined;
       if (valueApart) layout.dotted.set(`choices.${id}.normalizableValue`, String(choice.normalizableValue));
       else if (choice.normalizableValue !== undefined) kept.normalizableValue = choice.normalizableValue;
       layout.choiceColumns.push({ id, label: labelApart, value: valueApart });
@@ -147,9 +161,10 @@ function hasCollidingIds(choices: ReadonlyArray<Record<string, unknown>>): boole
 function dottedHeader(
   layouts: ReadonlyArray<ItemLayout>,
   objectRoots: ReadonlyArray<string>,
-  locales: ReadonlyArray<string>
+  locales: ReadonlyArray<string>,
+  givenChoices: ReadonlyArray<string> = []
 ): Map<string, Array<string>> {
-  const choiceIds = new Map<string, { label: boolean; value: boolean }>();
+  const choiceIds = new Map(givenChoices.map((id) => [id, { label: true, value: true }]));
   const objects = new Map<string, Set<string>>(objectRoots.map((root) => [root, new Set()]));
   for (const layout of layouts) {
     for (const { id, label, value } of layout.choiceColumns) {
@@ -169,6 +184,25 @@ function dottedHeader(
   ]);
   for (const [root, texts] of objects) header.set(root, [...texts]);
   return header;
+}
+
+/** Empty the `choices` cell of each item whose choice columns tell its ids, their order and every label. */
+function emptyToldChoices(
+  items: ReadonlyArray<{ item: AnyInterchangeItem }>,
+  layouts: ReadonlyArray<ItemLayout>,
+  givenChoices: ReadonlyArray<string> = []
+): void {
+  const order = [...new Set([...givenChoices, ...layouts.flatMap((each) => each.choiceColumns.map(({ id }) => id))])];
+  layouts.forEach(({ cells, choiceColumns }, index) => {
+    const isTold =
+      choiceColumns.length > 0 &&
+      (items[index].item.choices as Array<unknown>).length === choiceColumns.length &&
+      choiceColumns.every(
+        ({ id, label }, position) =>
+          label && (position === 0 || order.indexOf(choiceColumns[position - 1].id) < order.indexOf(id))
+      );
+    if (isTold) cells.set('choices', '');
+  });
 }
 
 /** An answer as a document holds it. */

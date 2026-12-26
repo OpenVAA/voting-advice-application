@@ -2,12 +2,53 @@
   "adminApp.project": {
     "transfer": {
       "title": "Koko projekti",
-      "intro": "Siirrä projektin vaalit, vaalipiirit, kysymykset, ehdokkaat, puolueet, vaaliliitot ja ryhmittymät yhtenä tiedostona varmuuskopioksi tai toiseen projektiin.",
+      "intro": "Siirrä projektin vaalit, vaalipiirit, kysymykset, ehdokkaat, puolueet, vaaliliitot ja ryhmittymät yhtenä tiedostona: täytä se Excel-työkirjana, säilytä varmuuskopiona tai tuo toiseen projektiin.",
       "leftOut": "Kuvat, asetukset, sovelluksen omien tekstien käännökset ja käyttäjätilit eivät ole tiedostossa.",
       "exportTitle": "Vie koko projekti",
       "exportScope": "Tiedostossa ovat vaalien rakenne, kaikki kysymykset luonnokset mukaan lukien sekä kaikki ehdokkaat, puolueet, vaaliliitot ja ryhmittymät ehdokkuuksineen.",
       "importTitle": "Tuo koko projekti",
-      "importIntro": "Valitse tältä sivulta viety JSON-tiedosto. Rivit yhdistetään tallennettuihin ulkoisen tunnisteen perusteella: uusi luodaan, vastaava päivitetään. Mitään ei poisteta, sähköpostia ei lähetetä, ja tiedosto tuodaan joko kokonaan tai ei lainkaan."
+      "importIntro": "Valitse tältä sivulta viety Excel-työkirja tai JSON-tiedosto. Rivit yhdistetään tallennettuihin ulkoisen tunnisteen perusteella: uusi luodaan, vastaava päivitetään. Mitään ei poisteta, sähköpostia ei lähetetä, ja tiedosto tuodaan joko kokonaan tai ei lainkaan."
+    },
+    "workbook": {
+      "columns": {
+        "common": "Mitä tämä projekti tarvitsee",
+        "all": "Kaikki, myös harvinaiset",
+        "hint": "Työkirjasta pois jätettyjen sarakkeiden tallennetut arvot säilyvät, kun työkirja tuodaan."
+      },
+      "formatHint": "Täytettävä työkirja, jossa on välilehti kullekin sisällölle. Siinä on pudotusvalikoita, ja se tarkistaa arvot kirjoittaessasi.",
+      "fileHint": "Tältä sivulta viety Excel-työkirja tai JSON-tiedosto. Enintään {maxMb} Mt ja yhteensä {maxRows} riviä.",
+      "guide": {
+        "title": "Näin täytät tämän työkirjan",
+        "order": "Täytä välilehdet vasemmalta oikealle, yksi rivi kohdetta kohden. Älä muuta ensimmäistä riviä äläkä välilehtien nimiä.",
+        "ids": "Anna jokaiselle riville oma external_id, esimerkiksi party-1. Muut välilehdet viittaavat riviin sillä.",
+        "help": "Valitse solu, niin näet, mitä siihen kirjoitetaan. Monessa solussa on luettelo, josta valita.",
+        "marked": "Värillisestä solusta puuttuu vielä jotain, mitä rivi tarvitsee.",
+        "answers": "Ehdokkaiden ja puolueiden vastausten sarakkeet tulevat näkyviin, kun kysymykset on julkaistu projektissa ja työkirja viedään uudelleen.",
+        "import": "Tuo tiedosto sivulla Koko projekti. Näet kaikki muutokset ja virheet ennen kuin mitään tallennetaan.",
+        "sheet": "Välilehti",
+        "holds": "Mitä siinä on",
+        "column": "Sarake",
+        "value": "Mitä kirjoitetaan",
+        "meaning": "Mitä se tarkoittaa"
+      },
+      "checks": {
+        "externalId": "Rivin oma tunniste, esimerkiksi party-1. Jokainen rivi tarvitsee eri tunnisteen, eikä sitä saa myöhemmin muuttaa.",
+        "repeatedId": "Toisella tämän välilehden rivillä on sama tunniste. Anna jokaiselle riville oma.",
+        "choice": "Valitse luettelosta. Välilehdellä {sheet} kerrotaan, mitä kukin arvo tarkoittaa.",
+        "notInList": "Valitse jokin luettelon arvoista.",
+        "draft": "FALSE julkaisee sen, kun työkirja tuodaan. TRUE tai uuden rivin tyhjä solu jättää sen luonnokseksi.",
+        "boolean": "TRUE = kyllä, FALSE = ei",
+        "reference": "Valitse välilehden {sheet} rivi sen external_id-tunnisteella.",
+        "notOnSheet": "Välilehdellä {sheet} ei ole riviä, jolla on tämä external_id. Lisää rivi ensin sinne.",
+        "referenceList": "Yksi tai useampi välilehden {sheet} external_id pilkuin erotettuna, esimerkiksi area-1, area-2.",
+        "choiceList": "Yksi tai useampi näistä pilkuin erotettuna: {values}. Tyhjä tarkoittaa kaikkia.",
+        "severalChoices": "Kirjoita vaihtoehtojen tunnisteet pilkuin erotettuna:",
+        "choiceValue": "Vaihtoehdon paikka asteikolla, esimerkiksi 1, 2, 3. Jätä kaikki arvot tyhjiksi, niin ne numeroidaan järjestyksessä.",
+        "date": "Päivämäärä, esimerkiksi 2027-04-18.",
+        "notDate": "Kirjoita päivämäärä, esimerkiksi 2027-04-18.",
+        "number": "Luku.",
+        "notNumber": "Kirjoita luku."
+      }
     }
   }
 }

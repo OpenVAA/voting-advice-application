@@ -2,12 +2,53 @@
   "adminApp.project": {
     "transfer": {
       "title": "Hela projektet",
-      "intro": "Flytta ett projekts val, valkretsar, frågor, kandidater, partier, valallianser och fraktioner i en fil, som säkerhetskopia eller till ett annat projekt.",
+      "intro": "Flytta ett projekts val, valkretsar, frågor, kandidater, partier, valallianser och fraktioner i en fil: fyll i den som en Excel-arbetsbok, spara den som säkerhetskopia eller för över den till ett annat projekt.",
       "leftOut": "Bilder, inställningar, översättningar av appens egna texter och användarnas konton finns inte i filen.",
       "exportTitle": "Exportera hela projektet",
       "exportScope": "Filen innehåller valstrukturen, alla frågor, även utkast, och alla kandidater, partier, valallianser och fraktioner med nomineringar.",
       "importTitle": "Importera ett helt projekt",
-      "importIntro": "Välj en JSON-fil som exporterats från den här sidan. Raderna matchas mot de sparade via externt id: en ny skapas, en matchande uppdateras. Inget raderas, ingen e-post skickas, och antingen importeras hela filen eller inget av den."
+      "importIntro": "Välj en Excel-arbetsbok eller en JSON-fil som exporterats från den här sidan. Raderna matchas mot de sparade via externt id: en ny skapas, en matchande uppdateras. Inget raderas, ingen e-post skickas, och antingen importeras hela filen eller inget av den."
+    },
+    "workbook": {
+      "columns": {
+        "common": "Det projektet behöver",
+        "all": "Alla, även ovanliga",
+        "hint": "Kolumner som inte finns i arbetsboken behåller sina sparade värden vid importen."
+      },
+      "formatHint": "En arbetsbok att fylla i, med ett blad för varje slags innehåll. Den har rullgardinslistor och kontrollerar värdena medan du skriver.",
+      "fileHint": "En Excel-arbetsbok eller JSON-fil som exporterats från den här sidan. Högst {maxMb} MB och {maxRows} rader totalt.",
+      "guide": {
+        "title": "Så fyller du i arbetsboken",
+        "order": "Fyll i bladen från vänster till höger, en rad för varje post. Ändra inte första raden eller bladens namn.",
+        "ids": "Ge varje rad ett eget external_id, till exempel party-1. De andra bladen hänvisar till raden med det.",
+        "help": "Markera en cell för att se vad som ska stå i den. Många celler har en lista att välja från.",
+        "marked": "En färgad cell saknar ännu något som raden behöver.",
+        "answers": "Kolumner för kandidaternas och partiernas svar visas när frågorna har publicerats i projektet och arbetsboken exporteras på nytt.",
+        "import": "Importera filen på sidan Hela projektet. Du ser alla ändringar och fel innan något sparas.",
+        "sheet": "Blad",
+        "holds": "Vad det innehåller",
+        "column": "Kolumn",
+        "value": "Vad du skriver",
+        "meaning": "Vad det betyder"
+      },
+      "checks": {
+        "externalId": "Ett eget id för raden, till exempel party-1. Varje rad behöver ett eget, och det ska inte ändras senare.",
+        "repeatedId": "En annan rad på bladet har samma id. Ge varje rad ett eget.",
+        "choice": "Välj i listan. Bladet {sheet} förklarar vad varje värde betyder.",
+        "notInList": "Välj ett av värdena i listan.",
+        "draft": "FALSE publicerar den när arbetsboken importeras. TRUE eller en tom cell på en ny rad låter den vara ett utkast.",
+        "boolean": "TRUE = ja, FALSE = nej",
+        "reference": "Välj en rad på bladet {sheet} med dess external_id.",
+        "notOnSheet": "Bladet {sheet} har ingen rad med detta external_id. Lägg till raden där först.",
+        "referenceList": "Ett eller flera external_id från bladet {sheet}, åtskilda med kommatecken, till exempel area-1, area-2.",
+        "choiceList": "Ett eller flera av dessa, åtskilda med kommatecken: {values}. Tomt betyder alla.",
+        "severalChoices": "Skriv alternativens id, åtskilda med kommatecken:",
+        "choiceValue": "Alternativets plats på skalan, till exempel 1, 2, 3. Lämna alla värden tomma för att numrera dem i ordning.",
+        "date": "Ett datum, till exempel 2027-04-18.",
+        "notDate": "Skriv ett datum, till exempel 2027-04-18.",
+        "number": "Ett tal.",
+        "notNumber": "Skriv ett tal."
+      }
     }
   }
 }

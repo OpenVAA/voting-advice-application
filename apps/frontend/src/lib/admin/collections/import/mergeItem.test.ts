@@ -338,3 +338,48 @@ describe('mergeCategory', () => {
     ]);
   });
 });
+
+describe('mergeItem: choices declared by the columns of a workbook sheet', () => {
+  const source = { columns: {}, place: { sheet: 'questions', row: 2 } };
+  const paths = [labelPath('1', 'fi', 'Ei'), labelPath('1', 'en', 'No'), labelPath('2', 'fi', 'Kyllä')];
+  const options = { ...OPTIONS, plannerKeys: QUESTION_PLANNER_KEYS };
+
+  function choicesOf(
+    stored: InterchangeQuestion | undefined,
+    item: QuestionPatch,
+    from: { columns: Record<string, string>; place?: typeof source.place } = source
+  ) {
+    return mergeItem(QUESTION_COLLECTION, stored, { item, paths, source: from }, options);
+  }
+
+  it('makes the choices in the order of the columns, and numbers those of a scale', () => {
+    expect(choicesOf(undefined, patch({ type: 'singleChoiceOrdinal' })).merged.choices).toEqual([
+      { id: '1', label: { fi: 'Ei', en: 'No' }, normalizableValue: 1 },
+      { id: '2', label: { fi: 'Kyllä' }, normalizableValue: 2 }
+    ]);
+    expect(choicesOf(undefined, patch({ type: 'singleChoiceCategorical' })).merged.choices).toEqual([
+      { id: '1', label: { fi: 'Ei', en: 'No' } },
+      { id: '2', label: { fi: 'Kyllä' } }
+    ]);
+  });
+
+  it('keeps the values a stored scale has', () => {
+    const stored = storedQuestion({
+      type: 'singleChoiceOrdinal',
+      choices: [
+        { id: '1', label: { fi: 'E' }, normalizableValue: 10 },
+        { id: '2', label: { fi: 'K' }, normalizableValue: 20 }
+      ]
+    });
+    expect(choicesOf(stored, patch()).merged.choices).toMatchObject([
+      { normalizableValue: 10 },
+      { normalizableValue: 20 }
+    ]);
+    expect(stored.choices).toHaveLength(2);
+  });
+
+  it('refuses an unknown choice in any other table', () => {
+    const { issues } = choicesOf(undefined, patch({ type: 'singleChoiceCategorical' }), { columns: {} });
+    expect(issues.map(({ code }) => code)).toContain('unknown_choice_id');
+  });
+});

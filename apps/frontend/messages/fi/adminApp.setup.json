@@ -73,7 +73,8 @@
       "nested": "Valitse kullekin pienemmälle vaalipiirille se suurempi, johon se kuuluu.",
       "questions": "Kirjoita kysymykset ja julkaise ne.",
       "contestants": "Lisää puolueet ja ehdokkaat ehdokkuuksineen.",
-      "change": "Muuta vastauksia"
+      "change": "Muuta vastauksia",
+      "workbook": "Voit myös täyttää kaiken edellä mainitun yhdessä Excel-työkirjassa. Se on tehty tätä projektia varten: vie se, täytä se ja tuo se takaisin."
     },
     "offer": {
       "new": "Tämä projekti on tyhjä. Vastaa muutamaan kysymykseen, niin sen kielet, vaalit ja vaalipiiriryhmät luodaan puolestasi.",

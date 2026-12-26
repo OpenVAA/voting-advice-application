@@ -71,7 +71,7 @@ texts), and `lib/admin/questions/import/` binds the questions' own (`QUESTION_TR
 | Component | Purpose |
 |---|---|
 | `ImportDialog` | the import flow in an `AdminDialog`: choose a file, the check, the preview, the result; posts the description's check and commit actions |
-| `ExportDialog` | the export in an `AdminDialog`: XLSX (the default), CSV or JSON; posts the description's export action when it opens |
+| `ExportDialog` | the export in an `AdminDialog`: XLSX (the default), CSV or JSON, or a workbook or JSON; posts the description's export action when it opens |
 | `ImportPreview` | the preview region: the file line, the summary, the rows by section, the confirmation of answered questions' changes |
 | `ImportSummary` | the preview's summary band, seven counts in a fixed order, zeros included |
 | `ImportRow` | one plan row: title, meta line, errors and notices, and its change table (`compact` for an unchanged row without notices) |
@@ -91,7 +91,8 @@ write page code only for what is particular to it.
 3. `defineCollectionTransfer({ format, collections, fileSlug, rules, texts })` makes the `TransferDescription` of the dialogs
    with the generic words of `adminApp.collections.transfer`. `rules` are the planner's `ImportRules`;
    `rules.linkKeys` names the reference lists that are links, which the preview keeps when a file leaves them out and
-   offers to remove. `exportOptions` are checkboxes of the export, `jsonOnly` leaves only JSON files and `limits` sets how large a file may be.
+   offers to remove. `exportOptions` are checkboxes of the export, `workbook` replaces the single table with a workbook of a sheet per
+   collection (`projectWorkbook.ts`), read by `parseImportSheets`, and `limits` sets how large a file may be.
    `RowDetails` is a component for what a row shows besides its changes; `QuestionImportRowDetails` is the example.
    A transfer whose rows need more than their tables gives the list route a `StoredReader`; see `QUESTION_TRANSFER`
    with `questionReader`, `ENTITY_TRANSFER` with `entityReader`, and `PROJECT_TRANSFER` with `projectReader`, which joins the rules of the other transfers.

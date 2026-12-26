@@ -73,7 +73,8 @@
       "nested": "Välj för varje mindre valkrets den större som den hör till.",
       "questions": "Skriv frågorna och publicera dem.",
       "contestants": "Lägg till partierna och kandidaterna med deras nomineringar.",
-      "change": "Ändra svaren"
+      "change": "Ändra svaren",
+      "workbook": "Du kan också fylla i allt ovan i en enda Excel-arbetsbok. Den är gjord för det här projektet: exportera den, fyll i den och importera den."
     },
     "offer": {
       "new": "Det här projektet är tomt. Svara på några frågor, så skapas dess språk, val och valkretsgrupper åt dig.",
