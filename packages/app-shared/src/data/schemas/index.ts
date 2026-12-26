@@ -3,6 +3,7 @@ export * from './mailing.schema';
 export * from './nominationAdmin.schema';
 export * from './nominationReview.schema';
 export * from './officialList.schema';
+export * from './plans.schema';
 export * from './projectAdministration.schema';
 export * from './questionAdmin.schema';
 export * from './storedAnswers.schema';

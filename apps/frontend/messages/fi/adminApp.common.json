@@ -8,6 +8,13 @@
       "title": "Pahoittelut, ylläpitonäkymä ei ole käytettävissä"
     },
     "storageFull": "Tiedostoa ei tallennettu, koska tiedostoille ei ole enää tilaa. Poista kuvia, joita ei enää tarvita, tai pyydä lisää tilaa.",
+    "contestantLimit": "Mitään ei lisätty, koska projektissa olisi enemmän vastaavia ehdokkaita tai puolueita kuin sen paketti sallii. Poista tarpeettomia tai pyydä lisää.",
+    "notInPlan": {
+      "branding": "Pakettiisi eivät kuulu omat värit, fontti, sivustokuvake ja julkaisijan logo. Voit asettaa ne tässä, mutta sovellukset eivät käytä niitä.",
+      "hide_credit": "Pakettiisi ei kuulu Made with OpenVAA -rivin piilottaminen. Se näytetään aina.",
+      "bank_auth": "Pakettiisi ei kuulu tunnistautuminen pankkitunnuksilla tai muulla tunnistuspalvelulla. Kukaan ei voi rekisteröityä sillä, vaikka se olisi valittu tässä.",
+      "llm": "Pakettiisi eivät kuulu kielimallitoiminnot."
+    },
     "search": {
       "label": "Haku"
     },

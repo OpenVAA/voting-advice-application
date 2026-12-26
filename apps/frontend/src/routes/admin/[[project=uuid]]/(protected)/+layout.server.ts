@@ -15,11 +15,11 @@
  * Every authenticated call runs on `event.locals.supabase`, the server client built over this request's session cookies.
  */
 
-import { FEATURE_KEYWORDS, log } from '@openvaa/app-shared';
+import { FEATURE_KEYWORDS, isFeatureAllowed, log, PLAN_FEATURES } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
 import { hasProjectSelection } from 'virtual:openvaa/admin-extension-server';
 import { ADMIN_GATES } from '#lib/admin/gates/adminGates.ts';
-import { createAccountAdminWriter, listCallerProjects } from '#lib/api/adminWriter.ts';
+import { createAccountAdminWriter, createAdminWriter, listCallerProjects } from '#lib/api/adminWriter.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { firstNeededGate } from '#lib/auth/gates/index.ts';
 import {
@@ -37,7 +37,7 @@ import { featureEnabled } from '#lib/server/admin/requireFeature.ts';
 import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
 import { acceptedProjects } from '#lib/server/project/acceptedProjects.ts';
 import { projectResolution } from '#lib/server/project/resolution.ts';
-import type { FeatureKeyword, UserProject } from '@openvaa/app-shared';
+import type { FeatureKeyword, PlanFeature, UserProject } from '@openvaa/app-shared';
 import type { ProjectChoice } from '#lib/extension/types.ts';
 
 /** The prefix of every record this load logs. */
@@ -91,12 +91,13 @@ export async function load({ fetch, locals, params }) {
   // The gate.
   const gate = firstNeededGate({ user }, ADMIN_GATES);
   const { projectId } = locals;
-  const [disabledFeatures, projects] = await Promise.all([
+  const [disabledFeatures, withheldFeatures, projects] = await Promise.all([
     disabledFeaturesOf({ fetch, locals }),
+    withheldFeaturesOf({ fetch, locals }),
     callerProjectsOf(locals)
   ]);
   const permissions = projects?.find((project) => project.project_id === projectId)?.permissions ?? null;
-  const admitted = { admitted: true as const, gate, user, disabledFeatures, permissions };
+  const admitted = { admitted: true as const, gate, user, disabledFeatures, withheldFeatures, permissions };
   if (!hasProjectSelection) return admitted;
   return { ...admitted, projectChoices: projects && projectChoicesOf(projects, projectId) };
 
@@ -134,6 +135,18 @@ export async function load({ fetch, locals, params }) {
 async function disabledFeaturesOf(source: Parameters<typeof featureEnabled>[0]): Promise<Array<FeatureKeyword>> {
   const verdicts = await Promise.all(FEATURE_KEYWORDS.map((keyword) => featureEnabled(source, keyword)));
   return FEATURE_KEYWORDS.filter((_, i) => verdicts[i] === 'disabled');
+}
+
+/**
+ * The features the plan of the request's project leaves out.
+ * @param source - The request's `fetch` and `locals`.
+ * @returns The features; none when they cannot be read, which the writer logs.
+ */
+async function withheldFeaturesOf(source: Parameters<typeof featureEnabled>[0]): Promise<Array<PlanFeature>> {
+  const allowed = await createAdminWriter(source).getAllowedFeatures();
+  return allowed.type === 'success'
+    ? PLAN_FEATURES.filter((feature) => !isFeatureAllowed(allowed.features, feature))
+    : [];
 }
 
 /**

@@ -38,6 +38,7 @@ export type CommitWriter = (commit: ImportCommit) => Promise<
         | 'nominations'
         | 'answersInvalidated'
         | 'parent-unconfirmed'
+        | 'contestant-limit'
         | 'forbidden'
         | 'failure';
     }
@@ -153,6 +154,7 @@ export async function commitImport(
     case 'cycle':
     case 'nominations':
     case 'parent-unconfirmed':
+    case 'contestant-limit':
       return fail(422, { type: outcome.type });
     case 'answersInvalidated':
       return fail(422, { type: 'refusedAnswers' as const });

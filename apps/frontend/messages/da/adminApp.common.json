@@ -8,6 +8,13 @@
       "title": "Beklager, admin-appen er ikke tilgængelig"
     },
     "storageFull": "Filen blev ikke gemt, fordi der ikke er plads til flere filer. Fjern billeder, der ikke længere er brug for, eller bed om mere plads.",
+    "contestantLimit": "Intet blev tilføjet, fordi projektet ville få flere kandidater eller partier, der skal svare, end pakken tillader. Fjern nogle, der ikke er brug for, eller bed om flere.",
+    "notInPlan": {
+      "branding": "Din pakke omfatter ikke egne farver, egen skrifttype, eget favicon og udgiverens logo. Du kan angive dem her, men apperne bruger dem ikke.",
+      "hide_credit": "Din pakke omfatter ikke at skjule linjen om OpenVAA. Den vises altid.",
+      "bank_auth": "Din pakke omfatter ikke login med bank eller en anden identitetsudbyder. Ingen kan registrere sig på den måde, selv om det er valgt her.",
+      "llm": "Din pakke omfatter ikke sprogmodelfunktionerne."
+    },
     "search": {
       "label": "Søg"
     },

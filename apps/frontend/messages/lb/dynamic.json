@@ -153,6 +153,10 @@
     "voterAppNotAccessible": {
       "content": "De Wal‑Kompass ass nach net verëffentlecht. Kommt wgl. op dës Adress zréck, wann en disponibel ass.",
       "title": "Entschëllegt, de Wal‑Kompass ass nach net verëffentlecht"
+    },
+    "voterAppFull": {
+      "content": "De Wal‑Kompass hat esou vill Visiteuren, wéi en ophuele kann. Probéiert wgl. méi spéit nach eng Kéier.",
+      "title": "Entschëllegt, de Wal‑Kompass ass voll"
     }
   }
 }

@@ -53,8 +53,8 @@
         "intro": "Mida avaleht, sissejuhatus ja teabelehed näitavad ning kuidas videod algavad."
       },
       "header": {
-        "title": "Päis",
-        "intro": "Rakenduste ülariba nupud ja välimus."
+        "title": "Päis ja jalus",
+        "intro": "Rakenduste ülariba nupud ja välimus ning jaluse sisu."
       },
       "notifications": {
         "title": "Teated",
@@ -189,6 +189,9 @@
         "showHelp": "Näita abinuppu",
         "showShare": "Näita jagamisnuppu",
         "background": "Päise taust"
+      },
+      "footer": {
+        "showCredit": "Näita jaluses rida, et rakendus on tehtud OpenVAA-ga"
       },
       "notifications": {
         "voterApp": {

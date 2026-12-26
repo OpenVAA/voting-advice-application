@@ -13,6 +13,8 @@ export { locales as supportedLocales } from '#lib/i18n/index.ts';
 export { getLocale } from '#lib/i18n/index.ts';
 /** The feature keywords a project may have. */
 export { FEATURE_KEYWORDS } from '@openvaa/app-shared';
+/** The numbers a plan can limit and the features it can leave out. */
+export { PLAN_FEATURES, PLAN_LIMITS } from '@openvaa/app-shared';
 
 /** The Admin App page frame: a `<main>` with the page's heading and content. */
 export { AdminPage, type AdminPageProps } from '#lib/admin/components/page/index.ts';

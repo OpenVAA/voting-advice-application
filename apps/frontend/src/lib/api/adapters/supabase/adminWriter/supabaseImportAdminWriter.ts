@@ -4,6 +4,7 @@ import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcO
 import { structureRefusalOf } from './supabaseCollectionAdminWriter';
 import { SupabaseNominationAdminWriter } from './supabaseNominationAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
+import { isRefusal } from '../utils/refusalCodes';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { Json } from '@openvaa/supabase-types';
 import type { PostgrestError } from '@supabase/supabase-js';
@@ -64,10 +65,10 @@ const EntityImportResultSchema = z.object({
 /** What an import of entities did. `invited`: the invitations made to an address. `codes`: the registration codes made, which can be read nowhere else. */
 export type EntityImportResult = z.infer<typeof EntityImportResultSchema>;
 
-/** The outcome of an import of entities or of a whole project. `changed`: a row was written, or an external id taken, since the plan's versions were read. `answersInvalidated`: a stored answer would no longer fit its question. `parent-unconfirmed`: a nomination is confirmed under a parent that is not. */
+/** The outcome of an import of entities or of a whole project. `changed`: a row was written, or an external id taken, since the plan's versions were read. `answersInvalidated`: a stored answer would no longer fit its question. `parent-unconfirmed`: a nomination is confirmed under a parent that is not. `contestant-limit`: the project would have more contestants than it may. */
 export type ImportEntitiesOutcome =
   | ({ type: 'imported' } & EntityImportResult)
-  | { type: 'changed' | 'cycle' | 'answersInvalidated' | 'parent-unconfirmed' }
+  | { type: 'changed' | 'cycle' | 'answersInvalidated' | 'parent-unconfirmed' | 'contestant-limit' }
   | NominationsRefusal
   | AdminRpcRefusal;
 
@@ -151,6 +152,7 @@ async function importOutcome(
   const { data, error } = await answer;
   if (error) {
     reportRpcFailure(call, error.code);
+    if (isRefusal(error, 'contestantLimit')) return { type: 'contestant-limit' };
     const refusal = rpcRefusalOf(error, [
       'answersInvalidated',
       'parentUnconfirmed',

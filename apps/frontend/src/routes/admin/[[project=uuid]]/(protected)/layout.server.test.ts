@@ -35,7 +35,8 @@ const {
   listCallerProjects,
   projectResolution,
   registry,
-  featureEnabled
+  featureEnabled,
+  getAllowedFeatures
 } = vi.hoisted(() => ({
   createDataWriter: vi.fn(),
   getBasicUserData: vi.fn(),
@@ -46,13 +47,15 @@ const {
   listCallerProjects: vi.fn(),
   projectResolution: vi.fn(),
   registry: { hasProjectSelection: false },
-  featureEnabled: vi.fn()
+  featureEnabled: vi.fn(),
+  getAllowedFeatures: vi.fn()
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
 vi.mock('#lib/api/adminWriter.ts', () => ({
   createAccountAdminWriter: () => ({ listAccounts }),
+  createAdminWriter: () => ({ getAllowedFeatures }),
   listCallerProjects
 }));
 vi.mock('#lib/server/admin/requireFeature.ts', () => ({ featureEnabled }));
@@ -190,6 +193,7 @@ async function thrownBy(event: FakeEvent): Promise<unknown> {
 }
 
 beforeEach(() => {
+  getAllowedFeatures.mockResolvedValue({ type: 'success', features: null });
   listCallerProjects.mockResolvedValue({ type: 'success', projects: [] });
 });
 
@@ -351,6 +355,7 @@ describe("the Admin App's protected server load", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
+      withheldFeatures: [],
       permissions: null
     });
   });
@@ -364,6 +369,7 @@ describe("the Admin App's protected server load", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
+      withheldFeatures: [],
       permissions: null
     });
   });
@@ -377,6 +383,7 @@ describe("the Admin App's protected server load", () => {
       gate: 'setPassword',
       user: adminWith(false),
       disabledFeatures: [],
+      withheldFeatures: [],
       permissions: null
     });
   });
@@ -392,6 +399,7 @@ describe("the Admin App's protected server load", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
+      withheldFeatures: [],
       permissions: null
     });
     expect(JSON.stringify(data)).not.toContain('access_token');
@@ -421,7 +429,14 @@ describe("the Admin App's protected server load", () => {
     const data = await runLoad(event);
 
     expect(updateUserSettings).not.toHaveBeenCalled();
-    expect(data).toEqual({ admitted: true, gate: null, user, disabledFeatures: [], permissions: null });
+    expect(data).toEqual({
+      admitted: true,
+      gate: null,
+      user,
+      disabledFeatures: [],
+      withheldFeatures: [],
+      permissions: null
+    });
   });
 
   it('answers a failed read with a session left with a 503 in the reader’s language, and signs nobody out', async () => {
@@ -493,6 +508,18 @@ describe("the Admin App's protected server load", () => {
 });
 
 describe("the Admin App's protected server load: the disabled features", () => {
+  it.each([
+    [{ type: 'success', features: ['llm', 'branding'] }, ['hide_credit', 'bank_auth']],
+    [{ type: 'success', features: null }, []],
+    [{ type: 'failure' }, []]
+  ])('answers the features the plan leaves out for %j', async (outcome, withheldFeatures) => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(true));
+    getAllowedFeatures.mockResolvedValue(outcome);
+
+    await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('withheldFeatures', withheldFeatures);
+  });
+
   it.each([
     ['disabled', ['llm']],
     ['enabled', []],
@@ -590,6 +617,7 @@ describe("the Admin App's protected server load: the project choices", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
+      withheldFeatures: [],
       permissions: null
     });
   });
@@ -607,6 +635,7 @@ describe("the Admin App's protected server load: the project choices", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
+      withheldFeatures: [],
       permissions: [],
       projectChoices: [
         { id: 'proj-1', name: 'Alpha', status: 'active', current: true },

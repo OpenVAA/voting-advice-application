@@ -53,8 +53,8 @@
         "intro": "Wat d’Startsäit, d’Aféierung an d’Informatiounssäite weisen, a wéi d’Videoe starten."
       },
       "header": {
-        "title": "Kappberäich",
-        "intro": "D’Knäpp an d’Ausgesi vun der Läischt uewen an den Appen."
+        "title": "Kapp- a Foussberäich",
+        "intro": "D’Knäpp an d’Ausgesi vun der Läischt uewen an den Appen, a wat am Foussberäich steet."
       },
       "notifications": {
         "title": "Matdeelungen",
@@ -189,6 +189,9 @@
         "showHelp": "Den Hëllef-Knäppche weisen",
         "showShare": "Den Deele-Knäppche weisen",
         "background": "Hannergrond vun der Kappzeil"
+      },
+      "footer": {
+        "showCredit": "Am Fousszeileberäich weisen, datt d’App mat OpenVAA gemaach ass"
       },
       "notifications": {
         "voterApp": {

@@ -53,8 +53,8 @@
         "intro": "Vad startsidan, introduktionen och informationssidorna visar och hur videor startar."
       },
       "header": {
-        "title": "Sidhuvud",
-        "intro": "Knapparna och utseendet på fältet högst upp i apparna."
+        "title": "Sidhuvud och sidfot",
+        "intro": "Knapparna och utseendet på fältet högst upp i apparna, och vad sidfoten säger."
       },
       "notifications": {
         "title": "Meddelanden",
@@ -189,6 +189,9 @@
         "showHelp": "Visa hjälpknappen",
         "showShare": "Visa delningsknappen",
         "background": "Sidhuvudets bakgrund"
+      },
+      "footer": {
+        "showCredit": "Visa raden om att appen är gjord med OpenVAA i sidfoten"
       },
       "notifications": {
         "voterApp": {

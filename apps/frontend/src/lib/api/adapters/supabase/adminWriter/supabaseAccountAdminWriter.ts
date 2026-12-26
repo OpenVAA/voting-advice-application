@@ -2,6 +2,8 @@ import {
   AccountPeopleSchema,
   AccountSetUpReplySchema,
   AccountsPageSchema,
+  PlansSchema,
+  ProjectEntitlementsSchema,
   ProjectHistoryPageSchema,
   ProjectNewsPageSchema,
   ProjectsOverviewPageSchema,
@@ -17,7 +19,9 @@ import { REFUSAL_CODES } from '../utils/refusalCodes';
 import type {
   AccountPeople,
   AccountsPage,
+  Plan,
   PROJECT_STATUSES,
+  ProjectEntitlements,
   ProjectHistoryPage,
   ProjectNewsPage,
   ProjectsOverviewPage,
@@ -47,6 +51,21 @@ export interface AccountLimits {
   /** The feature keywords its projects may use. */
   allowedFeatures: ReadonlyArray<string> | null;
 }
+
+/** What a project has on top of its plan. */
+export interface ProjectExtras {
+  /** What is added to the plan's numbers, by key. */
+  limits: Readonly<Record<string, number>>;
+  /** What is added to the plan's features. */
+  features: ReadonlyArray<string>;
+}
+
+/** The outcome of reading every plan. */
+export type PlansOutcome = { type: 'success'; plans: Array<Plan> } | { type: 'forbidden' } | { type: 'failure' };
+
+/** The outcome of reading what a project was given and has used. */
+export type ProjectEntitlementsOutcome =
+  { type: 'success'; entitlements: ProjectEntitlements } | { type: 'forbidden' } | { type: 'failure' };
 
 /** What one page of accounts is asked with. */
 export interface AccountsQuery {
@@ -569,6 +588,86 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
       p_max_daily_mails: maxDailyMails
     });
     return accountOperationOutcomeOf('set_account_limits', error);
+  }
+
+  /** Every plan, for whoever operates the deployment. */
+  async listPlans(): Promise<PlansOutcome> {
+    const { data, error } = await this.supabase.rpc('plans');
+    if (error) {
+      reportRpcFailure('plans', error.code);
+      return rpcRefusalOf(error, ['forbidden']);
+    }
+    const parsed = PlansSchema.safeParse(data);
+    return parsed.success ? { type: 'success', plans: parsed.data } : reportAnswerFailure('plans', parsed.error);
+  }
+
+  /**
+   * Write the plan of a key, a new one or in place of the old one. Projects that were given it keep their copy until {@link setProjectPlan} gives it to them again.
+   * @param plan - The plan. As the default, it takes the place of the present default, which new projects get.
+   */
+  async savePlan({
+    key,
+    name,
+    limits,
+    features,
+    is_default
+  }: Omit<Plan, 'projects'>): Promise<AccountOperationOutcome> {
+    const { error } = await this.supabase.rpc('save_plan', {
+      p_key: key,
+      p_name: name,
+      p_limits: limits,
+      p_features: features,
+      p_is_default: is_default
+    });
+    return accountOperationOutcomeOf('save_plan', error);
+  }
+
+  /**
+   * Delete a plan. Projects that were given it keep what they have.
+   * @param key - The plan's key.
+   */
+  async deletePlan(key: string): Promise<AccountOperationOutcome> {
+    const { error } = await this.supabase.rpc('delete_plan', { p_key: key });
+    return accountOperationOutcomeOf('delete_plan', error);
+  }
+
+  /**
+   * Give the project named a copy of a plan as it is now. What it has used and its extras stay.
+   * @param projectId - The project.
+   * @param planKey - The plan's key, or null to take every limit and the extras away.
+   */
+  async setProjectPlan(projectId: string, planKey: string | null): Promise<AccountOperationOutcome> {
+    const { error } = await this.supabase.rpc('set_project_plan', { p_project_id: projectId, p_plan_key: planKey });
+    return accountOperationOutcomeOf('set_project_plan', error);
+  }
+
+  /**
+   * Set what the project named has on top of its plan, in place of its present extras. A project without a plan takes none.
+   * @param projectId - The project.
+   * @param extras - The extras.
+   */
+  async setProjectExtras(projectId: string, { limits, features }: ProjectExtras): Promise<AccountOperationOutcome> {
+    const { error } = await this.supabase.rpc('set_project_extras', {
+      p_project_id: projectId,
+      p_limits: limits,
+      p_features: [...features]
+    });
+    return accountOperationOutcomeOf('set_project_extras', error);
+  }
+
+  /**
+   * What the project named was given and what it has used, for whoever may edit its settings.
+   * @param projectId - The project.
+   */
+  async getProjectEntitlements(projectId: string): Promise<ProjectEntitlementsOutcome> {
+    const { data, error } = await this.supabase.rpc('project_entitlements', { p_project_id: projectId });
+    if (error) {
+      reportRpcFailure('project_entitlements', error.code);
+      return rpcRefusalOf(error, ['forbidden']);
+    }
+    const parsed = ProjectEntitlementsSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('project_entitlements', parsed.error);
+    return { type: 'success', entitlements: parsed.data };
   }
 
   /**

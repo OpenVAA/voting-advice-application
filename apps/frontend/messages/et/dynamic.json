@@ -153,6 +153,10 @@
     "voterAppNotAccessible": {
       "content": "Valimiskompassi ei ole veel avaldatud. Palun tule sellele aadressile tagasi, kui see muutub kättesaadavaks.",
       "title": "Vabandust, valimiskompass ei ole veel kasutusel"
+    },
+    "voterAppFull": {
+      "content": "Valimiskompassis on käinud nii palju külastajaid, kui sinna mahub. Palun proovi hiljem uuesti.",
+      "title": "Vabandust, valimiskompass on täis"
     }
   }
 }

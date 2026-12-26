@@ -3,7 +3,11 @@
 
 ### Dynamic component
 
-- Accesses `appCustomization` from `AppContext`.
+- Accesses `appCustomization` and `appSettings` from `AppContext`.
+
+### Settings
+
+- `footer.showCredit`: Whether to say that the app is made with OpenVAA.
 
 ### Properties
 
@@ -24,15 +28,22 @@
 
   let { ...restProps }: FooterProps = $props();
 
-  const { appCustomization, t } = getAppContext();
+  // `appSettings` is a reactive accessor and is read as `ctx.appSettings`.
+  const ctx = getAppContext();
+  const { appCustomization, t } = ctx;
+
+  const showCredit = $derived(ctx.appSettings.footer.showCredit);
 </script>
 
 <footer {...concatClass(restProps, 'mt-lg pl-safelgl pr-safelgr pb-safelgb text-center small-info')}>
   {#if appCustomization.current.publisherName}
-    {t('common.publishedBy', { publisher: appCustomization.current.publisherName })} &bull;
+    {t('common.publishedBy', { publisher: appCustomization.current.publisherName })}
+    {#if showCredit}&bull;{/if}
   {/if}
-  {t('common.madeWithPrefix')}
-  <a href="https://github.com/OpenVAA/voting-advice-application/" target="_blank"
-    ><OpenVAALogo color="secondary" size="xs" /></a
-  >{t('common.madeWithSuffix')}
+  {#if showCredit}
+    {t('common.madeWithPrefix')}
+    <a href="https://github.com/OpenVAA/voting-advice-application/" target="_blank"
+      ><OpenVAALogo color="secondary" size="xs" /></a
+    >{t('common.madeWithSuffix')}
+  {/if}
 </footer>

@@ -8,6 +8,13 @@
       "title": "Förlåt, administrationsvyn är inte tillgänglig"
     },
     "storageFull": "Filen sparades inte, eftersom det inte finns plats för fler filer. Ta bort bilder som inte längre behövs eller be om mer plats.",
+    "contestantLimit": "Inget lades till, eftersom projektet skulle få fler svarande kandidater eller partier än paketet tillåter. Ta bort sådana som inte behövs eller be om fler.",
+    "notInPlan": {
+      "branding": "Ditt paket innehåller inte egna färger, eget typsnitt, egen favicon och utgivarens logotyp. Du kan ange dem här, men apparna använder dem inte.",
+      "hide_credit": "Ditt paket innehåller inte möjligheten att dölja raden om OpenVAA. Den visas alltid.",
+      "bank_auth": "Ditt paket innehåller inte inloggning med bank eller någon annan identitetstjänst. Ingen kan registrera sig så, även om det är valt här.",
+      "llm": "Ditt paket innehåller inte språkmodellsfunktionerna."
+    },
     "search": {
       "label": "Sök"
     },

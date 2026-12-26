@@ -15,7 +15,7 @@ export type CollectionEditorReply =
   | { type: 'changed'; current: CollectionRow }
   | { type: 'saved'; version: string }
   | { type: 'refused'; reason: 'not-found' | 'invalid' | 'storage-full' }
-  | { type: 'refused'; reason: 'parent-required' | 'parent-unconfirmed' | 'shape' | 'mode' }
+  | { type: 'refused'; reason: 'parent-required' | 'parent-unconfirmed' | 'shape' | 'mode' | 'contestant-limit' }
   | { type: 'refused'; reason: 'nominations'; nominations: ContradictingNominations }
   | { type: 'error'; error: string }
   // The other actions of the page, and a create without a code to show, never leave their answer on it.

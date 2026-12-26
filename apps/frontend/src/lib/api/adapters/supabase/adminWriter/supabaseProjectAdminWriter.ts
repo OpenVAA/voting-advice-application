@@ -104,6 +104,9 @@ export type SetProjectLocalesOutcome = { type: 'success' } | { type: 'not-found'
 export type EnabledFeaturesOutcome =
   { type: 'success'; features: Array<string> } | { type: 'forbidden' } | { type: 'failure' };
 
+/** The outcome of reading the features the project may use, null for every one. */
+export type AllowedFeaturesOutcome = { type: 'success'; features: Array<string> | null } | { type: 'failure' };
+
 /** The outcome of recording the caller's contact opt-in. `forbidden`: the caller holds no direct admin grant on the project. */
 export type ContactOptInOutcome = { type: 'success' } | AdminRpcRefusal;
 
@@ -356,6 +359,21 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
     }
     const parsed = FeatureListSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('project_features', parsed.error);
+    return { type: 'success', features: parsed.data };
+  }
+
+  /**
+   * The features this adapter's project may use, through `project_allowed_features`.
+   * @returns `success` with the features, null when the project may use every one, or a failure.
+   */
+  async getAllowedFeatures(): Promise<AllowedFeaturesOutcome> {
+    const { data, error } = await this.supabase.rpc('project_allowed_features', { p_project_id: this.projectId });
+    if (error) {
+      reportRpcFailure('project_allowed_features', error.code);
+      return { type: 'failure' };
+    }
+    const parsed = FeatureListSchema.nullable().safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('project_allowed_features', parsed.error);
     return { type: 'success', features: parsed.data };
   }
 

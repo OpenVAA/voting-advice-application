@@ -153,6 +153,10 @@
     "voterAppNotAccessible": {
       "content": "La Boussole électorale n’a pas encore été publiée. Revenez à cette adresse lorsqu’elle sera disponible.",
       "title": "Désolé, la Boussole électorale n’a pas encore été publiée"
+    },
+    "voterAppFull": {
+      "content": "La Boussole électorale a reçu autant de visiteurs qu’elle peut en accueillir. Veuillez réessayer plus tard.",
+      "title": "Désolé, la Boussole électorale est complète"
     }
   }
 }

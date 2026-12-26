@@ -153,6 +153,10 @@
     "voterAppNotAccessible": {
       "content": "Väljarnas valkompass har ännu inte publicerats. Återkom till denna adress när den blir tillgänglig.",
       "title": "Tyvärr har valkompassen ännu inte publicerats"
+    },
+    "voterAppFull": {
+      "content": "Valkompassen har haft så många besökare som den kan ta emot. Försök igen senare.",
+      "title": "Tyvärr är valkompassen full"
     }
   }
 }

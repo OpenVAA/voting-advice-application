@@ -102,6 +102,7 @@ The repository's own `yarn typecheck` does not check the overlay's files. To che
 The guarded depth: the exported names and printed types of both modules; every member of each exported `*Props`, `*Query` and `*Options` type and of `AccountLimits`, `AdminNavEntry` and `ProjectChoice`, with the DOM attributes a component passes through summarised by the framework types that declare them; every arm of each exported `*Outcome` type; and these methods of the writer, described in [the Admin App page](/developers-guide/admin-app):
 
 - **Accounts:** `listAccounts`, `createAccount`, `renameAccount`, `setUpAccount`, `setAccountLimits`, `suspendAccount` and `resumeAccount`.
+- **Plans:** `listPlans`, `savePlan`, `deletePlan`, `setProjectPlan`, `setProjectExtras` and `getProjectEntitlements`; `PLAN_LIMITS` and `PLAN_FEATURES` of `$extension` name what a plan can hold.
 - **Projects:** `listProjectsOverview`, `listProjectHistory`, `listProjectNews`, `createProject`, `renameProject`, `deleteProject`, `setProjectStatus`, `setProjectFeatures`, `suspendProject` and `resumeProject`.
 - **Templates:** `listProjectTemplates` and `withdrawProjectTemplate`.
 - **Hosts:** `addProjectSubdomain`, `setPrimaryProjectHost` and `removeProjectHost`.
@@ -292,6 +293,8 @@ module $extension export FormField: LegacyComponentType
 module $extension export Icon: LegacyComponentType
 module $extension export Input: LegacyComponentType
 module $extension export Loading: LegacyComponentType
+module $extension export PLAN_FEATURES: readonly ["branding", "hide_credit", "bank_auth", "llm"]
+module $extension export PLAN_LIMITS: readonly ["contestants", "voter_sessions", "voter_session_grace", "contestant_days", "voter_days", "protected_days", "daily_mails"]
 module $extension export Pagination: LegacyComponentType
 module $extension export Select: LegacyComponentType
 module $extension export StatusBanner: LegacyComponentType
@@ -354,14 +357,17 @@ module $extension-server export type InviteAccountAdminOutcome: InviteAccountAdm
 module $extension-server export type InviteProjectMemberOutcome: InviteProjectMemberOutcome
 module $extension-server export type PendingTasksAcrossOutcome: PendingTasksAcrossOutcome
 module $extension-server export type PendingTasksAcrossQuery: PendingTasksAcrossQuery
+module $extension-server export type PlansOutcome: PlansOutcome
 module $extension-server export type ProjectCopyFailure: ProjectCopyFailure
 module $extension-server export type ProjectCopyOptions: ProjectCopyOptions
 module $extension-server export type ProjectCopyPart: "organizations" | "questions" | "settings" | "structure" | "texts"
 module $extension-server export type ProjectCopyPartOutcome: ProjectCopyPartOutcome
 module $extension-server export type ProjectCopyResult: ProjectCopyResult
 module $extension-server export type ProjectCopySource: ProjectCopySource
+module $extension-server export type ProjectEntitlementsOutcome: ProjectEntitlementsOutcome
 module $extension-server export type ProjectExportOptions: ProjectExportOptions
 module $extension-server export type ProjectExportOutcome: ProjectExportOutcome
+module $extension-server export type ProjectExtras: ProjectExtras
 module $extension-server export type ProjectHistoryOutcome: ProjectHistoryOutcome
 module $extension-server export type ProjectHostOutcome: ProjectHostOutcome
 module $extension-server export type ProjectImportNotice: ProjectImportNotice
@@ -442,9 +448,15 @@ outcome InviteProjectMemberOutcome: { type: "success"; invitationId: string; }
 outcome PendingTasksAcrossOutcome: { type: "failure"; }
 outcome PendingTasksAcrossOutcome: { type: "invalid"; }
 outcome PendingTasksAcrossOutcome: { type: "success"; page: PendingTasksAcrossPage; }
+outcome PlansOutcome: { type: "failure"; }
+outcome PlansOutcome: { type: "forbidden"; }
+outcome PlansOutcome: { type: "success"; plans: Array<Plan>; }
 outcome ProjectCopyPartOutcome: { type: "copied" | "unchanged"; drafts: number; images: number; locales: Array<string>; references: number; }
 outcome ProjectCopyPartOutcome: { type: "failed"; reason: ProjectCopyFailure; }
 outcome ProjectCopyPartOutcome: { type: "skipped"; }
+outcome ProjectEntitlementsOutcome: { type: "failure"; }
+outcome ProjectEntitlementsOutcome: { type: "forbidden"; }
+outcome ProjectEntitlementsOutcome: { type: "success"; entitlements: ProjectEntitlements; }
 outcome ProjectExportOutcome: { type: "exported"; document: Record<string, unknown>; imageCount: number; unservedLocales: Array<string>; pendingParents: number; answersOmitted: number; }
 outcome ProjectExportOutcome: { type: "failure"; }
 outcome ProjectExportOutcome: { type: "refusedRows"; items: Array<RefusedRow>; }

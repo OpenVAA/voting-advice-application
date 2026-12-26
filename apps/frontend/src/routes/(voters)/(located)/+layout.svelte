@@ -4,6 +4,8 @@
 
 Provides the data used by the located – i.e. those requiring the elections and constituencies to be selected – parts of voter app to the `dataRoot`, which are loaded by `+layout.ts`.
 
+Counts the visit once in a browser tab, and shows a page in place of the content when the project has had all the visits it may have.
+
 Displays a warning if the selected constituency does not have nominations in all of the selected elections.
 
 ### Settings
@@ -14,6 +16,7 @@ Displays a warning if the selected constituency does not have nominations in all
 
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { MaintenancePage } from '#layouts/main/index.ts';
   import { isValidResult } from '#lib/api/utils/isValidResult.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
@@ -23,6 +26,8 @@ Displays a warning if the selected constituency does not have nominations in all
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { recolorForTheme } from '#lib/utils/color/ensureColors.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
+  import { admitVisit } from '#lib/utils/visitAdmission.ts';
+  import { browser } from '$app/env';
   import { goto } from '$app/navigation';
   import type { Snippet } from 'svelte';
   import type { DPDataType } from '#lib/api/base/dataTypes.ts';
@@ -45,6 +50,9 @@ Displays a warning if the selected constituency does not have nominations in all
   let modalRef: Modal | undefined = $state();
   let ready = $state(false);
   let hasNominations = $state<NominationStatus>('none');
+  /** Whether the project takes no more visits. */
+  let full = $state(false);
+  const admission = browser ? admitVisit().then((admitted) => (full = !admitted)) : undefined;
   // Suppress modal re-open for the same nomination state.
   //
   // The `$effect` below tracks `data.questionData` / `data.nominationData`, which are STREAMED Promises returned by `+layout.ts`. Their identity changes on every load (including sub-route navigation within `(located)` — `/questions` → `/questions/__first__`, etc.), so the effect re-fires and `updateAsync` runs again with the same underlying election + constituency selection. Without this guard, `modalRef?.openModal()` would be called on every re-fire, instantly reopening the modal a user had just dismissed.
@@ -59,8 +67,8 @@ Displays a warning if the selected constituency does not have nominations in all
     // Reset state
     error = undefined;
     ready = false;
-    Promise.all([questionData, nominationData]).then(async (resolved) => {
-      const updateError = await updateAsync(resolved);
+    Promise.all([questionData, nominationData, admission]).then(async ([questions, nominations]) => {
+      const updateError = await updateAsync([questions, nominations]);
       error = updateError;
     });
   });
@@ -150,7 +158,9 @@ Displays a warning if the selected constituency does not have nominations in all
   }
 </script>
 
-{#if error}
+{#if full}
+  <MaintenancePage title={t('dynamic.voterAppFull.title')} content={t('dynamic.voterAppFull.content')} />
+{:else if error}
   <ErrorMessage class="bg-base-300" />
 {:else if !ready}
   <Loading />
@@ -158,7 +168,7 @@ Displays a warning if the selected constituency does not have nominations in all
   {@render children?.()}
 {/if}
 
-{#if hasNominations !== 'all'}
+{#if hasNominations !== 'all' && !full}
   <Modal
     title={hasNominations === 'none'
       ? t('results.missingNominations.noNominations.title')

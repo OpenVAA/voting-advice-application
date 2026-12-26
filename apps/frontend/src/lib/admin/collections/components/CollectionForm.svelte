@@ -65,7 +65,8 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
     'parent-required': 'adminApp.nominations.errors.parent',
     'parent-unconfirmed': 'adminApp.nominations.refusals.parentUnconfirmed',
     shape: 'adminApp.nominations.refusals.shape',
-    mode: 'adminApp.invitations.modeRefused'
+    mode: 'adminApp.invitations.modeRefused',
+    'contestant-limit': 'adminApp.common.contestantLimit'
   } as const satisfies Record<string, TranslationKey>;
 
   const LOCALE_CODES = projectLocales();

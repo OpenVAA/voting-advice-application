@@ -153,6 +153,10 @@
     "voterAppNotAccessible": {
       "content": "Valgtesten er endnu ikke blevet offentliggjort. Gå tilbage til denne adresse, når det bliver tilgængeligt.",
       "title": "Beklager, Valgtesten er endnu ikke blevet offentliggjort"
+    },
+    "voterAppFull": {
+      "content": "Valgtesten har haft så mange besøgende, som den kan tage imod. Prøv igen senere.",
+      "title": "Beklager, Valgtesten er fuld"
     }
   }
 }

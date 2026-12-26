@@ -93,7 +93,8 @@ export const ENTITY_TRANSFER_TEXTS = {
   } satisfies Record<EntityNoticeCode, OwnMessage<ImportNotice>>,
   refusals: {
     refusedAnswers: 'adminApp.import.commit.refusedAnswers',
-    'parent-unconfirmed': 'adminApp.entities.transfer.parentUnconfirmed'
+    'parent-unconfirmed': 'adminApp.entities.transfer.parentUnconfirmed',
+    'contestant-limit': 'adminApp.common.contestantLimit'
   },
   result: {
     nominations: 'adminApp.entities.transfer.result.nominations',

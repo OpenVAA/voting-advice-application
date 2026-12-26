@@ -22,6 +22,9 @@ export const dynamicSettings: DynamicSettings = {
     showShare: true,
     background: 'base-300'
   },
+  footer: {
+    showCredit: true
+  },
   frontPage: {
     showSteps: false,
     skipIntro: false

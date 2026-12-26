@@ -72,6 +72,12 @@ Settings related to the actions in the app header.
 - `showShare`: Whether to show the share icon in the Voter App's header. Pressing it opens the device's share menu with the address of the front page, or, where the browser has none, copies the address and says so. Default: `true`.
 - `background`: The base shade of the theme painted behind the header: `base-100`, `base-200` or `base-300`. It follows the light and dark colour schemes by itself. Default: `base-300`.
 
+### `footer`
+
+Settings related to the footer shown on some pages.
+
+- `showCredit`: Whether to say that the app is made with OpenVAA. Where the project has a plan, hiding it needs the feature `hide_credit`. Default: `true`.
+
 ### `frontPage`
 
 Settings related to the Voter App's front page.

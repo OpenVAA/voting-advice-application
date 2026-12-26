@@ -8,6 +8,13 @@
       "title": "Entschëllegt, d’Administratiouns-Applikatioun ass net verfügbar"
     },
     "storageFull": "De Fichier gouf net gespäichert, well et keng Plaz méi fir Fichiere gëtt. Läscht Biller, déi net méi gebraucht ginn, oder frot no méi Plaz.",
+    "contestantLimit": "Näischt gouf derbäigesat, well de Projet méi Kandidaten oder Parteien, déi äntweren, hätt, wéi säi Pak erlaabt. Huelt der ewech, déi net gebraucht ginn, oder frot no méi.",
+    "notInPlan": {
+      "branding": "Äre Pak enthält keng eege Faarwen, Schrëft, Favicon a Logo vum Editeur. Dir kënnt se hei aginn, mee d’Appe benotzen se net.",
+      "hide_credit": "Äre Pak enthält net d’Méiglechkeet, d’Zeil iwwer OpenVAA ze verstoppen. Si gëtt ëmmer gewisen.",
+      "bank_auth": "Äre Pak enthält net d’Umellung mat enger Bank oder engem aneren Identitéitsdéngscht. Kee kann sech esou registréieren, och wann et hei gewielt ass.",
+      "llm": "Äre Pak enthält d’Sproochmodell-Funktiounen net."
+    },
     "search": {
       "label": "Sich"
     },

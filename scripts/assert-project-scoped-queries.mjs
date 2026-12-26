@@ -239,6 +239,10 @@ const NON_PROJECT_SCOPED_TABLES = {
  * the database applies it. The adapter asks it with every settings read. It takes the project as a
  * required argument, so it is held to check 4.
  *
+ * `project_allowed_features` returns the features the project may use, and `start_voter_session` a
+ * boolean, whether one more visit is let in. Both are callable anonymously and take the project as a
+ * required argument, so they are held to check 4.
+ *
  * `project_admin_contact` is callable anonymously and returns only the project's explicit published
  * contact address, or nothing. It takes the project as a required argument, so it is held to check 4.
  *
@@ -504,6 +508,13 @@ const PROJECT_SCOPED_RPCS = {
     "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
   set_up_account: 'scoped-by-identity: creates its own account, for a global admin or the service role alone',
   set_account_limits: 'scoped-by-identity: an account id, for a global admin or the service role alone',
+  plans: 'scoped-by-identity: every plan of the deployment, for a global admin or the service role alone',
+  save_plan: 'scoped-by-identity: a plan key, for a global admin or the service role alone',
+  delete_plan: 'scoped-by-identity: a plan key, for a global admin or the service role alone',
+  set_project_plan: 'scoped-by-identity: a project id argument, for a global admin or the service role alone',
+  set_project_extras: 'scoped-by-identity: a project id argument, for a global admin or the service role alone',
+  project_entitlements:
+    "scoped-by-identity: a project id argument, authorised in the body by the permission to edit that project's settings",
   suspend_account: 'scoped-by-identity: an account id, for a global admin or the service role alone',
   resume_account: 'scoped-by-identity: an account id, for a global admin or the service role alone',
   suspend_project: 'scoped-by-identity: a project id argument, for a global admin or the service role alone',
@@ -536,6 +547,8 @@ const PROJECT_SCOPED_RPCS = {
   project_locale_settings: 'requires p_project_id',
   get_public_app_settings: 'requires p_project_id',
   effective_contestant_editing: 'requires p_project_id',
+  project_allowed_features: 'requires p_project_id',
+  start_voter_session: 'requires p_project_id',
   project_admin_contact: 'requires p_project_id',
   project_for_host: 'scoped-by-identity: the host it is given; answers one project id or NULL and no row',
   file_support_ticket: 'requires p_project_id',
@@ -637,7 +650,8 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/toDataObject.ts`,
   `${ADAPTER_DIR}/utils/userAgent.ts`,
   `${ADAPTER_DIR}/utils/userEntities.ts`,
-  `${ADAPTER_DIR}/utils/userProjects.ts`
+  `${ADAPTER_DIR}/utils/userProjects.ts`,
+  `${ADAPTER_DIR}/utils/withinFeatures.ts`
 ];
 
 /**

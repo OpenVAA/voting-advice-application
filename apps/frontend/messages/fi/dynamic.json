@@ -153,6 +153,10 @@
     "voterAppNotAccessible": {
       "content": "Vaalikonetta ei ole vielä julkaistu. Palaathan tähän osoitteeseen, kun se on käytettävissä.",
       "title": "Pahoittelut, vaalikone ei ole vielä käytössä"
+    },
+    "voterAppFull": {
+      "content": "Vaalikoneessa on käynyt niin monta kävijää kuin siihen mahtuu. Yritä myöhemmin uudelleen.",
+      "title": "Pahoittelut, vaalikone on täynnä"
     }
   }
 }

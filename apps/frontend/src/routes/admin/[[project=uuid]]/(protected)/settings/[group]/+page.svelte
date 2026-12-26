@@ -11,6 +11,7 @@ The form of one group of the project's settings. The page of the project's own s
   import { takeOutcome } from '#lib/admin/collections/components/index.ts';
   import { withOutcome } from '#lib/admin/collections/withOutcome.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { PlanNotice } from '#lib/admin/components/planNotice/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { SettingsForm } from '#lib/admin/settings/components/index.ts';
   import { groupOf } from '#lib/admin/settings/settingsFields.ts';
@@ -74,6 +75,7 @@ The form of one group of the project's settings. The page of the project's own s
       tone="success"
       message={saved && !reply ? t('adminApp.collections.editor.saved') : ''}
       data-testid="admin-settings-saved" />
+    <PlanNotice features={group.fields.flatMap(({ feature }) => feature ?? [])} />
     {#if data.settings}
       {#key data.settings.version}
         <SettingsForm {group} data={data.settings} form={reply} cancelHref={listHref} />

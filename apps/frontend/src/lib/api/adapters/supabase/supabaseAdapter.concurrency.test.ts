@@ -298,8 +298,14 @@ describe('supabase adapter concurrency — criteria C1 and C2, D11', () => {
 
       expect(run.clientA.filters).toEqual([['project_id', PROJECT_A]]);
       expect(run.clientB.filters).toEqual([['project_id', PROJECT_B]]);
-      expect(run.clientA.rpcs).toEqual([['effective_contestant_editing', { p_project_id: PROJECT_A }]]);
-      expect(run.clientB.rpcs).toEqual([['effective_contestant_editing', { p_project_id: PROJECT_B }]]);
+      expect(run.clientA.rpcs).toEqual([
+        ['effective_contestant_editing', { p_project_id: PROJECT_A }],
+        ['project_allowed_features', { p_project_id: PROJECT_A }]
+      ]);
+      expect(run.clientB.rpcs).toEqual([
+        ['effective_contestant_editing', { p_project_id: PROJECT_B }],
+        ['project_allowed_features', { p_project_id: PROJECT_B }]
+      ]);
     });
   });
 

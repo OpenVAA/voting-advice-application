@@ -8,6 +8,13 @@
       "title": "Désolé, l’application d’administration n’est pas disponible"
     },
     "storageFull": "Le fichier n’a pas été enregistré, car il n’y a plus de place pour les fichiers. Supprimez les images devenues inutiles ou demandez plus d’espace.",
+    "contestantLimit": "Rien n’a été ajouté, car le projet compterait plus de candidats ou de partis appelés à répondre que son offre ne le permet. Supprimez ceux qui sont inutiles ou demandez-en davantage.",
+    "notInPlan": {
+      "branding": "Votre offre ne comprend pas vos propres couleurs, police, favicon et logo de l’éditeur. Vous pouvez les définir ici, mais les applications ne les utilisent pas.",
+      "hide_credit": "Votre offre ne permet pas de masquer la ligne sur OpenVAA. Elle est toujours affichée.",
+      "bank_auth": "Votre offre ne comprend pas la connexion avec une banque ou un autre fournisseur d’identité. Personne ne peut s’inscrire ainsi, même si cette option est choisie ici.",
+      "llm": "Votre offre ne comprend pas les fonctions de modèle de langage."
+    },
     "search": {
       "label": "Recherche"
     },

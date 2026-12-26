@@ -53,8 +53,8 @@
         "intro": "Ce que montrent la page d’accueil, l’introduction et les pages d’information, et comment les vidéos démarrent."
       },
       "header": {
-        "title": "En-tête",
-        "intro": "Les boutons et l’apparence de la barre en haut des applications."
+        "title": "En-tête et pied de page",
+        "intro": "Les boutons et l’apparence de la barre en haut des applications, et le contenu du pied de page."
       },
       "notifications": {
         "title": "Notifications",
@@ -189,6 +189,9 @@
         "showHelp": "Afficher le bouton d’aide",
         "showShare": "Afficher le bouton de partage",
         "background": "Arrière-plan de l’en-tête"
+      },
+      "footer": {
+        "showCredit": "Afficher dans le pied de page que l’application est faite avec OpenVAA"
       },
       "notifications": {
         "voterApp": {

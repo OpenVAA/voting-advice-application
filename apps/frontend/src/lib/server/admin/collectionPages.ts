@@ -218,6 +218,7 @@ export async function createRow(
       case 'parent-unconfirmed':
       case 'shape':
       case 'mode':
+      case 'contestant-limit':
         return fail(422, { type: 'refused' as const, reason: outcome.type });
       case 'failure':
         return internalError(logPrefix(collection), 'create.write');

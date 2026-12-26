@@ -37,6 +37,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
   import { PARTNER_ACTIONS, refusalText } from '#lib/admin/branding/refusalText.ts';
   import { ConfirmDialog, LeaveDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { PlanNotice } from '#lib/admin/components/planNotice/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -437,6 +438,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
       message={t('adminApp.branding.loadFailed')}
       data-testid="branding-load-failed" />
   {:else}
+    <PlanNotice features={['branding']} />
     {#if editor.invalidMembers.length > 0}
       <StatusBanner
         id={invalidStoredId}

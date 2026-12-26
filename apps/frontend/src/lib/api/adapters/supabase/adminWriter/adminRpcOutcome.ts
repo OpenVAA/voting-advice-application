@@ -44,6 +44,7 @@ const REFUSAL_OUTCOMES = {
   archivedLimit: 'archived-limit',
   featureNotAllowed: 'feature-not-allowed',
   keyReused: 'key-reused',
+  contestantLimit: 'contestant-limit',
   duplicate: 'duplicate',
   forbidden: 'forbidden',
   invalid: 'invalid',

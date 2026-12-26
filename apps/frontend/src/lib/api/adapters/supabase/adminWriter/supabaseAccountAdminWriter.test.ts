@@ -262,6 +262,34 @@ describe('SupabaseAccountAdminWriter', () => {
     });
   });
 
+  it('reads the plans and what a project was given, and refuses answers of another shape', async () => {
+    const plan = {
+      key: 'small',
+      name: 'Small',
+      limits: { contestants: 5 },
+      features: null,
+      is_default: true,
+      projects: 1
+    };
+    client.rpc.mockResolvedValueOnce({ data: [plan], error: null });
+    await expect(writer.listPlans()).resolves.toEqual({ type: 'success', plans: [plan] });
+    client.rpc.mockResolvedValueOnce({ data: [{ ...plan, price: 1 }], error: null });
+    await expect(writer.listPlans()).resolves.toEqual({ type: 'failure' });
+
+    const entitlements = {
+      plan: { key: 'small', name: 'Small', given_at: '2026-01-01T00:00:00Z', changed: false },
+      limits: [{ key: 'contestants', max: 6, extra: 1, used: 3 }],
+      features: { plan: null, extra: [] },
+      voters_close_at: null,
+      contestants_close_at: '2026-02-01T00:00:00Z',
+      protected: false
+    };
+    client.rpc.mockResolvedValueOnce({ data: entitlements, error: null });
+    await expect(writer.getProjectEntitlements(PROJECT)).resolves.toEqual({ type: 'success', entitlements });
+    client.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501' } });
+    await expect(writer.getProjectEntitlements(PROJECT)).resolves.toEqual({ type: 'forbidden' });
+  });
+
   it.each([
     [
       'suspend_account',
@@ -271,6 +299,19 @@ describe('SupabaseAccountAdminWriter', () => {
     ['resume_account', () => writer.resumeAccount(ACCOUNT, 'billing'), { p_account_id: ACCOUNT, p_reason: 'billing' }],
     ['suspend_project', () => writer.suspendProject(PROJECT, 'abuse'), { p_project_id: PROJECT, p_reason: 'abuse' }],
     ['resume_project', () => writer.resumeProject(PROJECT, 'abuse'), { p_project_id: PROJECT, p_reason: 'abuse' }],
+    [
+      'save_plan',
+      () =>
+        writer.savePlan({ key: 'small', name: 'Small', limits: { contestants: 5 }, features: null, is_default: true }),
+      { p_key: 'small', p_name: 'Small', p_limits: { contestants: 5 }, p_features: null, p_is_default: true }
+    ],
+    ['delete_plan', () => writer.deletePlan('small'), { p_key: 'small' }],
+    ['set_project_plan', () => writer.setProjectPlan(PROJECT, null), { p_project_id: PROJECT, p_plan_key: null }],
+    [
+      'set_project_extras',
+      () => writer.setProjectExtras(PROJECT, { limits: { contestants: 5 }, features: ['bank_auth'] }),
+      { p_project_id: PROJECT, p_limits: { contestants: 5 }, p_features: ['bank_auth'] }
+    ],
     [
       'set_account_limits',
       () =>

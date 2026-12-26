@@ -529,7 +529,11 @@ describe('SupabaseDataProvider', () => {
       const result = await provider.getAppSettings();
 
       expect(result).toEqual({});
-      expect(rpcNamesCalled()).toEqual(['effective_contestant_editing', 'project_open_for_voters']);
+      expect(rpcNamesCalled()).toEqual([
+        'effective_contestant_editing',
+        'project_allowed_features',
+        'project_open_for_voters'
+      ]);
     });
 
     describe('a closed project the caller can read no settings row of', () => {
@@ -538,9 +542,10 @@ describe('SupabaseDataProvider', () => {
 
         await provider.getAppSettings();
 
-        expect(mockSupabase.rpc).toHaveBeenCalledTimes(4);
+        expect(mockSupabase.rpc).toHaveBeenCalledTimes(5);
         expect(rpcNamesCalled()).toEqual([
           'effective_contestant_editing',
+          'project_allowed_features',
           'project_open_for_voters',
           'get_public_app_settings',
           'project_admin_contact'
@@ -884,7 +889,7 @@ describe('SupabaseDataProvider', () => {
       const result = await provider.getAppSettings();
 
       expect(result).toEqual({ access: { contestantApp: true } });
-      expect(rpcNamesCalled()).toEqual(['effective_contestant_editing']);
+      expect(rpcNamesCalled()).toEqual(['effective_contestant_editing', 'project_allowed_features']);
     });
 
     describe('the contestant editing the database applies', () => {
@@ -1323,6 +1328,18 @@ describe('SupabaseDataProvider', () => {
     });
   });
 
+  describe('startVoterSession', () => {
+    it.each([
+      [{ data: true, error: null }, true],
+      [{ data: false, error: null }, false],
+      [{ data: null, error: { message: 'boom' } }, true]
+    ])('answers %j with %s', async (response, admitted) => {
+      mockSupabase._mockRpcResponses['start_voter_session'] = response;
+
+      await expect(provider.startVoterSession()).resolves.toBe(admitted);
+    });
+  });
+
   describe('getAppCustomization', () => {
     it('returns AppCustomization with localized publisherName string', async () => {
       mockSupabase._mockResponses['app_settings'] = {
@@ -1656,7 +1673,7 @@ describe('SupabaseDataProvider', () => {
       const result = await provider.getAppCustomization();
 
       expect(result).toEqual({});
-      expect(rpcNamesCalled()).toEqual(['project_open_for_voters']);
+      expect(rpcNamesCalled()).toEqual(['project_allowed_features', 'project_open_for_voters']);
     });
 
     describe('when the caller can read no settings row of a closed project', () => {
@@ -1684,6 +1701,7 @@ describe('SupabaseDataProvider', () => {
           'http://localhost:54321/storage/v1/object/public/public-assets/proj/logo-dark.png'
         );
         expect(mockSupabase.rpc.mock.calls).toEqual([
+          ['project_allowed_features', { p_project_id: TEST_PROJECT_ID }],
           ['project_open_for_voters', { p_project_id: TEST_PROJECT_ID }],
           ['get_public_app_settings', { p_project_id: TEST_PROJECT_ID }]
         ]);
@@ -1720,7 +1738,7 @@ describe('SupabaseDataProvider', () => {
 
       await provider.getAppCustomization();
 
-      expect(mockSupabase.rpc).not.toHaveBeenCalled();
+      expect(rpcNamesCalled()).toEqual(['project_allowed_features']);
     });
 
     it('returns empty object if customization column is empty/null', async () => {
@@ -1844,6 +1862,29 @@ describe('SupabaseDataProvider', () => {
         };
       }
 
+      it('leaves out the look of its own that the project may not use', async () => {
+        mockSupabase._mockResponses['app_settings'] = {
+          data: { customization: { theme: THEME, publisherName: { en: 'Publisher' } } },
+          error: null
+        };
+        mockSupabase._mockRpcResponses['project_allowed_features'] = { data: [], error: null };
+
+        const customization = await provider.getAppCustomization();
+
+        expect(customization.theme).toBeUndefined();
+        expect(customization.publisherName).toBe('Publisher');
+      });
+
+      it('keeps it when the features cannot be read', async () => {
+        mockSupabase._mockResponses['app_settings'] = {
+          data: { customization: { theme: THEME } },
+          error: null
+        };
+        mockSupabase._mockRpcResponses['project_allowed_features'] = { data: null, error: { message: 'boom' } };
+
+        expect((await provider.getAppCustomization()).theme).toBeDefined();
+      });
+
       it('derives the stored theme and resolves the favicon and the font of a readable row', async () => {
         mockSupabase._mockResponses['app_settings'] = {
           data: { customization: { theme: THEME, font: FONT, favicon: FAVICON } },
@@ -1947,7 +1988,11 @@ describe('SupabaseDataProvider', () => {
 
         const { result, records } = await withCapturedLogs(() => fiProvider.getAppCustomization());
 
-        expect(rpcNamesCalled()).toEqual(['project_open_for_voters', 'get_public_app_settings']);
+        expect(rpcNamesCalled()).toEqual([
+          'project_allowed_features',
+          'project_open_for_voters',
+          'get_public_app_settings'
+        ]);
         expect(result.theme).toEqual(deriveTheme(THEME));
         expect(result.font?.source).toBe('upload');
         expect(result.font?.family).toBe('Brand Sans');

@@ -8,6 +8,13 @@
       "title": "Vabandust, haldusvaade ei ole saadaval"
     },
     "storageFull": "Faili ei salvestatud, sest failide jaoks ei ole enam ruumi. Eemaldage pildid, mida enam vaja ei ole, või küsige ruumi juurde.",
+    "contestantLimit": "Midagi ei lisatud, sest projektis oleks rohkem vastavaid kandidaate või erakondi, kui selle pakett lubab. Eemaldage need, mida vaja ei ole, või küsige juurde.",
+    "notInPlan": {
+      "branding": "Teie pakett ei sisalda oma värve, fonti, saidi ikooni ega väljaandja logo. Saate need siin määrata, kuid rakendused neid ei kasuta.",
+      "hide_credit": "Teie pakett ei sisalda OpenVAA rea peitmist. Seda näidatakse alati.",
+      "bank_auth": "Teie pakett ei sisalda panga või muu tuvastusteenusega sisselogimist. Keegi ei saa nii registreeruda, isegi kui see on siin valitud.",
+      "llm": "Teie pakett ei sisalda keelemudeli funktsioone."
+    },
     "search": {
       "label": "Otsing"
     },

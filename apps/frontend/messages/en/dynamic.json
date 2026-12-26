@@ -153,6 +153,10 @@
     "voterAppNotAccessible": {
       "content": "The Election Compass has not been released yet. Please return to this address when it becomes available.",
       "title": "Sorry, the Election Compass has not been released yet"
+    },
+    "voterAppFull": {
+      "content": "The Election Compass has had as many visitors as it can take. Please try again later.",
+      "title": "Sorry, the Election Compass is full"
     }
   }
 }

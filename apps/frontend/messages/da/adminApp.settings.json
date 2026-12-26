@@ -53,8 +53,8 @@
         "intro": "Hvad forsiden, introduktionen og informationssiderne viser, og hvordan videoer starter."
       },
       "header": {
-        "title": "Sidehoved",
-        "intro": "Knapperne og udseendet af bjælken øverst i apperne."
+        "title": "Sidehoved og sidefod",
+        "intro": "Knapperne og udseendet af bjælken øverst i apperne, og hvad sidefoden siger."
       },
       "notifications": {
         "title": "Meddelelser",
@@ -189,6 +189,9 @@
         "showHelp": "Vis hjælpeknappen",
         "showShare": "Vis deleknappen",
         "background": "Sidehovedets baggrund"
+      },
+      "footer": {
+        "showCredit": "Vis linjen om, at appen er lavet med OpenVAA, i sidefoden"
       },
       "notifications": {
         "voterApp": {

@@ -53,8 +53,8 @@
         "intro": "Mitä etusivu, johdanto ja tietosivut näyttävät ja miten videot käynnistyvät."
       },
       "header": {
-        "title": "Yläpalkki",
-        "intro": "Sovellusten yläpalkin painikkeet ja ulkoasu."
+        "title": "Ylä- ja alapalkki",
+        "intro": "Sovellusten yläpalkin painikkeet ja ulkoasu sekä alapalkin sisältö."
       },
       "notifications": {
         "title": "Ilmoitukset",
@@ -189,6 +189,9 @@
         "showHelp": "Näytä ohjepainike",
         "showShare": "Näytä jakopainike",
         "background": "Yläpalkin tausta"
+      },
+      "footer": {
+        "showCredit": "Näytä alapalkissa Made with OpenVAA -rivi"
       },
       "notifications": {
         "voterApp": {

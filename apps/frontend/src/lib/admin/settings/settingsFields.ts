@@ -17,6 +17,7 @@ import type {
   GrantPermission,
   HeaderBackground,
   ParentEntityDetailsContent,
+  PlanFeature,
   QuestionWeightPresetName,
   RESULTS_SECTIONS,
   ResultsPreviewContent
@@ -71,6 +72,8 @@ export type SettingField = {
   required?: boolean;
   multiline?: boolean;
   maxLength?: number;
+  /** The feature without which the setting has no effect, or only some of its values have one. */
+  feature?: PlanFeature;
 };
 
 /** One page of settings. */
@@ -251,6 +254,7 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
       appField('access.contestantApp', 'boolean', { hint: 'adminApp.settings.fields.access.contestantAppHint' }),
       appField('access.contestantEditing', 'choice', { options: wordsOf(CONTESTANT_EDITING_VALUES, 'editing') }),
       appField('contestantApp.servedEntityTypes', 'registration', {
+        feature: 'bank_auth',
         hint: 'adminApp.settings.fields.contestantApp.servedEntityTypesHint'
       }),
       {
@@ -410,7 +414,8 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
       appField('header.showFeedback', 'boolean'),
       appField('header.showHelp', 'boolean'),
       appField('header.showShare', 'boolean'),
-      appField('header.background', 'choice', { options: HEADER_BACKGROUND_WORDS })
+      appField('header.background', 'choice', { options: HEADER_BACKGROUND_WORDS }),
+      appField('footer.showCredit', 'boolean', { feature: 'hide_credit' })
     ]
   },
   {

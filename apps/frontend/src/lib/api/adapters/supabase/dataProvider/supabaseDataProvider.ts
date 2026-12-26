@@ -44,6 +44,7 @@ import {
   parseStoredLocalizedImage
 } from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
+import { customizationWithin, settingsWithin } from '../utils/withinFeatures';
 import type { LocalizedChoice, StoredImage, StoredSettings, ThemeInput } from '@openvaa/app-shared';
 import type {
   AnyEntityVariantData,
@@ -182,6 +183,8 @@ export function reportPublicAnalyticsRefusal(issues: Array<ParseIssue>): void {
 export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter) implements DataProvider {
   /** The backgrounds of the project's theme, once `getAppCustomization` has read one; colours are adjusted for the build-time theme until then. */
   #contrastBackgrounds?: ContrastBackgrounds;
+  /** The features the project may use, read once for the settings and the customization. */
+  #allowedFeatures?: Promise<ReadonlyArray<string> | null>;
 
   /**
    * @param config - This request's own client, its `fetch` and the locales it extracts JSONB in.
@@ -307,12 +310,15 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * The admin contact is the project's explicit published contact. A readable row holds it as its own `admin.email`, kept as stored, and an open project with no row has none. Only a closed project's answer asks `project_admin_contact`, in parallel with `get_public_app_settings`, and `admin` is then `{ email }`, that address alone. With no contact no `admin` member is added, so the static `admin.email` stays in force. A project admin's address is never placed here: the function answers only the explicit contact. A failed contact read, or an answer that is not an object with a string `email` that `StoredSettingsSchema`'s address schema accepts, is reported once, without the address, and leaves `admin` unset; it affects no other setting.
    *
+   * A stored setting that asks for a feature the project may not use is left out of either answer by {@link settingsWithin}, and stays stored.
+   *
    * `access.contestantEditing` is the one the database applies, not only the one stored: `effective_contestant_editing` is asked in parallel with the row, and when it answers `locked`, which it does for every project whose lifecycle status is not `active`, a readable row's answer and a closed project's both say `locked`, their other `access` members kept. A failed read is logged and leaves the stored value.
    */
   protected async _getAppSettings(): Promise<DPDataType['appSettings']> {
-    const [{ data, error }, editingLocked] = await Promise.all([
+    const [{ data, error }, editingLocked, allowedFeatures] = await Promise.all([
       this.scopedFrom('app_settings').select('settings').maybeSingle(),
-      this.#readContestantEditingLocked()
+      this.#readContestantEditingLocked(),
+      this.#readAllowedFeatures()
     ]);
     // Laid over the stored `access` members of either answer below.
     const appliedLock = editingLocked ? { contestantEditing: CONTESTANT_EDITING.Locked } : undefined;
@@ -327,7 +333,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       ]);
 
       // The same parse a readable row gets, so repeated modes collapse, they take their canonical order and an invalid value is rejected and reported in one place.
-      const declared = this.#parseSettings(storedPublicSettings(answer));
+      const declared = settingsWithin(this.#parseSettings(storedPublicSettings(answer)), allowedFeatures);
       const shipped = dynamicSettings.contestantApp;
 
       return {
@@ -345,7 +351,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       };
     }
 
-    const settings = this.#parseSettings(data.settings);
+    const settings = settingsWithin(this.#parseSettings(data.settings), allowedFeatures);
     if (appliedLock) settings.access = { ...settings.access, ...appliedLock };
 
     // reason: `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults. Aligning the declared type would change a published app-wide contract, so the cast bridges the difference.
@@ -430,6 +436,44 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   }
 
   /**
+   * Read through `project_allowed_features` which features this provider's project may use.
+   *
+   * Never rejects: a failed read is logged once and answers that every feature may be used, so it costs voters nothing. The database refuses the use of an identity provider by itself.
+   * @returns The features, or `null` when every one may be used.
+   */
+  #readAllowedFeatures(): Promise<ReadonlyArray<string> | null> {
+    return (this.#allowedFeatures ??= (async () => {
+      try {
+        const { data, error } = await this.supabase.rpc('project_allowed_features', { p_project_id: this.projectId });
+        if (error) throw new Error(error.message);
+        return Array.isArray(data) ? data : null;
+      } catch (e) {
+        log.error('The features the project may use could not be read', {
+          reason: e instanceof Error ? e.message : String(e)
+        });
+        return null;
+      }
+    })());
+  }
+
+  /**
+   * Count a visit to the project's questions and results through `start_voter_session`, and ask whether it may go on.
+   *
+   * Never rejects: a failed call is logged and lets the visit in.
+   * @returns `false` when the project has had all the visits it may have.
+   */
+  async startVoterSession(): Promise<boolean> {
+    try {
+      const { data, error } = await this.supabase.rpc('start_voter_session', { p_project_id: this.projectId });
+      if (error) throw new Error(error.message);
+      return data !== false;
+    } catch (e) {
+      log.error('The visit could not be counted', { reason: e instanceof Error ? e.message : String(e) });
+      return true;
+    }
+  }
+
+  /**
    * Read the published contact of this provider's project through `project_admin_contact`, for a caller who cannot read the settings row.
    *
    * Never rejects: a failed read, or an answer that is not a contact, is logged once without the address, so it costs only the contact.
@@ -464,19 +508,27 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    * Fetch application customization from the `app_settings.customization` JSONB column.
    *
    * The row is read with `maybeSingle`. A readable row is resolved by {@link resolveCustomization}. Zero rows asks `project_open_for_voters`, as {@link _getAppSettings} does: `true` returns `{}`; `false` reads the subset `get_public_app_settings` answers (the {@link PUBLIC_CUSTOMIZATION_KEYS}, nothing else) and resolves it the same way, so a caller who can read no settings row of a closed project, such as anon on its contestant and admin entry screens, still sees its branding and posters, and its link preview its share image. An RPC error, an answer that is not an object or a non-boolean openness throws. That path asks `project_open_for_voters` a second time per request, beside `_getAppSettings`; it serves only the entry screens of a closed project, so the call is not shared.
+   *
+   * A member the project may not use is left out by {@link customizationWithin}, and stays stored.
    */
   protected async _getAppCustomization(options?: GetAppCustomizationOptions): Promise<DPDataType['appCustomization']> {
-    const { data, error } = await this.scopedFrom('app_settings').select('customization').maybeSingle();
+    const [{ data, error }, allowedFeatures] = await Promise.all([
+      this.scopedFrom('app_settings').select('customization').maybeSingle(),
+      this.#readAllowedFeatures()
+    ]);
 
     if (error) throw new Error(`getAppCustomization: ${error.message}`);
 
     if (!data) {
       if (!(await this.#isClosedForVoters('getAppCustomization'))) return {};
       const answer = await this.#readPublicSettings('getAppCustomization');
-      return this.resolveCustomization(storedPublicCustomization(answer), options);
+      return this.resolveCustomization(
+        customizationWithin(storedPublicCustomization(answer), allowedFeatures),
+        options
+      );
     }
 
-    return this.resolveCustomization(data.customization, options);
+    return this.resolveCustomization(customizationWithin(data.customization, allowedFeatures), options);
   }
 
   /**

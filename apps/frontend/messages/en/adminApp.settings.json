@@ -53,8 +53,8 @@
         "intro": "What the front page, the introduction and the information pages show, and how videos start."
       },
       "header": {
-        "title": "Header",
-        "intro": "The buttons and the look of the bar at the top of the apps."
+        "title": "Header and footer",
+        "intro": "The buttons and the look of the bar at the top of the apps, and what the footer says."
       },
       "notifications": {
         "title": "Notices",
@@ -189,6 +189,9 @@
         "showHelp": "Show the help button",
         "showShare": "Show the share button",
         "background": "Background of the header"
+      },
+      "footer": {
+        "showCredit": "Show the line “Made with OpenVAA” in the footer"
       },
       "notifications": {
         "voterApp": {
