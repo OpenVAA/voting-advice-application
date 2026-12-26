@@ -2,7 +2,7 @@
 
 # Admin project file
 
-The whole project moved in one JSON file: its electoral structure, questions and entities. The page says what the file leaves out.
+The whole project moved in one file, an Excel workbook or JSON: its electoral structure, questions and entities. The page says what the file leaves out.
 -->
 
 <script lang="ts">

@@ -129,8 +129,7 @@
       "intro": "Rækkerne matches med de gemte kategorier og spørgsmål via eksternt id. En række med et nyt eksternt id oprettes; en matchende række opdateres. Tomme celler lader gemte værdier være uændrede, og intet slettes.",
       "file": {
         "label": "Fil, der skal importeres",
-        "hint": "En JSON-, CSV- eller Excel-fil eksporteret fra denne side eller skrevet i samme format. Højst {maxMb} MB og {maxRows} rækker.",
-        "hintJson": "En JSON-fil eksporteret fra denne side. Højst {maxMb} MB og {maxRows} rækker i alt."
+        "hint": "En JSON-, CSV- eller Excel-fil eksporteret fra denne side eller skrevet i samme format. Højst {maxMb} MB og {maxRows} rækker."
       },
       "check": "Kontrollér fil",
       "chooseAnother": "Vælg en anden fil",
@@ -150,7 +149,7 @@
       "separatorComma": "kommaer",
       "separatorSemicolon": "semikoloner",
       "separatorTab": "tabulatorer",
-      "notJson": "Vælg en JSON-fil."
+      "notJsonOrWorkbook": "Vælg en Excel- eller JSON-fil."
     },
     "summary": {
       "create": "Oprettes",
@@ -190,13 +189,15 @@
       "locationTable": "række {row}",
       "locationJson": "element {position} af {collection}",
       "collectionQuestions": "spørgsmål",
-      "collectionCategories": "kategorier"
+      "collectionCategories": "kategorier",
+      "locationSheet": "ark {sheet}, række {row}"
     },
     "issue": {
       "errorPrefix": "Fejl:",
       "noticePrefix": "Bemærk:",
       "atColumn": "Kolonne {column}: {message}",
-      "atPath": "Ved {path}: {message}"
+      "atPath": "Ved {path}: {message}",
+      "atSheetColumn": "Ark {sheet}, kolonne {column}: {message}"
     },
     "changes": {
       "caption": "Ændringer i {name}",
@@ -281,7 +282,8 @@
         }
       ],
       "linksKept": "{field}: i filen mangler {ids}. De gemte links bevares.",
-      "linksRemoved": "{field}: i filen mangler {ids}, så disse links fjernes."
+      "linksRemoved": "{field}: i filen mangler {ids}, så disse links fjernes.",
+      "skippedSheets": "Filen har ark, som importen ikke kender: {sheets}. De importeres ikke."
     },
     "links": {
       "remove": [

@@ -19,6 +19,7 @@
     "generate:docs": "tsx scripts/generate-all-docs-and-validate.ts && yarn format",
     "generate:component-docs": "tsx scripts/generate-component-docs.ts",
     "generate:navigation": "tsx scripts/generate-navigation-config.ts",
+    "generate:project-schema": "tsx scripts/generate-project-schema.ts",
     "generate:route-map": "tsx scripts/generate-route-map.ts",
     "validate:links": "tsx scripts/validate-links.ts",
     "check:research-quotes": "tsx scripts/check-research-quotes.ts",

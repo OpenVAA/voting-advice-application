@@ -129,8 +129,7 @@
       "intro": "Read seotakse salvestatud teemade ja küsimustega välise tunnuse järgi. Uue välise tunnusega rida luuakse; vastav rida uuendatakse. Tühjad lahtrid jätavad salvestatud väärtused muutmata ja midagi ei kustutata.",
       "file": {
         "label": "Imporditav fail",
-        "hint": "Sellelt lehelt eksporditud või samas vormingus kirjutatud JSON-, CSV- või Exceli fail. Kuni {maxMb} MB ja {maxRows} rida.",
-        "hintJson": "Sellelt lehelt eksporditud JSON-fail. Kokku kõige rohkem {maxMb} MB ja {maxRows} rida."
+        "hint": "Sellelt lehelt eksporditud või samas vormingus kirjutatud JSON-, CSV- või Exceli fail. Kuni {maxMb} MB ja {maxRows} rida."
       },
       "check": "Kontrolli faili",
       "chooseAnother": "Vali teine fail",
@@ -150,7 +149,7 @@
       "separatorComma": "koma",
       "separatorSemicolon": "semikoolon",
       "separatorTab": "tabulaator",
-      "notJson": "Vali JSON-fail."
+      "notJsonOrWorkbook": "Vali Exceli või JSON-fail."
     },
     "summary": {
       "create": "Luuakse",
@@ -190,13 +189,15 @@
       "locationTable": "rida {row}",
       "locationJson": "kogumi {collection} element {position}",
       "collectionQuestions": "küsimused",
-      "collectionCategories": "teemad"
+      "collectionCategories": "teemad",
+      "locationSheet": "leht {sheet}, rida {row}"
     },
     "issue": {
       "errorPrefix": "Viga:",
       "noticePrefix": "Märkus:",
       "atColumn": "Veerg {column}: {message}",
-      "atPath": "Kohas {path}: {message}"
+      "atPath": "Kohas {path}: {message}",
+      "atSheetColumn": "Leht {sheet}, veerg {column}: {message}"
     },
     "changes": {
       "caption": "Muudatused: {name}",
@@ -281,7 +282,8 @@
         }
       ],
       "linksKept": "{field}: failist puudub {ids}. Salvestatud seosed jäävad alles.",
-      "linksRemoved": "{field}: failist puudub {ids}, seega need seosed eemaldatakse."
+      "linksRemoved": "{field}: failist puudub {ids}, seega need seosed eemaldatakse.",
+      "skippedSheets": "Failis on lehti, mida see import ei tunne: {sheets}. Neid ei impordita."
     },
     "links": {
       "remove": [

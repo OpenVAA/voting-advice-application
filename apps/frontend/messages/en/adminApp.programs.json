@@ -1,0 +1,23 @@
+{
+  "adminApp.programs": {
+    "list": {
+      "empty": "No program may act for you.",
+      "failed": "The programs could not be read. Try again later.",
+      "intro": "These programs may act for you. Each of them can see and change everything that you can in the Admin App, in every project.",
+      "remove": "Remove {name}",
+      "removeFailed": "The program could not be removed. Try again.",
+      "removed": "The program was removed. It can no longer act for you.",
+      "title": "Connected programs"
+    },
+    "navTitle": "Connected programs",
+    "request": {
+      "access": "It will be able to see and change everything that you can in the Admin App, in every project, until you remove it from your connected programs.",
+      "allow": "Allow",
+      "caution": "Allow it only if you started this yourself, in a program you trust. The program has chosen its own name.",
+      "deny": "Don’t allow",
+      "gone": "This request has expired or has already been answered. Start again in the program you want to connect.",
+      "returnsTo": "Your answer is sent to {address}.",
+      "title": "Let {name} act for you?"
+    }
+  }
+}

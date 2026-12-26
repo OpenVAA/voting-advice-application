@@ -129,8 +129,7 @@
       "intro": "Rivit yhdistetään tallennettuihin teemoihin ja kysymyksiin ulkoisen tunnisteen perusteella. Rivi, jolla on uusi ulkoinen tunniste, luodaan; vastaava rivi päivitetään. Tyhjät solut jättävät tallennetut arvot ennalleen, eikä mitään poisteta.",
       "file": {
         "label": "Tuotava tiedosto",
-        "hint": "Tältä sivulta viety tai samassa muodossa kirjoitettu JSON-, CSV- tai Excel-tiedosto. Enintään {maxMb} Mt ja {maxRows} riviä.",
-        "hintJson": "Tältä sivulta viety JSON-tiedosto. Enintään {maxMb} Mt ja yhteensä {maxRows} riviä."
+        "hint": "Tältä sivulta viety tai samassa muodossa kirjoitettu JSON-, CSV- tai Excel-tiedosto. Enintään {maxMb} Mt ja {maxRows} riviä."
       },
       "check": "Tarkista tiedosto",
       "chooseAnother": "Valitse toinen tiedosto",
@@ -150,7 +149,7 @@
       "separatorComma": "pilkku",
       "separatorSemicolon": "puolipiste",
       "separatorTab": "sarkain",
-      "notJson": "Valitse JSON-tiedosto."
+      "notJsonOrWorkbook": "Valitse Excel- tai JSON-tiedosto."
     },
     "summary": {
       "create": "Luotavat",
@@ -190,13 +189,15 @@
       "locationTable": "rivi {row}",
       "locationJson": "kohde {position} kokoelmassa {collection}",
       "collectionQuestions": "kysymykset",
-      "collectionCategories": "teemat"
+      "collectionCategories": "teemat",
+      "locationSheet": "välilehti {sheet}, rivi {row}"
     },
     "issue": {
       "errorPrefix": "Virhe:",
       "noticePrefix": "Huomautus:",
       "atColumn": "Sarake {column}: {message}",
-      "atPath": "Kohdassa {path}: {message}"
+      "atPath": "Kohdassa {path}: {message}",
+      "atSheetColumn": "Välilehti {sheet}, sarake {column}: {message}"
     },
     "changes": {
       "caption": "Muutokset: {name}",
@@ -281,7 +282,8 @@
         }
       ],
       "linksKept": "{field}: tiedostosta puuttuu {ids}. Tallennetut yhteydet säilyvät.",
-      "linksRemoved": "{field}: tiedostosta puuttuu {ids}, joten yhteydet poistetaan."
+      "linksRemoved": "{field}: tiedostosta puuttuu {ids}, joten yhteydet poistetaan.",
+      "skippedSheets": "Tiedostossa on välilehtiä, joita tämä tuonti ei tunne: {sheets}. Niitä ei tuoda."
     },
     "links": {
       "remove": [

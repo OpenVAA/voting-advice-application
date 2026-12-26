@@ -132,6 +132,12 @@
       "description": "Set to true to switch on /api/diagnostics, which reports the resolved origin, client address and forwarding headers; set it only while a proxy setup is being checked, and false otherwise."
     },
     {
+      "name": "CONNECTED_PROGRAMS",
+      "source": "value",
+      "required": false,
+      "description": "Set to true to serve the Admin App page on which an administrator allows another program to act for them; it needs the OAuth server of the Supabase project."
+    },
+    {
       "name": "PUBLIC_IDENTITY_PROVIDER_TYPE",
       "source": "value",
       "required": false,

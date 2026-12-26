@@ -190,6 +190,8 @@ export const ROUTE = {
   AdminAppHome: ADMIN_PROT,
   /** The export and import of the whole project as one file. */
   AdminAppProjectFile: `${ADMIN_PROT}/project-file`,
+  /** The wizard that sets an empty project up. */
+  AdminAppSetup: `${ADMIN_PROT}/setup`,
   /** The settings of the project and its apps, by group. */
   AdminAppSettings: `${ADMIN_PROT}/settings`,
   /** One group of settings, named by its id. */
@@ -263,6 +265,8 @@ export const ROUTE = {
   AdminAppBranding: `${ADMIN_PROT}/branding`,
   /** The one dispatcher of a downstream's Admin pages: `extPage` names the page registered under the overlay's `admin/pages/`, `extRest` is the rest of the path, which the page reads itself. */
   AdminAppExtension: `${ADMIN_PROT}/${EXTENSION_ROUTE_SEGMENT}/[extPage=extPage]/[...extRest]`,
+  /** The programs that may act for the signed-in administrator, and a program's request to be one of them. */
+  AdminAppPrograms: `${ADMIN}/programs`,
   AdminAppLogin: `${ADMIN}/login`,
   AdminAppForgotPassword: `${ADMIN}/forgot-password`,
   AdminAppEmailSent: `${ADMIN}/email-sent`,

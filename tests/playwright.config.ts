@@ -1210,15 +1210,25 @@ const LOCALE_SUBSET_PROJECT: Project = {
   use: { ...devices['Desktop Chrome'] }
 };
 
-// admin-project-setup — LAST.
+// admin-project-setup, then admin-setup-wizard — LAST.
 //
-// It empties the E2E project and sets it up again through the Admin App alone, so no other spec may need a row of the project after it starts. It seeds nothing and depends on no row, so a `--project admin-project-setup --no-deps` run (iteration only, never evidence of the whole suite) needs no other project.
+// The first empties the E2E project and sets it up again through the Admin App alone, so no other spec may need a row of the project after it starts. It seeds nothing and depends on no row, so a `--project admin-project-setup --no-deps` run (iteration only, never evidence of the whole suite) needs no other project.
 const PROJECT_SETUP_PROJECT: Project = {
   name: 'admin-project-setup',
   testDir: './tests/specs/admin',
   testMatch: fileMatch('admin-project-setup.spec.ts'),
   fullyParallel: false,
   dependencies: ['perm-locale-subset'],
+  use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } }
+};
+
+// It empties the E2E project too, answers the setup wizard and moves the project through its workbook. `--no-deps` runs it alone in the same way.
+const SETUP_WIZARD_PROJECT: Project = {
+  name: 'admin-setup-wizard',
+  testDir: './tests/specs/admin',
+  testMatch: fileMatch('admin-setup-wizard.spec.ts'),
+  fullyParallel: false,
+  dependencies: ['admin-project-setup'],
   use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } }
 };
 
@@ -1622,6 +1632,7 @@ export default defineConfig({
     ...CLOSED_PROJECT_TRIO,
     LOCALE_SUBSET_PROJECT,
     PROJECT_SETUP_PROJECT,
+    SETUP_WIZARD_PROJECT,
     ...ANALYTICS_STANDALONE_PROJECTS,
     ...MODE_PROJECTS,
     ...VOICEOVER_PROJECTS,

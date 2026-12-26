@@ -50,6 +50,8 @@
     "scripts/i18n/inlangModules.test.ts",
     "scripts/extension/adminExtension.ts",
     "scripts/extension/adminExtension.test.ts",
+    "scripts/extension/apiExtension.ts",
+    "scripts/extension/apiExtension.test.ts",
     "scripts/extension/fixture.test.ts",
     "../../scripts/lib/docTokens.mjs"
   ],

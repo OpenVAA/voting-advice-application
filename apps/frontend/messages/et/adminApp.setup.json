@@ -1,0 +1,84 @@
+{
+  "adminApp.setup": {
+    "title": "Projekti seadistamine",
+    "intro": "Vasta mõnele küsimusele ning projekt saab oma keeled, valimised ja valimisringkonnarühmad. Enne viimast sammu ei salvestata midagi.",
+    "progress": "Samm {step}/{total}",
+    "steps": {
+      "languages": "Keeled",
+      "elections": "Valimised",
+      "types": "Kes kandideerivad",
+      "areas": "Valimisringkonnad",
+      "registration": "Kes vastavad küsimustele",
+      "summary": "Kontrolli vastuseid"
+    },
+    "languages": {
+      "hint": "Vali need esimesena: igal nimel ja tekstil, mille edaspidi kirjutad, on väli iga keele jaoks."
+    },
+    "elections": {
+      "hint": "Lisa kõik valimised, mille valijad sellest rakendusest leiavad. Paljudes projektides on ainult ühed.",
+      "number": "Valimised {number}",
+      "dateHint": "Jäta tühjaks, kui päev ei ole veel teada.",
+      "add": "Lisa veel ühed valimised",
+      "remove": "Eemalda valimised {number}"
+    },
+    "types": {
+      "hint": "See määrab, kelle projekti lisad ning kas valijatele näidatakse erakondi, kandidaate või mõlemaid."
+    },
+    "areas": {
+      "legend": "Kuidas on valimisringkonnad korraldatud?",
+      "single": "Kogu ala on üks valimisringkond",
+      "sharedOne": "Valimisringkondi on mitu",
+      "shared": "Kõigil valimistel on samad valimisringkonnad",
+      "separate": "Igal valimisel on oma valimisringkonnad",
+      "nested": "Väiksemad valimisringkonnad on suuremate sees, näiteks omavalitsused maakondades",
+      "names": {
+        "single": "Ala nimi",
+        "shared": "Kuidas valimisringkondi nimetatakse",
+        "separate": "Kuidas nimetatakse valimisringkondi: {election}",
+        "larger": "Kuidas suuremaid valimisringkondi nimetatakse",
+        "smaller": "Kuidas väiksemaid valimisringkondi nimetatakse"
+      },
+      "singleHint": "Näiteks riigi, omavalitsuse või organisatsiooni nimi.",
+      "namesHint": "Üks sõna nende kõigi kohta, näiteks Omavalitsused. Valimisringkonnad ise lisad hiljem.",
+      "level": "Valimisringkonnad: {election}",
+      "levels": {
+        "larger": "Suuremad",
+        "smaller": "Väiksemad"
+      }
+    },
+    "registration": {
+      "hint": "Nad vastavad ise kandidaadirakenduses. Ära vali kedagi, kui sisestate vastused ise: siis on kandidaadirakendus suletud.",
+      "noBankId": "Pangatunnustega sisselogimist ei pakuta, sest seda ei ole selles paigalduses kasutusele võetud."
+    },
+    "summary": {
+      "defaultLanguage": "{language} (vaikimisi)",
+      "heldIn": "Toimub",
+      "nobody": "Mitte keegi: kandidaadirakendus on suletud.",
+      "closedNote": "Rakendus jääb valijatele suletuks, kuni selle seadetes avad.",
+      "openNote": "Rakendus on valijatele juba avatud ja nad näevad neid valimisi. Saad selle seadetes sulgeda, kuni see on valmis.",
+      "replaceNote": "Varasemad vastused asendatakse. Valimisringkonnarühmad, mida enam ei kasutata, kustutatakse. Lisatud valimisringkonnad jäävad alles."
+    },
+    "errors": {
+      "locales": "Vali vähemalt üks keel.",
+      "elections": "Lisa vähemalt ühed valimised.",
+      "area": "Vali, kuidas valimisringkonnad on korraldatud.",
+      "modes": "Vali vähemalt üks registreerimisviis.",
+      "failed": "Projekti ei saanud lõpuni seadistada. Proovi uuesti: midagi ei lisata kaks korda."
+    },
+    "closed": "Projektis on juba sisu, seega ei saa seda siin enam seadistada. Muuda seda valimiste, valimisringkondade ja seadete lehtedel.",
+    "done": {
+      "message": "Projekt on seadistatud.",
+      "next": "Mida edasi teha",
+      "constituencies": "Lisa valimisringkonnad ja vali seejärel iga valimisringkonnarühma omad.",
+      "nested": "Vali iga väiksema valimisringkonna jaoks suurem, kuhu see kuulub.",
+      "questions": "Kirjuta küsimused ja avalda need.",
+      "contestants": "Lisa erakonnad ja kandidaadid koos kandideerimistega.",
+      "change": "Muuda vastuseid",
+      "workbook": "Soovi korral võid kõik ülaltoodu täita ühes Exceli töövihikus. See on tehtud selle projekti jaoks: ekspordi see, täida ja impordi tagasi."
+    },
+    "offer": {
+      "new": "See projekt on tühi. Vasta mõnele küsimusele ning selle keeled, valimised ja valimisringkonnarühmad luuakse sinu eest.",
+      "again": "Projekt on seadistatud. Seni kui selles ei ole küsimusi, kandidaate ega erakondi, saad seadistamise vastuseid veel muuta."
+    }
+  }
+}

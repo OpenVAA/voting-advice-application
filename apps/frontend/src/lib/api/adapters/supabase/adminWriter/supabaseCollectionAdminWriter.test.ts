@@ -31,7 +31,7 @@ function writerAnswering(answer: Answer) {
   const chain: Record<string, unknown> = {
     then: (resolve: (value: Answer) => unknown) => Promise.resolve(answer).then(resolve)
   };
-  for (const method of ['select', 'eq', 'order', 'range', 'maybeSingle'])
+  for (const method of ['select', 'eq', 'order', 'range', 'limit', 'maybeSingle'])
     chain[method] = (...args: Array<unknown>) => {
       calls.push([method, ...args]);
       return chain;
@@ -53,6 +53,23 @@ function writerAnswering(answer: Answer) {
 function refusing(code: string, details?: string) {
   return writerAnswering({ data: null, error: { code, details } }).writer;
 }
+
+describe('hasRows', () => {
+  it.each([
+    [[{ id: ID }], true],
+    [[], false]
+  ])('reads at most one row of the project: %j', async (data, any) => {
+    const { writer, calls } = writerAnswering({ data, error: null });
+    expect(await writer.hasRows('question_categories')).toEqual({ type: 'success', any });
+    expect(calls).toContainEqual(['from', 'question_categories']);
+    expect(calls).toContainEqual(['eq', 'project_id', TEST_PROJECT_ID]);
+    expect(calls).toContainEqual(['limit', 1]);
+  });
+
+  it('answers a failure for a read error', async () => {
+    expect(await refusing('42P01').hasRows('candidates')).toEqual({ type: 'failure' });
+  });
+});
 
 describe('listCollectionRows', () => {
   it('reads the named columns of the project in stored order, unset positions last', async () => {

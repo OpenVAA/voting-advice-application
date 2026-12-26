@@ -1,0 +1,23 @@
+{
+  "adminApp.programs": {
+    "list": {
+      "empty": "Aucun programme ne peut agir en votre nom.",
+      "failed": "Les programmes n’ont pas pu être lus. Réessayez plus tard.",
+      "intro": "Ces programmes peuvent agir en votre nom. Chacun d’eux peut voir et modifier tout ce que vous pouvez voir et modifier dans l’administration, dans tous les projets.",
+      "remove": "Retirer {name}",
+      "removeFailed": "Le programme n’a pas pu être retiré. Réessayez.",
+      "removed": "Le programme a été retiré. Il ne peut plus agir en votre nom.",
+      "title": "Programmes connectés"
+    },
+    "navTitle": "Programmes connectés",
+    "request": {
+      "access": "Il pourra voir et modifier tout ce que vous pouvez voir et modifier dans l’administration, dans tous les projets, jusqu’à ce que vous le retiriez de vos programmes connectés.",
+      "allow": "Autoriser",
+      "caution": "N’acceptez que si vous avez vous-même lancé cette demande dans un programme de confiance. Le programme a choisi lui-même son nom.",
+      "deny": "Ne pas autoriser",
+      "gone": "Cette demande a expiré ou a déjà reçu une réponse. Recommencez dans le programme que vous voulez connecter.",
+      "returnsTo": "Votre réponse est envoyée à {address}.",
+      "title": "Autoriser {name} à agir en votre nom ?"
+    }
+  }
+}

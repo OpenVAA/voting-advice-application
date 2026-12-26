@@ -35,7 +35,10 @@ describe('readAnswer', () => {
     ['["1","9"]', undefined],
     ['["1","2","3"]', undefined],
     ['[]', undefined],
-    ['1', undefined]
+    ['1', ['1']],
+    ['2, 1', ['2', '1']],
+    ['1, 9', undefined],
+    ['', undefined]
   ])('reads %o as one or two different choices', (value, expected) => {
     const question = { type: 'multipleChoiceCategorical', choices: CHOICES, draft: false, min: 1, max: 2 };
     expect(readAnswer(question, value)).toEqual(expected);

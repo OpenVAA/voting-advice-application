@@ -1,0 +1,23 @@
+{
+  "adminApp.programs": {
+    "list": {
+      "empty": "Ingen programmer må handle for dig.",
+      "failed": "Programmerne kunne ikke læses. Prøv igen senere.",
+      "intro": "Disse programmer må handle for dig. Hvert af dem kan se og ændre alt, hvad du kan i admin-appen, i alle projekter.",
+      "remove": "Fjern {name}",
+      "removeFailed": "Programmet kunne ikke fjernes. Prøv igen.",
+      "removed": "Programmet blev fjernet. Det kan ikke længere handle for dig.",
+      "title": "Tilsluttede programmer"
+    },
+    "navTitle": "Tilsluttede programmer",
+    "request": {
+      "access": "Det vil kunne se og ændre alt, hvad du kan i admin-appen, i alle projekter, indtil du fjerner det fra dine tilsluttede programmer.",
+      "allow": "Tillad",
+      "caution": "Tillad det kun, hvis du selv har startet dette i et program, du har tillid til. Programmet har selv valgt sit navn.",
+      "deny": "Tillad ikke",
+      "gone": "Anmodningen er udløbet eller er allerede besvaret. Begynd forfra i det program, du vil tilslutte.",
+      "returnsTo": "Dit svar sendes til {address}.",
+      "title": "Må {name} handle for dig?"
+    }
+  }
+}

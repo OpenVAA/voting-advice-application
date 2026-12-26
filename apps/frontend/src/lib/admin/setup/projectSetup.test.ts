@@ -1,0 +1,208 @@
+/**
+ * The setup wizard's answers: what is offered and what is wrong with them, the settings, elections and constituency groups they make, and the way back from a stored setup to the same answers.
+ */
+import { INTERCHANGE_CLEAR_TOKEN } from '@openvaa/app-shared';
+import { describe, expect, it } from 'vitest';
+import {
+  effectiveRegistration,
+  electionGroupId,
+  emptyElection,
+  groupIdsOf,
+  initialAnswers,
+  isSetupOnly,
+  offeredAreas,
+  offeredEntityTypes,
+  SetupAnswersSchema,
+  setupDocument,
+  setupErrors,
+  setupSettings
+} from './projectSetup';
+import type { SetupAnswers, SetupElection, SetupOptions } from './projectSetup';
+
+const OPTIONS: SetupOptions = { pool: ['en', 'fi', 'sv'], modes: ['email', 'code'] };
+
+function election(name: string, values: Partial<SetupElection> = {}): SetupElection {
+  return { ...emptyElection(), name: { en: name }, shape: 'organization_list', ...values };
+}
+
+function answersOf(values: Partial<SetupAnswers> = {}): SetupAnswers {
+  return {
+    locales: ['en', 'fi'],
+    defaultLocale: 'fi',
+    elections: [election('Council', { name: { en: 'Council', fi: ' Valtuusto ' }, date: '2027-04-18' })],
+    area: 'single',
+    groupNames: { 'whole-area': { fi: 'Kaupunki' } },
+    registration: { candidate: { registrationModes: ['email'] } },
+    ...values
+  };
+}
+
+const NAMES = {
+  districts: { fi: 'Piirit' },
+  'districts-1': { fi: 'Alueet' },
+  'districts-2': { fi: 'Kunnat' },
+  'larger-areas': { fi: 'Alueet' },
+  'smaller-areas': { fi: 'Kunnat' }
+};
+const TWO = [election('Region', { level: 'larger' }), election('Municipality')].map((e) => ({
+  ...e,
+  name: { fi: e.name.en }
+}));
+
+describe('what is offered', () => {
+  it('offers constituencies by election only for several elections', () => {
+    expect(offeredAreas(1)).toEqual(['single', 'shared']);
+    expect(offeredAreas(2)).toEqual(['single', 'shared', 'separate', 'nested']);
+  });
+
+  it('lets only what some election nominates use the Contestant App', () => {
+    expect(offeredEntityTypes([election('a', { shape: 'candidate_only' })])).toEqual(['candidate']);
+    expect(offeredEntityTypes([election('a', { shape: 'organization_only' })])).toEqual(['organization']);
+    expect(offeredEntityTypes([election('a', { shape: 'candidate_only' }), election('b')])).toHaveLength(2);
+  });
+
+  it('drops the entity types and the ways of registering that are not offered', () => {
+    const registration: SetupAnswers['registration'] = {
+      candidate: { registrationModes: ['identity_provider', 'code'] },
+      organization: { registrationModes: ['email'] }
+    };
+    const elections = [election('a', { shape: 'candidate_only' })];
+    expect(effectiveRegistration({ elections, registration }, ['email', 'code'])).toEqual({
+      candidate: { registrationModes: ['code'] }
+    });
+  });
+});
+
+describe('setupErrors', () => {
+  it('accepts complete answers', () => {
+    expect(setupErrors(answersOf(), OPTIONS)).toEqual([]);
+  });
+
+  it.each<[string, Partial<SetupAnswers>, string, string]>([
+    ['no language', { locales: [] }, 'locales', 'missing'],
+    ['a language outside the pool', { locales: ['fi', 'xx'] }, 'locales', 'invalid'],
+    ['a default that is not chosen', { locales: ['en'] }, 'defaultLocale', 'missing'],
+    ['no election', { elections: [] }, 'elections', 'missing'],
+    ['no name in the default language', { elections: [election('Council')] }, 'election-0-name', 'missingLanguage'],
+    ['a long name', { elections: [election('', { name: { fi: 'a'.repeat(201) } })] }, 'election-0-name', 'tooLong'],
+    ['no arrangement', { area: null }, 'area', 'missing'],
+    ['an arrangement for several elections', { area: 'nested', groupNames: NAMES }, 'area', 'missing'],
+    ['an unnamed group', { groupNames: {} }, 'group-whole-area', 'missingLanguage'],
+    [
+      'no way of registering',
+      { registration: { candidate: { registrationModes: [] } } },
+      'registration-candidate',
+      'missing'
+    ]
+  ])('refuses %s', (_, values, field, code) => {
+    expect(setupErrors(answersOf(values), OPTIONS)).toContainEqual(expect.objectContaining({ field, code }));
+  });
+
+  it('refuses a way of registering that only a deployment with an identity provider has', () => {
+    const registration: SetupAnswers['registration'] = { candidate: { registrationModes: ['identity_provider'] } };
+    expect(setupErrors(answersOf({ registration }), OPTIONS)).toHaveLength(1);
+    expect(setupErrors(answersOf({ registration }), { ...OPTIONS, modes: ['identity_provider'] })).toEqual([]);
+  });
+});
+
+describe('setupDocument', () => {
+  it('makes one constituency of a whole area, and clears what was left empty', () => {
+    const { elections, constituency_groups, constituencies } = setupDocument(answersOf());
+    const name = { fi: 'Kaupunki', en: INTERCHANGE_CLEAR_TOKEN };
+    expect(elections).toEqual([
+      {
+        external_id: 'election-1',
+        name: { fi: 'Valtuusto', en: 'Council' },
+        election_date: '2027-04-18',
+        nomination_shape: 'organization_list',
+        constituency_groups: ['whole-area'],
+        sort_order: 0
+      }
+    ]);
+    expect(constituency_groups).toEqual([
+      { external_id: 'whole-area', name, constituencies: ['whole-area'], sort_order: 0 }
+    ]);
+    expect(constituencies).toEqual([{ external_id: 'whole-area', name }]);
+  });
+
+  it.each([
+    ['shared', ['districts'], ['districts', 'districts']],
+    ['separate', ['districts-1', 'districts-2'], ['districts-1', 'districts-2']],
+    ['nested', ['larger-areas', 'smaller-areas'], ['larger-areas', 'smaller-areas']]
+  ] as const)('holds two elections in %s constituencies', (area, groups, held) => {
+    const answers = answersOf({ area, elections: TWO, groupNames: NAMES });
+    expect(setupErrors(answers, OPTIONS)).toEqual([]);
+    expect(groupIdsOf(answers)).toEqual(groups);
+    expect(answers.elections.map((_, i) => electionGroupId(answers, i))).toEqual(held);
+    expect(setupDocument(answers).constituencies).toEqual([]);
+  });
+});
+
+describe('setupSettings', () => {
+  it('opens the Contestant App to those who register, and lists what is nominated', () => {
+    expect(setupSettings(answersOf(), OPTIONS.modes)).toEqual({
+      'access.contestantApp': true,
+      'contestantApp.servedEntityTypes': { candidate: { registrationModes: ['email'] } },
+      'results.sections': ['candidate', 'organization']
+    });
+  });
+
+  it('closes the Contestant App when nobody registers', () => {
+    const settings = setupSettings(answersOf({ registration: {} }), OPTIONS.modes);
+    expect(settings).toEqual({ 'access.contestantApp': false, 'results.sections': ['candidate', 'organization'] });
+  });
+});
+
+describe('initialAnswers', () => {
+  it('starts an empty project with its default language and one unnamed election', () => {
+    const answers = initialAnswers(
+      {
+        locales: null,
+        defaultLocale: 'fi',
+        elections: [],
+        constituencyGroups: [],
+        registration: { candidate: { registrationModes: ['email'] } },
+        contestantApp: true
+      },
+      OPTIONS
+    );
+    expect(answers).toMatchObject({ locales: ['fi'], defaultLocale: 'fi', area: null, elections: [{ name: {} }] });
+    expect(SetupAnswersSchema.safeParse(answers).success).toBe(true);
+  });
+
+  it('reads a stored setup back as the answers that made it', () => {
+    const answers = answersOf({ area: 'nested', elections: TWO, groupNames: NAMES });
+    const groups = groupIdsOf(answers).map((external_id) => ({
+      id: `id-${external_id}`,
+      external_id,
+      name: NAMES[external_id as keyof typeof NAMES]
+    }));
+    const elections = answers.elections.map(({ name, shape }, i) => ({
+      id: `e${i}`,
+      external_id: `election-${i + 1}`,
+      name,
+      election_date: null,
+      nomination_shape: shape,
+      constituency_group_ids: [`id-${electionGroupId(answers, i)}`]
+    }));
+    const stored = {
+      locales: ['fi', 'en'],
+      defaultLocale: 'fi',
+      elections: elections.toReversed(),
+      constituencyGroups: groups,
+      registration: answers.registration as never,
+      contestantApp: true
+    };
+    expect(isSetupOnly(stored)).toBe(true);
+    expect(initialAnswers(stored, OPTIONS)).toEqual({
+      ...answers,
+      groupNames: { 'larger-areas': NAMES['larger-areas'], 'smaller-areas': NAMES['smaller-areas'] }
+    });
+  });
+
+  it('knows a row made by other means', () => {
+    const row = { id: '1', external_id: null };
+    expect(isSetupOnly({ elections: [row], constituencyGroups: [] })).toBe(false);
+    expect(isSetupOnly({ elections: [], constituencyGroups: [{ ...row, external_id: 'regions' }] })).toBe(false);
+  });
+});

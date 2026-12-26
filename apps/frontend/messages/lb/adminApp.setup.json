@@ -1,0 +1,84 @@
+{
+  "adminApp.setup": {
+    "title": "De Projet opriichten",
+    "intro": "Äntwert op e puer Froen, an de Projet kritt seng Sproochen, Walen a Walbezierksgruppen. Virum leschte Schrëtt gëtt näischt gespäichert.",
+    "progress": "Schrëtt {step} vun {total}",
+    "steps": {
+      "languages": "Sproochen",
+      "elections": "Walen",
+      "types": "Wien untrëtt",
+      "areas": "Walbezierker",
+      "registration": "Wien d’Froe beäntwert",
+      "summary": "Kontrolléiert d’Äntwerten"
+    },
+    "languages": {
+      "hint": "Wielt dës als Éischt: all Numm an all Text, deen Dir vun elo u schreift, huet e Feld fir all Sprooch."
+    },
+    "elections": {
+      "hint": "Setzt all d’Walen derbäi, déi d’Wieler an dëser App fannen. Vill Projeten hunn nëmmen eng.",
+      "number": "Wal {number}",
+      "dateHint": "Loosst et eidel, wann den Dag nach net bekannt ass.",
+      "add": "Nach eng Wal derbäisetzen",
+      "remove": "Wal {number} ewechhuelen"
+    },
+    "types": {
+      "hint": "Dat entscheet, wien Dir an de Projet setzt, an ob d’Wieler Parteien, Kandidaten oder béides gesinn."
+    },
+    "areas": {
+      "legend": "Wéi sinn d’Walbezierker opgedeelt?",
+      "single": "Dat ganzt Gebitt ass een eenzege Walbezierk",
+      "sharedOne": "Et gëtt méi Walbezierker",
+      "shared": "All d’Walen hunn déi selwecht Walbezierker",
+      "separate": "All Wal huet hir eege Walbezierker",
+      "nested": "Méi kleng Walbezierker leien a méi groussen, zum Beispill Gemengen a Regiounen",
+      "names": {
+        "single": "Numm vum Gebitt",
+        "shared": "Wéi d’Walbezierker heeschen",
+        "separate": "Wéi d’Walbezierker vun {election} heeschen",
+        "larger": "Wéi déi méi grouss Walbezierker heeschen",
+        "smaller": "Wéi déi méi kleng Walbezierker heeschen"
+      },
+      "singleHint": "Zum Beispill den Numm vum Land, vun der Gemeng oder vun der Organisatioun.",
+      "namesHint": "Ee Wuert fir se all, zum Beispill Gemengen. D’Walbezierker selwer setzt Dir duerno derbäi.",
+      "level": "Walbezierker vun {election}",
+      "levels": {
+        "larger": "Déi méi grouss",
+        "smaller": "Déi méi kleng"
+      }
+    },
+    "registration": {
+      "hint": "Si äntwere selwer an der Kandidaten-App. Wielt keen, wann Dir d’Äntwerte selwer agitt: d’Kandidaten-App ass dann zou.",
+      "noBankId": "D’Umeldung mat Bank-ID gëtt net ugebueden, well se an dëser Installatioun net a Betrib ass."
+    },
+    "summary": {
+      "defaultLanguage": "{language} (Standard)",
+      "heldIn": "Ofgehalen an",
+      "nobody": "Keen: d’Kandidaten-App ass zou.",
+      "closedNote": "D’App bleift fir d’Wieler zou, bis Dir se an den Astellungen opmaacht.",
+      "openNote": "D’App ass schonn op fir d’Wieler, déi dës Wale gesinn. Dir kënnt se an den Astellungen zoumaachen, bis se fäerdeg ass.",
+      "replaceNote": "Déi fréier Äntwerte ginn ersat. Walbezierksgruppen, déi net méi gebraucht ginn, ginn geläscht. D’Walbezierker, déi Dir derbäigesat hutt, bleiwen."
+    },
+    "errors": {
+      "locales": "Wielt op d’mannst eng Sprooch.",
+      "elections": "Setzt op d’mannst eng Wal derbäi.",
+      "area": "Wielt, wéi d’Walbezierker opgedeelt sinn.",
+      "modes": "Wielt op d’mannst eng Aart vun Aschreiwung.",
+      "failed": "De Projet konnt net komplett opgeriicht ginn. Probéiert nach eng Kéier: näischt gëtt zweemol derbäigesat."
+    },
+    "closed": "De Projet huet schonn Inhalt a kann hei net méi opgeriicht ginn. Ännert en op de Säite vun de Walen, de Walbezierker an den Astellungen.",
+    "done": {
+      "message": "De Projet ass opgeriicht.",
+      "next": "Wat als Nächst kënnt",
+      "constituencies": "Setzt d’Walbezierker derbäi a wielt dann déi vun all Walbezierksgrupp.",
+      "nested": "Wielt fir all méi klenge Walbezierk dee méi groussen, zu deem en gehéiert.",
+      "questions": "Schreift d’Froen a verëffentlecht se.",
+      "contestants": "Setzt d’Parteien an d’Kandidate mat hire Kandidaturen derbäi.",
+      "change": "D’Äntwerten änneren",
+      "workbook": "Dir kënnt och alles hei uewen an engem eenzege Excel-Workbook ausfëllen. Et ass fir dëse Projet gemaach: exportéiert et, fëllt et aus an importéiert et."
+    },
+    "offer": {
+      "new": "Dëse Projet ass eidel. Äntwert op e puer Froen, a seng Sproochen, Walen a Walbezierksgruppe gi fir Iech ugeluecht.",
+      "again": "De Projet ass opgeriicht. Soulaang e keng Froen, Kandidaten oder Parteien huet, kënnt Dir d’Äntwerten nach änneren."
+    }
+  }
+}

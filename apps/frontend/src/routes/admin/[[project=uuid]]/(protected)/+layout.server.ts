@@ -8,6 +8,8 @@
  *
  * The load returns `{ admitted: false }`, `{ admitted: false, home: 'contestant' }` or `{ admitted: true, gate, user, disabledFeatures, permissions }`, where `gate` is the id of the first needed gate or `null`, and `disabledFeatures` holds the feature keywords known to be disabled for the project, whose pages the Admin App does not link to. A keyword whose state cannot be read is not among them. `permissions` holds the caller's permissions on the project, whose lack hides a page's link, or `null` when they cannot be read, which is logged and hides nothing. None of the answers holds any part of the session.
  *
+ * An admitted answer holds `connectedPrograms: true` when `CONNECTED_PROGRAMS` is on, and the menu then links to the page of the programs that may act for the user.
+ *
  * When a downstream registers a project selection (the overlay's `admin/ProjectSelection.svelte`), an admitted answer also holds `projectChoices`: the caller's projects whose role is an Admin App grant shape and which this deployment serves, the request's project alone in `single` mode and every one in `host` mode, each `{ id, name, status, current }`, ordered by name then id. They come from the same read as `permissions`, and are `null` when it fails.
  *
  * It reads `params.project` first and no `url`, `route` or other param, so a client-side change of project reruns it, deciding the admission, the gate and the choices again, while a navigation between one project's pages does not; a rerun of every load, as after a password is saved, does.
@@ -34,6 +36,8 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
 import { featureEnabled } from '#lib/server/admin/requireFeature.ts';
 import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
+import { isSwitchedOn } from '#lib/server/envSwitch.ts';
+import { env } from '#lib/server/privateEnv.ts';
 import { acceptedProjects } from '#lib/server/project/acceptedProjects.ts';
 import { projectResolution } from '#lib/server/project/resolution.ts';
 import type { FeatureKeyword, UserProject } from '@openvaa/app-shared';
@@ -91,7 +95,14 @@ export async function load({ fetch, locals, params }) {
     callerProjectsOf(locals)
   ]);
   const permissions = projects?.find((project) => project.project_id === projectId)?.permissions ?? null;
-  const admitted = { admitted: true as const, gate, user, disabledFeatures, permissions };
+  const admitted = {
+    admitted: true as const,
+    gate,
+    user,
+    disabledFeatures,
+    permissions,
+    ...(isSwitchedOn(env.CONNECTED_PROGRAMS) ? { connectedPrograms: true as const } : {})
+  };
   if (!hasProjectSelection) return admitted;
   return { ...admitted, projectChoices: projects && projectChoicesOf(projects, projectId) };
 

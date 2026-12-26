@@ -9,10 +9,12 @@ import {
   renderServerModule,
   scanAdminExtension
 } from './scripts/extension/adminExtension.ts';
+import { renderEndpointsModule, scanApiExtension } from './scripts/extension/apiExtension.ts';
 import { extensionMessageKeys } from './scripts/i18n/instanceMessages.ts';
 import { ICONS } from './src/lib/components/icon/icons.ts';
 import type { Plugin, Rollup } from 'vite';
 import type { AdminExtensionScan } from './scripts/extension/adminExtension.ts';
+import type { ApiExtensionScan } from './scripts/extension/apiExtension.ts';
 
 /** The plugin's name. */
 export const ADMIN_EXTENSION_PLUGIN_NAME = 'openvaa:admin-extension';
@@ -34,13 +36,13 @@ export interface AdminExtensionOptions {
 }
 
 /**
- * A Vite plugin that registers a downstream's Admin App extensions, the overlay directory's `admin/`, with the app.
+ * A Vite plugin that registers a downstream's Admin App extensions and API endpoints, the overlay directory's `admin/` and `api/`, with the app.
  *
- * When the configuration loads it scans `admin/` with `scanAdminExtension`, checking each navigation label against the overlay's downstream message keys (`extensionMessageKeys`), so a malformed overlay fails there, naming the path. It then serves three virtual modules (`VIRTUAL_MODULES` of `extensionContract.js`): the navigation entries and project selection, the page components, and the pages' server modules. With no `admin/` all three are empty and nothing else changes.
+ * When the configuration loads it scans `api/` with `scanApiExtension` and `admin/` with `scanAdminExtension`, checking each navigation label against the overlay's downstream message keys (`extensionMessageKeys`), so a malformed overlay fails there, naming the path. It then serves four virtual modules (`VIRTUAL_MODULES` of `extensionContract.js`): the navigation entries and project selection, the page components, the pages' server modules, and the endpoints. Without the two directories all four are empty and nothing else changes.
  *
  * When `admin/` exists it is added to `server.fs.allow`, without which the dev server refuses the browser's requests for the overlay's modules, and named by one `@source` line appended to `app.css`, so Tailwind compiles the classes its components use.
  *
- * In a client environment it refuses the server virtual module and every overlay module `isServerOnlyOverlayPath` marks server-only (a `*.server.*` file, or a file under a `server/` directory), naming the module and its importer: at resolution for a relative or absolute import, and at load for any other route. SvelteKit's own server-only check never applies to a module outside the Vite root, so this refusal is what keeps a downstream's server code out of the browser.
+ * In a client environment it refuses the two server virtual modules, every module under `api/` and every module under `admin/` that `isServerOnlyOverlayPath` marks server-only (a `*.server.*` file, or a file under a `server/` directory), naming the module and its importer: at resolution for a relative or absolute import, and at load for any other route. SvelteKit's own server-only check never applies to a module outside the Vite root, so this refusal is what keeps a downstream's server code out of the browser.
  *
  * It is `enforce: 'pre'` and must be listed before Tailwind, so that Tailwind compiles `app.css` with the `@source` line.
  * @param options - See {@link AdminExtensionOptions}.
@@ -64,6 +66,21 @@ export function adminExtension({
     });
     return scan;
   }
+  let apiScan: ApiExtensionScan | undefined;
+  function currentApiScan(): ApiExtensionScan {
+    apiScan ??= scanApiExtension({ overlayDir: instanceDir({ repoRoot, env }) });
+    return apiScan;
+  }
+  /** Whether a file is an overlay module that must never reach the client. */
+  function isServerOnly(file: string): boolean {
+    const { dir } = currentScan();
+    const { dir: apiDir } = currentApiScan();
+    return (!!apiDir && isInside(file, apiDir)) || (!!dir && isServerOnlyOverlayPath(file, dir));
+  }
+  /** Whether a file lies in one of the overlay's two module directories. */
+  function isOverlayModule(file: string): boolean {
+    return [currentScan().dir, currentApiScan().dir].some((dir) => dir !== null && isInside(file, dir));
+  }
 
   return {
     name: ADMIN_EXTENSION_PLUGIN_NAME,
@@ -71,6 +88,8 @@ export function adminExtension({
 
     config() {
       scan = undefined;
+      apiScan = undefined;
+      currentApiScan();
       const { dir } = currentScan();
       return dir ? { server: { fs: { allow: [dir] } } } : undefined;
     },
@@ -78,28 +97,24 @@ export function adminExtension({
     async resolveId(id, importer, options) {
       const client = isClient(this);
       if (VIRTUAL_IDS.has(id)) {
-        if (client && id === VIRTUAL_MODULES.server) this.error(refusal(id, importer));
+        if (client && SERVER_VIRTUAL_IDS.has(id)) this.error(refusal(id, importer));
         return `\0${id}`;
       }
-      const { dir } = currentScan();
-      if (!client || !dir || !importer) return undefined;
+      if (!client || !importer) return undefined;
       const from = cleanId(importer);
       const target = isPathLike(id) ? path.resolve(path.dirname(from), id) : null;
-      if (!isInside(from, dir) && !(target && isInside(target, dir))) return undefined;
+      if (!isOverlayModule(from) && !(target && isOverlayModule(target))) return undefined;
       const resolved = await this.resolve(id, importer, { ...options, skipSelf: true });
       const file = resolved ? cleanId(resolved.id) : target;
-      if (file && isServerOnlyOverlayPath(file, dir)) this.error(refusal(file, from));
+      if (file && isServerOnly(file)) this.error(refusal(file, from));
       return resolved;
     },
 
     load(id) {
       const client = isClient(this);
-      const { dir } = currentScan();
-      if (client && dir && isServerOnlyOverlayPath(cleanId(id), dir))
-        this.error(refusal(cleanId(id), importerOf(this, id)));
+      if (client && isServerOnly(cleanId(id))) this.error(refusal(cleanId(id), importerOf(this, id)));
       if (!id.startsWith('\0')) return undefined;
-      if (client && id.slice(1) === VIRTUAL_MODULES.server)
-        this.error(refusal(VIRTUAL_MODULES.server, importerOf(this, id)));
+      if (client && SERVER_VIRTUAL_IDS.has(id.slice(1))) this.error(refusal(id.slice(1), importerOf(this, id)));
       switch (id.slice(1)) {
         case VIRTUAL_MODULES.nav:
           return renderNavModule(currentScan());
@@ -107,6 +122,8 @@ export function adminExtension({
           return renderPagesModule(currentScan());
         case VIRTUAL_MODULES.server:
           return renderServerModule(currentScan());
+        case VIRTUAL_MODULES.endpoints:
+          return renderEndpointsModule(currentApiScan());
         default:
           return undefined;
       }
@@ -121,8 +138,11 @@ export function adminExtension({
   };
 }
 
-/** The ids of the three virtual modules. */
+/** The ids of the four virtual modules. */
 const VIRTUAL_IDS: ReadonlySet<string> = new Set(Object.values(VIRTUAL_MODULES));
+
+/** The ids of the virtual modules refused in the client. */
+const SERVER_VIRTUAL_IDS: ReadonlySet<string> = new Set([VIRTUAL_MODULES.server, VIRTUAL_MODULES.endpoints]);
 
 /** The Tailwind `@source` line naming `dir`, with `/` separators. */
 function sourceLine(dir: string): string {
@@ -152,7 +172,7 @@ function importerOf(context: RefusalContext, id: string): string | undefined {
 
 /** The refusal of a server-only module in the client, naming the module and its importer. */
 function refusal(id: string, importer: string | undefined): string {
-  return `${ADMIN_EXTENSION_PLUGIN_NAME}: ${id} is server-only and cannot be part of the client bundle; it is imported by ${importer ?? 'an unknown module'}. In the overlay's admin/, a *.server.* module, a module under a server/ directory and ${VIRTUAL_MODULES.server} may be imported only by page.server.ts and other server-only modules.`;
+  return `${ADMIN_EXTENSION_PLUGIN_NAME}: ${id} is server-only and cannot be part of the client bundle; it is imported by ${importer ?? 'an unknown module'}. In the overlay, a *.server.* module, a module under a server/ directory or under api/, ${VIRTUAL_MODULES.server} and ${VIRTUAL_MODULES.endpoints} may be imported only by page.server.ts and other server-only modules.`;
 }
 
 /** Whether an import id is a relative or absolute path rather than a package or alias. */

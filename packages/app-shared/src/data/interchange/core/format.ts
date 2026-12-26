@@ -115,7 +115,12 @@ export type InterchangeFormatInput<TCollections extends InterchangeCollections, 
   collections: TCollections;
   /** The order of the table's columns around the localized ones. @defaultValue the text, number and boolean columns before them, the JSON columns after them */
   columns?: { leading: ReadonlyArray<string>; trailing: ReadonlyArray<string> };
+  /** The links its workbook writes on the rows they name. @defaultValue none */
+  sheetLinks?: ReadonlyArray<SheetLink>;
 };
+
+/** A list of references that a workbook turns around: instead of each `to` row listing `from` rows in `field`, a `from` row names its `to` rows in `column`. */
+export type SheetLink = { from: string; column: string; to: string; field: string };
 
 /** The columns the database owns, which no document carries. An image's stored path carries the ids of its project and its row. */
 const DATABASE_KEYS = ['id', 'project_id', 'created_at', 'updated_at', 'image'] as const;
@@ -128,7 +133,7 @@ const DATABASE_KEYS = ['id', 'project_id', 'created_at', 'updated_at', 'image'] 
 export function defineInterchangeFormat<
   const TCollections extends InterchangeCollections,
   const TVersion extends number
->({ format, version, collections, columns }: InterchangeFormatInput<TCollections, TVersion>) {
+>({ format, version, collections, columns, sheetLinks = [] }: InterchangeFormatInput<TCollections, TVersion>) {
   return {
     format,
     version,
@@ -154,7 +159,8 @@ export function defineInterchangeFormat<
     /** An import's posted patch. */
     importSchema: importPatchSchema(collections, version),
     /** The columns of the table form. */
-    table: tableLayout(collections, columns)
+    table: tableLayout(collections, columns),
+    sheetLinks
   };
 }
 
@@ -167,6 +173,7 @@ export type InterchangeFormat<TCollections extends InterchangeCollections = Inte
   documentSchema: z.ZodType;
   importSchema: z.ZodType;
   table: TableLayout;
+  sheetLinks: ReadonlyArray<SheetLink>;
 };
 
 /** An item of a collection in a document. */

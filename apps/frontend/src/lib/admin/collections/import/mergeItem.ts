@@ -1,4 +1,5 @@
 import { defineKey, isClearToken, isPlainObject, isSafePathKey, setPath } from '@openvaa/app-shared';
+import { QUESTION_TYPE } from '@openvaa/data';
 import { isEmptyValue } from './importValues';
 import type {
   ImportPathValue,
@@ -19,6 +20,7 @@ import type { ImportItem } from './importValues';
  * - A JSON object merges key by key, so keys the file does not carry, such as the admin app's job keys, survive.
  * - A `choices` cell gives the structure: the ids, their order and the values. Each choice keeps the label of the stored choice with the same id, with the cell's label merged into it per locale.
  * - A dotted value sets one nested value: a choice's label locale or value, matched by its id, or one key path of an object or a colour.
+ * - On a sheet of a workbook, which has no `choices` cell unless one is needed, the choice columns alone declare the choices, in the columns' order, and an ordinal question none of whose choices has a value gets 1, 2, 3 and so on.
  * - A list of records and the answers to questions are left to the collection's import rules.
  * - A list of links is joined with the stored one, or replaces it when the admin chose to remove the links the file leaves out.
  * - Every other key is replaced, apart from the keys the collection's import rules decide, which are left as stored.
@@ -68,7 +70,7 @@ export type MergeEntry = {
   item: ImportItem;
   /** The item's dotted values. */
   paths: ReadonlyArray<ImportPathValue>;
-  source: Pick<ImportSource, 'columns'>;
+  source: Pick<ImportSource, 'columns' | 'place'>;
 };
 
 /**
@@ -82,7 +84,7 @@ export type MergeEntry = {
 export function mergeItem(
   collection: InterchangeCollection,
   stored: Readonly<ImportItem> | undefined,
-  { item: patch, paths, source: { columns: sourceColumns } }: MergeEntry,
+  { item: patch, paths, source: { columns: sourceColumns, place } }: MergeEntry,
   options: MergeOptions
 ): MergeResult {
   const { fields, kind, localizedKeys, pathRoots } = collection;
@@ -162,13 +164,14 @@ export function mergeItem(
       else delete merged[key];
     } else if (fields[key]?.type === 'object' && isPlainObject(value)) {
       if (Object.keys(value).length > 0) merged[key] = { ...(isPlainObject(merged[key]) ? merged[key] : {}), ...value };
-    } else if (options.linkKeys?.includes(key) && Array.isArray(value) && value.length > 0)
+    } else if (options.linkKeys?.includes(key) && Array.isArray(value) && (value.length > 0 || place))
       merged[key] = mergeLinks(key, value);
     else if (!isEmptyValue(value)) defineKey(merged, key, structuredClone(value));
   }
 
   const storedChoices = Array.isArray(merged.choices) ? (merged.choices as Array<InterchangeChoice>) : [];
   const cell = patch.choices;
+  const declaresChoices = place !== undefined && cell === undefined;
   if (Array.isArray(cell) && cell.length > 0)
     merged.choices = (cell as Array<Partial<InterchangeChoice> & Pick<InterchangeChoice, 'id'>>).map((choice) => {
       const previous = storedChoices.find(({ id }) => id === choice.id);
@@ -206,8 +209,10 @@ export function mergeItem(
       merged[entry.root] = setPath(base, entry.path, structuredClone(entry.value));
       continue;
     }
-    const choices = Array.isArray(merged.choices) ? (merged.choices as Array<InterchangeChoice>) : [];
-    const index = choices.findIndex(({ id }) => id === entry.choiceId);
+    const choices = Array.isArray(merged.choices) ? [...(merged.choices as Array<InterchangeChoice>)] : [];
+    let index = choices.findIndex(({ id }) => id === entry.choiceId);
+    if (index < 0 && declaresChoices && entry.choiceId !== undefined && entry.key === 'label')
+      index = choices.push({ id: entry.choiceId, label: {} }) - 1;
     if (index < 0 || entry.choiceId === undefined) {
       result.issues.push({
         code: 'unknown_choice_id',
@@ -224,6 +229,14 @@ export function mergeItem(
       choice.normalizableValue = entry.value;
     merged.choices = choices.map((other, position) => (position === index ? choice : other));
   }
+
+  const declared = merged.choices as Array<InterchangeChoice> | undefined;
+  if (
+    declaresChoices &&
+    merged.type === QUESTION_TYPE.SingleChoiceOrdinal &&
+    declared?.every(({ normalizableValue }) => normalizableValue === undefined)
+  )
+    merged.choices = declared.map((choice, position) => ({ ...choice, normalizableValue: position + 1 }));
 
   return result;
 }

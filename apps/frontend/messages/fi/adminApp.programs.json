@@ -1,0 +1,23 @@
+{
+  "adminApp.programs": {
+    "list": {
+      "empty": "Mikään ohjelma ei saa toimia puolestasi.",
+      "failed": "Ohjelmia ei voitu lukea. Yritä myöhemmin uudelleen.",
+      "intro": "Nämä ohjelmat saavat toimia puolestasi. Jokainen niistä näkee ja voi muuttaa kaikkea, mitä sinäkin ylläpitonäkymässä, kaikissa projekteissa.",
+      "remove": "Poista {name}",
+      "removeFailed": "Ohjelmaa ei voitu poistaa. Yritä uudelleen.",
+      "removed": "Ohjelma poistettiin. Se ei voi enää toimia puolestasi.",
+      "title": "Yhdistetyt ohjelmat"
+    },
+    "navTitle": "Yhdistetyt ohjelmat",
+    "request": {
+      "access": "Se näkee ja voi muuttaa kaikkea, mitä sinäkin ylläpitonäkymässä, kaikissa projekteissa, kunnes poistat sen yhdistetyistä ohjelmistasi.",
+      "allow": "Salli",
+      "caution": "Salli tämä vain, jos aloitit sen itse ohjelmassa, johon luotat. Ohjelma on valinnut nimensä itse.",
+      "deny": "Älä salli",
+      "gone": "Pyyntö on vanhentunut tai siihen on jo vastattu. Aloita uudelleen ohjelmassa, jonka haluat yhdistää.",
+      "returnsTo": "Vastauksesi lähetetään osoitteeseen {address}.",
+      "title": "Saako {name} toimia puolestasi?"
+    }
+  }
+}

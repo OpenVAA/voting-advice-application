@@ -1,5 +1,5 @@
 /**
- * The Admin App's home page, mounted against a fake app context and a fake `page`: it links to every feature page of the project, in groups with headings, and leaves out those of a feature the protected load answers as disabled or that need a permission the admin lacks.
+ * The Admin App's home page, mounted against a fake app context and a fake `page`: it links to every feature page of the project, in groups with headings, and leaves out those of a feature the protected load answers as disabled or that need a permission the admin lacks. It offers the setup wizard while the project can be set up with it.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -69,5 +69,17 @@ describe('the Admin App home page', () => {
       'adminApp.common.groups.content',
       'adminApp.common.groups.tools'
     ]);
+  });
+
+  it.each([
+    ['new', 'adminApp.setup.title'],
+    ['again', 'adminApp.setup.done.change']
+  ])('offers the setup wizard first while the project is %s to it', (setupState, text) => {
+    expect(linksWith({ setupState })[0]).toBe('/AdminAppSetup');
+    expect(document.querySelector('a')!.textContent).toContain(text);
+  });
+
+  it('does not offer the setup wizard for a project with content of its own', () => {
+    expect(linksWith({ setupState: 'closed' })).not.toContain('/AdminAppSetup');
   });
 });

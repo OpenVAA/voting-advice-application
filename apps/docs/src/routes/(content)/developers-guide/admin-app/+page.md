@@ -13,6 +13,14 @@ The Admin App, under `/admin`, holds tools for the people who run an election's 
 
 The database's row-level security decides what an admin may read or write (see [Authentication and authorisation](/developers-guide/backend/authentication)). Of the app customization, the Admin App edits the texts and the branding; the rest is changed in the database.
 
+## Project setup
+
+`/admin/setup`, offered on the Admin home page, asks an administrator of an empty project for its languages, elections, constituency arrangement and ways of registering, and writes the project settings, the app settings, the elections and the constituency groups from the answers. It needs `project.edit_project_settings`, `project.edit_app_settings` and `project.edit_structure`.
+
+- **Fixed external ids:** the rows it makes are `election-1` and so on, and `whole-area`, `districts`, `districts-1` and so on, `larger-areas` or `smaller-areas`. Taking the setup again therefore changes the same rows, and deletes those the new answers no longer make.
+- **When it is refused:** once the project has a question category, a candidate, an organization, an alliance or a faction, or an election or constituency group with another external id. The local seed holds a test candidate, so on a fresh local database delete that candidate to see the setup.
+- **Order:** languages, app settings, removed rows, then the structure in one transaction. A setup that failed half-way is repeated as it is.
+
 ## Branding
 
 `/admin/branding`, or `/admin/<project id>/branding` on the central host (Branding in the admin menu), edits the project's branding, for every holder of `project.edit_app_settings`: global, account and project admins and project editors. It has five groups, each saved on its own:
@@ -263,7 +271,9 @@ No user writes, changes or deletes a row.
 
 ### Project file
 
-`/admin/project-file`, **Whole project** in the menu, moves a project's whole content in one JSON file: the electoral structure, the questions and the entities, with nominations and, unless the admin unticks them, answers. Importing it into another project shows voters the same content. The page is for the holders of `project.edit_structure`, and the database asks for the permission of each part the file writes. Images, the app settings, the translation overrides and accounts are not in the file. The limit is 12 MB and 5,000 rows. A downstream's server code does the same with `exportProject` and `importProject` of the [downstream contract](/developers-guide/configuration/downstream-contract), which also answer what was left out.
+`/admin/project-file`, **Whole project** in the menu, moves a project's whole content in one file, an Excel workbook (the default) or JSON: the electoral structure, the questions and the entities, with nominations and, unless the admin unticks them, answers. Importing it into another project shows voters the same content. The page is for the holders of `project.edit_structure`, and the database asks for the permission of each part the file writes. Images, the app settings, the translation overrides and accounts are not in the file. The limit is 12 MB and 5,000 rows. A downstream's server code does the same with `exportProject` and `importProject` of the [downstream contract](/developers-guide/configuration/downstream-contract), which also answer what was left out.
+
+The workbook has a sheet per collection, in the [workbook form](/developers-guide/backend/question-interchange-format#the-workbook-form) of the project format, and a `guide` sheet before them. By default it has only the sheets and columns the project needs; the Columns setting adds the rest. `lib/admin/project/projectWorkbook.ts` derives each column's drop-down list, limits, input message and highlight from the fields of the format, so they say what the import checks. The import reads the sheets together and then goes through the same preview, server check and commit as a JSON file, and each row and problem is named by its sheet and row.
 
 ## Adding a collection
 
@@ -312,12 +322,25 @@ Both generation tools run as jobs. Starting one records a job, runs it on the se
 
 `/admin/jobs` shows the running and finished jobs with their progress and messages, and lets the admin abort one job or all of them. Each job is a row of the `admin_jobs` table from its start to its end, so every server instance shows the same jobs and the finished ones survive a restart. A project runs at most one job of each tool at a time. The server instance running a job writes its row about once a second; a running job whose row has not been written for 30 seconds, because its instance stopped, is shown as failed.
 
+## Connected programs
+
+An administrator can allow another program, such as an AI assistant, to act for them. The page `/admin/programs` asks for the permission and lists the programs allowed so far, each with a button that removes it. It is for a deployment that adds [endpoints](/developers-guide/configuration/downstream-contract#api-endpoints) such programs call; upstream has none, and the page answers 404 unless `CONNECTED_PROGRAMS` is `true`.
+
+Supabase Auth's [OAuth 2.1 server](https://supabase.com/docs/guides/auth/oauth-server) does the rest: it takes the program's request, sends the administrator to the page and issues the program's token. To switch it on:
+
+1. In `apps/supabase/supabase/config.toml`, set `enabled = true` under `[auth.oauth_server]`. `authorization_url_path` is already `/admin/programs`, and it is joined to `site_url`, which in host mode must be the central host. In a hosted project the same three settings are `oauth_server_enabled`, `oauth_server_authorization_path` and `oauth_server_allow_dynamic_registration` of the auth configuration. The Terraform module does not send them yet, and the hosted API has not been tried with them.
+2. Set `CONNECTED_PROGRAMS=true` for the frontend.
+3. Register each program with Supabase Auth, or set `allow_dynamic_registration = true` to let programs register themselves. Anyone can then register one under any name, so the page tells the administrator that the program chose its own.
+
+**What an allowed program can do.** Its token is the user's own with the program's id in the claim `client_id`, so it reaches everything the user can, in every project, through the endpoints and through Supabase's own API. The scopes a program asks for do not limit that. To narrow it, compare `auth.jwt() ->> 'client_id'` in the database's policies and functions. Removing a program ends its sessions, and `readBearerCaller` refuses its token at once; Supabase's data API, which checks only the signature, accepts the token until it expires.
+
 ## Downstream pages
 
-A deployment that keeps its own repository adds Admin App pages, navigation entries and a project selection without editing an upstream file, by adding files under its overlay directory, `instance/`:
+A deployment that keeps its own repository adds Admin App pages, API endpoints, navigation entries and a project selection without editing an upstream file, by adding files under its overlay directory, `instance/`:
 
 - **Pages.** Each directory `instance/admin/pages/<page>/` is a page, served at `/admin/[<project>/]ext/<page>` by one upstream route. Its `Page.svelte` renders it, and its optional `page.server.ts` adds a `load` and named actions. The page runs behind the same protected layout and admin gate as every other Admin App page. Modules the pages share go under `instance/admin/lib/`.
 - **Navigation entries.** `instance/admin/nav.json` lists entries drawn after the Admin App's own, each linking to a page in the current project.
+- **API endpoints.** Each directory `instance/api/<endpoint>/` is an endpoint for other programs, served at `/api/ext/<endpoint>`. It decides itself who may call it.
 - **Project selection.** `instance/admin/ProjectSelection.svelte`, when present, is drawn at the top of the signed-in part of the menu with the caller's admin projects. Upstream ships no project selection of its own.
 
 A page translates its own `ext.` messages, builds its screens from the Admin App's kit components and reads through the admin writer, importing only the two public modules `$extension` and `$extension-server`. Every rule, the public imports and the guard that holds them, `yarn assert:downstream-contract`, are in the [Downstream contract](/developers-guide/configuration/downstream-contract), with a worked example drawn from the fixture in `tests/downstream-fixture/`.

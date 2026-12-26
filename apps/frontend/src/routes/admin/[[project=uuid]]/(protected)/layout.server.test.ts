@@ -34,7 +34,8 @@ const {
   listCallerProjects,
   projectResolution,
   registry,
-  featureEnabled
+  featureEnabled,
+  privateEnv
 } = vi.hoisted(() => ({
   createDataWriter: vi.fn(),
   getBasicUserData: vi.fn(),
@@ -44,10 +45,12 @@ const {
   listCallerProjects: vi.fn(),
   projectResolution: vi.fn(),
   registry: { hasProjectSelection: false },
-  featureEnabled: vi.fn()
+  featureEnabled: vi.fn(),
+  privateEnv: {} as Record<string, string | undefined>
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
+vi.mock('#lib/server/privateEnv.ts', () => ({ env: privateEnv }));
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
 vi.mock('#lib/api/adminWriter.ts', () => ({ listCallerProjects }));
 vi.mock('#lib/server/admin/requireFeature.ts', () => ({ featureEnabled }));
@@ -387,6 +390,20 @@ describe("the Admin App's protected server load", () => {
 
     expect(updateUserSettings).not.toHaveBeenCalled();
     expect(data).toEqual({ admitted: true, gate: null, user, disabledFeatures: [], permissions: null });
+  });
+
+  it('says that programs may act for the user only while the deployment allows it', async () => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(true));
+    for (const [value, expected] of [
+      ['true', true],
+      ['false', undefined],
+      [undefined, undefined]
+    ] as const) {
+      privateEnv.CONNECTED_PROGRAMS = value;
+      const data = (await runLoad(makeEvent([ADMIN_GRANT]))) as { connectedPrograms?: true };
+      expect(data.connectedPrograms, `${value}`).toBe(expected);
+    }
   });
 
   it('answers a failed read with a session left with a 503 in the reader’s language, and signs nobody out', async () => {

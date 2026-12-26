@@ -42,6 +42,7 @@ environment_values = {
   ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
   ANALYTICS_FLUSH_INTERVAL_MS = "2000"
   DEPLOYMENT_DIAGNOSTICS      = "false"
+  CONNECTED_PROGRAMS          = "false"
   # The two URLs verbatim from https://openvaa.test.idura.broker/.well-known/openid-configuration.
   PUBLIC_IDENTITY_PROVIDER_CLIENT_ID = "urn:my:application:identifier:498295"
   IDENTITY_PROVIDER_JWKS_URI         = "https://openvaa.test.idura.broker/.well-known/jwks"

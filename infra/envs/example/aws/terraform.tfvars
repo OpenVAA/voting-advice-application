@@ -54,6 +54,7 @@ environment_values = {
   ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
   ANALYTICS_FLUSH_INTERVAL_MS = "2000"
   DEPLOYMENT_DIAGNOSTICS      = "false"
+  CONNECTED_PROGRAMS          = "false"
   # With identity_provider_type set. Stand-ins: take the two URLs from the provider's live openid-configuration, verbatim.
   # ```hcl
   # PUBLIC_IDENTITY_PROVIDER_CLIENT_ID = "replace-with-your-client-id"
