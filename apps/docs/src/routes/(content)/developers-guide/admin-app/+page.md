@@ -284,6 +284,8 @@ No user writes, changes or deletes a row.
 
 Candidates, factions, alliances, nominations, answers, invitations and accounts are never copied, and neither are images and the branding. Rows are matched by external id and nothing is deleted. Each part is written as a whole or not at all, and the copy stops at the first part that fails. Copying again therefore finishes an interrupted copy without duplicates. It also puts back a copied value that was changed in the target since, but never changes what a question asks once it has answers there.
 
+A project's set-up can also be published as a template, which administrators of other projects copy from without any access to the project itself. `publishProjectTemplate` of `projectTemplate.ts` stores what a copy would read of the project, for a global admin alone, and `projectTemplateSource` gives the stored template as the source of `copyProject`. Any holder of `project.edit_app_settings` on some project can read every template, so publish only what all of them may see. A template stays as it was published until it is published again, and `withdrawProjectTemplate` removes it; projects made from it keep what they copied. A template stored by an older version of the format answers `outdated` and has to be published again.
+
 ## Adding a collection
 
 A collection of the project's rows, such as the elections or the factions, gets its list, editor, import and export from one description. Page code is written only for what is particular to it. `apps/frontend/src/lib/admin/structure/structure.ts` describes three collections and is the example to follow.

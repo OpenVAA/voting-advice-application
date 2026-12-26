@@ -93,7 +93,7 @@ New files go under `instance/static/ext/` and are served at `/ext/…`, beside e
 A downstream imports upstream code from two modules only:
 
 - **`$extension`** (client-safe): `t`; `getLocale`, the locale the page is shown in; `supportedLocales` and `FEATURE_KEYWORDS`, the languages and the features a project may have; the types `AdminExtensionPageProps`, `ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry`, `ExtensionMessageKey`, `AdminColumn` and `IconName`; and the components `AdminPage`, `AdminTable`, `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `AdminDialog`, `ConfirmDialog`, `Button`, `Input`, `Select`, `Icon` and `Loading`, each with its `*Props` type. `Input` passes `maxlength` and `readonly` to its control, as it does `autocomplete` and `name`.
-- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `exportProject`, `importProject` and `copyProject`, `PROJECT_COPY_PARTS`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, the page sizes `ACCOUNTS_PAGE_SIZE`, `PENDING_TASKS_PAGE_SIZE`, `PROJECT_HISTORY_PAGE_SIZE`, `PROJECT_PEOPLE_PAGE_SIZE` and `SUPPORT_TICKETS_PAGE_SIZE`, `AdminActionFailure`, the types `ProjectExportOptions`, `ProjectExportOutcome`, `ProjectImportNotice`, `ProjectImportOptions`, `ProjectImportOutcome`, `ProjectCopyFailure`, `ProjectCopyOptions`, `ProjectCopyPart`, `ProjectCopyPartOutcome` and `ProjectCopyResult`, and the argument and outcome types of the writer methods named below, which the block at the end lists. `exportProject` and `importProject` move the [content of a project](/developers-guide/admin-app#project-file) as one document. They take an admin writer and act on its project, so a writer made with `createAdminWriter({ fetch, client, projectId, … })` for each of two projects copies one into the other, under the caller's own permissions in both. An export counts the images, nominations and answers it leaves out. An import that is made, or that would write nothing, answers `notices`, each with its `code` and, for a notice of one row, the row's `kind` and `external_id`, and `leftOutLinks`, the number of stored links that the file's lists leave out. They are kept unless `removeLinks` is true. `copyProject` copies the [set-up of a project](/developers-guide/admin-app#copying-a-project) in parts, from the project of one writer into that of another, and answers what became of each part.
+- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `exportProject`, `importProject` and `copyProject`, `PROJECT_COPY_PARTS`, `publishProjectTemplate` and `projectTemplateSource`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, the page sizes `ACCOUNTS_PAGE_SIZE`, `PENDING_TASKS_PAGE_SIZE`, `PROJECT_HISTORY_PAGE_SIZE`, `PROJECT_PEOPLE_PAGE_SIZE` and `SUPPORT_TICKETS_PAGE_SIZE`, `AdminActionFailure`, the types `ProjectExportOptions`, `ProjectExportOutcome`, `ProjectImportNotice`, `ProjectImportOptions`, `ProjectImportOutcome`, `ProjectCopyFailure`, `ProjectCopyOptions`, `ProjectCopyPart`, `ProjectCopyPartOutcome`, `ProjectCopyResult`, `ProjectCopySource`, `PublishTemplateOutcome` and `ProjectTemplateSourceOutcome`, and the argument and outcome types of the writer methods named below, which the block at the end lists. `exportProject` and `importProject` move the [content of a project](/developers-guide/admin-app#project-file) as one document. They take an admin writer and act on its project, so a writer made with `createAdminWriter({ fetch, client, projectId, … })` for each of two projects copies one into the other, under the caller's own permissions in both. An export counts the images, nominations and answers it leaves out. An import that is made, or that would write nothing, answers `notices`, each with its `code` and, for a notice of one row, the row's `kind` and `external_id`, and `leftOutLinks`, the number of stored links that the file's lists leave out. They are kept unless `removeLinks` is true. `copyProject` copies the [set-up of a project](/developers-guide/admin-app#copying-a-project) in parts, from the project of one writer into that of another, and answers what became of each part.
 
 Besides those two, a downstream file may import only the framework: `svelte`, `svelte/*`, `$app/*` and `@sveltejs/kit`. No other upstream module is a supported import. A downstream cannot add a package, because it cannot edit `package.json`.
 
@@ -103,6 +103,7 @@ The guarded depth: the exported names and printed types of both modules; every m
 
 - **Accounts:** `listAccounts`, `createAccount`, `renameAccount`, `setUpAccount`, `setAccountLimits`, `suspendAccount` and `resumeAccount`.
 - **Projects:** `listProjectsOverview`, `listProjectHistory`, `listProjectNews`, `createProject`, `renameProject`, `deleteProject`, `setProjectStatus`, `setProjectFeatures`, `suspendProject` and `resumeProject`.
+- **Templates:** `listProjectTemplates` and `withdrawProjectTemplate`.
 - **Hosts:** `addProjectSubdomain`, `setPrimaryProjectHost` and `removeProjectHost`.
 - **People:** `listProjectPeople`, `inviteProjectMember`, `deleteInvitation` and `revokeGrant`, and for an account's own admins `listAccountPeople`, `inviteAccountAdmin`, `withdrawAccountInvitation` and `revokeAccountAdmin`.
 - **Queues over many projects:** `listPendingTasksAcross` and `listSupportTicketsAcross`.
@@ -261,6 +262,7 @@ method SupabaseAdminWriter.listPendingTasksAcross: ({ projectIds, kind, q, page 
 method SupabaseAdminWriter.listProjectHistory: (projectId: string, page: number) => Promise<ProjectHistoryOutcome>
 method SupabaseAdminWriter.listProjectNews: (page: number) => Promise<ProjectNewsOutcome>
 method SupabaseAdminWriter.listProjectPeople: ({ scope, page }: ProjectPeopleQuery) => Promise<ProjectPeopleOutcome>
+method SupabaseAdminWriter.listProjectTemplates: () => Promise<ProjectTemplatesOutcome>
 method SupabaseAdminWriter.listProjectsOverview: ({ projectId, accountId, status, q, page }: ProjectsOverviewQuery) => Promise<ProjectsOverviewOutcome>
 method SupabaseAdminWriter.listSupportTicketsAcross: ({ projectIds, status, category, q, page }: SupportTicketsAcrossQuery) => Promise<SupportTicketsAcrossOutcome>
 method SupabaseAdminWriter.removeProjectHost: (projectId: string, host: string) => Promise<ProjectHostOutcome>
@@ -278,6 +280,7 @@ method SupabaseAdminWriter.setUpAccount: ({ key, accountName, projectName, defau
 method SupabaseAdminWriter.suspendAccount: (accountId: string, reason: string) => Promise<AccountOperationOutcome>
 method SupabaseAdminWriter.suspendProject: (projectId: string, reason: string) => Promise<AccountOperationOutcome>
 method SupabaseAdminWriter.withdrawAccountInvitation: (accountId: string, invitationId: string) => Promise<WithdrawAccountInvitationOutcome>
+method SupabaseAdminWriter.withdrawProjectTemplate: (projectId: string) => Promise<AccountOperationOutcome>
 module $extension export AdminDialog: LegacyComponentType
 module $extension export AdminPage: LegacyComponentType
 module $extension export AdminTable: LegacyComponentType
@@ -331,6 +334,8 @@ module $extension-server export forbidden: () => ActionFailure<{ type: "error"; 
 module $extension-server export importProject: (writer: ProjectWriter, document: unknown, { locales, confirmed, removeLinks }: ProjectImportOptions) => Promise<ProjectImportOutcome>
 module $extension-server export internalError: (logPrefix: string, call: string) => ActionFailure<{ type: "error"; error: string; }>
 module $extension-server export listCallerProjects: (source: { locals: { supabase: SupabaseClient<SupabaseDatabase>; }; }) => Promise<UserProjectsOutcome>
+module $extension-server export projectTemplateSource: (writer: Pick<AdminWriter, "getProjectTemplate">, projectId: string) => Promise<ProjectTemplateSourceOutcome>
+module $extension-server export publishProjectTemplate: (writer: AdminWriter, projectId: string, description: string) => Promise<PublishTemplateOutcome>
 module $extension-server export setProjectLocalesAndRefresh: (writer: Pick<ReturnType<typeof createAdminWriter>, "setProjectLocales">, projectId: string, locales: ReadonlyArray<string> | null, defaultLocale: string, source?: Pick<ProjectLocalesSource, "forget">) => Promise<SetProjectLocalesOutcome>
 module $extension-server export type AccountLimits: AccountLimits
 module $extension-server export type AccountOperationOutcome: AccountOperationOutcome
@@ -354,6 +359,7 @@ module $extension-server export type ProjectCopyOptions: ProjectCopyOptions
 module $extension-server export type ProjectCopyPart: "organizations" | "questions" | "settings" | "structure" | "texts"
 module $extension-server export type ProjectCopyPartOutcome: ProjectCopyPartOutcome
 module $extension-server export type ProjectCopyResult: ProjectCopyResult
+module $extension-server export type ProjectCopySource: ProjectCopySource
 module $extension-server export type ProjectExportOptions: ProjectExportOptions
 module $extension-server export type ProjectExportOutcome: ProjectExportOutcome
 module $extension-server export type ProjectHistoryOutcome: ProjectHistoryOutcome
@@ -364,8 +370,11 @@ module $extension-server export type ProjectImportOutcome: ProjectImportOutcome
 module $extension-server export type ProjectNewsOutcome: ProjectNewsOutcome
 module $extension-server export type ProjectPeopleOutcome: ProjectPeopleOutcome
 module $extension-server export type ProjectPeopleQuery: ProjectPeopleQuery
+module $extension-server export type ProjectTemplateSourceOutcome: ProjectTemplateSourceOutcome
+module $extension-server export type ProjectTemplatesOutcome: ProjectTemplatesOutcome
 module $extension-server export type ProjectsOverviewOutcome: ProjectsOverviewOutcome
 module $extension-server export type ProjectsOverviewQuery: ProjectsOverviewQuery
+module $extension-server export type PublishTemplateOutcome: PublishTemplateOutcome
 module $extension-server export type RenameOutcome: RenameOutcome
 module $extension-server export type RevokeAccountAdminOutcome: RevokeAccountAdminOutcome
 module $extension-server export type RevokeGrantOutcome: RevokeGrantOutcome
@@ -461,8 +470,23 @@ outcome ProjectPeopleOutcome: { type: "failure"; }
 outcome ProjectPeopleOutcome: { type: "forbidden"; }
 outcome ProjectPeopleOutcome: { type: "invalid"; }
 outcome ProjectPeopleOutcome: { type: "success"; people: ProjectPeoplePage; }
+outcome ProjectTemplateSourceOutcome: { type: "failure"; }
+outcome ProjectTemplateSourceOutcome: { type: "forbidden"; }
+outcome ProjectTemplateSourceOutcome: { type: "not-found"; }
+outcome ProjectTemplateSourceOutcome: { type: "outdated"; }
+outcome ProjectTemplateSourceOutcome: { type: "success"; source: ProjectCopySource; }
+outcome ProjectTemplatesOutcome: { type: "failure"; }
+outcome ProjectTemplatesOutcome: { type: "forbidden"; }
+outcome ProjectTemplatesOutcome: { type: "invalid"; }
+outcome ProjectTemplatesOutcome: { type: "success"; templates: ProjectTemplates; }
 outcome ProjectsOverviewOutcome: { type: "failure"; }
 outcome ProjectsOverviewOutcome: { type: "success"; page: ProjectsOverviewPage; }
+outcome PublishTemplateOutcome: { type: "failure"; }
+outcome PublishTemplateOutcome: { type: "forbidden"; }
+outcome PublishTemplateOutcome: { type: "invalid"; }
+outcome PublishTemplateOutcome: { type: "not-found"; }
+outcome PublishTemplateOutcome: { type: "success"; }
+outcome PublishTemplateOutcome: { type: "unfit"; }
 outcome RenameOutcome: { type: "failure"; }
 outcome RenameOutcome: { type: "invalid"; }
 outcome RenameOutcome: { type: "not-changed"; }
@@ -720,7 +744,7 @@ type ProjectChoice.id: string
 type ProjectChoice.name: string
 type ProjectChoice.status: "active" | "archived" | "suspended"
 type ProjectCopyOptions.parts: readonly ("organizations" | "questions" | "settings" | "structure" | "texts")[]
-type ProjectCopyOptions.source: SupabaseAdminWriter
+type ProjectCopyOptions.source: ProjectCopySource
 type ProjectCopyOptions.target: SupabaseAdminWriter
 type ProjectExportOptions.addresses?: boolean | undefined
 type ProjectExportOptions.answers?: boolean | undefined

@@ -241,6 +241,28 @@ export const ProjectNewsPageSchema = z.strictObject({
 /** One page of the news of projects. */
 export type ProjectNewsPage = z.infer<typeof ProjectNewsPageSchema>;
 
+/** The answer of `project_templates`: the published templates by the name of the project each was taken from. */
+export const ProjectTemplatesSchema = z.array(
+  z.strictObject({
+    project_id: z.string(),
+    name: z.string(),
+    description: z.string(),
+    published_at: z.string()
+  })
+);
+
+/** The published templates. */
+export type ProjectTemplates = z.infer<typeof ProjectTemplatesSchema>;
+
+/** The answer of `project_template`: a template's content and the version of its format. */
+export const ProjectTemplateSchema = z.strictObject({
+  version: z.number().int(),
+  content: z.record(z.string(), z.unknown())
+});
+
+/** A template's content and the version of its format. */
+export type ProjectTemplate = z.infer<typeof ProjectTemplateSchema>;
+
 /** The answer of `set_up_account`: what the set-up made, and whether this call made it or an earlier one with the same key. */
 export const AccountSetUpReplySchema = z.strictObject({
   account_id: z.string(),

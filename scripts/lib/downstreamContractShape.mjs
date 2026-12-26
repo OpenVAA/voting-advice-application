@@ -49,6 +49,7 @@ const NAMED_WRITER_METHODS = [
   'listProjectHistory',
   'listProjectNews',
   'listProjectsOverview',
+  'listProjectTemplates',
   'listSupportTicketsAcross',
   'removeProjectHost',
   'renameAccount',
@@ -64,7 +65,8 @@ const NAMED_WRITER_METHODS = [
   'setUpAccount',
   'suspendAccount',
   'suspendProject',
-  'withdrawAccountInvitation'
+  'withdrawAccountInvitation',
+  'withdrawProjectTemplate'
 ];
 /** The exported object types whose members are guarded besides every `*Props`, `*Query` and `*Options` type. */
 const NAMED_MEMBER_TYPES = ['AccountLimits', 'AdminNavEntry', 'ProjectChoice'];

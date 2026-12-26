@@ -4,7 +4,9 @@ import {
   AccountsPageSchema,
   ProjectHistoryPageSchema,
   ProjectNewsPageSchema,
-  ProjectsOverviewPageSchema
+  ProjectsOverviewPageSchema,
+  ProjectTemplateSchema,
+  ProjectTemplatesSchema
 } from '@openvaa/app-shared';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { isPlaceholderAddress } from '#lib/contestant/utils/identityProviderAccount.ts';
@@ -18,8 +20,11 @@ import type {
   PROJECT_STATUSES,
   ProjectHistoryPage,
   ProjectNewsPage,
-  ProjectsOverviewPage
+  ProjectsOverviewPage,
+  ProjectTemplate,
+  ProjectTemplates
 } from '@openvaa/app-shared';
+import type { Json } from '@openvaa/supabase-types';
 import type { DataWriterConfig } from '../supabaseAdapter.type';
 import type { AdminRpcRefusal } from './adminRpcOutcome';
 
@@ -83,6 +88,13 @@ export const PROJECT_NEWS_PAGE_SIZE = 20;
 
 /** The outcome of reading one page of the news of projects. A caller who manages no account's projects reads an empty page. */
 export type ProjectNewsOutcome = { type: 'success'; page: ProjectNewsPage } | { type: 'failure' };
+
+/** The outcome of reading the published templates. `forbidden`: the caller administers no project. */
+export type ProjectTemplatesOutcome = { type: 'success'; templates: ProjectTemplates } | AdminRpcRefusal;
+
+/** The outcome of reading one template. `not-found`: the project publishes none. */
+export type ProjectTemplateOutcome =
+  { type: 'success'; template: ProjectTemplate } | { type: 'not-found' } | AdminRpcRefusal;
 
 /**
  * The refusals of a new project. `invalid`: an argument the function does not take, or a row a CHECK constraint other than the locales check refuses. `invalid-label`, `reserved-label`, `no-tenant-zone` and `host-taken` refuse the subdomain: no DNS label, one the deployment reserves, a deployment without a tenant zone, a host another project holds. `invalid-locales`: the default or a listed locale is outside this deployment's pool, `supportedLocales`, or the list is empty, repeats a code or leaves out the default; a locale outside the pool is refused before any request. `project-limit`: the account already holds as many projects as it may.
@@ -277,6 +289,62 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
     const parsed = ProjectNewsPageSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('admin_project_news', parsed.error);
     return { type: 'success', page: parsed.data };
+  }
+
+  /** The published templates by name, without their content. */
+  async listProjectTemplates(): Promise<ProjectTemplatesOutcome> {
+    const { data, error } = await this.supabase.rpc('project_templates');
+    if (error) {
+      reportRpcFailure('project_templates', error.code);
+      return rpcRefusalOf(error, ['forbidden']);
+    }
+    const parsed = ProjectTemplatesSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('project_templates', parsed.error);
+    return { type: 'success', templates: parsed.data };
+  }
+
+  /**
+   * The content of the template the project named publishes, which any administrator may read and copy from.
+   * @param projectId - The project.
+   */
+  async getProjectTemplate(projectId: string): Promise<ProjectTemplateOutcome> {
+    const { data, error } = await this.supabase.rpc('project_template', { p_project_id: projectId });
+    if (error) {
+      reportRpcFailure('project_template', error.code);
+      return rpcRefusalOf(error, ['notFound', 'forbidden']);
+    }
+    const parsed = ProjectTemplateSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('project_template', parsed.error);
+    return { type: 'success', template: parsed.data };
+  }
+
+  /**
+   * Publish content as the template of the project named, in place of what it published before. For a global admin alone.
+   * @param projectId - The project.
+   * @param description - What the template holds, in at most 1000 characters.
+   * @param template - The content and the version of its format.
+   */
+  async writeProjectTemplate(
+    projectId: string,
+    description: string,
+    { version, content }: ProjectTemplate
+  ): Promise<AccountOperationOutcome> {
+    const { error } = await this.supabase.rpc('publish_project_template', {
+      p_project_id: projectId,
+      p_description: description,
+      p_version: version,
+      p_content: content as Json
+    });
+    return accountOperationOutcomeOf('publish_project_template', error);
+  }
+
+  /**
+   * Publish the template of the project named no longer. Projects made from it keep what they copied.
+   * @param projectId - The project.
+   */
+  async withdrawProjectTemplate(projectId: string): Promise<AccountOperationOutcome> {
+    const { error } = await this.supabase.rpc('withdraw_project_template', { p_project_id: projectId });
+    return accountOperationOutcomeOf('withdraw_project_template', error);
   }
 
   /**

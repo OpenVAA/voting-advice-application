@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { copyProject } from './projectCopy';
+import { projectTemplateSource, publishProjectTemplate } from './projectTemplate';
 import type { AdminWriter, CollectionRow } from '#lib/api/adminWriter.ts';
 import type { ProjectCopyPart } from './projectCopy';
 
@@ -164,5 +165,80 @@ describe('the texts', () => {
     target.saveTextOverrides.mockResolvedValue({ type: 'changed' });
     const [{ outcome }] = await copy(projectWriter({ texts: { a: { en: 'x' } } }), target, 'texts');
     expect(outcome).toEqual({ type: 'failed', reason: 'changed' });
+  });
+});
+
+describe('a template', () => {
+  const PROJECT = '00000000-0000-4000-8000-000000000001';
+
+  /** A writer of the project that keeps what is published and gives it back as the database does. */
+  function templateWriter(content: Content) {
+    let stored: { version: number; content: unknown } | undefined;
+    return {
+      ...projectWriter(content),
+      writeProjectTemplate: vi.fn(async (_id: string, _description: string, template: typeof stored) => {
+        stored = JSON.parse(JSON.stringify(template));
+        return { type: 'success' };
+      }),
+      getProjectTemplate: vi.fn(async () => (stored ? { type: 'success', template: stored } : { type: 'not-found' }))
+    };
+  }
+
+  function publish(writer: object) {
+    return publishProjectTemplate(writer as AdminWriter, PROJECT, 'A national election');
+  }
+
+  function sourceOf(writer: object) {
+    return projectTemplateSource(writer as AdminWriter, PROJECT);
+  }
+
+  it('is copied from as the project it was taken from', async () => {
+    const content: Content = {
+      rows: {
+        ...GROUPS,
+        elections: [row('from', 'council', { name: { en: 'Council' }, constituency_group_ids: ['from-towns'] })],
+        organizations: [row('from', 'greens', { name: { en: 'Greens' } })]
+      },
+      settings: { elections: { startFromConstituencyGroup: 'from-towns' } },
+      texts: { 'a.b': { en: 'Hello' } }
+    };
+    const parts = ['structure', 'organizations', 'settings', 'texts'] as const;
+    const writer = templateWriter(content);
+    expect(await publish(writer)).toEqual({ type: 'success' });
+    const template = await sourceOf(writer);
+    if (template.type !== 'success') throw new Error(template.type);
+    const [fromProject, fromTemplate] = [projectWriter({}), projectWriter({})];
+    const expected = await copy(projectWriter(content), fromProject, ...parts);
+    expect(expected.map(({ outcome }) => outcome.type)).not.toContain('failed');
+    expect(await copy(template.source, fromTemplate, ...parts)).toEqual(expected);
+    for (const write of ['importProject', 'saveAppSettings', 'saveTextOverrides'] as const)
+      expect(fromTemplate[write].mock.calls).toEqual(fromProject[write].mock.calls);
+  });
+
+  it('holds nothing that belongs to the project alone', async () => {
+    const writer = templateWriter({
+      settings: { access: { voterApp: true }, admin: { email: 'own@example.org' }, header: { showHelp: true } }
+    });
+    await publish(writer);
+    const [, , template] = writer.writeProjectTemplate.mock.calls[0];
+    expect(template?.content).toMatchObject({ settings: { header: { showHelp: true } } });
+    expect(JSON.stringify(template)).not.toMatch(/own@example|voterApp/);
+    const columns = writer.listCollectionRows.mock.calls.flatMap(([, read]: Array<unknown>) => read);
+    expect(columns).not.toContain('answers');
+  });
+
+  it('is not published when a row could not be copied', async () => {
+    const writer = templateWriter({ rows: { constituencies: [row('from', null, { name: { en: 'X' } })] } });
+    expect(await publish(writer)).toEqual({ type: 'unfit' });
+    expect(writer.writeProjectTemplate).not.toHaveBeenCalled();
+  });
+
+  it('is not copied from in another version or shape', async () => {
+    const writer = templateWriter({});
+    expect(await sourceOf(writer)).toEqual({ type: 'not-found' });
+    writer.getProjectTemplate.mockResolvedValueOnce({ type: 'success', template: { version: 0, content: {} } });
+    expect(await sourceOf(writer)).toEqual({ type: 'outdated' });
+    writer.getProjectTemplate.mockResolvedValueOnce({ type: 'success', template: { version: 1, content: {} } });
+    expect(await sourceOf(writer)).toEqual({ type: 'outdated' });
   });
 });

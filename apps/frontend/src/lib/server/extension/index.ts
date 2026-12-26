@@ -34,6 +34,7 @@ export {
   type ProjectPeopleQuery,
   type ProjectsOverviewOutcome,
   type ProjectsOverviewQuery,
+  type ProjectTemplatesOutcome,
   type RenameOutcome,
   type RevokeAccountAdminOutcome,
   type RevokeGrantOutcome,
@@ -72,5 +73,13 @@ export {
   type ProjectCopyOptions,
   type ProjectCopyPart,
   type ProjectCopyPartOutcome,
-  type ProjectCopyResult
+  type ProjectCopyResult,
+  type ProjectCopySource
 } from '#lib/server/admin/projectCopy.ts';
+/** The publishing of a project's set-up as a template, and the template as the source of a copy. */
+export {
+  projectTemplateSource,
+  type ProjectTemplateSourceOutcome,
+  publishProjectTemplate,
+  type PublishTemplateOutcome
+} from '#lib/server/admin/projectTemplate.ts';

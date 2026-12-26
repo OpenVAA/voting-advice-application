@@ -114,6 +114,27 @@ describe('SupabaseAccountAdminWriter', () => {
     expect(client.rpc).toHaveBeenLastCalledWith('admin_projects', { p_project_id: PROJECT, p_offset: 0, p_limit: 50 });
   });
 
+  it('lists, reads, publishes and withdraws templates', async () => {
+    const templates = [{ project_id: PROJECT, name: 'A', description: 'B', published_at: '2026-12-26T10:00:00+00:00' }];
+    client.rpc.mockResolvedValueOnce({ data: templates, error: null });
+    await expect(writer.listProjectTemplates()).resolves.toEqual({ type: 'success', templates });
+    const template = { version: 1, content: { rows: {} } };
+    client.rpc.mockResolvedValueOnce({ data: template, error: null });
+    await expect(writer.getProjectTemplate(PROJECT)).resolves.toEqual({ type: 'success', template });
+    client.rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0002' } });
+    await expect(writer.getProjectTemplate(PROJECT)).resolves.toEqual({ type: 'not-found' });
+    client.rpc.mockResolvedValue({ data: null, error: null });
+    await expect(writer.writeProjectTemplate(PROJECT, 'B', template)).resolves.toEqual({ type: 'success' });
+    expect(client.rpc).toHaveBeenLastCalledWith('publish_project_template', {
+      p_project_id: PROJECT,
+      p_description: 'B',
+      p_version: 1,
+      p_content: template.content
+    });
+    client.rpc.mockResolvedValue({ data: null, error: { code: '42501' } });
+    await expect(writer.withdrawProjectTemplate(PROJECT)).resolves.toEqual({ type: 'forbidden' });
+  });
+
   it("reads a page of a project's history and tells its refusals apart", async () => {
     const page = { rows: [], total: 0 };
     client.rpc.mockResolvedValueOnce({ data: page, error: null });

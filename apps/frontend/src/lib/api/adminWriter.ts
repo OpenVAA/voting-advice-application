@@ -31,6 +31,8 @@ export type {
   ProjectNewsOutcome,
   ProjectsOverviewOutcome,
   ProjectsOverviewQuery,
+  ProjectTemplateOutcome,
+  ProjectTemplatesOutcome,
   RenameOutcome,
   RevokeAccountAdminOutcome,
   SetUpAccountOptions,

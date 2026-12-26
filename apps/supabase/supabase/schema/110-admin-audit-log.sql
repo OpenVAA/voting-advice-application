@@ -88,7 +88,9 @@ CREATE TABLE public.admin_audit_log (
       'account.rename',
       'account.limits',
       'suspension.add',
-      'suspension.lift'
+      'suspension.lift',
+      'template.publish',
+      'template.withdraw'
     )
   ),
   -- The entity pair is both set or both unset, an entity row has a project, and details is a JSON object.

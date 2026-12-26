@@ -548,6 +548,16 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
       );
       expect(await writerOf(PA, P).listProjectHistory(projectId, 1)).toEqual({ type: 'forbidden' });
 
+      const template = { version: 1, content: { rows: {} } };
+      expect(await own.writeProjectTemplate(projectId, 'Set-up', template)).toEqual({ type: 'forbidden' });
+      expect(await operator.writeProjectTemplate(projectId, 'Set-up', template)).toEqual({ type: 'success' });
+      expect(await writerOf(PA, P).listProjectTemplates()).toMatchObject({
+        templates: expect.arrayContaining([expect.objectContaining({ project_id: projectId, description: 'Set-up' })])
+      });
+      expect(await writerOf(PA, P).getProjectTemplate(projectId)).toEqual({ type: 'success', template });
+      expect(await operator.withdrawProjectTemplate(projectId)).toEqual({ type: 'success' });
+      expect(await own.getProjectTemplate(projectId)).toEqual({ type: 'not-found' });
+
       expect(await writerOf(PA, P).deleteProject(projectId)).toEqual({ type: 'not-deleted' });
       expect(await own.deleteProject(projectId)).toEqual({ type: 'success' });
     },

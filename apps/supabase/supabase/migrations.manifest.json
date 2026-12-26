@@ -308,6 +308,10 @@
     {
       "file": "00076_closed_project_mails_nobody.sql",
       "sha256": "6163d64b1c02b69eec593d71b9d3af452c44db44534aca5b236ef29f3765e632"
+    },
+    {
+      "file": "00077_project_templates.sql",
+      "sha256": "fd3d9507a3c6b7f19080c11ac3ada216ba8b8f1690c00184ab1af7e7266de99e"
     }
   ]
 }

@@ -2055,6 +2055,12 @@ export type Database = {
       project_locale_settings: { Args: { p_project_id: string }; Returns: Json };
       project_open_for_voters: { Args: { p_project_id: string }; Returns: boolean };
       project_primary_host: { Args: { p_project_id: string }; Returns: string };
+      project_template: { Args: { p_project_id: string }; Returns: Json };
+      project_templates: { Args: never; Returns: Json };
+      publish_project_template: {
+        Args: { p_content: Json; p_description: string; p_project_id: string; p_version: number };
+        Returns: undefined;
+      };
       purge_support_tickets: { Args: Record<PropertyKey, never>; Returns: number };
       recovery_link_request: { Args: { p_email: string; p_project_id: string }; Returns: Json };
       referenced_storage_paths: { Args: { p_row: Json }; Returns: Array<string> };
@@ -2177,6 +2183,7 @@ export type Database = {
       };
       validate_image: { Args: { p_val: Json }; Returns: undefined };
       withdraw_account_invitation: { Args: { p_account_id: string; p_invitation_id: string }; Returns: undefined };
+      withdraw_project_template: { Args: { p_project_id: string }; Returns: undefined };
     };
     Enums: {
       category_type: 'info' | 'opinion';

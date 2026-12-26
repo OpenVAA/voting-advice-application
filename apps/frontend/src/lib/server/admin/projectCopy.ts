@@ -17,8 +17,9 @@ import { questionReader } from './questionReader';
 import { readStoredRows } from './storedRows';
 import type { ImportIssue } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { StoredMember } from '#lib/admin/settings/settingsForm.ts';
-import type { AdminWriter, SaveSettingsOutcome, TextOverrides } from '#lib/api/adminWriter.ts';
+import type { AdminWriter, ProjectSettings, SaveSettingsOutcome, TextOverrides } from '#lib/api/adminWriter.ts';
 import type { ProjectImportOutcome } from './projectContent';
+import type { QuestionReadWriter } from './questionReader';
 import type { StoredRead } from './storedRows';
 
 /**
@@ -33,9 +34,17 @@ export const PROJECT_COPY_PARTS = ['structure', 'questions', 'organizations', 's
 /** A part of a project that can be copied. */
 export type ProjectCopyPart = (typeof PROJECT_COPY_PARTS)[number];
 
-/** The two projects, each by the caller's writer of it, and the parts to copy. */
+/** What a copy reads of its source: a writer of the source project does it, and so does a template. */
+export type ProjectCopySource = QuestionReadWriter &
+  Pick<AdminWriter, 'getStoredCustomization' | 'getStoredSettings' | 'listCollectionRows'> & {
+    getProjectSettings: () => Promise<
+      { type: 'success'; project: Pick<ProjectSettings, 'default_locale' | 'locales'> } | { type: 'failure' }
+    >;
+  };
+
+/** What is copied from, the caller's writer of the project copied into, and the parts to copy. */
 export type ProjectCopyOptions = {
-  source: AdminWriter;
+  source: ProjectCopySource;
   target: AdminWriter;
   parts: ReadonlyArray<ProjectCopyPart>;
 };
@@ -64,10 +73,10 @@ export type ProjectCopyPartOutcome =
 export type ProjectCopyResult = Array<{ part: ProjectCopyPart; outcome: ProjectCopyPartOutcome }>;
 
 /** The settings that are not copied: who may use the app now, the project's own contact and sender name, and the downstream's own member. */
-const OWN_SETTINGS: ReadonlyArray<string> = ['access', 'admin', 'ext', 'headerStyle', 'mail'];
+export const OWN_SETTINGS: ReadonlyArray<string> = ['access', 'admin', 'ext', 'headerStyle', 'mail'];
 
 /** The entity format with the organizations alone, so that no other entity is read or can stop the copy. */
-const ORGANIZATION_FORMAT = defineInterchangeFormat({
+export const ORGANIZATION_FORMAT = defineInterchangeFormat({
   format: ENTITY_FORMAT.format,
   version: ENTITY_FORMAT.version,
   collections: { organizations: ORGANIZATION_COLLECTION }
@@ -113,7 +122,7 @@ function failed(reason: ProjectCopyFailure): Failed {
   return { type: 'failed', reason };
 }
 
-async function copyLocales(source: AdminWriter, target: AdminWriter): Promise<CopyLocales | Failed> {
+async function copyLocales(source: ProjectCopySource, target: AdminWriter): Promise<CopyLocales | Failed> {
   const [from, to] = await Promise.all([localesOf(source), localesOf(target)]);
   if (!from || !to) return failed('failure');
   const left = from.filter((locale) => !to.includes(locale));
@@ -121,7 +130,7 @@ async function copyLocales(source: AdminWriter, target: AdminWriter): Promise<Co
 }
 
 /** The locales a project offers, the default first, or null when they could not be read. */
-async function localesOf(writer: AdminWriter): Promise<Array<string> | null> {
+async function localesOf(writer: Pick<ProjectCopySource, 'getProjectSettings'>): Promise<Array<string> | null> {
   const read = await writer.getProjectSettings();
   if (read.type !== 'success') return null;
   const { locales, default_locale } = read.project;
@@ -133,12 +142,12 @@ async function localesOf(writer: AdminWriter): Promise<Array<string> | null> {
   return [value.defaultLocale, ...value.locales.filter((locale) => locale !== value.defaultLocale)];
 }
 
-async function copyStructure(source: AdminWriter, target: AdminWriter, { locales }: CopyLocales) {
+async function copyStructure(source: ProjectCopySource, target: AdminWriter, { locales }: CopyLocales) {
   return importRows(target, locales, await readStoredRows(STRUCTURE_FORMAT, source, locales), 0);
 }
 
 async function copyQuestions(
-  source: AdminWriter,
+  source: ProjectCopySource,
   target: AdminWriter,
   { locales }: CopyLocales
 ): Promise<ProjectCopyPartOutcome> {
@@ -166,7 +175,7 @@ async function copyQuestions(
   return importRows(target, locales, read, references);
 }
 
-async function copyOrganizations(source: AdminWriter, target: AdminWriter, { locales }: CopyLocales) {
+async function copyOrganizations(source: ProjectCopySource, target: AdminWriter, { locales }: CopyLocales) {
   const read = await readStoredRows(ORGANIZATION_FORMAT, source, locales, {
     virtual: ENTITY_PLANNER_KEYS,
     complete: () => ({ type: 'success' })
@@ -236,7 +245,7 @@ function failureOf(outcome: Exclude<ProjectImportOutcome, { type: 'imported' | '
   }
 }
 
-async function copySettings(source: AdminWriter, target: AdminWriter): Promise<ProjectCopyPartOutcome> {
+async function copySettings(source: ProjectCopySource, target: AdminWriter): Promise<ProjectCopyPartOutcome> {
   const [from, to, sourceIds, targetIds] = await Promise.all([
     source.getStoredSettings(),
     target.getStoredSettings(),
@@ -291,7 +300,9 @@ async function copySettings(source: AdminWriter, target: AdminWriter): Promise<P
 }
 
 /** Every row that a setting can name, as its external id under its kind and its id. A row without an external id has no counterpart. */
-async function rowIds(writer: AdminWriter): Promise<Array<[string, string]> | null> {
+async function rowIds(
+  writer: Pick<ProjectCopySource, 'listCollectionRows' | 'listQuestionInterchangeRows'>
+): Promise<Array<[string, string]> | null> {
   const [groups, elections, questions] = await Promise.all([
     writer.listCollectionRows('constituency_groups', []),
     writer.listCollectionRows('elections', []),
@@ -304,7 +315,7 @@ async function rowIds(writer: AdminWriter): Promise<Array<[string, string]> | nu
 }
 
 async function copyTexts(
-  source: AdminWriter,
+  source: ProjectCopySource,
   target: AdminWriter,
   { locales, left }: CopyLocales
 ): Promise<ProjectCopyPartOutcome> {
