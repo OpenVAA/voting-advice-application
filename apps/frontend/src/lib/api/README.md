@@ -20,6 +20,8 @@ The methods that administer projects and the support queue are in `SupabaseProje
 
 The projects the caller's grants reach are read without a writer or a project, by `listCallerProjects` in `adminWriter.ts`, through `get_user_projects`.
 
+A request that another program makes for a user carries the user's token instead of cookies. `readBearerCaller` in `bearerCaller.ts` verifies it and answers the user, with their projects and a writer of any of them. `connectedPrograms.ts` reads and answers a program's request to act for the signed-in user, over Supabase Auth's OAuth server.
+
 The outcomes and the codes they stand for (each method's TSDoc lists which of them it returns):
 
 | Outcome                    | Code                                                                                                                                                                                                     |

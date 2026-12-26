@@ -67,6 +67,8 @@ declare global {
       disabledFeatures?: ReadonlyArray<FeatureKeyword>;
       /** The admin's permissions on the project, from the protected load, or `null` when they could not be read; the Admin App does not link to a page that needs one the admin lacks. */
       permissions?: ReadonlyArray<GrantPermission> | null;
+      /** Present when the deployment lets programs act for administrators; the Admin App then links to the page of their programs. */
+      connectedPrograms?: true;
       /** The projects the Admin App's project selection offers, from the protected load while a selection is registered, or `null` when they could not be read. */
       projectChoices?: ReadonlyArray<ProjectChoice> | null;
     }

@@ -1,0 +1,23 @@
+{
+  "adminApp.programs": {
+    "list": {
+      "empty": "Ükski programm ei tohi sinu eest tegutseda.",
+      "failed": "Programme ei õnnestunud lugeda. Proovi hiljem uuesti.",
+      "intro": "Need programmid tohivad sinu eest tegutseda. Igaüks neist näeb ja saab muuta kõike, mida sinagi haldusvaates, kõigis projektides.",
+      "remove": "Eemalda {name}",
+      "removeFailed": "Programmi ei õnnestunud eemaldada. Proovi uuesti.",
+      "removed": "Programm eemaldati. See ei saa enam sinu eest tegutseda.",
+      "title": "Ühendatud programmid"
+    },
+    "navTitle": "Ühendatud programmid",
+    "request": {
+      "access": "See näeb ja saab muuta kõike, mida sinagi haldusvaates, kõigis projektides, kuni eemaldad selle oma ühendatud programmide hulgast.",
+      "allow": "Luba",
+      "caution": "Luba see ainult siis, kui alustasid seda ise programmis, mida usaldad. Programm on oma nime ise valinud.",
+      "deny": "Ära luba",
+      "gone": "Taotlus on aegunud või sellele on juba vastatud. Alusta uuesti programmis, mida soovid ühendada.",
+      "returnsTo": "Sinu vastus saadetakse aadressile {address}.",
+      "title": "Kas {name} tohib sinu eest tegutseda?"
+    }
+  }
+}

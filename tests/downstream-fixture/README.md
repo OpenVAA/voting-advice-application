@@ -9,10 +9,12 @@
 | A shared server helper                              | `instance/admin/lib/queue.server.ts`                          |
 | A navigation entry                                  | `instance/admin/nav.json`                                     |
 | The project selection                               | `instance/admin/ProjectSelection.svelte`                      |
+| An API endpoint, served at `/api/ext/preview`       | `instance/api/preview/server.ts`                              |
+| A module the endpoints share                        | `instance/api/lib/answers.ts`                                 |
 | A message namespace, `ext.fixture`, in every locale | `instance/messages/<locale>.json`                             |
 | A static asset, served at `/ext/fixture-mark.svg`   | `instance/static/ext/fixture-mark.svg`                        |
 
-The page reads the caller's projects (`listCallerProjects`) and, through the shared helper, the first page of the pending tasks across them (`listPendingTasksAcross` of the admin writer), both from `$extension-server`. Its files import only `$extension`, `$extension-server`, the allowed framework modules and each other. The message files spell their keys three ways, nested (`en`, `da`, `et`), dotted (`fi`, `lb`) and under an `ext.fixture` key (`sv`, `fr`), because a downstream may write them in any of them. There is no `staticSettings.json`: the settings overlay is read only from the repository's own `instance/`. The contract's one seam that is not a file, the `ext` member of a project's stored settings, is not used here.
+The page reads the caller's projects (`listCallerProjects`) and, through the shared helper, the first page of the pending tasks across them (`listPendingTasksAcross` of the admin writer), both from `$extension-server`. The endpoint says what an import of a project file would do, as the user of the request's bearer token. Its files import only `$extension`, `$extension-server`, the allowed framework modules and each other. The message files spell their keys three ways, nested (`en`, `da`, `et`), dotted (`fi`, `lb`) and under an `ext.fixture` key (`sv`, `fr`), because a downstream may write them in any of them. There is no `staticSettings.json`: the settings overlay is read only from the repository's own `instance/`. The contract's one seam that is not a file, the `ext` member of a project's stored settings, is not used here.
 
 This is test data. Nothing here is served unless the overlay variable names it.
 

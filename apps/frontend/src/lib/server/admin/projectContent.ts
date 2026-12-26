@@ -4,10 +4,12 @@ import { PROJECT_TRANSFER } from '#lib/admin/project/projectTransfer.ts';
 import { projectReader } from './projectReader';
 import { writePlan } from './transferPages';
 import type { AnyImportPatch } from '@openvaa/app-shared';
+import type { FieldChange } from '#lib/admin/collections/import/fieldChanges.ts';
 import type {
   ImportCommit,
   ImportIssue,
   ImportNotice,
+  ImportOutcome,
   ImportPlan,
   RefusedRow
 } from '#lib/admin/collections/import/importPlan.type.ts';
@@ -77,6 +79,27 @@ export type ProjectImportOutcome =
   | { type: 'refusedRows'; items: Array<RefusedRow> }
   | { type: 'failure' };
 
+/** What an import would do with one row: `changes` are the values it would change or, for a new row, set. */
+export type ProjectImportPreviewRow = {
+  kind: string;
+  external_id: string;
+  outcome: Exclude<ImportOutcome, 'error'>;
+  changes: Array<FieldChange>;
+};
+
+/**
+ * The outcome of a preview of an import, which writes nothing.
+ * - `preview`: every row with what would become of it, and the answered questions whose meaning the file changes, for which {@link importProject} asks for `confirmed`.
+ * - The rest as in {@link ProjectImportOutcome}.
+ */
+export type ProjectImportPreviewOutcome =
+  | ({
+      type: 'preview';
+      rows: Array<ProjectImportPreviewRow>;
+      questionsToConfirm: Array<string>;
+    } & ProjectImportReport)
+  | Extract<ProjectImportOutcome, { type: 'invalid' | 'refusedRows' | 'failure' }>;
+
 /** The writer's methods that the export and the import of a project use. */
 type ProjectWriter = ProjectReadWriter & {
   importProject: (commit: ImportCommit) => Promise<ImportEntitiesOutcome>;
@@ -122,13 +145,62 @@ export async function importProject(
   document: unknown,
   { locales, confirmed = false, removeLinks = false }: ProjectImportOptions
 ): Promise<ProjectImportOutcome> {
+  const planned = await planImport(writer, document, { locales, removeLinks });
+  if (planned.type !== 'planned') return planned;
+  const { plan, read } = planned;
+  const report = reportOf(plan);
+  if (!plan.commit) return { type: 'unchanged', ...report };
+  if (!confirmed && plan.confirmSet.length > 0) return { type: 'unconfirmed', questions: [...plan.confirmSet] };
+  const outcome = await writePlan(PROJECT_TRANSFER, plan.commit, read, locales, (commit) =>
+    writer.importProject(commit)
+  );
+  if (outcome.type === 'imported') return { ...outcome, ...report };
+  return outcome.type === 'failure' ? outcome : { type: 'refused', reason: outcome.type };
+}
+
+/**
+ * Say what an import of a project file's content into the writer's project would do, without writing anything. The project is read and the file checked as {@link importProject} does both, so an import made next does the same, unless the project has changed in between.
+ * @param writer - The admin's writer, whose project is read.
+ * @param document - The file's parsed JSON.
+ * @param options - `locales` and `removeLinks` as in {@link ProjectImportOptions}.
+ */
+export async function previewProjectImport(
+  writer: ProjectReadWriter,
+  document: unknown,
+  { locales, removeLinks = false }: Omit<ProjectImportOptions, 'confirmed'>
+): Promise<ProjectImportPreviewOutcome> {
+  const planned = await planImport(writer, document, { locales, removeLinks });
+  if (planned.type !== 'planned') return planned;
+  const { plan } = planned;
+  return {
+    type: 'preview',
+    rows: plan.rows.map(({ kind, externalId, outcome, changes }) => ({
+      kind,
+      external_id: externalId,
+      outcome: outcome as ProjectImportPreviewRow['outcome'],
+      changes
+    })),
+    questionsToConfirm: [...plan.confirmSet],
+    ...reportOf(plan)
+  };
+}
+
+/**
+ * Read a document and the project, and plan the import of one into the other.
+ * @returns The plan with what it was made against, or why there is none: a row that cannot be imported among the reasons.
+ */
+async function planImport(
+  writer: ProjectReadWriter,
+  document: unknown,
+  { locales, removeLinks }: Required<Omit<ProjectImportOptions, 'confirmed'>>
+) {
   const parsed = parseImportJson(PROJECT_FORMAT, document, { locales });
-  if (!parsed.success || parsed.issues.length > 0) return { type: 'invalid', issues: [...parsed.issues] };
+  if (!parsed.success || parsed.issues.length > 0) return { type: 'invalid' as const, issues: [...parsed.issues] };
   const patch: AnyImportPatch = parsed.patch;
   const count = collectionsOf(PROJECT_FORMAT).reduce((sum, [name]) => sum + entriesOf(patch, name).length, 0);
   if (count > IMPORT_MAX_ITEMS)
     return {
-      type: 'invalid',
+      type: 'invalid' as const,
       issues: [{ code: 'out_of_range', path: [], params: { maximum: IMPORT_MAX_ITEMS } } as ImportIssue]
     };
 
@@ -142,15 +214,8 @@ export async function importProject(
     removeLinks
   });
   const issues = plan.rows.flatMap((row) => row.issues);
-  if (issues.length > 0) return { type: 'invalid', issues };
-  const report = reportOf(plan);
-  if (!plan.commit) return { type: 'unchanged', ...report };
-  if (!confirmed && plan.confirmSet.length > 0) return { type: 'unconfirmed', questions: [...plan.confirmSet] };
-  const outcome = await writePlan(PROJECT_TRANSFER, plan.commit, read, locales, (commit) =>
-    writer.importProject(commit)
-  );
-  if (outcome.type === 'imported') return { ...outcome, ...report };
-  return outcome.type === 'failure' ? outcome : { type: 'refused', reason: outcome.type };
+  if (issues.length > 0) return { type: 'invalid' as const, issues };
+  return { type: 'planned' as const, plan, read };
 }
 
 /** What a plan leaves out. */

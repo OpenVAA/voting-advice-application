@@ -73,6 +73,7 @@ type ServerData =
       user: unknown;
       disabledFeatures: Array<string>;
       permissions: Array<string> | null;
+      connectedPrograms?: true;
       projectChoices?: unknown;
     };
 const ADMITTED: ServerData = {
@@ -222,6 +223,13 @@ describe("the Admin App's protected load", () => {
     });
     expect(getUserData).not.toHaveBeenCalled();
     expect(createDataWriter).not.toHaveBeenCalled();
+  });
+
+  it('passes on that programs may act for the user, and nothing when they may not', async () => {
+    await expect(runLoad(makeEvent(SESSION, { ...ADMITTED, connectedPrograms: true }))).resolves.toMatchObject({
+      connectedPrograms: true
+    });
+    await expect(runLoad(makeEvent(SESSION, ADMITTED))).resolves.not.toHaveProperty('connectedPrograms');
   });
 
   it("passes on the project selection's choices the server load answered, on the server and in the browser", async () => {

@@ -125,6 +125,7 @@ export default defineConfig({
       // The admin-extension plugin's virtual modules, each an empty registry; each id matched exactly, as one is a prefix of the others
       ...(
         [
+          [VIRTUAL_MODULES.endpoints, 'api-extension.ts'],
           [VIRTUAL_MODULES.nav, 'admin-extension-nav.ts'],
           [VIRTUAL_MODULES.pages, 'admin-extension.ts'],
           [VIRTUAL_MODULES.server, 'admin-extension-server.ts']

@@ -1,0 +1,23 @@
+{
+  "adminApp.programs": {
+    "list": {
+      "empty": "Kee Programm däerf an Ärem Numm handelen.",
+      "failed": "D’Programmer konnten net gelies ginn. Probéiert et méi spéit nach eng Kéier.",
+      "intro": "Dës Programmer däerfen an Ärem Numm handelen. Jiddwer vun hinne kann alles gesinn an änneren, wat Dir an der Administratiouns-Applikatioun kënnt, an alle Projeten.",
+      "remove": "{name} ewechhuelen",
+      "removeFailed": "De Programm konnt net ewechgeholl ginn. Probéiert et nach eng Kéier.",
+      "removed": "De Programm gouf ewechgeholl. En kann net méi an Ärem Numm handelen.",
+      "title": "Verbonne Programmer"
+    },
+    "navTitle": "Verbonne Programmer",
+    "request": {
+      "access": "E kann alles gesinn an änneren, wat Dir an der Administratiouns-Applikatioun kënnt, an alle Projeten, bis Dir en aus Äre verbonnene Programmer ewechhuelt.",
+      "allow": "Erlaben",
+      "caution": "Erlaabt et nëmmen, wann Dir dat selwer an engem Programm ugefaangen hutt, deem Dir vertraut. De Programm huet säin Numm selwer gewielt.",
+      "deny": "Net erlaben",
+      "gone": "D’Ufro ass ofgelaf oder gouf scho beäntwert. Fänkt nei un an deem Programm, deen Dir verbanne wëllt.",
+      "returnsTo": "Är Äntwert gëtt un {address} geschéckt.",
+      "title": "Däerf {name} an Ärem Numm handelen?"
+    }
+  }
+}

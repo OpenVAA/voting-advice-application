@@ -1,0 +1,23 @@
+{
+  "adminApp.programs": {
+    "list": {
+      "empty": "Inget program får agera för dig.",
+      "failed": "Programmen kunde inte läsas. Försök igen senare.",
+      "intro": "Dessa program får agera för dig. Vart och ett av dem kan se och ändra allt som du kan i administrationsvyn, i alla projekt.",
+      "remove": "Ta bort {name}",
+      "removeFailed": "Programmet kunde inte tas bort. Försök igen.",
+      "removed": "Programmet togs bort. Det kan inte längre agera för dig.",
+      "title": "Anslutna program"
+    },
+    "navTitle": "Anslutna program",
+    "request": {
+      "access": "Det kommer att kunna se och ändra allt som du kan i administrationsvyn, i alla projekt, tills du tar bort det från dina anslutna program.",
+      "allow": "Tillåt",
+      "caution": "Tillåt det bara om du själv har startat detta i ett program som du litar på. Programmet har självt valt sitt namn.",
+      "deny": "Tillåt inte",
+      "gone": "Begäran har gått ut eller har redan besvarats. Börja om i programmet som du vill ansluta.",
+      "returnsTo": "Ditt svar skickas till {address}.",
+      "title": "Får {name} agera för dig?"
+    }
+  }
+}

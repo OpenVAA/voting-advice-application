@@ -5,6 +5,7 @@
 
 - Accesses the `AdminContext`, `page.data.disabledFeatures`, `page.data.permissions`, `page.data.projectChoices` and `page.data.projectId`.
 - Lists the pages in groups with headings, without those of a feature the project has disabled or that need a permission the admin lacks.
+- Links to the programs that may act for the admin when `page.data.connectedPrograms` says the deployment allows them.
 - Draws a downstream's navigation entries and project selection from `virtual:openvaa/admin-extension-nav`, never from the pages module, so no downstream page is in the bundle of a page that shows the navigation. An entry's label, a key of the downstream's `ext.` namespace, is translated by `$extension`'s `t`.
 
 ### Properties
@@ -83,6 +84,11 @@
             icon={entry.icon}
             text={translateExtension(entry.label)} />
         {/each}
+      </NavGroup>
+    {/if}
+    {#if page.data.connectedPrograms}
+      <NavGroup>
+        <NavItem href={getRoute.current('AdminAppPrograms')} icon="share" text={t('adminApp.programs.navTitle')} />
       </NavGroup>
     {/if}
   {:else}

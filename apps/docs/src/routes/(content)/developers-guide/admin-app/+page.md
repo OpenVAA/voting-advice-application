@@ -322,12 +322,25 @@ Both generation tools run as jobs. Starting one records a job, runs it on the se
 
 `/admin/jobs` shows the running and finished jobs with their progress and messages, and lets the admin abort one job or all of them. Each job is a row of the `admin_jobs` table from its start to its end, so every server instance shows the same jobs and the finished ones survive a restart. A project runs at most one job of each tool at a time. The server instance running a job writes its row about once a second; a running job whose row has not been written for 30 seconds, because its instance stopped, is shown as failed.
 
+## Connected programs
+
+An administrator can allow another program, such as an AI assistant, to act for them. The page `/admin/programs` asks for the permission and lists the programs allowed so far, each with a button that removes it. It is for a deployment that adds [endpoints](/developers-guide/configuration/downstream-contract#api-endpoints) such programs call; upstream has none, and the page answers 404 unless `CONNECTED_PROGRAMS` is `true`.
+
+Supabase Auth's [OAuth 2.1 server](https://supabase.com/docs/guides/auth/oauth-server) does the rest: it takes the program's request, sends the administrator to the page and issues the program's token. To switch it on:
+
+1. In `apps/supabase/supabase/config.toml`, set `enabled = true` under `[auth.oauth_server]`. `authorization_url_path` is already `/admin/programs`, and it is joined to `site_url`, which in host mode must be the central host. In a hosted project the same three settings are `oauth_server_enabled`, `oauth_server_authorization_path` and `oauth_server_allow_dynamic_registration` of the auth configuration. The Terraform module does not send them yet, and the hosted API has not been tried with them.
+2. Set `CONNECTED_PROGRAMS=true` for the frontend.
+3. Register each program with Supabase Auth, or set `allow_dynamic_registration = true` to let programs register themselves. Anyone can then register one under any name, so the page tells the administrator that the program chose its own.
+
+**What an allowed program can do.** Its token is the user's own with the program's id in the claim `client_id`, so it reaches everything the user can, in every project, through the endpoints and through Supabase's own API. The scopes a program asks for do not limit that. To narrow it, compare `auth.jwt() ->> 'client_id'` in the database's policies and functions. Removing a program ends its sessions, and `readBearerCaller` refuses its token at once; Supabase's data API, which checks only the signature, accepts the token until it expires.
+
 ## Downstream pages
 
-A deployment that keeps its own repository adds Admin App pages, navigation entries and a project selection without editing an upstream file, by adding files under its overlay directory, `instance/`:
+A deployment that keeps its own repository adds Admin App pages, API endpoints, navigation entries and a project selection without editing an upstream file, by adding files under its overlay directory, `instance/`:
 
 - **Pages.** Each directory `instance/admin/pages/<page>/` is a page, served at `/admin/[<project>/]ext/<page>` by one upstream route. Its `Page.svelte` renders it, and its optional `page.server.ts` adds a `load` and named actions. The page runs behind the same protected layout and admin gate as every other Admin App page. Modules the pages share go under `instance/admin/lib/`.
 - **Navigation entries.** `instance/admin/nav.json` lists entries drawn after the Admin App's own, each linking to a page in the current project.
+- **API endpoints.** Each directory `instance/api/<endpoint>/` is an endpoint for other programs, served at `/api/ext/<endpoint>`. It decides itself who may call it.
 - **Project selection.** `instance/admin/ProjectSelection.svelte`, when present, is drawn at the top of the signed-in part of the menu with the caller's admin projects. Upstream ships no project selection of its own.
 
 A page translates its own `ext.` messages, builds its screens from the Admin App's kit components and reads through the admin writer, importing only the two public modules `$extension` and `$extension-server`. Every rule, the public imports and the guard that holds them, `yarn assert:downstream-contract`, are in the [Downstream contract](/developers-guide/configuration/downstream-contract), with a worked example drawn from the fixture in `tests/downstream-fixture/`.

@@ -117,7 +117,7 @@ enabled = false
 
 [auth.oauth_server]
 enabled = false
-authorization_url_path = "/oauth/consent"
+authorization_url_path = "/admin/programs"
 allow_dynamic_registration = false
 
 [edge_runtime]

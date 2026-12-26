@@ -36,14 +36,29 @@ export const ADMIN_FILE_EXTENSIONS = Object.freeze(['.svelte', '.ts', '.json']);
  */
 export const ADMIN_SERVER_ONLY_PATTERNS = Object.freeze(['[/.]server\\.[^/]+$', '/server/']);
 
-/** The pattern a page directory's name, and so the page's URL segment, must match. */
+/** The pattern the name of a page's or an endpoint's directory, and so its URL segment, must match. */
 export const ADMIN_PAGE_NAME_PATTERN = '^[a-z][a-z0-9-]{0,39}$';
 
-/** Names refused for a page and for any directory below a page or `admin/lib/`: the Docker build context drops every directory of these names, so its modules would build locally and be missing from the image. */
+/** Names refused for a page, an endpoint and any directory below one or below a `lib/`: the Docker build context drops every directory of these names, so its modules would build locally and be missing from the image. */
 export const ADMIN_RESERVED_PAGE_NAMES = Object.freeze(['build', 'node_modules']);
 
-/** The URL segment the Admin App reserves for downstream pages: `/admin/[<project>/]ext/<page>`. */
+/** The URL segment reserved for a downstream: its Admin pages, `/admin/[<project>/]ext/<page>`, and its endpoints, `/api/ext/<endpoint>`. */
 export const EXTENSION_ROUTE_SEGMENT = 'ext';
+
+/** The overlay's directory of API endpoints, one directory per endpoint. Every module under it is server-only. */
+export const API_EXTENSION_DIR = 'api';
+
+/** The directory under `api/` holding modules the endpoints share, at any depth, and so no endpoint's name. */
+export const API_SHARED_DIR = 'lib';
+
+/** An endpoint directory's module, required: it exports one function per HTTP method it answers. */
+export const API_ENDPOINT_MODULE = 'server.ts';
+
+/** The file extensions accepted under `api/`. */
+export const API_FILE_EXTENSIONS = Object.freeze(['.ts', '.json']);
+
+/** The HTTP methods an endpoint module may export a function for. */
+export const API_METHODS = Object.freeze(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
 
 /** The fields of a navigation entry in `nav.json`, in order. */
 export const NAV_ENTRY_FIELDS = Object.freeze(['page', 'label', 'icon']);
@@ -72,9 +87,10 @@ export const PUBLIC_MODULE_FILES = Object.freeze({
 /** The framework modules a downstream file may import besides the two public modules; a downstream cannot add a package. */
 export const ALLOWED_FRAMEWORK_IMPORTS = Object.freeze(['svelte', 'svelte/*', '$app/*', '@sveltejs/kit']);
 
-/** The virtual modules the admin-extension Vite plugin serves: the navigation (entries and project selection), the page components, and the server modules. */
+/** The virtual modules the admin-extension Vite plugin serves: the navigation (entries and project selection), the page components, the pages' server modules, and the endpoints. */
 export const VIRTUAL_MODULES = Object.freeze({
   nav: 'virtual:openvaa/admin-extension-nav',
   pages: 'virtual:openvaa/admin-extension',
-  server: 'virtual:openvaa/admin-extension-server'
+  server: 'virtual:openvaa/admin-extension-server',
+  endpoints: 'virtual:openvaa/api-extension'
 });

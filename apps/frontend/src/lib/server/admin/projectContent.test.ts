@@ -1,6 +1,6 @@
 import { IMPORT_MAX_ITEMS, PROJECT_FORMAT } from '@openvaa/app-shared';
 import { describe, expect, it, vi } from 'vitest';
-import { exportProject, importProject } from './projectContent';
+import { exportProject, importProject, previewProjectImport } from './projectContent';
 import type { CollectionRow } from '#lib/api/adminWriter.ts';
 
 /** A writer whose every read or write would be a mistake. */
@@ -85,6 +85,41 @@ describe('importProject over a stored project', () => {
     const writer = projectWriter();
     await importProject(writer as never, ONE_LINK, { locales: ['en'] });
     expect(writer.listQuestionInterchangeRows).toHaveBeenCalledOnce();
+  });
+});
+
+describe('previewProjectImport', () => {
+  const RENAMED = {
+    format: PROJECT_FORMAT.format,
+    version: PROJECT_FORMAT.version,
+    constituencies: [
+      { external_id: 'north', name: { en: 'Far north' } },
+      { external_id: 'west', name: { en: 'West' } }
+    ]
+  };
+
+  it('says what would become of each row, and writes nothing', async () => {
+    const writer = projectWriter();
+    const outcome = await previewProjectImport(writer as never, RENAMED, { locales: ['en'] });
+    expect(outcome).toMatchObject({
+      type: 'preview',
+      questionsToConfirm: [],
+      leftOutLinks: 0,
+      rows: [
+        { kind: 'constituency', external_id: 'north', outcome: 'update' },
+        { kind: 'constituency', external_id: 'west', outcome: 'create' }
+      ]
+    });
+    expect((outcome as Extract<typeof outcome, { type: 'preview' }>).rows[0].changes).toHaveLength(1);
+    expect(writer.importProject).not.toHaveBeenCalled();
+  });
+
+  it('answers what cannot be imported as the import does', async () => {
+    const broken = { ...RENAMED, constituencies: [{ external_id: 'north', name: 5 }] };
+    const writer = projectWriter() as never;
+    const preview = await previewProjectImport(writer, broken, { locales: ['en'] });
+    expect(preview.type).toBe('invalid');
+    expect(preview).toEqual(await importProject(writer, broken, { locales: ['en'] }));
   });
 });
 

@@ -190,6 +190,12 @@ The frontend server reads these when it starts; none is `PUBLIC_`, so none reach
 | `PUBLIC_DEBUG`           | When `true`, makes `debug` the default log level.                                                                                                                                                                                       | The frontend server, browsers        | Off                                                      | Not set                                    |
 | `DEPLOYMENT_DIAGNOSTICS` | When `true`, switches on `/api/diagnostics`, which reports the resolved origin, the resolved client address and the forwarding headers of the caller's own request, and logs nothing. Set it only while a proxy setup is being checked. | The frontend server, at each request | The route answers 404                                    | Task environment, `value` (`false` on AWS) |
 
+## Connected programs
+
+| Variable | What it does | Read by | When unset | Set in a deployment |
+| --- | --- | --- | --- | --- |
+| `CONNECTED_PROGRAMS` | When `true`, serves the Admin App's [connected programs](/developers-guide/admin-app#connected-programs) page, on which an administrator allows another program to act for them. | The frontend server, at each request | The page answers 404 and the menu does not link to it | Task environment, `value`, only with Supabase Auth's OAuth server on |
+
 ## Identity provider
 
 [Bank authentication](/developers-guide/contestant-app/bank-authentication) describes the flow, and [`docs/key-generation.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/docs/key-generation.md) explains how to make the keys. The `PUBLIC_` and private variables are read by the frontend server, the `PUBLIC_` ones by browsers too, and the un-prefixed twins by `identity-callback` from its secrets.
