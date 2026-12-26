@@ -159,7 +159,8 @@ function startedOutcome(answer: unknown, operation: string, deps: ContestantAdmi
   if (isPlainObject(answer)) {
     const { recipients, refused } = answer;
     if (typeof recipients === 'number') return { ok: true, result: { recipients } };
-    if (refused === 'changed' || refused === 'empty' || refused === 'limit') return { ok: false, refused };
+    if (refused === 'changed' || refused === 'empty' || refused === 'limit' || refused === 'closed')
+      return { ok: false, refused };
   }
   say(deps, `the ${operation} operation answered out of shape`);
   return { error: 'internal' };

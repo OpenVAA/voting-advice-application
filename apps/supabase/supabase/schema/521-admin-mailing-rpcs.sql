@@ -366,6 +366,15 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- mailing_project_active: whether a project may send to many: not while it is suspended or archived
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.mailing_project_active (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (SELECT 1 FROM public.projects p WHERE p.id = p_project_id AND p.status = 'active');
+$$;
+
+--------------------------------------------------------------------------------
 -- mailing_run: ask the mass-mail Edge Function for one run of a mailing
 --
 -- Queues one request (private.edge_function_request) with the mailing's id and nothing else, so no personal data sits in pg_net's queue. The function goes on when the request times out. A request that could not be queued leaves the mailing standing still until admin_continue_mailing.
@@ -726,7 +735,7 @@ $$;
 --------------------------------------------------------------------------------
 -- mailing_begin: fix a mailing's recipients among the contestants p_ids and ask for its first run
 --
--- p_digest is the private.mailing_digest the administrator confirmed, null for a mailing nobody previewed, and p_incomplete the keys of the recipients no complete mail can be written to. Returns `{ "recipients" }`, how many will be sent to, or, with nothing fixed, `{ "refused" }`: `changed` for another digest, `empty` when nobody would be sent the mail, `limit` when the mails do not fit in the project's daily limit p_limit.
+-- p_digest is the private.mailing_digest the administrator confirmed, null for a mailing nobody previewed, and p_incomplete the keys of the recipients no complete mail can be written to. Returns `{ "recipients" }`, how many will be sent to, or, with nothing fixed, `{ "refused" }`: `changed` for another digest, `empty` when nobody would be sent the mail, `limit` when the mails do not fit in the project's daily limit p_limit, `closed` while the project is suspended or archived.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.mailing_begin (
   p_mailing private.mailings,
@@ -743,6 +752,10 @@ DECLARE
   v_count integer;
   v_refused text;
 BEGIN
+  IF NOT private.mailing_project_active(p_mailing.project_id) THEN
+    RETURN jsonb_build_object('refused', 'closed');
+  END IF;
+
   INSERT INTO private.mailing_recipients (mailing_id, email_hash, position, entity_id, status)
   SELECT
     p_mailing.id,
@@ -868,7 +881,9 @@ $$;
 --
 -- At most p_limit waiting recipients (1..100) become `sending`. Those whose address the contestant no longer has become `gone`, and those a run that has ended (private.mailing_run_ended) left `sending` become `unknown`. Each contestant whose recipient was claimed gets a row in public.admin_audit_log: `mail.send`, or `invitation.announce` for an announcement, which every contestant the address is invited to edit gets.
 --
--- Returns null when the mailing is not under way or nobody waits, and otherwise `{ "project_id", "kind", "templates", "default_locale", "recipients" }`, each recipient as in admin_mailing_audience.
+-- Nobody is claimed while the project is suspended or archived: the mailing stands still, and admin_continue_mailing takes it up once the project is active again.
+--
+-- Returns null when the mailing is not under way, its project is not active or nobody waits, and otherwise `{ "project_id", "kind", "templates", "default_locale", "recipients" }`, each recipient as in admin_mailing_audience.
 --
 -- SECURITY DEFINER; the service role alone calls it, from the mass-mail Edge Function.
 --------------------------------------------------------------------------------
@@ -882,7 +897,7 @@ DECLARE
   v_recipients jsonb;
 BEGIN
   SELECT m.* INTO v_mailing FROM private.mailings m WHERE m.id = p_mailing_id FOR UPDATE;
-  IF v_mailing.id IS NULL OR v_mailing.status <> 'sending' THEN
+  IF v_mailing.id IS NULL OR v_mailing.status <> 'sending' OR NOT private.mailing_project_active(v_mailing.project_id) THEN
     RETURN NULL;
   END IF;
 
@@ -1003,6 +1018,7 @@ private.mailing_variables (uuid, public.entity_type, uuid[], jsonb),
 private.mailing_locale (uuid, text),
 private.mailing_digest (text[]),
 private.mailing_run_ended (timestamptz),
+private.mailing_project_active (uuid),
 private.mailing_run (uuid),
 private.mailing_checked (uuid, uuid),
 private.mailing_summary (private.mailings),

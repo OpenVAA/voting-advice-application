@@ -196,6 +196,7 @@
       "empty": "Der er ingen at sende mailen til.",
       "limit": "Der er ikke mails nok tilbage i dag. Vælg en mindre gruppe, eller send den i morgen.",
       "changed": "Intet blev sendt, fordi gruppen er ændret, siden den blev talt. Luk dette, og begynd forfra.",
+      "closed": "Intet blev sendt, fordi projektet er suspenderet eller arkiveret.",
       "failure": "Noget gik galt. Prøv igen."
     },
     "progress": {

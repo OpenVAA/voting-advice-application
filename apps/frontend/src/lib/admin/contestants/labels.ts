@@ -18,7 +18,7 @@ import type { ActionResult } from '$app/forms';
 
 /** Why a write on the contestant page was refused: a refusal of the Edge Function, those of a mass mail aside, or of an admin write RPC, `mode` being a way of registering that the project does not allow, a fields save that would leave a required name empty, or an image the project's account has no room for. */
 export type ContestantPageRefusal =
-  | Exclude<ContestantAdminRefusal, 'not-ready' | 'changed' | 'empty' | 'limit'>
+  | Exclude<ContestantAdminRefusal, 'not-ready' | 'changed' | 'empty' | 'limit' | 'closed'>
   | 'invalid'
   | 'duplicate'
   | 'mode'

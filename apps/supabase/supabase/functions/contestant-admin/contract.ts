@@ -225,7 +225,7 @@ export const BAD_REQUEST = 'bad-request';
 export type ParsedContestantAdminRequest =
   { ok: true; request: ContestantAdminRequest } | { ok: false; error: typeof BAD_REQUEST };
 
-/** The reasons an operation refuses: the address is another account's, a placeholder, or a privileged account's; the invitation is open but not honoured while its way of registering is off or the Contestant App is closed; the address had a link within the minute; the account or invitation has no address a link can go to; the entity, account, invitation or draft is not the project's; the mailing's texts cannot be sent as they are; the texts or the recipients changed since the preview; nobody would get the mail; the mails do not fit in the project's daily limit. */
+/** The reasons an operation refuses: the address is another account's, a placeholder, or a privileged account's; the invitation is open but not honoured while its way of registering is off or the Contestant App is closed; the address had a link within the minute; the account or invitation has no address a link can go to; the entity, account, invitation or draft is not the project's; the mailing's texts cannot be sent as they are; the texts or the recipients changed since the preview; nobody would get the mail; the mails do not fit in the project's daily limit; the project is suspended or archived, so it mails nobody. */
 export const CONTESTANT_ADMIN_REFUSALS = [
   'in-use',
   'placeholder',
@@ -237,7 +237,8 @@ export const CONTESTANT_ADMIN_REFUSALS = [
   'not-ready',
   'changed',
   'empty',
-  'limit'
+  'limit',
+  'closed'
 ] as const;
 
 /** A refusal reason. */

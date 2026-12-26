@@ -196,6 +196,7 @@
       "empty": "Il n’y a personne à qui envoyer l’e-mail.",
       "limit": "Le nombre d’e-mails restant pour aujourd’hui ne suffit pas. Choisissez un groupe plus petit ou envoyez-le demain.",
       "changed": "Rien n’a été envoyé, car le groupe a changé depuis le décompte. Fermez cette fenêtre et recommencez.",
+      "closed": "Rien n’a été envoyé, car le projet est suspendu ou archivé.",
       "failure": "Une erreur s’est produite. Veuillez réessayer."
     },
     "progress": {

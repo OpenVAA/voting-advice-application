@@ -196,6 +196,7 @@
       "empty": "Et gëtt keen, un deen d’E-Mail geschéckt ka ginn.",
       "limit": "D’E-Mailen, déi fir haut iwwreg sinn, ginn net duer. Wielt e méi klenge Grupp oder schéckt se muer.",
       "changed": "Näischt gouf geschéckt, well de Grupp zënter dem Zielen geännert huet. Maacht dëst zou a fänkt nei un.",
+      "closed": "Näischt gouf geschéckt, well de Projet suspendéiert oder archivéiert ass.",
       "failure": "Eppes ass schifgaang. Probéiert w.e.g. nach eng Kéier."
     },
     "progress": {

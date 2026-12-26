@@ -196,6 +196,7 @@
       "empty": "There is nobody to send the email to.",
       "limit": "The emails left for today are not enough. Choose a smaller group, or send it tomorrow.",
       "changed": "Nothing was sent, because the group has changed since it was counted. Close this and start again.",
+      "closed": "Nothing was sent, because the project is suspended or archived.",
       "failure": "Something went wrong. Please try again."
     },
     "progress": {

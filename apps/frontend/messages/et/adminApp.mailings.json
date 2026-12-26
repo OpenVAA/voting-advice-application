@@ -196,6 +196,7 @@
       "empty": "Pole kedagi, kellele kirja saata.",
       "limit": "Tänaseks alles olevatest kirjadest ei piisa. Vali väiksem rühm või saada homme.",
       "changed": "Midagi ei saadetud, sest rühm on pärast loendamist muutunud. Sulge see ja alusta uuesti.",
+      "closed": "Midagi ei saadetud, sest projekt on peatatud või arhiveeritud.",
       "failure": "Midagi läks valesti. Proovi uuesti."
     },
     "progress": {

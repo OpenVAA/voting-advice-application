@@ -304,6 +304,10 @@
     {
       "file": "00075_set_up_account_admin.sql",
       "sha256": "68d8121903eece250d19912e2c00dce501caaf6438cd4dcfc232844b38a6c28b"
+    },
+    {
+      "file": "00076_closed_project_mails_nobody.sql",
+      "sha256": "6163d64b1c02b69eec593d71b9d3af452c44db44534aca5b236ef29f3765e632"
     }
   ]
 }

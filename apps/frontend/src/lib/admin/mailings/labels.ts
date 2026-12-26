@@ -50,5 +50,6 @@ export const MAILING_REFUSAL_LABELS: Readonly<Partial<Record<ContestantAdminRefu
   'no-address': 'adminApp.mailings.refusals.noAddress',
   empty: 'adminApp.mailings.refusals.empty',
   limit: 'adminApp.mailings.refusals.limit',
-  changed: 'adminApp.mailings.refusals.changed'
+  changed: 'adminApp.mailings.refusals.changed',
+  closed: 'adminApp.mailings.refusals.closed'
 };

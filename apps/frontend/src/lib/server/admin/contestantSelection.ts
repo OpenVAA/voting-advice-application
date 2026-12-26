@@ -4,7 +4,7 @@
  * - `collectContestants`: `{ type: 'collected', ids }` for the posted `query`, the search part of a list's address; `fail(422, { type: 'refused', reason: 'too-many' })` for more than an announcement can name.
  * - `createCodes`: `{ type: 'codes', codes, contestants, projectName }` for the posted `ids`, with what names each contestant, or `fail(422, { type: 'refused', reason: 'mode' })` when the project does not allow registering with a code. The codes are told in this answer alone and are never logged.
  * - `getAudience`: `{ type: 'audience', audience }`, whom an announcement to the posted `ids` reaches.
- * - `announce`: `{ type: 'announced', recipients }`, how many addresses the announcement is being sent to, or `fail(422, { type: 'refused', reason })` with `empty`, `limit` or `changed`. Posted again with the same `requestId`, it answers for the announcement already started.
+ * - `announce`: `{ type: 'announced', recipients }`, how many addresses the announcement is being sent to, or `fail(422, { type: 'refused', reason })` with `empty`, `limit`, `changed` or `closed`. Posted again with the same `requestId`, it answers for the announcement already started.
  * - `writeMail`: `{ type: 'created', id }`, a new draft of a mass mail to the posted `ids`, or, for a posted `query`, to everyone that search finds until the mail is sent.
  *
  * Each answers 400 for a malformed form, 403 or 500.

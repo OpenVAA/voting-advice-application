@@ -1040,6 +1040,7 @@ export type TranslationKey =
   | 'adminApp.mailings.progress.texts'
   | 'adminApp.mailings.progress.unsent'
   | 'adminApp.mailings.refusals.changed'
+  | 'adminApp.mailings.refusals.closed'
   | 'adminApp.mailings.refusals.empty'
   | 'adminApp.mailings.refusals.failure'
   | 'adminApp.mailings.refusals.limit'

@@ -196,6 +196,7 @@
       "empty": "Det finns ingen att skicka mejlet till.",
       "limit": "De mejl som är kvar i dag räcker inte. Välj en mindre grupp eller skicka i morgon.",
       "changed": "Inget skickades, eftersom gruppen har ändrats sedan den räknades. Stäng och börja om.",
+      "closed": "Inget skickades, eftersom projektet är pausat eller arkiverat.",
       "failure": "Något gick fel. Försök igen."
     },
     "progress": {

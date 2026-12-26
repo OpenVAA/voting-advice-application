@@ -196,6 +196,7 @@
       "empty": "Viestille ei ole vastaanottajia.",
       "limit": "Tälle päivälle jäljellä olevat viestit eivät riitä. Valitse pienempi ryhmä tai lähetä huomenna.",
       "changed": "Mitään ei lähetetty, koska ryhmä on muuttunut laskemisen jälkeen. Sulje tämä ja aloita uudelleen.",
+      "closed": "Mitään ei lähetetty, koska projekti on keskeytetty tai arkistoitu.",
       "failure": "Jokin meni pieleen. Yritä uudelleen."
     },
     "progress": {

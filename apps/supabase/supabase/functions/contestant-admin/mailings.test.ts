@@ -184,7 +184,7 @@ describe('announce', () => {
     expect(mails).toEqual([]);
   });
 
-  it.each(['empty', 'limit', 'changed'])('passes on the refusal %s', async (refused) => {
+  it.each(['empty', 'limit', 'changed', 'closed'])('passes on the refusal %s', async (refused) => {
     const { answer } = run('announce', fields, { rpc: { admin_announcement_start: { refused } } });
     expect(await answer).toEqual({ ok: false, refused });
   });
@@ -256,7 +256,7 @@ describe('mailing-start', () => {
     expect(deps.rpc).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['changed', 'empty', 'limit'])("passes on the database's refusal %s", async (refused) => {
+  it.each(['changed', 'empty', 'limit', 'closed'])("passes on the database's refusal %s", async (refused) => {
     expect(await run('mailing-start', confirmed, { rpc: { admin_mailing_start: { refused } } }).answer).toEqual({
       ok: false,
       refused

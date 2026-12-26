@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (64);
+  plan (67);
 
 SELECT
   create_test_data ();
@@ -692,6 +692,29 @@ SELECT
     'MAILINGS: a refused start leaves nothing behind'
   );
 
+UPDATE public.projects
+SET
+  status = 'suspended'
+WHERE
+  id = test_id ('project_a');
+
+SELECT
+  is (
+    jsonb_build_array(
+      pg_temp.start ('named', 10),
+      pg_temp.status ('named'),
+      public.mail_allowance_left (test_id ('project_a'), 10)
+    ),
+    '[{"refused": "closed"}, "draft", 10]'::jsonb,
+    'MAILINGS: a suspended project starts no mailing'
+  );
+
+UPDATE public.projects
+SET
+  status = 'active'
+WHERE
+  id = test_id ('project_a');
+
 SELECT
   is (
     pg_temp.start ('named', 10),
@@ -748,6 +771,32 @@ SELECT
   );
 
 -- Batches
+UPDATE public.projects
+SET
+  status = 'suspended'
+WHERE
+  id = test_id ('project_a');
+
+SELECT
+  is (
+    public.mailing_claim (pg_temp.id ('named'), 25),
+    NULL,
+    'MAILINGS: nobody is claimed while the project is suspended'
+  );
+
+UPDATE public.projects
+SET
+  status = 'active'
+WHERE
+  id = test_id ('project_a');
+
+SELECT
+  is (
+    pg_temp.status ('named'),
+    'sending',
+    'MAILINGS: a mailing of a suspended project is left to be continued'
+  );
+
 CREATE TEMP TABLE batch AS
 SELECT
   public.mailing_claim (pg_temp.id ('named'), 1) AS answer;
