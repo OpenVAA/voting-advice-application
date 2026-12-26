@@ -15,14 +15,14 @@ The control of one setting, chosen by the setting's type. It holds nothing of it
 -->
 
 <script lang="ts">
-  import { REGISTRATION_MODES, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
   import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
   import { Picker } from '#lib/admin/components/picker/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import RegistrationControl from './RegistrationControl.svelte';
   import { keyOf } from '../settingsFields';
-  import { questionOf, servedTypesOf } from '../settingsForm';
-  import type { QuestionInCardContent, RegistrationMode, ServedEntityType } from '@openvaa/app-shared';
+  import { questionOf } from '../settingsForm';
+  import type { QuestionInCardContent } from '@openvaa/app-shared';
   import type { CheckboxGroupOption } from '#lib/admin/components/formField/index.ts';
   import type { CardContentsValue, RegistrationValue } from '../settingsForm';
   import type { SettingControlProps } from './SettingControl.type';
@@ -48,9 +48,6 @@ The control of one setting, chosen by the setting's type. It holds nothing of it
   const items = $derived((field.type === 'cardContents' ? (value ?? []) : []) as CardContentsValue);
   const cardQuestions = $derived(items.filter((item): item is QuestionInCardContent => questionOf(item) !== undefined));
   const cardParts = $derived(items.filter((item) => typeof item === 'string'));
-
-  const served = $derived((field.type === 'registration' ? (value ?? {}) : {}) as RegistrationValue);
-  const servedTypes = $derived(servedTypesOf(served));
 
   /** The options of a list: the known ones, then a stored one that has no words. */
   function optionsOf(stored: ReadonlyArray<string>): Array<CheckboxGroupOption> {
@@ -206,36 +203,7 @@ The control of one setting, chosen by the setting's type. It holds nothing of it
     {/each}
   </div>
 {:else if field.type === 'registration'}
-  <div class="gap-sm flex flex-col" data-testid={testId}>
-    <CheckboxGroup
-      {...group}
-      options={withFirstId(
-        SERVED_ENTITY_TYPES.map((type) => ({ value: type, label: t(`adminApp.settings.registration.${type}`) }))
-      )}
-      bind:selected={
-        () => servedTypes,
-        (types) =>
-          onChange(
-            Object.fromEntries(
-              types.map((type) => [type, served[type as ServedEntityType] ?? { registrationModes: [] }])
-            )
-          )
-      } />
-    {#each servedTypes as type (type)}
-      <CheckboxGroup
-        class="ms-lg"
-        legend={t(`adminApp.settings.registration.${type}Modes`)}
-        options={REGISTRATION_MODES.map((mode) => ({
-          value: mode,
-          label: t(`adminApp.settings.options.registration.${mode}`),
-          testId: `${testId}-${type}-${mode}`
-        }))}
-        bind:selected={
-          () => served[type]?.registrationModes ?? [],
-          (modes) => onChange({ ...served, [type]: { registrationModes: modes as Array<RegistrationMode> } })
-        } />
-    {/each}
-  </div>
+  <RegistrationControl {...group} value={(value ?? {}) as RegistrationValue} {onChange} {testId} />
 {:else}
   <FormField
     {...shared}

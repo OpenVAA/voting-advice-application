@@ -10,6 +10,14 @@ You need an account that administers the project. An editor of the project can d
 <figcaption>The home page lists every tool. The same links are in the menu.</figcaption>
 </figure>
 
+## Start with the setup
+
+While the project is empty, the home page offers **Set up the project**. It asks for the languages, the elections, who is nominated in each, how the constituencies are arranged and who answers in the Contestant App, and then does steps 1 and 2 below for you. Nothing is saved before its last step, and it never opens the application to voters.
+
+What is left of step 2 is the constituencies themselves, unless the whole area is one: add them and choose the ones of each constituency group.
+
+You can change the answers in the same place until the project has questions, candidates or parties, or an election or constituency group that you added yourself. After that, use the pages named in the steps.
+
 ## 1. Choose the languages and how candidates sign in
 
 Open **Settings**.

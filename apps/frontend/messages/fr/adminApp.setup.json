@@ -1,0 +1,83 @@
+{
+  "adminApp.setup": {
+    "title": "Mettre en place le projet",
+    "intro": "Répondez à quelques questions : le projet reçoit ses langues, ses élections et ses groupes de circonscriptions. Rien n’est enregistré avant la dernière étape.",
+    "progress": "Étape {step} sur {total}",
+    "steps": {
+      "languages": "Langues",
+      "elections": "Élections",
+      "types": "Qui se présente",
+      "areas": "Circonscriptions",
+      "registration": "Qui répond aux questions",
+      "summary": "Vérifiez les réponses"
+    },
+    "languages": {
+      "hint": "Choisissez-les d’abord : chaque nom et chaque texte que vous écrirez ensuite aura un champ par langue."
+    },
+    "elections": {
+      "hint": "Ajoutez toutes les élections que les électeurs trouveront dans cette application. Beaucoup de projets n’en ont qu’une.",
+      "number": "Élection {number}",
+      "dateHint": "Laissez vide si le jour n’est pas encore connu.",
+      "add": "Ajouter une autre élection",
+      "remove": "Retirer l’élection {number}"
+    },
+    "types": {
+      "hint": "Cela détermine qui vous ajoutez au projet, et si les électeurs voient les partis, les candidats ou les deux."
+    },
+    "areas": {
+      "legend": "Comment les circonscriptions sont-elles organisées ?",
+      "single": "Tout le territoire forme une seule circonscription",
+      "sharedOne": "Il y a plusieurs circonscriptions",
+      "shared": "Toutes les élections ont les mêmes circonscriptions",
+      "separate": "Chaque élection a ses propres circonscriptions",
+      "nested": "De petites circonscriptions se trouvent dans de plus grandes, par exemple des communes dans des régions",
+      "names": {
+        "single": "Nom du territoire",
+        "shared": "Comment s’appellent les circonscriptions",
+        "separate": "Comment s’appellent les circonscriptions de {election}",
+        "larger": "Comment s’appellent les grandes circonscriptions",
+        "smaller": "Comment s’appellent les petites circonscriptions"
+      },
+      "singleHint": "Par exemple le nom du pays, de la commune ou de l’organisation.",
+      "namesHint": "Un mot pour toutes, par exemple Communes. Vous ajoutez les circonscriptions elles-mêmes ensuite.",
+      "level": "Circonscriptions de {election}",
+      "levels": {
+        "larger": "Les grandes",
+        "smaller": "Les petites"
+      }
+    },
+    "registration": {
+      "hint": "Ils répondent eux-mêmes dans l’application des candidats. Ne choisissez personne si vous saisissez les réponses vous-mêmes : l’application des candidats est alors fermée.",
+      "noBankId": "L’identification bancaire n’est pas proposée, car elle n’a pas été mise en service dans cette installation."
+    },
+    "summary": {
+      "defaultLanguage": "{language} (par défaut)",
+      "heldIn": "Se tient dans",
+      "nobody": "Personne : l’application des candidats est fermée.",
+      "closedNote": "L’application reste fermée aux électeurs jusqu’à ce que vous l’ouvriez dans les paramètres.",
+      "openNote": "L’application est déjà ouverte aux électeurs, qui verront ces élections. Vous pouvez la fermer dans les paramètres jusqu’à ce qu’elle soit prête.",
+      "replaceNote": "Les réponses précédentes sont remplacées. Les groupes de circonscriptions qui ne servent plus sont supprimés. Les circonscriptions que vous avez ajoutées sont conservées."
+    },
+    "errors": {
+      "locales": "Choisissez au moins une langue.",
+      "elections": "Ajoutez au moins une élection.",
+      "area": "Choisissez comment les circonscriptions sont organisées.",
+      "modes": "Choisissez au moins un mode d’inscription.",
+      "failed": "Le projet n’a pas pu être mis en place entièrement. Réessayez : rien n’est ajouté deux fois."
+    },
+    "closed": "Le projet a déjà du contenu et ne peut plus être mis en place ici. Modifiez-le sur les pages des élections, des circonscriptions et des paramètres.",
+    "done": {
+      "message": "Le projet est en place.",
+      "next": "Que faire ensuite",
+      "constituencies": "Ajoutez les circonscriptions, puis choisissez celles de chaque groupe.",
+      "nested": "Pour chaque petite circonscription, choisissez la grande dont elle fait partie.",
+      "questions": "Rédigez les questions et publiez-les.",
+      "contestants": "Ajoutez les partis et les candidats avec leurs candidatures.",
+      "change": "Modifier les réponses"
+    },
+    "offer": {
+      "new": "Ce projet est vide. Répondez à quelques questions : ses langues, ses élections et ses groupes de circonscriptions sont créés pour vous.",
+      "again": "Le projet est en place. Tant qu’il n’a ni questions, ni candidats, ni partis, vous pouvez encore modifier les réponses données."
+    }
+  }
+}

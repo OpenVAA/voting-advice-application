@@ -1,0 +1,83 @@
+{
+  "adminApp.setup": {
+    "title": "Set up the project",
+    "intro": "Answer a few questions, and the project gets its languages, elections and constituency groups. Nothing is saved before the last step.",
+    "progress": "Step {step} of {total}",
+    "steps": {
+      "languages": "Languages",
+      "elections": "Elections",
+      "types": "Who is nominated",
+      "areas": "Constituencies",
+      "registration": "Who answers the questions",
+      "summary": "Check the answers"
+    },
+    "languages": {
+      "hint": "Choose these first: every name and text you write from now on has a field for each language."
+    },
+    "elections": {
+      "hint": "Add every election that voters find in this application. Many projects have only one.",
+      "number": "Election {number}",
+      "dateHint": "Leave it empty if the day is not known yet.",
+      "add": "Add another election",
+      "remove": "Remove election {number}"
+    },
+    "types": {
+      "hint": "This decides whom you add to the project, and whether voters are shown parties, candidates or both."
+    },
+    "areas": {
+      "legend": "How are the constituencies arranged?",
+      "single": "The whole area is one constituency",
+      "sharedOne": "There are several constituencies",
+      "shared": "Every election has the same constituencies",
+      "separate": "Each election has constituencies of its own",
+      "nested": "Smaller constituencies lie inside larger ones, such as municipalities inside regions",
+      "names": {
+        "single": "Name of the area",
+        "shared": "What the constituencies are called",
+        "separate": "What the constituencies of {election} are called",
+        "larger": "What the larger constituencies are called",
+        "smaller": "What the smaller constituencies are called"
+      },
+      "singleHint": "Such as the name of the country, municipality or organisation.",
+      "namesHint": "One word for all of them, such as Municipalities. You add the constituencies themselves afterwards.",
+      "level": "Constituencies of {election}",
+      "levels": {
+        "larger": "The larger ones",
+        "smaller": "The smaller ones"
+      }
+    },
+    "registration": {
+      "hint": "They answer in the Contestant App themselves. Choose nobody if you enter the answers yourselves: the Contestant App is then closed.",
+      "noBankId": "Signing in with bank ID is not offered, because it has not been taken into use in this installation."
+    },
+    "summary": {
+      "defaultLanguage": "{language} (default)",
+      "heldIn": "Held in",
+      "nobody": "Nobody: the Contestant App is closed.",
+      "closedNote": "The application stays closed to voters until you open it in Settings.",
+      "openNote": "The application is already open to voters, who will see these elections. You can close it in Settings until it is ready.",
+      "replaceNote": "The earlier setup is replaced. Constituency groups that are no longer used are deleted. The constituencies you have added are kept."
+    },
+    "errors": {
+      "locales": "Choose at least one language.",
+      "elections": "Add at least one election.",
+      "area": "Choose how the constituencies are arranged.",
+      "modes": "Choose at least one way to register.",
+      "failed": "The project could not be set up completely. Try again: nothing is added twice."
+    },
+    "closed": "The project already has content, so it cannot be set up here any more. Change it on the pages of its elections, constituencies and settings.",
+    "done": {
+      "message": "The project is set up.",
+      "next": "What to do next",
+      "constituencies": "Add the constituencies, then choose the ones of each constituency group.",
+      "nested": "For each smaller constituency, choose the larger one it is part of.",
+      "questions": "Write the questions and publish them.",
+      "contestants": "Add the parties and candidates with their nominations.",
+      "change": "Change the answers"
+    },
+    "offer": {
+      "new": "This project is empty. Answer a few questions, and its languages, elections and constituency groups are set up for you.",
+      "again": "The project is set up. Until it has questions, candidates or parties, you can still change the answers it was set up with."
+    }
+  }
+}

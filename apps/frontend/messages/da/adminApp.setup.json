@@ -1,0 +1,83 @@
+{
+  "adminApp.setup": {
+    "title": "Opsæt projektet",
+    "intro": "Svar på nogle få spørgsmål, så får projektet sine sprog, valg og valgkredsgrupper. Intet gemmes før det sidste trin.",
+    "progress": "Trin {step} af {total}",
+    "steps": {
+      "languages": "Sprog",
+      "elections": "Valg",
+      "types": "Hvem der opstilles",
+      "areas": "Valgkredse",
+      "registration": "Hvem der svarer på spørgsmålene",
+      "summary": "Kontrollér svarene"
+    },
+    "languages": {
+      "hint": "Vælg disse først: hvert navn og hver tekst, du skriver fra nu af, har et felt for hvert sprog."
+    },
+    "elections": {
+      "hint": "Tilføj alle de valg, som vælgerne finder i denne app. Mange projekter har kun ét.",
+      "number": "Valg {number}",
+      "dateHint": "Lad feltet være tomt, hvis dagen endnu ikke er kendt.",
+      "add": "Tilføj endnu et valg",
+      "remove": "Fjern valg {number}"
+    },
+    "types": {
+      "hint": "Det afgør, hvem du føjer til projektet, og om vælgerne ser partier, kandidater eller begge dele."
+    },
+    "areas": {
+      "legend": "Hvordan er valgkredsene inddelt?",
+      "single": "Hele området er én valgkreds",
+      "sharedOne": "Der er flere valgkredse",
+      "shared": "Alle valg har de samme valgkredse",
+      "separate": "Hvert valg har sine egne valgkredse",
+      "nested": "Mindre valgkredse ligger inden i større, for eksempel kommuner i regioner",
+      "names": {
+        "single": "Områdets navn",
+        "shared": "Hvad valgkredsene kaldes",
+        "separate": "Hvad valgkredsene i {election} kaldes",
+        "larger": "Hvad de større valgkredse kaldes",
+        "smaller": "Hvad de mindre valgkredse kaldes"
+      },
+      "singleHint": "For eksempel landets, kommunens eller organisationens navn.",
+      "namesHint": "Ét ord for dem alle, for eksempel Kommuner. Selve valgkredsene tilføjer du bagefter.",
+      "level": "Valgkredse i {election}",
+      "levels": {
+        "larger": "De større",
+        "smaller": "De mindre"
+      }
+    },
+    "registration": {
+      "hint": "De svarer selv i kandidatappen. Vælg ingen, hvis I selv indtaster svarene: så er kandidatappen lukket.",
+      "noBankId": "Login med bank-ID tilbydes ikke, fordi det ikke er taget i brug i denne installation."
+    },
+    "summary": {
+      "defaultLanguage": "{language} (standard)",
+      "heldIn": "Afholdes i",
+      "nobody": "Ingen: kandidatappen er lukket.",
+      "closedNote": "Appen forbliver lukket for vælgerne, indtil du åbner den i indstillingerne.",
+      "openNote": "Appen er allerede åben for vælgerne, som vil se disse valg. Du kan lukke den i indstillingerne, indtil den er klar.",
+      "replaceNote": "De tidligere svar erstattes. Valgkredsgrupper, der ikke længere bruges, slettes. De valgkredse, du har tilføjet, beholdes."
+    },
+    "errors": {
+      "locales": "Vælg mindst ét sprog.",
+      "elections": "Tilføj mindst ét valg.",
+      "area": "Vælg, hvordan valgkredsene er inddelt.",
+      "modes": "Vælg mindst én registreringsmåde.",
+      "failed": "Projektet kunne ikke opsættes helt. Prøv igen: intet tilføjes to gange."
+    },
+    "closed": "Projektet har allerede indhold og kan ikke længere opsættes her. Ret det på siderne for valg, valgkredse og indstillinger.",
+    "done": {
+      "message": "Projektet er opsat.",
+      "next": "Hvad du gør nu",
+      "constituencies": "Tilføj valgkredsene, og vælg derefter dem i hver valgkredsgruppe.",
+      "nested": "Vælg for hver mindre valgkreds den større, som den er en del af.",
+      "questions": "Skriv spørgsmålene, og udgiv dem.",
+      "contestants": "Tilføj partierne og kandidaterne med deres opstillinger.",
+      "change": "Ret svarene"
+    },
+    "offer": {
+      "new": "Dette projekt er tomt. Svar på nogle få spørgsmål, så oprettes dets sprog, valg og valgkredsgrupper for dig.",
+      "again": "Projektet er opsat. Indtil det har spørgsmål, kandidater eller partier, kan du stadig ændre de svar, det blev opsat med."
+    }
+  }
+}
