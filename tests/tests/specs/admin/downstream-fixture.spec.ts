@@ -25,7 +25,7 @@ import type { ThemedScanEntry } from '../../utils/themedAxeScans';
  *
  * It runs only in the opt-in project `downstream-fixture`, under `PLAYWRIGHT_DOWNSTREAM_FIXTURE`, with the dev server serving `tests/downstream-fixture/instance/` as its overlay: the overlay adds a navigation entry, messages and a project selection that no default run serves.
  *
- * As an admin of the suite's project, it checks the fixture's navigation entry and page, the page's reads of the caller's projects and of the pending tasks across them against the same RPCs called with the admin's own session, the Finnish texts, the project selection, the `ping` action and the redirect of a signed-out caller to the login page, an unknown page, the asset, and axe on the page and on the open menu in light and dark. The first test fails by name when the served app does not carry the fixture.
+ * As an admin of the suite's project, it checks the fixture's navigation entry and page, the page's reads of the caller's projects and of the pending tasks across them against the same RPCs called with the admin's own session, the Finnish texts, the project selection, the `ping` action and the redirect of a signed-out caller to the login page, an unknown page, the asset, the endpoint `preview` with and without an accepted token, and axe on the page and on the open menu in light and dark. The first test fails by name when the served app does not carry the fixture.
  *
  * ## What it writes
  *
@@ -277,6 +277,46 @@ test('downstream fixture: an unknown page answers 404, and the /ext/ asset is se
   const asset = await request.get('/ext/fixture-mark.svg');
   expect(asset.status()).toBe(200);
   expect(asset.headers()['content-type']).toContain('image/svg+xml');
+});
+
+test('downstream fixture: the endpoint previews an import for the user of a token, and writes nothing', async ({
+  request
+}) => {
+  const externalId = 'downstream-fixture-preview';
+  const post = (projectId: string, token?: string) =>
+    request.post(`/api/ext/preview/${projectId}`, {
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+      data: {
+        format: 'openvaa-project',
+        version: 1,
+        constituencies: [{ external_id: externalId, name: { en: 'Preview' } }]
+      }
+    });
+
+  const preview = await post(resolveE2eProjectId(), accessToken);
+  expect(preview.status()).toBe(200);
+  expect(await preview.json()).toMatchObject({
+    type: 'preview',
+    rows: [{ kind: 'constituency', external_id: externalId, outcome: 'create' }]
+  });
+  const { data } = await svc.findData('constituencies', { externalId: { $eq: externalId } });
+  expect(data).toEqual([]);
+
+  const refused = await post(resolveE2eProjectId());
+  expect(refused.status()).toBe(401);
+  expect(refused.headers()['www-authenticate']).toContain('/api/ext/preview/metadata');
+  expect((await post(resolveE2eProjectId(), `${accessToken.slice(0, -4)}AAAA`)).status()).toBe(401);
+  expect((await post('00000000-0000-0000-0000-00000000dead', accessToken)).status()).toBe(404);
+  expect((await request.delete('/api/ext/preview')).status()).toBe(405);
+  expect((await request.get('/api/ext/no-such-endpoint')).status()).toBe(404);
+});
+
+test('downstream fixture: the page of connected programs is absent while the deployment has not switched it on', async ({
+  page
+}) => {
+  await signInToAdminApp(page, persona);
+  const response = await page.goto(buildRoute({ route: 'AdminAppPrograms', locale: 'en' }));
+  expect(response?.status()).toBe(404);
 });
 
 test('downstream fixture: axe reports no violation on the page (light)', async ({ page }, testInfo) => {

@@ -115,6 +115,9 @@ export const ADMIN_A11Y_SCAN_ADDRESS_PREFIX = 'e2e-admin-a11y-scan-';
 /** The local-part prefix of every address of the walk that sets a project up in the Admin App: the admin it signs in as and the candidates it invites. */
 export const ADMIN_PROJECT_SETUP_ADDRESS_PREFIX = 'e2e-admin-project-setup-';
 
+/** The local-part prefix of the address of the admin who sets a project up with the wizard. */
+export const ADMIN_SETUP_WIZARD_ADDRESS_PREFIX = 'e2e-admin-setup-wizard-';
+
 /** The local-part prefix of every address the opt-in screenshots of the translation review invent: the user its used code registers. */
 export const TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX = 'translation-review-shots-';
 
@@ -167,6 +170,7 @@ export const INVITATION_ADDRESS_PREFIXES: ReadonlyArray<string> = Object.freeze(
   ADMIN_QUESTIONS_ADDRESS_PREFIX,
   ADMIN_A11Y_SCAN_ADDRESS_PREFIX,
   ADMIN_PROJECT_SETUP_ADDRESS_PREFIX,
+  ADMIN_SETUP_WIZARD_ADDRESS_PREFIX,
   BRANDING_EDITOR_ADDRESS_PREFIX,
   BRANDING_MAIL_ADDRESS_PREFIX,
   TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX,

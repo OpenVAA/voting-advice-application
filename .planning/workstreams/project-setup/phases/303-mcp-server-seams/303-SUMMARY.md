@@ -12,6 +12,8 @@
 
 - Unit tests of the changed parts, the infrastructure tests and `yarn lint:check` (type check and contract guard included) pass; the frontend builds with the downstream fixture as its overlay.
 - Browser, with the local OAuth server switched on for the trial: a program registers itself, the signed-out administrator logs in and lands back on the question, Allow gives a token, the fixture's endpoint previews an import with it and the database is unchanged; another project answers 404, a forged token 401; Don't allow, an old request, a second request and the list work, and a removed program's token is refused at once. axe finds nothing in the light and dark themes.
+- The milestone's full E2E run at a6c1309df: 1443 passed. Its wrapper then ended with status 9, since ports 8777 and 9443 were still held after the teardown; the cause was not looked into, and later runs restored the stack.
+- Added afterwards and run on their own, green: `admin-setup-wizard` (4 tests, now the suite's last project) and two tests of `downstream-fixture` (15 passed with its setup).
 
 ## Known limits
 
@@ -20,4 +22,4 @@
 - Every deployment's Terraform variables need `CONNECTED_PROGRAMS = "false"` at its next upgrade; the plan names it when it is missing.
 - The Terraform module does not send the OAuth server's settings, and a hosted project has not been tried.
 - No MCP client has been tried: the trial spoke OAuth itself.
-- The endpoint fixture has no E2E spec; the full suite runs at the milestone's end.
+- The consent page has an E2E test only of being absent when switched off: the local OAuth server is off by default, so Allow and Don't allow were tried by hand.

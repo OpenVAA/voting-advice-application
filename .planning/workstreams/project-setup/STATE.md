@@ -7,7 +7,7 @@ current_plan: 303-01
 status: awaiting_review
 stopped_at: Phase 303 is built and awaits the operator
 last_updated: "2026-12-26T13:45:00.000Z"
-last_activity: 2026-12-26 — Phase 303 built and pushed
+last_activity: 2026-12-26 — full E2E run green; the wizard, workbook and endpoint specs joined the suite
 progress:
   total_phases: 4
   completed_phases: 4
@@ -23,7 +23,7 @@ progress:
 See `REQUIREMENTS.md` (rulings R1–R4, defaults A1–A4) and `ROADMAP.md` beside this file.
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 303 awaits the operator's review. Every phase of the milestone is built; its full E2E run is still to be made.
+**Current focus:** Phase 303 awaits the operator's review. Every phase of the milestone is built, and its full E2E run (2026-12-26, at a6c1309df) is green: 1443 passed.
 
 ## Current Position
 
