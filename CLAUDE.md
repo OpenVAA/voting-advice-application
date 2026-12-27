@@ -239,7 +239,7 @@ The development stack uses Supabase CLI for backend services:
 - Voters app: `apps/frontend/src/routes/(voters)/`
 - Contestant app: `apps/frontend/src/routes/contestant/`, protected routes under `apps/frontend/src/routes/contestant/(protected)/`
 - Downstream Admin pages: one dispatcher route, `apps/frontend/src/routes/admin/[[project=uuid]]/(protected)/ext/[extPage=extPage]/[...extRest]/` (`ROUTE.AdminAppExtension`), serves every page of the overlay's `admin/pages/`; the Admin route segment `ext` is reserved for it. Its API endpoints are served by the dispatcher `apps/frontend/src/routes/api/ext/[extEndpoint=extPage]/[...extRest]/`
-- Connected programs: `/admin/programs` (`ROUTE.AdminAppPrograms`), where an administrator allows another program to act for them through Supabase Auth's OAuth server; 404 unless `CONNECTED_PROGRAMS` is `true`
+- Connected programs: `/admin/programs` (`ROUTE.AdminAppPrograms`), where an administrator allows another program to act for them, in chosen projects, through Supabase Auth's OAuth server; 404 unless `CONNECTED_PROGRAMS` is `true`. A program's token has no rights of its own: the database admits only the requests `private.program_request_kind` lists, and only from this server
 - Route constants, the route builder and the app gates live in `apps/frontend/src/lib/routes/` and are imported as `#lib/routes/index.ts`; the param matchers are declared in `apps/frontend/src/params.ts`
 
 **Styling**: Tailwind CSS + DaisyUI components. Theme colors defined in `packages/app-shared/src/settings/staticSettings.ts`; a deployment sets its own colours in `instance/staticSettings.json`, and a project's stored Branding replaces them per request.

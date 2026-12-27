@@ -365,20 +365,32 @@ Both generation tools run as jobs. Starting one records a job, runs it on the se
 
 ## Connected programs
 
-An administrator can allow another program, such as an AI assistant, to act for them. The page `/admin/programs` asks for the permission and lists the programs allowed so far, each with a button that removes it. It opens inside a project, as the other Admin App pages do: on the central host its address without a project leads to the caller's first one, with the program's request kept. So an administrator with no project cannot open it. It is for a deployment that adds [endpoints](/developers-guide/configuration/downstream-contract#api-endpoints) such programs call; upstream has none, and the page answers 404 unless `CONNECTED_PROGRAMS` is `true`.
+An administrator can allow another program, such as an AI assistant, to act for them in chosen projects. The page `/admin/programs` asks for the permission and lists the programs allowed so far, each with what it may do and a button that removes it. It opens inside a project, as the other Admin App pages do: on the central host its address without a project leads to the caller's first one, with the program's request kept. So an administrator with no project cannot open it. It is for a deployment that adds [endpoints](/developers-guide/configuration/downstream-contract#api-endpoints) such programs call; upstream has none, and the page answers 404 unless `CONNECTED_PROGRAMS` is `true`.
 
-Supabase Auth's [OAuth 2.1 server](https://supabase.com/docs/guides/auth/oauth-server) does the rest: it takes the program's request, sends the administrator to the page and issues the program's token. To switch it on:
+**What the administrator chooses.** The projects the program may use, and whether it may only read them or also change them. The choice is stored in the database before the program gets its token. To change it, the administrator removes the program and connects it again. A user with a global grant cannot allow a program, because such a user's rights reach every project of every account.
+
+**What an allowed program can do.** Its token carries the user's id and the program's own in the claim `client_id`, with the role and the audience `connected_program` and no grants. The role has no rights, so the token alone opens neither the data API, the files, the realtime service nor the Edge Functions. The database lets a program's request through only when all of these hold:
+
+- The frontend server sent it, which the server proves with `CONNECTED_PROGRAMS_SECRET`. The database holds the secret's SHA-256.
+- The request is one of those `private.program_request_kind` lists: reading a project's elections, constituencies, questions, parties, candidates and nominations, and importing a project file.
+- The user still allows the program, and allows it to change content if the request does. A request that only reads runs in a read-only transaction.
+
+What it then reaches is what the user may do in the chosen projects at that moment. A program can invite nobody and is told no address of an account or an invitation. Where the change of an administrator is recorded in `admin_audit_log`, the row names the program as well as the user. What a program reads goes to the service behind it, and the page says so.
+
+Removing a program takes effect with its next request.
+
+**Switching it on.** Supabase Auth's [OAuth 2.1 server](https://supabase.com/docs/guides/auth/oauth-server) takes the program's request, sends the administrator to the page and issues the program's token.
 
 1. On a local stack, in `apps/supabase/supabase/config.toml`, set `enabled = true` under `[auth.oauth_server]`. `authorization_url_path` is already `/admin/programs`, and it is joined to `site_url`, which in host mode must be the central host.
 
    It cannot be switched on in a hosted project yet. There the settings are `oauth_server_enabled`, `oauth_server_authorization_path` and `oauth_server_allow_dynamic_registration` of the auth configuration, which the Terraform module alone writes, and the module does not send these three. When it does, it must send the enabled flag and the path together, because the hosted API refuses one without the other. Until then, leave `config.toml` as it is on a branch that is deployed, because the hosted-settings probe compares the two. No OAuth sign-in has been tried against a hosted project.
 
-2. Set `CONNECTED_PROGRAMS=true` for the frontend.
+2. Set `CONNECTED_PROGRAMS=true` and [`CONNECTED_PROGRAMS_SECRET`](/developers-guide/configuration/environmental-variables#connected-programs) for the frontend, and run the bootstrap's deployment step with the same secret. The local database already holds the hash of the value `.env.example` gives.
 3. Register each program with Supabase Auth, or set `allow_dynamic_registration = true` to let programs register themselves. Anyone can then register one under any name, so the page tells the administrator that the program chose its own.
 
-**What an allowed program can do.** Its token is the user's own with the program's id in the claim `client_id`, so it reaches everything the user can, in every project, through the endpoints and through Supabase's own API. The scopes a program asks for do not limit that. To narrow it, compare `auth.jwt() ->> 'client_id'` in the database's policies and functions. Removing a program ends its sessions, and `readBearerCaller` refuses its token at once; Supabase's data API, which checks only the signature, accepts the token until it expires. A removed program can therefore keep the access it already has for up to an hour, the token's lifetime (`jwt_expiry`).
+**Letting a program do more.** A new kind of request must be added to `private.program_request_kind` in a migration, with its pgTAP case in `99x-connected-programs.test.sql`. An Edge Function that takes a user's token refuses a program's with `isProgramToken` of `_shared/guards.ts`, or asks the database through the data API, which refuses it.
 
-**Switching it off.** While `CONNECTED_PROGRAMS` is not `true`, `readBearerCaller` refuses the token of every program, so the endpoints under `/api/ext` that use it answer them 401. A token of the user's own sign-in is still accepted. The switch does not stop a program that was allowed earlier from using Supabase's own API. So have each administrator remove their programs before you switch it off, since the page goes with it, and switch off Supabase Auth's OAuth server too.
+**Switching it off.** While `CONNECTED_PROGRAMS` is not `true`, `readBearerCaller` refuses the token of every program, so the endpoints under `/api/ext` that use it answer them 401, and no program reaches the database without the server. A token of the user's own sign-in is still accepted. The programs stay allowed and work again once it is switched on; to end that, clear `private.program_access`.
 
 ## Downstream pages
 

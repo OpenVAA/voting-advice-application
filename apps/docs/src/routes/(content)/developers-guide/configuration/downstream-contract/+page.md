@@ -56,10 +56,14 @@ instance/api/
 - **The URL.** An endpoint is served at `/api/ext/<endpoint>`, on the [central host](/developers-guide/configuration/environmental-variables#project-resolution) alone in host mode. Any further segments are in `params.extRest`, so `/api/ext/preview/a/b` calls `preview` with `'a/b'`. The segment `ext` is reserved for downstream endpoints.
 - **`server.ts`.** It exports functions named `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` or `OPTIONS`, and nothing else. Each takes SvelteKit's `RequestEvent` and answers a `Response`. A method it does not export answers 405, except that `GET` also answers `HEAD`. An unknown endpoint answers 404.
 - **The names and files.** An endpoint's name follows the same rule as a page's, and `lib` is not one. `api/` holds `.ts` and `.json` modules only, all of them server-only: one that reaches the client build is refused, naming its importer. A symbolic link is refused.
-- **Access.** No upstream gate stands before an endpoint: it must decide itself who may call it. Read the caller of a request with an `Authorization: Bearer` header with `readBearerCaller` of `$extension-server`, and answer 401 when there is none. It verifies the token with Supabase Auth and ignores the request's cookies. The caller's `createWriter(projectId)` and `listProjects()` act as that user, so the database applies the user's own permissions.
+- **Access.** No upstream gate stands before an endpoint: it must decide itself who may call it. Read the caller of a request with an `Authorization: Bearer` header with `readBearerCaller` of `$extension-server`, and answer `unauthorized(event)` when there is none. It verifies the token with Supabase Auth and ignores the request's cookies. The caller's `createWriter(projectId)` and `listProjects()` act as that user, so the database applies the user's own permissions. A writer of a project the caller does not reach reads it as empty, so find the project in `listProjects()` first.
 - **Size.** A request body is limited to 512 KB, whatever `BODY_SIZE_LIMIT` allows the Admin App, and must declare its length in `Content-Length`.
 
 A program gets its token when an administrator allows it on the [connected programs](/developers-guide/admin-app#connected-programs) page. Such a token names the program, and `readBearerCaller` answers it as `clientId`. An endpoint that serves chosen programs only must compare it: the token of any other program the user has allowed is just as valid.
+
+For a program, `listProjects()` answers the projects the user chose for it, and the writer can do what `exportProject` (without `addresses`), `previewProjectImport` and `importProject` need, the last only when the user lets the program change projects. The database refuses every other call of the writer, and an import that invites.
+
+A program finds out where to sign in from the endpoint itself. `unauthorized(event)` answers 401 and names `/.well-known/oauth-protected-resource/api/ext/<endpoint>`, which upstream serves for every endpoint while `CONNECTED_PROGRAMS` is `true`. Some programs ask with a `GET`, so an endpoint that programs sign in to exports a `GET` that answers `unauthorized(event)` to a request without a token.
 
 ## Navigation entries
 
@@ -246,9 +250,10 @@ export const actions = {
 The endpoint `preview` says what an import of a project file would do, as the user of the bearer token:
 
 ```ts
-export async function POST({ request, params, url, fetch }: RequestEvent): Promise<Response> {
+export async function POST(event: RequestEvent): Promise<Response> {
+  const { request, params, fetch } = event;
   const caller = await readBearerCaller({ request, fetch });
-  if (!caller) return unauthorized(url.origin);
+  if (!caller) return unauthorized(event);
   // … finds the project among the caller's own and reads its locales
   return json(await previewProjectImport(caller.createWriter(project.project_id), document, { locales }));
 }
@@ -499,6 +504,7 @@ module $extension-server export type SupportTicketsAcrossOutcome: SupportTickets
 module $extension-server export type SupportTicketsAcrossQuery: SupportTicketsAcrossQuery
 module $extension-server export type SuspendAccountOutcome: SuspendAccountOutcome
 module $extension-server export type UserProjectsOutcome: UserProjectsOutcome
+module $extension-server export unauthorized: ({ params, url }: Pick<RequestEvent, "params" | "url">) => Response
 outcome AccountPeopleOutcome: { type: "failure"; }
 outcome AccountPeopleOutcome: { type: "forbidden"; }
 outcome AccountPeopleOutcome: { type: "invalid"; }
