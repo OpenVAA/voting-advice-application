@@ -19,8 +19,8 @@ const LIST_URL = 'https://admin.example.com/admin/programs';
 const NOTHING = { request: null, choice: null, programs: null };
 /** The answer of `list_program_projects`. */
 const PROJECTS = [
-  { id: 'p-1', name: 'First', open: true },
-  { id: 'p-2', name: 'Second', open: false }
+  { id: 'p-1', name: 'First', programs_on: true, can_change: true },
+  { id: 'p-2', name: 'Second', programs_on: false, can_change: true }
 ];
 const BACK = 'https://program.example.com/callback?code=1';
 

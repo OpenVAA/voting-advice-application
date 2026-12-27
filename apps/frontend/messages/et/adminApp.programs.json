@@ -15,8 +15,9 @@
       "title": "Ühendatud programmid"
     },
     "request": {
-      "access": "Kõik, mida programm loeb, jõuab selle taga oleva teenuseni. See hõlmab ka kandidaatide nimesid ja vastuseid. Kui programm tohib projekte muuta, saab see lisada ja muuta valimisi, küsimusi, kandidaate ja kandideerimisi nagu sinagi. Saad selle oma ühendatud programmide hulgast igal ajal eemaldada.",
+      "access": "Kõik, mida programm loeb, jõuab selle taga oleva teenuseni. See hõlmab ka kandidaatide nimesid ja vastuseid. Programm saab teada ka sinu e-posti aadressi. Kui programm tohib projekte muuta, saab see lisada ja muuta valimisi, küsimusi, kandidaate ja kandideerimisi ning muuta seadeid, näiteks keeli, sobitamist, tulemusi ja avalehte. Arvamusküsimustele juba antud vastuseid see muuta ei saa. Saad selle oma ühendatud programmide hulgast igal ajal eemaldada.",
       "allow": "Luba",
+      "answered": "Sinu vastus on saadetud. Võid programmi tagasi minna.",
       "caution": "Luba see ainult siis, kui alustasid seda ise programmis, mida usaldad. Programm on oma nime ise valinud.",
       "change": "Lugeda ja muuta",
       "deny": "Ära luba",

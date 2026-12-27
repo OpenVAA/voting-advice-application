@@ -70,7 +70,13 @@ export {
 /** The answer to a caller {@link readBearerCaller} does not accept, which tells a program where to learn how to sign in. */
 export { unauthorized } from './unauthorized';
 /** The Commands of the Admin App that a program may be given as tools, which {@link BearerCaller} runs by name, and those of them it previews. */
-export { type AgentCommand, listAgentCommands, PREVIEWED_COMMANDS } from '#lib/server/commands/admin/index.ts';
+export {
+  type CommandForProgram,
+  listCommandsForPrograms,
+  PREVIEWED_COMMANDS
+} from '#lib/server/commands/admin/index.ts';
+/** The structured logger. A record holds no person's data and no token. */
+export { log } from '@openvaa/app-shared';
 /** What the project's settings are, and the values of one group. */
 export {
   describeSettings,

@@ -15,8 +15,9 @@
       "title": "Tilsluttede programmer"
     },
     "request": {
-      "access": "Det, programmet læser, sendes til tjenesten bag programmet. Det gælder også kandidaternes navne og svar. Hvis det må ændre projekter, kan det tilføje og ændre valg, spørgsmål, kandidater og opstillinger ligesom dig. Du kan altid fjerne det fra dine tilsluttede programmer.",
+      "access": "Det, programmet læser, sendes til tjenesten bag programmet. Det gælder også kandidaternes navne og svar. Programmet får også din e-mailadresse at vide. Hvis det må ændre projekter, kan det tilføje og ændre valg, spørgsmål, kandidater og opstillinger og ændre indstillinger som sprog, matchning, resultater og forside. Det kan ikke ændre svar, der allerede er givet på holdningsspørgsmål. Du kan altid fjerne det fra dine tilsluttede programmer.",
       "allow": "Tillad",
+      "answered": "Dit svar er sendt. Du kan gå tilbage til programmet.",
       "caution": "Tillad det kun, hvis du selv har startet dette i et program, du har tillid til. Programmet har selv valgt sit navn.",
       "change": "Læse og ændre",
       "deny": "Tillad ikke",

@@ -15,8 +15,9 @@
       "title": "Yhdistetyt ohjelmat"
     },
     "request": {
-      "access": "Kaikki, mitä ohjelma lukee, päätyy sen taustalla olevalle palvelulle. Mukana ovat myös ehdokkaiden nimet ja vastaukset. Jos ohjelma saa muuttaa projekteja, se voi lisätä ja muuttaa vaaleja, kysymyksiä, ehdokkaita ja ehdokkuuksia kuten sinäkin. Voit poistaa sen yhdistetyistä ohjelmistasi milloin tahansa.",
+      "access": "Kaikki, mitä ohjelma lukee, päätyy sen taustalla olevalle palvelulle. Mukana ovat myös ehdokkaiden nimet ja vastaukset. Ohjelma saa tietoonsa myös sähköpostiosoitteesi. Jos ohjelma saa muuttaa projekteja, se voi lisätä ja muuttaa vaaleja, kysymyksiä, ehdokkaita ja ehdokkuuksia sekä muuttaa asetuksia, kuten kieliä, vastausten vertailua, tuloksia ja etusivua. Väittämiin jo annettuja vastauksia se ei voi muuttaa. Voit poistaa sen yhdistetyistä ohjelmistasi milloin tahansa.",
       "allow": "Salli",
+      "answered": "Vastauksesi lähetettiin. Voit palata ohjelmaan.",
       "caution": "Salli tämä vain, jos aloitit sen itse ohjelmassa, johon luotat. Ohjelma on valinnut nimensä itse.",
       "change": "Lukea ja muuttaa",
       "deny": "Älä salli",

@@ -19,9 +19,11 @@ const AllowedProgramsSchema = z.array(
   })
 );
 
-const ProgramProjectsSchema = z.array(z.object({ id: z.string(), name: z.string(), open: z.boolean() }));
+const ProgramProjectsSchema = z.array(
+  z.object({ id: z.string(), name: z.string(), programs_on: z.boolean(), can_change: z.boolean() })
+);
 
-/** A project a program may be let into. `open` says whether the project has connected programs switched on: a program reaches nothing in one that has not. */
+/** A project a program may be let into. `programs_on` says whether the project has connected programs switched on: a program reaches nothing in one that has not. `can_change` is false for a program whose user lets it only read. */
 export type ProgramProject = z.infer<typeof ProgramProjectsSchema>[number];
 
 /** One program's stored choice. */

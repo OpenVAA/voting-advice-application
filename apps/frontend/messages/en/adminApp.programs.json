@@ -15,8 +15,9 @@
       "title": "Connected programs"
     },
     "request": {
-      "access": "What the program reads goes to the service behind the program. That includes candidates’ names and answers. If it may change projects, it can add and change elections, questions, candidates and nominations as you can. You can remove it from your connected programs at any time.",
+      "access": "What the program reads goes to the service behind the program. That includes candidates’ names and answers. The program also learns your email address. If it may change projects, it can add and change elections, questions, candidates and nominations, and change settings such as the languages, matching, results and front page. It cannot change answers already given to opinion questions. You can remove it from your connected programs at any time.",
       "allow": "Allow",
+      "answered": "Your answer was sent. You can go back to the program.",
       "caution": "Allow it only if you started this yourself, in a program you trust. The program has chosen its own name.",
       "change": "Read and change",
       "deny": "Don’t allow",

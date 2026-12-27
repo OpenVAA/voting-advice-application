@@ -15,8 +15,9 @@
       "title": "Anslutna program"
     },
     "request": {
-      "access": "Det som programmet läser skickas till tjänsten bakom programmet. Det gäller även kandidaternas namn och svar. Om det får ändra projekt kan det lägga till och ändra val, frågor, kandidater och nomineringar precis som du. Du kan när som helst ta bort det från dina anslutna program.",
+      "access": "Det som programmet läser skickas till tjänsten bakom programmet. Det gäller även kandidaternas namn och svar. Programmet får också veta din e-postadress. Om det får ändra projekt kan det lägga till och ändra val, frågor, kandidater och nomineringar och ändra inställningar som språk, matchning, resultat och startsida. Det kan inte ändra svar som redan har getts på åsiktsfrågor. Du kan när som helst ta bort det från dina anslutna program.",
       "allow": "Tillåt",
+      "answered": "Ditt svar har skickats. Du kan gå tillbaka till programmet.",
       "caution": "Tillåt det bara om du själv har startat detta i ett program som du litar på. Programmet har självt valt sitt namn.",
       "change": "Läsa och ändra",
       "deny": "Tillåt inte",

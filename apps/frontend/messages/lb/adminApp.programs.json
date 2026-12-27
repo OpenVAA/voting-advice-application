@@ -15,8 +15,9 @@
       "title": "Verbonne Programmer"
     },
     "request": {
-      "access": "Wat de Programm liest, geet un de Service hannert dem Programm. Dat gëllt och fir d’Nimm an d’Äntwerte vun de Kandidaten. Wann en Projeten änneren däerf, kann e Walen, Froen, Kandidaten a Kandidature bäisetzen an änneren, sou wéi Dir. Dir kënnt en zu all Moment aus Äre verbonnene Programmer ewechhuelen.",
+      "access": "Wat de Programm liest, geet un de Service hannert dem Programm. Dat gëllt och fir d’Nimm an d’Äntwerte vun de Kandidaten. De Programm gesäit och Är E-Mail-Adress. Wann e Projeten änneren däerf, kann e Walen, Froen, Kandidaten an Nominatiounen derbäisetzen an änneren, an Astellungen änneren, wéi d’Sproochen, de Matching, d’Resultater an d’Startsäit. Äntwerten, déi schonn op Meenungsfroe gi goufen, kann en net änneren. Dir kënnt en zu all Moment aus Äre verbonnene Programmer ewechhuelen.",
       "allow": "Erlaben",
+      "answered": "Är Äntwert gouf geschéckt. Dir kënnt an de Programm zréckgoen.",
       "caution": "Erlaabt et nëmmen, wann Dir dat selwer an engem Programm ugefaangen hutt, deem Dir vertraut. De Programm huet säin Numm selwer gewielt.",
       "change": "Liesen an änneren",
       "deny": "Net erlaben",

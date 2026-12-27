@@ -15,8 +15,9 @@
       "title": "Programmes connectés"
     },
     "request": {
-      "access": "Ce que le programme lit est transmis au service qui le fait fonctionner, y compris les noms et les réponses des candidats. S’il peut modifier des projets, il peut ajouter et modifier des élections, des questions, des candidats et des candidatures comme vous. Vous pouvez à tout moment le retirer de vos programmes connectés.",
+      "access": "Ce que le programme lit est transmis au service qui le fait fonctionner, y compris les noms et les réponses des candidats. Le programme prend aussi connaissance de votre adresse e-mail. S’il peut modifier des projets, il peut ajouter et modifier des élections, des questions, des candidats et des candidatures, et modifier des paramètres comme les langues, la correspondance, les résultats et la page d’accueil. Il ne peut pas modifier les réponses déjà données aux questions d’opinion. Vous pouvez à tout moment le retirer de vos programmes connectés.",
       "allow": "Autoriser",
+      "answered": "Votre réponse a été envoyée. Vous pouvez retourner au programme.",
       "caution": "N’acceptez que si vous avez vous-même lancé cette demande dans un programme de confiance. Le programme a choisi lui-même son nom.",
       "change": "Lire et modifier",
       "deny": "Ne pas autoriser",

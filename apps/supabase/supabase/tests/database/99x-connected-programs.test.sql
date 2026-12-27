@@ -974,7 +974,9 @@ SELECT
         pg_temp.project_c (),
         'name',
         'Project C',
-        'open',
+        'programs_on',
+        true,
+        'can_change',
         true
       )
     ),
@@ -1001,6 +1003,25 @@ SELECT
     public.list_program_projects () -> 0 ->> 'programs_on',
     'false',
     'PROGRAMS: one with the feature off is listed as such'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE private.program_access
+SET
+  can_change = NOT can_change
+WHERE
+  client_id = pg_temp.program ();
+
+SELECT
+  pg_temp.act_as ('account_admin_a', pg_temp.program ());
+
+SELECT
+  is (
+    public.list_program_projects () -> 0 ->> 'can_change',
+    'false',
+    'PROGRAMS: a program that may only read is told so'
   );
 
 SELECT

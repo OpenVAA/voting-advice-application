@@ -42,9 +42,9 @@ const REQUEST = {
   program: { id: 'c-1', name: 'Helper' },
   returnsTo: 'program.example.com'
 };
-const FIRST = { id: 'p-1', name: 'First', open: true };
-const SECOND = { id: 'p-2', name: 'Second', open: true };
-const CLOSED = { id: 'p-3', name: 'Third', open: false };
+const FIRST = { id: 'p-1', name: 'First', programs_on: true, can_change: true };
+const SECOND = { id: 'p-2', name: 'Second', programs_on: true, can_change: true };
+const CLOSED = { id: 'p-3', name: 'Third', programs_on: false, can_change: true };
 const ASKED = { request: REQUEST, choice: { type: 'projects', projects: [FIRST, SECOND] } };
 const PROGRAMS = [
   { id: 'c-1', name: 'Helper', access: { projects: [FIRST, SECOND], canChange: true } },
@@ -180,6 +180,9 @@ describe('a program’s request', () => {
     await press('programs-deny');
     expect(byTestId('programs-answer-failed')?.textContent).toContain('adminApp.programs.request.failed');
     expect(byTestId('programs-allow')).not.toBeNull();
+    expect(byTestId('programs-answer-status')?.textContent?.trim()).toBe('');
+    await press('programs-answer-failed-dismiss');
+    expect(document.activeElement).toBe(byTestId('programs-deny'));
   });
 
   it('says that the answer is being sent, keeping the focus and taking no second one', async () => {
@@ -291,10 +294,10 @@ describe('the analytics event', () => {
     ['deny', 'change', { action: 'deny' }]
   ])('names the answer %s as it is sent, with the mode %s only when allowed', async (action, mode, attributes) => {
     render({ ...ASKED, choice: { type: 'projects', projects: [FIRST] } });
-    await press(`programs-${action}`);
-    expect(mocks.track.mock.calls).toEqual([['adminProgram_answered', { action }]]);
-  });
     choose(mode);
+    await press(`programs-${action}`);
+    expect(mocks.track.mock.calls).toEqual([['adminProgram_answered', attributes]]);
+  });
 
   it('counts every removal that landed, and none that failed', async () => {
     render({ programs: PROGRAMS });

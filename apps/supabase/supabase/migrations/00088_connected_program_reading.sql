@@ -127,7 +127,13 @@ SET
       jsonb_build_object(
         'id', p.id,
         'name', p.name,
-        'open', private.project_feature_enabled(p.id, 'connected_programs')
+        'programs_on', private.project_feature_enabled(p.id, 'connected_programs'),
+        'can_change', NOT EXISTS (
+          SELECT 1 FROM private.program_access a
+          WHERE a.user_id = (SELECT auth.uid())
+            AND a.client_id = private.current_program()
+            AND NOT a.can_change
+        )
       )
       ORDER BY p.name, p.id
     ),
