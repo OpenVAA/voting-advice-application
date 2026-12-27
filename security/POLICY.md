@@ -9,7 +9,7 @@
 - **1.1** The policy binds this repository: the applications, Edge Functions, database, infrastructure code, pipelines and published packages. A downstream repository adopts it and adds its own.
 - **1.2 Maintainers** (the OpenVAA core team) own the rules checked by gate, review or schedule.
 - **1.3 A deployment's operator** owns the rules marked deployment. Under the GDPR the publisher of a VAA is normally the controller, and whoever hosts it for them a processor; under the AI Act the same parties are the deployer and, where the software's AI features are concerned, the association is the provider. `GDPR.md` and `AI-ACT.md` give the reasoning.
-- **1.4** One maintainer is named the **security contact**, and one person per deployment the **data protection contact**. _Open: both are to be named by the operator._
+- **1.4** One maintainer is named the **security contact**, and one person per deployment the **data protection contact**. The security contact is `security@openvaa.org` (operator, 2026-12-27). _Open: the mailbox is to be created before `SECURITY.md` is merged or published, with the people who read it named; each deployment's data protection contact is named by its publisher._
 
 ## 2. Every change
 

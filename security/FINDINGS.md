@@ -392,6 +392,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix.** Decide whether a report is wanted and for what (the hosted service is the natural scope). If yes: name the owner, adopt the policy, start the evidence calendar of § 10, and plan a Type I report first. If no: the policy and this audit still serve as the answer to customers' security questionnaires.
 
+**Decision (operator, 2026-12-27).** A report would be useful only for the hosted service, the `vaa-saas` repository, so that is its scope; the open source repository is out of it. No report is commissioned. The security owner and contact is `security@openvaa.org`, a mailbox still to be created; it must exist before `SECURITY.md` is merged or published.
+
 ## F-040 No way to report a vulnerability, and no steward's policy under the Cyber Resilience Act — Medium
 
 **Status: partly fixed at `11f3ddf80`.** `SECURITY.md` exists. Private vulnerability reporting must be switched on in the repository's settings, the security contact named, and the association's role under the Act confirmed by a lawyer.

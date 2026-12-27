@@ -6,6 +6,8 @@ Report a vulnerability privately. Do not open a public issue or pull request for
 
 Use GitHub's private reporting: open the repository's **Security** tab and choose **Report a vulnerability**, or go to <https://github.com/OpenVAA/voting-advice-application/security/advisories/new>. Only the maintainers can read the report.
 
+If you cannot use GitHub, write to <security@openvaa.org>.
+
 Please include:
 
 - what an attacker can do and to whom (voters, candidates, administrators, a deployment's operator);
