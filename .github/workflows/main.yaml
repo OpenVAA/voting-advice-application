@@ -47,7 +47,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: "Checkout source code"
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
@@ -91,7 +91,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: "Checkout source code"
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
@@ -115,7 +115,7 @@ jobs:
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
 
       - name: "Scan for committed secrets (trufflehog)"
-        uses: trufflesecurity/trufflehog@v3.97.9
+        uses: trufflesecurity/trufflehog@4dd8831c5f12599465d4d45c3c447b4018a34c85 # v3.97.9
         with:
           version: "3.97.9"
           base: ${{ steps.range.outputs.base }}
@@ -135,12 +135,12 @@ jobs:
 
     steps:
       - name: "Checkout Frontend source code"
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
       # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.21.0
 
@@ -218,7 +218,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: "Checkout source code"
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: "Build the production frontend image (no push)"
         run: docker build --progress=plain --file apps/frontend/Dockerfile --target production --tag openvaa-frontend:ci .
@@ -281,16 +281,16 @@ jobs:
         run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
 
       - name: "Checkout source code"
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: supabase/setup-cli@v3
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
           version: 3.3.0
 
       # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
       # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.21.0
 
@@ -418,12 +418,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: "Checkout source code"
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
       # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.21.0
 
@@ -473,16 +473,16 @@ jobs:
         run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
 
       - name: "Checkout source code"
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: supabase/setup-cli@v3
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
           version: 3.3.0
 
       # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
       # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.21.0
 
@@ -584,19 +584,19 @@ jobs:
         run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
 
       - name: "Checkout source code"
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: "Configure environment"
         run: cp .env.example .env
 
-      - uses: supabase/setup-cli@v3
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
           version: 3.3.0
 
       # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
       # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.21.0
 
@@ -653,7 +653,7 @@ jobs:
         run: PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-consent-free --no-db-reset --no-watch --project analytics-consent-free --no-restore
 
       - name: "Upload the E2E run directory"
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: e2e-run
@@ -683,19 +683,19 @@ jobs:
         run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
 
       - name: "Checkout source code"
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: "Configure environment"
         run: cp .env.example .env
 
-      - uses: supabase/setup-cli@v3
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
           version: 3.3.0
 
       # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
       # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.21.0
 
@@ -749,7 +749,7 @@ jobs:
         run: FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-two-project-isolation --no-db-reset --no-watch --project two-project-isolation --no-restore
 
       - name: "Upload the E2E run directories"
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: e2e-run-opt-in
@@ -792,19 +792,19 @@ jobs:
         run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
 
       - name: "Checkout source code"
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: "Configure environment"
         run: cp .env.example .env
 
-      - uses: supabase/setup-cli@v3
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
           version: 3.3.0
 
       # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
       # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.21.0
 
@@ -833,7 +833,7 @@ jobs:
         run: PLAYWRIGHT_VISUAL=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-visual --no-db-reset --no-watch --project visual-regression --no-restore
 
       - name: "Upload the visual run directory"
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: e2e-run-visual
@@ -863,19 +863,19 @@ jobs:
         run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
 
       - name: "Checkout source code"
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: "Configure environment"
         run: cp .env.example .env
 
-      - uses: supabase/setup-cli@v3
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
           version: 3.3.0
 
       # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
       # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.21.0
 
@@ -908,7 +908,7 @@ jobs:
         run: PLAYWRIGHT_WEBKIT=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-video-webkit --no-db-reset --no-watch --project perm-question-video-webkit --no-restore
 
       - name: "Upload the WebKit video run directory"
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: e2e-run-video-webkit
@@ -948,10 +948,10 @@ jobs:
 
     steps:
       - name: "Checkout source code"
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: "Setup Node.js 22.x (deliberately out of range)"
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22.x"
 
@@ -973,7 +973,7 @@ jobs:
           echo "rejected as required under $(node -v): $OUTPUT"
 
       - name: "Setup Node.js 24.21.0 (in range)"
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.21.0
 
