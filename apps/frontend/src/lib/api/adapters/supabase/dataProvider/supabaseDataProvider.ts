@@ -81,6 +81,9 @@ import type {
   QuestionRow
 } from './supabaseDataProvider.type';
 
+/** How long a voter waits for the visit to be counted, in milliseconds. */
+const VOTER_SESSION_TIMEOUT_MS = 3000;
+
 /** The answer of `project_locale_settings` for a project that has a row. */
 const ProjectLocaleSettingsSchema = z.object({
   defaultLocale: z.string().nullable(),
@@ -88,15 +91,16 @@ const ProjectLocaleSettingsSchema = z.object({
 });
 
 /**
- * Place the seven values `get_public_app_settings` answers at their storage paths, as a value for `StoredSettingsSchema` to validate.
+ * Place the eight values `get_public_app_settings` answers at their storage paths, as a value for `StoredSettingsSchema` to validate.
  *
- * Only `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes` and the four members of `analytics` (`trackEvents`, `enabled`, `consentMode`, `visitIdMode`) are copied, whatever else the answer carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional, not nullable.
+ * Only `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `footer.showCredit` and the four members of `analytics` (`trackEvents`, `enabled`, `consentMode`, `visitIdMode`) are copied, whatever else the answer carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional, not nullable.
  * @param answer - The function's answer, narrowed to an object.
- * @returns The unvalidated stored settings, holding at most those seven members.
+ * @returns The unvalidated stored settings, holding at most those eight members.
  */
 function storedPublicSettings(answer: Record<string, unknown>): Record<string, unknown> {
   const access = isPlainObject(answer.access) ? answer.access : {};
   const contestantApp = isPlainObject(answer.contestantApp) ? answer.contestantApp : {};
+  const footer = isPlainObject(answer.footer) ? answer.footer : {};
   const analytics = isPlainObject(answer.analytics) ? answer.analytics : {};
 
   const gates: Record<string, unknown> = {};
@@ -107,6 +111,7 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
   if (Object.keys(gates).length > 0) settings.access = gates;
   if (contestantApp.servedEntityTypes != null)
     settings.contestantApp = { servedEntityTypes: contestantApp.servedEntityTypes };
+  if (footer.showCredit != null) settings.footer = { showCredit: footer.showCredit };
   const analyticsMembers: Record<string, unknown> = {};
   for (const key of ['trackEvents', 'enabled', 'consentMode', 'visitIdMode'] as const) {
     if (analytics[key] != null) analyticsMembers[key] = analytics[key];
@@ -300,7 +305,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * Preview is decided by RLS, not by a role check. `authenticated_select_app_settings` returns the row to any grant holder of the project, so a signed-in admin or candidate gets the real voter app; anon, or a signed-in user with no grant, reads zero rows and gets the maintenance page.
    *
-   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is `projectClosed: true` and the `access`, `analytics` and `contestantApp` roots, each built over the shipped defaults. Seven stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes`, and in `analytics` the tracking switch `trackEvents`, the project's switch `enabled` and its `consentMode` and `visitIdMode`. The two switches keep their shipped defaults from `dynamicSettings.analytics` when nothing valid is stored, and an absent mode leaves the deployment's to apply. An invalid analytics member leaves the whole `analytics` root at the shipped defaults, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}). An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
+   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is `projectClosed: true` and the `access`, `analytics`, `footer` and `contestantApp` roots, each built over the shipped defaults. Eight stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes`, whether the footer names OpenVAA in `footer.showCredit`, and in `analytics` the tracking switch `trackEvents`, the project's switch `enabled` and its `consentMode` and `visitIdMode`. The two switches keep their shipped defaults from `dynamicSettings.analytics` when nothing valid is stored, and an absent mode leaves the deployment's to apply. An invalid analytics member leaves the whole `analytics` root at the shipped defaults, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}). An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
    *
    * Limitation: nothing else that is stored is honoured for that caller. `access.underMaintenance`, `contestantApp.questions` and every other stored setting stay at their shipped defaults on the sign-in pages of a closed project.
    *
@@ -342,6 +347,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         access: { ...dynamicSettings.access, ...declared.access, ...appliedLock },
         // The whole root over the shipped defaults for the same reason as `access`, with the two switches and the two modes the function answers.
         analytics: { ...dynamicSettings.analytics, ...declared.analytics },
+        footer: { ...dynamicSettings.footer, ...declared.footer },
         // The whole root for the same reason as `access`. `questions` is the shipped one: the stored one is not read for this caller. A stored `servedEntityTypes` replaces the shipped one as a whole.
         contestantApp: {
           ...shipped,
@@ -459,12 +465,14 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   /**
    * Count a visit to the project's questions and results through `start_voter_session`, and ask whether it may go on.
    *
-   * Never rejects: a failed call is logged and lets the visit in.
+   * Never rejects: a failed call, or one that takes longer than {@link VOTER_SESSION_TIMEOUT_MS}, is logged and lets the visit in.
    * @returns `false` when the project has had all the visits it may have.
    */
   async startVoterSession(): Promise<boolean> {
     try {
-      const { data, error } = await this.supabase.rpc('start_voter_session', { p_project_id: this.projectId });
+      const { data, error } = await this.supabase
+        .rpc('start_voter_session', { p_project_id: this.projectId })
+        .abortSignal(AbortSignal.timeout(VOTER_SESSION_TIMEOUT_MS));
       if (error) throw new Error(error.message);
       return data !== false;
     } catch (e) {

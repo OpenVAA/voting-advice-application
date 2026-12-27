@@ -92,6 +92,7 @@
       "saveFirst": "Gem teksterne for at se, hvem mailen går til, og for at sende den.",
       "counting": "Tæller modtagerne…",
       "outdated": "En anden har ændret teksterne, siden siden blev åbnet. Genindlæs siden for at se dem.",
+      "inactive": "Mailen kan ikke sendes, mens projektet er suspenderet eller arkiveret. Kladden bevares.",
       "contestants": {
         "candidate": [
           {
@@ -158,7 +159,7 @@
         }
       ],
       "limit": "{left} af {limit} mails pr. døgn er tilbage for dette projekt.",
-      "limitShared": "{left} af {limit} e-mails om dagen er tilbage for alle kontoens projekter tilsammen.",
+      "limitShared": "{left} af {limit} mails pr. døgn er tilbage for alle kontoens projekter tilsammen.",
       "recipient": "Vis eksemplaret til",
       "copy": "Mailen, som denne person får den",
       "noCopy": "Denne person ville ikke få mailen: en personlig oplysning, som teksten nævner, mangler, eller teksterne er ikke færdige.",
@@ -195,8 +196,9 @@
       "noAddress": "Din egen konto har ingen adresse, testen kan sendes til.",
       "empty": "Der er ingen at sende mailen til.",
       "limit": "Der er ikke mails nok tilbage i dag. Vælg en mindre gruppe, eller send den i morgen.",
+      "overLimit": "Gruppen er større end de {limit} mails, der kan sendes pr. døgn. Vælg en mindre gruppe, eller bed supporten om en højere grænse.",
       "changed": "Intet blev sendt, fordi gruppen er ændret, siden den blev talt. Luk dette, og begynd forfra.",
-      "closed": "Intet blev sendt, fordi projektet er suspenderet eller arkiveret.",
+      "inactive": "Intet blev sendt, fordi projektet er suspenderet eller arkiveret.",
       "failure": "Noget gik galt. Prøv igen."
     },
     "progress": {

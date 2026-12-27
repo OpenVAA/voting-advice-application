@@ -92,6 +92,7 @@
       "saveFirst": "Späichert d’Texter, fir ze gesinn, u wien d’E-Mail geet, a fir se ze schécken.",
       "counting": "D’Empfänger gi gezielt…",
       "outdated": "Een aneren huet d’Texter geännert, zënter dës Säit opgemaach gouf. Luet d’Säit nei, fir se ze gesinn.",
+      "inactive": "D’E-Mail kann net geschéckt ginn, soulaang de Projet suspendéiert oder archivéiert ass. Den Entworf bleift erhalen.",
       "contestants": {
         "candidate": [
           {
@@ -195,8 +196,9 @@
       "noAddress": "Ären eegene Kont huet keng Adress, un déi den Test geschéckt kéint ginn.",
       "empty": "Et gëtt keen, un deen d’E-Mail geschéckt ka ginn.",
       "limit": "D’E-Mailen, déi fir haut iwwreg sinn, ginn net duer. Wielt e méi klenge Grupp oder schéckt se muer.",
+      "overLimit": "Dëse Grupp ass méi grouss wéi déi {limit} E-Mailen, déi den Dag geschéckt kënne ginn. Wielt e méi klenge Grupp oder frot de Support no enger méi héijer Limitt.",
       "changed": "Näischt gouf geschéckt, well de Grupp zënter dem Zielen geännert huet. Maacht dëst zou a fänkt nei un.",
-      "closed": "Näischt gouf geschéckt, well de Projet suspendéiert oder archivéiert ass.",
+      "inactive": "Näischt gouf geschéckt, well de Projet suspendéiert oder archivéiert ass.",
       "failure": "Eppes ass schifgaang. Probéiert w.e.g. nach eng Kéier."
     },
     "progress": {

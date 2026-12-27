@@ -151,11 +151,11 @@
       "title": "Participer à l’enquête utilisateur"
     },
     "voterAppNotAccessible": {
-      "content": "La Boussole électorale n’a pas encore été publiée. Revenez à cette adresse lorsqu’elle sera disponible.",
-      "title": "Désolé, la Boussole électorale n’a pas encore été publiée"
+      "content": "Les électeurs ne peuvent pas utiliser la Boussole électorale pour le moment.",
+      "title": "Désolé, la Boussole électorale n’est pas ouverte"
     },
     "voterAppFull": {
-      "content": "La Boussole électorale a reçu autant de visiteurs qu’elle peut en accueillir. Veuillez réessayer plus tard.",
+      "content": "La Boussole électorale a reçu autant de visiteurs qu’elle peut en accueillir. Elle n’accueille plus de visiteurs pour l’instant.",
       "title": "Désolé, la Boussole électorale est complète"
     }
   }

@@ -60,6 +60,7 @@
         "gated": "Sovelluksen käyttöä mitataan samalla tavalla äänestäjäsovelluksessa, ehdokkaiden ja puolueiden sovelluksessa sekä ylläpitonäkymässä. Hyväksymällä käyttöehdot annat luvan kerätä käyttötietoja siitä, miten käytät ehdokkaiden ja puolueiden sovellusta, ellet rastita käyttöehtojen alla olevaa ruutua. Sivujen katselukerrat lasketaan ilman tunnistetta tietosuojasivulla kuvatulla tavalla. Valintasi koskee vain tässä selaimessa avattua ehdokas- ja puoluesovellusta, ja voit muuttaa sitä myöhemmin tietosuojasivulla."
       },
       "title": "Käyttötiedot"
-    }
+    },
+    "visitCount": "Sovellus voi laskea, kuinka monta kertaa siinä käydään, riippumatta siitä, mitä valitset käyttötietojen keräämisestä. Vain lukumäärä tallennetaan, ei mitään sinusta. Tämä selaimen välilehti muistaa sulkemiseensa asti, että sen käynti on laskettu."
   }
 }

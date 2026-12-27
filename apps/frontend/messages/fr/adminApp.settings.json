@@ -361,10 +361,15 @@
       "election": "L’élection choisie n’existe plus. Choisissez-en une autre ou aucune.",
       "fewNowhere": "Une limite est fixée, mais l’avertissement n’est affiché nulle part."
     },
+    "timeOver": {
+      "voters": "Le temps que votre offre accorde à l’application des électeurs est écoulé. Les électeurs ne peuvent pas l’ouvrir, quels que soient les paramètres.",
+      "contestants": "Le temps que votre offre accorde aux candidats et aux partis est écoulé. Ils ne peuvent rien modifier, quels que soient les paramètres."
+    },
     "effects": {
       "title": "Enregistrer ces modifications ?",
       "open": "Dès maintenant, tout le monde peut utiliser l’application et voit les candidats et partis confirmés et les questions publiées.",
       "openSuspended": "Les électeurs pourront utiliser l’application une fois la suspension terminée. D’ici là, elle reste fermée.",
+      "openTimeOver": "Les électeurs pourront utiliser l’application lorsqu’elle disposera de plus de temps. Le temps de votre offre est écoulé et, d’ici là, l’application reste fermée.",
       "close": "Les électeurs ne peuvent plus utiliser l’application : ils voient une page indiquant qu’elle n’est pas disponible.",
       "localeRemoved": "Les applications ne sont plus proposées dans cette langue : {language}. Ses textes sont conservés et reviennent si vous l’ajoutez à nouveau.",
       "localeAdded": "Les applications sont aussi proposées dans cette langue : {language}. Les textes qui n’y sont pas encore écrits s’affichent dans une autre langue.",
@@ -383,7 +388,8 @@
       "url": "Écrivez une adresse commençant par https://.",
       "senderName": "Ce nom ne peut pas être utilisé dans les e-mails. Utilisez des lettres, des chiffres et des espaces, et restez bref.",
       "defaultLocale": "Choisissez l’une des langues proposées.",
-      "surveyLink": "Écrivez le lien de l’enquête, ou ne choisissez aucun emplacement."
+      "surveyLink": "Écrivez le lien de l’enquête, ou ne choisissez aucun emplacement.",
+      "contestantLimit": "Rien n’a été enregistré, car le projet compterait alors plus de candidats ou de partis que son offre ne le permet. Supprimez ceux qui sont inutiles ou demandez-en davantage."
     },
     "account": {
       "title": "Défini par l’administrateur du compte",

@@ -127,8 +127,9 @@ export const MailingPreviewSchema = z.strictObject({
   without_account: count,
   locales: z.record(z.string(), count),
   limit: count,
-  shared: z.boolean(),
   left: count,
+  /** Present when the limit is the account's, for all its projects together; absent for the project's own. */
+  shared: z.literal(true).optional(),
   text_problems: z.array(MassMailProblemSchema),
   people: z.array(z.strictObject({ name: z.string(), email: z.string() })),
   sample: z.strictObject({ locale: z.string(), subject: z.string(), text: z.string(), html: z.string() }).nullable()

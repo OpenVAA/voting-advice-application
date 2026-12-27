@@ -10,13 +10,13 @@
     "otherLanguage": "Har du brug for et andet sprog? Kontakt supporten:",
     "create": "Opret projekt",
     "noneTitle": "Du kan ikke oprette et projekt endnu",
-    "none": "Din konto har ikke plads til et projekt lige nu. Kontakt dem, der driver tjenesten.",
+    "none": {
+      "no-account": "Der er endnu ingen konto at oprette et projekt på.",
+      "no-room": "Din konto har ikke plads til et projekt lige nu.",
+      "suspended": "Din konto er suspenderet, så der kan ikke oprettes et projekt på den."
+    },
     "refusals": {
       "blank-name": "Angiv et navn.",
-      "invalid-label": "Brug kun bogstaver, tal og bindestreger. Underdomænet må ikke begynde eller slutte med en bindestreg.",
-      "reserved-label": "Underdomænet er reserveret. Vælg et andet.",
-      "host-taken": "Underdomænet er allerede i brug. Vælg et andet.",
-      "project-limit": "Kontoen har allerede så mange projekter, som den må have.",
       "forbidden": "Du må ikke oprette et projekt på denne konto."
     }
   }

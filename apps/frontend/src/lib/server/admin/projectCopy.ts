@@ -9,15 +9,15 @@ import {
 } from '@openvaa/app-shared';
 import { ENTITY_PLANNER_KEYS } from '#lib/admin/entities/import/entityRules.ts';
 import { storedTextsOf } from '#lib/admin/texts/storedTexts.ts';
-import { getFallbackDefaultLocale } from '#lib/i18n/index.ts';
-import { effectiveProjectLocales } from '#lib/i18n/projectLocales.ts';
+import { defaultFirst } from '#lib/i18n/projectLocales.ts';
 import { externalIdLookup } from './collectionImport';
 import { importProject } from './projectContent';
 import { questionReader } from './questionReader';
+import { storedLocalesOf } from './storedLocales';
 import { readStoredRows } from './storedRows';
-import type { ImportIssue } from '#lib/admin/collections/import/importPlan.type.ts';
+import type { ImportIssue, RefusedRow } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { StoredMember } from '#lib/admin/settings/settingsForm.ts';
-import type { AdminWriter, ProjectSettings, SaveSettingsOutcome, TextOverrides } from '#lib/api/adminWriter.ts';
+import type { AdminWriter, ProjectSettings, SaveAppSettingsOutcome, TextOverrides } from '#lib/api/adminWriter.ts';
 import type { ProjectImportOutcome } from './projectContent';
 import type { QuestionReadWriter } from './questionReader';
 import type { StoredRead } from './storedRows';
@@ -28,8 +28,8 @@ import type { StoredRead } from './storedRows';
  * Of the entities only the organizations can be copied, as they are in themselves: candidates, nominations, answers, invitations and accounts are never copied. Neither are images, the branding, and the settings and texts that belong to the source alone ({@link OWN_SETTINGS}).
  */
 
-/** What can be copied, in the order it is: the questions name the elections, and the settings name both. */
-export const PROJECT_COPY_PARTS = ['structure', 'questions', 'organizations', 'settings', 'texts'] as const;
+/** What can be copied, in the order it is: the questions name the elections, the settings name both, and the settings decide whether the organizations count against the contestant limit. */
+export const PROJECT_COPY_PARTS = ['structure', 'questions', 'settings', 'organizations', 'texts'] as const;
 
 /** A part of a project that can be copied. */
 export type ProjectCopyPart = (typeof PROJECT_COPY_PARTS)[number];
@@ -53,42 +53,33 @@ export type ProjectCopyOptions = {
  * Why a part was not copied, in which case nothing of it was.
  * - `answered`: it would change what an answered question of the target asks.
  * - `changed`: the target was changed while it was copied.
+ * - `contestant-limit`: the target would have more contestants than it may.
  * - `languages`: the projects have no language in common.
  * - `unfit`: the source holds something that the target cannot take.
  */
-export type ProjectCopyFailure = 'answered' | 'changed' | 'forbidden' | 'languages' | 'unfit' | 'failure';
+export type ProjectCopyFailure =
+  'answered' | 'changed' | 'contestant-limit' | 'forbidden' | 'languages' | 'unfit' | 'failure';
 
 /**
  * The outcome of one part.
- * - `copied`, `unchanged`: `drafts`, how many published categories and questions arrived as drafts because they lack something a published one needs in the target, such as a name in each of its languages, `images`, how many images were left out, `locales`, the languages of the source that the target does not offer and whose texts were left out, and `references`, how many references were left out because the target does not have the election, constituency or question they name.
- * - `failed`: why, with nothing of the part written.
+ * - `copied`, `unchanged`: `drafts`, how many published categories and questions arrived as drafts, either because they lack something a published one needs in the target, such as a name in each of its languages, or because the target has none of the elections or none of the constituencies they are limited to and they would otherwise be asked in all of them, `imageCount`, how many images were left out, `unservedLocales`, the languages of the source that the target does not offer and whose texts were left out, and `references`, how many references were left out because the target does not have the election, constituency or question they name.
+ * - `failed`: why, with nothing of the part written. An `unfit` part tells what stopped it: `items`, the stored rows that the format cannot carry, and `issues`, what the target cannot take, each with its path in the copied document. Both are empty when the database refused without naming a row.
  * - `skipped`: not tried, because a part before it failed.
  */
 export type ProjectCopyPartOutcome =
-  | { type: 'copied' | 'unchanged'; drafts: number; images: number; locales: Array<string>; references: number }
-  | { type: 'failed'; reason: ProjectCopyFailure }
+  | {
+      type: 'copied' | 'unchanged';
+      drafts: number;
+      imageCount: number;
+      unservedLocales: Array<string>;
+      references: number;
+    }
+  | { type: 'failed'; reason: Exclude<ProjectCopyFailure, 'unfit'> }
+  | { type: 'failed'; reason: 'unfit'; items: Array<RefusedRow>; issues: Array<ImportIssue> }
   | { type: 'skipped' };
 
 /** What became of each part, in the order of {@link PROJECT_COPY_PARTS}. */
 export type ProjectCopyResult = Array<{ part: ProjectCopyPart; outcome: ProjectCopyPartOutcome }>;
-
-/** The settings that are not copied: who may use the app now, the project's own contact and sender name, and the downstream's own member. */
-export const OWN_SETTINGS: ReadonlyArray<string> = ['access', 'admin', 'ext', 'headerStyle', 'mail'];
-
-/** The entity format with the organizations alone, so that no other entity is read or can stop the copy. */
-export const ORGANIZATION_FORMAT = defineInterchangeFormat({
-  format: ENTITY_FORMAT.format,
-  version: ENTITY_FORMAT.version,
-  collections: { organizations: ORGANIZATION_COLLECTION }
-});
-
-/** A value that refers to a row the target does not have. */
-const MISSING = Symbol('missing');
-
-type Failed = Extract<ProjectCopyPartOutcome, { type: 'failed' }>;
-
-/** The languages of a copy: those of the target, its default first, and those of the source that it leaves out. */
-type CopyLocales = { locales: Array<string>; left: Array<string> };
 
 /**
  * Copy parts of one project into another. The copy stops at the first part that fails.
@@ -118,32 +109,60 @@ export async function copyProject({ source, target, parts }: ProjectCopyOptions)
   return result;
 }
 
-function failed(reason: ProjectCopyFailure): Failed {
+/** What a copy reads of the source's rows, by part. */
+export const SOURCE_READS = {
+  structure: (source, locales) => readStoredRows(STRUCTURE_FORMAT, source, locales),
+  questions: (source, locales) => questionReader(source, locales)({ options: [] }),
+  organizations: (source, locales) =>
+    readStoredRows(ORGANIZATION_FORMAT, source, locales, {
+      virtual: ENTITY_PLANNER_KEYS,
+      complete: () => ({ type: 'success' })
+    })
+} satisfies Partial<
+  Record<
+    ProjectCopyPart,
+    (
+      source: QuestionReadWriter & Pick<AdminWriter, 'listCollectionRows'>,
+      locales: ReadonlyArray<string>
+    ) => Promise<StoredRead>
+  >
+>;
+
+/** The entity format with the organizations alone, so that no other entity is read or can stop the copy. */
+const ORGANIZATION_FORMAT = defineInterchangeFormat({
+  format: ENTITY_FORMAT.format,
+  version: ENTITY_FORMAT.version,
+  collections: { organizations: ORGANIZATION_COLLECTION }
+});
+
+type Failed = Extract<ProjectCopyPartOutcome, { type: 'failed' }>;
+
+/** The languages of a copy: those of the target, its default first, and those of the source that the target does not offer. */
+type CopyLocales = { locales: Array<string>; unserved: Array<string> };
+
+function failed(reason: Exclude<ProjectCopyFailure, 'unfit'>): Failed {
   return { type: 'failed', reason };
+}
+
+function unfit({ items = [], issues = [] }: { items?: Array<RefusedRow>; issues?: Array<ImportIssue> } = {}): Failed {
+  return { type: 'failed', reason: 'unfit', items, issues };
 }
 
 async function copyLocales(source: ProjectCopySource, target: AdminWriter): Promise<CopyLocales | Failed> {
   const [from, to] = await Promise.all([localesOf(source), localesOf(target)]);
   if (!from || !to) return failed('failure');
-  const left = from.filter((locale) => !to.includes(locale));
-  return left.length === from.length ? failed('languages') : { locales: to, left };
+  const unserved = from.filter((locale) => !to.includes(locale));
+  return unserved.length === from.length ? failed('languages') : { locales: to, unserved };
 }
 
 /** The locales a project offers, the default first, or null when they could not be read. */
 async function localesOf(writer: Pick<ProjectCopySource, 'getProjectSettings'>): Promise<Array<string> | null> {
   const read = await writer.getProjectSettings();
-  if (read.type !== 'success') return null;
-  const { locales, default_locale } = read.project;
-  const { value } = effectiveProjectLocales(
-    { locales, defaultLocale: default_locale },
-    supportedLocaleCodes(),
-    getFallbackDefaultLocale()
-  );
-  return [value.defaultLocale, ...value.locales.filter((locale) => locale !== value.defaultLocale)];
+  return read.type === 'success' ? defaultFirst(storedLocalesOf(read.project)) : null;
 }
 
 async function copyStructure(source: ProjectCopySource, target: AdminWriter, { locales }: CopyLocales) {
-  return importRows(target, locales, await readStoredRows(STRUCTURE_FORMAT, source, locales), 0);
+  return importRows(target, locales, await SOURCE_READS.structure(source, locales));
 }
 
 async function copyQuestions(
@@ -151,50 +170,58 @@ async function copyQuestions(
   target: AdminWriter,
   { locales }: CopyLocales
 ): Promise<ProjectCopyPartOutcome> {
-  const [read, scope] = await Promise.all([
-    questionReader(source, locales)({ options: [] }),
-    target.listScopeExternalIds()
+  const [read, scope, stored] = await Promise.all([
+    SOURCE_READS.questions(source, locales),
+    target.listScopeExternalIds(),
+    target.listQuestionInterchangeRows()
   ]);
-  if (scope.type !== 'success') return failed('failure');
-  if (read.type !== 'success') return importRows(target, locales, read, 0);
+  if (scope.type !== 'success' || stored.type !== 'success') return failed('failure');
+  if (read.type !== 'success') return importRows(target, locales, read);
   let references = 0;
+  let drafts = 0;
   const known = {
     elections: externalIdLookup(scope.elections),
     constituencies: externalIdLookup(scope.constituencies)
   };
-  for (const items of Object.values(read.document).filter(Array.isArray))
-    for (const item of items as Array<Record<string, unknown>>)
+  for (const [collection, rows] of Object.entries({
+    question_categories: stored.categories,
+    questions: stored.questions
+  })) {
+    const present = externalIdLookup(rows);
+    for (const item of read.document[collection] as Array<Record<string, unknown>>) {
+      let widened = false;
       for (const [key, ids] of Object.entries(known)) {
         const named = item[key];
         if (!Array.isArray(named)) continue;
         const kept = named.filter((id) => Object.hasOwn(ids, id));
         references += named.length - kept.length;
+        widened ||= named.length > 0 && kept.length === 0;
         if (kept.length > 0) item[key] = kept;
         else delete item[key];
       }
-  return importRows(target, locales, read, references);
+      if (!widened || item.draft !== false || Object.hasOwn(present, String(item.external_id))) continue;
+      item.draft = true;
+      drafts += 1;
+    }
+  }
+  return importRows(target, locales, read, { references, drafts });
 }
 
 async function copyOrganizations(source: ProjectCopySource, target: AdminWriter, { locales }: CopyLocales) {
-  const read = await readStoredRows(ORGANIZATION_FORMAT, source, locales, {
-    virtual: ENTITY_PLANNER_KEYS,
-    complete: () => ({ type: 'success' })
-  });
-  return importRows(target, locales, read, 0);
+  return importRows(target, locales, await SOURCE_READS.organizations(source, locales));
 }
 
-/** Import the rows read from the source into the target. */
+/** Import the rows read from the source into the target. `references` and `drafts` count what was left out of them and made a draft already. */
 async function importRows(
   target: AdminWriter,
   locales: Array<string>,
   read: StoredRead,
-  references: number
+  { references, drafts } = { references: 0, drafts: 0 }
 ): Promise<ProjectCopyPartOutcome> {
-  if (read.type !== 'success') return failed(read.type === 'refusedRows' ? 'unfit' : 'failure');
+  if (read.type !== 'success') return read.type === 'refusedRows' ? unfit(read) : failed('failure');
   const { format, version } = PROJECT_FORMAT;
   const document: Record<string, unknown> = { ...read.document, format, version };
   let outcome = await importProject(target, document, { locales });
-  let drafts = 0;
   while (outcome.type === 'invalid') {
     const made = unpublishUnready(document, outcome.issues);
     if (made === 0) break;
@@ -205,11 +232,11 @@ async function importRows(
     return {
       type: outcome.type === 'imported' ? 'copied' : 'unchanged',
       drafts,
-      images: read.imageCount,
-      locales: [...(read.stored.unservedLocales ?? [])],
+      imageCount: read.imageCount,
+      unservedLocales: [...(read.stored.unservedLocales ?? [])],
       references
     };
-  return failed(failureOf(outcome));
+  return failureOf(outcome);
 }
 
 /**
@@ -230,22 +257,35 @@ function unpublishUnready(document: Record<string, unknown>, issues: ReadonlyArr
   return made;
 }
 
-function failureOf(outcome: Exclude<ProjectImportOutcome, { type: 'imported' | 'unchanged' }>): ProjectCopyFailure {
+function failureOf(outcome: Exclude<ProjectImportOutcome, { type: 'imported' | 'unchanged' }>): Failed {
   switch (outcome.type) {
     case 'unconfirmed':
-      return 'answered';
+      return failed('answered');
     case 'failure':
-      return 'failure';
+      return failed('failure');
     case 'refused':
-      return outcome.reason === 'changed' || outcome.reason === 'forbidden' ? outcome.reason : 'unfit';
+      switch (outcome.reason) {
+        case 'changed':
+        case 'contestant-limit':
+        case 'forbidden':
+          return failed(outcome.reason);
+        case 'answersInvalidated':
+          return failed('answered');
+        default:
+          return unfit();
+      }
     case 'invalid':
-      return outcome.issues.some(({ code }) => code === 'refused_answers') ? 'answered' : 'unfit';
+      return outcome.issues.some(({ code }) => code === 'refused_answers') ? failed('answered') : unfit(outcome);
     case 'refusedRows':
-      return 'unfit';
+      return unfit(outcome);
   }
 }
 
-async function copySettings(source: ProjectCopySource, target: AdminWriter): Promise<ProjectCopyPartOutcome> {
+async function copySettings(
+  source: ProjectCopySource,
+  target: AdminWriter,
+  { locales, unserved }: CopyLocales
+): Promise<ProjectCopyPartOutcome> {
   const [from, to, sourceIds, targetIds] = await Promise.all([
     source.getStoredSettings(),
     target.getStoredSettings(),
@@ -256,8 +296,23 @@ async function copySettings(source: ProjectCopySource, target: AdminWriter): Pro
   const stored = isPlainObject(to.settings) ? to.settings : {};
   const targetIdOf = new Map(targetIds.map(([key, id]) => [key, id]));
   const counterparts = new Map(sourceIds.map(([key, id]) => [id, targetIdOf.get(key)]));
+  const omitted = new Set<string>();
   let references = 0;
 
+  /** The value with its localized texts in the languages of the target alone; a text in none of them is left out. */
+  function servedTexts(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(servedTexts).filter((item) => item !== MISSING);
+    if (!isPlainObject(value)) return value;
+    if (!isLocalizedText(value))
+      return Object.fromEntries(
+        Object.entries(value)
+          .map(([key, member]) => [key, servedTexts(member)])
+          .filter(([, member]) => member !== MISSING)
+      );
+    for (const locale of Object.keys(value)) if (unserved.includes(locale)) omitted.add(locale);
+    const kept = Object.entries(value).filter(([locale]) => locales.includes(locale));
+    return kept.length > 0 ? Object.fromEntries(kept) : MISSING;
+  }
   /** The value with the ids of the target's rows; a member or a list item that needs a row the target does not have is left out. */
   function translated(value: unknown): unknown {
     if (typeof value === 'string') {
@@ -287,16 +342,39 @@ async function copySettings(source: ProjectCopySource, target: AdminWriter): Pro
   const changes: Array<StoredMember> = [];
   for (const [key, value] of Object.entries(isPlainObject(from.settings) ? from.settings : {})) {
     if (OWN_SETTINGS.includes(key)) continue;
-    const next = translated(value);
-    if (JSON.stringify(next) === JSON.stringify(stored[key])) continue;
+    // The texts first, so that a list item without one of its texts is not taken for one that names a missing row.
+    const next = translated(servedTexts(value));
+    if (next === MISSING || JSON.stringify(next) === JSON.stringify(stored[key])) continue;
     const path = [key];
     expected.push(stored[key] === undefined ? { path } : { path, value: stored[key] });
     changes.push({ path, value: next });
   }
-  const left = { drafts: 0, images: 0, locales: [], references };
-  if (changes.length === 0) return { type: 'unchanged', ...left };
+  const report = { drafts: 0, imageCount: 0, unservedLocales: [...omitted], references };
+  if (changes.length === 0) return { type: 'unchanged', ...report };
   const outcome = await target.saveAppSettings(expected, changes);
-  return outcome.type === 'saved' ? { type: 'copied', ...left } : failed(saveFailureOf(outcome));
+  return outcome.type === 'saved' ? { type: 'copied', ...report } : saveFailureOf(outcome);
+}
+
+/** The settings that are not copied: who may use the app now, the project's own contact and sender name, its consent to analytics, its notifications, survey and test conditions, and the downstream's own member. `headerStyle` is a retired member that older rows may still hold and the app ignores. */
+export const OWN_SETTINGS: ReadonlyArray<string> = [
+  'access',
+  'admin',
+  'analytics',
+  'ext',
+  'headerStyle',
+  'mail',
+  'notifications',
+  'survey',
+  'testConditions'
+];
+
+/** A value that is left out: one that refers to a row the target does not have, or a text in none of its languages. */
+const MISSING = Symbol('missing');
+
+function isLocalizedText(value: Record<string, unknown>): boolean {
+  const entries = Object.entries(value);
+  const supported = supportedLocaleCodes();
+  return entries.length > 0 && entries.every(([key, text]) => supported.includes(key) && typeof text === 'string');
 }
 
 /** Every row that a setting can name, as its external id under its kind and its id. A row without an external id has no counterpart. */
@@ -317,7 +395,7 @@ async function rowIds(
 async function copyTexts(
   source: ProjectCopySource,
   target: AdminWriter,
-  { locales, left }: CopyLocales
+  { locales, unserved }: CopyLocales
 ): Promise<ProjectCopyPartOutcome> {
   const [from, to] = await Promise.all([source.getStoredCustomization(), target.getStoredCustomization()]);
   if (from.type !== 'success' || to.type !== 'success') return failed('failure');
@@ -328,18 +406,17 @@ async function copyTexts(
   for (const [key, texts] of Object.entries(storedTextsOf(from.customization)))
     for (const [locale, text] of Object.entries(texts)) {
       const before = stored[key]?.[locale] ?? null;
-      if (left.includes(locale)) omitted.add(locale);
+      if (unserved.includes(locale)) omitted.add(locale);
       if (!locales.includes(locale) || text === before) continue;
       (expected[key] ??= {})[locale] = before;
       (changes[key] ??= {})[locale] = text;
     }
-  const report = { drafts: 0, images: 0, locales: [...omitted], references: 0 };
+  const report = { drafts: 0, imageCount: 0, unservedLocales: [...omitted], references: 0 };
   if (Object.keys(changes).length === 0) return { type: 'unchanged', ...report };
   const outcome = await target.saveTextOverrides(expected, changes);
-  return outcome.type === 'saved' ? { type: 'copied', ...report } : failed(saveFailureOf(outcome));
+  return outcome.type === 'saved' ? { type: 'copied', ...report } : saveFailureOf(outcome);
 }
 
-function saveFailureOf({ type }: Exclude<SaveSettingsOutcome, { type: 'saved' }>): ProjectCopyFailure {
-  if (type === 'changed' || type === 'forbidden' || type === 'failure') return type;
-  return 'unfit';
+function saveFailureOf({ type }: Exclude<SaveAppSettingsOutcome, { type: 'saved' }>): Failed {
+  return type === 'invalid' ? unfit() : failed(type);
 }

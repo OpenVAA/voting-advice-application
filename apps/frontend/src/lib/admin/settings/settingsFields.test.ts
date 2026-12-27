@@ -56,7 +56,7 @@ describe('the settings the Admin App edits', () => {
 
 describe('featuresOfGroup', () => {
   it.each([
-    ['access', ['bank_auth']],
+    ['access', ['identity_provider']],
     ['header', ['hide_credit']],
     ['contact', []]
   ])('answers for %s the features %j', (id, features) => {

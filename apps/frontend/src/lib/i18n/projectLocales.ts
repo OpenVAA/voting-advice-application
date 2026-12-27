@@ -51,3 +51,11 @@ export function effectiveProjectLocales(
         : (locales[0] ?? fallbackDefault);
   return { value: { defaultLocale, locales }, dropped, emptied };
 }
+
+/**
+ * The locales a project offers, its default first and the others in their order.
+ * @param effective - What the project offers.
+ */
+export function defaultFirst({ defaultLocale, locales }: EffectiveProjectLocales): Array<string> {
+  return [defaultLocale, ...locales.filter((locale) => locale !== defaultLocale)];
+}

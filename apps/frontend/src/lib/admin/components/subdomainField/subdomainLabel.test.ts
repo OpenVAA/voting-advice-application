@@ -7,6 +7,8 @@ describe('subdomainLabelOf', () => {
     ['  Kävely & Pyöräily!  ', 'kavely-pyoraily'],
     ['Rødgrød på Ærø', 'rodgrod-pa-aero'],
     ['Straße', 'strasse'],
+    ['Kadıköy', 'kadikoy'],
+    ["Women's", 'womens'],
     ['!?', ''],
     ['', '']
   ])('suggests for %o the label %o', (name, label) => {

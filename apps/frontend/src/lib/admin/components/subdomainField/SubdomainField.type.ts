@@ -24,7 +24,7 @@ export type SubdomainFieldProps = {
    */
   value?: string;
   /**
-   * Why the subdomain was refused when the form was sent, shown until another one is typed.
+   * Why the subdomain was refused when the form was sent, shown while the field holds that subdomain.
    */
   error?: string;
   'data-testid'?: string;

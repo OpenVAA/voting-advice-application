@@ -302,4 +302,11 @@ describe('the uploadPartyImage action', () => {
       data: { type: 'error' }
     });
   });
+
+  it('names the reason when there is no room for the file', async () => {
+    mocks.uploadEntityImage.mockResolvedValue({ type: 'storage-full' });
+    expect(await upload({ id: PARTY, expectedVersion: PARTY_VERSION, image: logo() })).toMatchObject({
+      data: { reason: 'storage-full' }
+    });
+  });
 });

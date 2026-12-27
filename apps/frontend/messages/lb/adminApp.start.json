@@ -10,13 +10,13 @@
     "otherLanguage": "Braucht Dir eng aner Sprooch? Kontaktéiert de Support:",
     "create": "Projet erstellen",
     "noneTitle": "Dir kënnt nach kee Projet erstellen",
-    "none": "Äre Kont huet de Moment keng Plaz fir e Projet. Kontaktéiert déi, déi dëse Service bedreiwen.",
+    "none": {
+      "no-account": "Et gëtt nach kee Kont, an deem e Projet erstallt ka ginn.",
+      "no-room": "Äre Kont huet de Moment keng Plaz fir e Projet.",
+      "suspended": "Äre Kont ass suspendéiert, dofir kann an deem kee Projet erstallt ginn."
+    },
     "refusals": {
       "blank-name": "Gitt en Numm an.",
-      "invalid-label": "Benotzt nëmme Buschtawen, Zifferen a Bindestrécher. D’Subdomän däerf net mat engem Bindestréch ufänken oder ophalen.",
-      "reserved-label": "Dës Subdomän ass reservéiert. Wielt eng aner.",
-      "host-taken": "Dës Subdomän gëtt scho benotzt. Wielt eng aner.",
-      "project-limit": "De Kont huet schonn esou vill Projeten, wéi en hunn däerf.",
       "forbidden": "Dir däerft an dësem Kont kee Projet erstellen."
     }
   }

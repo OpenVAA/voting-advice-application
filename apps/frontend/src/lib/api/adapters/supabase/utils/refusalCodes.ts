@@ -32,9 +32,11 @@
  * - `primaryHost`: the removal of a project's primary host while the project has another, raised by `public.enforce_project_domain_primary` in `306-project-domains.sql`.
  * - `projectLimit`: one more project than the account may hold, raised by `public.enforce_project_account_rules` in `308-account-limits.sql`.
  * - `archivedLimit`: one more archived project than the account may hold, raised by the same trigger.
- * - `featureNotAllowed`: a feature keyword the project's account may not use, raised by the same trigger.
+ * - `featureNotAllowed`: a feature keyword that the project's account or its plan does not allow, raised by the same trigger.
  * - `keyReused`: a set-up key already used for another request, raised by `public.set_up_account` in `524-account-rpcs.sql`.
  * - `contestantLimit`: contestants past the number the project may have, raised by `public.enforce_contestant_limit` in `114-entitlements.sql`.
+ * - `noPlan`: extras for a project without a plan, raised by `public.set_project_extras` in `528-plan-rpcs.sql`.
+ * - `protectedElection`: the suspension, asked to spare protected elections, of an account with one now, raised by `public.suspend_account` in `524-account-rpcs.sql`.
  * - `checkViolation`: a row a CHECK constraint refused; the error names the constraint.
  * - `raised`: a trigger's own check without a code of its own, the default code of a raised exception.
  */
@@ -74,6 +76,8 @@ export const REFUSAL_CODES = {
   featureNotAllowed: 'OV109',
   keyReused: 'OV110',
   contestantLimit: 'OV112',
+  noPlan: 'OV113',
+  protectedElection: 'OV114',
   checkViolation: '23514',
   raised: 'P0001'
 } as const;

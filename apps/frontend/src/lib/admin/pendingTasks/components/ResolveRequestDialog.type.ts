@@ -12,8 +12,12 @@ export type ParentEntityLists = {
 /** Sends one action. Answers its result, or `undefined` when the call as a whole was refused or failed. */
 export type SubmitNominationAction = (action: NominationAction) => Promise<NominationActionResult | undefined>;
 
-/** Uploads a created party's logo to the party's id at its version. Answers whether the logo was saved. */
-export type UploadPartyImage = (id: string, version: string, file: File) => Promise<boolean>;
+/** Uploads a created party's logo to the party's id at its version. Answers whether the logo was saved, and when it was not, whether there was no room left for it. */
+export type UploadPartyImage = (
+  id: string,
+  version: string,
+  file: File
+) => Promise<'saved' | 'storage-full' | 'failed'>;
 
 export type ResolveRequestDialogProps = {
   /**

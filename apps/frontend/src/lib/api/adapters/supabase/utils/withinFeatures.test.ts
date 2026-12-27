@@ -11,7 +11,7 @@ const SETTINGS: StoredSettings = {
 describe('withinFeatures of the settings', () => {
   it('keeps everything where every feature is allowed or the features are named', () => {
     expect(withinFeatures('settings', SETTINGS, null)).toEqual(SETTINGS);
-    expect(withinFeatures('settings', SETTINGS, ['bank_auth', 'hide_credit'])).toEqual(SETTINGS);
+    expect(withinFeatures('settings', SETTINGS, ['identity_provider', 'hide_credit'])).toEqual(SETTINGS);
   });
 
   it('leaves out what the features do not allow, and nothing else', () => {

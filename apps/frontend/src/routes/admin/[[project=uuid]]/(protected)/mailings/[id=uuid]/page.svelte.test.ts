@@ -35,7 +35,7 @@ vi.mock('#lib/utils/focusNavigationTarget.ts', () => ({ focusNavigationTarget: m
 vi.mock('$app/navigation', () => ({
   beforeNavigate: vi.fn(),
   goto: vi.fn(),
-  invalidate: vi.fn(),
+  invalidate: async () => undefined,
   refreshAll: mocks.refreshAll
 }));
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
@@ -74,15 +74,31 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-function render() {
-  const props = $state({ data: dataOf(), form: null as unknown });
+function render(initial = dataOf()) {
+  // Raw, as a page's data is: the form clones the texts, which a proxy does not allow.
+  let data = $state.raw(initial);
+  let form = $state.raw<unknown>(null);
+  const props = {
+    get data() {
+      return data;
+    },
+    set data(next) {
+      data = next;
+    },
+    get form() {
+      return form;
+    },
+    set form(next) {
+      form = next;
+    }
+  };
   mounted = mount(Page as Component<never>, { target: document.body, props: props as never });
   flushSync();
   return props;
 }
 
-function dataOf(changes: Partial<Mailing> = {}) {
-  return { mail: { mailing: { ...DRAFT, ...changes }, search: null } };
+function dataOf(changes: Partial<Mailing> = {}, { paused = false, projectStatus = 'active' } = {}) {
+  return { mail: { mailing: { ...DRAFT, ...changes }, search: null, paused }, projectStatus };
 }
 
 function byTestId(testId: string): HTMLElement {
@@ -112,6 +128,28 @@ describe('the mass mail page', () => {
     await announced('adminApp.mailings.statuses.sending');
     expect(byTestId('admin-mailing-announcer')).toBe(announcer);
     expect(byTestId('admin-mailing-state').hasAttribute('role')).toBe(false);
+  });
+
+  it('announces a mail the project keeps from being sent as standing still, on load and when a poll brings it', async () => {
+    const props = render(dataOf({ status: 'sending' }, { paused: true }));
+    await announced('adminApp.mailings.progress.paused');
+    props.data = dataOf({ status: 'sending' });
+    flushSync();
+    await announced('adminApp.mailings.statuses.sending');
+    props.data = dataOf({ status: 'sending' }, { paused: true });
+    flushSync();
+    await announced('adminApp.mailings.progress.paused');
+  });
+
+  it.each([
+    ['active', false],
+    ['suspended', true],
+    ['archived', true]
+  ])('says of a draft in a project that is %s that it cannot be sent: %s', (projectStatus, inactive) => {
+    mocks.postAction.mockReturnValue(new Promise(() => undefined));
+    const templates = { en: { subject: 'Hi', body: 'Text' } };
+    render(dataOf({ templates }, { projectStatus }));
+    expect(byTestId('admin-mailing-blocked').textContent?.includes('send.inactive')).toBe(inactive);
   });
 
   it('shows the mail when the draft to delete was sent meanwhile, and moves focus to the page', async () => {

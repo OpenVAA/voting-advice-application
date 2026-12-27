@@ -5,13 +5,14 @@
 Where an administrator of an account that has no project creates the first one, on the central host.
 
 - The form asks for the account when there are several, the project's name, its subdomain when the deployment has a zone for them, suggested from the name and checked while typing, and its default language. The project is created closed to voters.
-- A refusal is shown beside the field it is about, or in the banner above the form.
-- With no account that has room for a project, the page says so and shows no form.
+- A refusal is shown beside the field it is about, which takes focus, or in the banner above the form.
+- With no account to create a project in, the page says why and whom to contact, and shows no form.
 - A creation leaves by a full load, so that the contexts of the project's pages start with its languages.
 
 ## Data
 
 - `accounts`: The accounts a project may be created in.
+- `blocked`: Why there is no such account, `null` when there is one.
 - `tenantZone`: The zone subdomains lie under, `null` when the deployment has none.
 - `form.reason`: Why the project was not created, absent when it failed.
 - `form.values`: What was typed, which the form keeps.
@@ -19,7 +20,7 @@ Where an administrator of an account that has no project creates the first one, 
 
 <script lang="ts">
   import { staticSettings } from '@openvaa/app-shared';
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
@@ -31,6 +32,7 @@ Where an administrator of an account that has no project creates the first one, 
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getLocale, locales } from '#lib/i18n/index.ts';
   import { enhance } from '$app/forms';
+  import type { TranslationKey } from '#types/index.ts';
   import type { StartRefusal } from './+page.server';
   import type { PageProps } from './$types';
 
@@ -39,11 +41,14 @@ Where an administrator of an account that has no project creates the first one, 
   const { t } = getAdminContext();
   const { pageStyles } = getLayoutContext();
 
-  /** The refusals each field explains; the banner shows the rest. */
-  const FIELD_REFUSALS = {
-    name: ['blank-name'],
-    subdomain: ['invalid-label', 'reserved-label', 'host-taken']
-  } as const satisfies Record<string, ReadonlyArray<StartRefusal>>;
+  /** The text of each refusal and the field that shows it; the banner shows one without a field. */
+  const REFUSALS: Record<StartRefusal, { key: TranslationKey; field?: 'name' | 'subdomain' }> = {
+    'blank-name': { key: 'adminApp.start.refusals.blank-name', field: 'name' },
+    'invalid-label': { key: 'adminApp.common.subdomain.invalid-label', field: 'subdomain' },
+    'reserved-label': { key: 'adminApp.common.subdomain.reserved-label', field: 'subdomain' },
+    'host-taken': { key: 'adminApp.common.subdomain.host-taken', field: 'subdomain' },
+    forbidden: { key: 'adminApp.start.refusals.forbidden' }
+  };
 
   const contact = staticSettings.admin.email;
 
@@ -53,26 +58,27 @@ Where an administrator of an account that has no project creates the first one, 
   let subdomain = $state(untrack(() => form?.values?.subdomain ?? ''));
 
   const reason = $derived(form?.reason);
+  const refusal = $derived(reason && REFUSALS[reason]);
   const bannerMessage = $derived.by(() => {
-    if (!form) return '';
-    if (!reason) return t('error.general');
-    return Object.values(FIELD_REFUSALS).some((list) => (list as ReadonlyArray<StartRefusal>).includes(reason))
-      ? ''
-      : t(`adminApp.start.refusals.${reason}`);
+    if (!form || refusal?.field) return '';
+    return t(refusal ? refusal.key : 'error.general');
   });
 
-  function errorOf(field: keyof typeof FIELD_REFUSALS): string | undefined {
-    return reason && (FIELD_REFUSALS[field] as ReadonlyArray<StartRefusal>).includes(reason)
-      ? t(`adminApp.start.refusals.${reason}`)
-      : undefined;
+  function errorOf(field: 'name' | 'subdomain'): string | undefined {
+    if (refusal?.field !== field) return undefined;
+    return t(refusal.key, { host: `${form?.values?.subdomain.toLowerCase()}.${data.tenantZone}` });
   }
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });
 </script>
 
-{#if data.accounts.length === 0}
+{#if data.blocked}
   <AdminPage title={t('adminApp.start.noneTitle')} data-testid="admin-start">
-    <EmptyState message={t('adminApp.start.none')} />
+    <EmptyState message={t(`adminApp.start.none.${data.blocked}`)}>
+      {#snippet action()}
+        <p>{t('adminApp.common.suspended.contact')} <a class="link" href="mailto:{contact}">{contact}</a></p>
+      {/snippet}
+    </EmptyState>
   </AdminPage>
 {:else}
   <AdminPage title={t('adminApp.start.title')} data-testid="admin-start">
@@ -84,12 +90,14 @@ Where an administrator of an account that has no project creates the first one, 
       method="POST"
       action="?/create"
       class="gap-md mx-auto flex w-full max-w-xl flex-col items-start"
-      use:enhance={() => {
+      use:enhance={({ formElement }) => {
         submitting = true;
         return async ({ result, update }) => {
           if (result.type === 'redirect') return leaveByFullLoad(result.location);
           await update({ reset: false });
           submitting = false;
+          await tick();
+          formElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
         };
       }}>
       {#if data.accounts.length > 1}

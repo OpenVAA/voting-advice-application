@@ -80,7 +80,7 @@ function renderDialog(row: RequestGroupRow, parentsAvailable = true) {
     index: 0,
     outcome: 'done'
   }));
-  const onUploadImage = vi.fn(async () => true);
+  const onUploadImage = vi.fn(async () => 'saved' as const);
   const onCreated = vi.fn();
   const target = document.body.appendChild(document.createElement('div'));
   const instance = mount(ResolveRequestDialog as Component<never, { open: (row: RequestGroupRow) => void }>, {

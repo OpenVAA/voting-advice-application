@@ -71,6 +71,7 @@
     "createParty": {
       "invalidColor": "The colour is not a hex code such as #2546a8. Correct it or empty the field to create it.",
       "logoFailed": "The party was created, but its logo was not saved.",
+      "logoStorageFull": "The party was created, but its logo was not saved, because there is no room left for files. Remove images that are no longer needed, or ask for more room.",
       "nameMissing": "Fill in the name marked as required to create it.",
       "openParty": "Open the party to add its logo",
       "submitAlliance": "Create the alliance and link",

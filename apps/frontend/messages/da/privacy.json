@@ -60,6 +60,7 @@
         "gated": "Brugen af applikationen måles på samme måde i vælgermodulet, kandidat- og partimodulet og admin-appen. Ved at acceptere brugerbetingelserne tillader du, at der indsamles brugsdata om din brug af kandidat- og partimodulet, medmindre du sætter kryds i feltet under betingelserne. Sidevisninger tælles uden identifikator, som beskrevet på privatlivssiden. Dit valg gælder kun for kandidat- og partiapplikationen, der åbnes i denne browser, og du kan ændre det senere på privatlivssiden."
       },
       "title": "Brugsdata"
-    }
+    },
+    "visitCount": "Applikationen kan tælle, hvor mange gange den besøges, uanset hvad du vælger om brugsdata. Kun antallet gemmes, intet om dig. Denne browserfane husker, indtil den lukkes, at dens besøg er talt."
   }
 }

@@ -4,7 +4,6 @@ import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcO
 import { structureRefusalOf } from './supabaseCollectionAdminWriter';
 import { SupabaseNominationAdminWriter } from './supabaseNominationAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
-import { isRefusal } from '../utils/refusalCodes';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { Json } from '@openvaa/supabase-types';
 import type { PostgrestError } from '@supabase/supabase-js';
@@ -152,15 +151,20 @@ async function importOutcome(
   const { data, error } = await answer;
   if (error) {
     reportRpcFailure(call, error.code);
-    if (isRefusal(error, 'contestantLimit')) return { type: 'contestant-limit' };
     const refusal = rpcRefusalOf(error, [
       'answersInvalidated',
       'parentUnconfirmed',
+      'contestantLimit',
       'parentRequired',
       'shapeRefused',
       'modeNotAllowed'
     ]);
-    if (refusal.type === 'answersInvalidated' || refusal.type === 'parent-unconfirmed') return { type: refusal.type };
+    if (
+      refusal.type === 'answersInvalidated' ||
+      refusal.type === 'parent-unconfirmed' ||
+      refusal.type === 'contestant-limit'
+    )
+      return { type: refusal.type };
     if (refusal.type !== 'failure') return { type: 'invalid' };
     return structureRefusalOf(error, ['rowChanged', 'forbidden', 'parentCycle']);
   }

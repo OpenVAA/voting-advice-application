@@ -10,13 +10,13 @@
     "otherLanguage": "Behöver du ett annat språk? Kontakta supporten:",
     "create": "Skapa projekt",
     "noneTitle": "Du kan inte skapa ett projekt ännu",
-    "none": "Ditt konto har inte plats för något projekt just nu. Kontakta dem som driver tjänsten.",
+    "none": {
+      "no-account": "Det finns ännu inget konto att skapa ett projekt i.",
+      "no-room": "Ditt konto har inte plats för något projekt just nu.",
+      "suspended": "Ditt konto är pausat, så det går inte att skapa ett projekt i det."
+    },
     "refusals": {
       "blank-name": "Ange ett namn.",
-      "invalid-label": "Använd bara bokstäver, siffror och bindestreck. Underdomänen får inte börja eller sluta med ett bindestreck.",
-      "reserved-label": "Underdomänen är reserverad. Välj en annan.",
-      "host-taken": "Underdomänen används redan. Välj en annan.",
-      "project-limit": "Kontot har redan så många projekt som det får ha.",
       "forbidden": "Du får inte skapa ett projekt i det här kontot."
     }
   }

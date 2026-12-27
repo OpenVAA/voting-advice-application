@@ -92,6 +92,7 @@
       "saveFirst": "Enregistrez les textes pour voir à qui l’e-mail est destiné et pour l’envoyer.",
       "counting": "Décompte des destinataires…",
       "outdated": "Quelqu’un d’autre a modifié les textes depuis l’ouverture de cette page. Rechargez la page pour les voir.",
+      "inactive": "L’e-mail ne peut pas être envoyé tant que le projet est suspendu ou archivé. Le brouillon est conservé.",
       "contestants": {
         "candidate": [
           {
@@ -195,8 +196,9 @@
       "noAddress": "Votre propre compte n’a pas d’adresse à laquelle envoyer le test.",
       "empty": "Il n’y a personne à qui envoyer l’e-mail.",
       "limit": "Le nombre d’e-mails restant pour aujourd’hui ne suffit pas. Choisissez un groupe plus petit ou envoyez-le demain.",
+      "overLimit": "Ce groupe dépasse les {limit} e-mails qui peuvent être envoyés par jour. Choisissez un groupe plus petit ou demandez une limite plus élevée à l’assistance.",
       "changed": "Rien n’a été envoyé, car le groupe a changé depuis le décompte. Fermez cette fenêtre et recommencez.",
-      "closed": "Rien n’a été envoyé, car le projet est suspendu ou archivé.",
+      "inactive": "Rien n’a été envoyé, car le projet est suspendu ou archivé.",
       "failure": "Une erreur s’est produite. Veuillez réessayer."
     },
     "progress": {

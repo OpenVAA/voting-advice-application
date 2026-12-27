@@ -169,7 +169,7 @@ export function featuresOfGroup({ store, fields }: SettingsGroup): Array<PlanFea
   return PLAN_FEATURES.filter((feature) =>
     PLAN_FEATURE_VALUES[feature].some(
       (value) =>
-        value.store === 'settings' && fields.some(({ path }) => path.every((member, i) => member === value.path[i]))
+        value.column === 'settings' && fields.some(({ path }) => path.every((member, i) => member === value.path[i]))
     )
   );
 }

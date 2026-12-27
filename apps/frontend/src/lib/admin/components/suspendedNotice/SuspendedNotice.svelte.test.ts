@@ -1,9 +1,12 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import type { UserProject } from '@openvaa/app-shared';
+
+type ProjectStatus = UserProject['status'] | null;
 
 const { page, context } = vi.hoisted(() => ({
-  page: { data: {} as { projectStatus?: string | null } },
+  page: { data: {} as { projectStatus?: ProjectStatus } },
   context: { t: (key: string) => key }
 }));
 vi.mock('$app/state', () => ({ page }));
@@ -15,7 +18,7 @@ const SuspendedNotice = (await import('./SuspendedNotice.svelte')).default;
 let teardown: (() => void) | undefined;
 afterEach(() => teardown?.());
 
-function render(projectStatus?: string | null): HTMLElement {
+function render(projectStatus?: ProjectStatus): HTMLElement {
   page.data = { projectStatus };
   const target = document.body.appendChild(document.createElement('div'));
   const component = mount(SuspendedNotice, { target });
@@ -36,7 +39,10 @@ describe('SuspendedNotice', () => {
     await expectNoAxeViolations(target);
   });
 
-  it.each(['active', 'archived', null, undefined])('shows nothing for a project whose status is %s', (status) => {
-    expect(render(status).textContent?.trim()).toBe('');
-  });
+  it.each(['active', 'archived', null, undefined] as const)(
+    'shows nothing for a project whose status is %s',
+    (status) => {
+      expect(render(status).textContent?.trim()).toBe('');
+    }
+  );
 });

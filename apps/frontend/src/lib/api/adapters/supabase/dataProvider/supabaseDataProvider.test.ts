@@ -97,7 +97,10 @@ function createMockSupabaseClient() {
 
   // Every chain handed out is retained so a test can assert what was called ON it. The provider reaches tables through the adapter's `scopedFrom` facade, which appends the project filter to a builder the test never sees otherwise, so without this the project filter is unobservable and a test claiming to check it would be checking nothing.
   const chains: Array<{ table: string; chain: ReturnType<typeof createChain> }> = [];
-  const rpcBuilders: Array<{ fnName: string; builder: { range: ReturnType<typeof vi.fn> } }> = [];
+  const rpcBuilders: Array<{
+    fnName: string;
+    builder: { range: ReturnType<typeof vi.fn>; abortSignal: ReturnType<typeof vi.fn> };
+  }> = [];
 
   const client = {
     from: vi.fn((table: string) => {
@@ -105,10 +108,11 @@ function createMockSupabaseClient() {
       chains.push({ table, chain });
       return chain;
     }),
-    // An RPC call returns a builder, as postgrest-js does: thenable (so `get_questions` still resolves when awaited directly) and carrying `.range()` (so a paged `get_nominations` read can set its window). Every builder is retained in `rpcBuilders` so a test can assert the ranges requested per call.
+    // An RPC call returns a builder, as postgrest-js does: thenable (so `get_questions` still resolves when awaited directly) and carrying `.range()` (so a paged `get_nominations` read can set its window) and `.abortSignal()`. Every builder is retained in `rpcBuilders` so a test can assert the ranges requested per call.
     rpc: vi.fn((fnName: string, _params?: Record<string, unknown>) => {
       const builder = {
         range: vi.fn().mockReturnThis(),
+        abortSignal: vi.fn().mockReturnThis(),
         then: undefined as unknown as PromiseLike<unknown>['then']
       };
       builder.then = (resolve, reject) =>
@@ -432,11 +436,12 @@ describe('SupabaseDataProvider', () => {
   });
 
   describe('getAppSettings', () => {
-    // What `get_public_app_settings` answers for a project that declares none of its seven values, has no settings row or does not exist.
+    // What `get_public_app_settings` answers for a project that declares none of its eight values, has no settings row or does not exist.
     const NOTHING_DECLARED = {
       access: { contestantApp: null, contestantEditing: null },
       analytics: { trackEvents: null, enabled: null, consentMode: null, visitIdMode: null },
-      contestantApp: { servedEntityTypes: null }
+      contestantApp: { servedEntityTypes: null },
+      footer: { showCredit: null }
     };
 
     it('fetches from app_settings table and returns the validated settings JSONB', async () => {
@@ -564,7 +569,8 @@ describe('SupabaseDataProvider', () => {
           projectClosed: true,
           access: dynamicSettings.access,
           analytics: { trackEvents: false, enabled: true },
-          contestantApp: dynamicSettings.contestantApp
+          contestantApp: dynamicSettings.contestantApp,
+          footer: dynamicSettings.footer
         });
         // The shipped values themselves, so a change to the defaults cannot make the comparison above pass on something else.
         expect(result.access?.contestantApp).toBe(true);
@@ -583,9 +589,24 @@ describe('SupabaseDataProvider', () => {
           projectClosed: true,
           access: dynamicSettings.access,
           analytics: { trackEvents: true, enabled: true },
-          contestantApp: dynamicSettings.contestantApp
+          contestantApp: dynamicSettings.contestantApp,
+          footer: dynamicSettings.footer
         });
         expect(records).toHaveLength(0);
+      });
+
+      it.each([
+        ['as stored where the plan allows hiding it', false, ['hide_credit'], false, 0],
+        ['shown where the plan does not', false, [], true, 0],
+        ['shown where the stored value is invalid, reported once', 'invalid', null, true, 1]
+      ])('answers the footer credit %s', async (_case, showCredit, features, shown, reports) => {
+        mockClosedProject({ ...NOTHING_DECLARED, footer: { showCredit } });
+        mockSupabase._mockRpcResponses['project_allowed_features'] = { data: features, error: null };
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(result.footer).toEqual({ showCredit: shown });
+        expect(records).toHaveLength(reports);
       });
 
       it('answers analytics.trackEvents false when the project stores none', async () => {
@@ -597,7 +618,8 @@ describe('SupabaseDataProvider', () => {
           projectClosed: true,
           access: dynamicSettings.access,
           analytics: { trackEvents: false, enabled: true },
-          contestantApp: dynamicSettings.contestantApp
+          contestantApp: dynamicSettings.contestantApp,
+          footer: dynamicSettings.footer
         });
         expect(records).toHaveLength(0);
       });
@@ -615,7 +637,8 @@ describe('SupabaseDataProvider', () => {
           projectClosed: true,
           access: dynamicSettings.access,
           analytics: { trackEvents: true, enabled: true },
-          contestantApp: dynamicSettings.contestantApp
+          contestantApp: dynamicSettings.contestantApp,
+          footer: dynamicSettings.footer
         });
         expect(records).toHaveLength(0);
       });
@@ -629,7 +652,8 @@ describe('SupabaseDataProvider', () => {
           projectClosed: true,
           access: dynamicSettings.access,
           analytics: { trackEvents: false, enabled: true },
-          contestantApp: dynamicSettings.contestantApp
+          contestantApp: dynamicSettings.contestantApp,
+          footer: dynamicSettings.footer
         });
         expect(records).toHaveLength(1);
         expect(records[0].severityText).toBe('ERROR');
@@ -782,7 +806,7 @@ describe('SupabaseDataProvider', () => {
         expect(records).toHaveLength(0);
       });
 
-      it('copies nothing but the seven values, whatever else the answer carries', async () => {
+      it('copies nothing but the eight values, whatever else the answer carries', async () => {
         // The database function returns none of the other members. The provider does not rely on that.
         mockClosedProject({
           access: { contestantApp: false, voterApp: true, underMaintenance: true, contestantEditing: 'locked' },
@@ -792,7 +816,7 @@ describe('SupabaseDataProvider', () => {
 
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-        expect(Object.keys(result).sort()).toEqual(['access', 'analytics', 'contestantApp', 'projectClosed']);
+        expect(Object.keys(result).sort()).toEqual(['access', 'analytics', 'contestantApp', 'footer', 'projectClosed']);
         expect(result.contestantApp?.questions).toEqual({ hideHero: false, hideVideo: false });
         expect(result.access).toEqual({
           ...dynamicSettings.access,
@@ -1191,7 +1215,8 @@ describe('SupabaseDataProvider', () => {
           projectClosed: true,
           access: dynamicSettings.access,
           analytics: dynamicSettings.analytics,
-          contestantApp: dynamicSettings.contestantApp
+          contestantApp: dynamicSettings.contestantApp,
+          footer: dynamicSettings.footer
         };
 
         beforeEach(() => {
@@ -1337,6 +1362,28 @@ describe('SupabaseDataProvider', () => {
       mockSupabase._mockRpcResponses['start_voter_session'] = response;
 
       await expect(provider.startVoterSession()).resolves.toBe(admitted);
+    });
+
+    it('lets the visit in when the call takes too long', async () => {
+      const deadline = new AbortController();
+      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal);
+      mockSupabase.rpc.mockReturnValueOnce({
+        abortSignal: (signal: AbortSignal) =>
+          new Promise((resolve) => {
+            signal.addEventListener('abort', () =>
+              resolve({ data: null, error: { message: 'TimeoutError: signal timed out' } })
+            );
+          })
+      } as never);
+      const { result, records } = await withCapturedLogs(() => {
+        const answer = provider.startVoterSession();
+        deadline.abort();
+        return answer;
+      });
+      expect(result).toBe(true);
+      expect(records).toHaveLength(1);
+      expect(timeout).toHaveBeenCalledExactlyOnceWith(3000);
+      timeout.mockRestore();
     });
   });
 

@@ -31,8 +31,14 @@ One mail to many contestants: its texts, preview and sending while it is a draft
   const reply = $derived(form as MailingReply | null);
   const listHref = $derived(getRoute.current('AdminAppMailings'));
 
-  /** The state of a mail that was started, as it is announced. */
-  const startedState = $derived(mailing && mailing.status !== 'draft' ? t(MAILING_STATUS_LABELS[mailing.status]) : '');
+  /** Whether the project is suspended or archived, so that a draft cannot be sent. */
+  const inactive = $derived(data.projectStatus === 'suspended' || data.projectStatus === 'archived');
+
+  /** The state of a mail that was started, as it is announced: that it stands still while the project keeps it from being sent, else its status. */
+  const startedState = $derived.by((): string => {
+    if (!mailing || mailing.status === 'draft') return '';
+    return t(data.mail?.paused ? 'adminApp.mailings.progress.paused' : MAILING_STATUS_LABELS[mailing.status]);
+  });
 
   const announcer = createLiveAnnouncer();
   $effect(() => {
@@ -81,7 +87,7 @@ One mail to many contestants: its texts, preview and sending while it is a draft
     </div>
     {#if mailing?.status === 'draft'}
       {#key mailing.updated_at}
-        <MailingForm {mailing} form={reply} cancelHref={listHref} />
+        <MailingForm {mailing} form={reply} cancelHref={listHref} {inactive} />
       {/key}
       <Button
         type="button"

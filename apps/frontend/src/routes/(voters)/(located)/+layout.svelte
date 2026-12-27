@@ -4,7 +4,7 @@
 
 Provides the data used by the located – i.e. those requiring the elections and constituencies to be selected – parts of voter app to the `dataRoot`, which are loaded by `+layout.ts`.
 
-Counts the visit once in a browser tab, and shows a page in place of the content when the project has had all the visits it may have.
+Counts the visit once in a browser tab. When the project has had all the visits it may have, shows a page saying so in place of the content.
 
 Displays a warning if the selected constituency does not have nominations in all of the selected elections.
 
@@ -12,21 +12,28 @@ Displays a warning if the selected constituency does not have nominations in all
 
 - `header.showHelp`: Whether the help button is shown in the header.
 - `header.showFeedback`: Whether the feedback button is shown in the header.
+
+### Tracking events
+
+- `maintenance_shown`: with the reason `full`, when the visit is not let in.
 -->
 
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { MaintenancePage } from '#layouts/main/index.ts';
+  import { MainContent } from '#layouts/main/index.ts';
   import { isValidResult } from '#lib/api/utils/isValidResult.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
   import { Modal } from '#lib/components/modal/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
+  import { overrideLang } from '#lib/i18n/overrides.ts';
   import { recolorForTheme } from '#lib/utils/color/ensureColors.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
-  import { admitVisit } from '#lib/utils/visitAdmission.ts';
+  import { admitVoterSession } from '#lib/utils/voterSession.ts';
   import { browser } from '$app/env';
   import { goto } from '$app/navigation';
   import type { Snippet } from 'svelte';
@@ -37,7 +44,7 @@ Displays a warning if the selected constituency does not have nominations in all
 
   // Keep context ref for reactive getter access (destructuring captures static values)
   const voterCtx = getVoterContext();
-  const { getRoute, t } = voterCtx;
+  const { getRoute, t, track } = voterCtx;
 
   /**
    * Maximum time to wait for the `voterCtx.nominationsAvailable` value to settle after providing data to the `dataRoot`. The reactive chain through multiple `$derived` levels may need several microtasks to propagate.
@@ -52,7 +59,13 @@ Displays a warning if the selected constituency does not have nominations in all
   let hasNominations = $state<NominationStatus>('none');
   /** Whether the project takes no more visits. */
   let full = $state(false);
-  const admission = browser ? admitVisit().then((admitted) => (full = !admitted)) : undefined;
+  const admission = browser
+    ? admitVoterSession().then((admitted) => {
+        if (admitted) return;
+        full = true;
+        track('maintenance_shown', { reason: 'full' });
+      })
+    : undefined;
   // Suppress modal re-open for the same nomination state.
   //
   // The `$effect` below tracks `data.questionData` / `data.nominationData`, which are STREAMED Promises returned by `+layout.ts`. Their identity changes on every load (including sub-route navigation within `(located)` — `/questions` → `/questions/__first__`, etc.), so the effect re-fires and `updateAsync` runs again with the same underlying election + constituency selection. Without this guard, `modalRef?.openModal()` would be called on every re-fire, instantly reopening the modal a user had just dismissed.
@@ -159,7 +172,18 @@ Displays a warning if the selected constituency does not have nominations in all
 </script>
 
 {#if full}
-  <MaintenancePage title={t('dynamic.voterAppFull.title')} content={t('dynamic.voterAppFull.content')} />
+  <MainContent title={t('dynamic.voterAppFull.title')}>
+    {#snippet hero()}
+      <figure role="presentation">
+        <HeroEmoji emoji={t('dynamic.maintenance.heroEmoji')} />
+      </figure>
+    {/snippet}
+
+    <p class="text-center" lang={overrideLang('dynamic.voterAppFull.content')} data-testid="voter-app-full">
+      {t('dynamic.voterAppFull.content')}
+    </p>
+    <ContactSupport action="form" variant="normal" class="mt-lg" />
+  </MainContent>
 {:else if error}
   <ErrorMessage class="bg-base-300" />
 {:else if !ready}

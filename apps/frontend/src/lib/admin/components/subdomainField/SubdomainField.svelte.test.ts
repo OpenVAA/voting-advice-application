@@ -14,17 +14,23 @@ const SubdomainField = (await import('./SubdomainField.svelte')).default;
 
 let teardown: (() => void) | undefined;
 
-/** Makes the check answer `taken` for these subdomains and `available` for the others. */
+/** Makes the check answer `host-taken` for these subdomains and `available` for the others. */
 function taken(...labels: Array<string>): void {
   postAction.mockImplementation(async (_action: string, { subdomain }: { subdomain: string }) => ({
     type: 'success',
-    data: { availability: labels.includes(subdomain) ? 'taken' : 'available' }
+    data: { availability: labels.includes(subdomain) ? 'host-taken' : 'available' }
   }));
 }
 
 function render(over: Record<string, unknown> = {}) {
   const target = document.body.appendChild(document.createElement('div'));
-  const props = $state({ zone: 'example.org' as string | null, checkAction: 'check', suggestFrom: '', ...over });
+  const props = $state({
+    zone: 'example.org' as string | null,
+    checkAction: 'check',
+    suggestFrom: '',
+    error: undefined as string | undefined,
+    ...over
+  });
   const component = mount(SubdomainField, { target, props });
   flushSync();
   teardown = () => {
@@ -71,7 +77,7 @@ describe('SubdomainField', () => {
     expect(postAction).not.toHaveBeenCalled();
     await pause();
     expect(postAction.mock.calls).toEqual([['check', { account: 'a', subdomain: 'foo' }]]);
-    expect(field.status()).toBe('adminApp.common.subdomain.taken foo.example.org');
+    expect(field.status()).toBe('adminApp.common.subdomain.host-taken foo.example.org');
     field.type('bar');
     expect(field.status()).toBe('');
     await pause();
@@ -87,7 +93,7 @@ describe('SubdomainField', () => {
     field.type('first');
     await pause();
     field.type('second');
-    first.resolve({ type: 'success', data: { availability: 'taken' } });
+    first.resolve({ type: 'success', data: { availability: 'host-taken' } });
     await pause();
     expect(field.status()).toBe('adminApp.common.subdomain.available second.example.org');
   });
@@ -123,6 +129,21 @@ describe('SubdomainField', () => {
     expect(field.target.textContent).toContain('Refused');
     field.type('fool');
     expect(field.target.textContent).not.toContain('Refused');
+  });
+
+  it('drops the refusal when a new suggestion replaces the refused subdomain, and shows the status in its place', async () => {
+    const field = render({ suggestFrom: 'Foo' });
+    await pause();
+    field.props.error = 'Refused';
+    flushSync();
+    expect(field.target.textContent).toContain('Refused');
+    expect(field.status()).toBe('');
+    field.props.suggestFrom = 'Bar';
+    flushSync();
+    expect(field.input.value).toBe('bar');
+    expect(field.target.textContent).not.toContain('Refused');
+    await pause();
+    expect(field.status()).toBe('adminApp.common.subdomain.available bar.example.org');
   });
 
   it('checks nothing without a zone, and says nothing when the check fails', async () => {

@@ -1,7 +1,7 @@
 /**
  * What the settings pages do on the server: read the groups and one group's form, and save it. Each function takes the admin writer of the request, whose project is the adapter's.
  *
- * `saveSettings` answers `{ type: 'saved' }`, with the languages a save of them left the project with, `fail(422, { type: 'invalid', errors })`, `fail(409, { type: 'changed', version })` when a setting of the group was saved by somebody else since the form was loaded, 400 for a form of another shape, 403 or 500.
+ * `saveSettings` answers `{ type: 'saved' }`, with the languages a save of them left the project with, `fail(422, { type: 'invalid', errors })`, `fail(409, { type: 'changed', version })` when a setting of the group was saved by somebody else since the form was loaded, `fail(422, { type: 'contestant-limit' })` when the save would make more contestants count than the project may have, 400 for a form of another shape, 403 or 500.
  */
 
 import { getPath, supportedLocaleCodes } from '@openvaa/app-shared';
@@ -16,10 +16,10 @@ import {
   storedMembersOf,
   valuesByKey
 } from '#lib/admin/settings/settingsForm.ts';
-import { getFallbackDefaultLocale, t } from '#lib/i18n/index.ts';
-import { effectiveProjectLocales } from '#lib/i18n/projectLocales.ts';
+import { t } from '#lib/i18n/index.ts';
 import { adminRpcFailure, badInput, internalError } from './actionFailures';
 import { jsonFieldOf } from './formFields';
+import { storedLocalesOf } from './storedLocales';
 import type { LocalizedString } from '@openvaa/app-shared';
 import type { SettingsFacts, SettingWarning } from '#lib/admin/settings/settingsAdvice.ts';
 import type { SettingsGroup } from '#lib/admin/settings/settingsFields.ts';
@@ -40,6 +40,8 @@ export type SettingsWriter = Pick<
   | 'listQuestionsAndCategories'
   | 'getEnabledFeatures'
   | 'getPrimaryHost'
+  | 'getProjectEntitlements'
+  | 'projectId'
 >;
 
 /** One group in the list of settings: how many of its settings the project has changed, and what contradicts there. */
@@ -51,6 +53,9 @@ export type AccountSettings = {
   features: ReadonlyArray<string> | null;
   host: string | null;
 };
+
+/** Whether the days the plan gives each app have run out, which closes the Voter App to voters and locks the Contestant App, whatever the settings say. */
+export type TimeOver = { voters: boolean; contestants: boolean };
 
 /** The rows a setting can refer to, by id. */
 export type SettingReferences = {
@@ -70,6 +75,8 @@ export type SettingsGroupData = {
   /** The stored values that the app does not take, by key. */
   unusable: Array<string>;
   account: AccountSettings | null;
+  /** Read for the groups that open and close the apps; neither for the others. */
+  timeOver: TimeOver;
 };
 
 /** What a save answers. */
@@ -77,6 +84,7 @@ export type SettingsReply =
   | { type: 'saved'; locales?: EffectiveProjectLocales }
   | { type: 'invalid'; errors: Array<SettingError> }
   | { type: 'changed'; version: string }
+  | { type: 'contestant-limit' }
   | { type: 'error'; error: string };
 
 const LOG_PREFIX = '[Admin App settings]';
@@ -142,9 +150,10 @@ export async function loadSettingsGroup(
   if (!group) error(404, t('error.404'));
   if (!access.admitted) return null;
   if (!mayEdit(group, access)) error(403, t('error.403'));
-  const [app, project] = await Promise.all([
+  const [app, project, timeOver] = await Promise.all([
     readAppSettings(writer),
-    group.store === 'project' ? readProjectSettings(writer) : null
+    group.store === 'project' ? readProjectSettings(writer) : null,
+    group.id === 'project' || group.id === 'access' ? readTimeOver(writer) : NO_TIME_OVER
   ]);
   const members = storedMembersOf(group, project ?? app.settings);
   const stored = valuesByKey(members);
@@ -155,7 +164,8 @@ export async function loadSettingsGroup(
     facts: app.facts,
     unusable:
       group.store === 'app' ? group.fields.filter((field) => !isUsable(field, stored[keyOf(field)])).map(keyOf) : [],
-    account: project && group.id === 'project' ? await readAccountSettings(writer, project) : null
+    account: project && group.id === 'project' ? await readAccountSettings(writer, project) : null,
+    timeOver
   };
 }
 
@@ -194,7 +204,10 @@ export async function saveSettings(writer: SettingsWriter, id: string, form: For
       return group.id === 'languages'
         ? {
             type: 'saved' as const,
-            locales: localesAfter({ ...valuesByKey(expected), ...valuesByKey(result.changes) })
+            locales: storedLocalesOf({ ...valuesByKey(expected), ...valuesByKey(result.changes) } as Pick<
+              ProjectSettings,
+              'default_locale' | 'locales'
+            >)
           }
         : { type: 'saved' as const };
     case 'changed': {
@@ -202,6 +215,8 @@ export async function saveSettings(writer: SettingsWriter, id: string, form: For
       if (!current) return internalError(LOG_PREFIX, 'readMembers');
       return fail(409, { type: 'changed' as const, version: JSON.stringify(current) });
     }
+    case 'contestant-limit':
+      return fail(422, { type: outcome.type });
     default:
       return adminRpcFailure(outcome, LOG_PREFIX, 'saveSettings');
   }
@@ -216,15 +231,6 @@ function mayEdit({ permission }: SettingsGroup, { permissions }: PageAccess): bo
 function namesFieldsOf({ fields }: SettingsGroup, members: ReadonlyArray<StoredMember>): boolean {
   const keys = new Set(members.map(keyOf));
   return members.length === fields.length && fields.every((field) => keys.has(keyOf(field)));
-}
-
-/** The languages a project is served in with the given columns. */
-function localesAfter(columns: SettingValues): EffectiveProjectLocales {
-  return effectiveProjectLocales(
-    { defaultLocale: columns.default_locale as string, locales: columns.locales as Array<string> | null },
-    POOL,
-    getFallbackDefaultLocale()
-  ).value;
 }
 
 /** A group's stored members, or null when they could not be read. */
@@ -300,6 +306,20 @@ async function readProjectSettings(writer: SettingsWriter): Promise<ProjectSetti
   const read = await writer.getProjectSettings();
   if (read.type !== 'success') error(500, t('error.500'));
   return read.project;
+}
+
+const NO_TIME_OVER: TimeOver = { voters: false, contestants: false };
+
+/** Whether the days of the plan have run out; neither when that cannot be read, which includes a user who may not edit the project's own settings. */
+async function readTimeOver(writer: SettingsWriter): Promise<TimeOver> {
+  const read = await writer.getProjectEntitlements(writer.projectId);
+  if (read.type !== 'success') return NO_TIME_OVER;
+  const { voters_close_at, contestants_close_at, protected: heldOpen } = read.entitlements;
+  return { voters: !heldOpen && isPast(voters_close_at), contestants: isPast(contestants_close_at) };
+}
+
+function isPast(date: string | null): boolean {
+  return date !== null && Date.parse(date) <= Date.now();
 }
 
 /** What only an administrator of the project's account changes. */

@@ -9,11 +9,12 @@ Below the content, a button opens the support form.
 
 - `title`: The title of the maintenance page. Default t('maintenance.title')
 - `content`: The content of the maintenance page. Default t('dynamic.maintenance.content')
+- `reason`: Why the page is shown, sent with the event. Default `maintenance`
 - `emoji`: An optional emoji to be displayed on the hero image. Default t('dynamic.maintenance.heroEmoji')
 
 ### Tracking events
 
-- `maintenance_shown`
+- `maintenance_shown`: with the `reason`
 
 ### Usage
 
@@ -23,6 +24,7 @@ Below the content, a button opens the support form.
 -->
 
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
@@ -31,11 +33,11 @@ Below the content, a button opens the support form.
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import type { MaintenancePageProps } from './MaintenancePage.type';
 
-  let { title, content, emoji, ...restProps }: MaintenancePageProps = $props();
+  let { title, content, emoji, reason = 'maintenance', ...restProps }: MaintenancePageProps = $props();
 
   const { t, track } = getAppContext();
 
-  track('maintenance_shown');
+  track('maintenance_shown', { reason: untrack(() => reason) });
 
   const effectiveTitle = $derived(title ?? t('maintenance.title'));
   const effectiveContent = $derived(content ?? t('dynamic.maintenance.content'));

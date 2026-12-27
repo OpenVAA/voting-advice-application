@@ -51,7 +51,8 @@
     "scripts/extension/adminExtension.ts",
     "scripts/extension/adminExtension.test.ts",
     "scripts/extension/fixture.test.ts",
-    "../../scripts/lib/docTokens.mjs"
+    "../../scripts/lib/docTokens.mjs",
+    "../../scripts/lib/overlayImports.mjs"
   ],
   "references": [
     { "path": "../../packages/app-shared/tsconfig.json" },

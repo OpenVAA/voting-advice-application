@@ -629,6 +629,29 @@ describe('SupabaseProjectAdminWriter', () => {
       });
     });
 
+    describe('getAllowedFeatures', () => {
+      it("answers null when the adapter's project may use every feature", async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+        await expect(writer.getAllowedFeatures()).resolves.toEqual({ type: 'success', features: null });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('project_allowed_features', { p_project_id: PROJECT_ID });
+      });
+
+      it('answers an empty list as success', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: [], error: null });
+        await expect(writer.getAllowedFeatures()).resolves.toEqual({ type: 'success', features: [] });
+      });
+
+      it('answers a value of another shape as failure', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: 'llm', error: null });
+        await expect(writer.getAllowedFeatures()).resolves.toEqual({ type: 'failure' });
+      });
+
+      it('answers an error as failure', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'x' } });
+        await expect(writer.getAllowedFeatures()).resolves.toEqual({ type: 'failure' });
+      });
+    });
+
     describe('setAdminContactOptIn', () => {
       it.each([true, false])("records the caller's opt-in %s on the adapter's project", async (optIn) => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: null });

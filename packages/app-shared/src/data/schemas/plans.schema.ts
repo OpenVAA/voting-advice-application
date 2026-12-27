@@ -23,12 +23,13 @@ export const PlansSchema = z.array(PlanSchema);
 /**
  * The answer of `project_entitlements`: what a project was given and what it has used.
  *
- * `plan` is null for a project without limits, and its `changed` says that the plan of that key is no longer what the project was given. `max` of a limit holds its `extra`, and `used` is null for one that is not counted. `features.plan` is null for every feature. `protected` says that no limit closes the Voter App now.
+ * `plan` is null for a project without limits, and its `changed` says that the plan of that key is no longer what the project was given. `max` of a limit holds its `extra`, the sum of what every key of `extras` adds, and `used` is null for one that is not counted. `features.plan` is null for every feature, and `features.extra` holds each extra feature once. `protected` says that no limit closes the Voter App now.
  */
 export const ProjectEntitlementsSchema = z.strictObject({
   plan: z.strictObject({ key: z.string(), name: z.string(), given_at: z.string(), changed: z.boolean() }).nullable(),
   limits: z.array(z.strictObject({ key: z.string(), max: z.number(), extra: z.number(), used: z.number().nullable() })),
   features: z.strictObject({ plan: FeatureListSchema.nullable(), extra: FeatureListSchema }),
+  extras: z.array(z.strictObject({ key: z.string(), limits: LimitsSchema, features: FeatureListSchema })),
   voters_close_at: z.string().nullable(),
   contestants_close_at: z.string().nullable(),
   protected: z.boolean()

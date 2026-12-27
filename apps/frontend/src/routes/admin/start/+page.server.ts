@@ -11,7 +11,9 @@ import { ADMIN_GRANTS } from '#lib/auth/index.ts';
 import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
+import { administersAccounts } from '#lib/server/admin/administersAccounts.ts';
 import { acceptedProjects } from '#lib/server/project/acceptedProjects.ts';
+import type { AccountsPage } from '@openvaa/app-shared';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { CreateProjectOutcome } from '#lib/api/adminWriter.ts';
 
@@ -20,17 +22,21 @@ export type StartRefusal =
   | 'blank-name'
   | Exclude<
       CreateProjectOutcome['type'],
-      'success' | 'failure' | 'invalid' | 'invalid-locales' | 'not-found' | 'no-tenant-zone'
+      'success' | 'failure' | 'invalid' | 'invalid-locales' | 'not-found' | 'no-tenant-zone' | 'project-limit'
     >;
 
 /** An account the caller may create a project in now. */
 export type StartAccount = { id: string; name: string };
 
+/** Why the caller can create no project: there is no account, one with room is suspended, or none has room. */
+export type StartBlock = 'no-account' | 'suspended' | 'no-room';
+
 /**
- * Answer the accounts with room for a project and the zone subdomains lie under. A caller with no session is sent to the login page, and one who reaches a project, whose request names one or who administers no account, to the Admin home, which refuses the last.
+ * Answer the accounts with room for a project, why there is none, and the zone subdomains lie under. A caller with no session is sent to the login page, and one who reaches a project, whose request names one or who administers no account, to the Admin home, which refuses the last.
  */
 export async function load({ fetch, locals }: RequestEvent): Promise<{
   accounts: Array<StartAccount>;
+  blocked: StartBlock | null;
   tenantZone: string | null;
 }> {
   const locale = getLocale();
@@ -42,15 +48,24 @@ export async function load({ fetch, locals }: RequestEvent): Promise<{
     createAccountAdminWriter({ fetch, locals }).listAccounts({ page: 1 })
   ]);
   if (projects.type !== 'success' || accounts.type !== 'success') error(503, t('error.default'));
-  const administersNone = !accounts.page.may_operate && accounts.page.total === 0;
-  if (administersNone || acceptedProjects(projects.projects, ADMIN_GRANTS).length > 0)
+  if (!administersAccounts(accounts.page) || acceptedProjects(projects.projects, ADMIN_GRANTS).length > 0)
     redirect(303, buildRoute({ route: 'AdminAppHome', locale }));
+  const offered = accounts.page.rows.filter(
+    ({ max_projects: limit, suspensions }) => limit !== 0 && suspensions.length === 0
+  );
   return {
-    accounts: accounts.page.rows
-      .filter(({ max_projects: limit, suspensions }) => limit !== 0 && suspensions.length === 0)
-      .map(({ id, name }) => ({ id, name })),
+    accounts: offered.map(({ id, name }) => ({ id, name })),
+    blocked: offered.length > 0 ? null : blockOf(accounts.page),
     tenantZone: accounts.page.tenant_zone
   };
+}
+
+/** Why no account of the page can take a project. */
+function blockOf({ rows, total }: AccountsPage): StartBlock {
+  if (total === 0) return 'no-account';
+  return rows.some(({ max_projects: limit, suspensions }) => limit !== 0 && suspensions.length > 0)
+    ? 'suspended'
+    : 'no-room';
 }
 
 export const actions = {
@@ -65,7 +80,7 @@ export const actions = {
     return fail(outcome.type === 'forbidden' ? 403 : 500);
   },
 
-  /** Creates a project, closed to voters, in the posted `account` from the posted `name`, `subdomain` and `defaultLocale`, and opens it. */
+  /** Creates a project, closed to voters, in the posted `account` from the posted `name`, `subdomain` and `defaultLocale`, and opens it. An account that has reached its limit has a project by now, or no room for one: the Admin home opens the project, or leads back to the load, which says why there is no room. */
   create: async ({ fetch, locals, request }: RequestEvent) => {
     const { session } = await locals.safeGetSession();
     const locale = getLocale();
@@ -84,11 +99,11 @@ export const actions = {
     });
     if (outcome.type === 'success')
       redirect(303, buildRoute({ route: 'AdminAppHome', project: outcome.projectId, locale }));
+    if (outcome.type === 'project-limit') redirect(303, buildRoute({ route: 'AdminAppHome', locale }));
     switch (outcome.type) {
       case 'invalid-label':
       case 'reserved-label':
       case 'host-taken':
-      case 'project-limit':
       case 'forbidden':
         return refused(outcome.type, values);
       case 'not-found':

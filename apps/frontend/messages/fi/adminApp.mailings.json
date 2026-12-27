@@ -92,6 +92,7 @@
       "saveFirst": "Tallenna tekstit, niin näet, kenelle viesti menee, ja voit lähettää sen.",
       "counting": "Lasketaan vastaanottajia…",
       "outdated": "Joku muu on muuttanut tekstejä tämän sivun avaamisen jälkeen. Lataa sivu uudelleen nähdäksesi ne.",
+      "inactive": "Viestiä ei voi lähettää, kun projekti on keskeytetty tai arkistoitu. Luonnos säilyy.",
       "contestants": {
         "candidate": [
           {
@@ -158,7 +159,7 @@
         }
       ],
       "limit": "Tällä projektilla on jäljellä {left} viestiä vuorokauden {limit} viestistä.",
-      "limitShared": "Tämän tilin kaikilla projekteilla on yhteensä jäljellä {left} sähköpostia päivän {limit} sähköpostista.",
+      "limitShared": "Tämän tilin kaikilla projekteilla on yhteensä jäljellä {left} viestiä vuorokauden {limit} viestistä.",
       "recipient": "Näytä viesti, jonka saa",
       "copy": "Viesti sellaisena kuin tämä henkilö sen saa",
       "noCopy": "Tämä henkilö ei saisi viestiä: tekstissä käytetty henkilökohtainen tieto puuttuu tai tekstit ovat keskeneräisiä.",
@@ -195,8 +196,9 @@
       "noAddress": "Omalla tililläsi ei ole osoitetta, johon testin voisi lähettää.",
       "empty": "Viestille ei ole vastaanottajia.",
       "limit": "Tälle päivälle jäljellä olevat viestit eivät riitä. Valitse pienempi ryhmä tai lähetä huomenna.",
+      "overLimit": "Ryhmä on liian suuri: vuorokaudessa voi lähettää {limit} viestiä. Valitse pienempi ryhmä tai pyydä tuelta suurempaa rajaa.",
       "changed": "Mitään ei lähetetty, koska ryhmä on muuttunut laskemisen jälkeen. Sulje tämä ja aloita uudelleen.",
-      "closed": "Mitään ei lähetetty, koska projekti on keskeytetty tai arkistoitu.",
+      "inactive": "Mitään ei lähetetty, koska projekti on keskeytetty tai arkistoitu.",
       "failure": "Jokin meni pieleen. Yritä uudelleen."
     },
     "progress": {

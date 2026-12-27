@@ -46,9 +46,9 @@ import {
   rpcRefusalOf,
   versionedWriteOutcome
 } from './adminRpcOutcome';
+import { pageOffset } from './adminWriteChecks';
 import { contestantAdminResult, invokeContestantAdmin } from './contestantAdminFunction';
 import { contestantFilterFields } from './contestantFilters';
-import { pageOffset } from './supabaseAccountAdminWriter';
 import { SupabaseOfficialListAdminWriter } from './supabaseOfficialListAdminWriter';
 import { PENDING_TASKS_PAGE_SIZE } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
@@ -421,7 +421,8 @@ const ProjectNameRowSchema = z.strictObject({ name: z.string() });
  * - The question editor: the question read with the editor's columns, the category list, the order key that places a new row last, question creation and the version-guarded question save
  *
  * The rest is inherited from a chain of classes, one per subject, nearest last:
- * - {@link SupabaseProjectAdminWriter}: projects and the support queue
+ * - {@link SupabaseAccountAdminWriter}: accounts, plans, templates and the projects of many accounts
+ * - {@link SupabaseProjectAdminWriter}: one project's administration and the support queue
  * - {@link SupabaseCollectionAdminWriter}: the rows of a described collection
  * - {@link SupabaseStructureAdminWriter}: the structure import and the names of nominations
  * - {@link SupabaseEntityAdminWriter}: the entities' files and their visibility to voters

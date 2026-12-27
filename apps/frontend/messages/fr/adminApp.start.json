@@ -10,13 +10,13 @@
     "otherLanguage": "Besoin d’une autre langue ? Contactez l’assistance :",
     "create": "Créer le projet",
     "noneTitle": "Vous ne pouvez pas encore créer de projet",
-    "none": "Votre compte n’a pas de place pour un projet en ce moment. Contactez les responsables de ce service.",
+    "none": {
+      "no-account": "Il n’y a pas encore de compte dans lequel créer un projet.",
+      "no-room": "Votre compte n’a pas de place pour un projet en ce moment.",
+      "suspended": "Votre compte est suspendu, aucun projet ne peut donc y être créé."
+    },
     "refusals": {
       "blank-name": "Saisissez un nom.",
-      "invalid-label": "Utilisez uniquement des lettres, des chiffres et des traits d’union. Le sous-domaine ne peut ni commencer ni finir par un trait d’union.",
-      "reserved-label": "Ce sous-domaine est réservé. Choisissez-en un autre.",
-      "host-taken": "Ce sous-domaine est déjà utilisé. Choisissez-en un autre.",
-      "project-limit": "Le compte a déjà autant de projets qu’il peut en avoir.",
       "forbidden": "Vous ne pouvez pas créer de projet dans ce compte."
     }
   }

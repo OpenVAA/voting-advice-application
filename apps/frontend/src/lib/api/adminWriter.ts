@@ -8,15 +8,7 @@ import type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects
 import type { AdapterSource } from './dataProvider';
 
 export type {
-  AdminRpcRefusal,
-  DeleteOutcome,
-  VersionedWriteOutcome
-} from './adapters/supabase/adminWriter/adminRpcOutcome';
-export type { ContestantListFilters } from './adapters/supabase/adminWriter/contestantFilters';
-export { contestantFiltersOf } from './adapters/supabase/adminWriter/contestantFilters';
-export type {
   AccountLimits,
-  AccountOperationOutcome,
   AccountPeopleOutcome,
   AccountsOutcome,
   AccountsQuery,
@@ -24,9 +16,11 @@ export type {
   CreateAccountOutcome,
   CreateProjectOptions,
   CreateProjectOutcome,
+  DeleteAccountInvitationOutcome,
   DeleteProjectOutcome,
   InviteAccountAdminOutcome,
   MailAdminInvitationOutcome,
+  OperatorWriteOutcome,
   PlansOutcome,
   ProjectEntitlementsOutcome,
   ProjectExtras,
@@ -39,12 +33,20 @@ export type {
   ProjectTemplatesOutcome,
   RenameOutcome,
   RevokeAccountAdminOutcome,
+  SetProjectExtrasOutcome,
   SetUpAccountOptions,
   SetUpAccountOutcome,
   SubdomainAvailability,
   SubdomainAvailabilityOutcome,
-  WithdrawAccountInvitationOutcome
-} from './adapters/supabase/adminWriter/supabaseAccountAdminWriter';
+  SuspendAccountOutcome
+} from './adapters/supabase/adminWriter/accountAdminOutcomes';
+export type {
+  AdminRpcRefusal,
+  DeleteOutcome,
+  VersionedWriteOutcome
+} from './adapters/supabase/adminWriter/adminRpcOutcome';
+export type { ContestantListFilters } from './adapters/supabase/adminWriter/contestantFilters';
+export { contestantFiltersOf } from './adapters/supabase/adminWriter/contestantFilters';
 export {
   ACCOUNTS_PAGE_SIZE,
   PROJECT_HISTORY_PAGE_SIZE,
@@ -85,6 +87,7 @@ export type {
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 export type {
   CollectionRow,
+  CollectionRowsOutcome,
   CollectionTable,
   CreateCollectionRowOutcome,
   DeletionCount,
@@ -128,6 +131,7 @@ export {
 } from './adapters/supabase/adminWriter/supabaseProjectAdminWriter';
 export type {
   ProjectSettings,
+  SaveAppSettingsOutcome,
   SaveSettingsOutcome,
   TextOverrides
 } from './adapters/supabase/adminWriter/supabaseSettingsAdminWriter';

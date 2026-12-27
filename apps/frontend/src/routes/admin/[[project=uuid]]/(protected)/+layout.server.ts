@@ -1,12 +1,13 @@
 /**
- * Decide, on the server, whether a signed-in user is let into the Admin App's protected pages and which gate they must pass first. A signed-in user on a request with no project, as on the central host when their grants reach none, is redirected to the page that creates an account's first project when they administer an account or the deployment, which is asked from the database when their token says so, and refused otherwise. Four decisions, in this order:
+ * Decide, on the server, whether a signed-in user is let into the Admin App's protected pages and which gate they must pass first. Five decisions, in this order:
  *
  * 1. **Session.** A request without a session is redirected to the login page, with no error.
- * 2. **Admission.** The grants that reach this project are matched against `ADMIN_GRANTS`: a project grant on it, an account grant on its account or a global grant. They are read from the database through the writer's `getProjectGrants`, and only for a session whose token holds an admin grant somewhere, because the token lists the user's grants in every project. A user none of whose grants here opens the Admin App, an admin of another project only among them, is refused before any user-level data is read, and no gate is decided for them. One whose grants here open the Contestant App, as `isContestantOnly` reads them, is answered `{ admitted: false, home: 'contestant' }`, and the universal load sends them there; for a token with no admin grant those grants are read through `isContestantOnlyInProject`, which asks for them only when the token holds a contestant grant, and a read of them that fails is logged and answered as a refusal. Anyone else refused is answered `{ admitted: false }`, and the universal load signs them out. A user who also edits an entity is admitted on their admin grant. A read of the grants that fails for a token with an admin grant is answered as a failed read of the user-level data is.
- * 3. **User-level data.** `getBasicUserData()`, which carries whether the account has a password and the state of its address. A read that answers nothing, or that does not say as a boolean whether the account has a password, signs nobody out: the request's client is asked whether a session is left, and none redirects to the login page with `loginFailed`, while one left ends on the error page, because the gate sends a live session straight back from the login page. When the request's locale is one of the supported locales and differs from the preferred locale stored with the account, it is stored as the account's preferred locale, the locale the account's mail is sent in, through `storePreferredLocale`, as the Contestant App's protected load does; nothing is stored while the project's locales are not known, because the request's locale is then a guess; a failed store is logged and changes nothing else.
- * 4. **Gate.** `firstNeededGate` over `ADMIN_GATES` decides whether the user must pass a gate before any protected page is shown.
+ * 2. **No project.** A request that names no project, as on the central host when the user's grants reach none, is redirected to the start page, which creates an account's first project, when the token holds a grant that may create one and the database confirms that the user administers an account or the deployment, and is refused otherwise.
+ * 3. **Admission.** The grants that reach this project are matched against `ADMIN_GRANTS`: a project grant on it, an account grant on its account or a global grant. They are read from the database through the writer's `getProjectGrants`, and only for a session whose token holds an admin grant somewhere, because the token lists the user's grants in every project. A user none of whose grants here opens the Admin App, an admin of another project only among them, is refused before any user-level data is read, and no gate is decided for them. One whose grants here open the Contestant App, as `isContestantOnly` reads them, is answered `{ admitted: false, home: 'contestant' }`, and the universal load sends them there; for a token with no admin grant those grants are read through `isContestantOnlyInProject`, which asks for them only when the token holds a contestant grant, and a read of them that fails is logged and answered as a refusal. Anyone else refused is answered `{ admitted: false }`, and the universal load signs them out. A user who also edits an entity is admitted on their admin grant. A read of the grants that fails for a token with an admin grant is answered as a failed read of the user-level data is.
+ * 4. **User-level data.** `getBasicUserData()`, which carries whether the account has a password and the state of its address. A read that answers nothing, or that does not say as a boolean whether the account has a password, signs nobody out: the request's client is asked whether a session is left, and none redirects to the login page with `loginFailed`, while one left ends on the error page, because the gate sends a live session straight back from the login page. When the request's locale is one of the supported locales and differs from the preferred locale stored with the account, it is stored as the account's preferred locale, the locale the account's mail is sent in, through `storePreferredLocale`, as the Contestant App's protected load does; nothing is stored while the project's locales are not known, because the request's locale is then a guess; a failed store is logged and changes nothing else.
+ * 5. **Gate.** `firstNeededGate` over `ADMIN_GATES` decides whether the user must pass a gate before any protected page is shown.
  *
- * The load returns `{ admitted: false }`, `{ admitted: false, home: 'contestant' }` or `{ admitted: true, gate, user, disabledFeatures, permissions }`, where `gate` is the id of the first needed gate or `null`, and `disabledFeatures` holds the feature keywords known to be disabled for the project, whose pages the Admin App does not link to. A keyword whose state cannot be read is not among them. `permissions` holds the caller's permissions on the project, whose lack hides a page's link, or `null` when they cannot be read, which is logged and hides nothing. None of the answers holds any part of the session.
+ * The load returns `{ admitted: false }`, `{ admitted: false, home: 'contestant' }` or `{ admitted: true, gate, user, disabledFeatures, withheldFeatures, permissions, projectStatus }`, where `gate` is the id of the first needed gate or `null`, and `disabledFeatures` holds the feature keywords known to be disabled for the project, whose pages the Admin App does not link to. A keyword whose state cannot be read is not among them. `withheldFeatures` holds the features the project's plan leaves out, none when they cannot be read. `permissions` holds the caller's permissions on the project, whose lack hides a page's link, or `null` when they cannot be read, which is logged and hides nothing. `projectStatus` holds the project's status, or `null` when that same read fails. None of the answers holds any part of the session.
  *
  * When a downstream registers a project selection (the overlay's `admin/ProjectSelection.svelte`), an admitted answer also holds `projectChoices`: the caller's projects whose role is an Admin App grant shape and which this deployment serves, the request's project alone in `single` mode and every one in `host` mode, each `{ id, name, status, current }`, ordered by name then id. They come from the same read as `permissions`, and are `null` when it fails.
  *
@@ -15,7 +16,7 @@
  * Every authenticated call runs on `event.locals.supabase`, the server client built over this request's session cookies.
  */
 
-import { FEATURE_KEYWORDS, isFeatureAllowed, log, PLAN_FEATURES } from '@openvaa/app-shared';
+import { FEATURE_KEYWORDS, log, withheldFeatures } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
 import { hasProjectSelection } from 'virtual:openvaa/admin-extension-server';
 import { ADMIN_GATES } from '#lib/admin/gates/adminGates.ts';
@@ -33,6 +34,7 @@ import {
 import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
+import { administersAccounts } from '#lib/server/admin/administersAccounts.ts';
 import { featureEnabled } from '#lib/server/admin/requireFeature.ts';
 import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
 import { acceptedProjects } from '#lib/server/project/acceptedProjects.ts';
@@ -55,7 +57,7 @@ export async function load({ fetch, locals, params }) {
 
   // A caller on the central host for whom no admin project was found to land on: one who may create a project is led to where the first one is made, and the universal load signs anyone else out with `userNotAuthorized`.
   if (locals.projectId === undefined) {
-    if (hasAnyGrant(readSessionGrants(session), PROJECT_CREATOR_GRANTS) && (await administersAccounts()))
+    if (hasAnyGrant(readSessionGrants(session), PROJECT_CREATOR_GRANTS) && (await callerAdministersAccounts()))
       redirect(303, buildRoute({ route: 'AdminAppStart', locale: lang }));
     return refused(false);
   }
@@ -112,10 +114,10 @@ export async function load({ fetch, locals, params }) {
   /**
    * Whether the caller administers an account, or the deployment, now: the token of someone removed as an admin still says so until it expires.
    */
-  async function administersAccounts(): Promise<boolean> {
+  async function callerAdministersAccounts(): Promise<boolean> {
     const accounts = await createAccountAdminWriter({ fetch, locals }).listAccounts({ page: 1 });
     if (accounts.type !== 'success') error(503, t('error.default'));
-    return accounts.page.may_operate || accounts.page.total > 0;
+    return administersAccounts(accounts.page);
   }
 
   /**
@@ -152,9 +154,7 @@ async function disabledFeaturesOf(source: Parameters<typeof featureEnabled>[0]):
  */
 async function withheldFeaturesOf(source: Parameters<typeof featureEnabled>[0]): Promise<Array<PlanFeature>> {
   const allowed = await createAdminWriter(source).getAllowedFeatures();
-  return allowed.type === 'success'
-    ? PLAN_FEATURES.filter((feature) => !isFeatureAllowed(allowed.features, feature))
-    : [];
+  return allowed.type === 'success' ? withheldFeatures(allowed.features) : [];
 }
 
 /**

@@ -60,6 +60,7 @@
         "gated": "L’utilisation de l’application est mesurée de la même manière dans l’application des électeur·ices, l’application candidat·es et partis et l’application d’administration. En acceptant les conditions d’utilisation, vous autorisez la collecte de données d’utilisation sur votre usage de l’application candidat·es et partis, sauf si vous cochez la case située sous les conditions. Les pages vues sont comptées sans identifiant, comme le décrit la page Confidentialité. Votre choix s’applique uniquement à l’application des candidats et des partis ouverte dans ce navigateur, et vous pouvez le modifier plus tard sur la page Confidentialité."
       },
       "title": "Données d’utilisation"
-    }
+    },
+    "visitCount": "L’application peut compter le nombre de ses visites, quel que soit votre choix concernant les données d’utilisation. Seul le nombre est enregistré, rien à votre sujet. Cet onglet du navigateur retient jusqu’à sa fermeture que sa visite a été comptée."
   }
 }

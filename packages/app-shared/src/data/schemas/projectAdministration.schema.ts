@@ -14,6 +14,8 @@ import { GRANT_PERMISSIONS, GRANT_ROLES, GRANT_SCOPES } from '../grants';
 export const PROJECT_STATUSES = ['active', 'suspended', 'archived'] as const;
 
 /** The status of a project. */
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
 const ProjectStatusSchema = z.enum(PROJECT_STATUSES);
 
 /** The roles a grant or an invitation gives. */
@@ -122,8 +124,9 @@ export const ProjectInvitationReplySchema = z
   )
   .length(1);
 
-/** What an account may hold, null for no limit: projects that are not archived, archived ones, the bytes of all its projects' stored files, the mails to many of all of them within 24 hours, and a list of feature keywords. */
+/** What an account may hold. `limits` has every limit it was given by key, and the others each of the limits the database enforces, null for no limit: projects that are not archived, archived ones, the bytes of all its projects' stored files, the mails to many of all of them within 24 hours, and a list of feature keywords. */
 const AccountLimitsFields = {
+  limits: z.record(z.string(), z.number().int().nonnegative()),
   max_projects: z.number().int().nonnegative().nullable(),
   max_archived_projects: z.number().int().nonnegative().nullable(),
   max_storage_bytes: z.number().int().nonnegative().nullable(),
@@ -200,7 +203,10 @@ export const ProjectsOverviewPageSchema = z.strictObject({
 /** One page of the projects overview. */
 export type ProjectsOverviewPage = z.infer<typeof ProjectsOverviewPageSchema>;
 
-/** One entry of a project's history: what was done, to which fields, by whom and, for a grant, to whom. `details` depends on the action. */
+/** For whom somebody acted on a project: `deployment` for a global admin, `account` for an admin of the project's account, null for anyone else. */
+const ActorScopeSchema = z.enum(['deployment', 'account']).nullable();
+
+/** One entry of a project's history: what was done, to which fields, by whom and, for a grant, to whom. An address is null when nobody signed in, the user is gone or has no real address, or the caller may not see it; `actor_scope` then still tells for whom they acted. `details` depends on the action. */
 const ProjectHistoryRowSchema = z.strictObject({
   id: z.number().int(),
   action: z.string(),
@@ -208,6 +214,7 @@ const ProjectHistoryRowSchema = z.strictObject({
   details: z.record(z.string(), z.unknown()),
   created_at: z.string(),
   actor_email: z.string().nullable(),
+  actor_scope: ActorScopeSchema,
   subject_email: z.string().nullable()
 });
 
@@ -220,11 +227,12 @@ export const ProjectHistoryPageSchema = z.strictObject({
 /** One page of a project's history. */
 export type ProjectHistoryPage = z.infer<typeof ProjectHistoryPageSchema>;
 
-/** One piece of news about a project: it was created, or opened to voters for the first time. `actor_email` is null when nobody signed in did it or the account is gone or has no real address. */
+/** One piece of news about a project: it was created, or opened to voters for the first time. `actor_email` and `actor_scope` tell who did it, as in the project's history. */
 const ProjectNewsRowSchema = z.strictObject({
   kind: z.enum(['created', 'opened']),
   created_at: z.string(),
   actor_email: z.string().nullable(),
+  actor_scope: ActorScopeSchema,
   project_id: z.string(),
   name: z.string(),
   status: ProjectStatusSchema,
@@ -250,6 +258,18 @@ export const ProjectTemplatesSchema = z.array(
     published_at: z.string()
   })
 );
+
+/** What `subdomain_availability` answers: `available`, or why a label cannot be a project's subdomain: another project holds the host, the deployment reserves the label, it is no DNS label, or the deployment has no zone for subdomains. */
+export const SubdomainAvailabilitySchema = z.enum([
+  'available',
+  'host-taken',
+  'reserved-label',
+  'invalid-label',
+  'no-tenant-zone'
+]);
+
+/** Whether a label is free under the deployment's tenant zone. */
+export type SubdomainAvailability = z.infer<typeof SubdomainAvailabilitySchema>;
 
 /** The published templates. */
 export type ProjectTemplates = z.infer<typeof ProjectTemplatesSchema>;

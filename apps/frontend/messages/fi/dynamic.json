@@ -151,11 +151,11 @@
       "title": "Osallistu käyttäjäkyselyyn"
     },
     "voterAppNotAccessible": {
-      "content": "Vaalikonetta ei ole vielä julkaistu. Palaathan tähän osoitteeseen, kun se on käytettävissä.",
-      "title": "Pahoittelut, vaalikone ei ole vielä käytössä"
+      "content": "Äänestäjät eivät voi käyttää vaalikonetta tällä hetkellä.",
+      "title": "Pahoittelut, vaalikone ei ole avoinna"
     },
     "voterAppFull": {
-      "content": "Vaalikoneessa on käynyt niin monta kävijää kuin siihen mahtuu. Yritä myöhemmin uudelleen.",
+      "content": "Vaalikoneessa on käynyt niin monta kävijää kuin siihen mahtuu. Uusia kävijöitä ei toistaiseksi oteta.",
       "title": "Pahoittelut, vaalikone on täynnä"
     }
   }

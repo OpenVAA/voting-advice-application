@@ -1,5 +1,6 @@
 import { PERSONAL_IDENTIFIER_KINDS } from '@openvaa/app-shared';
-import { normalizeDates, textKey } from './normalize';
+import { textKey } from '#lib/utils/text/textKey.ts';
+import { normalizeDates } from './normalize';
 import { LIST_CRITERIA, LIST_FIELDS } from './officialList.type';
 import type { ColumnMapping, ListCriterion, ListField, ListRow, ListTable } from './officialList.type';
 

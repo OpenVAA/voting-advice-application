@@ -1,5 +1,6 @@
 import { staticSettings } from '@openvaa/app-shared';
 import { getDefaultLocale, getProjectLocales } from '#lib/i18n/index.ts';
+import { defaultFirst } from '#lib/i18n/projectLocales.ts';
 
 /**
  * The names of languages in the UI locale, as `localeName` gives them.
@@ -17,8 +18,7 @@ export function localeNames(codes: ReadonlyArray<string>, uiLocale: string): Rec
  * @returns The offered locale codes, the project's default first.
  */
 export function projectLocales(): Array<string> {
-  const defaultLocale = getDefaultLocale();
-  return [defaultLocale, ...getProjectLocales().filter((locale) => locale !== defaultLocale)];
+  return defaultFirst({ defaultLocale: getDefaultLocale(), locales: getProjectLocales() });
 }
 
 /**

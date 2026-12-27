@@ -60,6 +60,7 @@
         "gated": "Användningen av applikationen mäts på samma sätt i väljarappen, kandidat- och partiappen och administrationsvyn. Genom att godkänna användarvillkoren tillåter du att användningsdata om din användning av kandidat- och partiappen samlas in, om du inte kryssar i rutan under villkoren. Sidvisningar räknas utan identifierare, så som beskrivs på integritetssidan. Ditt val gäller bara kandidat- och partiapplikationen som öppnas i den här webbläsaren, och du kan ändra det senare på integritetssidan."
       },
       "title": "Användningsdata"
-    }
+    },
+    "visitCount": "Applikationen kan räkna hur många gånger den besöks, oavsett vad du väljer om användningsdata. Endast antalet sparas, ingenting om dig. Den här webbläsarfliken kommer ihåg tills den stängs att dess besök har räknats."
   }
 }

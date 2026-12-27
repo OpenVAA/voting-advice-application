@@ -5,7 +5,7 @@
 The field for a project's subdomain, named `subdomain`: the zone is shown greyed out after what is typed, and while the reader types a status below says whether the host is free. The check reserves nothing, so the form's action still decides.
 
 - With `suggestFrom`, the field follows that name until the reader types a subdomain of their own. A suggestion that is taken or reserved gets a number.
-- The refusal in `error` gives way to the status once another subdomain is typed.
+- The refusal in `error` is shown in place of the status while the field holds the subdomain it was about.
 
 ### Properties
 
@@ -53,20 +53,22 @@ The field for a project's subdomain, named `subdomain`: the zone is shown greyed
   /** The last number a suggestion that is not free is tried with. */
   const LAST_NUMBER = 5;
 
-  type Answer = { host: string; availability: Exclude<SubdomainAvailability, 'no-zone'> };
+  type Answer = { host: string; availability: Exclude<SubdomainAvailability, 'no-tenant-zone'> };
 
   let answer = $state<Answer | null>(null);
   /** What the field was last filled with here, and not by the reader. */
   let suggested = '';
-  /** Whether something else was typed since the refusal in `error`. */
-  let changed = $state(false);
+  /** The subdomain the refusal in `error` is about. */
+  let refusedValue = $state(untrack(() => value));
   let latestCheck = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   $effect(() => {
     void error;
-    changed = false;
+    refusedValue = untrack(() => value);
   });
+
+  const shownError = $derived(error && value === refusedValue ? error : undefined);
 
   $effect(() => {
     const base = subdomainLabelOf(suggestFrom);
@@ -98,17 +100,12 @@ The field for a project's subdomain, named `subdomain`: the zone is shown greyed
     const result = await postAction(checkAction, { ...checkFields, subdomain });
     if (run !== latestCheck || result?.type !== 'success') return;
     const availability = result.data?.availability as SubdomainAvailability;
-    if (availability === 'no-zone') return;
-    if (base && number < LAST_NUMBER && (availability === 'taken' || availability === 'reserved')) {
+    if (availability === 'no-tenant-zone') return;
+    if (base && number < LAST_NUMBER && (availability === 'host-taken' || availability === 'reserved-label')) {
       value = suggested = numberedLabel(base, number + 1);
       return check(base, number + 1);
     }
     answer = { host: `${subdomain}.${zone}`, availability };
-  }
-
-  function handleInput(): void {
-    changed = true;
-    scheduleCheck();
   }
 </script>
 
@@ -119,9 +116,9 @@ The field for a project's subdomain, named `subdomain`: the zone is shown greyed
     label={label ?? t('adminApp.common.subdomain.label')}
     hint={t('adminApp.common.subdomain.hint')}
     suffix={zone ? `.${zone}` : undefined}
-    error={changed ? undefined : error}
+    error={shownError}
     bind:value
-    oninput={handleInput}
+    oninput={() => scheduleCheck()}
     required
     maxlength={MAX_LABEL_LENGTH}
     autocapitalize="none"
@@ -134,6 +131,6 @@ The field for a project's subdomain, named `subdomain`: the zone is shown greyed
     role="status"
     class={['text-sm wrap-anywhere', answer && answer.availability !== 'available' && 'text-warning']}
     data-testid={testId && `${testId}-status`}>
-    {#if answer}{t(`adminApp.common.subdomain.${answer.availability}`, { host: answer.host })}{/if}
+    {#if answer && !shownError}{t(`adminApp.common.subdomain.${answer.availability}`, { host: answer.host })}{/if}
   </p>
 </div>

@@ -10,13 +10,13 @@
     "otherLanguage": "Tarvitsetko muun kielen? Ota yhteyttä tukeen:",
     "create": "Luo projekti",
     "noneTitle": "Et voi vielä luoda projektia",
-    "none": "Asiakkuudella ei ole juuri nyt tilaa projektille. Ota yhteyttä palvelun ylläpitoon.",
+    "none": {
+      "no-account": "Vielä ei ole asiakkuutta, johon projektin voisi luoda.",
+      "no-room": "Asiakkuudella ei ole juuri nyt tilaa projektille.",
+      "suspended": "Asiakkuutesi on keskeytetty, joten siihen ei voi luoda projektia."
+    },
     "refusals": {
       "blank-name": "Anna nimi.",
-      "invalid-label": "Käytä vain kirjaimia, numeroita ja yhdysmerkkejä. Alidomain ei voi alkaa eikä päättyä yhdysmerkkiin.",
-      "reserved-label": "Alidomain on varattu palvelun käyttöön. Valitse toinen.",
-      "host-taken": "Alidomain on jo käytössä. Valitse toinen.",
-      "project-limit": "Asiakkuudella on jo niin monta projektia kuin sillä voi olla.",
       "forbidden": "Et voi luoda projektia tälle asiakkuudelle."
     }
   }

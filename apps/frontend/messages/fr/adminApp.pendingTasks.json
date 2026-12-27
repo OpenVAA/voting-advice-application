@@ -71,6 +71,7 @@
     "createParty": {
       "invalidColor": "La couleur n’est pas un code hexadécimal comme #2546a8. Corrigez-la ou videz le champ avant de créer.",
       "logoFailed": "Le parti a été créé, mais son logo n'a pas été enregistré.",
+      "logoStorageFull": "Le parti a été créé, mais son logo n’a pas été enregistré, car il n’y a plus de place pour les fichiers. Supprimez les images devenues inutiles ou demandez plus d’espace.",
       "nameMissing": "Remplissez le nom marqué comme obligatoire avant de créer.",
       "openParty": "Ouvrir le parti pour ajouter son logo",
       "submitAlliance": "Créer l'alliance et rattacher",

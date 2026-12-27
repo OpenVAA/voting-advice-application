@@ -191,7 +191,7 @@
         "background": "Yläpalkin tausta"
       },
       "footer": {
-        "showCredit": "Näytä alapalkissa Made with OpenVAA -rivi"
+        "showCredit": "Näytä alapalkissa rivi ”Rakennettu OpenVAA:n avulla”"
       },
       "notifications": {
         "voterApp": {
@@ -361,10 +361,15 @@
       "election": "Valittuja vaaleja ei enää ole. Valitse toiset tai jätä tyhjäksi.",
       "fewNowhere": "Raja on asetettu, mutta varoitusta ei näytetä missään."
     },
+    "timeOver": {
+      "voters": "Paketissasi äänestäjien sovellukselle varattu aika on päättynyt. Äänestäjät eivät voi avata sitä, vaikka asetuksissa lukisi muuta.",
+      "contestants": "Paketissasi ehdokkaille ja puolueille varattu aika on päättynyt. He eivät voi muuttaa mitään, vaikka asetuksissa lukisi muuta."
+    },
     "effects": {
       "title": "Tallennetaanko muutokset?",
       "open": "Tästä lähtien kaikki voivat käyttää sovellusta ja näkevät vahvistetut ehdokkaat ja puolueet sekä julkaistut kysymykset.",
       "openSuspended": "Äänestäjät voivat käyttää sovellusta, kun keskeytys on päättynyt. Siihen asti se pysyy suljettuna.",
+      "openTimeOver": "Äänestäjät voivat käyttää sovellusta, kun sillä on lisää aikaa. Pakettisi aika on päättynyt, ja siihen asti sovellus pysyy suljettuna.",
       "close": "Äänestäjät eivät voi enää käyttää sovellusta: he näkevät sivun, joka kertoo, ettei se ole käytettävissä.",
       "localeRemoved": "Sovelluksia ei enää tarjota tällä kielellä: {language}. Tekstit säilyvät ja palaavat, jos lisäät kielen uudelleen.",
       "localeAdded": "Sovelluksia tarjotaan myös tällä kielellä: {language}. Tekstit, joita ei ole vielä kirjoitettu sillä, näytetään toisella kielellä.",
@@ -383,7 +388,8 @@
       "url": "Kirjoita osoite, jonka alussa on https://.",
       "senderName": "Nimeä ei voi käyttää sähköposteissa. Käytä kirjaimia, numeroita ja välilyöntejä, ja pidä nimi lyhyenä.",
       "defaultLocale": "Valitse yksi tarjolla olevista kielistä.",
-      "surveyLink": "Kirjoita kyselyn linkki tai jätä kysymispaikat valitsematta."
+      "surveyLink": "Kirjoita kyselyn linkki tai jätä kysymispaikat valitsematta.",
+      "contestantLimit": "Mitään ei tallennettu, koska silloin mukaan laskettaisiin enemmän ehdokkaita tai puolueita kuin projektin paketti sallii. Poista tarpeettomia tai pyydä lisää."
     },
     "account": {
       "title": "Tilin ylläpitäjän päättämät asiat",

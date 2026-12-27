@@ -160,7 +160,12 @@ export const VALID_EVENTS = {
   filters_active: { name: 'filters_active', ago: 700, visitId: SAMPLE_VISIT_ID, attributes: { count: 2 } },
   filters_reset: { name: 'filters_reset', ago: 600, visitId: SAMPLE_VISIT_ID, attributes: {} },
   logout_warned: { name: 'logout_warned', ago: 200, visitId: SAMPLE_VISIT_ID, attributes: { proceeded: true } },
-  maintenance_shown: { name: 'maintenance_shown', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  maintenance_shown: {
+    name: 'maintenance_shown',
+    ago: 0,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { reason: 'maintenance' }
+  },
   menu_open: { name: 'menu_open', ago: 2_000, visitId: SAMPLE_VISIT_ID, attributes: {} },
   nameChange_requested: { name: 'nameChange_requested', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: {} },
   notice_dismissed: { name: 'notice_dismissed', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: { kind: 'name' } },

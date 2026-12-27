@@ -104,6 +104,7 @@
 
 {#if !appSettings.access.contestantApp && !page.data.actAs && !isAdminSignIn}
   <MaintenancePage
+    reason="closed"
     title={t('dynamic.contestantAppNotAccessible.title', { contestantAppName })}
     content={t('dynamic.contestantAppNotAccessible.content', { contestantAppName })} />
 {:else}

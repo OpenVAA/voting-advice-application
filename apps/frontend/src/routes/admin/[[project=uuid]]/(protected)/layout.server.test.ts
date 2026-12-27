@@ -1,7 +1,7 @@
 /**
  * The server load of the Admin App's protected group, driven directly with a fake request context.
  *
- * The load decides in four steps: the session, the admission, the user-level data, the gate. What this file holds:
+ * The load decides in five steps: the session, the request with no project, the admission, the user-level data, the gate. What this file holds:
  *
  * 1. **No session** redirects to the login page with no error, and nothing is read.
  * 2. **Admission is a match of the grants that reach this project against the Admin App's grant shapes.** A session whose token holds neither an admin nor a contestant grant is answered `{ admitted: false }` with no read and no gate, and the project's grants are not asked for. One whose token holds an admin grant is admitted only when the writer's read of the grants that reach this project holds one: an admin of another project only is answered `{ admitted: false }`, and an admin grant beside an editor grant is admitted, and so is a project editor of this project. A read of those grants that fails is answered as a failed read of the user-level data is (5).
@@ -75,6 +75,16 @@ const ACCOUNT_ADMIN_GRANT: GrantShape = { scope: 'account', role: 'admin' };
 const GLOBAL_ADMIN_GRANT: GrantShape = { scope: 'global', role: 'admin' };
 const CANDIDATE_EDITOR_GRANT: GrantShape = { scope: 'entity', role: 'editor', target_type: 'candidate' };
 const PROJECT_EDITOR_GRANT: GrantShape = { scope: 'project', role: 'editor' };
+
+/** What the load answers an admitted caller beside the user: no gate, nothing disabled or withheld, and no project read. */
+const ADMITTED = {
+  admitted: true,
+  gate: null,
+  disabledFeatures: [],
+  withheldFeatures: [],
+  permissions: null,
+  projectStatus: null
+};
 
 /**
  * A well-formed access token carrying the given grant shapes. Its signature is meaningless: the load reads the grants of a session `safeGetSession` has already verified.
@@ -351,13 +361,8 @@ describe("the Admin App's protected server load", () => {
     getBasicUserData.mockResolvedValue(adminWith(true));
 
     await expect(runLoad(makeEvent([CANDIDATE_EDITOR_GRANT, ADMIN_GRANT]))).resolves.toEqual({
-      admitted: true,
-      gate: null,
-      user: adminWith(true),
-      disabledFeatures: [],
-      withheldFeatures: [],
-      permissions: null,
-      projectStatus: null
+      ...ADMITTED,
+      user: adminWith(true)
     });
   });
 
@@ -366,13 +371,8 @@ describe("the Admin App's protected server load", () => {
     getBasicUserData.mockResolvedValue(adminWith(true));
 
     await expect(runLoad(makeEvent([PROJECT_EDITOR_GRANT]))).resolves.toEqual({
-      admitted: true,
-      gate: null,
-      user: adminWith(true),
-      disabledFeatures: [],
-      withheldFeatures: [],
-      permissions: null,
-      projectStatus: null
+      ...ADMITTED,
+      user: adminWith(true)
     });
   });
 
@@ -381,13 +381,9 @@ describe("the Admin App's protected server load", () => {
     getBasicUserData.mockResolvedValue(adminWith(false));
 
     await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toEqual({
-      admitted: true,
+      ...ADMITTED,
       gate: 'setPassword',
-      user: adminWith(false),
-      disabledFeatures: [],
-      withheldFeatures: [],
-      permissions: null,
-      projectStatus: null
+      user: adminWith(false)
     });
   });
 
@@ -398,13 +394,8 @@ describe("the Admin App's protected server load", () => {
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
 
     expect(data).toEqual({
-      admitted: true,
-      gate: null,
-      user: adminWith(true),
-      disabledFeatures: [],
-      withheldFeatures: [],
-      permissions: null,
-      projectStatus: null
+      ...ADMITTED,
+      user: adminWith(true)
     });
     expect(JSON.stringify(data)).not.toContain('access_token');
     expect(JSON.stringify(data)).not.toContain('header.');
@@ -434,13 +425,8 @@ describe("the Admin App's protected server load", () => {
 
     expect(updateUserSettings).not.toHaveBeenCalled();
     expect(data).toEqual({
-      admitted: true,
-      gate: null,
-      user,
-      disabledFeatures: [],
-      withheldFeatures: [],
-      permissions: null,
-      projectStatus: null
+      ...ADMITTED,
+      user
     });
   });
 
@@ -512,9 +498,9 @@ describe("the Admin App's protected server load", () => {
   });
 });
 
-describe("the Admin App's protected server load: the disabled features", () => {
+describe("the Admin App's protected server load: the withheld features", () => {
   it.each([
-    [{ type: 'success', features: ['llm', 'branding'] }, ['hide_credit', 'bank_auth']],
+    [{ type: 'success', features: ['llm', 'branding'] }, ['hide_credit', 'identity_provider']],
     [{ type: 'success', features: null }, []],
     [{ type: 'failure' }, []]
   ])('answers the features the plan leaves out for %j', async (outcome, withheldFeatures) => {
@@ -524,7 +510,9 @@ describe("the Admin App's protected server load: the disabled features", () => {
 
     await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('withheldFeatures', withheldFeatures);
   });
+});
 
+describe("the Admin App's protected server load: the disabled features", () => {
   it.each([
     ['disabled', ['llm']],
     ['enabled', []],
@@ -618,13 +606,8 @@ describe("the Admin App's protected server load: the project choices", () => {
     admitted();
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
     expect(data).toEqual({
-      admitted: true,
-      gate: null,
-      user: adminWith(true),
-      disabledFeatures: [],
-      withheldFeatures: [],
-      permissions: null,
-      projectStatus: null
+      ...ADMITTED,
+      user: adminWith(true)
     });
   });
 
@@ -637,11 +620,8 @@ describe("the Admin App's protected server load: the project choices", () => {
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
 
     expect(data).toEqual({
-      admitted: true,
-      gate: null,
+      ...ADMITTED,
       user: adminWith(true),
-      disabledFeatures: [],
-      withheldFeatures: [],
       permissions: [],
       projectStatus: 'active',
       projectChoices: [

@@ -93,28 +93,36 @@ const EMPTY_SECTION: Readonly<Record<ResultsSection, TranslationKey>> = {
 /** One thing a save leads to; `locale` is the language it is about. */
 export type SettingEffect = { message: TranslationKey; locale?: string };
 
+type ClosedBy = 'suspension' | 'time';
+
+/** What is said of opening a project that something else keeps closed. */
+const OPEN_WHILE_CLOSED: Readonly<Record<ClosedBy, TranslationKey>> = {
+  suspension: 'adminApp.settings.effects.openSuspended',
+  time: 'adminApp.settings.effects.openTimeOver'
+};
+
 /**
  * What a save leads to beyond the setting itself, for the admin to agree to first.
  * @param group - The group being saved.
  * @param before - The values in effect.
  * @param after - The form's values.
- * @param suspended - Whether the project is suspended, so that opening it to voters waits for the suspension to end.
+ * @param closedBy - What keeps the project closed to voters even when it is opened: a suspension, or the time of its plan having run out.
  */
 export function settingEffects(
   group: SettingsGroup,
   before: SettingValues,
   after: SettingValues,
-  suspended = false
+  closedBy?: ClosedBy
 ): Array<SettingEffect> {
-  return group.fields.flatMap((field) => effectsOf(field, before[keyOf(field)], after[keyOf(field)], suspended));
+  return group.fields.flatMap((field) => effectsOf(field, before[keyOf(field)], after[keyOf(field)], closedBy));
 }
 
-function effectsOf(field: SettingField, before: unknown, after: unknown, suspended: boolean): Array<SettingEffect> {
+function effectsOf(field: SettingField, before: unknown, after: unknown, closedBy?: ClosedBy): Array<SettingEffect> {
   switch (keyOf(field)) {
     case 'open_for_voters':
       if (before === after) return [];
       if (!after) return [{ message: 'adminApp.settings.effects.close' }];
-      return [{ message: suspended ? 'adminApp.settings.effects.openSuspended' : 'adminApp.settings.effects.open' }];
+      return [{ message: closedBy ? OPEN_WHILE_CLOSED[closedBy] : 'adminApp.settings.effects.open' }];
     case 'locales': {
       const [old, now] = [before, after] as Array<Array<string>>;
       return [

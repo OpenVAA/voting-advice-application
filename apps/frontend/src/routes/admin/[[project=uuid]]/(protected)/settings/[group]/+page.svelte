@@ -2,7 +2,7 @@
 
 # Admin settings group
 
-The form of one group of the project's settings. The page of the project's own settings also shows what only an administrator of its account changes. A save of the languages loads the page anew, because the address and the app's own language list depend on them; the page then says that it was saved. Each save that lands sends `adminSettings_saved` with its `group`.
+The form of one group of the project's settings. The page of the project's own settings also shows what only an administrator of its account changes. The pages of the settings that open and close the apps say which app the time of the project's plan has closed or locked. A save of the languages loads the page anew, because the address and the app's own language list depend on them; the page then says that it was saved. Each save that lands sends `adminSettings_saved` with its `group`.
 -->
 
 <script lang="ts">
@@ -77,6 +77,15 @@ The form of one group of the project's settings. The page of the project's own s
       message={saved && !reply ? t('adminApp.collections.editor.saved') : ''}
       data-testid="admin-settings-saved" />
     <SuspendedNotice />
+    {#each ['voters', 'contestants'] as const as app}
+      {#if data.settings?.timeOver[app]}
+        <StatusBanner
+          mode="static"
+          tone="warning"
+          message={t(`adminApp.settings.timeOver.${app}`)}
+          data-testid="admin-settings-timeOver-{app}" />
+      {/if}
+    {/each}
     <PlanNotice features={featuresOfGroup(group)} />
     {#if data.settings}
       {#key data.settings.version}

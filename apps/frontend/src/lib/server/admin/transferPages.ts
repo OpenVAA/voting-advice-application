@@ -5,7 +5,7 @@
  *
  * - `exportRows`: `{ type: 'exported', … }`, `fail(422, { type: 'refusedRows', items })` or 500.
  * - `checkImport`: `{ type: 'checked', stored }`, `fail(400, { type: 'invalid' })`, `fail(422, { type: 'refusedRows', items })` or 500.
- * - `commitImport`: `{ type: 'imported', created, updated }` with what the write adds, a refusal of `planRefusal`, `fail(422, { type: 'refusedInvalid' | 'refusedAnswers' | 'cycle' | 'nominations' | 'parent-unconfirmed' })`, or a refusal as the check gives it.
+ * - `commitImport`: `{ type: 'imported', created, updated }` with what the write adds, a refusal of `planRefusal`, `fail(422, { type: 'refusedInvalid' | 'refusedAnswers' | 'cycle' | 'nominations' | 'parent-unconfirmed' | 'contestant-limit' })`, or a refusal as the check gives it.
  */
 
 import { withUnservedText } from '@openvaa/app-shared';

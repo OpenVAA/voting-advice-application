@@ -1,4 +1,5 @@
 import { REGISTRATION_MODE } from './contestantAppSettings';
+import { FEATURE_KEYWORDS } from './features';
 
 /**
  * What a plan can limit and restrict. A plan and a project's copy of it are data of the database, edited without a release; these lists name the keys this version of the app knows how to count, enforce and describe. The database takes any well-formed key, and one that is not here has no effect.
@@ -6,7 +7,7 @@ import { REGISTRATION_MODE } from './contestantAppSettings';
 
 /**
  * The numbers a plan can limit:
- * - `contestants`: the candidates, or the parties where only they answer, that a project may have.
+ * - `contestants`: the candidates and organizations that the Contestant App serves, counted together.
  * - `voter_sessions`: the visits to a project's questions and results.
  * - `voter_session_grace`: the percentage of visits let in past `voter_sessions`.
  * - `contestant_days`: the days contestants may edit, from the first one who can sign in.
@@ -28,21 +29,22 @@ export const PLAN_LIMITS = [
 export type PlanLimit = (typeof PLAN_LIMITS)[number];
 
 /**
- * The features a plan can leave out:
+ * The features a plan can leave out, every one of {@link FEATURE_KEYWORDS} among them:
  * - `branding`: the project's own colours, font, favicon and publisher's logo.
  * - `hide_credit`: hiding the line in the footer that says the app is made with OpenVAA.
- * - `bank_auth`: registering and signing in with an identity provider.
+ * - `identity_provider`: registering and signing in with an identity provider.
  * - `llm`: the features that use a language model.
  */
-export const PLAN_FEATURES = ['branding', 'hide_credit', 'bank_auth', 'llm'] as const;
+export const PLAN_FEATURES = ['branding', 'hide_credit', 'identity_provider', ...FEATURE_KEYWORDS] as const;
 
 /** One of {@link PLAN_FEATURES}. */
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
 /** A stored value that belongs to a feature. */
 export type PlanFeatureValue = {
-  store: 'settings' | 'customization';
-  /** Where the value is stored. `*` stands for every member of an object. */
+  /** The column of `app_settings` that holds the value. */
+  column: 'settings' | 'customization';
+  /** Where in the column the value is stored. `*` stands for every member of an object. */
   path: ReadonlyArray<string>;
   /** The one item of the list at `path` that belongs to the feature. Unset when the whole value does. */
   item?: string;
@@ -53,13 +55,13 @@ export type PlanFeatureValue = {
  */
 export const PLAN_FEATURE_VALUES: Readonly<Record<PlanFeature, ReadonlyArray<PlanFeatureValue>>> = {
   branding: ['theme', 'font', 'favicon', 'publisherLogo'].map((member) => ({
-    store: 'customization',
+    column: 'customization',
     path: [member]
   })),
-  hide_credit: [{ store: 'settings', path: ['footer', 'showCredit'] }],
-  bank_auth: [
+  hide_credit: [{ column: 'settings', path: ['footer', 'showCredit'] }],
+  identity_provider: [
     {
-      store: 'settings',
+      column: 'settings',
       path: ['contestantApp', 'servedEntityTypes', '*', 'registrationModes'],
       item: REGISTRATION_MODE.IdentityProvider
     }
@@ -74,4 +76,12 @@ export const PLAN_FEATURE_VALUES: Readonly<Record<PlanFeature, ReadonlyArray<Pla
  */
 export function isFeatureAllowed(allowed: ReadonlyArray<string> | null, feature: PlanFeature): boolean {
   return allowed === null || allowed.includes(feature);
+}
+
+/**
+ * The features a project may not use, in the order of {@link PLAN_FEATURES}.
+ * @param allowed - The features of its plan with its extras, or null for a project that may use every one.
+ */
+export function withheldFeatures(allowed: ReadonlyArray<string> | null): Array<PlanFeature> {
+  return PLAN_FEATURES.filter((feature) => !isFeatureAllowed(allowed, feature));
 }

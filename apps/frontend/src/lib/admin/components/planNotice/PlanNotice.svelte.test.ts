@@ -29,9 +29,9 @@ function render(features: Array<PlanFeature>): string {
 describe('PlanNotice', () => {
   it('names each of its features that the plan leaves out, and no other', () => {
     page.data = { withheldFeatures: ['branding', 'llm'] };
-    const text = render(['branding', 'bank_auth']);
+    const text = render(['branding', 'identity_provider']);
     expect(text).toContain('adminApp.common.notInPlan.branding');
-    expect(text).not.toContain('bank_auth');
+    expect(text).not.toContain('identity_provider');
     expect(text).not.toContain('llm');
   });
 

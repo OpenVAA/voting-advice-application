@@ -92,6 +92,7 @@
       "saveFirst": "Save the texts to see whom the email goes to and to send it.",
       "counting": "Counting the recipients…",
       "outdated": "Somebody else has changed the texts since this page was opened. Reload the page to see them.",
+      "inactive": "The email cannot be sent while the project is suspended or archived. The draft is kept.",
       "contestants": {
         "candidate": [
           {
@@ -195,8 +196,9 @@
       "noAddress": "Your own account has no address the test could be sent to.",
       "empty": "There is nobody to send the email to.",
       "limit": "The emails left for today are not enough. Choose a smaller group, or send it tomorrow.",
+      "overLimit": "This group is larger than the {limit} emails that can be sent in a day. Choose a smaller group, or ask support for a higher limit.",
       "changed": "Nothing was sent, because the group has changed since it was counted. Close this and start again.",
-      "closed": "Nothing was sent, because the project is suspended or archived.",
+      "inactive": "Nothing was sent, because the project is suspended or archived.",
       "failure": "Something went wrong. Please try again."
     },
     "progress": {

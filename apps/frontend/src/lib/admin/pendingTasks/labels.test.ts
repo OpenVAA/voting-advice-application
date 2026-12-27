@@ -14,6 +14,11 @@ describe('outcomeKey and queueKindKey', () => {
     expect(outcomeKey(undefined, true)).toBe('adminApp.pendingTasks.outcomes.failed');
   });
 
+  it('name the limit on contestants for an action refused by it', () => {
+    expect(outcomeKey('contestant-limit', false)).toBe('adminApp.common.contestantLimit');
+    expect(outcomeKey('contestant-limit', true)).toBe('adminApp.common.contestantLimit');
+  });
+
   it('answer undefined for an unknown kind', () => {
     expect(queueKindKey('name-change')).toBe(QUEUE_KIND_KEYS['name-change']);
     expect(queueKindKey('__proto__')).toBeUndefined();

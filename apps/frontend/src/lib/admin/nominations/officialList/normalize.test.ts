@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeDates, textKey } from './normalize';
+import { normalizeDates } from './normalize';
 
 const YEAR = 2026;
 
@@ -34,14 +34,5 @@ describe('normalizeDates', () => {
 
   it('takes two digits as the latest year that makes nobody under ten', () => {
     expect(normalizeDates(['1.1.05', '1.1.30'], YEAR)).toEqual(['2005-01-01', '1930-01-01']);
-  });
-});
-
-describe('textKey', () => {
-  it('makes notations of a text equal', () => {
-    expect(new Set(['Äijälä, Anna-Liisa', 'ÄIJÄLÄ  ANNA LIISA', 'Äijälä Anna–Liisa'].map(textKey))).toEqual(
-      new Set(['aijala anna liisa'])
-    );
-    expect(textKey("Søren O'Brien")).toBe('soren obrien');
   });
 });

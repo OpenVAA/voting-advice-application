@@ -60,6 +60,7 @@
         "gated": "Use of the application is measured in the same way in the voter app, the candidate and party app and the admin app. By accepting the terms of use, you allow usage data about your use of the candidate and party app to be collected, unless you tick the box below the terms. Page views are counted without an identifier, as described on the privacy page. Your choice applies only to the candidate and party app opened in this browser, and you can change it later on the privacy page."
       },
       "title": "Usage data"
-    }
+    },
+    "visitCount": "The application may count how many times it is visited, whatever you choose about usage data. Only the number is stored, nothing about you. This browser tab remembers until it is closed that its visit was counted."
   }
 }

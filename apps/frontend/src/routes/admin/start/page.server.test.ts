@@ -38,6 +38,7 @@ function account(id: string, over: Partial<AccountsPage['rows'][number]> = {}): 
     id,
     name: `Account ${id}`,
     created_at: '2026-12-01T10:00:00+00:00',
+    limits: { max_projects: 1 },
     max_projects: 1,
     max_archived_projects: null,
     max_storage_bytes: null,
@@ -91,11 +92,24 @@ describe('the load of the start page', () => {
         { id: 'a', name: 'Account a' },
         { id: 'b', name: 'Account b' }
       ],
+      blocked: null,
       tenantZone: 'example.org'
     });
     expect(createAccountAdminWriter).toHaveBeenCalledWith(
       expect.objectContaining({ locals: expect.objectContaining({ supabase: CLIENT }) })
     );
+  });
+
+  it.each([
+    ['no-account', []],
+    ['suspended', [account('a', { max_projects: 0 }), account('b', { suspensions: ['billing'] })]],
+    ['no-room', [account('a', { max_projects: 0, suspensions: ['billing'] })]]
+  ])('says why the caller can create no project: %s', async (blocked, rows) => {
+    listAccounts.mockResolvedValue({
+      type: 'success',
+      page: { rows, total: rows.length, may_operate: true, tenant_zone: 'example.org' }
+    });
+    await expect(load(makeEvent())).resolves.toEqual({ accounts: [], blocked, tenantZone: 'example.org' });
   });
 
   it('sends a caller with no session to the login page', async () => {
@@ -144,6 +158,11 @@ describe('the action that creates the project', () => {
     });
   });
 
+  it('leads to the Admin home when the account has reached its limit', async () => {
+    createProject.mockResolvedValue({ type: 'project-limit' });
+    await expect(redirectOf(actions.create(makeEvent({ form: FORM })))).resolves.toBe('/admin');
+  });
+
   it('sends no subdomain when the form has none', async () => {
     createProject.mockResolvedValue({ type: 'success', projectId: PROJECT });
     const { subdomain: _, ...form } = FORM;
@@ -162,7 +181,6 @@ describe('the action that creates the project', () => {
 
   it.each([
     ['host-taken', 400, 'host-taken'],
-    ['project-limit', 400, 'project-limit'],
     ['forbidden', 403, 'forbidden'],
     ['not-found', 403, 'forbidden'],
     ['failure', 500, undefined]
@@ -176,12 +194,12 @@ describe('the action that checks a subdomain', () => {
   const FORM = { account: 'a', subdomain: ' vote ' };
 
   it('answers whether it is free, and nothing without a session', async () => {
-    getSubdomainAvailability.mockResolvedValue({ type: 'success', availability: 'taken' });
+    getSubdomainAvailability.mockResolvedValue({ type: 'success', availability: 'host-taken' });
     await expect(actions.checkSubdomain(makeEvent({ session: null, form: FORM }))).resolves.toMatchObject({
       status: 401
     });
     expect(getSubdomainAvailability).not.toHaveBeenCalled();
-    await expect(actions.checkSubdomain(makeEvent({ form: FORM }))).resolves.toEqual({ availability: 'taken' });
+    await expect(actions.checkSubdomain(makeEvent({ form: FORM }))).resolves.toEqual({ availability: 'host-taken' });
     expect(getSubdomainAvailability).toHaveBeenCalledWith('a', 'vote');
   });
 

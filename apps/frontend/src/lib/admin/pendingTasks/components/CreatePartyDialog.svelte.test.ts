@@ -9,6 +9,7 @@ import { V1 } from '../testRows.testUtils';
 import type { NominationAction, NominationActionResult } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
 import type { CreatePartyDialogProps } from './CreatePartyDialog.type';
+import type { UploadPartyImage } from './ResolveRequestDialog.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -85,16 +86,19 @@ async function settle(): Promise<void> {
 function renderDialog(
   overrides: Partial<CreatePartyDialogProps> & {
     result?: NominationActionResult | undefined;
-    uploaded?: boolean;
+    uploaded?: Awaited<ReturnType<UploadPartyImage>> | Error;
   } = {}
 ) {
   const props: Partial<CreatePartyDialogProps> & { result?: unknown; uploaded?: unknown } = { ...overrides };
   delete props.result;
   delete props.uploaded;
   const result = 'result' in overrides ? overrides.result : CREATED;
-  const uploaded = overrides.uploaded ?? true;
+  const uploaded = overrides.uploaded ?? 'saved';
   const onSubmit = vi.fn<(action: NominationAction) => Promise<NominationActionResult | undefined>>(async () => result);
-  const onUploadImage = vi.fn<(id: string, version: string, file: File) => Promise<boolean>>(async () => uploaded);
+  const onUploadImage = vi.fn<UploadPartyImage>(async () => {
+    if (uploaded instanceof Error) throw uploaded;
+    return uploaded;
+  });
   const onCreated = vi.fn();
   const target = document.body.appendChild(document.createElement('div'));
   const instance = mount(CreatePartyDialog as Component<never, { open: () => void }>, {
@@ -233,20 +237,36 @@ describe('CreatePartyDialog', () => {
     expect(one(target, `${ID}-problem`).textContent).toContain('adminApp.pendingTasks.result.failed');
   });
 
-  it('keeps the party when the logo upload fails, says the logo was not saved and links to the party', async () => {
-    const { target, onSubmit, onCreated } = renderDialog({ uploaded: false });
+  it.each([
+    ['fails', 'failed'],
+    ['throws', new Error('The upload failed.')]
+  ] as const)(
+    'keeps the party when the logo upload %s, says the logo was not saved and links to the party',
+    async (_label, uploaded) => {
+      const { target, onSubmit, onCreated } = renderDialog({ uploaded });
+      await chooseLogo(target);
+      one(target, `${ID}-submit`).click();
+      await settle();
+      const failed = one(target, `${ID}-logo-failed`);
+      expect(failed.textContent).toContain('adminApp.pendingTasks.createParty.logoFailed');
+      expect(failed.querySelector('a')?.getAttribute('href')).toBe('/admin/contestants/organization/org-1');
+      expect(one(target, ID).hasAttribute('open')).toBe(true);
+      expect(target.querySelector(`[data-testid="${ID}-submit"]`)).toBeNull();
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      one(target, `${ID}-close`).click();
+      await settle();
+      expect(onCreated).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('says that the storage is full when the logo was refused for it', async () => {
+    const { target } = renderDialog({ uploaded: 'storage-full' });
     await chooseLogo(target);
     one(target, `${ID}-submit`).click();
     await settle();
     const failed = one(target, `${ID}-logo-failed`);
-    expect(failed.textContent).toContain('adminApp.pendingTasks.createParty.logoFailed');
-    expect(failed.querySelector('a')?.getAttribute('href')).toBe('/admin/contestants/organization/org-1');
-    expect(one(target, ID).hasAttribute('open')).toBe(true);
-    expect(target.querySelector(`[data-testid="${ID}-submit"]`)).toBeNull();
-    expect(onSubmit).toHaveBeenCalledTimes(1);
-    one(target, `${ID}-close`).click();
-    await settle();
-    expect(onCreated).toHaveBeenCalledTimes(1);
+    expect(failed.textContent).toContain('adminApp.pendingTasks.createParty.logoStorageFull');
+    expect(failed.textContent).not.toContain('adminApp.pendingTasks.createParty.logoFailed');
   });
 
   it('offers no logo for an alliance', () => {

@@ -472,6 +472,7 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
             {
               id: X,
               name: `Renamed ${RUN_ID}`,
+              limits: { max_projects: 1, max_archived_projects: 0, max_storage_bytes: 3, max_daily_mails: 40 },
               max_projects: 1,
               max_archived_projects: 0,
               max_storage_bytes: 3,
@@ -544,7 +545,7 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
       const history = await own.listProjectHistory(projectId, 1);
       if (history.type !== 'success') throw new Error(`the history was not read: ${history.type}`);
       expect(history.page.rows).toContainEqual(
-        expect.objectContaining({ action: 'project.create', actor_email: G.email })
+        expect.objectContaining({ action: 'project.create', actor_email: null, actor_scope: 'deployment' })
       );
       expect(await writerOf(PA, P).listProjectHistory(projectId, 1)).toEqual({ type: 'forbidden' });
 

@@ -73,7 +73,8 @@ async function render(
           questions: { 'question-1': { en: 'Age' } }
         },
         unusable: [],
-        account: null
+        account: null,
+        timeOver: { voters: false, contestants: false }
       }
     }
   });
@@ -215,6 +216,12 @@ describe('SettingsForm', () => {
       organization: { registrationModes: [] }
     });
     expect(byTestId('admin-setting-contestantApp.servedEntityTypes-organization-email')).not.toBeNull();
+  });
+
+  it('says that a save would pass the contestant limit', async () => {
+    await render('access', {}, { type: 'contestant-limit' });
+    expect(document.body.textContent).toContain('adminApp.settings.errors.contestantLimit');
+    await expectNoAxeViolations(document.body);
   });
 
   it('says what is wrong at the setting', async () => {

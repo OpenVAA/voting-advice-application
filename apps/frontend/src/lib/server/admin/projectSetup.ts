@@ -264,10 +264,12 @@ async function removeLeftovers(writer: AdminWriter, stored: SetupRead, document:
   return true;
 }
 
-/** The answer to a refused save of settings; one that somebody else changed in the meantime can be sent again. */
+/** The answer to a refused save of settings. One that somebody else changed in the meantime, or whose project has got more contestants than it may, does not complete. */
 function refused(
   outcome: Exclude<Awaited<ReturnType<AdminWriter['saveAppSettings']>>, { type: 'saved' }>,
   call: string
 ) {
-  return outcome.type === 'changed' ? internalError(LOG_PREFIX, call) : adminRpcFailure(outcome, LOG_PREFIX, call);
+  return outcome.type === 'changed' || outcome.type === 'contestant-limit'
+    ? internalError(LOG_PREFIX, call)
+    : adminRpcFailure(outcome, LOG_PREFIX, call);
 }

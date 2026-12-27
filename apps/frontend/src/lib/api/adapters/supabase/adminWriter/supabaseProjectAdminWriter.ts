@@ -8,32 +8,31 @@ import {
   SupportTicketsPageSchema
 } from '@openvaa/app-shared';
 import { z } from 'zod';
-import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
 import {
-  isInvitableAddress,
-  isValidLocaleSubset,
-  pageOffset,
-  SupabaseAccountAdminWriter
-} from './supabaseAccountAdminWriter';
+  checkedAnswer,
+  emptyReplyOutcome,
+  reportAnswerFailure,
+  reportRpcFailure,
+  rpcRefusalOf
+} from './adminRpcOutcome';
+import { isInvitableAddress, isValidLocaleSubset, pageOffset } from './adminWriteChecks';
+import { SupabaseAccountAdminWriter } from './supabaseAccountAdminWriter';
 import type {
   PendingTaskKind,
   PendingTasksAcrossPage,
   ProjectPeoplePage,
+  ProjectStatus,
   SupportResolveResult,
   SupportTicketCategory,
   SupportTicketsAcrossPage,
   SupportTicketsPage,
   SupportTicketStatus
 } from '@openvaa/app-shared';
-import type { Enums } from '@openvaa/supabase-types';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type { AdminRpcRefusal } from './adminRpcOutcome';
 
 /** The rows of one page of the pending-tasks queue, as `admin_pending_tasks` clamps it. */
 export const PENDING_TASKS_PAGE_SIZE = 50;
-
-/** The lifecycle statuses of a project. */
-export type ProjectStatus = Enums<'project_status'>;
 
 /**
  * The outcome of changing a project's status. `not-found`: no such project, told only to a caller whose authority reaches every account. `project-limit`: an archived project would come back into an account that already holds as many as it may. `archived-limit`: the account already holds as many archived projects as it may.
@@ -90,7 +89,7 @@ export type InviteProjectMemberOutcome =
 export type DeleteInvitationOutcome = { type: 'success' } | { type: 'not-deleted' } | { type: 'failure' };
 
 /**
- * The outcome of writing a project's enabled features. `forbidden`: the caller does not hold `account.manage_projects` on the project's account. `not-found`: no such project, told only to a caller whose authority reaches every account. `invalid`: a malformed or repeated keyword, or an argument the function does not take. `feature-not-allowed`: a keyword the project's account may not use.
+ * The outcome of writing a project's enabled features. `forbidden`: the caller does not hold `account.manage_projects` on the project's account. `not-found`: no such project, told only to a caller whose authority reaches every account. `invalid`: a malformed or repeated keyword, or an argument the function does not take. `feature-not-allowed`: a feature keyword that the project's account or its plan does not allow. The `allowed_features` of `listAccounts` and the `features` of `getProjectEntitlements` tell the two apart.
  */
 export type SetProjectFeaturesOutcome =
   { type: 'success' } | { type: 'not-found' } | { type: 'feature-not-allowed' } | AdminRpcRefusal;
@@ -149,7 +148,7 @@ export type DeleteSupportTicketsOutcome = { type: 'success'; deleted: number } |
  * Supabase implementation of the operations that administer projects, the part of the admin writer `SupabaseAdminWriter` extends.
  *
  * It provides the access point for:
- * - Project administration: projects, people, grants, the combined queue, enabled features, locales, the primary host and the contact opt-in
+ * - Project administration: a project's status, people, grants, the combined queue, enabled features, locales, the primary host and the contact opt-in
  * - The support queue: the tickets of one project or of many, their resolution and their deletion
  */
 export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
@@ -183,9 +182,13 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
    */
   async setProjectStatus(projectId: string, status: ProjectStatus): Promise<SetProjectStatusOutcome> {
     const { error } = await this.supabase.rpc('set_project_status', { p_project_id: projectId, p_status: status });
-    if (!error) return { type: 'success' };
-    reportRpcFailure('set_project_status', error.code);
-    return rpcRefusalOf(error, ['notFound', 'projectLimit', 'archivedLimit', 'forbidden', 'invalid']);
+    return emptyReplyOutcome('set_project_status', error, [
+      'notFound',
+      'projectLimit',
+      'archivedLimit',
+      'forbidden',
+      'invalid'
+    ]);
   }
 
   /**
@@ -219,9 +222,7 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
       p_project_id: this.projectId,
       p_grant_id: grantId
     });
-    if (!error) return { type: 'success' };
-    reportRpcFailure('admin_revoke_grant', error.code);
-    return rpcRefusalOf(error, ['notFound', 'ownAuthority', 'forbidden', 'invalid']);
+    return emptyReplyOutcome('admin_revoke_grant', error, ['notFound', 'ownAuthority', 'forbidden', 'invalid']);
   }
 
   /**
@@ -307,7 +308,7 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
    * Write the enabled features of the project named, which need not be this adapter's, through `set_project_features`. Only an account admin of the project's account and a global admin may; a project admin may not.
    * @param projectId - The project.
    * @param features - The keywords, or null to reset the project to the deployment's default list.
-   * @returns `success`; `forbidden` for a caller without `account.manage_projects` on the project's account; `not-found` for a missing project, told only to a global admin; `feature-not-allowed` for a keyword the account may not use; `invalid` for a malformed or repeated one; or a failure.
+   * @returns `success`; `forbidden` for a caller without `account.manage_projects` on the project's account; `not-found` for a missing project, told only to a global admin; `feature-not-allowed` for a feature keyword that the project's account or its plan does not allow; `invalid` for a malformed or repeated one; or a failure.
    */
   async setProjectFeatures(
     projectId: string,
@@ -317,9 +318,13 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
       p_project_id: projectId,
       p_features: features === null ? null : [...features]
     });
-    if (!error) return { type: 'success' };
-    reportRpcFailure('set_project_features', error.code);
-    return rpcRefusalOf(error, ['notFound', 'featureNotAllowed', 'checkViolation', 'forbidden', 'invalid']);
+    return emptyReplyOutcome('set_project_features', error, [
+      'notFound',
+      'featureNotAllowed',
+      'checkViolation',
+      'forbidden',
+      'invalid'
+    ]);
   }
 
   /**
@@ -342,9 +347,7 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
       p_locales: locales === null ? null : [...locales],
       p_default_locale: defaultLocale
     });
-    if (!error) return { type: 'success' };
-    reportRpcFailure('set_project_locales', error.code);
-    return rpcRefusalOf(error, ['notFound', 'checkViolation', 'forbidden', 'invalid']);
+    return emptyReplyOutcome('set_project_locales', error, ['notFound', 'checkViolation', 'forbidden', 'invalid']);
   }
 
   /**
@@ -367,14 +370,9 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
    * @returns `success` with the features, null when the project may use every one, or a failure.
    */
   async getAllowedFeatures(): Promise<AllowedFeaturesOutcome> {
-    const { data, error } = await this.supabase.rpc('project_allowed_features', { p_project_id: this.projectId });
-    if (error) {
-      reportRpcFailure('project_allowed_features', error.code);
-      return { type: 'failure' };
-    }
-    const parsed = FeatureListSchema.nullable().safeParse(data);
-    if (!parsed.success) return reportAnswerFailure('project_allowed_features', parsed.error);
-    return { type: 'success', features: parsed.data };
+    const reply = await this.supabase.rpc('project_allowed_features', { p_project_id: this.projectId });
+    const read = checkedAnswer('project_allowed_features', reply, FeatureListSchema.nullable());
+    return read.type === 'success' ? { type: 'success', features: read.value } : read;
   }
 
   /**
@@ -387,9 +385,7 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
       p_project_id: this.projectId,
       p_opt_in: optIn
     });
-    if (!error) return { type: 'success' };
-    reportRpcFailure('set_admin_contact_opt_in', error.code);
-    return rpcRefusalOf(error, ['forbidden', 'invalid']);
+    return emptyReplyOutcome('set_admin_contact_opt_in', error, ['forbidden', 'invalid']);
   }
 
   /**

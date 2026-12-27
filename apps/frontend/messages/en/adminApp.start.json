@@ -10,13 +10,13 @@
     "otherLanguage": "Need another language? Contact support:",
     "create": "Create project",
     "noneTitle": "You cannot create a project yet",
-    "none": "Your account has no room for a project at the moment. Contact the people who run this service.",
+    "none": {
+      "no-account": "There is no account to create a project in yet.",
+      "no-room": "Your account has no room for a project at the moment.",
+      "suspended": "Your account is suspended, so no project can be created in it."
+    },
     "refusals": {
       "blank-name": "Enter a name.",
-      "invalid-label": "Use only letters, digits and hyphens. It cannot start or end with a hyphen.",
-      "reserved-label": "This subdomain is reserved. Choose another one.",
-      "host-taken": "This subdomain is already in use. Choose another one.",
-      "project-limit": "The account already has as many projects as it may have.",
       "forbidden": "You may not create a project in this account."
     }
   }

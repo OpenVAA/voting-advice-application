@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PlansSchema } from './plans.schema';
-import { isFeatureAllowed } from '../../settings/plans';
+import { PlansSchema, ProjectEntitlementsSchema } from './plans.schema';
 
 const PLAN = { key: 'small', name: 'Small', limits: {}, features: null, is_default: false, projects: 0 };
 
@@ -18,10 +17,19 @@ describe('PlansSchema', () => {
   );
 });
 
-describe('isFeatureAllowed', () => {
-  it('allows every feature where none are named', () => {
-    expect(isFeatureAllowed(null, 'llm')).toBe(true);
-    expect(isFeatureAllowed(['branding'], 'llm')).toBe(false);
-    expect(isFeatureAllowed(['llm'], 'llm')).toBe(true);
+describe('ProjectEntitlementsSchema', () => {
+  it('needs what each key gives beside the sums', () => {
+    const entitlements = {
+      plan: null,
+      limits: [],
+      features: { plan: null, extra: [] },
+      extras: [{ key: 'staff', limits: { contestants: 5 }, features: ['branding'] }],
+      voters_close_at: null,
+      contestants_close_at: null,
+      protected: false
+    };
+    expect(ProjectEntitlementsSchema.safeParse(entitlements).success).toBe(true);
+    const { extras: _extras, ...withoutExtras } = entitlements;
+    expect(ProjectEntitlementsSchema.safeParse(withoutExtras).success).toBe(false);
   });
 });

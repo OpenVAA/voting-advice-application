@@ -5,6 +5,7 @@ export * from './nominationReview.schema';
 export * from './officialList.schema';
 export * from './plans.schema';
 export * from './projectAdministration.schema';
+export * from './projectAudit.schema';
 export * from './questionAdmin.schema';
 export * from './storedAnswers.schema';
 export * from './storedContentPages.schema';

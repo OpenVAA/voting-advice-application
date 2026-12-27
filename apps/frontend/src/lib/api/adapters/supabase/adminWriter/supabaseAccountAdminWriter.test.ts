@@ -1,3 +1,4 @@
+import { log } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { SupabaseAccountAdminWriter } from './supabaseAccountAdminWriter';
@@ -70,6 +71,7 @@ describe('SupabaseAccountAdminWriter', () => {
           id: ACCOUNT,
           name: 'City',
           created_at: '2026-12-01T10:00:00+00:00',
+          limits: { max_projects: 1, max_storage_bytes: 1048576, max_daily_mails: 500, max_other: 2 },
           max_projects: 1,
           max_archived_projects: null,
           max_storage_bytes: 1048576,
@@ -158,6 +160,7 @@ describe('SupabaseAccountAdminWriter', () => {
           kind: 'opened',
           created_at: '2026-12-26T10:00:00+00:00',
           actor_email: null,
+          actor_scope: 'deployment',
           project_id: PROJECT,
           name: 'Election',
           status: 'active',
@@ -212,9 +215,7 @@ describe('SupabaseAccountAdminWriter', () => {
         p_project_name: 'Election',
         p_default_locale: 'fi',
         p_admin_email: 'admin@example.test',
-        p_max_projects: 0,
-        p_max_storage_bytes: 5000,
-        p_max_daily_mails: 0
+        p_limits: { max_projects: 0, max_storage_bytes: 5000, max_daily_mails: 0 }
       });
     });
 
@@ -237,7 +238,8 @@ describe('SupabaseAccountAdminWriter', () => {
         p_account_name: 'City',
         p_project_name: 'Election',
         p_default_locale: 'fi',
-        p_account_admin_email: 'boss@example.test'
+        p_account_admin_email: 'boss@example.test',
+        p_limits: {}
       });
     });
 
@@ -280,6 +282,7 @@ describe('SupabaseAccountAdminWriter', () => {
       plan: { key: 'small', name: 'Small', given_at: '2026-01-01T00:00:00Z', changed: false },
       limits: [{ key: 'contestants', max: 6, extra: 1, used: 3 }],
       features: { plan: null, extra: [] },
+      extras: [{ key: 'staff', limits: { contestants: 1 }, features: [] }],
       voters_close_at: null,
       contestants_close_at: '2026-02-01T00:00:00Z',
       protected: false
@@ -294,7 +297,7 @@ describe('SupabaseAccountAdminWriter', () => {
     [
       'suspend_account',
       () => writer.suspendAccount(ACCOUNT, 'billing'),
-      { p_account_id: ACCOUNT, p_reason: 'billing' }
+      { p_account_id: ACCOUNT, p_reason: 'billing', p_spare_protected: false }
     ],
     ['resume_account', () => writer.resumeAccount(ACCOUNT, 'billing'), { p_account_id: ACCOUNT, p_reason: 'billing' }],
     ['suspend_project', () => writer.suspendProject(PROJECT, 'abuse'), { p_project_id: PROJECT, p_reason: 'abuse' }],
@@ -309,8 +312,8 @@ describe('SupabaseAccountAdminWriter', () => {
     ['set_project_plan', () => writer.setProjectPlan(PROJECT, null), { p_project_id: PROJECT, p_plan_key: null }],
     [
       'set_project_extras',
-      () => writer.setProjectExtras(PROJECT, { limits: { contestants: 5 }, features: ['bank_auth'] }),
-      { p_project_id: PROJECT, p_limits: { contestants: 5 }, p_features: ['bank_auth'] }
+      () => writer.setProjectExtras(PROJECT, 'staff', { limits: { contestants: 5 }, features: ['identity_provider'] }),
+      { p_project_id: PROJECT, p_key: 'staff', p_limits: { contestants: 5 }, p_features: ['identity_provider'] }
     ],
     [
       'set_account_limits',
@@ -324,11 +327,8 @@ describe('SupabaseAccountAdminWriter', () => {
         }),
       {
         p_account_id: ACCOUNT,
-        p_max_projects: null,
-        p_allowed_features: ['llm'],
-        p_max_archived_projects: 2,
-        p_max_storage_bytes: 5000,
-        p_max_daily_mails: null
+        p_limits: { max_archived_projects: 2, max_storage_bytes: 5000 },
+        p_allowed_features: ['llm']
       }
     ]
   ])('%s sends what it is given and tells its refusals apart', async (name, call, args) => {
@@ -345,6 +345,52 @@ describe('SupabaseAccountAdminWriter', () => {
     }
   });
 
+  it('answers extras for a project without a plan as no-plan', async () => {
+    client.rpc.mockResolvedValueOnce({ data: null, error: { code: 'OV113' } });
+    await expect(writer.setProjectExtras(PROJECT, 'staff', { limits: {}, features: [] })).resolves.toEqual({
+      type: 'no-plan'
+    });
+  });
+
+  it('suspends no account with a protected election when asked to spare one', async () => {
+    client.rpc.mockResolvedValueOnce({ data: null, error: { code: 'OV114' } });
+    await expect(writer.suspendAccount(ACCOUNT, 'billing', { spareProtected: true })).resolves.toEqual({
+      type: 'protected-election'
+    });
+    expect(client.rpc).toHaveBeenCalledWith('suspend_account', {
+      p_account_id: ACCOUNT,
+      p_reason: 'billing',
+      p_spare_protected: true
+    });
+  });
+
+  it('creates an account with the limits that are set, and tells its refusals apart', async () => {
+    client.rpc.mockResolvedValue({ data: ACCOUNT, error: null });
+    await expect(writer.createAccount(' City ')).resolves.toEqual({ type: 'success', accountId: ACCOUNT });
+    expect(client.rpc).toHaveBeenLastCalledWith('create_account', { p_name: 'City', p_limits: {} });
+    await writer.createAccount('City', {
+      maxProjects: 0,
+      maxArchivedProjects: null,
+      maxStorageBytes: null,
+      maxDailyMails: null,
+      allowedFeatures: []
+    });
+    expect(client.rpc).toHaveBeenLastCalledWith('create_account', {
+      p_name: 'City',
+      p_limits: { max_projects: 0 },
+      p_allowed_features: []
+    });
+    for (const [code, type] of [
+      ['42501', 'forbidden'],
+      ['22023', 'invalid'],
+      ['23514', 'invalid'],
+      ['XX000', 'failure']
+    ]) {
+      client.rpc.mockResolvedValueOnce({ data: null, error: { code } });
+      await expect(writer.createAccount('City')).resolves.toEqual({ type });
+    }
+  });
+
   it.each([
     ['createAccount', () => writer.createAccount(' ')],
     ['renameAccount', () => writer.renameAccount(ACCOUNT, ' ')],
@@ -352,16 +398,65 @@ describe('SupabaseAccountAdminWriter', () => {
   ])('%s refuses a blank name without a request', async (_name, call) => {
     await expect(call()).resolves.toEqual({ type: 'invalid' });
     expect(client.tableCalls).toEqual([]);
+    expect(client.rpc).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['renameProject', () => writer.renameProject(PROJECT, ' New '), 'not-changed'],
-    ['deleteProject', () => writer.deleteProject(PROJECT), 'not-deleted'],
-    ['setPrimaryProjectHost', () => writer.setPrimaryProjectHost(PROJECT, 'a.zone'), 'not-changed'],
-    ['removeProjectHost', () => writer.removeProjectHost(PROJECT, 'a.zone'), 'not-changed']
-  ])('%s names the row it writes and answers a write of no row apart', async (_name, call, none) => {
+    [
+      'renameAccount',
+      () => writer.renameAccount(ACCOUNT, ' New '),
+      'not-changed',
+      [
+        ['from', 'accounts'],
+        ['update', { name: 'New' }],
+        ['eq', 'id', ACCOUNT],
+        ['select', 'id']
+      ]
+    ],
+    [
+      'renameProject',
+      () => writer.renameProject(PROJECT, ' New '),
+      'not-changed',
+      [
+        ['from', 'projects'],
+        ['update', { name: 'New' }],
+        ['eq', 'id', PROJECT],
+        ['select', 'id']
+      ]
+    ],
+    [
+      'deleteProject',
+      () => writer.deleteProject(PROJECT),
+      'not-deleted',
+      [['from', 'projects'], ['delete'], ['eq', 'id', PROJECT], ['select', 'id']]
+    ],
+    [
+      'setPrimaryProjectHost',
+      () => writer.setPrimaryProjectHost(PROJECT, 'a.zone'),
+      'not-changed',
+      [
+        ['from', 'project_domains'],
+        ['update', { is_primary: true }],
+        ['eq', 'project_id', PROJECT],
+        ['eq', 'host', 'a.zone'],
+        ['select', 'host']
+      ]
+    ],
+    [
+      'removeProjectHost',
+      () => writer.removeProjectHost(PROJECT, 'a.zone'),
+      'not-changed',
+      [
+        ['from', 'project_domains'],
+        ['delete'],
+        ['eq', 'project_id', PROJECT],
+        ['eq', 'host', 'a.zone'],
+        ['select', 'host']
+      ]
+    ]
+  ])('%s names the row it writes and answers a write of no row apart', async (_name, call, none, calls) => {
     await expect(call()).resolves.toEqual({ type: 'success' });
-    expect(client.tableCalls.some(([method, , value]) => method === 'eq' && value === PROJECT)).toBe(true);
+    expect(client.tableCalls).toEqual(calls);
     client.state.tableReply = { data: [], error: null };
     await expect(call()).resolves.toEqual({ type: none });
   });
@@ -419,6 +514,7 @@ describe('SupabaseAccountAdminWriter', () => {
 
     it.each([
       ['the function mailed it', { data: { result: 'sent' }, error: null }, 'success'],
+      ['a limit held it back', { data: { result: 'limited' }, error: null }, 'limited'],
       ['the function refused', { data: { result: 'refused' }, error: null }, 'not-sent'],
       ['the function failed', { data: null, error: new Error('down') }, 'not-sent']
     ])('mails an invitation, and says so when %s', async (_case, answer, type) => {
@@ -430,21 +526,35 @@ describe('SupabaseAccountAdminWriter', () => {
       });
     });
 
+    it('logs a mail that failed by its HTTP status alone', async () => {
+      const warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+      const error = Object.assign(new Error('non-2xx'), { context: new Response(null, { status: 403 }) });
+      Object.assign(client, { functions: { invoke: vi.fn().mockResolvedValue({ data: null, error }) } });
+      await writer.mailAdminInvitation(INVITATION, 'fi');
+      expect(warn).toHaveBeenCalledExactlyOnceWith('An invitation to the Admin App could not be mailed.', {
+        operation: 'mail-admin-invitation',
+        status: 403
+      });
+      warn.mockRestore();
+    });
+
     it('tells whether a subdomain is free, and why it could not be asked', async () => {
-      client.rpc.mockResolvedValueOnce({ data: 'taken', error: null });
+      client.rpc.mockResolvedValueOnce({ data: 'host-taken', error: null });
       await expect(writer.getSubdomainAvailability(ACCOUNT, 'foo')).resolves.toEqual({
         type: 'success',
-        availability: 'taken'
+        availability: 'host-taken'
       });
       expect(client.rpc).toHaveBeenCalledWith('subdomain_availability', { p_account_id: ACCOUNT, p_subdomain: 'foo' });
       client.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501' } });
       await expect(writer.getSubdomainAvailability(ACCOUNT, 'foo')).resolves.toEqual({ type: 'forbidden' });
+      client.rpc.mockResolvedValueOnce({ data: 'perhaps', error: null });
+      await expect(writer.getSubdomainAvailability(ACCOUNT, 'foo')).resolves.toEqual({ type: 'failure' });
     });
 
-    it('withdraws an invitation and removes an admin, and tells why it could not', async () => {
+    it('deletes an invitation and removes an admin, and tells why it could not', async () => {
       client.rpc.mockResolvedValue({ data: null, error: null });
-      await expect(writer.withdrawAccountInvitation(ACCOUNT, INVITATION)).resolves.toEqual({ type: 'success' });
-      expect(client.rpc).toHaveBeenLastCalledWith('withdraw_account_invitation', {
+      await expect(writer.deleteAccountInvitation(ACCOUNT, INVITATION)).resolves.toEqual({ type: 'success' });
+      expect(client.rpc).toHaveBeenLastCalledWith('delete_account_invitation', {
         p_account_id: ACCOUNT,
         p_invitation_id: INVITATION
       });
@@ -456,7 +566,7 @@ describe('SupabaseAccountAdminWriter', () => {
       client.rpc.mockResolvedValue({ data: null, error: { code: 'OV106' } });
       await expect(writer.revokeAccountAdmin(ACCOUNT, GRANT)).resolves.toEqual({ type: 'own-authority' });
       client.rpc.mockResolvedValue({ data: null, error: { code: 'P0002' } });
-      await expect(writer.withdrawAccountInvitation(ACCOUNT, INVITATION)).resolves.toEqual({ type: 'not-found' });
+      await expect(writer.deleteAccountInvitation(ACCOUNT, INVITATION)).resolves.toEqual({ type: 'not-found' });
     });
   });
 
