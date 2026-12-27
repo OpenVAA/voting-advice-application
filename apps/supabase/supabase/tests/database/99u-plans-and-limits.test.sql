@@ -55,12 +55,13 @@ BEGIN
 END;
 $fn$;
 
--- What start_voter_session answers a visitor.
+-- What start_voter_session answers the voter-session function about a visit.
 CREATE FUNCTION pg_temp.visit (p_project text) RETURNS boolean LANGUAGE plpgsql AS $fn$
 DECLARE
   v_admitted boolean;
 BEGIN
-  PERFORM set_test_user('anon');
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('role', 'service_role', true);
   v_admitted := public.start_voter_session(test_id(p_project));
   PERFORM reset_role();
   RETURN v_admitted;
@@ -807,8 +808,50 @@ SELECT
       FROM
         generate_series(1, 7)
     ),
+    '{t,t,t,t,t,t,t}'::boolean[],
+    'PLANS: every visit goes in while an election is ahead'
+  );
+
+SELECT
+  is (
+    private.limit_used (test_id ('project_a'), 'voter_sessions'),
+    7::bigint,
+    'PLANS: and is counted past the limit'
+  );
+
+UPDATE public.elections
+SET
+  election_date = NULL
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  ok (
+    pg_temp.visit ('project_a'),
+    'PLANS: and while the date of an election is not known'
+  );
+
+DELETE FROM private.project_usage
+WHERE
+  project_id = test_id ('project_a')
+  AND key = 'voter_sessions';
+
+UPDATE public.elections
+SET
+  election_date = current_date - 2
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  is (
+    (
+      SELECT
+        array_agg(pg_temp.visit ('project_a'))
+      FROM
+        generate_series(1, 7)
+    ),
     '{t,t,t,t,t,t,f}'::boolean[],
-    'PLANS: visits go in up to the limit and its grace'
+    'PLANS: once the elections are over visits go in up to the limit and its grace'
   );
 
 SELECT
@@ -816,44 +859,6 @@ SELECT
     private.limit_used (test_id ('project_a'), 'voter_sessions'),
     6::bigint,
     'PLANS: a refused visit is not counted'
-  );
-
-SELECT
-  is (
-    pg_temp.state_as (
-      'admin_a',
-      format(
-        'DO $x$ BEGIN IF NOT public.start_voter_session(%L) THEN RAISE EXCEPTION ''refused''; END IF; END $x$',
-        test_id ('project_a')
-      )
-    ),
-    '00000',
-    'PLANS: whoever works on the project always gets in'
-  );
-
-SELECT
-  is (
-    pg_temp.state_as (
-      'admin_b',
-      format(
-        'DO $x$ BEGIN IF NOT public.start_voter_session(%L) THEN RAISE EXCEPTION ''refused''; END IF; END $x$',
-        test_id ('project_a')
-      )
-    ),
-    'P0001',
-    'PLANS: an admin of another account is a visitor like any other'
-  );
-
-UPDATE public.elections
-SET
-  election_date = current_date + 7
-WHERE
-  project_id = test_id ('project_a');
-
-SELECT
-  ok (
-    pg_temp.visit ('project_a'),
-    'PLANS: every visit goes in within the protected days'
   );
 
 SELECT
@@ -870,12 +875,6 @@ SELECT
     ),
     'PLANS: visits to a project without a plan go in uncounted'
   );
-
-UPDATE public.elections
-SET
-  election_date = current_date + 30
-WHERE
-  project_id = test_id ('project_a');
 
 DELETE FROM private.project_usage
 WHERE
