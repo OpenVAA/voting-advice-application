@@ -258,6 +258,7 @@ The development stack uses Supabase CLI for backend services:
 - `apps/frontend/src/lib/components/` - Base, presentational components
 - `apps/frontend/src/lib/dynamic-components/` - Data-aware components, reading `@openvaa/data` objects and the contexts
 - `apps/frontend/src/lib/admin/` - Admin-app code: its component kit (`components/`), question management, editor and import (`questions/`), and the contestant and pending-task views
+- `apps/frontend/src/lib/commands/` - Commands: what a person can do in an app, each with one payload schema shared by its callers and the server. Every write of an Admin App page is one, called as `getAdminContext().commands.<name>(payload)`; handlers are in `apps/frontend/src/lib/server/commands/`, and the rules they rely on in the database
 - `apps/frontend/src/lib/contestant/` - Contestant-app code, including its own component library
 - `apps/frontend/src/lib/contexts/` - Svelte context providers (app, voter, contestant, data, filter, layout, i18n)
 - `apps/frontend/src/lib/layouts/` - Route-root layout components, imported as `#layouts`

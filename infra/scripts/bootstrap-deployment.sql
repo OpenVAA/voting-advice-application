@@ -31,7 +31,7 @@
 --                                  The host under which each project of a multi-project deployment gets a subdomain: lower-case DNS labels joined by dots, with no trailing dot. A deployment with one project needs none.
 --     BOOTSTRAP_RESERVED_SUBDOMAINS:  the current value of `reserved_subdomains`
 --                                  A comma-separated list of the labels under the tenant zone that no project may take, each kept once in the order given. It must name the label of every deployment host inside the tenant zone unless that label is one of `www`, `admin`, `auth`, `api`, `origin` and `mail`, which are reserved in every deployment.
---     BOOTSTRAP_SUPPORTED_LOCALES: the current value of `supported_locales`
+--     BOOTSTRAP_SUPPORTED_LOCALES:  the current value of `supported_locales`
 --                                  A comma-separated list of the locales the deployment's application is built with, the codes of `supportedLocales` in instance/staticSettings.json or else in upstream's static settings, each kept once in the order given. A project may offer no other. Give the new list when a build adds or drops a locale: before a build that drops one, after a build that adds one.
 --     CONNECTED_PROGRAMS_SECRET:   the current value of `program_secret_hash`
 --                                  The secret with which the frontend server proves that a connected program's request comes through it, at least 32 characters. Only its SHA-256 is stored. A new secret takes effect at once, so programs are refused until the frontend server runs with it too.
