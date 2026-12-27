@@ -34,7 +34,8 @@ const {
   listCallerProjects,
   projectResolution,
   registry,
-  featureEnabled
+  featureEnabled,
+  privateEnv
 } = vi.hoisted(() => ({
   createDataWriter: vi.fn(),
   getBasicUserData: vi.fn(),
@@ -44,10 +45,12 @@ const {
   listCallerProjects: vi.fn(),
   projectResolution: vi.fn(),
   registry: { hasProjectSelection: false },
-  featureEnabled: vi.fn()
+  featureEnabled: vi.fn(),
+  privateEnv: {} as Record<string, string | undefined>
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
+vi.mock('#lib/server/privateEnv.ts', () => ({ env: privateEnv }));
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
 vi.mock('#lib/api/adminWriter.ts', () => ({ listCallerProjects }));
 vi.mock('#lib/server/admin/requireFeature.ts', () => ({ featureEnabled }));
@@ -316,7 +319,8 @@ describe("the Admin App's protected server load", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
-      permissions: null
+      permissions: null,
+      connectedProgramsEnabled: false
     });
   });
 
@@ -329,7 +333,8 @@ describe("the Admin App's protected server load", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
-      permissions: null
+      permissions: null,
+      connectedProgramsEnabled: false
     });
   });
 
@@ -342,7 +347,8 @@ describe("the Admin App's protected server load", () => {
       gate: 'setPassword',
       user: adminWith(false),
       disabledFeatures: [],
-      permissions: null
+      permissions: null,
+      connectedProgramsEnabled: false
     });
   });
 
@@ -357,7 +363,8 @@ describe("the Admin App's protected server load", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
-      permissions: null
+      permissions: null,
+      connectedProgramsEnabled: false
     });
     expect(JSON.stringify(data)).not.toContain('access_token');
     expect(JSON.stringify(data)).not.toContain('header.');
@@ -386,7 +393,28 @@ describe("the Admin App's protected server load", () => {
     const data = await runLoad(event);
 
     expect(updateUserSettings).not.toHaveBeenCalled();
-    expect(data).toEqual({ admitted: true, gate: null, user, disabledFeatures: [], permissions: null });
+    expect(data).toEqual({
+      admitted: true,
+      gate: null,
+      user,
+      disabledFeatures: [],
+      permissions: null,
+      connectedProgramsEnabled: false
+    });
+  });
+
+  it('says that programs may act for the user only while the deployment allows it', async () => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(true));
+    for (const [value, expected] of [
+      ['true', true],
+      ['false', false],
+      [undefined, false]
+    ] as const) {
+      privateEnv.CONNECTED_PROGRAMS = value;
+      const data = (await runLoad(makeEvent([ADMIN_GRANT]))) as { connectedProgramsEnabled: boolean };
+      expect(data.connectedProgramsEnabled, `${value}`).toBe(expected);
+    }
   });
 
   it('answers a failed read with a session left with a 503 in the reader’s language, and signs nobody out', async () => {
@@ -555,7 +583,8 @@ describe("the Admin App's protected server load: the project choices", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
-      permissions: null
+      permissions: null,
+      connectedProgramsEnabled: false
     });
   });
 
@@ -573,6 +602,7 @@ describe("the Admin App's protected server load: the project choices", () => {
       user: adminWith(true),
       disabledFeatures: [],
       permissions: [],
+      connectedProgramsEnabled: false,
       projectChoices: [
         { id: 'proj-1', name: 'Alpha', status: 'active', current: true },
         { id: 'proj-4', name: 'Alpha', status: 'active', current: false },

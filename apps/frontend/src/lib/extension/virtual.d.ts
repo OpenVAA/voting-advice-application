@@ -1,5 +1,5 @@
 /**
- * The virtual modules the admin-extension Vite plugin (`vite.adminExtension.ts`) serves from the overlay directory's `admin/`. With no `admin/` every registry is empty.
+ * The virtual modules the admin-extension Vite plugin (`vite.adminExtension.ts`) serves from the overlay directory's `admin/` and `api/`. Without them every registry is empty.
  */
 
 /** The Admin navigation's entries and project selection. It imports no page component, so the navigation does not pull the pages into every Admin page's bundle. */
@@ -34,4 +34,12 @@ declare module 'virtual:openvaa/admin-extension-server' {
   export const actionNames: ReadonlyArray<string>;
   /** Whether `admin/ProjectSelection.svelte` is registered. */
   export const hasProjectSelection: boolean;
+}
+
+/** The API endpoints of the overlay's `api/`; refused in the client. */
+declare module 'virtual:openvaa/api-extension' {
+  import type { RequestHandler } from '@sveltejs/kit';
+
+  /** Each endpoint name mapped to its functions by HTTP method, both in frozen registries with no prototype: look a name up with `Object.hasOwn`. */
+  export const endpoints: Readonly<Record<string, Readonly<Record<string, RequestHandler>>>>;
 }

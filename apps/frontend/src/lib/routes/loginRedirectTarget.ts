@@ -15,14 +15,19 @@ import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import { match as isServedEntityType } from './matchers/servedEntityType';
 
 /**
- * The `redirectTo` value for a visitor bounced to a login page from `url`: the in-app path with its query, without the locale prefix and the leading separator, which is the form `safeRedirectTarget` accepts and the login action roots at `/` and localizes. A query that form does not admit is left out, so that it never costs the visitor the path.
+ * The `redirectTo` value for a visitor bounced to a login page from `url`: the in-app path with its query, without the locale prefix and the leading separator, which is the form `safeRedirectTarget` accepts and the login action roots at `/` and localizes. The parameter that names a form action (`?/allow`) is dropped, since the sign-in ends in a page load. A query that form does not admit is left out, so that it never costs the visitor the path.
  *
  * @param url - The URL the visitor requested.
  * @returns The path without its locale prefix or leading separator, followed by the query when `safeRedirectTarget` accepts the two together.
  */
 export function loginRedirectTargetOf(url: URL): string {
   const path = deLocalizeUrl(url).pathname.slice(1);
-  return safeRedirectTarget(path + url.search) ?? path;
+  const query = url.search
+    .slice(1)
+    .split('&')
+    .filter((parameter) => !parameter.startsWith('/'))
+    .join('&');
+  return safeRedirectTarget(query ? `${path}?${query}` : path) ?? path;
 }
 
 /**

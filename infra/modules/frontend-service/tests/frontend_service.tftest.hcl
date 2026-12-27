@@ -158,6 +158,7 @@ variables {
     ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
     ANALYTICS_FLUSH_INTERVAL_MS = "2000"
     DEPLOYMENT_DIAGNOSTICS      = "false"
+    CONNECTED_PROGRAMS          = "false"
   }
 }
 
@@ -410,6 +411,7 @@ run "omitted_value_needs_no_value" {
       ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
       ANALYTICS_FLUSH_INTERVAL_MS = "2000"
       DEPLOYMENT_DIAGNOSTICS      = "false"
+      CONNECTED_PROGRAMS          = "false"
     }
   }
 
@@ -459,6 +461,7 @@ run "host_mode_from_the_tenant_zone" {
       ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
       ANALYTICS_FLUSH_INTERVAL_MS = "2000"
       DEPLOYMENT_DIAGNOSTICS      = "false"
+      CONNECTED_PROGRAMS          = "false"
     }
   }
 
@@ -512,6 +515,7 @@ run "host_mode_value_given_by_the_root_fails" {
       ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
       ANALYTICS_FLUSH_INTERVAL_MS = "2000"
       DEPLOYMENT_DIAGNOSTICS      = "false"
+      CONNECTED_PROGRAMS          = "false"
     }
   }
 

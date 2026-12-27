@@ -6,7 +6,9 @@
  * 3. **User-level data.** `getBasicUserData()`, which carries whether the account has a password and the state of its address. A read that answers nothing, or that does not say as a boolean whether the account has a password, signs nobody out: the request's client is asked whether a session is left, and none redirects to the login page with `loginFailed`, while one left ends on the error page, because the gate sends a live session straight back from the login page. When the request's locale is one of the supported locales and differs from the preferred locale stored with the account, it is stored as the account's preferred locale, the locale the account's mail is sent in, through `storePreferredLocale`, as the Contestant App's protected load does; nothing is stored while the project's locales are not known, because the request's locale is then a guess; a failed store is logged and changes nothing else.
  * 4. **Gate.** `firstNeededGate` over `ADMIN_GATES` decides whether the user must pass a gate before any protected page is shown.
  *
- * The load returns `{ admitted: false }`, `{ admitted: false, home: 'contestant' }` or `{ admitted: true, gate, user, disabledFeatures, permissions }`, where `gate` is the id of the first needed gate or `null`, and `disabledFeatures` holds the feature keywords known to be disabled for the project, whose pages the Admin App does not link to. A keyword whose state cannot be read is not among them. `permissions` holds the caller's permissions on the project, whose lack hides a page's link, or `null` when they cannot be read, which is logged and hides nothing. None of the answers holds any part of the session.
+ * The load returns `{ admitted: false }`, `{ admitted: false, home: 'contestant' }` or `{ admitted: true, gate, user, disabledFeatures, permissions, connectedProgramsEnabled }`, where `gate` is the id of the first needed gate or `null`, and `disabledFeatures` holds the feature keywords known to be disabled for the project, whose pages the Admin App does not link to. A keyword whose state cannot be read is not among them. `permissions` holds the caller's permissions on the project, whose lack hides a page's link, or `null` when they cannot be read, which is logged and hides nothing. None of the answers holds any part of the session.
+ *
+ * `connectedProgramsEnabled` says whether `CONNECTED_PROGRAMS` is on; the menu then links to the page of the programs that may act for the user.
  *
  * When a downstream registers a project selection (the overlay's `admin/ProjectSelection.svelte`), an admitted answer also holds `projectChoices`: the caller's projects whose role is an Admin App grant shape and which this deployment serves, the request's project alone in `single` mode and every one in `host` mode, each `{ id, name, status, current }`, ordered by name then id. They come from the same read as `permissions`, and are `null` when it fails.
  *
@@ -34,6 +36,8 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
 import { featureEnabled } from '#lib/server/admin/requireFeature.ts';
 import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
+import { isSwitchedOn } from '#lib/server/envSwitch.ts';
+import { env } from '#lib/server/privateEnv.ts';
 import { acceptedProjects } from '#lib/server/project/acceptedProjects.ts';
 import { projectResolution } from '#lib/server/project/resolution.ts';
 import type { FeatureKeyword, UserProject } from '@openvaa/app-shared';
@@ -91,7 +95,14 @@ export async function load({ fetch, locals, params }) {
     callerProjectsOf(locals)
   ]);
   const permissions = projects?.find((project) => project.project_id === projectId)?.permissions ?? null;
-  const admitted = { admitted: true as const, gate, user, disabledFeatures, permissions };
+  const admitted = {
+    admitted: true as const,
+    gate,
+    user,
+    disabledFeatures,
+    permissions,
+    connectedProgramsEnabled: isSwitchedOn(env.CONNECTED_PROGRAMS)
+  };
   if (!hasProjectSelection) return admitted;
   return { ...admitted, projectChoices: projects && projectChoicesOf(projects, projectId) };
 

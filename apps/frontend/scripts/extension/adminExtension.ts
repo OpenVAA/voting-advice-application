@@ -1,22 +1,29 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  isRegularFile,
+  refuseSymbolicLink,
+  registry,
+  requireDirectory,
+  requireFile,
+  requireSegmentName,
+  walkModules
+} from './overlayModules.ts';
+import {
   ADMIN_EXTENSION_DIR,
   ADMIN_FILE_EXTENSIONS,
   ADMIN_NAV_FILE,
   ADMIN_PAGE_COMPONENT,
-  ADMIN_PAGE_NAME_PATTERN,
   ADMIN_PAGE_SERVER,
   ADMIN_PAGES_DIR,
   ADMIN_PROJECT_SELECTION,
-  ADMIN_RESERVED_PAGE_NAMES,
   ADMIN_SERVER_ONLY_PATTERNS,
   ADMIN_SHARED_DIR,
   MESSAGE_NAMESPACE_PREFIX,
   NAV_ENTRY_FIELDS,
   NAV_ENTRY_LIMIT
 } from '../../extensionContract.js';
-import { lstatOrNull, readJson, walk } from '../../overlayFiles.js';
+import { lstatOrNull, readJson } from '../../overlayFiles.js';
 
 /**
  * Scans and validates a downstream's Admin App extensions, the overlay directory's `admin/`, and renders the source of the virtual modules that register them. Only node built-ins and relative imports are used, because the frontend's Vite configuration loads this module through its config loader.
@@ -108,7 +115,7 @@ export function scanAdminExtension({
         break;
       case ADMIN_SHARED_DIR:
         requireDirectory(entry, entryStats);
-        walkModules(entry);
+        walkModules(entry, ADMIN_FILE_EXTENSIONS);
         break;
       case ADMIN_NAV_FILE:
         requireFile(entry, entryStats);
@@ -226,14 +233,6 @@ export function renderServerModule(scan: AdminExtensionScan): string {
 /** {@link ADMIN_SERVER_ONLY_PATTERNS} compiled. */
 const SERVER_ONLY = ADMIN_SERVER_ONLY_PATTERNS.map((source) => new RegExp(source));
 
-/** {@link ADMIN_PAGE_NAME_PATTERN} compiled. */
-const PAGE_NAME = new RegExp(ADMIN_PAGE_NAME_PATTERN);
-
-/** A frozen object with no prototype holding `members`, as source. */
-function registry(members: Array<string>): string {
-  return `Object.freeze(Object.assign(Object.create(null), { ${members.join(', ')} }))`;
-}
-
 /**
  * Scans `pages/`: every entry a page directory with a valid name holding `Page.svelte`, and only permitted modules at any depth.
  */
@@ -247,11 +246,8 @@ function scanPages(pagesDir: string): Array<AdminPageScan> {
       throw new Error(
         `${pageDir} is not allowed: each entry of ${ADMIN_PAGES_DIR}/ must be a page directory holding ${ADMIN_PAGE_COMPONENT}.`
       );
-    if (ADMIN_RESERVED_PAGE_NAMES.includes(name))
-      throw new Error(`${pageDir}: the page name '${name}' ${describeReserved()}`);
-    if (!PAGE_NAME.test(name))
-      throw new Error(`${pageDir}: the page name '${name}' must match ${ADMIN_PAGE_NAME_PATTERN}.`);
-    walkModules(pageDir);
+    requireSegmentName(pageDir, 'page');
+    walkModules(pageDir, ADMIN_FILE_EXTENSIONS);
     const component = path.join(pageDir, ADMIN_PAGE_COMPONENT);
     if (!isRegularFile(component))
       throw new Error(`${pageDir} has no ${ADMIN_PAGE_COMPONENT} file; every page needs one.`);
@@ -260,24 +256,6 @@ function scanPages(pagesDir: string): Array<AdminPageScan> {
     pages.push({ name, component, server: fs.existsSync(server) ? server : null });
   }
   return pages;
-}
-
-/**
- * Walks `dir`, refusing symbolic links, special files, directories below it with a reserved name and files whose extension is not a permitted one.
- */
-function walkModules(dir: string): void {
-  for (const { rel, abs } of walk(dir, dir)) {
-    const directories = rel.split('/').slice(0, -1);
-    const reserved = directories.findIndex((name) => ADMIN_RESERVED_PAGE_NAMES.includes(name));
-    if (reserved !== -1)
-      throw new Error(
-        `${path.join(dir, ...directories.slice(0, reserved + 1))}: the directory name '${directories[reserved]}' ${describeReserved()}`
-      );
-    if (!ADMIN_FILE_EXTENSIONS.includes(path.extname(abs)))
-      throw new Error(
-        `${abs} is not allowed: a page directory and ${ADMIN_SHARED_DIR}/ hold only ${describeExtensions()} files.`
-      );
-  }
 }
 
 /**
@@ -330,31 +308,4 @@ function isNavEntry(value: unknown): value is AdminNavEntryScan {
 /** `page, label and icon`. */
 function describeFields(): string {
   return `${NAV_ENTRY_FIELDS.slice(0, -1).join(', ')} and ${NAV_ENTRY_FIELDS.at(-1)}`;
-}
-
-/** `.svelte, .ts or .json`. */
-function describeExtensions(): string {
-  return `${ADMIN_FILE_EXTENSIONS.slice(0, -1).join(', ')} or ${ADMIN_FILE_EXTENSIONS.at(-1)}`;
-}
-
-/** Why a reserved directory name is refused. */
-function describeReserved(): string {
-  return `is reserved (${ADMIN_RESERVED_PAGE_NAMES.join(', ')}), because the Docker build context drops such directories.`;
-}
-
-function refuseSymbolicLink(file: string, stats: fs.Stats): void {
-  if (stats.isSymbolicLink())
-    throw new Error(`${file} is a symbolic link; symbolic links are not allowed under ${ADMIN_EXTENSION_DIR}/.`);
-}
-
-function requireDirectory(file: string, stats: fs.Stats): void {
-  if (!stats.isDirectory()) throw new Error(`${file} must be a directory.`);
-}
-
-function requireFile(file: string, stats: fs.Stats): void {
-  if (!stats.isFile()) throw new Error(`${file} must be a regular file.`);
-}
-
-function isRegularFile(file: string): boolean {
-  return lstatOrNull(file)?.isFile() ?? false;
 }

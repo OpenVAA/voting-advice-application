@@ -40,6 +40,13 @@ describe('loginRedirectTargetOf', () => {
     expect(safeRedirectTarget(target)).toBe(target);
   });
 
+  it('drops the parameter that names a form action, and keeps the rest of the query', () => {
+    expect(loginRedirectTargetOf(new URL('http://localhost/admin/programs?/allow&authorization_id=abc'))).toBe(
+      'admin/programs?authorization_id=abc'
+    );
+    expect(loginRedirectTargetOf(new URL('http://localhost/admin/programs?/remove'))).toBe('admin/programs');
+  });
+
   it('keeps the path alone when the validator refuses the query', () => {
     expect(loginRedirectTargetOf(new URL(`http://localhost/${SUPPORT}?next=https://evil.example`))).toBe(SUPPORT);
   });

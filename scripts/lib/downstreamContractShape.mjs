@@ -358,7 +358,10 @@ export function reservationFindings({ repoRoot, trackedFiles, constants }) {
   }
   const staticDir = `${FRONTEND}/static/${staticDirName}`;
   const routesDir = `${FRONTEND}/src/routes/`;
-  const dispatcherDir = `${routesDir}admin/[[project=uuid]]/(protected)/${routeSegment}/`;
+  const dispatcherDirs = [
+    `${routesDir}admin/[[project=uuid]]/(protected)/${routeSegment}/`,
+    `${routesDir}api/${routeSegment}/`
+  ];
 
   for (const file of trackedFiles) {
     if (file.startsWith('instance/') && file !== 'instance/README.md')
@@ -372,11 +375,11 @@ export function reservationFindings({ repoRoot, trackedFiles, constants }) {
         findings.push(`reservations: downstream paths: ${file} is tracked; ${rule} is a downstream's own name`);
     if (
       file.startsWith(routesDir) &&
-      !file.startsWith(dispatcherDir) &&
+      !dispatcherDirs.some((dir) => file.startsWith(dir)) &&
       file.slice(routesDir.length).split('/').includes(routeSegment)
     )
       findings.push(
-        `reservations: routes: ${file} lies under a route directory '${routeSegment}' other than the dispatcher's`
+        `reservations: routes: ${file} lies under a route directory '${routeSegment}' other than the two dispatchers'`
       );
     const message = /^apps\/frontend\/messages\/[^/]+\/([^/]+)\.json$/.exec(file);
     if (message) {
