@@ -24,6 +24,7 @@
     },
     "notInPlan": {
       "branding": "Your plan does not include your own colours, font, favicon and publisher’s logo. You can set them here, but the apps do not use them.",
+      "connected_programs": "Your plan does not let other programs, such as AI apps, use the project.",
       "hide_credit": "Your plan does not include hiding the “Made with OpenVAA” line. It is always shown.",
       "identity_provider": "Your plan does not include signing in with a bank or another identity provider. Nobody can register that way, even if it is chosen here.",
       "llm": "Your plan does not include the language model features."
