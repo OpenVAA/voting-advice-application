@@ -16,10 +16,8 @@ on:
       - ready_for_review
     branches:
       - main
-    paths-ignore:
-      - "**.md"
-      - "**/*/.env.example"
-      - ".env.example"
+    # No `paths-ignore` here: the jobs are required checks on `main`, and a skipped run would leave them pending
+    # and the pull request unmergeable.
 
 jobs:
   frontend-and-shared-module-validation:
