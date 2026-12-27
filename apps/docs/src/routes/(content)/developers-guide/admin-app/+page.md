@@ -332,7 +332,18 @@ A page that only one deployment needs is not added here but as a [downstream pag
 
 The home page, `/admin`, links to every page the user may open, from the same list as the menu (`ADMIN_FEATURE_PAGES`).
 
-Both generation tools run as jobs. Starting one records a job, runs it on the server with the admin's own session and stores the generated results in the questions' `custom_data`. They call OpenAI through `@openvaa/llm`, with the API key from the `LLM_OPENAI_API_KEY` server variable; without it a job fails. Both tools need the `llm` keyword among the project's enabled features (see Project administration above): without it the pages answer 404 and the server refuses to start a job, and when the list cannot be read the server refuses too.
+Both generation tools run as jobs. Starting one records a job, runs it on the server with the admin's own session and stores the generated results in the questions' `custom_data`. They call a language model through `@openvaa/llm`, by default Claude on Amazon Bedrock in the EU (see [The AI provider](#the-ai-provider) below). Both tools need the `llm` keyword among the project's enabled features (see Project administration above): without it the pages answer 404 and the server refuses to start a job, and when the list cannot be read the server refuses too.
+
+### The AI provider
+
+The generation tools send the question's text and candidates' free-text comments to a language model, so the provider is a processor of personal data. `LLM_PROVIDER` chooses it:
+
+- **`bedrock`, the default.** Claude Haiku 5.5 on Amazon Bedrock through the EU inference profile `eu.anthropic.claude-haiku-5-5` (`LLM_MODEL` names another). The request is sent to `LLM_BEDROCK_REGION`, `eu-north-1` unless set, and signed with the server's own AWS credentials: a task role on ECS, a profile or the standard AWS variables elsewhere. With an EU profile AWS processes a request in a Region of the EU only, though not always the one it was sent to: from Stockholm it may be Frankfurt, Stockholm, Milan, Spain, Ireland or Paris ([geographic cross-Region inference](https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html), [the model's card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html)). AWS states that the model's provider has no access to the prompts and completions, and that they are not used to train the models ([data protection in Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html)). Whether AWS keeps inputs and outputs for abuse detection is set per model, up to 30 days for some: read "Data retention" on the card of the model you use before you turn the feature on. Model invocation logging, if you switch it on in your AWS account, stores the prompts in your own log group or bucket.
+- **`openai`.** `gpt-4o-mini` unless `LLM_MODEL` names another, with the key in `LLM_OPENAI_API_KEY`. The texts then go to the United States, which needs a transfer basis and, advisably, terms with no retention.
+
+Whichever you choose, the deployer makes sure that the privacy statement and the list of processors name the provider, what it receives and where it processes it; the application cannot check that for you. The AWS account needs access to the model in Bedrock, and the server's role needs `bedrock:InvokeModel` on the inference profile and on the model in each Region the profile routes to. The Terraform module of this repository gives the task no role and has no entry for these variables, so a hosted deployment that turns the feature on adds both itself.
+
+Requests to Claude on Bedrock carry no temperature: the model refuses a request that sets a sampling parameter.
 
 ### Review of generated text
 

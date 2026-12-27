@@ -254,7 +254,12 @@ The script runs two steps in one transaction, and each is a script of its own th
 
 ## Admin app
 
-- `LLM_OPENAI_API_KEY`: the API key for the [Admin app](/developers-guide/admin-app)'s LLM features, read by the frontend server. They throw without it. It is not in the AWS task environment.
+The [Admin app](/developers-guide/admin-app)'s LLM features read these on the frontend server. None is in the AWS task environment.
+
+- `LLM_PROVIDER`: `bedrock` (the default) or `openai`. Any other value makes a job fail, naming the variable.
+- `LLM_MODEL`: the model, as the provider names it. Unset, `eu.anthropic.claude-haiku-5-5` on Amazon Bedrock, an EU inference profile, and `gpt-4o-mini` on OpenAI.
+- `LLM_BEDROCK_REGION`: the AWS Region Bedrock requests are sent to, `eu-north-1` when unset. The server signs them with its own AWS credentials (a task role, a profile or the standard AWS variables); there is no key to set.
+- `LLM_OPENAI_API_KEY`: the API key for OpenAI, read only when `LLM_PROVIDER` is `openai`. A job fails without it.
 
 ## Local only
 

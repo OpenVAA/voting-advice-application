@@ -148,7 +148,7 @@ export async function condenseArguments({
         question,
         entities,
         options: {
-          llmProvider: llm, // Model configured in llmProvider (currently gpt-4o-mini)
+          llmProvider: llm,
           language: locale,
           runId,
           maxCommentsPerGroup: 1000,

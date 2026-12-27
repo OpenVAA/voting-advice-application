@@ -348,6 +348,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-034 Candidates are not told that their texts go to an AI provider in the United States — Low
 
+**Status: the provider changed on the audit branch; the notice to candidates is open.** By the operator's decision (2026-12-27) the AI features call Claude Haiku 5.5 on Amazon Bedrock through the EU inference profile `eu.anthropic.claude-haiku-5-5` by default, with the server's own AWS role and no key; `LLM_PROVIDER=openai` keeps the earlier provider. The guide states what AWS says about access, training and retention, with the pages it rests on, and that the deployer keeps the privacy statement and the processor list in step. Not tested against Bedrock: this environment has no AWS credentials. Open: the sentence in the terms and on the privacy page (with F-033); the Terraform module gives the task no role and has no entry for the `LLM_` variables; the retention default of the model on Bedrock was not confirmed from its card.
+
 **Fails:** GDPR Articles 13, 28 and 44.
 
 **What.** Argument condensation sends candidates' free-text answers to OpenAI. No user-facing text, terms template or processor list mentions it, and nothing asks the deployer about the transfer basis or the provider's retention.

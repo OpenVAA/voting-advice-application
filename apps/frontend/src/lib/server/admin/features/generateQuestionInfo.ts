@@ -124,7 +124,7 @@ export async function generateQuestionInfo({
       runId: jobId,
       operations,
       language: locale,
-      llmProvider: llm, // Model configured in llmProvider (currently gpt-4o-mini)
+      llmProvider: llm,
       controller,
       ...(sectionTopics && sectionTopics.length > 0 && { sectionTopics }),
       ...(customInstructions && { customInstructions }),

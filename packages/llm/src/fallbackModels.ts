@@ -8,6 +8,9 @@ export const FALLBACK_MODELS = {
     lastResort: 'gpt-4o-mini',
     'gpt-4.1-nano-2025-04-14': 'gpt-4.1-mini'
   },
+  bedrock: {
+    lastResort: 'eu.anthropic.claude-haiku-5-5'
+  },
   google: {
     'gemini-2.5-flash-preview-09-2025': 'gemini-2.5-pro',
     'gemini-2.5-pro': 'gemini-2.5-flash-preview-09-2025',
