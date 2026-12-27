@@ -33,6 +33,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
     supportPageCount
   } from '#lib/admin/support/listQuery.ts';
   import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
+  import { joinWords } from '#lib/admin/utils/joinWords.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { CATEGORY_KEYS } from '#lib/support/labels.ts';
   import { FOCUS_ON_NAV_SELECTOR } from '#lib/utils/focusNavigationTarget.ts';
@@ -182,7 +183,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
       const references = results
         .filter((result) => result.outcome === outcome)
         .map(({ id }) => sentReferences.get(id) ?? id);
-      return new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(references);
+      return joinWords(references, ctx.locale);
     }
     const done = results.filter((result) => result.outcome === 'done').length;
     const changed = referencesOf('changed');

@@ -258,6 +258,26 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.updated'
     }
   ],
+  adminProject_setUp: [
+    {
+      why: 'an arrangement the wizard does not offer',
+      input: withAttributes('adminProject_setUp', { arrangement: 'other' }),
+      path: 'attributes.arrangement'
+    },
+    { why: 'a name', input: withAttributes('adminProject_setUp', { name: 'Vote' }), path: 'attributes.name' }
+  ],
+  adminProgram_answered: [
+    {
+      why: 'an action the page does not offer',
+      input: withAttributes('adminProgram_answered', { action: 'list' }),
+      path: 'attributes.action'
+    },
+    {
+      why: 'the name of a program',
+      input: withAttributes('adminProgram_answered', { name: 'Helper' }),
+      path: 'attributes.name'
+    }
+  ],
   adminSettings_saved: [
     {
       why: 'a group no page has',
