@@ -134,7 +134,7 @@ A record whose `attributes.clientBuild` differs from `attributes.build` comes fr
 
 ```sql
 select
-  coalesce(p.name, 'no project (Admin App recovery)') as project,
+  coalesce(p.name, 'no project (the deployment''s own mails)') as project,
   sum(c.sent) as sent,
   sum(c.failed) as failed
 from
@@ -194,7 +194,9 @@ Adding `| filter msg = "Client error"` before `stats` counts each project's clie
 
 These are the server's lines only. What a browser writes to its own console is not a server line and is not in the log group; a browser's error reaches it only as a client error report.
 
-**Use, with the `log` provider.** With `ANALYTICS_PROVIDER` set to `log`, the server writes each usage event as one line to the same log group, the event's name in `msg` and the project in `attributes.openvaa.project`. This query counts the pages each project showed per day:
+**The analytics relay's events.** Each usage event the relay forwards carries the project the server served as `openvaa.project` ([Analytics](/developers-guide/configuration/analytics)), so a provider's own reports split by that property. The logs above need no analytics provider and cover what the events do not, mail among it; the events cover what visitors do, which the logs do not.
+
+**Use, with the `log` provider.** With `ANALYTICS_PROVIDER` set to `log`, those events are in the logs too: the server writes each one as one line to the service's log group, the event's name in `msg` and the project in `attributes.openvaa.project`. This query counts the pages each project showed per day:
 
 ```
 fields @timestamp, attributes.openvaa.project as project
@@ -202,9 +204,7 @@ fields @timestamp, attributes.openvaa.project as project
 | stats count(*) as pageviews by project, bin(1d)
 ```
 
-**The analytics relay's events.** Each usage event the relay forwards carries the project the server served as `openvaa.project` ([Analytics](/developers-guide/configuration/analytics)), so a provider's own reports split by that property. The logs above need no analytics provider and cover what the events do not, mail among it; the events cover what visitors do, which the logs do not.
-
-**Lines with no project.** In host mode an Admin App password recovery asked on the [central host](/developers-guide/configuration/environmental-variables#project-resolution) names no project and is served as the deployment ([Deployment § Serving several projects](/developers-guide/deployment#serving-several-projects-host-mode)). Its `call` line and its `mail` line, `"mail":"adminAppRecovery"` or, for an invited administrator, `"mail":"adminAppSignIn"`, carry `"scope":"deployment"` and no `project`, so the query above, which groups by `project`, counts them in a group whose project is empty. To count them alone, filter on `event_message like '%"scope":"deployment"%'`. A line of such a request that reports a failure carries the same scope.
+**Lines with no project.** Two requests are served as the deployment. In host mode an Admin App password recovery asked on the [central host](/developers-guide/configuration/environmental-variables#project-resolution) names no project ([Deployment § Serving several projects](/developers-guide/deployment#serving-several-projects-host-mode)), and in both modes the mail that tells a person of an invitation to administer an account or a project (`mail-admin-invitation`) names none. Their `call` lines and their `mail` lines, `"mail":"adminAppRecovery"` or, for an invited administrator, `"mail":"adminAppSignIn"` for the recovery and `"mail":"adminAppInvitation"` for the invitation, carry `"scope":"deployment"` and no `project`, so the query above, which groups by `project`, counts them in a group whose project is empty. To count them alone, filter on `event_message like '%"scope":"deployment"%'`. A line of such a request that reports a failure carries the same scope.
 
 ## Several hosts
 

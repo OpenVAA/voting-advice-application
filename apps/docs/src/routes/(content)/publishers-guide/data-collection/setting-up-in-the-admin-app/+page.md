@@ -118,6 +118,18 @@ When the authority publishes a corrected list, compare it in the same way. Rows 
 
 When all is ready, open **Settings**, choose **Project** and tick **Open to voters**. Then walk through the application yourself as a voter. Only candidates who are confirmed, and whose nomination is, are in the results.
 
+## If your project has a plan
+
+Whoever runs the service can give a project a plan, which sets limits and names the features it may use. A project without a plan has no limits and every feature. The Admin App tells you when a setting or a limit concerns you.
+
+- **Candidates and parties.** When their number is reached, no more can be added, and none can register. Those already there stay and can be edited. Parties count only when they use the Contestant App.
+- **Visits.** When the voters' visits are used up, new visitors see a page saying that the application is full instead of the questions and results. A visitor who was let in can go on.
+- **The days of the voter app** are counted from the first time you open it to voters. When they are over, voters see the page of a closed application.
+- **The days of candidates and parties** are counted from the first one who gets access. When they are over, they can read what they have written but not change it.
+- **Emails to many people.** An email that does not fit in what is left of the day's number is not sent. Sign-in links and other single emails always are.
+
+No limit closes the voter app on an election day or the day after it, and a plan can keep it open for a number of days before the election too. A setting that belongs to a feature outside the plan is kept but has no effect.
+
 ## Fill the project in with Excel
 
 Instead of going through the steps page by page, you can write everything into one Excel workbook. It suits long lists and work shared with colleagues.
