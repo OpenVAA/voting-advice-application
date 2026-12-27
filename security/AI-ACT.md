@@ -56,5 +56,5 @@ If a deployment is high-risk from 2027-12-02, the provider (whoever places the s
 2. Mark AI-written fields in the data (a `generatedBy` property the page renders as a label and exposes in the markup) for Article 50(2).
 3. Write `security/AI-ASSESSMENT.md`: why the matching is not an AI system, and the Article 6(3) assessment of the two features, signed and dated; revise when the final guidelines appear.
 4. Add risks and the duty to review to the Admin App's feature pages and the guide (Article 4).
-5. Have a lawyer read this page; ask the Finnish authority (Traficom is the reported single point of contact) or the AI Act Service Desk if the classification stays unclear.
+5. Have a lawyer read this page; ask the national market surveillance authority or the Commission's AI Act Service Desk if the classification stays unclear.
 6. Re-check when the Commission adopts the final high-risk guidelines.

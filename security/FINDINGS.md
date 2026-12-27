@@ -4,7 +4,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Severity.** _High_: a person with ordinary access, or none, can harm other users or their data. _Medium_: a missing layer of defence, or harm limited to availability or cost. _Low_: a gap in documentation or hygiene.
 
-**Status of this file:** in progress. Phases 311 to 316 contributed so far (GDPR in `GDPR.md`, the AI Act in `AI-ACT.md`). ASVS 5.0.0 Level 2: 253 requirements judged at `6be8b3771`, 131 pass, 38 partial, 36 fail, 35 not applicable, 13 the deployment's to meet. AISVS 1.01 Level 2: 167 requirements, 128 not applicable (no training, no model hosting, no agents, no vector store, no MCP server here), 8 pass, 4 partial, 26 fail, 1 the deployment's. Findings are numbered in the order found; Phase 319 orders them.
+**Status of this file:** in progress. Phases 311 to 318 contributed so far (GDPR in `GDPR.md`, the AI Act in `AI-ACT.md`, SOC 2, ISO 27001, supply chain, the Cyber Resilience Act and AWS in `OTHER-STANDARDS.md`). ASVS 5.0.0 Level 2: 253 requirements judged at `6be8b3771`, 131 pass, 38 partial, 36 fail, 35 not applicable, 13 the deployment's to meet. AISVS 1.01 Level 2: 167 requirements, 128 not applicable (no training, no model hosting, no agents, no vector store, no MCP server here), 8 pass, 4 partial, 26 fail, 1 the deployment's. Findings are numbered in the order found; Phase 319 orders them.
 
 ## F-001 No security response headers — High
 
@@ -333,3 +333,39 @@ Open findings of the security audit, most severe first within each phase's batch
 **Why it matters.** A deployer who turns the `llm` feature on is out of line with the Act today, and the software gives them no way to be in line.
 
 **Fix.** The review step, label and data mark of F-027; a written assessment of the classification; until then, the guide should say to keep the feature off in an election deployment.
+
+## F-037 The repository's own protections have gaps — Medium
+
+**Fails:** OpenSSF Scorecard (branch protection, pinned dependencies, SAST, security policy); SOC 2 CC8; ISO 27001 A.8.8, A.8.28.
+
+**What.** On `main`: no required status checks, administrators are exempt from the rules, and code-owner review is required while no CODEOWNERS file exists, so that rule does nothing. GitHub secret scanning and push protection are off on a public repository. 41 workflow steps use actions by tag, among them third-party ones (`trufflesecurity/trufflehog`, `changesets/action`, `supabase/setup-cli`) in workflows that hold publish or deploy rights. There is no static analysis (CodeQL) and no dependency audit in CI. The container image is built without provenance or SBOM.
+
+**Why it matters.** The repository publishes npm packages and deploys production. A stolen maintainer token or a retagged third-party action would reach both.
+
+**Fix (small).** Turn on secret scanning with push protection; require the CI checks and apply the rules to administrators; add CODEOWNERS for `apps/supabase`, `infra`, `.github` and `security`; pin every action by commit (Dependabot already updates them); add CodeQL and the audit step; publish image provenance.
+
+## F-038 The AWS reference deployment lacks audit logging and container hardening — Medium
+
+**Fails:** CIS AWS Foundations (logging, monitoring), CIS Docker 4.1; SOC 2 CC7; ISO 27001 A.8.9, A.8.15.
+
+**What.** The Terraform in `infra/` creates no CloudTrail trail, VPC flow logs, load balancer or CloudFront access logs, or WAF logging. The container runs as root with a writable root filesystem. The WAF has one rate rule and no managed rule groups. Load balancer deletion protection is off.
+
+**Why it matters.** After an incident there would be no record of who called what in the AWS account or which addresses hit the site, and a code-execution bug in the container would run as root.
+
+**Fix (small to medium).** `USER node` and a read-only root filesystem with a temp volume; an optional `audit_logging` module (trail, flow logs, access logs to an encrypted bucket with retention) on by default for production stages; the AWS managed common and known-bad-inputs rule groups in count mode first; deletion protection for production. Access logs hold network addresses: add them to the record of processing.
+
+## F-039 The organisational half of SOC 2 and ISO 27001 does not exist yet — Medium
+
+**Fails:** SOC 2 CC1 to CC5, CC9; ISO 27001 clauses 4 to 10, A.5, A.6.
+
+**What.** No named security owner, risk register, access reviews, vendor files, training record, incident drill or period of kept evidence. `security/POLICY.md` drafts the rules; nobody has adopted it.
+
+**Fix.** Decide whether a report is wanted and for what (the hosted service is the natural scope). If yes: name the owner, adopt the policy, start the evidence calendar of § 10, and plan a Type I report first. If no: the policy and this audit still serve as the answer to customers' security questionnaires.
+
+## F-040 No way to report a vulnerability, and no steward's policy under the Cyber Resilience Act — Medium
+
+**Fails:** Regulation (EU) 2024/2847 Article 24 (if the association is a steward); ISO 29147; OpenSSF security policy; ASVS V15.1.1 context.
+
+**What.** There is no `SECURITY.md`, no security contact, no private reporting channel (GitHub private vulnerability reporting is off), and no procedure for telling users and authorities about an exploited vulnerability. Reporting duties under the Act have applied since 2026-09-11.
+
+**Fix (small).** `SECURITY.md` with a contact address and GitHub private reporting, supported versions, response times from `POLICY.md` § 6; a short procedure for the 24-hour and 72-hour notifications; a lawyer's confirmation of the association's role under the Act.
