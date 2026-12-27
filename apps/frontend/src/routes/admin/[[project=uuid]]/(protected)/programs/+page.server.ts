@@ -7,7 +7,6 @@ import {
 } from '#lib/api/connectedPrograms.ts';
 import { ADMIN_GRANTS, hasAnyGrant, readSessionGrants } from '#lib/auth/index.ts';
 import { t } from '#lib/i18n/index.ts';
-import { buildRoute, loginRedirectTargetOf } from '#lib/routes/index.ts';
 import { isSwitchedOn } from '#lib/server/envSwitch.ts';
 import { env } from '#lib/server/privateEnv.ts';
 import type { RequestEvent } from '@sveltejs/kit';
@@ -82,15 +81,10 @@ async function asAdministrator<TReply>(event: RequestEvent, act: () => Promise<T
 }
 
 /** End the request unless the page is switched on and an administrator is signed in. */
-async function requireAdministrator({ locals, url }: Pick<RequestEvent, 'locals' | 'url'>): Promise<void> {
+async function requireAdministrator({ locals }: Pick<RequestEvent, 'locals'>): Promise<void> {
   requireSwitchedOn();
   const { session } = await locals.safeGetSession();
-  if (!session)
-    redirect(
-      303,
-      buildRoute({ route: 'AdminAppLogin', locale: locals.currentLocale, redirectTo: loginRedirectTargetOf(url) })
-    );
-  if (!hasAnyGrant(readSessionGrants(session), ADMIN_GRANTS)) error(403, t('error.403'));
+  if (!session || !hasAnyGrant(readSessionGrants(session), ADMIN_GRANTS)) error(403, t('error.403'));
 }
 
 function requireSwitchedOn(): void {

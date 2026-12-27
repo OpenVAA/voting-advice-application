@@ -104,13 +104,10 @@ describe('who may open the page', () => {
     expectAuthNotAsked();
   });
 
-  it('takes no action from a visitor with no session, and leads back to the request', async () => {
+  it('takes no action from a visitor with no session', async () => {
     for (const action of Object.values(actions)) {
       const opened = event(REQUEST_URL, { grants: null });
-      await expect(action(opened)).rejects.toMatchObject({
-        status: 303,
-        location: expect.stringMatching(/\/admin\/login\?redirectTo=admin%2Fprograms%3Fauthorization_id%3Dabc$/)
-      });
+      await expect(action(opened)).rejects.toMatchObject({ status: 403 });
       expect(framingOf(opened)).toBe('DENY');
     }
     expectAuthNotAsked();

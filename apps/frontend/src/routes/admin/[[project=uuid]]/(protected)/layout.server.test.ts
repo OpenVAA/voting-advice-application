@@ -566,8 +566,7 @@ describe("the Admin App's protected server load: the project choices", () => {
       status,
       default_locale: 'en',
       role: { scope, role },
-      permissions: [],
-      connectedProgramsEnabled: false
+      permissions: []
     };
   }
 
@@ -667,8 +666,7 @@ describe("the Admin App's protected server load: the project choices of three ad
       status: 'active' as const,
       default_locale: 'en',
       role: { scope, role },
-      permissions: [],
-      connectedProgramsEnabled: false
+      permissions: []
     };
   }
 
