@@ -1,6 +1,7 @@
 {
   "questions": {
     "additionalActions": "Further actions for this question",
+    "aiGenerated": "Written with AI and checked by the editors.",
     "answers": {
       "bothHaventAnswered": "Neither you nor {entity} has answered this question",
       "entityHasntAnswered": "{entity} hasn’t answered this question",

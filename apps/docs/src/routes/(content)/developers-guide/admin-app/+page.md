@@ -310,6 +310,14 @@ The home page, `/admin`, links to every page the user may open, from the same li
 
 Both generation tools run as jobs. Starting one records a job, runs it on the server with the admin's own session and stores the generated results in the questions' `custom_data`. They call OpenAI through `@openvaa/llm`, with the API key from the `LLM_OPENAI_API_KEY` server variable; without it a job fails. Both tools need the `llm` keyword among the project's enabled features (see Project administration above): without it the pages answer 404 and the server refuses to start a job, and when the list cannot be read the server refuses too.
 
+### Review of generated text
+
+Everything a generation tool stores is a draft. Each generated argument group, info section and term definition carries an `ai` member with the model's name, the time of generation and `approved: false`, and the data provider leaves such an item out of what it reads for the Voter App and the Contestant App, so no voter sees a draft. Each tool's page lists the drafts waiting for review, for every question and language, as plain text. An admin reads them and approves or discards them. An approved item keeps its `ai` member with `approved: true`: voters see it as plain text, never as markup, with a note that it was written with AI, and its element carries a `data-ai-generated` attribute for programs that read the page. An item without an `ai` member is one a person wrote, and is shown as before.
+
+A draft is hidden by the application, not by the database: it is part of the question's `custom_data`, which the public API serves. Do not generate text a voter must not be able to find.
+
+Argument condensation sends the candidates' comments to the model as data, in a message of their own apart from the instructions, each comment inside a marked block the instructions tell the model never to obey.
+
 ### Argument condensation
 
 `/admin/argument-condensation` condenses the comments candidates wrote with their answers to a question into short lists of arguments, such as the arguments for and against. The admin chooses an election, the questions or all opinion questions applicable to the election, and the language the arguments are written and stored in, which starts on the interface's language. The languages offered are the project's offered locales that condensation has prompts for; it has them for English and Finnish. The work is done by the [`@openvaa/argument-condensation`](https://github.com/OpenVAA/voting-advice-application/tree/main/packages/argument-condensation) package.

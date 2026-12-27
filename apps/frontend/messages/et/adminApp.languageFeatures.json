@@ -12,6 +12,23 @@
         "noElection": "Valige kõigepealt valimised.",
         "noQuestions": "Valige vähemalt üks küsimus."
       }
+    },
+    "review": {
+      "title": "Ülevaatust ootavad mustandid",
+      "description": "Need tekstid on kirjutanud keelemudel. Valijad ei näe neist ühtegi enne, kui need heaks kiidad. Loe iga tekst esmalt kandidaatide vastuste kõrval läbi: mudel võib mõne seisukoha välja jätta või seda moonutada. Heakskiidetud tekste näidatakse valijatele märkusega, et need on kirjutatud tehisintellekti abil.",
+      "none": "Ülevaatust ootavaid mustandeid ei ole.",
+      "loadingFailed": "Mustandeid ei saanud laadida. Uuesti proovimiseks laadi leht uuesti.",
+      "approve": "Kiida heaks",
+      "discard": "Lükka tagasi",
+      "approved": "Tekstid kiideti heaks ja on nüüd avaldatud.",
+      "discarded": "Mustandid lükati tagasi.",
+      "failed": "Muudatust ei saanud salvestada. Proovi uuesti.",
+      "generated": "Loodud {time} mudeliga {model}",
+      "kind": {
+        "arguments": "Argumendid",
+        "infoSections": "Teabeosad",
+        "terms": "Mõistete määratlused"
+      }
     }
   }
 }

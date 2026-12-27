@@ -12,6 +12,23 @@
         "noElection": "Valitse ensin vaalit.",
         "noQuestions": "Valitse vähintään yksi väittämä."
       }
+    },
+    "review": {
+      "title": "Tarkistusta odottavat luonnokset",
+      "description": "Nämä tekstit on kirjoittanut kielimalli. Äänestäjät eivät näe niitä ennen kuin hyväksyt ne. Lue jokainen teksti ensin ehdokkaiden vastauksia vasten: malli voi jättää pois tai vääristää näkemyksen. Hyväksytyt tekstit näytetään äänestäjille maininnalla, että ne on kirjoitettu tekoälyn avulla.",
+      "none": "Tarkistusta odottavia luonnoksia ei ole.",
+      "loadingFailed": "Luonnoksia ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
+      "approve": "Hyväksy",
+      "discard": "Hylkää",
+      "approved": "Tekstit hyväksyttiin ja ne on nyt julkaistu.",
+      "discarded": "Luonnokset hylättiin.",
+      "failed": "Muutosta ei voitu tallentaa. Yritä uudelleen.",
+      "generated": "Luotu {time} mallilla {model}",
+      "kind": {
+        "arguments": "Perustelut",
+        "infoSections": "Taustatieto-osiot",
+        "terms": "Termien määritelmät"
+      }
     }
   }
 }

@@ -12,6 +12,23 @@
         "noElection": "Select an election first.",
         "noQuestions": "Select at least one question."
       }
+    },
+    "review": {
+      "title": "Drafts waiting for review",
+      "description": "A language model wrote these texts. Voters see none of them until you approve them. Read each one against the candidates’ answers first: a model can leave out or distort a view. Approved texts are shown to voters with a note that they were written with AI.",
+      "none": "No drafts are waiting for review.",
+      "loadingFailed": "The drafts could not be loaded. Reload the page to try again.",
+      "approve": "Approve",
+      "discard": "Discard",
+      "approved": "The texts were approved and are now published.",
+      "discarded": "The drafts were discarded.",
+      "failed": "The change could not be saved. Try again.",
+      "generated": "Generated {time} with {model}",
+      "kind": {
+        "arguments": "Arguments",
+        "infoSections": "Info sections",
+        "terms": "Term definitions"
+      }
     }
   }
 }

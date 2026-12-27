@@ -1,3 +1,4 @@
+export * from './data/aiProvenance';
 export * from './data/argumentType';
 export * from './data/clientError';
 export * from './data/customData.type';

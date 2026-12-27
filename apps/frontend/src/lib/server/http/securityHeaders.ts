@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 
 /** The path prefixes of the apps people sign in to and of the API. No other site may frame them. The Voter App stays frameable, so that a publisher can embed it. */
 const UNFRAMEABLE_PATH = /^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?(?:admin|contestant|api|auth)(?:\/|$)/;

@@ -20,11 +20,12 @@
 -->
 
 <script lang="ts">
-  import { getCustomData } from '@openvaa/app-shared';
+  import { aiProvenanceOf, getCustomData } from '@openvaa/app-shared';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { hasArguments } from '#lib/utils/questions/index.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
+  import AiGeneratedLabel from './AiGeneratedLabel.svelte';
   import { Expander } from '../expander';
   import { QuestionArguments } from '.';
   import type { Snippet } from 'svelte';
@@ -65,10 +66,17 @@
   </div>
   {#if infoSections?.length || hasArguments(question) || terms?.length}
     <div class="prose">
-      {#each infoSections ?? [] as { title, content }, index}
+      {#each infoSections ?? [] as infoSection, index}
+        {@const { title, content } = infoSection}
         {#if title}
           {#snippet infoSectionBody()}
-            {@html sanitizeHtml(content)}
+            <!-- A language model's text is shown as text: markup in it is never interpreted. -->
+            {#if aiProvenanceOf(infoSection)}
+              <p class="whitespace-pre-line">{content}</p>
+              <AiGeneratedLabel />
+            {:else}
+              {@html sanitizeHtml(content)}
+            {/if}
           {/snippet}
           <!-- Per-infoSection testid (keyed by index) so the E2E
                expectInfoSections([...]) reader can enumerate sections. -->
@@ -91,7 +99,14 @@
           <dl>
             {#each terms as term, index (index)}
               <dt class="mt-md font-bold first:mt-0">{term.title || term.triggers[0]}</dt>
-              <dd class="ps-lg">{@html sanitizeHtml(term.content)}</dd>
+              <dd class="ps-lg">
+                {#if aiProvenanceOf(term)}
+                  {term.content}
+                  <AiGeneratedLabel />
+                {:else}
+                  {@html sanitizeHtml(term.content)}
+                {/if}
+              </dd>
             {/each}
           </dl>
         {/snippet}

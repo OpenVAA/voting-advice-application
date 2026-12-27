@@ -1,6 +1,7 @@
 {
   "questions": {
     "additionalActions": "Lisää toimintoja tähän väittämään liittyen",
+    "aiGenerated": "Tekoälyn avulla kirjoitettu ja toimituksen tarkistama.",
     "answers": {
       "bothHaventAnswered": "Sinä ja {entity} ette ole vastanneet tähän väittämään",
       "entityHasntAnswered": "{entity} ei ole vastannut tähän väittämään",

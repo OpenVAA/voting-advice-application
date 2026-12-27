@@ -12,6 +12,23 @@
         "noElection": "Sélectionnez d’abord une élection.",
         "noQuestions": "Sélectionnez au moins une question."
       }
+    },
+    "review": {
+      "title": "Brouillons en attente de relecture",
+      "description": "Ces textes ont été rédigés par un modèle de langage. Les électeurs n’en voient aucun tant que vous ne les avez pas approuvés. Lisez d’abord chaque texte en regard des réponses des candidats : un modèle peut omettre ou déformer un point de vue. Les textes approuvés sont présentés aux électeurs avec une mention indiquant qu’ils ont été rédigés avec l’aide de l’IA.",
+      "none": "Aucun brouillon n’est en attente de relecture.",
+      "loadingFailed": "Les brouillons n’ont pas pu être chargés. Rechargez la page pour réessayer.",
+      "approve": "Approuver",
+      "discard": "Rejeter",
+      "approved": "Les textes ont été approuvés et sont maintenant publiés.",
+      "discarded": "Les brouillons ont été rejetés.",
+      "failed": "La modification n’a pas pu être enregistrée. Réessayez.",
+      "generated": "Généré {time} avec {model}",
+      "kind": {
+        "arguments": "Arguments",
+        "infoSections": "Sections d’information",
+        "terms": "Définitions des termes"
+      }
     }
   }
 }

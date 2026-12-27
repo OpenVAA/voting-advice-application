@@ -132,7 +132,7 @@ function createEvent(
   { origin = ORIGIN, projectId = PROJECT_ID }: { origin?: string; projectId?: string | null } = {}
 ) {
   // Every flow carries the nonce the provider stub answers with, unless the test names the cookie itself; `NO_NONCE` leaves it out.
-  const flowCookies = { [COOKIE.oidcNonce]: STUB_NONCE, ...initialCookies };
+  const flowCookies: Record<string, string> = { [COOKIE.oidcNonce]: STUB_NONCE, ...initialCookies };
   if (flowCookies[COOKIE.oidcNonce] === NO_NONCE) delete flowCookies[COOKIE.oidcNonce];
   const store = new Map(Object.entries(flowCookies));
   const url = new URL(`${origin}/api/oidc/callback?${query}`);

@@ -29,7 +29,7 @@ This is a dynamic component, because it accesses the settings via `AppContext` a
 -->
 
 <script lang="ts">
-  import { getCustomData } from '@openvaa/app-shared';
+  import { aiProvenanceOf, getCustomData } from '@openvaa/app-shared';
   import { CategoryTag } from '#lib/components/categoryTag/index.ts';
   import { ElectionTag } from '#lib/components/electionTag/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
@@ -72,7 +72,10 @@ This is a dynamic component, because it accesses the settings via `AppContext` a
     const parts = triggers ? question.text.split(new RegExp(`(${triggers.join('|')})`)) : [question.text];
     return parts.map<TitlePart>((part) => {
       const term = terms?.find((t) => t.triggers?.includes(part));
-      return term ? { text: part, explanation: term.content, title: term.title } : { text: part };
+      if (!term) return { text: part };
+      // A term a language model defined says so in its definition, which is shown as text.
+      const explanation = aiProvenanceOf(term) ? `${term.content} (${t('questions.aiGenerated')})` : term.content;
+      return { text: part, explanation, title: term.title };
     });
   }
 </script>
