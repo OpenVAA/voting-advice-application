@@ -120,7 +120,9 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Why it matters.** An administrator can change questions, candidates' data and what voters see during an election. One phished or reused password is enough. For Level 2 this is a plain requirement.
 
-**Fix (medium).** TOTP through Supabase Auth for the Admin App: enrolment page, a challenge at sign-in, a database rule that Admin grants count only in a session of assurance level 2, and recovery through another administrator. Contestants can stay single-factor by a documented decision, or use the bank sign-in.
+**Fix (medium).** TOTP through Supabase Auth for the Admin App: enrolment page, a challenge at sign-in, a database rule that Admin grants count only in a session of assurance level 2, and recovery through another administrator. Contestants stay single-factor: see the decision below.
+
+**Decision (operator, 2026-12-27): contestants stay single-factor.** A candidate or a party's representative signs in with a password, a mailed link or the bank sign-in, and is not asked for a second factor. This sets ASVS V6.3.3 aside for contestants only, as an exception under `POLICY.md` § 8. _Reason:_ contestants are many, use the application for a short time before one election, and a second factor would keep a share of them from answering. _What limits the risk:_ a contestant can change only their own profile and answers; the bank sign-in is offered where a deployment has it; a password is checked against breached-password lists; answers can be locked before the election. _Accepted by:_ the operator. _Review by:_ 2027-06-27. The decision does not cover administrators or the hosted service's staff, for whom the finding stands.
 
 ## F-012 The bank sign-in skips three standard token checks — Medium
 
