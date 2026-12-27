@@ -182,6 +182,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-017 A connected program gets the administrator's whole access — Medium
 
+**Status (2026-12-27): a fix is built in draft pull request #1027, switched off, not merged and not deployed.** A connected program's token gets a database role with no rights; only listed request kinds sent with the server's secret get through, limited to the projects the administrator picked and read-only unless they chose otherwise. Not checked on a hosted project. The finding stays open here until that lands on this branch.
+
 **Fails:** ASVS V10.3.2 (partial).
 
 **What.** With `CONNECTED_PROGRAMS=true`, a program the administrator allows receives a token that the database treats exactly as the administrator. The token's `client_id` is read by the frontend (`verifiedToken.ts`) but no database rule uses it, and OAuth scopes do not narrow access. A removed program's token works until it expires, up to an hour. The feature is off by default.
@@ -210,7 +212,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small to medium).** A key table in `security/` (key, purpose, algorithm, where stored, owner, rotation interval, how to rotate), a rotation runbook in the deployment guide, 3072-bit RSA required for new provider keys, and the decryption pinned to `RSA-OAEP-256`.
 
-**Status (2026-12-27).** The key table is `security/KEYS.md`, with proposed intervals that await the operator's decision. The rotation runbook existed already in the operations guide; it now has `infra/scripts/rotate-secret.sh`, which runs and checks seven procedures and is tested against stand-ins of the tools, not yet against a live deployment. The decryption is not yet pinned to `RSA-OAEP-256`. The 3072-bit rule is written in the key table; no code enforces it.
+**Status (2026-12-27): fixed on the audit branch.** The key table is `security/KEYS.md`, with intervals the operator accepted on 2026-12-27. The rotation runbook existed already in the operations guide; it now has `infra/scripts/rotate-secret.sh`, which runs and checks seven procedures and is tested against stand-ins of the tools, not yet against a live deployment. The `identity-callback` function accepts `RSA-OAEP-256` alone as the ID token's key wrap; the frontend's shared decryption uses the algorithm its configured key declares. The 3072-bit rule is written in the key table; no code enforces it.
 
 ## F-020 Plain HTTP between the load balancer and the container — Low
 
