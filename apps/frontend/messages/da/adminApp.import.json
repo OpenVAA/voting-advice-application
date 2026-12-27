@@ -283,7 +283,16 @@
       ],
       "linksKept": "{field}: i filen mangler {ids}. De gemte links bevares.",
       "linksRemoved": "{field}: i filen mangler {ids}, så disse links fjernes.",
-      "skippedSheets": "Filen har ark, som importen ikke kender: {sheets}. De importeres ikke."
+      "skippedSheets": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Filen har et ark, som importen ikke kender: {sheets}. Det importeres ikke.",
+            "count=*": "Filen har ark, som importen ikke kender: {sheets}. De importeres ikke."
+          }
+        }
+      ]
     },
     "links": {
       "remove": [

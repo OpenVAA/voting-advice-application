@@ -42,6 +42,15 @@ export function textsFor(text: (code: string) => string): Record<string, string>
   return Object.fromEntries(staticSettings.supportedLocales.map(({ code }) => [code, text(code)]));
 }
 
+/**
+ * A text in every project locale: as it is in English, and followed by the locale's code in the others.
+ *
+ * @param text - The English text.
+ */
+export function inEveryLocale(text: string): Record<string, string> {
+  return textsFor((code) => (code === 'en' ? text : `${text} (${code})`));
+}
+
 /** The test ids of the question list, as the page carries them. Row-level ids repeat per row: a spec scopes them by the section's `data-category-id` and by the row header's text. */
 export const LIST_TEST_IDS = Object.freeze({
   status: 'admin-questions-status',

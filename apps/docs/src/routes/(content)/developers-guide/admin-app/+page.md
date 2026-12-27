@@ -17,9 +17,9 @@ The database's row-level security decides what an admin may read or write (see [
 
 `/admin/setup`, offered on the Admin home page, asks an administrator of an empty project for its languages, elections, constituency arrangement and ways of registering, and writes the project settings, the app settings, the elections and the constituency groups from the answers. It needs `project.edit_project_settings`, `project.edit_app_settings` and `project.edit_structure`.
 
-- **Fixed external ids:** the rows it makes are `election-1` and so on, and `whole-area`, `districts`, `districts-1` and so on, `larger-areas` or `smaller-areas`. Taking the setup again therefore changes the same rows, and deletes those the new answers no longer make.
+- **Fixed external ids:** the rows it makes are `election-1` and so on, and `whole-area`, `districts`, `districts-1` and so on, `larger-areas` or `smaller-areas`. An election keeps its number when others are removed, and a removed one's is not given again while the wizard is open. Taking the setup again therefore changes the same rows, and deletes those the new answers no longer make.
 - **When it is refused:** once the project has a question category, a candidate, an organization, an alliance or a faction, or an election or constituency group with another external id. The local seed holds a test candidate, so on a fresh local database delete that candidate to see the setup.
-- **Order:** languages, app settings, removed rows, then the structure in one transaction. A setup that failed half-way is repeated as it is.
+- **Order:** languages, app settings, the structure in one transaction, and last the deletion of the rows no longer made. A setup that failed half-way is repeated as it is. The list of entity types in the results stays as it is, unless the entity types that are nominated change.
 
 ## Branding
 
@@ -273,7 +273,18 @@ No user writes, changes or deletes a row.
 
 `/admin/project-file`, **Whole project** in the menu, moves a project's whole content in one file, an Excel workbook (the default) or JSON: the electoral structure, the questions and the entities, with nominations and, unless the admin unticks them, answers. Importing it into another project shows voters the same content. The page is for the holders of `project.edit_structure`, and the database asks for the permission of each part the file writes. Images, the app settings, the translation overrides and accounts are not in the file. The limit is 12 MB and 5,000 rows. A downstream's server code does the same with `exportProject` and `importProject` of the [downstream contract](/developers-guide/configuration/downstream-contract), which also answer what was left out.
 
-The workbook has a sheet per collection, in the [workbook form](/developers-guide/backend/question-interchange-format#the-workbook-form) of the project format, and a `guide` sheet before them. By default it has only the sheets and columns the project needs; the Columns setting adds the rest. `lib/admin/project/projectWorkbook.ts` derives each column's drop-down list, limits, input message and highlight from the fields of the format, so they say what the import checks. The import reads the sheets together and then goes through the same preview, server check and commit as a JSON file, and each row and problem is named by its sheet and row.
+The workbook has a sheet per collection, in the [workbook form](#the-workbook-form) of the project format, and a `guide` sheet before them. By default it has only the sheets and columns the project needs; the Columns setting adds the rest. The sheet of an entity type has a numbered set of nomination columns, `nominations.1.*`, `nominations.2.*` and so on, for each election that admits the type, and an answer column for each published question the type can answer, image questions excepted. `lib/admin/project/projectWorkbook.ts` derives each column's drop-down list, limits, input message and highlight from the fields of the format, so they say what the import checks. The import reads the sheets together and then goes through the same preview, server check and commit as a JSON file, and each row and problem is named by its sheet and row.
+
+#### The workbook form
+
+A format of several collections, such as `openvaa-project`, also has a form with a sheet per collection, named after the collection. `flattenSheets` writes it and `parseImportSheets` reads it, joining the sheets into the [table form](/developers-guide/backend/question-interchange-format#the-table-form) and reading that with the same rules.
+
+- **Header.** Each sheet has a column per field without `format_version` and `kind`, which the sheet's name makes needless. The version is on the sheet `guide`, in a row `format_version`, and a file without it is read as the current version. Another sheet the format does not know is left out with a notice.
+- **Lists.** A cell that holds several external ids or fixed values is written as `area-1, area-2`. The JSON list is read too.
+- **Constituency groups.** A constituency names its groups in a `constituency_groups` column of its own sheet, and the sheet of groups has no `constituencies` column. The format's `sheetLinks` says which links are turned around so. A group that the column names must have a row of its own or be stored, and a stored link that the column leaves out is kept unless the admin chooses to remove it.
+- **Choices.** A question's choices are declared by the columns `choices.<id>.label.<locale>` alone, in their order, and the choices of a `singleChoiceOrdinal` question without any `normalizableValue` get 1, 2, 3 and so on. A `choices` column is there only when a stored question has something the choice columns cannot hold.
+- **Dates.** A date cell in a column of dates or answers is read as `YYYY-MM-DD`; in any other column it is an error of its row.
+- **Issues.** Each row and issue carries its `place`, the sheet and the row as the spreadsheet program numbers it.
 
 ## Adding a collection
 
@@ -332,15 +343,20 @@ Argument condensation sends the candidates' comments to the model as data, in a 
 
 ## Connected programs
 
-An administrator can allow another program, such as an AI assistant, to act for them. The page `/admin/programs` asks for the permission and lists the programs allowed so far, each with a button that removes it. It is for a deployment that adds [endpoints](/developers-guide/configuration/downstream-contract#api-endpoints) such programs call; upstream has none, and the page answers 404 unless `CONNECTED_PROGRAMS` is `true`.
+An administrator can allow another program, such as an AI assistant, to act for them. The page `/admin/programs` asks for the permission and lists the programs allowed so far, each with a button that removes it. It opens inside a project, as the other Admin App pages do: on the central host its address without a project leads to the caller's first one, with the program's request kept. So an administrator with no project cannot open it. It is for a deployment that adds [endpoints](/developers-guide/configuration/downstream-contract#api-endpoints) such programs call; upstream has none, and the page answers 404 unless `CONNECTED_PROGRAMS` is `true`.
 
 Supabase Auth's [OAuth 2.1 server](https://supabase.com/docs/guides/auth/oauth-server) does the rest: it takes the program's request, sends the administrator to the page and issues the program's token. To switch it on:
 
-1. In `apps/supabase/supabase/config.toml`, set `enabled = true` under `[auth.oauth_server]`. `authorization_url_path` is already `/admin/programs`, and it is joined to `site_url`, which in host mode must be the central host. In a hosted project the same three settings are `oauth_server_enabled`, `oauth_server_authorization_path` and `oauth_server_allow_dynamic_registration` of the auth configuration. The Terraform module does not send them yet, and the hosted API has not been tried with them.
+1. On a local stack, in `apps/supabase/supabase/config.toml`, set `enabled = true` under `[auth.oauth_server]`. `authorization_url_path` is already `/admin/programs`, and it is joined to `site_url`, which in host mode must be the central host.
+
+   It cannot be switched on in a hosted project yet. There the settings are `oauth_server_enabled`, `oauth_server_authorization_path` and `oauth_server_allow_dynamic_registration` of the auth configuration, which the Terraform module alone writes, and the module does not send these three. When it does, it must send the enabled flag and the path together, because the hosted API refuses one without the other. Until then, leave `config.toml` as it is on a branch that is deployed, because the hosted-settings probe compares the two. No OAuth sign-in has been tried against a hosted project.
+
 2. Set `CONNECTED_PROGRAMS=true` for the frontend.
 3. Register each program with Supabase Auth, or set `allow_dynamic_registration = true` to let programs register themselves. Anyone can then register one under any name, so the page tells the administrator that the program chose its own.
 
-**What an allowed program can do.** Its token is the user's own with the program's id in the claim `client_id`, so it reaches everything the user can, in every project, through the endpoints and through Supabase's own API. The scopes a program asks for do not limit that. To narrow it, compare `auth.jwt() ->> 'client_id'` in the database's policies and functions. Removing a program ends its sessions, and `readBearerCaller` refuses its token at once; Supabase's data API, which checks only the signature, accepts the token until it expires.
+**What an allowed program can do.** Its token is the user's own with the program's id in the claim `client_id`, so it reaches everything the user can, in every project, through the endpoints and through Supabase's own API. The scopes a program asks for do not limit that. To narrow it, compare `auth.jwt() ->> 'client_id'` in the database's policies and functions. Removing a program ends its sessions, and `readBearerCaller` refuses its token at once; Supabase's data API, which checks only the signature, accepts the token until it expires. A removed program can therefore keep the access it already has for up to an hour, the token's lifetime (`jwt_expiry`).
+
+**Switching it off.** While `CONNECTED_PROGRAMS` is not `true`, `readBearerCaller` refuses the token of every program, so the endpoints under `/api/ext` that use it answer them 401. A token of the user's own sign-in is still accepted. The switch does not stop a program that was allowed earlier from using Supabase's own API. So have each administrator remove their programs before you switch it off, since the page goes with it, and switch off Supabase Auth's OAuth server too.
 
 ## Downstream pages
 

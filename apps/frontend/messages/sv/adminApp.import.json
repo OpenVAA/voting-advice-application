@@ -283,7 +283,16 @@
       ],
       "linksKept": "{field}: i filen saknas {ids}. De sparade länkarna behålls.",
       "linksRemoved": "{field}: i filen saknas {ids}, så länkarna tas bort.",
-      "skippedSheets": "Filen har blad som importen inte känner till: {sheets}. De importeras inte."
+      "skippedSheets": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Filen har ett blad som importen inte känner till: {sheets}. Det importeras inte.",
+            "count=*": "Filen har blad som importen inte känner till: {sheets}. De importeras inte."
+          }
+        }
+      ]
     },
     "links": {
       "remove": [

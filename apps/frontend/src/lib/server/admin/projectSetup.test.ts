@@ -8,13 +8,13 @@ import type { GrantPermission } from '@openvaa/app-shared';
 import type { SetupAnswers } from '#lib/admin/setup/projectSetup.ts';
 
 const ACCESS = { admitted: true, permissions: null };
-const OPTIONS = { pool: ['en', 'fi'], modes: ['email', 'code'] as const };
+const OPTIONS = { pool: ['en', 'fi', 'sv'], modes: ['email', 'code'] as const };
 
 const ANSWERS: SetupAnswers = {
   locales: ['en', 'fi'],
   defaultLocale: 'fi',
-  elections: [{ ...emptyElection(), name: { fi: 'Valtuusto' } }],
-  area: 'shared',
+  elections: [{ ...emptyElection(1), name: { fi: 'Valtuusto' } }],
+  arrangement: 'shared',
   groupNames: { districts: { fi: 'Piirit' } },
   registration: { candidate: { registrationModes: ['email'] } }
 };
@@ -121,11 +121,39 @@ describe('saveProjectSetup', () => {
       ['constituency_groups', 'g1'],
       ['constituencies', 'c1']
     ]);
+    expect(writer.calls).toEqual(['languages', 'settings', 'structure', 'delete', 'delete', 'delete']);
+  });
+
+  it.each<[string, Rows, boolean]>([
+    ['writes what the results list for a project without elections', {}, true],
+    [
+      'writes what the results list when who is nominated changes',
+      { elections: [{ id: 'e1', external_id: 'election-1', nomination_shape: 'candidate_only' }] },
+      true
+    ],
+    [
+      'keeps what the results were set to list when the same are nominated',
+      { elections: [{ id: 'e1', external_id: 'election-1', nomination_shape: ANSWERS.elections[0].shape }] },
+      false
+    ]
+  ])('%s', async (_, rows, written) => {
+    const writer = writerOf(rows);
+    writer.getStoredSettings.mockResolvedValue({ type: 'success', settings: { results: { sections: ['candidate'] } } });
+    expect(await saveProjectSetup(writer as never, formOf(ANSWERS), OPTIONS)).toMatchObject({ type: 'created' });
+    const changes = writer.saveAppSettings.mock.calls[0][1] as Array<{ path: Array<string> }>;
+    expect(changes.some(({ path }) => path.join('.') === 'results.sections')).toBe(written);
+  });
+
+  it('removes nothing when the structure is not stored', async () => {
+    const writer = writerOf({ constituency_groups: [{ id: 'g1', external_id: 'whole-area' }] });
+    writer.importProject.mockResolvedValueOnce({ type: 'failure' } as never);
+    expect(await saveProjectSetup(writer as never, formOf(ANSWERS), OPTIONS)).toMatchObject({ status: 500 });
+    expect(writer.deleteCollectionRow).not.toHaveBeenCalled();
   });
 
   it.each<[string, unknown, number, string]>([
     ['answers of another form', { locales: 'fi' }, 400, 'error'],
-    ['incomplete answers', { ...ANSWERS, area: null }, 422, 'invalid']
+    ['incomplete answers', { ...ANSWERS, arrangement: null }, 422, 'invalid']
   ])('writes nothing for %s', async (_, answers, status, type) => {
     const writer = writerOf();
     const reply = await saveProjectSetup(writer as never, formOf(answers), OPTIONS);

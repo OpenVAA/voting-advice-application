@@ -145,7 +145,7 @@ export async function importProject(
   document: unknown,
   { locales, confirmed = false, removeLinks = false }: ProjectImportOptions
 ): Promise<ProjectImportOutcome> {
-  const planned = await planImport(writer, document, { locales, removeLinks });
+  const planned = await planProjectImport(writer, document, { locales, removeLinks });
   if (planned.type !== 'planned') return planned;
   const { plan, read } = planned;
   const report = reportOf(plan);
@@ -169,7 +169,7 @@ export async function previewProjectImport(
   document: unknown,
   { locales, removeLinks = false }: Omit<ProjectImportOptions, 'confirmed'>
 ): Promise<ProjectImportPreviewOutcome> {
-  const planned = await planImport(writer, document, { locales, removeLinks });
+  const planned = await planProjectImport(writer, document, { locales, removeLinks });
   if (planned.type !== 'planned') return planned;
   const { plan } = planned;
   return {
@@ -189,7 +189,7 @@ export async function previewProjectImport(
  * Read a document and the project, and plan the import of one into the other.
  * @returns The plan with what it was made against, or why there is none: a row that cannot be imported among the reasons.
  */
-async function planImport(
+async function planProjectImport(
   writer: ProjectReadWriter,
   document: unknown,
   { locales, removeLinks }: Required<Omit<ProjectImportOptions, 'confirmed'>>

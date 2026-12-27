@@ -2,7 +2,7 @@
 
 # Admin project setup
 
-The wizard that sets an empty project up. Once it has, the page is loaded anew, because its address and the app's own language list may have changed; it then says so and lists what to do next, and the answers can still be changed. A project with content of its own has no wizard. Each setup that lands sends `adminProject_setUp` with the number of `elections` and the `area`.
+The wizard that sets an empty project up. Once it has, the page is loaded anew, because its address and the app's own language list may have changed; it then says so and lists what to do next, and the answers can still be changed. A project with content of its own has no wizard. Each setup that lands sends `adminProject_setUp` with the number of `elections` and the `arrangement`.
 -->
 
 <script lang="ts">
@@ -14,6 +14,7 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
   import { SetupWizard } from '#lib/admin/setup/components/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { page } from '$app/state';
   import type { SetupAnswers } from '#lib/admin/setup/projectSetup.ts';
   import type { SetupReply } from '#lib/admin/setup/setupReply.type.ts';
   import type { Route } from '#lib/routes/index.ts';
@@ -25,45 +26,33 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
   // `t`, `getRoute` and `track` are stable references.
   const { t, getRoute, track } = getAdminContext();
 
-  /** Whether the page was loaded anew after a setup, and shows what to do next in place of the wizard. */
-  let done = $state(false);
+  /** Whether the page was loaded anew after a setup, and shows what to do next in place of the wizard. Read from the address at once, so that the wizard is not shown first. */
+  let done = $state(page.url.searchParams.has('created'));
+  /** Whether the setup is told in the status line, which has to be on the page, empty, before its message. */
+  let announced = $state(false);
+  /** Whether the wizard was opened from the list of what to do next, and takes the focus of the button that did it. */
+  let reopened = $state(false);
   onMount(() => {
-    done = takeOutcome() === 'created';
+    announced = takeOutcome() === 'created';
   });
 
   const setup = $derived(data.setup);
-  const area = $derived(setup && setup.state !== 'closed' ? setup.answers.area : null);
+  const arrangement = $derived(setup && setup.state !== 'closed' ? setup.answers.arrangement : null);
 
-  const nextSteps = $derived<Array<{ text: TranslationKey; links: Array<{ route: Route; title: TranslationKey }> }>>([
-    ...(area === 'single'
-      ? []
-      : [
-          {
-            text: 'adminApp.setup.done.constituencies' as const,
-            links: [
-              { route: 'AdminAppConstituencies' as const, title: 'adminApp.structure.constituencies.title' as const },
-              {
-                route: 'AdminAppConstituencyGroups' as const,
-                title: 'adminApp.structure.constituencyGroups.title' as const
-              }
-            ]
-          }
-        ]),
-    {
-      text: 'adminApp.setup.done.questions',
-      links: [{ route: 'AdminAppQuestions', title: 'adminApp.questions.title' }]
-    },
-    {
-      text: 'adminApp.setup.done.contestants',
-      links: [{ route: 'AdminAppContestants', title: 'adminApp.contestants.title' }]
-    }
-  ]);
-
-  function handleCreated({ elections, area }: SetupAnswers, href: string): void {
-    track('adminProject_setUp', { elections: elections.length, area: area! });
+  function handleCreated({ elections, arrangement }: SetupAnswers, href: string): void {
+    track('adminProject_setUp', { elections: elections.length, arrangement: arrangement! });
     window.location.assign(withOutcome(href, 'created'));
   }
+
+  function reopen(): void {
+    done = false;
+    reopened = true;
+  }
 </script>
+
+{#snippet link(route: Route, title: TranslationKey)}
+  <Button href={getRoute.current(route)} class="w-auto" text={t(title)} icon="next" iconPos="right" />
+{/snippet}
 
 <AdminPage title={t('adminApp.setup.title')}>
   {#snippet ingress()}
@@ -76,7 +65,7 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
     <StatusBanner
       tone="success"
       dismissible={false}
-      message={done ? t('adminApp.setup.done.message') : ''}
+      message={done && announced ? t('adminApp.setup.done.message') : ''}
       data-testid="admin-setup-done" />
     {#if setup?.state === 'closed'}
       <p data-testid="admin-setup-closed">{t('adminApp.setup.closed')}</p>
@@ -85,19 +74,30 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
       <section class="gap-md flex flex-col">
         <h2 class="text-lg font-bold">{t('adminApp.setup.done.next')}</h2>
         <ol class="gap-lg ps-lg flex list-decimal flex-col">
-          {#each nextSteps as { text, links } (text)}
+          {#if arrangement !== 'single'}
             <li>
               <div class="flex flex-col items-start">
-                <p>{t(text)}</p>
-                {#if text === 'adminApp.setup.done.constituencies' && area === 'nested'}
+                <p>{t('adminApp.setup.done.constituencies')}</p>
+                {#if arrangement === 'nested'}
                   <p>{t('adminApp.setup.done.nested')}</p>
                 {/if}
-                {#each links as { route, title } (route)}
-                  <Button href={getRoute.current(route)} class="w-auto" text={t(title)} icon="next" iconPos="right" />
-                {/each}
+                {@render link('AdminAppConstituencies', 'adminApp.structure.constituencies.title')}
+                {@render link('AdminAppConstituencyGroups', 'adminApp.structure.constituencyGroups.title')}
               </div>
             </li>
-          {/each}
+          {/if}
+          <li>
+            <div class="flex flex-col items-start">
+              <p>{t('adminApp.setup.done.questions')}</p>
+              {@render link('AdminAppQuestions', 'adminApp.questions.title')}
+            </div>
+          </li>
+          <li>
+            <div class="flex flex-col items-start">
+              <p>{t('adminApp.setup.done.contestants')}</p>
+              {@render link('AdminAppContestants', 'adminApp.contestants.title')}
+            </div>
+          </li>
         </ol>
         <div class="flex flex-col items-start">
           <p>{t('adminApp.setup.done.workbook')}</p>
@@ -113,7 +113,7 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
       <Button
         class="w-auto self-start"
         text={t('adminApp.setup.done.change')}
-        onclick={() => (done = false)}
+        onclick={reopen}
         data-testid="admin-setup-change" />
     {:else if setup}
       <SetupWizard
@@ -123,7 +123,8 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
         openForVoters={setup.openForVoters}
         reply={form as SetupReply | null}
         cancelHref={getRoute.current('AdminAppHome')}
-        onCreated={handleCreated} />
+        onCreated={handleCreated}
+        focusOnMount={reopened} />
     {/if}
   </div>
 </AdminPage>

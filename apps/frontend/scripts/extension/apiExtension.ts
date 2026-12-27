@@ -1,6 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { isRegularFile, refuseSymbolicLink, registry, requireSegmentName, walkModules } from './adminExtension.ts';
+import {
+  isRegularFile,
+  refuseSymbolicLink,
+  registry,
+  requireDirectory,
+  requireSegmentName,
+  walkModules
+} from './overlayModules.ts';
 import {
   API_ENDPOINT_MODULE,
   API_EXTENSION_DIR,
@@ -47,7 +54,7 @@ export function scanApiExtension({ overlayDir }: { overlayDir: string }): ApiExt
   const stats = lstatOrNull(dir);
   if (!stats) return { dir: null, endpoints: [] };
   refuseSymbolicLink(dir, stats);
-  if (!stats.isDirectory()) throw new Error(`${dir} must be a directory.`);
+  requireDirectory(dir, stats);
 
   const endpoints: Array<ApiEndpointScan> = [];
   for (const name of fs.readdirSync(dir).sort()) {

@@ -19,6 +19,14 @@ export interface EffectiveProjectLocales {
 }
 
 /**
+ * The locales a project offers, the default first and the others in their order.
+ * @param project - What the project offers.
+ */
+export function defaultLocaleFirst({ defaultLocale, locales }: EffectiveProjectLocales): Array<string> {
+  return [defaultLocale, ...locales.filter((locale) => locale !== defaultLocale)];
+}
+
+/**
  * The locales a project offers and its default.
  *
  * - A `null` stored list offers the whole pool.

@@ -22,7 +22,7 @@ import type { ImportItem } from './importValues';
  * - A dotted value sets one nested value: a choice's label locale or value, matched by its id, or one key path of an object or a colour.
  * - On a sheet of a workbook, which has no `choices` cell unless one is needed, the choice columns alone declare the choices, in the columns' order, and an ordinal question none of whose choices has a value gets 1, 2, 3 and so on.
  * - A list of records and the answers to questions are left to the collection's import rules.
- * - A list of links is joined with the stored one, or replaces it when the admin chose to remove the links the file leaves out.
+ * - A list of links is joined with the stored one, or replaces it when the admin chose to remove the links the file leaves out. An empty list counts only where the source declares it.
  * - Every other key is replaced, apart from the keys the collection's import rules decide, which are left as stored.
  *
  * The merged item is not validated here; the planner runs it through the collection's schema.
@@ -70,7 +70,7 @@ export type MergeEntry = {
   item: ImportItem;
   /** The item's dotted values. */
   paths: ReadonlyArray<ImportPathValue>;
-  source: Pick<ImportSource, 'columns' | 'place'>;
+  source: Pick<ImportSource, 'columns' | 'declared'>;
 };
 
 /**
@@ -84,7 +84,7 @@ export type MergeEntry = {
 export function mergeItem(
   collection: InterchangeCollection,
   stored: Readonly<ImportItem> | undefined,
-  { item: patch, paths, source: { columns: sourceColumns, place } }: MergeEntry,
+  { item: patch, paths, source: { columns: sourceColumns, declared = [] } }: MergeEntry,
   options: MergeOptions
 ): MergeResult {
   const { fields, kind, localizedKeys, pathRoots } = collection;
@@ -164,14 +164,14 @@ export function mergeItem(
       else delete merged[key];
     } else if (fields[key]?.type === 'object' && isPlainObject(value)) {
       if (Object.keys(value).length > 0) merged[key] = { ...(isPlainObject(merged[key]) ? merged[key] : {}), ...value };
-    } else if (options.linkKeys?.includes(key) && Array.isArray(value) && (value.length > 0 || place))
+    } else if (options.linkKeys?.includes(key) && Array.isArray(value) && (value.length > 0 || declared.includes(key)))
       merged[key] = mergeLinks(key, value);
     else if (!isEmptyValue(value)) defineKey(merged, key, structuredClone(value));
   }
 
   const storedChoices = Array.isArray(merged.choices) ? (merged.choices as Array<InterchangeChoice>) : [];
   const cell = patch.choices;
-  const declaresChoices = place !== undefined && cell === undefined;
+  const declaresChoices = declared.includes('choices') && cell === undefined;
   if (Array.isArray(cell) && cell.length > 0)
     merged.choices = (cell as Array<Partial<InterchangeChoice> & Pick<InterchangeChoice, 'id'>>).map((choice) => {
       const previous = storedChoices.find(({ id }) => id === choice.id);
@@ -230,13 +230,13 @@ export function mergeItem(
     merged.choices = choices.map((other, position) => (position === index ? choice : other));
   }
 
-  const declared = merged.choices as Array<InterchangeChoice> | undefined;
+  const choices = merged.choices as Array<InterchangeChoice> | undefined;
   if (
     declaresChoices &&
     merged.type === QUESTION_TYPE.SingleChoiceOrdinal &&
-    declared?.every(({ normalizableValue }) => normalizableValue === undefined)
+    choices?.every(({ normalizableValue }) => normalizableValue === undefined)
   )
-    merged.choices = declared.map((choice, position) => ({ ...choice, normalizableValue: position + 1 }));
+    merged.choices = choices.map((choice, position) => ({ ...choice, normalizableValue: position + 1 }));
 
   return result;
 }

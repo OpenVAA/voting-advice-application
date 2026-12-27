@@ -1,8 +1,7 @@
+import { IMPORT_MAX_ITEMS } from '@openvaa/app-shared';
 import type { InterchangeIssue, InterchangeSheet } from '@openvaa/app-shared';
 import type { Feature, FileContent, SheetOptions } from 'write-excel-file/browser';
 import type * as Utility from 'write-excel-file/utility';
-
-type ConditionalFormatting = NonNullable<SheetOptions<FileContent>['conditionalFormatting']>[number];
 
 /**
  * Reading and writing tables of text in XLSX workbooks: one table as the first sheet, with the same header and rows as its CSV form, or a sheet per table with checks the spreadsheet program makes while it is filled in. The libraries are loaded only when a workbook is read or written, and run on the page's own thread, so no worker script is needed.
@@ -10,6 +9,9 @@ type ConditionalFormatting = NonNullable<SheetOptions<FileContent>['conditionalF
 
 /** A cell as the reader answers it, a number kept as its text in the file. */
 type XlsxCell = string | boolean | Date | null;
+
+/** How the reader reads every workbook. */
+const READ_OPTIONS = { trim: false, parseNumber: (text: string) => text, worker: false };
 
 /** The MIME type of an XLSX workbook. */
 export const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -33,7 +35,7 @@ export async function readXlsxRows(file: Blob, { isoDates = false } = {}): Promi
   const { readSheet } = await import('read-excel-file/browser');
   let sheet: Array<Array<XlsxCell>>;
   try {
-    sheet = await readSheet(file, { trim: false, parseNumber: (text) => text, worker: false });
+    sheet = await readSheet(file, READ_OPTIONS);
   } catch {
     return { success: false, issues: [{ code: 'unsupported_format', path: [] }] };
   }
@@ -43,7 +45,7 @@ export async function readXlsxRows(file: Blob, { isoDates = false } = {}): Promi
   const rows = data.map((row, index) =>
     row.map((cell, column) => {
       if (cell instanceof Date) {
-        if (isoDates) return cell.toISOString().slice(0, 10);
+        if (isoDates) return isoDate(cell);
         issues.push({ code: 'invalid_value', path: [], row: index + 1, column: headerText[column] ?? '' });
         return '';
       }
@@ -54,24 +56,40 @@ export async function readXlsxRows(file: Blob, { isoDates = false } = {}): Promi
   return issues.length ? { success: false, issues } : { success: true, header: headerText, rows };
 }
 
+/** Where a cell is: the name of its sheet, its 1-based row and its 0-based column. */
+export type XlsxCellPlace = { sheet: string; row: number; column: number };
+
+/** Every sheet of a workbook in order, and the cells whose text was a date. */
+export type XlsxSheetsRead = { sheets: Array<InterchangeSheet>; dateCells: Array<XlsxCellPlace> };
+
 /**
  * Read every sheet of a workbook as text rows, blank rows included, a date cell as `YYYY-MM-DD` and any other cell as {@link readXlsxRows} reads it.
  * @param file - The workbook.
- * @returns The sheets in their order, or `null` for bytes that are no workbook.
+ * @returns The sheets with the places of their date cells, or `null` for bytes that are no workbook.
  */
-export async function readXlsxSheets(file: Blob): Promise<Array<InterchangeSheet> | null> {
+export async function readXlsxSheets(file: Blob): Promise<XlsxSheetsRead | null> {
   const { default: readWorkbook } = await import('read-excel-file/browser');
+  const dateCells: Array<XlsxCellPlace> = [];
   try {
-    const sheets = await readWorkbook(file, { trim: false, parseNumber: (text) => text, worker: false });
-    return sheets.map(({ sheet, data }) => ({
+    const sheets = (await readWorkbook(file, READ_OPTIONS)).map(({ sheet, data }) => ({
       name: sheet,
-      rows: (data as Array<Array<XlsxCell>>).map((row) =>
-        row.map((cell) => (cell instanceof Date ? cell.toISOString().slice(0, 10) : cellText(cell)))
+      rows: (data as Array<Array<XlsxCell>>).map((row, index) =>
+        row.map((cell, column) => {
+          if (!(cell instanceof Date)) return cellText(cell);
+          dateCells.push({ sheet, row: index + 1, column });
+          return isoDate(cell);
+        })
       )
     }));
+    return { sheets, dateCells };
   } catch {
     return null;
   }
+}
+
+/** A date cell as `YYYY-MM-DD`. */
+function isoDate(cell: Date): string {
+  return cell.toISOString().slice(0, 10);
 }
 
 /** The text of a cell other than a date. */
@@ -131,14 +149,16 @@ export type WorkbookSheet = {
 };
 
 /** The last row the checks reach: the header and as many rows as an import takes. */
-export const LAST_CHECKED_ROW = 5001;
+export const LAST_CHECKED_ROW = IMPORT_MAX_ITEMS + 1;
 
 /** How many empty rows below the data keep typed values as text. */
 const EMPTY_ROWS = 300;
 
-/** The longest texts a check may have, by the file format. */
+/** The longest title a check may have, by the file format. */
 const MAX_TITLE_LENGTH = 32;
-const MAX_PROMPT_LENGTH = 255;
+
+/** The longest prompt or error a check may have, by the file format. */
+export const MAX_PROMPT_LENGTH = 255;
 
 const HEADER_STYLE = { fontWeight: 'bold', backgroundColor: '#e5e7eb', textColor: '#111827' } as const;
 const HEADING_STYLE = { fontWeight: 'bold' } as const;
@@ -204,6 +224,8 @@ function filledCell(value: string, { check }: WorkbookColumn, wrap: boolean) {
     : { value, type: String, format: '@', wrap, alignVertical: 'top' as const };
 }
 
+type ConditionalFormatting = NonNullable<SheetOptions<FileContent>['conditionalFormatting']>[number];
+
 /** The highlights of the cells that must still be filled. The writer takes no empty list. */
 function highlights(columns: ReadonlyArray<WorkbookColumn>): Pick<SheetOptions<FileContent>, 'conditionalFormatting'> {
   const conditionalFormatting = columns.flatMap(({ missing }, index): Array<ConditionalFormatting> => {
@@ -229,11 +251,7 @@ function emptyCell({ isText }: WorkbookColumn): { type: StringConstructor; forma
 /** The markup of a sheet's checks, empty without any. */
 function checksMarkup(
   columns: ReadonlyArray<WorkbookColumn>,
-  {
-    getCellAddress,
-    getOpeningTagMarkup,
-    sanitizeTextContent
-  }: typeof Utility
+  { getCellAddress, getOpeningTagMarkup, sanitizeTextContent }: typeof Utility
 ): string {
   const markup = columns.flatMap(({ check }, index) => {
     if (!check) return [];
@@ -261,6 +279,6 @@ function checksMarkup(
 }
 
 /** A text cut to a length, with an ellipsis where something is left out. */
-function cut(text: string, length: number): string {
+export function cut(text: string, length: number): string {
   return text.length > length ? `${text.slice(0, length - 1)}…` : text;
 }

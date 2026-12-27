@@ -4,7 +4,6 @@
 
 import { describe, expect, it } from 'vitest';
 import { parseImportSheets } from './core/sheets';
-import { decodeTextList, encodeTextList } from './core/table';
 import { PROJECT_FORMAT } from './projectInterchange.schema';
 import { projectSheets } from './projectSheets';
 
@@ -100,6 +99,30 @@ describe('projectSheets', () => {
     expect(headerOf(sheets, 'candidates')).not.toContain('nominations.1.organization');
   });
 
+  it('has no party column for candidates when only other elections nominate parties', () => {
+    const [election] = SET_UP.elections;
+    const elections = [
+      { ...election, nomination_shape: 'candidate_only' },
+      { ...election, external_id: 'election-2', nomination_shape: 'organization_only' }
+    ];
+    const sheets = projectSheets({ ...SET_UP, elections }, { locales: LOCALES });
+    expect(headerOf(sheets, 'organizations')).toContain('nominations.1.election');
+    expect(headerOf(sheets, 'candidates')).toContain('nominations.1.election');
+    expect(headerOf(sheets, 'candidates')).not.toContain('nominations.1.organization');
+  });
+
+  it('has nomination columns for each election that admits the entity type', () => {
+    const [election] = SET_UP.elections;
+    const elections = [election, { ...election, external_id: 'election-2', nomination_shape: 'candidate_only' }];
+    for (const extended of [false, true]) {
+      const sheets = projectSheets({ ...SET_UP, elections }, { locales: LOCALES, extended });
+      expect(headerOf(sheets, 'candidates')).toContain('nominations.2.election');
+      expect(headerOf(sheets, 'candidates')).not.toContain('nominations.3.election');
+      expect(headerOf(sheets, 'organizations')).toContain('nominations.1.election');
+      expect(headerOf(sheets, 'organizations')).not.toContain('nominations.2.election');
+    }
+  });
+
   it('has every sheet and column when extended', () => {
     const sheets = projectSheets(SET_UP, { locales: LOCALES, extended: true });
     expect(sheets).toHaveLength(9);
@@ -112,14 +135,35 @@ describe('projectSheets', () => {
     expect(headerOf(projectSheets(drafted, { locales: LOCALES }), 'candidates')).not.toContain('answers.q1');
   });
 
+  it('has an answer column only where the entity can answer the question', () => {
+    const [category] = FILLED.question_categories;
+    const [question] = FILLED.questions;
+    const sheets = projectSheets(
+      {
+        ...FILLED,
+        question_categories: [category, { ...category, external_id: 'parties', entity_type: ['organization'] }],
+        questions: [
+          { ...question, external_id: 'q1', entity_type: ['organization'] },
+          { ...question, external_id: 'q2', entity_type: ['candidate'] },
+          { ...question, external_id: 'q3', category: 'parties', entity_type: [] },
+          { ...question, external_id: 'q4', type: 'image', choices: undefined }
+        ]
+      },
+      { locales: LOCALES }
+    );
+    function answersOf(name: string) {
+      return headerOf(sheets, name)?.filter((text) => text.startsWith('answers.'));
+    }
+    expect(answersOf('organizations')).toEqual(['answers.q1', 'answers.q3']);
+    expect(answersOf('candidates'), 'the stored answer to q1 keeps its column').toEqual(['answers.q2', 'answers.q1']);
+  });
+
   it('keeps the choices cell of a question whose choices are in another order than the columns', () => {
     const choices = [...FILLED.questions[0].choices].reverse();
     const sheets = projectSheets({ ...FILLED, questions: [{ ...FILLED.questions[0], choices }] }, { locales: LOCALES });
     expect(headerOf(sheets, 'questions')).toContain('choices');
   });
-});
 
-describe('parseImportSheets', () => {
   it('reads the workbook of a project back, with the place of each row', () => {
     const read = parseImportSheets(PROJECT_FORMAT, projectSheets(FILLED, { locales: LOCALES }), { locales: LOCALES });
     if (!read.success) throw new Error(JSON.stringify(read.issues));
@@ -129,138 +173,5 @@ describe('parseImportSheets', () => {
     expect(read.patch.candidates[0].item.nominations).toEqual(FILLED.candidates[0].nominations);
     expect(read.patch.candidates[0].source.place).toEqual({ sheet: 'candidates', row: 2 });
     expect(read.patch.questions[0].paths).toHaveLength(6);
-  });
-
-  describe('the groups of a constituency', () => {
-    function read(groups: Array<Array<string>>, ...cells: Array<string>) {
-      return parseImportSheets(PROJECT_FORMAT, [
-        { name: 'constituency_groups', rows: groups },
-        {
-          name: 'constituencies',
-          rows: [['external_id', 'constituency_groups'], ...cells.map((cell, index) => [`c${index + 1}`, cell])]
-        }
-      ]);
-    }
-    function groupsOf(result: ReturnType<typeof read>) {
-      if (!result.success) throw new Error(JSON.stringify(result.issues));
-      expect(result.issues).toEqual([]);
-      return result.patch.constituency_groups;
-    }
-
-    it('are one or several, and a group that no row names has an empty list', () => {
-      const groups = groupsOf(read([['external_id'], ['g1'], ['g2'], ['g3']], 'g1', 'g1, g2', ''));
-      expect(groups.map(({ item }) => item)).toEqual([
-        { external_id: 'g1', constituencies: ['c1', 'c2'] },
-        { external_id: 'g2', constituencies: ['c2'] },
-        { external_id: 'g3', constituencies: [] }
-      ]);
-    });
-
-    it('join a list on the group’s own row', () => {
-      const groups = groupsOf(
-        read(
-          [
-            ['external_id', 'constituencies'],
-            ['g1', 'c2']
-          ],
-          'g1',
-          ''
-        )
-      );
-      expect(groups[0].item.constituencies).toEqual(['c2', 'c1']);
-    });
-
-    it('can be without a row, which places the group where it is named', () => {
-      const result = read([['external_id']], '', 'g9');
-      const [group] = groupsOf(result);
-      expect(group).toMatchObject({
-        item: { external_id: 'g9', constituencies: ['c2'] },
-        source: { place: { sheet: 'constituencies', row: 3 }, namedOnly: true }
-      });
-      expect(PROJECT_FORMAT.importSchema.safeParse(result.success && result.patch).success).toBe(true);
-    });
-
-    it.each([
-      ['g1, g1', 'duplicate_reference'],
-      ['["g1"', 'invalid_json_cell'],
-      ['#CLEAR', 'clear_not_allowed'],
-      ['00000000-0000-4000-8000-000000000001', 'uuid_reference']
-    ])('refuse %s at its row and column', (cell, code) => {
-      const { issues, places } = read([['external_id'], ['g1']], '', cell);
-      expect(issues).toMatchObject([{ code, row: 3, column: 'constituency_groups' }]);
-      expect(places[2]).toEqual({ sheet: 'constituencies', row: 3 });
-    });
-  });
-
-  it('counts blank rows, skips the guide and names the sheets it does not know', () => {
-    const read = parseImportSheets(PROJECT_FORMAT, [
-      { name: 'guide', rows: [['Fill in'], ['format_version', '1']] },
-      {
-        name: 'Constituencies',
-        rows: [
-          ['external_id', 'name.en', ''],
-          ['', '', ''],
-          ['c1', 'Town', '']
-        ]
-      },
-      { name: 'Notes', rows: [['Call Ann']] }
-    ]);
-    if (!read.success) throw new Error(JSON.stringify(read.issues));
-    expect(read.patch.constituencies[0].source.place).toEqual({ sheet: 'Constituencies', row: 3 });
-    expect(read.patch.notices).toEqual([{ code: 'skippedSheets', params: { sheets: ['Notes'] } }]);
-  });
-
-  it('places the issue of a row and names the sheet of an issue of a header', () => {
-    const bad = parseImportSheets(PROJECT_FORMAT, [
-      {
-        name: 'questions',
-        rows: [
-          ['external_id', 'type'],
-          ['q1', 'guess']
-        ]
-      }
-    ]);
-    expect(bad.issues[0]).toMatchObject({ row: 1, column: 'type' });
-    expect(bad.places[0]).toEqual({ sheet: 'questions', row: 2 });
-
-    const unknown = parseImportSheets(PROJECT_FORMAT, [
-      {
-        name: 'constituencies',
-        rows: [
-          ['external_id', 'colour'],
-          ['c1', 'red']
-        ]
-      }
-    ]);
-    expect(unknown).toMatchObject({
-      success: false,
-      issues: [{ code: 'unknown_column', column: 'colour', params: { sheet: 'constituencies' } }]
-    });
-  });
-
-  it('refuses a workbook of another version, one without a sheet of the format and a sheet without external ids', () => {
-    const rows = [['external_id'], ['c1']];
-    function codesOf(sheets: Parameters<typeof parseImportSheets>[1]) {
-      return parseImportSheets(PROJECT_FORMAT, sheets).issues.map(({ code }) => code);
-    }
-    expect(
-      codesOf([
-        { name: 'guide', rows: [['format_version', '2']] },
-        { name: 'constituencies', rows }
-      ])
-    ).toEqual(['unsupported_version']);
-    expect(codesOf([{ name: 'Sheet1', rows }])).toEqual(['unsupported_format']);
-    expect(codesOf([{ name: 'constituencies', rows: [['name.en'], ['Town']] }])).toEqual(['missing_column']);
-  });
-});
-
-describe('text lists', () => {
-  it.each([[['a', 'b']], [['a,b', 'c']], [['=1']], [['[x']], [[' a']], [[]]])('round-trips %j', (values) => {
-    expect(decodeTextList(encodeTextList(values))).toEqual(values);
-  });
-
-  it('refuses a cell that starts as JSON and is not a list', () => {
-    expect(decodeTextList('["a"')).toBeUndefined();
-    expect(decodeTextList('{"a":1}')).toBeUndefined();
   });
 });

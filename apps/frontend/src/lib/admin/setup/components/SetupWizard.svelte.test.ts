@@ -34,8 +34,8 @@ const { SetupWizard } = await import('./index');
 const EMPTY: SetupAnswers = {
   locales: ['en'],
   defaultLocale: 'en',
-  elections: [emptyElection()],
-  area: null,
+  elections: [emptyElection(1)],
+  arrangement: null,
   groupNames: {},
   registration: {}
 };
@@ -132,8 +132,8 @@ describe('SetupWizard', () => {
     await expectNoAxeViolations(document.body);
     await submit();
 
-    expect(heading()).toContain('adminApp.setup.steps.areas');
-    await click('admin-setup-area-nested');
+    expect(heading()).toContain('adminApp.setup.steps.constituencies');
+    await click('admin-setup-arrangement-nested');
     await type('#setup-group-larger-areas-en', 'Regions');
     await type('#setup-group-smaller-areas-en', 'Municipalities');
     await click('admin-setup-level-0-larger');
@@ -156,13 +156,13 @@ describe('SetupWizard', () => {
         { name: { en: 'Region' }, shape: 'candidate_only', level: 'larger' },
         { name: { en: 'Municipality' }, shape: 'candidate_only', level: 'smaller' }
       ],
-      area: 'nested',
+      arrangement: 'nested',
       groupNames: { 'larger-areas': { en: 'Regions' }, 'smaller-areas': { en: 'Municipalities' } },
       registration: { candidate: { registrationModes: ['email'] } }
     });
     const result = { type: 'success', data: { type: 'created', href: '/admin/setup' } };
     await (handle as (options: unknown) => Promise<void>)({ result, update: vi.fn() });
-    expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ area: 'nested' }), '/admin/setup');
+    expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ arrangement: 'nested' }), '/admin/setup');
   });
 
   it('stays on a step with a missing answer, says what is missing, and lets go once it is given', async () => {
@@ -179,11 +179,11 @@ describe('SetupWizard', () => {
   });
 
   it('keeps the answers on the way back, and drops an arrangement that needs several elections', async () => {
-    const elections = ['A', 'B'].map((en) => ({ ...emptyElection(), name: { en } }));
-    await render({ ...EMPTY, elections, area: 'separate' });
+    const elections = ['A', 'B'].map((en, i) => ({ ...emptyElection(i + 1), name: { en } }));
+    await render({ ...EMPTY, elections, arrangement: 'separate' });
     await submit();
     await click('admin-setup-election-0-remove');
-    expect(posted()).toMatchObject({ elections: [{ name: { en: 'B' } }], area: null });
+    expect(posted()).toMatchObject({ elections: [{ name: { en: 'B' } }], arrangement: null });
     expect(document.querySelector<HTMLInputElement>('#setup-election-0-name-en')!.value).toBe('B');
     await click('admin-setup-back');
     expect(heading()).toContain('adminApp.setup.steps.languages');
@@ -191,15 +191,68 @@ describe('SetupWizard', () => {
     expect(document.querySelector<HTMLInputElement>('#setup-election-0-name-en')!.value).toBe('B');
   });
 
+  it('gives a new election a number that no removed one has had, also after the step was left', async () => {
+    const elections = ['A', 'B'].map((en, i) => ({ ...emptyElection(i + 1), name: { en } }));
+    await render({ ...EMPTY, elections });
+    await submit();
+    await click('admin-setup-election-1-remove');
+    await click('admin-setup-back');
+    await submit();
+    await click('admin-setup-election-add');
+    expect(posted().elections.map(({ number }) => number)).toEqual([1, 3]);
+  });
+
+  it('shows the names as they will be saved, marked with the language they are in', async () => {
+    const elections: SetupAnswers['elections'] = [
+      { ...emptyElection(1), name: { en: 'Council', fi: ' Valtuusto ' } },
+      { ...emptyElection(2), name: { fi: 'Alue' } }
+    ];
+    const groupNames = { 'whole-area': { en: 'City', fi: 'Kaupunki' } };
+    await render({ ...EMPTY, locales: ['fi'], defaultLocale: 'fi', elections, arrangement: 'single', groupNames });
+    for (let i = 0; i < 2; i += 1) await submit();
+    expect([...document.querySelectorAll('legend')].map(({ textContent, lang }) => [textContent, lang])).toEqual([
+      ['Valtuusto', 'fi'],
+      ['Alue', 'fi']
+    ]);
+    for (let i = 0; i < 3; i += 1) await submit();
+    const summary = byTestId('admin-setup-summary');
+    expect(summary.querySelector('h3[lang="fi"]')?.textContent).toBe('Valtuusto');
+    expect(summary.querySelector('dd[lang="fi"]')?.textContent).toBe('Kaupunki');
+    expect(summary.textContent).not.toContain('Council');
+  });
+
+  it('takes focus on its heading when mounted only if it is asked to', async () => {
+    await render();
+    expect(document.activeElement).toBe(document.body);
+    unmount(component!);
+    await render(EMPTY, { focusOnMount: true });
+    expect(document.activeElement).toBe(byTestId('admin-setup-heading'));
+  });
+
+  it.each([
+    ['ties the note on bank ID to the choices it explains', ['email'], true],
+    ['has no note on bank ID where it is offered', ['email', 'identity_provider'], false]
+  ] as const)('%s', async (_, modes, noted) => {
+    const elections = [{ ...emptyElection(1), name: { en: 'A' } }];
+    const groupNames = { 'whole-area': { en: 'City' } };
+    const answers: SetupAnswers = { ...EMPTY, elections, arrangement: 'single', groupNames };
+    await render(answers, { options: { pool: ['en'], modes } });
+    for (let i = 0; i < 4; i += 1) await submit();
+    expect(heading()).toContain('adminApp.setup.steps.registration');
+    const note = document.getElementById('setup-registration-no-bank-id');
+    expect(note !== null).toBe(noted);
+    expect(document.querySelector('[aria-describedby~="setup-registration-no-bank-id"]') !== null).toBe(noted);
+  });
+
   it('goes to the step the server refused', async () => {
-    const elections = [{ ...emptyElection(), name: { en: 'A' } }];
-    await render({ ...EMPTY, elections, area: 'single', groupNames: { 'whole-area': { en: 'City' } } });
+    const elections = [{ ...emptyElection(1), name: { en: 'A' } }];
+    await render({ ...EMPTY, elections, arrangement: 'single', groupNames: { 'whole-area': { en: 'City' } } });
     for (let i = 0; i < 5; i += 1) await submit();
     const { handle } = await submit();
-    const errors = [{ step: 'areas', field: 'area', code: 'missing' }];
+    const errors = [{ step: 'constituencies', field: 'arrangement', code: 'missing' }];
     const result = { type: 'failure', data: { type: 'invalid', errors } };
     await (handle as (options: unknown) => Promise<void>)({ result, update: vi.fn() });
     await settle();
-    expect(heading()).toContain('adminApp.setup.steps.areas');
+    expect(heading()).toContain('adminApp.setup.steps.constituencies');
   });
 });

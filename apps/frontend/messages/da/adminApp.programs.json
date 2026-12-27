@@ -5,19 +5,22 @@
       "failed": "Programmerne kunne ikke læses. Prøv igen senere.",
       "intro": "Disse programmer må handle for dig. Hvert af dem kan se og ændre alt, hvad du kan i admin-appen, i alle projekter.",
       "remove": "Fjern {name}",
+      "removeConfirm": "Vil du fjerne {name} fra dine tilsluttede programmer?",
+      "removeConfirmLabel": "Fjern",
       "removeFailed": "Programmet kunne ikke fjernes. Prøv igen.",
-      "removed": "Programmet blev fjernet. Det kan ikke længere handle for dig.",
+      "removed": "Programmet blev fjernet. Den adgang, det allerede har, kan vare i op til en time.",
       "title": "Tilsluttede programmer"
     },
-    "navTitle": "Tilsluttede programmer",
     "request": {
-      "access": "Det vil kunne se og ændre alt, hvad du kan i admin-appen, i alle projekter, indtil du fjerner det fra dine tilsluttede programmer.",
+      "access": "Det vil kunne se og ændre alt, hvad du kan i admin-appen, i alle projekter, indtil du fjerner det fra dine tilsluttede programmer. Den adgang, det da allerede har, kan vare i op til en time mere.",
       "allow": "Tillad",
       "caution": "Tillad det kun, hvis du selv har startet dette i et program, du har tillid til. Programmet har selv valgt sit navn.",
       "deny": "Tillad ikke",
+      "failed": "Dit svar kunne ikke sendes. Prøv igen.",
       "gone": "Anmodningen er udløbet eller er allerede besvaret. Begynd forfra i det program, du vil tilslutte.",
       "returnsTo": "Dit svar sendes til {address}.",
-      "title": "Må {name} handle for dig?"
+      "title": "Må {name} handle for dig?",
+      "unreadable": "Anmodningen kunne ikke læses. Genindlæs siden for at prøve igen."
     }
   }
 }

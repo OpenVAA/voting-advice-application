@@ -1,19 +1,20 @@
 import { expect, test } from '@playwright/test';
 import { openAdminPage } from '../../fixtures/admin/adminCollection.fixture';
 import { signInToAdminApp } from '../../fixtures/admin/adminContestants.fixture';
+import { checkState, reachAndCheck } from '../../fixtures/admin/adminPageState.fixture';
 import { createAdminExportDialog, createAdminImportDialog } from '../../fixtures/admin/adminQuestionImport';
 import { TIMEOUTS } from '../../helpers';
-import { textsFor } from '../../utils/adminQuestionsData';
-import { assertAxeScan } from '../../utils/axeScan';
+import { inEveryLocale } from '../../utils/adminQuestionsData';
+import { buildRoute } from '../../utils/buildRoute';
 import {
   ADMIN_SETUP_WIZARD_ADDRESS_PREFIX,
   freshInvitationAddress,
   freshPassword
 } from '../../utils/invitationConstants';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { toScanEntry } from '../../utils/themedAxeScans';
-import type { Page, TestInfo } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
+import type { ReachedState } from '../../fixtures/admin/adminPageState.fixture';
 import type { ImportFile } from '../../fixtures/admin/adminQuestionImport';
 
 /**
@@ -21,7 +22,9 @@ import type { ImportFile } from '../../fixtures/admin/adminQuestionImport';
  *
  * The suite's project is emptied, and one admin answers the setup wizard, fills the project from a file and moves it through the workbook. The tests are the steps of that one walk and run in order.
  *
+ * - Every step of the wizard, its errors and the page after the setup are scanned with axe in both themes and checked at 320 px.
  * - The wizard refuses a step with a missing answer, and at the end makes the election and its constituency group.
+ * - Taken again, the wizard replaces the earlier constituency groups, and an election keeps its row when the one before it is removed.
  * - The project is filled from a JSON project file, and its workbook then imports as nothing to change.
  * - The same workbook, imported into the project emptied again, makes every row anew, each constituency in the group its column names.
  * - With content of its own the project has no wizard.
@@ -33,6 +36,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: 'serial' });
 
 const ELECTION = 'Archipelago council election';
+const PARISH_ELECTION = 'Parish election';
 const GROUP = 'Islands';
 const ISLANDS = ['east-island', 'west-island'] as const;
 const TABLES = ['elections', 'constituency_groups', 'constituencies', 'question_categories', 'questions'] as const;
@@ -56,16 +60,8 @@ test.afterAll(async () => {
   expect(await svc.countUsersByEmailPrefix(ADMIN_SETUP_WIZARD_ADDRESS_PREFIX)).toBe(0);
 });
 
-/** The names a translated field takes in every language of the project. */
-function inEveryLocale(text: string): Record<string, string> {
-  return textsFor((code) => (code === 'en' ? text : `${text} (${code})`));
-}
-
-/** The stored rows of a table, as the service role reads them. */
-async function rowsOf(table: string): Promise<Array<Record<string, unknown>>> {
-  const { data, cause } = await svc.findData(table, {});
-  if (!data) throw new Error(`admin-setup-wizard: reading ${table} failed: ${cause}`);
-  return data;
+async function externalIdsOf(table: string): Promise<Array<unknown>> {
+  return (await svc.rowsOf(table)).map(({ external_id: id }) => id).sort();
 }
 
 /** What a workbook carries of every row, by table and external id. */
@@ -73,7 +69,7 @@ async function contentOfProject(): Promise<Record<string, unknown>> {
   const content: Record<string, unknown> = {};
   for (const table of TABLES)
     content[table] = Object.fromEntries(
-      (await rowsOf(table)).map(({ external_id: id, name, type }) => [id, { name, type }])
+      (await svc.rowsOf(table)).map(({ external_id: id, name, type }) => [id, { name, type }])
     );
   return content;
 }
@@ -112,61 +108,189 @@ async function importFile(page: Page, file: ImportFile): Promise<void> {
   await importer.close();
 }
 
-/** Scan the page as it is. */
-async function scan(page: Page, name: string, contentTestId: string, testInfo: TestInfo): Promise<void> {
-  const entry = {
+/** A step of the wizard that asks something. */
+interface WizardStep {
+  readonly name: string;
+  /** An element of the step that is shown once it is answered. */
+  readonly contentTestId: string;
+  readonly answer: (page: Page) => Promise<void>;
+}
+
+/** The first step. Only the project's default language is chosen at first. */
+const LANGUAGES_STEP: WizardStep = {
+  name: 'admin-setup-languages',
+  contentTestId: 'admin-setting-default_locale',
+  answer: async (page) => {
+    for (const checkbox of await page.getByTestId('admin-setup-form').getByRole('checkbox').all())
+      await checkbox.check();
+  }
+};
+
+const LATER_STEPS: ReadonlyArray<WizardStep> = [
+  {
+    name: 'admin-setup-elections',
+    contentTestId: 'admin-setup-election-0-name-en',
+    answer: (page) => fillNames(page, 'admin-setup-election-0-name', ELECTION)
+  },
+  {
+    name: 'admin-setup-types',
+    contentTestId: 'admin-setup-shape-0-organization_list_and_independents',
+    answer: (page) => page.getByTestId('admin-setup-shape-0-organization_list_and_independents').check()
+  },
+  {
+    name: 'admin-setup-constituencies',
+    contentTestId: 'admin-setup-group-districts-en',
+    answer: async (page) => {
+      await page.getByTestId('admin-setup-arrangement-shared').check();
+      await fillNames(page, 'admin-setup-group-districts', GROUP);
+    }
+  },
+  {
+    name: 'admin-setup-registration',
+    contentTestId: 'admin-setup-registration-candidate-email',
+    answer: async (page) => {
+      await page.getByTestId('admin-setup-registration-candidate').check();
+      await page.getByTestId('admin-setup-registration-candidate-email').check();
+    }
+  }
+];
+
+const STEPS = [LANGUAGES_STEP, ...LATER_STEPS];
+
+/** Answer steps of the wizard, going on from each. */
+async function answerSteps(page: Page, steps: ReadonlyArray<WizardStep>): Promise<void> {
+  for (const { answer } of steps) {
+    await answer(page);
+    await nextStep(page);
+  }
+}
+
+/** Open the wizard and answer its first `count` steps. */
+async function openWizardAfter(page: Page, count: number): Promise<void> {
+  await openAdminPage(page, 'AdminAppSetup');
+  await expect(page.getByTestId('admin-setup-form')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  await answerSteps(page, STEPS.slice(0, count));
+}
+
+/** Continue from the elections step without a name. */
+async function refuseElections(page: Page): Promise<void> {
+  await page.getByTestId('admin-setup-next').click();
+  await expect(page.getByTestId('admin-setup-errors')).toBeVisible();
+}
+
+/** Wait for the page after a setup, once it has taken `created` out of its address. */
+async function expectSetUp(page: Page): Promise<void> {
+  await expect(page.getByTestId('admin-setup-workbook')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  await expect(page).not.toHaveURL(/created/);
+}
+
+/** The states of the wizard before it saves anything: each step answered, a refused step, and the summary. */
+const WIZARD_STATES: ReadonlyArray<ReachedState> = [
+  ...STEPS.map(({ name, contentTestId, answer }, index) => ({
     name,
     routeId: 'AdminAppSetup' as const,
     contentTestId,
-    reach: async () => {},
-    proveReach: async () => {
-      await expect(page.getByTestId(contentTestId)).toBeVisible();
+    reach: async (page: Page) => {
+      await openWizardAfter(page, index);
+      await answer(page);
     }
-  };
-  await assertAxeScan(page, toScanEntry(entry, name, false), testInfo, name);
-}
+  })),
+  {
+    name: 'admin-setup-errors',
+    routeId: 'AdminAppSetup',
+    contentTestId: 'admin-setup-errors',
+    reach: async (page) => {
+      await openWizardAfter(page, 1);
+      await refuseElections(page);
+    }
+  },
+  {
+    name: 'admin-setup-summary',
+    routeId: 'AdminAppSetup',
+    contentTestId: 'admin-setup-summary',
+    reach: (page) => openWizardAfter(page, STEPS.length)
+  }
+];
+
+for (const state of WIZARD_STATES)
+  test(`axe accessibility scan and 320 px — ${state.name}`, async ({ page }, testInfo) => {
+    await signInToAdminApp(page, persona);
+    await reachAndCheck(page, state, testInfo);
+    expect(await svc.rowsOf('elections'), 'nothing is written before the last step').toEqual([]);
+  });
 
 test('the wizard asks for what is missing and sets the project up', async ({ page }, testInfo) => {
   await signInToAdminApp(page, persona);
   await page.getByTestId('admin-home-setup').getByRole('link').click();
   await expect(page.getByTestId('admin-setup-form')).toBeVisible({ timeout: TIMEOUTS.slowPage });
-  // Only the project's default language is chosen at first.
-  for (const checkbox of await page.getByTestId('admin-setup-form').getByRole('checkbox').all()) await checkbox.check();
-  await nextStep(page);
-
-  await page.getByTestId('admin-setup-next').click();
-  await expect(page.getByTestId('admin-setup-errors')).toBeVisible();
-  await scan(page, 'admin-setup-errors', 'admin-setup-errors', testInfo);
-  await fillNames(page, 'admin-setup-election-0-name', ELECTION);
-  await nextStep(page);
-
-  await page.getByTestId('admin-setup-shape-0-organization_list_and_independents').check();
-  await nextStep(page);
-
-  await page.getByTestId('admin-setup-area-shared').check();
-  await fillNames(page, 'admin-setup-group-districts', GROUP);
-  await nextStep(page);
-
-  await page.getByTestId('admin-setup-registration-candidate').check();
-  await page.getByTestId('admin-setup-registration-candidate-email').check();
-  await nextStep(page);
+  await answerSteps(page, [LANGUAGES_STEP]);
+  await refuseElections(page);
+  await answerSteps(page, LATER_STEPS);
 
   await expect(page.getByTestId('admin-setup-summary')).toContainText(ELECTION);
   await expect(page.getByTestId('admin-setup-summary')).toContainText(GROUP);
-  await scan(page, 'admin-setup-summary', 'admin-setup-summary', testInfo);
-  expect(await rowsOf('elections'), 'nothing is written before the last step').toEqual([]);
+  expect(await svc.rowsOf('elections'), 'nothing is written before the last step').toEqual([]);
   await page.getByTestId('admin-setup-next').click();
-  await expect(page.getByTestId('admin-setup-workbook')).toBeVisible({ timeout: TIMEOUTS.slowPage });
-  await scan(page, 'admin-setup-done', 'admin-setup-workbook', testInfo);
+  await expectSetUp(page);
+  await checkState(
+    page,
+    {
+      name: 'admin-setup-done',
+      routeId: 'AdminAppSetup',
+      contentTestId: 'admin-setup-workbook',
+      // The page's own address opens the wizard again.
+      reach: async (reached) => {
+        await reached.goto(`${buildRoute({ route: 'AdminAppSetup', locale: 'en' })}?created`, {
+          waitUntil: 'domcontentloaded'
+        });
+        await expectSetUp(reached);
+      }
+    },
+    testInfo
+  );
 
-  expect(await rowsOf('elections')).toMatchObject([
+  expect(await svc.rowsOf('elections')).toMatchObject([
     { name: inEveryLocale(ELECTION), nomination_shape: 'organization_list_and_independents' }
   ]);
-  expect(await rowsOf('constituency_groups')).toMatchObject([{ name: inEveryLocale(GROUP) }]);
+  expect(await svc.rowsOf('constituency_groups')).toMatchObject([{ name: inEveryLocale(GROUP) }]);
+});
+
+test('the wizard taken again replaces what it made, and keeps the election that stays', async ({ page }) => {
+  await signInToAdminApp(page, persona);
+  await openAdminPage(page, 'AdminAppSetup');
+  await expect(page.getByTestId('admin-setup-form')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  await nextStep(page);
+  await page.getByTestId('admin-setup-election-add').click();
+  await fillNames(page, 'admin-setup-election-1-name', PARISH_ELECTION);
+  await nextStep(page);
+  await nextStep(page);
+  await page.getByTestId('admin-setup-arrangement-separate').check();
+  await fillNames(page, 'admin-setup-group-districts-1', GROUP);
+  await fillNames(page, 'admin-setup-group-districts-2', 'Parishes');
+  await nextStep(page);
+  await nextStep(page);
+  await page.getByTestId('admin-setup-next').click();
+  await expect(page.getByTestId('admin-setup-workbook')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  expect(await externalIdsOf('constituency_groups')).toEqual(['districts-1', 'districts-2']);
+  const kept = (await svc.rowsOf('elections')).find(({ external_id: id }) => id === 'election-2');
+
+  await page.getByTestId('admin-setup-change').click();
+  await nextStep(page);
+  await page.getByTestId('admin-setup-election-0-remove').click();
+  await nextStep(page);
+  await nextStep(page);
+  await page.getByTestId('admin-setup-arrangement-shared').check();
+  await fillNames(page, 'admin-setup-group-districts', GROUP);
+  await nextStep(page);
+  await nextStep(page);
+  await page.getByTestId('admin-setup-next').click();
+  await expect(page.getByTestId('admin-setup-workbook')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  expect(await svc.rowsOf('elections')).toMatchObject([{ id: kept!.id, name: inEveryLocale(PARISH_ELECTION) }]);
+  expect(await externalIdsOf('constituency_groups')).toEqual(['districts']);
 });
 
 test('the project is filled from a file, and its workbook imports as nothing to change', async ({ page }) => {
-  const [{ external_id: group }] = await rowsOf('constituency_groups');
+  const [{ external_id: group }] = await svc.rowsOf('constituency_groups');
   const document = {
     format: 'openvaa-project',
     version: 1,
@@ -194,7 +318,7 @@ test('the project is filled from a file, and its workbook imports as nothing to 
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(document))
   });
-  expect(await rowsOf('constituencies')).toHaveLength(ISLANDS.length);
+  expect(await svc.rowsOf('constituencies')).toHaveLength(ISLANDS.length);
 
   await openAdminPage(page, 'AdminAppProjectFile');
   const exporter = createAdminExportDialog(page, {

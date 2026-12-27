@@ -167,9 +167,16 @@ describe('AdminNav: a feature the project has disabled', () => {
 
 describe('AdminNav: the programs that may act for the admin', () => {
   it('are linked to, after every other page, when the deployment allows them', () => {
-    fake.data = { connectedPrograms: true };
+    fake.data = { connectedProgramsEnabled: true };
     render();
-    expect(items()).toEqual([...UPSTREAM_ITEMS, ['/admin/programs', 'adminApp.programs.navTitle']]);
+    expect(items()).toEqual([...UPSTREAM_ITEMS, ['/admin/programs', 'adminApp.programs.list.title']]);
+  });
+
+  it('are linked to inside the project the address names', () => {
+    fake.data = { connectedProgramsEnabled: true };
+    fake.params = { project: PROJECT };
+    render();
+    expect(items().at(-1)).toEqual([`/admin/${PROJECT}/programs`, 'adminApp.programs.list.title']);
   });
 });
 

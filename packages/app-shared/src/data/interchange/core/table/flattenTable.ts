@@ -11,7 +11,7 @@ import type { TableExpansion, TableLayout, TableOptions } from './columns';
 /**
  * Flatten an interchange document into the table form.
  *
- * The leading fixed columns come first; then, under `default` and `all`, one column `<field>.<locale>` per localized field and locale, present even where every cell is empty, or under `none` one JSON column per localized field; then the trailing fixed columns, each followed by its dotted columns. A list of records has one column per value of as many records as the longest list, at least one, and the answers one column per question that has any or that `options.questions` names; the JSON column of either is written only when a cell needs it, such as for a comment that is plain text. The choice-label columns are the union of every item's choice ids, in first-seen order, one per locale. A choice whose label is plain text, and every choice of an item two of whose ids share a `String()` form, keeps its label and `normalizableValue` in the `choices` cell. Under `all`, an object key the dotted vocabulary cannot name stays in its JSON cell, which is empty when nothing stays there and the object had keys.
+ * The leading fixed columns come first; then, under `default` and `all`, one column `<field>.<locale>` per localized field and locale, present even where every cell is empty, or under `none` one JSON column per localized field; then the trailing fixed columns, each followed by its dotted columns. A list of records has one column per value of as many records as the longest list, at least as many as `options.records` says or one, and the answers one column per question that has any or that `options.questions` names; the JSON column of either is written only when a cell needs it, such as for a comment that is plain text. The choice-label columns are the union of every item's choice ids, in first-seen order, one per locale. A choice whose label is plain text, and every choice of an item two of whose ids share a `String()` form, keeps its label and `normalizableValue` in the `choices` cell. Under `all`, an object key the dotted vocabulary cannot name stays in its JSON cell, which is empty when nothing stays there and the object had keys.
  * @param format - The format.
  * @param doc - A canonical document, as `parseInterchange` returns it.
  * @param options - The locales of the localized columns and the expansion.
@@ -32,7 +32,7 @@ export function flattenTable(format: InterchangeFormat, doc: object, options: Ta
   const dotted = dottedHeader(layouts, objectRoots, locales, expansion === 'sheet' ? options.choiceIds : undefined);
   if (expansion === 'sheet') emptyToldChoices(items, layouts, options.choiceIds);
   if (expansion !== 'none')
-    for (const [field, texts] of memberColumns(table, items, locales, options.questions)) dotted.set(field, texts);
+    for (const [field, texts] of memberColumns(table, items, locales, options)) dotted.set(field, texts);
   /** The cell of a trailing column that is not dotted. */
   function trailingCell(index: number, column: string): string {
     const { codec } = itemColumn(table, column);
@@ -218,11 +218,14 @@ function memberColumns(
   { records, answers }: TableLayout,
   items: ReadonlyArray<{ item: AnyInterchangeItem }>,
   locales: ReadonlyArray<string>,
-  questions: ReadonlyArray<string> = []
+  { questions = [], records: least }: Pick<TableOptions, 'questions' | 'records'>
 ): Map<string, Array<string>> {
   const columns = new Map<string, Array<string>>();
   for (const [field, members] of records) {
-    const longest = Math.max(1, ...items.map(({ item }) => (item[field] as Array<unknown> | undefined)?.length ?? 0));
+    const longest = Math.max(
+      least?.[field] ?? 1,
+      ...items.map(({ item }) => (item[field] as Array<unknown> | undefined)?.length ?? 0)
+    );
     columns.set(
       field,
       Array.from({ length: longest }, (_, index) =>

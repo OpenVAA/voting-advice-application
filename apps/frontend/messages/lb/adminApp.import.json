@@ -283,7 +283,16 @@
       ],
       "linksKept": "{field}: an der Datei feelt {ids}. Déi gespäichert Linke bleiwen erhalen.",
       "linksRemoved": "{field}: an der Datei feelt {ids}, dofir ginn dës Linken ewechgeholl.",
-      "skippedSheets": "D’Datei huet Blieder, déi dësen Import net kennt: {sheets}. Si ginn net importéiert."
+      "skippedSheets": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "D’Datei huet e Blat, dat dësen Import net kennt: {sheets}. Et gëtt net importéiert.",
+            "count=*": "D’Datei huet Blieder, déi dësen Import net kennt: {sheets}. Si ginn net importéiert."
+          }
+        }
+      ]
     },
     "links": {
       "remove": [

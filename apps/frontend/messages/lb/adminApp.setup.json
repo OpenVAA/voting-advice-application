@@ -7,7 +7,7 @@
       "languages": "Sproochen",
       "elections": "Walen",
       "types": "Wien untrëtt",
-      "areas": "Walbezierker",
+      "constituencies": "Walbezierker",
       "registration": "Wien d’Froe beäntwert",
       "summary": "Kontrolléiert d’Äntwerten"
     },
@@ -24,7 +24,7 @@
     "types": {
       "hint": "Dat entscheet, wien Dir an de Projet setzt, an ob d’Wieler Parteien, Kandidaten oder béides gesinn."
     },
-    "areas": {
+    "constituencies": {
       "legend": "Wéi sinn d’Walbezierker opgedeelt?",
       "single": "Dat ganzt Gebitt ass een eenzege Walbezierk",
       "sharedOne": "Et gëtt méi Walbezierker",
@@ -61,7 +61,7 @@
     "errors": {
       "locales": "Wielt op d’mannst eng Sprooch.",
       "elections": "Setzt op d’mannst eng Wal derbäi.",
-      "area": "Wielt, wéi d’Walbezierker opgedeelt sinn.",
+      "arrangement": "Wielt, wéi d’Walbezierker opgedeelt sinn.",
       "modes": "Wielt op d’mannst eng Aart vun Aschreiwung.",
       "failed": "De Projet konnt net komplett opgeriicht ginn. Probéiert nach eng Kéier: näischt gëtt zweemol derbäigesat."
     },

@@ -32,6 +32,10 @@ export type LocalizedFieldProps = Omit<SvelteHTMLElements['fieldset'], 'id' | 'c
    */
   values?: Partial<Record<string, string>>;
   /**
+   * Called on every input with all of `values`, the changed locale's text replaced. The caller passes the new texts back as `values`.
+   */
+  onChange?: (values: Record<string, string>) => void;
+  /**
    * Whether each input is a `textarea`. @default false
    */
   multiline?: boolean;

@@ -7,7 +7,7 @@
       "languages": "Sprog",
       "elections": "Valg",
       "types": "Hvem der opstilles",
-      "areas": "Valgkredse",
+      "constituencies": "Valgkredse",
       "registration": "Hvem der svarer på spørgsmålene",
       "summary": "Kontrollér svarene"
     },
@@ -24,7 +24,7 @@
     "types": {
       "hint": "Det afgør, hvem du føjer til projektet, og om vælgerne ser partier, kandidater eller begge dele."
     },
-    "areas": {
+    "constituencies": {
       "legend": "Hvordan er valgkredsene inddelt?",
       "single": "Hele området er én valgkreds",
       "sharedOne": "Der er flere valgkredse",
@@ -61,7 +61,7 @@
     "errors": {
       "locales": "Vælg mindst ét sprog.",
       "elections": "Tilføj mindst ét valg.",
-      "area": "Vælg, hvordan valgkredsene er inddelt.",
+      "arrangement": "Vælg, hvordan valgkredsene er inddelt.",
       "modes": "Vælg mindst én registreringsmåde.",
       "failed": "Projektet kunne ikke opsættes helt. Prøv igen: intet tilføjes to gange."
     },

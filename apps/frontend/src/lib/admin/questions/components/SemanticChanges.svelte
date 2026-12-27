@@ -27,6 +27,7 @@ The list, inside the question editor's confirmation, of the changes a save makes
 
 <script lang="ts">
   import { CATEGORY_TYPE_KEYS, QUESTION_TYPE_KEYS } from '#lib/admin/questions/labels.ts';
+  import { joinWords } from '#lib/admin/utils/joinWords.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
@@ -60,11 +61,6 @@ The list, inside the question editor's confirmation, of the changes a save makes
     return translate(label, ctx.locale).trim();
   }
 
-  /** Items joined as the UI locale joins a list. */
-  function joined(items: ReadonlyArray<string>): string {
-    return new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(items);
-  }
-
   /** The sentence of one change. */
   function sentence(change: SemanticChange): string {
     switch (change.code) {
@@ -91,17 +87,23 @@ The list, inside the question editor's confirmation, of the changes a save makes
         return t(`${CHANGES}.choiceAdded`, { count: change.count });
       case 'bounds':
         return t(`${CHANGES}.bounds`, {
-          limits: joined(
+          limits: joinWords(
             change.keys.map((key) =>
               t(
                 (change.type === 'preferenceOrder' && RANKED_LIMIT_KEYS[key]) ||
                   (`adminApp.questions.editor.settings.${key}` as TranslationKey)
               )
-            )
+            ),
+            ctx.locale
           )
         });
       case 'scope':
-        return t(`${CHANGES}.scope`, { parts: joined(change.parts.map((part) => t(SCOPE_KEYS[part]))) });
+        return t(`${CHANGES}.scope`, {
+          parts: joinWords(
+            change.parts.map((part) => t(SCOPE_KEYS[part])),
+            ctx.locale
+          )
+        });
     }
   }
 </script>

@@ -24,17 +24,24 @@ export const GUIDE_SHEET = 'guide';
 const TOLD_COLUMNS = ['format_version', 'kind'];
 
 /** The options of {@link flattenSheets}. */
-export type FlattenSheetsOptions = Omit<TableOptions, 'delimiter' | 'expansion'> & {
+export type FlattenSheetsOptions = Omit<TableOptions, 'delimiter' | 'expansion' | 'questions' | 'records'> & {
   /**
    * The fields that get columns even when no item gives them, by collection, a record's value as `nominations.election`. A collection that is not named keeps every column.
    */
   columns?: Readonly<Record<string, ReadonlyArray<string>>>;
+  /** The `questions` of {@link TableOptions}, by collection. */
+  questions?: Readonly<Record<string, TableOptions['questions']>>;
+  /** The `records` of {@link TableOptions}, by collection. */
+  records?: Readonly<Record<string, TableOptions['records']>>;
 };
+
+/** Where a row of a workbook is: its collection, its sheet's name and its row there, as the spreadsheet program numbers it. */
+export type ImportSheetPlace = NonNullable<ImportSource['place']> & { collection: string };
 
 /** What an import parse of a workbook answers: besides the patch, where each row of the joined table is. */
 export type ImportSheetsResult<TPatch> = ImportParseResult<TPatch> & {
   /** The place of the 1-based data row `n` at index `n - 1`. */
-  places: ReadonlyArray<NonNullable<ImportSource['place']>>;
+  places: ReadonlyArray<ImportSheetPlace>;
 };
 
 /**
@@ -47,7 +54,7 @@ export type ImportSheetsResult<TPatch> = ImportParseResult<TPatch> & {
 export function flattenSheets(
   format: InterchangeFormat,
   doc: object,
-  { columns: wanted, ...options }: FlattenSheetsOptions = {}
+  { columns: wanted, questions, records, ...options }: FlattenSheetsOptions = {}
 ): Array<{ name: string; rows: Array<Array<string>> }> {
   const items = doc as Record<string, unknown>;
   const sheets = collectionsOf(format).map(([name, collection]) => {
@@ -60,7 +67,7 @@ export function flattenSheets(
     const [header, ...rows] = flattenTable(
       { ...format, collections, table },
       { version: items.version, [name]: items[name] },
-      { ...options, expansion: 'sheet' }
+      { ...options, questions: questions?.[name], records: records?.[name], expansion: 'sheet' }
     );
     const kept = header.flatMap((text, index) => {
       if (TOLD_COLUMNS.includes(text)) return [];
@@ -135,7 +142,7 @@ export function parseImportSheets<TCollections extends InterchangeCollections>(
   options: ParseImportOptions = {}
 ): ImportSheetsResult<ImportPatch<TCollections>> {
   const collections = new Map(collectionsOf(format).map(([name, { kind }]) => [name as string, kind]));
-  const places: Array<NonNullable<ImportSource['place']>> = [];
+  const places: Array<ImportSheetPlace> = [];
   const header = [...TOLD_COLUMNS];
   const rows: Array<Array<string>> = [];
   const issues: Array<InterchangeIssue> = [];
@@ -147,7 +154,7 @@ export function parseImportSheets<TCollections extends InterchangeCollections>(
   const version = guideVersion(sheets) ?? String(format.version);
 
   for (const { name: sheet, rows: sheetRows } of sheets) {
-    const name = sheet.trim().toLowerCase();
+    const name = collectionName(sheet);
     const kind = collections.get(name);
     if (kind === undefined || sheetOfCollection.has(name)) {
       if (name !== GUIDE_SHEET && sheetRows.some(isFilled)) skipped.push(sheet);
@@ -185,7 +192,7 @@ export function parseImportSheets<TCollections extends InterchangeCollections>(
         else if (cell !== '' || !TOLD_COLUMNS.includes(text)) row[header.indexOf(text)] = cell;
       }
       rows.push(row);
-      places.push({ sheet, row: first + index + 2 });
+      places.push({ collection: name, sheet, row: first + index + 2 });
     });
   }
 
@@ -205,16 +212,20 @@ export function parseImportSheets<TCollections extends InterchangeCollections>(
         return sheet === undefined ? issue : { ...issue, params: { ...issue.params, sheet } };
       })
     };
-  for (const [name] of collectionsOf(format))
-    for (const { source } of result.patch[name] as Array<{ source: ImportSource }>)
-      if (source.row !== undefined) source.place = places[source.row - 1];
+  for (const [name, { fields }] of collectionsOf(format))
+    for (const { source } of result.patch[name] as Array<{ source: ImportSource }>) {
+      if (source.row === undefined) continue;
+      const { sheet, row } = places[source.row - 1];
+      source.place = { sheet, row };
+      if (Object.hasOwn(fields, 'choices')) source.declared = ['choices'];
+    }
   for (const [link, cells] of linkCells) result.issues.push(...readLink(format, link, cells, result.patch));
   if (skipped.length) result.patch.notices.push({ code: 'skippedSheets', params: { sheets: skipped } });
   return { ...result, places };
 }
 
 /**
- * Give each `to` item of a patch the `from` items whose cells name it, beside those it lists itself. One that no cell names gets an empty list, so what it leaves out is told; one without a row of its own is added as `namedOnly`.
+ * Give each `to` item of a patch the `from` items whose cells name it, beside those it lists itself. One that no cell names gets an empty list, which its `declared` states as its whole list; one without a row of its own is added as `namedOnly`.
  * @returns The issues of the cells that are not a list of external ids.
  */
 function readLink(
@@ -255,12 +266,13 @@ function readLink(
     }
   }
   if (cells.size === 0) return issues;
-  for (const { item } of entries[to]) {
+  for (const { item, source } of entries[to]) {
     const own = item[field];
     const ids = named.get(item.external_id)?.ids ?? [];
     named.delete(item.external_id);
-    if (!isClearToken(own) || ids.length > 0)
-      item[field] = [...new Set([...(Array.isArray(own) ? (own as Array<string>) : []), ...ids])];
+    if (isClearToken(own) && ids.length === 0) continue;
+    item[field] = [...new Set([...(Array.isArray(own) ? (own as Array<string>) : []), ...ids])];
+    source.declared = [...(source.declared ?? []), field];
   }
   for (const [external_id, { ids, place }] of named)
     entries[to].push({
@@ -270,6 +282,7 @@ function readLink(
         position: entries[to].length,
         columns: { external_id: column, [field]: column },
         empty: [],
+        declared: [field],
         namedOnly: true
       },
       paths: []
@@ -282,8 +295,13 @@ function isFilled(row: ReadonlyArray<string>): boolean {
   return row.some((cell) => cell.trim() !== '');
 }
 
+/** The name of the collection a sheet's name stands for, or of the guide sheet, whatever its letter case and the spaces around it. */
+function collectionName(sheet: string): string {
+  return sheet.trim().toLowerCase();
+}
+
 /** The version the guide sheet names, if any. */
 function guideVersion(sheets: ReadonlyArray<InterchangeSheet>): string | undefined {
-  const guide = sheets.find(({ name }) => name.trim().toLowerCase() === GUIDE_SHEET);
+  const guide = sheets.find(({ name }) => collectionName(name) === GUIDE_SHEET);
   return guide?.rows.find(([label]) => label === 'format_version')?.[1];
 }

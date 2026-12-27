@@ -17,7 +17,7 @@ export async function load({ fetch, locals, parent }) {
 export const actions = {
   create: adminFormAction(async ({ locals, url }: RequestEvent, form, writer) => {
     const reply = await saveProjectSetup(writer, form, {
-      modes: setupOptions().modes,
+      ...setupOptions(),
       onLocalesSaved: () => {
         if (locals.projectId) projectLocales.forget(locals.projectId);
       }

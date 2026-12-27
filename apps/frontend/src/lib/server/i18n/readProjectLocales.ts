@@ -1,3 +1,4 @@
+import { defaultLocaleFirst } from '#lib/i18n/projectLocales.ts';
 import { projectLocales } from './projectLocales';
 
 /**
@@ -6,6 +7,6 @@ import { projectLocales } from './projectLocales';
  * @returns The locales, the default first, or `undefined` when they cannot be read.
  */
 export async function readProjectLocales(projectId: string): Promise<Array<string> | undefined> {
-  const { defaultLocale, locales, known } = await projectLocales.resolve(projectId);
-  return known ? [defaultLocale, ...locales.filter((locale) => locale !== defaultLocale)] : undefined;
+  const { known, ...offered } = await projectLocales.resolve(projectId);
+  return known ? defaultLocaleFirst(offered) : undefined;
 }

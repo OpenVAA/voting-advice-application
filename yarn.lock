@@ -1740,6 +1740,7 @@ __metadata:
     daisyui: "catalog:"
     eslint: "catalog:"
     eslint-plugin-svelte: "catalog:"
+    fflate: "npm:^0.8.4"
     globals: "catalog:"
     intl-messageformat: "npm:^12.2.1"
     isomorphic-dompurify: "npm:^4.4.0"

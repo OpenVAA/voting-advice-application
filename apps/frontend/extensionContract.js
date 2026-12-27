@@ -37,10 +37,10 @@ export const ADMIN_FILE_EXTENSIONS = Object.freeze(['.svelte', '.ts', '.json']);
 export const ADMIN_SERVER_ONLY_PATTERNS = Object.freeze(['[/.]server\\.[^/]+$', '/server/']);
 
 /** The pattern the name of a page's or an endpoint's directory, and so its URL segment, must match. */
-export const ADMIN_PAGE_NAME_PATTERN = '^[a-z][a-z0-9-]{0,39}$';
+export const EXTENSION_NAME_PATTERN = '^[a-z][a-z0-9-]{0,39}$';
 
 /** Names refused for a page, an endpoint and any directory below one or below a `lib/`: the Docker build context drops every directory of these names, so its modules would build locally and be missing from the image. */
-export const ADMIN_RESERVED_PAGE_NAMES = Object.freeze(['build', 'node_modules']);
+export const EXTENSION_RESERVED_NAMES = Object.freeze(['build', 'node_modules']);
 
 /** The URL segment reserved for a downstream: its Admin pages, `/admin/[<project>/]ext/<page>`, and its endpoints, `/api/ext/<endpoint>`. */
 export const EXTENSION_ROUTE_SEGMENT = 'ext';

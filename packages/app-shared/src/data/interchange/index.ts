@@ -24,6 +24,7 @@ export * from './core/paths';
 export * from './core/sheets';
 export * from './core/table';
 export * from './core/unservedText';
+export * from './draftQuestions';
 export * from './entityInterchange.schema';
 export * from './projectInterchange.schema';
 export * from './projectSheets';

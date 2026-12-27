@@ -61,6 +61,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { readinessMessage, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
   import { FORM_ENTITY_TYPES, scopeErrorGroup, scopeGroupIds } from '#lib/admin/questions/scopeFields.ts';
   import { needsConfirmation, semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
+  import { joinWords } from '#lib/admin/utils/joinWords.ts';
   import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
@@ -214,16 +215,15 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     return Object.values(texts).some((text) => !isBlankText(text));
   }
 
-  function joined(items: ReadonlyArray<string>): string {
-    return new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(items);
-  }
-
   /** The missing-translation sentence of a field, or undefined when nothing is missing. */
   function missingLine(texts: Record<string, string>): string | undefined {
     const missing = missingIn(texts);
     if (missing.length === 0) return undefined;
     return t('adminApp.questions.editor.translations.missing', {
-      languages: joined(missing.map((code) => localeNames[code] || code))
+      languages: joinWords(
+        missing.map((code) => localeNames[code] || code),
+        ctx.locale
+      )
     });
   }
 
@@ -296,7 +296,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       ...(category.entity_type ?? []).map(entityTypeLabel)
     ].filter((part): part is string => !!part);
     return parts.length > 0
-      ? t('adminApp.questions.editor.scope.categoryLimits', { scope: joined(parts) })
+      ? t('adminApp.questions.editor.scope.categoryLimits', { scope: joinWords(parts, ctx.locale) })
       : t('adminApp.questions.editor.scope.categoryAll');
   });
 
@@ -760,7 +760,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         <p class="small-info gap-xs flex items-start" data-testid="admin-question-editor-scope-warning">
           <Icon name="warning" size="sm" class="text-warning" aria-hidden="true" />{t(
             'adminApp.questions.editor.scope.outside',
-            { values: joined(outsideScope) }
+            { values: joinWords(outsideScope, ctx.locale) }
           )}
         </p>
       {/if}

@@ -78,6 +78,7 @@ A deployment can change any message without a rebuild:
    - Any other key is an interface text and is not overridden there: a text reworded in one language keeps the built-in text in the others.
 
    A text equal to the built-in one is not stored, so for a `dynamic.` key it does not count as the project's own.
+
 3. The root `routes/+layout.ts` loads the app customization first, clears the overrides and passes the new ones to `setOverrides` for the current locale, with the language of each text that is written in another one. On the server they are held in the request's own i18n scope, so one request never sees another's, and an override deleted in the database is gone from the next page load.
 4. `t()` asks `getOverride` before it looks at the compiled messages. An override is an ICU message, always formatted with `intl-messageformat`: ICU quoting is resolved (`It''s` renders as `It's`), HTML tags are kept as text, and a plain or select argument `t()` is not given renders as an empty string. An override that cannot be parsed, or that needs a missing number, date, time or plural argument in the branches the given values select, is skipped and the compiled message is used. A compiled message, too, renders a parameter `t()` is not given as an empty string.
 

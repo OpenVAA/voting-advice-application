@@ -10,7 +10,7 @@ import {
   groupIdsOf,
   initialAnswers,
   isSetupOnly,
-  offeredAreas,
+  offeredArrangements,
   offeredEntityTypes,
   SetupAnswersSchema,
   setupDocument,
@@ -22,7 +22,7 @@ import type { SetupAnswers, SetupElection, SetupOptions } from './projectSetup';
 const OPTIONS: SetupOptions = { pool: ['en', 'fi', 'sv'], modes: ['email', 'code'] };
 
 function election(name: string, values: Partial<SetupElection> = {}): SetupElection {
-  return { ...emptyElection(), name: { en: name }, shape: 'organization_list', ...values };
+  return { ...emptyElection(1), name: { en: name }, shape: 'organization_list', ...values };
 }
 
 function answersOf(values: Partial<SetupAnswers> = {}): SetupAnswers {
@@ -30,7 +30,7 @@ function answersOf(values: Partial<SetupAnswers> = {}): SetupAnswers {
     locales: ['en', 'fi'],
     defaultLocale: 'fi',
     elections: [election('Council', { name: { en: 'Council', fi: ' Valtuusto ' }, date: '2027-04-18' })],
-    area: 'single',
+    arrangement: 'single',
     groupNames: { 'whole-area': { fi: 'Kaupunki' } },
     registration: { candidate: { registrationModes: ['email'] } },
     ...values
@@ -44,15 +44,16 @@ const NAMES = {
   'larger-areas': { fi: 'Alueet' },
   'smaller-areas': { fi: 'Kunnat' }
 };
-const TWO = [election('Region', { level: 'larger' }), election('Municipality')].map((e) => ({
+const TWO = [election('Region', { level: 'larger' }), election('Municipality')].map((e, i) => ({
   ...e,
+  number: i + 1,
   name: { fi: e.name.en }
 }));
 
 describe('what is offered', () => {
   it('offers constituencies by election only for several elections', () => {
-    expect(offeredAreas(1)).toEqual(['single', 'shared']);
-    expect(offeredAreas(2)).toEqual(['single', 'shared', 'separate', 'nested']);
+    expect(offeredArrangements(1)).toEqual(['single', 'shared']);
+    expect(offeredArrangements(2)).toEqual(['single', 'shared', 'separate', 'nested']);
   });
 
   it('lets only what some election nominates use the Contestant App', () => {
@@ -85,8 +86,8 @@ describe('setupErrors', () => {
     ['no election', { elections: [] }, 'elections', 'missing'],
     ['no name in the default language', { elections: [election('Council')] }, 'election-0-name', 'missingLanguage'],
     ['a long name', { elections: [election('', { name: { fi: 'a'.repeat(201) } })] }, 'election-0-name', 'tooLong'],
-    ['no arrangement', { area: null }, 'area', 'missing'],
-    ['an arrangement for several elections', { area: 'nested', groupNames: NAMES }, 'area', 'missing'],
+    ['no arrangement', { arrangement: null }, 'arrangement', 'missing'],
+    ['an arrangement for several elections', { arrangement: 'nested', groupNames: NAMES }, 'arrangement', 'missing'],
     ['an unnamed group', { groupNames: {} }, 'group-whole-area', 'missingLanguage'],
     [
       'no way of registering',
@@ -129,12 +130,55 @@ describe('setupDocument', () => {
     ['shared', ['districts'], ['districts', 'districts']],
     ['separate', ['districts-1', 'districts-2'], ['districts-1', 'districts-2']],
     ['nested', ['larger-areas', 'smaller-areas'], ['larger-areas', 'smaller-areas']]
-  ] as const)('holds two elections in %s constituencies', (area, groups, held) => {
-    const answers = answersOf({ area, elections: TWO, groupNames: NAMES });
+  ] as const)('holds two elections in %s constituencies', (arrangement, groups, held) => {
+    const answers = answersOf({ arrangement, elections: TWO, groupNames: NAMES });
     expect(setupErrors(answers, OPTIONS)).toEqual([]);
     expect(groupIdsOf(answers)).toEqual(groups);
     expect(answers.elections.map((_, i) => electionGroupId(answers, i))).toEqual(held);
     expect(setupDocument(answers).constituencies).toEqual([]);
+  });
+});
+
+describe('the number of an election', () => {
+  const THREE = ['Region', 'Municipality', 'President'].map((fi, i) => ({
+    ...election(fi, { number: i + 1 }),
+    name: { fi }
+  }));
+  const groupNames = { 'districts-1': { fi: 'Alueet' }, 'districts-2': { fi: 'Kunnat' }, 'districts-3': { fi: 'Maa' } };
+
+  function rowsOf(answers: SetupAnswers) {
+    const { elections, constituency_groups } = setupDocument(answers);
+    return {
+      elections: elections.map((row) => [row.external_id, row.name.fi, row.constituency_groups]),
+      groups: constituency_groups.map((row) => [row.external_id, row.name.fi])
+    };
+  }
+
+  it('keeps the ids, constituencies and names of the others when one is removed', () => {
+    const answers = answersOf({ arrangement: 'separate', elections: THREE, groupNames });
+    const before = rowsOf(answers);
+    const after = rowsOf({ ...answers, elections: THREE.slice(1) });
+    expect(after).toEqual({ elections: before.elections.slice(1), groups: before.groups.slice(1) });
+  });
+
+  it('is read back from a stored election, in the order the elections are listed', () => {
+    const elections = [
+      { id: 'a', external_id: 'election-2', name: { fi: 'Kunta' }, sort_order: 1 },
+      { id: 'b', external_id: 'election-3', name: { fi: 'Maa' }, sort_order: 0 }
+    ];
+    const stored = {
+      locales: ['fi'],
+      defaultLocale: 'fi',
+      constituencyGroups: [],
+      registration: null,
+      contestantApp: false
+    };
+    expect(initialAnswers({ ...stored, elections }, OPTIONS).elections.map(({ number }) => number)).toEqual([3, 2]);
+  });
+
+  it('is taken only once', () => {
+    const elections = THREE.map((e) => ({ ...e, number: 1 }));
+    expect(SetupAnswersSchema.safeParse(answersOf({ elections })).success).toBe(false);
   });
 });
 
@@ -166,12 +210,17 @@ describe('initialAnswers', () => {
       },
       OPTIONS
     );
-    expect(answers).toMatchObject({ locales: ['fi'], defaultLocale: 'fi', area: null, elections: [{ name: {} }] });
+    expect(answers).toMatchObject({
+      locales: ['fi'],
+      defaultLocale: 'fi',
+      arrangement: null,
+      elections: [{ name: {} }]
+    });
     expect(SetupAnswersSchema.safeParse(answers).success).toBe(true);
   });
 
   it('reads a stored setup back as the answers that made it', () => {
-    const answers = answersOf({ area: 'nested', elections: TWO, groupNames: NAMES });
+    const answers = answersOf({ arrangement: 'nested', elections: TWO, groupNames: NAMES });
     const groups = groupIdsOf(answers).map((external_id) => ({
       id: `id-${external_id}`,
       external_id,
@@ -198,6 +247,17 @@ describe('initialAnswers', () => {
       ...answers,
       groupNames: { 'larger-areas': NAMES['larger-areas'], 'smaller-areas': NAMES['smaller-areas'] }
     });
+  });
+
+  it('reads the arrangement from the group an election is held in, not from one left of an earlier setup', () => {
+    const constituencyGroups = [
+      { id: 'old', external_id: 'whole-area', name: {} },
+      { id: 'new', external_id: 'districts', name: {} }
+    ];
+    const elections = [{ id: 'e', external_id: 'election-1', name: {}, constituency_group_ids: ['new'] }];
+    const stored = { locales: ['fi'], defaultLocale: 'fi', registration: null, contestantApp: false };
+    expect(initialAnswers({ ...stored, elections, constituencyGroups }, OPTIONS).arrangement).toBe('shared');
+    expect(initialAnswers({ ...stored, elections: [], constituencyGroups }, OPTIONS).arrangement).toBe('single');
   });
 
   it('knows a row made by other means', () => {

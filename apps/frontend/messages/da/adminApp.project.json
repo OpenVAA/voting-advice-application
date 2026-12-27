@@ -19,10 +19,11 @@
       "fileHint": "En Excel-projektmappe eller JSON-fil eksporteret fra denne side. Højst {maxMb} MB og {maxRows} rækker i alt.",
       "guide": {
         "title": "Sådan udfylder du projektmappen",
-        "order": "Udfyld arkene fra venstre mod højre, én række for hver post. Lad første række og arkenes navne være, som de er.",
+        "order": "Udfyld arkene fra venstre mod højre, én række for hver post. Lad de eksisterende kolonnenavne og arkenes navne være, som de er.",
         "ids": "Giv hver række sit eget external_id, for eksempel party-1. De andre ark henviser til rækken med det.",
         "help": "Vælg en celle for at se, hvad der skal stå i den. Mange celler har en liste at vælge fra.",
-        "marked": "En farvet celle mangler stadig noget, rækken har brug for.",
+        "more": "Hvis du har brug for flere svarmuligheder eller opstillinger, end der er kolonner til, så tilføj kolonner med det næste nummer, for eksempel choices.6.label.{locale} eller nominations.2.election.",
+        "marked": "En farvet celle mangler stadig noget, rækken har brug for. Beskeden ved siden af en valgt celle siger også, hvornår den skal udfyldes.",
         "answers": "Kolonner til kandidaternes og partiernes svar vises, når spørgsmålene er udgivet i projektet, og projektmappen eksporteres igen.",
         "import": "Importér filen på siden Hele projektet. Du ser alle ændringer og fejl, før noget gemmes.",
         "sheet": "Ark",
@@ -32,6 +33,9 @@
         "meaning": "Hvad det betyder"
       },
       "checks": {
+        "neededRow": "Kræves i hver række, du udfylder.",
+        "neededGroup": "Kræves, når du udfylder en anden kolonne i gruppen {group}.",
+        "neededChoices": "Kræves for et spørgsmål med svarmuligheder.",
         "externalId": "Et eget id til rækken, for eksempel party-1. Hver række skal have sit eget, og det må ikke ændres senere.",
         "repeatedId": "En anden række på arket har samme id. Giv hver række sit eget.",
         "choice": "Vælg på listen. Arket {sheet} forklarer, hvad hver værdi betyder.",
@@ -42,7 +46,8 @@
         "notOnSheet": "Arket {sheet} har ingen række med dette external_id. Tilføj først rækken der.",
         "referenceList": "Et eller flere external_id fra arket {sheet}, adskilt med kommaer, for eksempel area-1, area-2.",
         "choiceList": "En eller flere af disse, adskilt med kommaer: {values}. Tomt betyder alle.",
-        "severalChoices": "Skriv svarmulighedernes id, adskilt med kommaer:",
+        "severalChoices": "Skriv svarmulighedernes id, adskilt med kommaer.",
+        "choicesOnSheet": "Arket {sheet} forklarer, hvad hver svarmulighed betyder.",
         "choiceValue": "Svarmulighedens plads på skalaen, for eksempel 1, 2, 3. Lad alle værdier være tomme for at nummerere dem i rækkefølge.",
         "date": "En dato, for eksempel 2027-04-18.",
         "notDate": "Skriv en dato, for eksempel 2027-04-18.",

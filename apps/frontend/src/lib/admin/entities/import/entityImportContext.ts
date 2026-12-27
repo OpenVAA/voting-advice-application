@@ -1,4 +1,4 @@
-import { getCustomDataBounds } from '@openvaa/app-shared';
+import { draftQuestionIds, getCustomDataBounds } from '@openvaa/app-shared';
 import { DEFAULT_NOMINATION_SHAPE } from '@openvaa/data';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { NominationShape } from '@openvaa/data';
@@ -68,14 +68,14 @@ export function questionsByExternalId(
   categories: ReadonlyArray<ImportItem>,
   questions: ReadonlyArray<ImportItem>
 ): Record<string, ImportQuestion> {
-  const drafts = new Set(categories.filter(({ draft }) => draft === true).map(({ external_id }) => external_id));
+  const drafts = draftQuestionIds(categories, questions);
   return Object.fromEntries(
     questions.map((question) => [
       question.external_id as string,
       {
         type: question.type as string,
         choices: ((question.choices ?? []) as Array<{ id: unknown }>).map(({ id }) => String(id)),
-        draft: question.draft === true || drafts.has(question.category as string),
+        draft: drafts.has(question.external_id as string),
         ...getCustomDataBounds(question.custom_data, { min: 'minSelections', max: 'maxSelections' })
       }
     ])

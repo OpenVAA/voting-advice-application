@@ -1,3 +1,4 @@
+import { formatDay } from '#lib/admin/utils/formatDay.ts';
 import { translate } from '#lib/i18n/index.ts';
 import { columnOf } from './collectionDescription';
 import type { LocalizedString } from '@openvaa/app-shared';
@@ -53,9 +54,7 @@ export function cellText(
     case 'number':
       return new Intl.NumberFormat(locale).format(Number(value));
     case 'date':
-      return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-        new Date(`${String(value)}T00:00:00Z`)
-      );
+      return formatDay(String(value), locale);
     case 'choice':
       return wordOf(value);
     case 'choiceList':

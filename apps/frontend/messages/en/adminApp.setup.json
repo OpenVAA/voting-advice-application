@@ -7,7 +7,7 @@
       "languages": "Languages",
       "elections": "Elections",
       "types": "Who is nominated",
-      "areas": "Constituencies",
+      "constituencies": "Constituencies",
       "registration": "Who answers the questions",
       "summary": "Check the answers"
     },
@@ -24,7 +24,7 @@
     "types": {
       "hint": "This decides whom you add to the project, and whether voters are shown parties, candidates or both."
     },
-    "areas": {
+    "constituencies": {
       "legend": "How are the constituencies arranged?",
       "single": "The whole area is one constituency",
       "sharedOne": "There are several constituencies",
@@ -61,7 +61,7 @@
     "errors": {
       "locales": "Choose at least one language.",
       "elections": "Add at least one election.",
-      "area": "Choose how the constituencies are arranged.",
+      "arrangement": "Choose how the constituencies are arranged.",
       "modes": "Choose at least one way to register.",
       "failed": "The project could not be set up completely. Try again: nothing is added twice."
     },

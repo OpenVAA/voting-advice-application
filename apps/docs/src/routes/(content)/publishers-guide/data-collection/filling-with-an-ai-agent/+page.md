@@ -7,23 +7,24 @@ You need an account that administers the project or edits its content, and an ag
 ## How to do it
 
 1. Set the project up first with **Set up the project** on the Admin App's home page, so that the languages and the elections are in place. See [Setting up an election in the Admin App](/publishers-guide/data-collection/setting-up-in-the-admin-app).
-2. Open **Whole project** and choose **Export the whole project**. Choose JSON if only the agent will work on the file, and Excel if you want to go on with it yourself. Untick the answers if the agent does not need them.
+2. Open **Whole project** and choose **Export**. Choose JSON if only the agent will work on the file, and Excel if you want to go on with it yourself. Untick the answers if the agent does not need them.
 3. Give the agent the exported file, your own material, and the instructions below.
 4. On the same page, choose **Import** and the agent's file. Go through the preview. If there are errors, copy them to the agent and ask for a corrected file. Nothing is saved while there are errors.
-5. Review the content in the Admin App. New questions and categories are drafts until you publish them.
+5. Review the content in the Admin App. New questions and categories are drafts until you publish them. If the agent also has the candidates' answers, publish the questions first, then export again and let it write the answers into a second file.
 
 ```text
 Help me fill an OpenVAA project. First read and follow
-https://openvaa.org/agents/project-file.md
+https://openvaa.org/agents/openvaa-project.instructions.md
 The attached file is the project's export. Write a file that I can import,
 and tell me what you assumed and what is missing.
 
+The project's languages: …
 What I need: …
 ```
 
 If the agent cannot open web pages, download these files and attach them:
 
-- <a href="/agents/project-file.md" download>The instructions</a>
+- <a href="/agents/openvaa-project.instructions.md" download>The instructions</a>
 - <a href="/agents/openvaa-project.schema.json" download>The description of the file's format</a>
 - <a href="/agents/openvaa-project.example.json" download>An example project</a>
 

@@ -15,6 +15,7 @@ import {
   NOMINATION_TEST_IDS
 } from '../../fixtures/admin/adminNominations.fixture';
 import { createAdminOfficialList, OFFICIAL_LIST_TEST_IDS } from '../../fixtures/admin/adminOfficialList.fixture';
+import { checkState, reachAndCheck } from '../../fixtures/admin/adminPageState.fixture';
 import { createAdminQuestionCategoryPage } from '../../fixtures/admin/adminQuestionCategoryPage';
 import { createAdminQuestionEditorPage } from '../../fixtures/admin/adminQuestionEditorPage';
 import { createAdminExportDialog, createAdminImportDialog } from '../../fixtures/admin/adminQuestionImport';
@@ -24,21 +25,17 @@ import { createContestantActAsBanner } from '../../fixtures/contestant/contestan
 import { createContestantEntityPages } from '../../fixtures/contestant/contestantEntityPages.fixture';
 import { createContestantQuestionPage } from '../../fixtures/contestant/contestantQuestionPage.fixture';
 import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
-import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { answerAndAdvanceToResults, walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { TIMEOUTS } from '../../helpers';
-import { EXPORT_TEST_IDS, IMPORT_TEST_IDS, LIST_TEST_IDS, textsFor } from '../../utils/adminQuestionsData';
-import { assertAxeScan } from '../../utils/axeScan';
+import { EXPORT_TEST_IDS, IMPORT_TEST_IDS, inEveryLocale, LIST_TEST_IDS } from '../../utils/adminQuestionsData';
 import { expectNoEnglishLeak } from '../../utils/englishLeakScan';
 import { ADMIN_PROJECT_SETUP_ADDRESS_PREFIX, freshInvitationAddress } from '../../utils/invitationConstants';
 import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
-import { toScanEntry } from '../../utils/themedAxeScans';
-import type { Page, TestInfo } from '@playwright/test';
-import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
+import type { Page } from '@playwright/test';
 import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 import type { ImportFile } from '../../fixtures/admin/adminQuestionImport';
 
@@ -117,21 +114,9 @@ test.afterAll(async () => {
   expect(await svc.countUsersByEmailPrefix(ADMIN_PROJECT_SETUP_ADDRESS_PREFIX)).toBe(0);
 });
 
-/** The names a translated field takes in every language of the project. */
-function inEveryLocale(text: string): Record<string, string> {
-  return textsFor((code) => (code === 'en' ? text : `${text} (${code})`));
-}
-
 /** A spreadsheet saved as CSV. */
 function csv(name: string, rows: ReadonlyArray<ReadonlyArray<string>>, separator = ',') {
   return { name, mimeType: 'text/csv', buffer: Buffer.from(rows.map((row) => row.join(separator)).join('\r\n')) };
-}
-
-/** The stored rows of a table, as the service role reads them. */
-async function rowsOf(collection: string): Promise<Array<Record<string, unknown>>> {
-  const { data, cause } = await svc.findData(collection, {});
-  if (!data) throw new Error(`admin-project-setup: reading ${collection} failed: ${cause}`);
-  return data;
 }
 
 /** Press Tab until the element with the test id holds focus. */
@@ -142,49 +127,6 @@ async function tabTo(page: Page, testId: string): Promise<void> {
     await page.keyboard.press('Tab');
     await expect(target).toBeFocused({ timeout: 50 });
   }, `Tab reaches ${testId}`).toPass({ intervals: [0], timeout: TIMEOUTS.slowPage });
-}
-
-/** A state of a page, to scan in both themes. */
-interface PageState {
-  readonly name: string;
-  readonly routeId: Route;
-  readonly contentTestId: string;
-  /** Bring the page to the state from its address. Absent, the address is enough. */
-  readonly reach?: (page: Page) => Promise<void>;
-}
-
-/** Scan the state the page is in and check it at 320 px, then scan the same state in a context created dark. */
-async function checkState(page: Page, { reach, ...state }: PageState, testInfo: TestInfo): Promise<void> {
-  const entryOf = (scanned: Page, reachIt: () => Promise<void>) => ({
-    ...state,
-    reach: reachIt,
-    proveReach: async () => {
-      await expect(scanned.getByTestId(state.contentTestId).first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
-    }
-  });
-  const light = entryOf(page, async () => {});
-  await assertAxeScan(page, toScanEntry(light, state.name, false), testInfo, state.name);
-  await createPageGeometry(page).expectNoHorizontalOverflowAt(320);
-
-  const label = `${state.name}-dark`;
-  const context = await page
-    .context()
-    .browser()!
-    .newContext({ colorScheme: 'dark', storageState: await page.context().storageState() });
-  const twin = await context.newPage();
-  await twin.goto(page.url(), { waitUntil: 'domcontentloaded' });
-  const dark = entryOf(twin, async () => reach?.(twin));
-  await assertAxeScan(twin, toScanEntry(dark, label, true), testInfo, label);
-  await context.close();
-}
-
-/** A state of a page that is reached by steps, and checked in both themes by the same ones. */
-type ReachedState = PageState & Required<Pick<PageState, 'reach'>>;
-
-/** Bring the page to a state and check it there. */
-async function reachAndCheck(page: Page, state: ReachedState, testInfo: TestInfo): Promise<void> {
-  await state.reach(page);
-  await checkState(page, state, testInfo);
 }
 
 /** The official list, a file in Finnish with the names in two notations. */
@@ -278,8 +220,8 @@ test('the electoral structure is built, one part of it with the keyboard alone',
   await elections.field('name-en').fill(ELECTION);
   await elections.pick('constituency_groups', GROUP);
   await elections.saveToList(ELECTION);
-  expect(await rowsOf('elections')).toHaveLength(1);
-  expect(await rowsOf('constituencies')).toHaveLength(DISTRICTS.length);
+  expect(await svc.rowsOf('elections')).toHaveLength(1);
+  expect(await svc.rowsOf('constituencies')).toHaveLength(DISTRICTS.length);
 });
 
 test('a category and its questions are written and published', async ({ page }) => {
@@ -313,8 +255,8 @@ test('a category and its questions are written and published', async ({ page }) 
   const dialog = await list.toggleCategory(categoryId);
   await dialog.getByTestId(LIST_TEST_IDS.publishCategoryConfirm).click();
   await expect(dialog).toHaveCount(0);
-  await expect.poll(async () => (await rowsOf('question_categories')).map(({ draft }) => draft)).toEqual([false]);
-  expect((await rowsOf('questions')).map(({ draft }) => draft)).toEqual([false, false]);
+  await expect.poll(async () => (await svc.rowsOf('question_categories')).map(({ draft }) => draft)).toEqual([false]);
+  expect((await svc.rowsOf('questions')).map(({ draft }) => draft)).toEqual([false, false]);
 });
 
 test('candidates are let in by email', async ({ page }) => {
@@ -340,7 +282,7 @@ test('entities are added by hand, and candidates with nominations and invitation
   await alliances.saveToEditor();
   await alliances.field('confirmed').check();
   await alliances.save();
-  expect((await rowsOf('alliances')).map(({ confirmed }) => confirmed)).toEqual([true]);
+  expect((await svc.rowsOf('alliances')).map(({ confirmed }) => confirmed)).toEqual([true]);
 
   const factions = createAdminCollectionEditor(page, ADMIN_COLLECTIONS.factions.testId);
   await openAdminPage(page, ADMIN_COLLECTIONS.factions.create);
@@ -349,16 +291,16 @@ test('entities are added by hand, and candidates with nominations and invitation
   await factions.saveToEditor();
   await factions.field('confirmed').check();
   await factions.save();
-  expect((await rowsOf('factions')).map(({ confirmed }) => confirmed)).toEqual([true]);
+  expect((await svc.rowsOf('factions')).map(({ confirmed }) => confirmed)).toEqual([true]);
   await checkState(
     page,
     { name: 'admin-faction', routeId: 'AdminAppFaction', contentTestId: 'admin-factions-save' },
     testInfo
   );
 
-  const [party] = await rowsOf('organizations');
-  const [election] = await rowsOf('elections');
-  const north = (await rowsOf('constituencies')).find(({ name }) => (name as { en: string }).en === DISTRICTS[0]);
+  const [party] = await svc.rowsOf('organizations');
+  const [election] = await svc.rowsOf('elections');
+  const north = (await svc.rowsOf('constituencies')).find(({ name }) => (name as { en: string }).en === DISTRICTS[0]);
   const header = [
     'format_version',
     'kind',
@@ -391,8 +333,8 @@ test('entities are added by hand, and candidates with nominations and invitation
   await importer.check();
   await expect(importer.rows()).toHaveCount(CANDIDATES.length);
   await importer.commit();
-  expect(await rowsOf('candidates')).toHaveLength(CANDIDATES.length);
-  expect((await rowsOf('nominations')).filter(({ candidate_id }) => candidate_id)).toHaveLength(CANDIDATES.length);
+  expect(await svc.rowsOf('candidates')).toHaveLength(CANDIDATES.length);
+  expect((await svc.rowsOf('nominations')).filter(({ candidate_id }) => candidate_id)).toHaveLength(CANDIDATES.length);
   for (const { email } of CANDIDATES) expect(await createEmailBucket(null, email).listSubjects()).toEqual([]);
 });
 
@@ -469,11 +411,11 @@ test('the official list confirms the nominations it names and leaves the others'
     },
     testInfo
   );
-  expect((await rowsOf('nominations')).filter(({ confirmed }) => confirmed)).toEqual([]);
+  expect((await svc.rowsOf('nominations')).filter(({ confirmed }) => confirmed)).toEqual([]);
   await list.confirmDiffering();
   await expect(list.rows('published')).toHaveCount(2, { timeout: TIMEOUTS.slowPage });
-  const candidates = await rowsOf('candidates');
-  const confirmed = (await rowsOf('nominations')).filter((row) => row.confirmed && row.candidate_id);
+  const candidates = await svc.rowsOf('candidates');
+  const confirmed = (await svc.rowsOf('nominations')).filter((row) => row.confirmed && row.candidate_id);
   expect(confirmed.map((row) => candidates.find(({ id }) => id === row.candidate_id)?.external_id).sort()).toEqual([
     AGREES.key,
     DISAGREES.key
@@ -483,7 +425,7 @@ test('the official list confirms the nominations it names and leaves the others'
 
 test('the candidates are answered for while acting as them', async ({ page }) => {
   await signInToAdminApp(page, persona);
-  const questions = await rowsOf('questions');
+  const questions = await svc.rowsOf('questions');
   const pages = createContestantEntityPages(page, svc);
   const question = createContestantQuestionPage(page);
   for (const [candidate, choice] of [
@@ -499,7 +441,7 @@ test('the candidates are answered for while acting as them', async ({ page }) =>
     }
     await expect
       .poll(async () => {
-        const stored = (await rowsOf('candidates')).find(({ external_id }) => external_id === candidate.key);
+        const stored = (await svc.rowsOf('candidates')).find(({ external_id }) => external_id === candidate.key);
         return Object.keys((stored?.answers ?? {}) as object).length;
       })
       .toBe(questions.length);
@@ -601,11 +543,11 @@ test('the project is opened and a voter gets the confirmed candidates in the ord
     [ADMIN_COLLECTIONS.alliances, 'alliances'],
     [ADMIN_COLLECTIONS.factions, 'factions']
   ] as const) {
-    const [{ id }] = await rowsOf(table);
+    const [{ id }] = await svc.rowsOf(table);
     await openAdminPage(page, collection.edit, { id: String(id) });
     await createAdminNominationDialog(page).addConfirmed(place);
   }
-  const nominations = await rowsOf('nominations');
+  const nominations = await svc.rowsOf('nominations');
   expect(nominations.filter(({ alliance_id }) => alliance_id).map(({ confirmed }) => confirmed)).toEqual([true]);
   expect(nominations.filter(({ faction_id }) => faction_id).map(({ confirmed }) => confirmed)).toEqual([true]);
 
@@ -655,7 +597,7 @@ test('the project file imports into its own project as nothing to change', async
 test('the nomination dialog and the page of a new candidate are checked', async ({ page }, testInfo) => {
   await signInToAdminApp(page, persona);
   await createAdminSettings(page).allowCandidatesBy('code');
-  const [{ id: allianceId }] = await rowsOf('alliances');
+  const [{ id: allianceId }] = await svc.rowsOf('alliances');
   await reachAndCheck(
     page,
     {
@@ -699,7 +641,7 @@ test('the nomination dialog and the page of a new candidate are checked', async 
     testInfo
   );
   // One in each theme.
-  expect((await rowsOf('candidates')).filter(({ first_name }) => first_name === 'Dagmar')).toHaveLength(2);
+  expect((await svc.rowsOf('candidates')).filter(({ first_name }) => first_name === 'Dagmar')).toHaveLength(2);
 });
 
 test('the dialogs of a file export and import are checked', async ({ page }, testInfo) => {
@@ -722,7 +664,7 @@ test('the dialogs of a file export and import are checked', async ({ page }, tes
   );
 
   // The election is given another group than the stored one, which the import keeps unless it is told to remove it.
-  const [election] = await rowsOf('elections');
+  const [election] = await svc.rowsOf('elections');
   const structure = {
     format: 'openvaa-structure',
     version: 1,
@@ -777,6 +719,6 @@ test('the dialogs of a file export and import are checked', async ({ page }, tes
     },
     testInfo
   );
-  expect((await rowsOf('candidates')).filter(({ first_name }) => first_name === 'Elsa')).toHaveLength(2);
-  expect(await rowsOf('constituency_groups')).toHaveLength(1);
+  expect((await svc.rowsOf('candidates')).filter(({ first_name }) => first_name === 'Elsa')).toHaveLength(2);
+  expect(await svc.rowsOf('constituency_groups')).toHaveLength(1);
 });

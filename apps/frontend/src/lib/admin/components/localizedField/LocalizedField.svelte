@@ -14,6 +14,7 @@ One translatable field of an Admin form: a `<fieldset>` whose legend names the f
 - `name`: the form name the inputs are named after.
 - `locales`: `{ code, name }` per input, the default locale first.
 - `values`: the initial text of each input, by locale code.
+- `onChange`: called with the text of every locale on each input. A caller that uses it passes the new texts back as `values`.
 - `multiline`: render textareas. Default: `false`
 - `required`: whether the first locale's input must be filled. Default: `false`
 - `maxlength`: the maximum length of each input's text.
@@ -50,6 +51,7 @@ One translatable field of an Admin form: a `<fieldset>` whose legend names the f
     name,
     locales,
     values = {},
+    onChange,
     multiline = false,
     required = false,
     maxlength,
@@ -88,6 +90,8 @@ One translatable field of an Admin form: a `<fieldset>` whose legend names the f
       name="{name}.{locale.code}"
       lang={locale.code}
       value={textIn(locale.code)}
+      oninput={({ currentTarget }) =>
+        onChange?.({ ...(values as Record<string, string>), [locale.code]: currentTarget.value })}
       {maxlength}
       required={required && index === 0}
       data-testid={testIdPrefix ? `${testIdPrefix}-${locale.code}` : undefined} />

@@ -43,7 +43,7 @@ The question interchange format is one versioned description of a project's ques
 CSV and XLSX share one layout: a header row, then one row per category, then one row per question, told apart by the `kind` column (`category` or `question`).
 
 - **Columns.** `format_version`, `kind`, `external_id`, `category`, `type`, `category_type`, `draft` and `sort_order`; then one `<field>.<locale>` column for each of `name`, `short_name` and `info` and each locale, such as `name.fi`; then `choices`, `custom_data`, `settings`, `color`, `elections`, `constituencies`, `election_rounds`, `entity_type`, `allow_open`, `required` and `subtype`. Only `format_version`, `kind` and `external_id` must be in the header. A cell of a column that does not apply to the row's kind is refused.
-- **Cells.** An empty cell is an absent key. A value that is not a scalar, such as `choices` or `elections`, is one JSON cell. A boolean is `true` or `false` in any letter case. A `sort_order` is a decimal number. Only the non-empty `format_version` cells carry the version, and they must agree.
+- **Cells.** An empty cell is an absent key. A value that is not a scalar, such as `choices` or `elections`, is one JSON cell. A list of external ids or fixed values is also read as `area-1, area-2`. A boolean is `true` or `false` in any letter case. A `sort_order` is a decimal number. Only the non-empty `format_version` cells carry the version, and they must agree.
 - **Dotted columns.** A value inside a JSON cell can have a column of its own: `choices.<id>.label.<locale>` for a choice's label, `choices.<id>.normalizableValue`, `custom_data.<key>`, `settings.<key>` and `color.<key>`, with deeper keys joined by dots. The reader folds each dotted value into its JSON cell and refuses a value given twice differently (`conflicting_value`). The Admin App's export offers three Columns settings: `default` gives each localized field and each choice label one column per locale and keeps the choice ids, their order and values in the `choices` cell; `all` also gives each key of `custom_data`, `settings` and `color`, and each choice's value, a column; `none` writes each localized field and `choices` as one JSON cell.
 - **Lossless.** Reading back a flattened canonical document gives the same document. JSON stays the only lossless form of a document that is not canonical.
 
@@ -56,17 +56,6 @@ CSV and XLSX share one layout: a header row, then one row per category, then one
 ## XLSX
 
 The Admin App's export writes an XLSX workbook by default: the same header and rows as the CSV form, in the first sheet, every cell a text cell. The import reads the first sheet, keeping text untrimmed; a date cell is refused. Workbooks are read and written in the browser, and their libraries are loaded only when a workbook is.
-
-## The workbook form
-
-A format of several collections, such as `openvaa-project`, also has a form with a sheet per collection, named after the collection. `flattenSheets` writes it and `parseImportSheets` reads it, joining the sheets into the table form and reading that with the same rules.
-
-- **Header.** Each sheet has a column per field without `format_version` and `kind`, which the sheet's name makes needless. The version is on the sheet `guide`, in a row `format_version`, and a file without it is read as the current version. Another sheet the format does not know is left out with a notice.
-- **Lists.** A cell that holds several external ids or fixed values is written as `area-1, area-2`. The JSON list is read too, here and in the table form.
-- **Constituency groups.** A constituency names its groups in a `constituency_groups` column of its own sheet, and the sheet of groups has no `constituencies` column. The format's `sheetLinks` says which links are turned around so. A group that the column names must have a row of its own or be stored, and a stored link that the column leaves out is kept unless the admin chooses to remove it.
-- **Choices.** A question's choices are declared by the columns `choices.<id>.label.<locale>` alone, in their order, and the choices of a `singleChoiceOrdinal` question without any `normalizableValue` get 1, 2, 3 and so on. A `choices` column is there only when a stored question has something the choice columns cannot hold.
-- **Dates.** A date cell is read as `YYYY-MM-DD`.
-- **Issues.** Each row and issue carries its `place`, the sheet and the row as the spreadsheet program numbers it.
 
 ## Importing into stored questions
 

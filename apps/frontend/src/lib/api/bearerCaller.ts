@@ -1,3 +1,5 @@
+import { isSwitchedOn } from '#lib/server/envSwitch.ts';
+import { env } from '#lib/server/privateEnv.ts';
 import { verifyAccessToken } from '#lib/supabase/verifiedToken.ts';
 import { createAdminWriter, listCallerProjects } from './adminWriter';
 import type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
@@ -18,8 +20,11 @@ export type BearerCaller = {
 
 /**
  * Find out whom a request with an `Authorization: Bearer` header acts for. The request's cookies are not read.
+ *
+ * While `CONNECTED_PROGRAMS` is not `true`, the token of a program is not accepted; one of the user's own sign-in is. Supabase's own API does not read that switch, so a program allowed earlier still reaches it.
  * @param event - The request and its `fetch`.
  * @returns The caller, or `undefined` when the header is missing or its token is not accepted: answer such a request with 401.
+ * @throws When the auth service could not be reached, so the endpoint answers 500 and not that the token is invalid.
  */
 export async function readBearerCaller({
   request,
@@ -33,6 +38,7 @@ export async function readBearerCaller({
   const verified = await verifyAccessToken(token);
   if (!verified) return undefined;
   const { client, userId, clientId } = verified;
+  if (clientId !== null && !isSwitchedOn(env.CONNECTED_PROGRAMS)) return undefined;
   return {
     userId,
     clientId,

@@ -371,13 +371,13 @@ function parseErrorPlan(read: ImportParsedFile, { format, texts }: TransferDescr
     if (!row) {
       const externalId = issue.params?.external_id;
       const place = item.row === undefined ? undefined : read.places?.[item.row - 1];
-      const collection = item.collection ?? place?.sheet.trim().toLowerCase();
+      const collection = item.collection ?? place?.collection;
       row = {
         kind: (collection && collections.get(collection)?.kind) ?? defaultKind,
         externalId: typeof externalId === 'string' ? externalId : '',
         source: {
           row: item.row,
-          place,
+          place: place && { sheet: place.sheet, row: place.row },
           position: item.position ?? 0,
           columns: {},
           empty: []

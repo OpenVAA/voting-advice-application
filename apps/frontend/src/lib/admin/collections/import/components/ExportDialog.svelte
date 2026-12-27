@@ -54,7 +54,7 @@ The dialog that exports every row of described collections as one file, built in
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { languageList, refusedRowsMessage } from '../importMessages';
-  import { IMPORT_LIMITS } from '../readImportFile';
+  import { IMPORT_LIMITS, transferFormats } from '../readImportFile';
   import { downloadBlob, exportBlob, exportFileName } from '../writeExportFile';
   import type { TableExpansion } from '@openvaa/app-shared';
   import type { RadioGroupOption } from '#lib/components/input/index.ts';
@@ -74,7 +74,6 @@ The dialog that exports every row of described collections as one file, built in
 
   const FORMAT_ID = `${uid}-format`;
   const REASON_ID = `${uid}-reason`;
-  const FORMATS: ReadonlyArray<TransferFileFormat> = ['xlsx', 'csv', 'json'];
   const FORMAT_HINTS: Readonly<Record<TransferFileFormat, TranslationKey>> = {
     xlsx: 'adminApp.import.export.format.xlsxHint',
     csv: 'adminApp.import.export.format.csvHint',
@@ -96,7 +95,7 @@ The dialog that exports every row of described collections as one file, built in
   let tooLarge = $state<{ fileFormat: TransferFileFormat; expansion: TableExpansion } | null>(null);
 
   const workbook = $derived(description.workbook);
-  const formats = $derived(FORMATS.filter((value) => !workbook || value !== 'csv'));
+  const formats = $derived(transferFormats(!!workbook));
   const messageContext: ImportMessageContext = $derived({
     t,
     locale: ctx.locale,

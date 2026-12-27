@@ -169,10 +169,7 @@ The control of one setting, chosen by the setting's type. It holds nothing of it
     values={(value ?? {}) as Record<string, string>}
     multiline={field.multiline}
     maxlength={field.maxLength}
-    oninput={({ target }) => {
-      const { lang, value: written } = target as HTMLInputElement;
-      onChange({ ...((value ?? {}) as Record<string, string>), [lang]: written });
-    }}
+    {onChange}
     testIdPrefix={testId} />
 {:else if field.type === 'cardContents'}
   <div class="gap-md flex flex-col" data-testid={testId}>
