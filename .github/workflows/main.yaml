@@ -32,8 +32,9 @@ on:
       - ready_for_review
     branches:
       - main
-    paths-ignore:
-      - ".planning/**/*.md"
+    # No `paths-ignore` here: the jobs are required checks on `main`, and a required check that never reports
+    # leaves a pull request unmergeable, so every pull request starts a run, one that changes only planning
+    # Markdown included.
 
 permissions:
   contents: read

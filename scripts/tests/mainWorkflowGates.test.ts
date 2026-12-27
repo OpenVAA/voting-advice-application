@@ -97,12 +97,15 @@ function triggerPathsIgnore(trigger: 'push' | 'pull_request'): Array<string> {
 describe('main.yaml triggers', () => {
   // Unit tests read CLAUDE.md, tests/README.md and package READMEs, the docs link check reads the docs pages, and the env
   // gates and E2E jobs read the `.env.example` files, so a change to any of them must start a run. Only the planning tree's
-  // Markdown, which no CI step reads, is ignored; its other files still start a run, so the secret scan sees them.
-  for (const trigger of ['push', 'pull_request'] as const) {
-    it(`${trigger} ignores only the Markdown under .planning/`, () => {
-      expect(triggerPathsIgnore(trigger)).toEqual(['.planning/**/*.md']);
-    });
-  }
+  // Markdown, which no CI step reads, is ignored on a push; its other files still start a run, so the secret scan sees them.
+  it('push ignores only the Markdown under .planning/', () => {
+    expect(triggerPathsIgnore('push')).toEqual(['.planning/**/*.md']);
+  });
+
+  // The jobs are required checks on `main`: a pull request whose run is skipped would never become mergeable.
+  it('pull_request ignores no path', () => {
+    expect(triggerPathsIgnore('pull_request')).toEqual([]);
+  });
 });
 
 describe(`main.yaml ${LINT_JOB} docs link check`, () => {
