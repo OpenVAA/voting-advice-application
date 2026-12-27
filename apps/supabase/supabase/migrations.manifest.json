@@ -336,6 +336,10 @@
     {
       "file": "00083_voter_sessions_by_server.sql",
       "sha256": "941b6554ccb2fb2d9a40f8a5c974d9fa0a5f96b642685a8cc6de896e18f3b975"
+    },
+    {
+      "file": "00084_limit_notices.sql",
+      "sha256": "28b6e3569063b974a28026ee0b809f313cea2516fdd91484aeb83d9229468987"
     }
   ]
 }

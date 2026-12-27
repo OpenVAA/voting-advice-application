@@ -7,7 +7,7 @@ In local development the Supabase CLI runs the whole stack on your machine. `yar
 ## Pages in this section
 
 - [Authentication and authorisation](/developers-guide/backend/authentication): sessions, grants, the access-token hook, row-level security and column grants.
-- [Edge Functions](/developers-guide/backend/edge-functions): `account-access`, `contestant-admin`, `identity-callback`, `mass-mail` and `support-notify`.
+- [Edge Functions](/developers-guide/backend/edge-functions): `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify` and `voter-session`.
 - [Email](/developers-guide/backend/email): how the application and Supabase Auth send email, and where to read it locally.
 - [Data import and deletion](/developers-guide/backend/data-import-and-deletion): the bulk import and delete functions.
 - [Generated types](/developers-guide/backend/generated-types): the `@openvaa/supabase-types` package and `yarn db:types`.

@@ -3,7 +3,7 @@
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest.
  *
- * SHARED. `support-notify` and `mass-mail` import it by relative path.
+ * SHARED. `claimedNotice.ts` and `mass-mail` import it by relative path.
  */
 
 import { constantTimeEqual } from './constantTimeEqual.ts';

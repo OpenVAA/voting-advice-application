@@ -14,12 +14,13 @@ Four Edge Functions send email, and Supabase Auth sends none:
 | The Admin App invitation | the `account-access` Edge Function's `mail-admin-invitation` operation, over SMTP; see [The Admin App invitation](#the-admin-app-invitation) |
 | A mass mail                                       | the `mass-mail` Edge Function, which the database calls for each batch, over SMTP; see [Mass mail](#mass-mail)                                                                                                                  |
 | The support notice                                | the `support-notify` Edge Function, which the database calls for each new support ticket, over SMTP; see [The support notice](#the-support-notice)                                                                              |
+| The limit notice | the `limit-notify` Edge Function, which the database calls once a day for each project with a limit nearly used up, over SMTP; see [`limit-notify`](/developers-guide/backend/edge-functions#limit-notify) |
 
 Creating an invitation sends nothing. A link is mailed when somebody asks for one, and only to an address the database returns for the request; see [Invitation](/developers-guide/contestant-app/invitation#asking-for-a-sign-in-link).
 
 ## Sender and reply-to
 
-Every mail of the four functions, account mail, mass mail and support notices alike, is sent as the project it is sent for, except the two the deployment sends itself: that of [a recovery that names no project](#a-recovery-that-names-no-project) and [the invitation to the Admin App](#the-admin-app-invitation). Those two are sent from `SMTP_FROM` as written, with `MAIL_REPLY_TO` as their Reply-To when that is set. For the others:
+Every mail of the five functions, account mail, mass mail and notices alike, is sent as the project it is sent for, except the two the deployment sends itself: that of [a recovery that names no project](#a-recovery-that-names-no-project) and [the invitation to the Admin App](#the-admin-app-invitation). Those two are sent from `SMTP_FROM` as written, with `MAIL_REPLY_TO` as their Reply-To when that is set. For the others:
 
 - **From** is the deployment's one sending address, the bare address of `SMTP_FROM`, under the project's display name `mail.senderName` when the project has set a valid one (see [App settings](/developers-guide/configuration/app-settings)). Without a display name the mail is sent from `SMTP_FROM` as written.
 - **Reply-To** is the project's explicit contact, `admin.email` in its settings, when it is set; else the function variable `MAIL_REPLY_TO`, the deployment's default contact, which a deployment sets to its static `admin.email`; else the mail has no Reply-To and replies go to the sending address. The support notice is the exception: its Reply-To is the reporter's address when it is verified, and otherwise it has none (see [The support notice](#the-support-notice)).
@@ -145,7 +146,7 @@ When a [support ticket](/developers-guide/backend/authentication#support-tickets
 
 ## SMTP settings
 
-`account-access`, `contestant-admin`, `mass-mail` and `support-notify` read their SMTP settings from the function environment (see [Edge Functions](/developers-guide/backend/edge-functions#configuration)):
+`account-access`, `contestant-admin`, `limit-notify`, `mass-mail` and `support-notify` read their SMTP settings from the function environment (see [Edge Functions](/developers-guide/backend/edge-functions#configuration)):
 
 | Variable                 | Use                                                          |
 | ------------------------ | ------------------------------------------------------------ |

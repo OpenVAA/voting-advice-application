@@ -1,7 +1,7 @@
 # @openvaa/supabase
 
 The OpenVAA backend: a PostgreSQL schema managed by Supabase, its row-level security
-policies, its database functions and RPCs, five Edge Functions, and a pgTAP test suite.
+policies, its database functions and RPCs, seven Edge Functions, and a pgTAP test suite.
 
 Run every command below from the repository root unless stated otherwise.
 
@@ -377,6 +377,12 @@ The functions under `supabase/functions/`:
   `identity_provider_entity_types` answers for the project, and finds or creates the matching auth user (by invite, no
   password), its candidate or party and the editor grant between them. Reads the
   `IDENTITY_PROVIDER_*` variables and `IDENTITY_CALLBACK_SERVER_SECRET`.
+- **`limit-notify`** — **database-only**. Warns the admins of a project and of its account by mail when
+  80, 95 and 100 percent of a limit of its plan is used, each once. The daily job
+  `openvaa-ask-for-limit-notices` queues one `pg_net` request carrying `{"project_id": <uuid>}` for each
+  project with something to say. The caller check, the flow and `verify_jwt = false` are
+  `support-notify`'s; the recipients and the limits come from `limit_notice_claim`. Reads the mode
+  variables, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional `MAIL_REPLY_TO`.
 - **`mass-mail`** — **database-only**. Sends one batch of 25 of a mailing an administrator started.
   `private.mailing_run` queues one `pg_net` request carrying `{"mailing_id": <uuid>}` and nothing
   else, once at the start and again each time a batch was recorded and recipients still wait. The
@@ -414,7 +420,7 @@ sent as a Bearer token. `net._http_response` holds each request's answer, `{"sta
 the like; the notices land in Mailpit.
 
 **The functions' two modes.** `account-access`, `contestant-admin`,
-`support-notify` and `mass-mail` read
+`limit-notify`, `support-notify` and `mass-mail` read
 `PROJECT_RESOLUTION` (the mode variables are it, `PUBLIC_PROJECT_ID` and `ADMIN_ORIGIN`). Unset,
 empty or `single`, they serve the one project `PUBLIC_PROJECT_ID` names and build every link on
 `SITE_URL`; the local stack runs this way. `host`, they serve every non-archived project with a
@@ -431,7 +437,7 @@ for a project is one JSON object carrying that `project`; the docs site's Edge F
 `contestant-admin` verifies the caller before creating a `service_role`
 client: first `auth.getUser()` against the caller's token, then `public.user_can` asked through
 the caller's own token (`callerAuthority.ts`). `identity-callback` and `voter-session` check the server's credential;
-`support-notify` and `mass-mail` check that the caller presents a service-role key, before they read the body;
+`limit-notify`, `support-notify` and `mass-mail` check that the caller presents a service-role key, before they read the body;
 `account-access` has no caller check by design except for `confirm-address`.
 `identity-callback` is reached only through the frontend server, and its trust anchor is the
 server's credential together with the JWKS signature check with the audience and the issuer

@@ -152,7 +152,7 @@ order by
 
 Grouping also by `c.mail` splits them by [kind of mail](/developers-guide/backend/edge-functions#logs).
 
-**The Edge Functions' lines.** `account-access`, `contestant-admin`, `support-notify` and `mass-mail` write one JSON line per served call, with `event` `call`, and one per mail sent or failed, with `event` `mail`; each carries the served project as `project`, and none carries an address or a token ([Edge Functions § Logs](/developers-guide/backend/edge-functions#logs)). Supabase keeps them in the project's function logs, which the Logs Explorer of the Supabase dashboard queries, and a log drain can forward them to a store of your own. This query counts the mails each project sent per day:
+**The Edge Functions' lines.** `account-access`, `contestant-admin`, `limit-notify`, `support-notify` and `mass-mail` write one JSON line per served call, with `event` `call`, and one per mail sent or failed, with `event` `mail`; each carries the served project as `project`, and none carries an address or a token ([Edge Functions § Logs](/developers-guide/backend/edge-functions#logs)). Supabase keeps them in the project's function logs, which the Logs Explorer of the Supabase dashboard queries, and a log drain can forward them to a store of your own. This query counts the mails each project sent per day:
 
 ```sql
 select

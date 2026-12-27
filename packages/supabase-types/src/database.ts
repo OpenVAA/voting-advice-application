@@ -2025,6 +2025,9 @@ export type Database = {
       is_localized_string: { Args: { p_val: Json }; Returns: boolean };
       is_valid_choice_id: { Args: { p_valid_choices: Json; p_value: Json }; Returns: boolean };
       jsonb_recursive_merge: { Args: { p_base: Json; p_patch: Json }; Returns: Json };
+      limit_notice_claim: { Args: { p_project_id: string }; Returns: Json };
+      limit_notice_failed: { Args: { p_project_id: string }; Returns: undefined };
+      limit_notice_sent: { Args: { p_project_id: string }; Returns: undefined };
       mail_allowance: { Args: { p_limit: number; p_project_id: string }; Returns: Json };
       mail_allowance_left: { Args: { p_limit: number; p_project_id: string }; Returns: number };
       mail_allowance_take: {

@@ -32,7 +32,7 @@ each. A count is a snapshot: re-run its command before relying on it.
   whether each invited entity is confirmed and which nominations it holds, `claim_invitations`
   fulfils, and an open candidate or organization invitation is honoured only under a registration mode
   its project allows for that type (RLS and Auth Patterns § 10)
-- 6 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `support-notify`, `voter-session`
+- 7 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify`, `voter-session`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
 - 132 pgTAP files: 131 declare plans summing to 6123, and `00-helpers.test.sql` runs its 9 smoke tests
   under `no_plan()` (117,728 lines in all; a run on a freshly reset database reads `Files=132, Tests=6132`)
@@ -1332,7 +1332,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
 ## Service Patterns
 
 1. **Edge Function pattern**: 5 Edge Functions in `apps/supabase/supabase/functions/`:
-   `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `support-notify` and `voter-session`. No function decides authority in
+   `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify` and `voter-session`. No function decides authority in
    TypeScript and none reads the token's `grants` claim.
    - **A function that acts for a signed-in caller asks `public.user_can` through the caller's OWN
      token**, via `apps/supabase/supabase/functions/_shared/callerAuthority.ts`
@@ -1479,6 +1479,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `contestant-admin`; a mailing's start, an announcement's and a test copy take from one allowance per
      project and, where set, the account's `max_daily_mails` over all its projects
      (`mail_allowance_take`).
+   - `limit-notify`: called by the DATABASE ALONE, by the daily job `openvaa-ask-for-limit-notices`
+     (`schema/530-limit-notices.sql`), with the project id. It mails the admins of the project and of its
+     account when 80, 95 and 100 percent of a plan's limit is used, each once (`limit_notice_claim`,
+     `limit_notice_sent`, `limit_notice_failed`, service_role only).
    - `support-notify`: called by the DATABASE ALONE. The AFTER INSERT trigger `support_ticket_notify`
      on `public.support_tickets` calls `private.support_notify_enqueue` (owner-only), which queues one
      `pg_net` POST of `{"ticket_id": <uuid>}` (nothing else) to
@@ -1489,7 +1493,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `sb_secret_` key, not a JWT); the function itself answers 401 before reading the body unless a
      presented `apikey` or Bearer value equals, in constant time, one of `serviceRoleKeys()`
      (`apps/supabase/supabase/functions/_shared/apiKeys.ts`: the configured secret key and the legacy `SUPABASE_SERVICE_ROLE_KEY` when
-     set and different). The flow is `apps/supabase/supabase/functions/support-notify/notify.ts` (`handleNotify(readBody, deps)`, every
+     set and different). The flow is `handleNotice` of `apps/supabase/supabase/functions/_shared/claimedNotice.ts`, shared with `limit-notify` (every
      effect injected, no Deno import): claim through `support_ticket_claim_notification`
      (service_role only; `done` / `no-recipient` / `deferred` answered 200 as they are; `send` with
      recipients, ticket and `waiting`), log bound to the claim's `project_id`, the served gate
@@ -1631,7 +1635,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `apps/supabase/supabase/functions/identity-callback/flowConformance.test.ts` reads both files); it is read only for a request that carries the header, so an
      anonymous call is refused before any configuration is read. No `PUBLIC_PROJECT_ID` and no
      `SITE_URL`: the project is the request's, and the sign-in token is handed to the caller, not
-     mailed. The four mailing functions -- `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`
+     mailed. The five mailing functions -- `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`
      (always the sender's address). They also read the three mode variables, with a plain environment read,
      because which is required depends on the mode (`readProjectResolution`, `apps/supabase/supabase/functions/_shared/servedProject.ts`):
      `PROJECT_RESOLUTION` (unset, empty or `single`; `host`; any other value is unusable),
@@ -2279,7 +2283,7 @@ migrations and `seed.sql`:
 | planned pgTAP assertions | 5147 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
 | pgTAP run | `Files=108, Tests=5156`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
 | lines of the pgTAP files | 102,432 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
-| Edge Function directories | 6: `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `support-notify`, `voter-session` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
+| Edge Function directories | 7: `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify`, `voter-session` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
 
 The dated entries below keep the counts of their own dates. No other count was re-measured.
 

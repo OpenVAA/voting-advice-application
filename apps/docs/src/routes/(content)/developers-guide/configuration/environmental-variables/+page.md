@@ -26,7 +26,7 @@ The dev server restarts by itself when you edit the root `.env`.
 
 ## The Edge Function `.env`
 
-The local Edge runtime does not read the repo-root `.env`. The five Edge Functions read `apps/supabase/supabase/functions/.env`:
+The local Edge runtime does not read the repo-root `.env`. The Edge Functions read `apps/supabase/supabase/functions/.env`:
 
 ```bash
 cp apps/supabase/supabase/functions/.env.example apps/supabase/supabase/functions/.env
@@ -131,7 +131,7 @@ In `single` mode every query the frontend makes on a project-scoped table is lim
 Three readers take the same name:
 
 - **The frontend server**, which hands the id of the request's project to the browser with the page. A deployment sets it in the task environment as a `value`.
-- **The `account-access`, `contestant-admin`, `support-notify` and `mass-mail` Edge Functions**, in single mode. Each serves this project alone: the first two refuse a request for another project, `support-notify` sends no notice for another project's support request, and `mass-mail` gives another project's batch back unsent. A deployment sets it as a secret of the Supabase project; locally the functions' `.env` carries it. `identity-callback` reads no project from its environment: it takes the project the request names.
+- **The `account-access`, `contestant-admin`, `limit-notify`, `support-notify` and `mass-mail` Edge Functions**, in single mode. Each serves this project alone: the first two refuse a request for another project, `support-notify` sends no notice for another project's support request, and `mass-mail` gives another project's batch back unsent. A deployment sets it as a secret of the Supabase project; locally the functions' `.env` carries it. `identity-callback` reads no project from its environment: it takes the project the request names.
 - **The bootstrap script**, which creates the project and its settings row under this id. See [Bootstrap](#bootstrap).
 
 ## Proxy
@@ -206,7 +206,7 @@ On the AWS path these are off until the AWS root sets `identity_provider_type` a
 
 The functions read these from the secrets of the Supabase project, which the Supabase Terraform module writes, and locally from their own `.env`. The root `.env` carries some of them too, for serving a function directly against the root file, as the comments in `.env.example` describe.
 
-- `PROJECT_RESOLUTION`: the functions' mode, read by `account-access`, `contestant-admin`, `support-notify` and `mass-mail`. Unset, empty or `single`, they serve the one project `PUBLIC_PROJECT_ID` names; `host`, every project with a verified primary host, each on its own origin. Any other value answers every request of the four that reaches the decision with HTTP 500. The Supabase module sends `host` exactly when the root sets `tenant_zone`, the rule the frontend task follows. See [Edge Functions § The served project](/developers-guide/backend/edge-functions#the-served-project).
+- `PROJECT_RESOLUTION`: the functions' mode, read by `account-access`, `contestant-admin`, `limit-notify`, `support-notify` and `mass-mail`. Unset, empty or `single`, they serve the one project `PUBLIC_PROJECT_ID` names; `host`, every project with a verified primary host, each on its own origin. Any other value answers every request of the four that reaches the decision with HTTP 500. The Supabase module sends `host` exactly when the root sets `tenant_zone`, the rule the frontend task follows. See [Edge Functions § The served project](/developers-guide/backend/edge-functions#the-served-project).
 - `PUBLIC_PROJECT_ID`: the one project the five serve in single mode; unread in host mode. See [`PUBLIC_PROJECT_ID`](#public_project_id).
 - `ADMIN_ORIGIN`: in host mode, the origin of the central host the Admin App is served on, where an Admin App link, the link of a support notice included, starts; required in host mode, unread in single mode. The module sends `https://<central_host_label>.<tenant_zone>` with `PROJECT_RESOLUTION=host`; locally it would be `http://admin.localhost:5173`.
 - `SITE_URL`: the deployment's public origin, required in both modes by every operation but the Admin App recovery that names no project and, in host mode, the mail of an invitation to the Admin App. In single mode every link starts with it; in host mode it gives a tenant host's origin its scheme and port. There is no fallback. The module sets it to the deployment's public origin.
