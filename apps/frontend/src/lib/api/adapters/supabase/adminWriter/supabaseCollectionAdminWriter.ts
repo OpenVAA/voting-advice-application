@@ -134,6 +134,21 @@ export class SupabaseCollectionAdminWriter extends SupabaseProjectAdminWriter {
   }
 
   /**
+   * Tell whether the project has any row in a table, without reading more than one.
+   * @param table - A collection's table, or that of the question categories.
+   */
+  async hasRows(
+    table: CollectionTable | 'question_categories'
+  ): Promise<{ type: 'success'; any: boolean } | { type: 'failure' }> {
+    const { data, error } = await this.scopedFrom(table).select('id').limit(1);
+    if (error) {
+      reportRpcFailure(`${table}.select`, error.code);
+      return { type: 'failure' };
+    }
+    return { type: 'success', any: data.length > 0 };
+  }
+
+  /**
    * Read one row of a collection.
    * @param table - The collection's table.
    * @param id - The row.

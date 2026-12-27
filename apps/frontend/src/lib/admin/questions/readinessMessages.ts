@@ -1,3 +1,4 @@
+import { joinWords } from '#lib/admin/utils/joinWords.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { ReadinessReason } from './readiness.ts';
 
@@ -36,7 +37,7 @@ export function readinessMessage(reasons: ReadonlyArray<ReadinessReason>, option
  * @returns The reasons' phrases joined by the UI locale's conjunction.
  */
 export function readinessReasonList(reasons: ReadonlyArray<ReadinessReason>, options: ReadinessMessageOptions): string {
-  return join(
+  return joinWords(
     reasons.map((reason) => reasonPhrase(reason, options)),
     options.locale
   );
@@ -56,7 +57,7 @@ function reasonPhrase(reason: ReadinessReason, options: ReadinessMessageOptions)
       return t('adminApp.questions.readiness.choiceLabelsMissing', { languages: languages(reason.locales, options) });
     case 'questionsNotReady':
       return t('adminApp.questions.readiness.questionsNotReady', {
-        questions: join(reason.questionIds.map(options.questionName), options.locale)
+        questions: joinWords(reason.questionIds.map(options.questionName), options.locale)
       });
   }
 }
@@ -69,13 +70,8 @@ const FIELD_MISSING_KEYS: Readonly<Record<'short_name' | 'info', TranslationKey>
 
 /** The locales named and joined. */
 function languages(locales: ReadonlyArray<string>, { localeNames, locale }: ReadinessMessageOptions): string {
-  return join(
+  return joinWords(
     locales.map((code) => localeNames[code] || code),
     locale
   );
-}
-
-/** Items joined by the locale's conjunction. */
-function join(items: ReadonlyArray<string>, locale: string): string {
-  return new Intl.ListFormat(locale, { type: 'conjunction' }).format(items);
 }
