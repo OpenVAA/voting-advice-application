@@ -5,19 +5,22 @@
       "failed": "Programmen kunde inte läsas. Försök igen senare.",
       "intro": "Dessa program får agera för dig. Vart och ett av dem kan se och ändra allt som du kan i administrationsvyn, i alla projekt.",
       "remove": "Ta bort {name}",
+      "removeConfirm": "Vill du ta bort {name} från dina anslutna program?",
+      "removeConfirmLabel": "Ta bort",
       "removeFailed": "Programmet kunde inte tas bort. Försök igen.",
-      "removed": "Programmet togs bort. Det kan inte längre agera för dig.",
+      "removed": "Programmet togs bort. Den åtkomst det redan har kan gälla i upp till en timme.",
       "title": "Anslutna program"
     },
-    "navTitle": "Anslutna program",
     "request": {
-      "access": "Det kommer att kunna se och ändra allt som du kan i administrationsvyn, i alla projekt, tills du tar bort det från dina anslutna program.",
+      "access": "Det kommer att kunna se och ändra allt som du kan i administrationsvyn, i alla projekt, tills du tar bort det från dina anslutna program. Den åtkomst det då redan har kan gälla i upp till en timme till.",
       "allow": "Tillåt",
       "caution": "Tillåt det bara om du själv har startat detta i ett program som du litar på. Programmet har självt valt sitt namn.",
       "deny": "Tillåt inte",
+      "failed": "Ditt svar kunde inte skickas. Försök igen.",
       "gone": "Begäran har gått ut eller har redan besvarats. Börja om i programmet som du vill ansluta.",
       "returnsTo": "Ditt svar skickas till {address}.",
-      "title": "Får {name} agera för dig?"
+      "title": "Får {name} agera för dig?",
+      "unreadable": "Begäran kunde inte läsas. Ladda om sidan för att försöka igen."
     }
   }
 }

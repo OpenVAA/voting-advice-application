@@ -1,5 +1,5 @@
 import { log } from '@openvaa/app-shared';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AuthError, SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseDatabase } from './adapters/supabase/supabaseAdapter.type';
 
 /**
@@ -18,14 +18,19 @@ export type ConnectedProgram = {
 
 /**
  * What a program's request comes to.
- * - `request`: the user is to answer it. `returnsTo` says where the answer is sent: the host, or the scheme of an address that has none.
+ * - `request`: the user is to answer it. `returnsTo` says where the answer is sent: the host of a web address, or the scheme of any other, whose host names no site.
  * - `answered`: the user allowed the program earlier, and `redirectUrl` leads back to it.
  * - `gone`: there is no such request, or it is too old.
+ * - `failed`: Auth could not say.
  */
 export type ProgramRequest =
   | { type: 'request'; authorizationId: string; program: ConnectedProgram; returnsTo: string }
   | { type: 'answered'; redirectUrl: string }
-  | { type: 'gone' };
+  | { type: 'gone' }
+  | { type: 'failed' };
+
+/** What the user's answer to a program's request comes to: `answered` once Auth has taken it, and `failed` when it could not. */
+export type ProgramAnswer = Exclude<ProgramRequest, { type: 'request' }>;
 
 /**
  * Read a program's request.
@@ -34,7 +39,7 @@ export type ProgramRequest =
  */
 export async function readProgramRequest(locals: Locals, authorizationId: string): Promise<ProgramRequest> {
   const { data, error } = await locals.supabase.auth.oauth.getAuthorizationDetails(authorizationId);
-  if (error || !data) return { type: 'gone' };
+  if (error || !data) return unansweredOutcome(error, 'A program’s request could not be read.');
   if (!('client' in data)) return { type: 'answered', redirectUrl: data.redirect_url };
   const { protocol, host } = new URL(data.redirect_uri);
   return {
@@ -50,19 +55,27 @@ export async function readProgramRequest(locals: Locals, authorizationId: string
  * @param locals - The request's `locals`.
  * @param authorizationId - The request's id.
  * @param allow - Whether the program may act for the user.
- * @returns The address that takes the answer to the program, or `undefined` when the request is gone.
+ * @returns What came of it; `redirectUrl` takes the answer to the program.
  */
 export async function answerProgramRequest(
   locals: Locals,
   authorizationId: string,
   allow: boolean
-): Promise<string | undefined> {
+): Promise<ProgramAnswer> {
   const { oauth } = locals.supabase.auth;
   const options = { skipBrowserRedirect: true };
   const { data, error } = allow
     ? await oauth.approveAuthorization(authorizationId, options)
     : await oauth.denyAuthorization(authorizationId, options);
-  return error ? undefined : data?.redirect_url;
+  if (error || !data) return unansweredOutcome(error, 'The answer to a program’s request could not be given.');
+  return { type: 'answered', redirectUrl: data.redirect_url };
+}
+
+/** Tell a request Auth does not know, or no longer takes, from a call that failed, which is logged. */
+function unansweredOutcome(error: AuthError | null, message: string): { type: 'gone' } | { type: 'failed' } {
+  if (error?.status === 400 || error?.status === 404) return { type: 'gone' };
+  log.error(message, { err: error });
+  return { type: 'failed' };
 }
 
 /**

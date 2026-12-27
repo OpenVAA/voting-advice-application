@@ -319,7 +319,8 @@ describe("the Admin App's protected server load", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
-      permissions: null
+      permissions: null,
+      connectedProgramsEnabled: false
     });
   });
 
@@ -332,7 +333,8 @@ describe("the Admin App's protected server load", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
-      permissions: null
+      permissions: null,
+      connectedProgramsEnabled: false
     });
   });
 
@@ -345,7 +347,8 @@ describe("the Admin App's protected server load", () => {
       gate: 'setPassword',
       user: adminWith(false),
       disabledFeatures: [],
-      permissions: null
+      permissions: null,
+      connectedProgramsEnabled: false
     });
   });
 
@@ -360,7 +363,8 @@ describe("the Admin App's protected server load", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
-      permissions: null
+      permissions: null,
+      connectedProgramsEnabled: false
     });
     expect(JSON.stringify(data)).not.toContain('access_token');
     expect(JSON.stringify(data)).not.toContain('header.');
@@ -389,7 +393,14 @@ describe("the Admin App's protected server load", () => {
     const data = await runLoad(event);
 
     expect(updateUserSettings).not.toHaveBeenCalled();
-    expect(data).toEqual({ admitted: true, gate: null, user, disabledFeatures: [], permissions: null });
+    expect(data).toEqual({
+      admitted: true,
+      gate: null,
+      user,
+      disabledFeatures: [],
+      permissions: null,
+      connectedProgramsEnabled: false
+    });
   });
 
   it('says that programs may act for the user only while the deployment allows it', async () => {
@@ -397,12 +408,12 @@ describe("the Admin App's protected server load", () => {
     getBasicUserData.mockResolvedValue(adminWith(true));
     for (const [value, expected] of [
       ['true', true],
-      ['false', undefined],
-      [undefined, undefined]
+      ['false', false],
+      [undefined, false]
     ] as const) {
       privateEnv.CONNECTED_PROGRAMS = value;
-      const data = (await runLoad(makeEvent([ADMIN_GRANT]))) as { connectedPrograms?: true };
-      expect(data.connectedPrograms, `${value}`).toBe(expected);
+      const data = (await runLoad(makeEvent([ADMIN_GRANT]))) as { connectedProgramsEnabled: boolean };
+      expect(data.connectedProgramsEnabled, `${value}`).toBe(expected);
     }
   });
 
@@ -555,7 +566,8 @@ describe("the Admin App's protected server load: the project choices", () => {
       status,
       default_locale: 'en',
       role: { scope, role },
-      permissions: []
+      permissions: [],
+      connectedProgramsEnabled: false
     };
   }
 
@@ -572,7 +584,8 @@ describe("the Admin App's protected server load: the project choices", () => {
       gate: null,
       user: adminWith(true),
       disabledFeatures: [],
-      permissions: null
+      permissions: null,
+      connectedProgramsEnabled: false
     });
   });
 
@@ -590,6 +603,7 @@ describe("the Admin App's protected server load: the project choices", () => {
       user: adminWith(true),
       disabledFeatures: [],
       permissions: [],
+      connectedProgramsEnabled: false,
       projectChoices: [
         { id: 'proj-1', name: 'Alpha', status: 'active', current: true },
         { id: 'proj-4', name: 'Alpha', status: 'active', current: false },
@@ -653,7 +667,8 @@ describe("the Admin App's protected server load: the project choices of three ad
       status: 'active' as const,
       default_locale: 'en',
       role: { scope, role },
-      permissions: []
+      permissions: [],
+      connectedProgramsEnabled: false
     };
   }
 
