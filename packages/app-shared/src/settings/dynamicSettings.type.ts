@@ -80,6 +80,15 @@ export type DynamicSettings = {
     background: HeaderBackground;
   };
   /**
+   * Settings of the footer of the front page and the sign-in pages.
+   */
+  footer: {
+    /**
+     * Whether the footer says that the app is made with OpenVAA. A project whose plan leaves out `hide_credit` always shows it.
+     */
+    showCredit: boolean;
+  };
+  /**
    * Settings of the Voter App front page.
    */
   frontPage: {

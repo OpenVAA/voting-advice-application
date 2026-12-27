@@ -2,7 +2,7 @@
 
 # Admin settings group
 
-The form of one group of the project's settings. The page of the project's own settings also shows what only an administrator of its account changes. A save of the languages loads the page anew, because the address and the app's own language list depend on them; the page then says that it was saved. Each save that lands sends `adminSettings_saved` with its `group`.
+The form of one group of the project's settings. The page of the project's own settings also shows what only an administrator of its account changes. The pages of the settings that open and close the apps say which app the time of the project's plan has closed or locked. A save of the languages loads the page anew, because the address and the app's own language list depend on them; the page then says that it was saved. Each save that lands sends `adminSettings_saved` with its `group`.
 -->
 
 <script lang="ts">
@@ -11,9 +11,11 @@ The form of one group of the project's settings. The page of the project's own s
   import { takeOutcome } from '#lib/admin/collections/components/index.ts';
   import { withOutcome } from '#lib/admin/collections/withOutcome.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { PlanNotice } from '#lib/admin/components/planNotice/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { SuspendedNotice } from '#lib/admin/components/suspendedNotice/index.ts';
   import { SettingsForm } from '#lib/admin/settings/components/index.ts';
-  import { groupOf } from '#lib/admin/settings/settingsFields.ts';
+  import { featuresOfGroup, groupOf } from '#lib/admin/settings/settingsFields.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -74,6 +76,17 @@ The form of one group of the project's settings. The page of the project's own s
       tone="success"
       message={saved && !reply ? t('adminApp.collections.editor.saved') : ''}
       data-testid="admin-settings-saved" />
+    <SuspendedNotice />
+    {#each ['voters', 'contestants'] as const as app}
+      {#if data.settings?.timeOver[app]}
+        <StatusBanner
+          mode="static"
+          tone="warning"
+          message={t(`adminApp.settings.timeOver.${app}`)}
+          data-testid="admin-settings-timeOver-{app}" />
+      {/if}
+    {/each}
+    <PlanNotice features={featuresOfGroup(group)} />
     {#if data.settings}
       {#key data.settings.version}
         <SettingsForm {group} data={data.settings} form={reply} cancelHref={listHref} />

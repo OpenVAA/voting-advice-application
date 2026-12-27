@@ -63,7 +63,8 @@ export type BrandingActionInput = {
  * What an action answers: the success the page receives, or a refusal with the status the route fails with.
  */
 export type BrandingActionResult =
-  { ok: true; data: BrandingActionSuccess } | { ok: false; status: 400 | 403 | 409 | 500; data: BrandingActionFailure };
+  | { ok: true; data: BrandingActionSuccess }
+  | { ok: false; status: 400 | 403 | 409 | 422 | 500; data: BrandingActionFailure };
 
 /** A file to upload: its fresh path, its bytes and the content type it is served with. */
 export type PendingObject = { path: string; bytes: Uint8Array; contentType: string };
@@ -126,7 +127,9 @@ export async function commit({
     const upload = await writer.uploadBrandingObject(object).catch(() => ({ type: 'failure' as const }));
     if (upload.type !== 'success') {
       await removeObjects(writer, uploads);
-      return internalError('uploadBrandingObject');
+      return upload.type === 'storage-full'
+        ? refused(422, { type: 'storageFull' })
+        : internalError('uploadBrandingObject');
     }
     uploads.push(object.path);
   }
@@ -437,7 +440,7 @@ function stringOf(value: unknown): string | undefined {
  * @param data - The failure the page receives.
  */
 export function refused(
-  status: 400 | 403 | 409 | 500,
+  status: 400 | 403 | 409 | 422 | 500,
   data: BrandingActionFailure
 ): Extract<BrandingActionResult, { ok: false }> {
   return { ok: false, status, data };

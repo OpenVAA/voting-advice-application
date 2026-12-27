@@ -81,6 +81,19 @@ describe('settingEffects', () => {
     expect(effects('project', { open_for_voters: true }, { open_for_voters: true })).toEqual([]);
   });
 
+  it.each([
+    ['suspension', 'openSuspended'],
+    ['time', 'openTimeOver']
+  ] as const)('says that a project closed by its %s stays closed when it is opened', (closedBy, message) => {
+    const group = groupOf('project')!;
+    const closed = { open_for_voters: false };
+    const open = { open_for_voters: true };
+    expect(settingEffects(group, closed, open, closedBy)).toEqual([
+      { message: `adminApp.settings.effects.${message}` }
+    ]);
+    expect(settingEffects(group, open, closed, closedBy)).toEqual([{ message: 'adminApp.settings.effects.close' }]);
+  });
+
   it('says what each change of the languages does', () => {
     expect(
       effects(

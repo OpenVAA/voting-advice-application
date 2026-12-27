@@ -44,6 +44,7 @@ import {
   parseStoredLocalizedImage
 } from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
+import { withinFeatures } from '../utils/withinFeatures';
 import type { LocalizedChoice, StoredImage, StoredSettings, ThemeInput } from '@openvaa/app-shared';
 import type {
   AnyEntityVariantData,
@@ -87,15 +88,16 @@ const ProjectLocaleSettingsSchema = z.object({
 });
 
 /**
- * Place the seven values `get_public_app_settings` answers at their storage paths, as a value for `StoredSettingsSchema` to validate.
+ * Place the eight values `get_public_app_settings` answers at their storage paths, as a value for `StoredSettingsSchema` to validate.
  *
- * Only `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes` and the four members of `analytics` (`trackEvents`, `enabled`, `consentMode`, `visitIdMode`) are copied, whatever else the answer carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional, not nullable.
+ * Only `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `footer.showCredit` and the four members of `analytics` (`trackEvents`, `enabled`, `consentMode`, `visitIdMode`) are copied, whatever else the answer carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional, not nullable.
  * @param answer - The function's answer, narrowed to an object.
- * @returns The unvalidated stored settings, holding at most those seven members.
+ * @returns The unvalidated stored settings, holding at most those eight members.
  */
 function storedPublicSettings(answer: Record<string, unknown>): Record<string, unknown> {
   const access = isPlainObject(answer.access) ? answer.access : {};
   const contestantApp = isPlainObject(answer.contestantApp) ? answer.contestantApp : {};
+  const footer = isPlainObject(answer.footer) ? answer.footer : {};
   const analytics = isPlainObject(answer.analytics) ? answer.analytics : {};
 
   const gates: Record<string, unknown> = {};
@@ -106,6 +108,7 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
   if (Object.keys(gates).length > 0) settings.access = gates;
   if (contestantApp.servedEntityTypes != null)
     settings.contestantApp = { servedEntityTypes: contestantApp.servedEntityTypes };
+  if (footer.showCredit != null) settings.footer = { showCredit: footer.showCredit };
   const analyticsMembers: Record<string, unknown> = {};
   for (const key of ['trackEvents', 'enabled', 'consentMode', 'visitIdMode'] as const) {
     if (analytics[key] != null) analyticsMembers[key] = analytics[key];
@@ -182,6 +185,8 @@ export function reportPublicAnalyticsRefusal(issues: Array<ParseIssue>): void {
 export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter) implements DataProvider {
   /** The backgrounds of the project's theme, once `getAppCustomization` has read one; colours are adjusted for the build-time theme until then. */
   #contrastBackgrounds?: ContrastBackgrounds;
+  /** The features the project may use, read once for the settings and the customization. */
+  #allowedFeatures?: Promise<ReadonlyArray<string> | null>;
 
   /**
    * @param config - This request's own client, its `fetch` and the locales it extracts JSONB in.
@@ -297,7 +302,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * Preview is decided by RLS, not by a role check. `authenticated_select_app_settings` returns the row to any grant holder of the project, so a signed-in admin or candidate gets the real voter app; anon, or a signed-in user with no grant, reads zero rows and gets the maintenance page.
    *
-   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is `projectClosed: true` and the `access`, `analytics` and `contestantApp` roots, each built over the shipped defaults. Seven stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes`, and in `analytics` the tracking switch `trackEvents`, the project's switch `enabled` and its `consentMode` and `visitIdMode`. The two switches keep their shipped defaults from `dynamicSettings.analytics` when nothing valid is stored, and an absent mode leaves the deployment's to apply. An invalid analytics member leaves the whole `analytics` root at the shipped defaults, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}). An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
+   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is `projectClosed: true` and the `access`, `analytics`, `footer` and `contestantApp` roots, each built over the shipped defaults. Eight stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes`, whether the footer names OpenVAA in `footer.showCredit`, and in `analytics` the tracking switch `trackEvents`, the project's switch `enabled` and its `consentMode` and `visitIdMode`. The two switches keep their shipped defaults from `dynamicSettings.analytics` when nothing valid is stored, and an absent mode leaves the deployment's to apply. An invalid analytics member leaves the whole `analytics` root at the shipped defaults, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}). An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
    *
    * Limitation: nothing else that is stored is honoured for that caller. `access.underMaintenance`, `contestantApp.questions` and every other stored setting stay at their shipped defaults on the sign-in pages of a closed project.
    *
@@ -307,12 +312,15 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * The admin contact is the project's explicit published contact. A readable row holds it as its own `admin.email`, kept as stored, and an open project with no row has none. Only a closed project's answer asks `project_admin_contact`, in parallel with `get_public_app_settings`, and `admin` is then `{ email }`, that address alone. With no contact no `admin` member is added, so the static `admin.email` stays in force. A project admin's address is never placed here: the function answers only the explicit contact. A failed contact read, or an answer that is not an object with a string `email` that `StoredSettingsSchema`'s address schema accepts, is reported once, without the address, and leaves `admin` unset; it affects no other setting.
    *
+   * A stored setting that asks for a feature the project may not use is left out of either answer by {@link withinFeatures}, and stays stored.
+   *
    * `access.contestantEditing` is the one the database applies, not only the one stored: `effective_contestant_editing` is asked in parallel with the row, and when it answers `locked`, which it does for every project whose lifecycle status is not `active`, a readable row's answer and a closed project's both say `locked`, their other `access` members kept. A failed read is logged and leaves the stored value.
    */
   protected async _getAppSettings(): Promise<DPDataType['appSettings']> {
-    const [{ data, error }, editingLocked] = await Promise.all([
+    const [{ data, error }, editingLocked, allowedFeatures] = await Promise.all([
       this.scopedFrom('app_settings').select('settings').maybeSingle(),
-      this.#readContestantEditingLocked()
+      this.#readContestantEditingLocked(),
+      this.#readAllowedFeatures()
     ]);
     // Laid over the stored `access` members of either answer below.
     const appliedLock = editingLocked ? { contestantEditing: CONTESTANT_EDITING.Locked } : undefined;
@@ -327,7 +335,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       ]);
 
       // The same parse a readable row gets, so repeated modes collapse, they take their canonical order and an invalid value is rejected and reported in one place.
-      const declared = this.#parseSettings(storedPublicSettings(answer));
+      const declared = withinFeatures('settings', this.#parseSettings(storedPublicSettings(answer)), allowedFeatures);
       const shipped = dynamicSettings.contestantApp;
 
       return {
@@ -336,6 +344,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         access: { ...dynamicSettings.access, ...declared.access, ...appliedLock },
         // The whole root over the shipped defaults for the same reason as `access`, with the two switches and the two modes the function answers.
         analytics: { ...dynamicSettings.analytics, ...declared.analytics },
+        footer: { ...dynamicSettings.footer, ...declared.footer },
         // The whole root for the same reason as `access`. `questions` is the shipped one: the stored one is not read for this caller. A stored `servedEntityTypes` replaces the shipped one as a whole.
         contestantApp: {
           ...shipped,
@@ -345,7 +354,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       };
     }
 
-    const settings = this.#parseSettings(data.settings);
+    const settings = withinFeatures('settings', this.#parseSettings(data.settings), allowedFeatures);
     if (appliedLock) settings.access = { ...settings.access, ...appliedLock };
 
     // reason: `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults. Aligning the declared type would change a published app-wide contract, so the cast bridges the difference.
@@ -430,6 +439,27 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   }
 
   /**
+   * Read through `project_allowed_features` which features this provider's project may use.
+   *
+   * Never rejects: a failed read is logged once and answers that every feature may be used, so it costs voters nothing. The database refuses the use of an identity provider by itself.
+   * @returns The features, or `null` when every one may be used.
+   */
+  #readAllowedFeatures(): Promise<ReadonlyArray<string> | null> {
+    return (this.#allowedFeatures ??= (async () => {
+      try {
+        const { data, error } = await this.supabase.rpc('project_allowed_features', { p_project_id: this.projectId });
+        if (error) throw new Error(error.message);
+        return Array.isArray(data) ? data : null;
+      } catch (e) {
+        log.error('The features the project may use could not be read', {
+          reason: e instanceof Error ? e.message : String(e)
+        });
+        return null;
+      }
+    })());
+  }
+
+  /**
    * Read the published contact of this provider's project through `project_admin_contact`, for a caller who cannot read the settings row.
    *
    * Never rejects: a failed read, or an answer that is not a contact, is logged once without the address, so it costs only the contact.
@@ -464,19 +494,27 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    * Fetch application customization from the `app_settings.customization` JSONB column.
    *
    * The row is read with `maybeSingle`. A readable row is resolved by {@link resolveCustomization}. Zero rows asks `project_open_for_voters`, as {@link _getAppSettings} does: `true` returns `{}`; `false` reads the subset `get_public_app_settings` answers (the {@link PUBLIC_CUSTOMIZATION_KEYS}, nothing else) and resolves it the same way, so a caller who can read no settings row of a closed project, such as anon on its contestant and admin entry screens, still sees its branding and posters, and its link preview its share image. An RPC error, an answer that is not an object or a non-boolean openness throws. That path asks `project_open_for_voters` a second time per request, beside `_getAppSettings`; it serves only the entry screens of a closed project, so the call is not shared.
+   *
+   * A member the project may not use is left out by {@link withinFeatures}, and stays stored.
    */
   protected async _getAppCustomization(options?: GetAppCustomizationOptions): Promise<DPDataType['appCustomization']> {
-    const { data, error } = await this.scopedFrom('app_settings').select('customization').maybeSingle();
+    const [{ data, error }, allowedFeatures] = await Promise.all([
+      this.scopedFrom('app_settings').select('customization').maybeSingle(),
+      this.#readAllowedFeatures()
+    ]);
 
     if (error) throw new Error(`getAppCustomization: ${error.message}`);
 
     if (!data) {
       if (!(await this.#isClosedForVoters('getAppCustomization'))) return {};
       const answer = await this.#readPublicSettings('getAppCustomization');
-      return this.resolveCustomization(storedPublicCustomization(answer), options);
+      return this.resolveCustomization(
+        withinFeatures('customization', storedPublicCustomization(answer), allowedFeatures),
+        options
+      );
     }
 
-    return this.resolveCustomization(data.customization, options);
+    return this.resolveCustomization(withinFeatures('customization', data.customization, allowedFeatures), options);
   }
 
   /**

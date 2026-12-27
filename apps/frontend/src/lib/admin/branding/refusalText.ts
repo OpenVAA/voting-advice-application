@@ -54,6 +54,8 @@ export function refusalText({
       return t('adminApp.branding.refusals.contrast');
     case 'invalidStored':
       return t('adminApp.branding.refusals.invalidStored');
+    case 'storageFull':
+      return t('adminApp.common.storageFull');
     case 'fontSource':
       return t(`adminApp.branding.refusals.${body.reason}`);
     case 'file': {

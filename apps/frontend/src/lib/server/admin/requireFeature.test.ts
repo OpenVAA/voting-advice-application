@@ -15,10 +15,11 @@ type EnabledFeaturesOutcome = Awaited<ReturnType<ReturnType<typeof createAdminWr
  */
 
 const writerMocks = vi.hoisted(() => ({
-  getEnabledFeatures: vi.fn<() => Promise<EnabledFeaturesOutcome>>()
+  getEnabledFeatures: vi.fn<() => Promise<EnabledFeaturesOutcome>>(),
+  getAllowedFeatures: vi.fn()
 }));
 vi.mock('#lib/api/adminWriter.ts', () => ({
-  createAdminWriter: vi.fn(() => ({ getEnabledFeatures: writerMocks.getEnabledFeatures }))
+  createAdminWriter: vi.fn(() => writerMocks)
 }));
 
 const adminGate = vi.hoisted(() => ({ requireAdminAction: vi.fn<typeof requireAdminAction>() }));
@@ -47,6 +48,17 @@ describe('featureEnabled', () => {
   ])('answers %j as %s', async (outcome, verdict) => {
     writerMocks.getEnabledFeatures.mockResolvedValue(outcome);
     await expect(featureEnabled(SOURCE, 'llm')).resolves.toBe(verdict);
+  });
+
+  it.each([
+    [{ type: 'success', features: null }, 'enabled'],
+    [{ type: 'success', features: ['branding'] }, 'enabled'],
+    [{ type: 'success', features: ['llm'] }, 'disabled'],
+    [{ type: 'failure' }, 'unknown']
+  ])('looks a feature that is not switched up in the plan: %j is %s', async (outcome, verdict) => {
+    writerMocks.getAllowedFeatures.mockResolvedValue(outcome);
+    await expect(featureEnabled(SOURCE, 'branding')).resolves.toBe(verdict);
+    expect(writerMocks.getEnabledFeatures).not.toHaveBeenCalled();
   });
 
   it('answers unknown when the read throws, and logs why', async () => {

@@ -77,6 +77,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: (key: string) => key,
     appCustomization: { current: {} },
+    appSettings: { footer: { showCredit: true } },
     appType: { current: 'contestant' },
     getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) }
   })
