@@ -54,7 +54,7 @@ import {
 } from './requestContract.ts';
 import { presentsServerCredential, SERVER_CREDENTIAL_HEADER } from './serverCredential.ts';
 import { signInExistingAccount } from './signIn.ts';
-import { requireVerifyClaimBinding } from './verifyConfig.ts';
+import { ID_TOKEN_KEY_WRAP_ALGORITHMS, requireVerifyClaimBinding } from './verifyConfig.ts';
 import { actionLinkToken } from '../_shared/actionLink.ts';
 import { secretClient } from '../_shared/clients.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
@@ -316,7 +316,11 @@ async function decryptJweToken(jweToken: string): Promise<string> {
     throw new Error(`No matching decryption key found for kid=${header.kid}`);
   }
 
-  const { plaintext } = await jose.compactDecrypt(jweToken, await jose.importJWK(privateKey, header.alg || 'RSA-OAEP'));
+  const { plaintext } = await jose.compactDecrypt(
+    jweToken,
+    await jose.importJWK(privateKey, ID_TOKEN_KEY_WRAP_ALGORITHMS[0]),
+    { keyManagementAlgorithms: ID_TOKEN_KEY_WRAP_ALGORITHMS }
+  );
 
   return new TextDecoder().decode(plaintext);
 }

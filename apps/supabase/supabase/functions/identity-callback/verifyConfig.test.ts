@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import * as jose from 'jose';
 import { describe, expect, it } from 'vitest';
-import { requireVerifyClaimBinding } from './verifyConfig';
+import { ID_TOKEN_KEY_WRAP_ALGORITHMS, requireVerifyClaimBinding } from './verifyConfig';
 
 const EXPECTED_AUDIENCE = 'our-client-id';
 const EXPECTED_ISSUER = 'https://good-idp.example';
@@ -100,5 +100,30 @@ describe('the jose this file runs', () => {
     const pinned = /from 'npm:jose@([^']+)'/.exec(indexSource)?.[1];
     const installed: string = createRequire(import.meta.url)('jose/package.json').version;
     expect(pinned).toBe(installed);
+  });
+});
+
+describe('ID_TOKEN_KEY_WRAP_ALGORITHMS', () => {
+  async function sealed(alg: string): Promise<{ token: string; privateKey: jose.CryptoKey }> {
+    const { publicKey, privateKey } = await jose.generateKeyPair(alg);
+    const token = await new jose.CompactEncrypt(new TextEncoder().encode('inner'))
+      .setProtectedHeader({ alg, enc: 'A256GCM' })
+      .encrypt(publicKey);
+    return { token, privateKey: privateKey as jose.CryptoKey };
+  }
+
+  it('lets a token wrapped with RSA-OAEP-256 through', async () => {
+    const { token, privateKey } = await sealed('RSA-OAEP-256');
+    const { plaintext } = await jose.compactDecrypt(token, privateKey, {
+      keyManagementAlgorithms: ID_TOKEN_KEY_WRAP_ALGORITHMS
+    });
+    expect(new TextDecoder().decode(plaintext)).toBe('inner');
+  });
+
+  it('refuses a token whose header names RSA-OAEP, before any decryption', async () => {
+    const { token, privateKey } = await sealed('RSA-OAEP');
+    await expect(
+      jose.compactDecrypt(token, privateKey, { keyManagementAlgorithms: ID_TOKEN_KEY_WRAP_ALGORITHMS })
+    ).rejects.toMatchObject({ code: 'ERR_JOSE_ALG_NOT_ALLOWED' });
   });
 });
