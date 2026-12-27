@@ -152,8 +152,7 @@ export async function generateQuestionInfo({
         continue;
       }
 
-      // Transform result to localized format
-      // Saved as drafts: no voter gets them until an administrator approves them.
+      // Transform the result to the stored format. It is saved as drafts: no voter gets them until an administrator approves them.
       const customData: QuestionLocaleCustomData = {};
       const ai = newAiProvenance();
 

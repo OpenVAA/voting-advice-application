@@ -200,6 +200,13 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   },
   {
     locale: 'fr',
+    file: 'adminApp.languageFeatures.json',
+    key: 'adminApp.languageFeatures.review.kind.arguments',
+    value: 'Arguments',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
     file: 'adminApp.login.json',
     key: 'adminApp.login.appSubtitle',
     value: 'Administration',

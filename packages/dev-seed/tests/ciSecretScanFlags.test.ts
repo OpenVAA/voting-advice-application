@@ -102,9 +102,9 @@ describe('the CI secret-scan gate is wired so it can actually report our own det
     expect(existsSync(resolve(REPO_ROOT, DETECTOR_CONFIG))).toBe(true);
   });
 
-  it('pins the Action to a release tag rather than a moving ref', () => {
+  it('pins the Action to the commit of a release rather than a moving ref', () => {
     // Every other Action in this workflow is pinned, and a recorded evidence run is only reproducible against a fixed version. A moving ref would also silently change the scanner's behaviour between the red half and the green half of a red/green proof, which is the one thing an evidence pair must not do.
-    expect(secretScanCode()).toMatch(/uses: trufflesecurity\/trufflehog@v\d+\.\d+\.\d+/);
+    expect(secretScanCode()).toMatch(/uses: trufflesecurity\/trufflehog@[0-9a-f]{40} # v\d+\.\d+\.\d+/);
     expect(secretScanCode()).not.toContain('trufflesecurity/trufflehog@main');
   });
 
