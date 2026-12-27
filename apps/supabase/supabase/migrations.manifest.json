@@ -360,6 +360,10 @@
     {
       "file": "00089_templates_after_second_factor.sql",
       "sha256": "a50efcb27db46f2ae8fefed93d0661984199be6bce90c2fdc1eac8e684c646ce"
+    },
+    {
+      "file": "00090_upload_slots.sql",
+      "sha256": "a94def905cc0252b578006db638afa0cb10cd021bcd054254191b967fef83a87"
     }
   ]
 }

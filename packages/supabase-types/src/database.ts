@@ -2065,6 +2065,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      request_upload_slot: {
+        Args: {
+          p_entity_id: string;
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_extension: string;
+          p_field: string;
+        };
+        Returns: Json;
+      };
       resolve_external_ref: { Args: { p_project_id: string; p_ref: Json; p_target_table: string }; Returns: string };
       resume_account: { Args: { p_account_id: string; p_reason: string }; Returns: undefined };
       resume_project: { Args: { p_project_id: string; p_reason: string }; Returns: undefined };

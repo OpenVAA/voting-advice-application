@@ -25,7 +25,7 @@ import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
 import { isSessionGone } from '../sessionGone';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
-import { removeUploadedEntityImages, uploadEntityImage } from '../utils/entityImageUpload';
+import { removeUploadedEntityImages, uploadEntityFileToSlot } from '../utils/entityImageUpload';
 import { parseEntityNominations } from '../utils/entityNominations';
 import {
   parseAddressConfirmationAnswer,
@@ -710,7 +710,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     expectedVersion,
     overwrite
   }: SetAnswersOptions & { overwrite: boolean }): DWReturnType<SetAnswersResult> {
-    const table = entityTableOf(type);
+    // Refuses a type the application does not serve before anything is uploaded.
+    entityTableOf(type);
 
     // Process answers: detect File objects and upload to Storage
     const processedAnswers: Record<string, unknown> = {};
@@ -725,11 +726,11 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
         }
         // Check if answer value contains a File object (SSR-safe guard)
         if (answer?.value != null && typeof File !== 'undefined' && answer.value instanceof File) {
-          const storagePath = await uploadEntityImage({
+          const storagePath = await uploadEntityFileToSlot({
             client: this.supabase,
-            projectId: this.projectId,
-            table,
+            entityType: servedEntityType(type),
             id,
+            field: questionId,
             file: answer.value as File
           });
           uploaded.push(storagePath);
@@ -811,7 +812,13 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     } else if (image && imageColumn) {
       const file = typeof File !== 'undefined' && image.file instanceof File ? image.file : undefined;
       if (!file) throw new Error('updateEntityProperties: the image carries no file');
-      const path = await uploadEntityImage({ client: this.supabase, projectId: this.projectId, table, id, file });
+      const path = await uploadEntityFileToSlot({
+        client: this.supabase,
+        entityType: served,
+        id,
+        field: 'image',
+        file
+      });
       uploaded.push(path);
       updateFields[imageColumn] = { path };
     }

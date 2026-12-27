@@ -538,6 +538,8 @@ const PROJECT_SCOPED_RPCS = {
   dismiss_contestant_notice: 'requires p_project_id',
   get_entity_notices: 'requires p_project_id',
   request_entity_name_change: 'requires p_project_id',
+  request_upload_slot:
+    "scoped-by-identity: an entity id argument, whose project the body reads from the entity's row and authorises with storage_path_can",
   claim_invitations: 'requires p_project_id',
   claim_admin_invitations:
     "scoped-by-identity: auth.uid() alone; claims the caller's own project-scope invitations in every project that is not archived",

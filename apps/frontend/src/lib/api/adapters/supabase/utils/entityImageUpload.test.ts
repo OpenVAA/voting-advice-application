@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { uploadEntityImage } from './entityImageUpload';
+import { uploadEntityFileToSlot, uploadEntityImage, UploadTooLargeError } from './entityImageUpload';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -79,5 +79,106 @@ describe('uploadEntityImage', () => {
       uploadEntityImage({ client, projectId: PROJECT_ID, table: 'candidates', id: 'cand-1', file })
     ).rejects.toMatchObject({ name });
     expect(rpc).toHaveBeenCalledWith('storage_has_room', { p_project: PROJECT_ID, p_bytes: 4 });
+  });
+});
+
+describe('uploadEntityFileToSlot', () => {
+  const SLOT_PATH = `${PROJECT_ID}/candidates/entity-1/11111111-1111-4111-8111-111111111111.png`;
+
+  /**
+   * A client whose slot request answers with `slot` and whose Storage upload succeeds.
+   * @param slot - The answer of `request_upload_slot`.
+   */
+  function slotClient(slot: { data: unknown; error: unknown }) {
+    const upload = vi.fn().mockResolvedValue({ data: { path: 'uploaded' }, error: null });
+    const rpc = vi.fn().mockResolvedValue(slot);
+    // reason: only the members the helper reaches are stubbed.
+    const client = {
+      rpc,
+      storage: { from: vi.fn().mockReturnValue({ upload }) }
+    } as unknown as SupabaseClient<Database>;
+    return { client, rpc, upload };
+  }
+
+  it('asks for a slot for the field and uploads to the path it names, never replacing an object', async () => {
+    const { client, rpc, upload } = slotClient({ data: { path: SLOT_PATH, maxBytes: 100 }, error: null });
+    const file = new File(['image-data'], 'Photo.PNG', { type: 'image/png' });
+    const path = await uploadEntityFileToSlot({
+      client,
+      entityType: 'candidate',
+      id: 'entity-1',
+      field: 'image',
+      file
+    });
+    expect(rpc).toHaveBeenCalledWith('request_upload_slot', {
+      p_entity_type: 'candidate',
+      p_entity_id: 'entity-1',
+      p_field: 'image',
+      p_extension: 'png'
+    });
+    expect(upload).toHaveBeenCalledWith(SLOT_PATH, file, { cacheControl: '31536000, immutable', upsert: false });
+    expect(path).toBe(SLOT_PATH);
+  });
+
+  it('asks for the jpg extension for a name whose suffix is no image extension', async () => {
+    const { client, rpc } = slotClient({ data: { path: SLOT_PATH, maxBytes: 100 }, error: null });
+    await uploadEntityFileToSlot({
+      client,
+      entityType: 'organization',
+      id: 'entity-1',
+      field: 'q-1',
+      file: new File(['x'], 'evil.png/../../x')
+    });
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_field: 'q-1', p_extension: 'jpg' });
+  });
+
+  it("refuses a file over the slot's limit before any upload", async () => {
+    const { client, upload } = slotClient({ data: { path: SLOT_PATH, maxBytes: 4 }, error: null });
+    await expect(
+      uploadEntityFileToSlot({
+        client,
+        entityType: 'candidate',
+        id: 'entity-1',
+        field: 'image',
+        file: new File(['12345'], 'a.png')
+      })
+    ).rejects.toBeInstanceOf(UploadTooLargeError);
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('says that the storage is full when that is why Storage refuses the upload', async () => {
+    const { client, rpc, upload } = slotClient({ data: { path: SLOT_PATH, maxBytes: 100 }, error: null });
+    upload.mockResolvedValue({ data: null, error: { message: 'denied' } });
+    rpc.mockImplementation(async (name: string) => ({
+      data: name === 'storage_has_room' ? false : { path: SLOT_PATH, maxBytes: 100 },
+      error: null
+    }));
+    await expect(
+      uploadEntityFileToSlot({
+        client,
+        entityType: 'candidate',
+        id: 'entity-1',
+        field: 'image',
+        file: new File(['four'], 'a.png')
+      })
+    ).rejects.toMatchObject({ name: 'StorageFullError' });
+    expect(rpc).toHaveBeenCalledWith('storage_has_room', { p_project: PROJECT_ID, p_bytes: 4 });
+  });
+
+  it.each([
+    ['the database refuses the slot', { data: null, error: { message: 'no' } }],
+    ['the answer is no slot', { data: { path: '' }, error: null }]
+  ])('uploads nothing when %s', async (_case, slot) => {
+    const { client, upload } = slotClient(slot);
+    await expect(
+      uploadEntityFileToSlot({
+        client,
+        entityType: 'candidate',
+        id: 'entity-1',
+        field: 'image',
+        file: new File(['x'], 'a.png')
+      })
+    ).rejects.toThrow(/^Image upload failed: /);
+    expect(upload).not.toHaveBeenCalled();
   });
 });

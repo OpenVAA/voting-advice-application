@@ -728,6 +728,20 @@ CREATE FUNCTION pg_temp.store_object (p_bucket text, p_file text) RETURNS text L
     format('%s/candidates/%s/%s', public.test_id('project_a'), public.test_id('candidate_a'), p_file));
 $fn$;
 
+-- Candidate A's editor holds an open upload slot for the two files it stores below, so a refusal there is the lock's and not a missing slot's.
+SELECT
+  public.test_upload_slot (
+    'candidate_a',
+    format(
+      '%s/candidates/%s/%s',
+      public.test_id ('project_a'),
+      public.test_id ('candidate_a'),
+      f
+    )
+  )
+FROM
+  unnest(ARRAY['alk-locked.jpg', 'alk-open.jpg']) AS f;
+
 -- An insert of candidate A's own nomination, or of its party's, at one round of election A's constituency A.
 CREATE FUNCTION pg_temp.insert_nomination (p_column text, p_entity_id uuid, p_round integer) RETURNS text LANGUAGE sql IMMUTABLE AS $fn$
   SELECT format(
