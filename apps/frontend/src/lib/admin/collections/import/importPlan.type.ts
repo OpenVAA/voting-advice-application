@@ -51,6 +51,7 @@ export type ImportIssue =
  * - `decimalComma`, `scientificId`: a spreadsheet rewrote a number or an external id.
  * - `clearOnEmptyStored`: the clear token on a value that is already empty.
  * - `linksKept`, `linksRemoved`: stored links that the file's list leaves out, by what the admin chose for them.
+ * - `skippedSheets`: a workbook has sheets the format does not know, which are left out (file-level).
  */
 export const SHARED_NOTICE_CODES = [
   'emptyOverStored',
@@ -61,7 +62,8 @@ export const SHARED_NOTICE_CODES = [
   'scientificId',
   'clearOnEmptyStored',
   'linksKept',
-  'linksRemoved'
+  'linksRemoved',
+  'skippedSheets'
 ] as const;
 
 /** A notice code of every import. */

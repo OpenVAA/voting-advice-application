@@ -1,4 +1,5 @@
 import { INTERCHANGE_CLEAR_TOKEN, namedColumn } from '@openvaa/app-shared';
+import { joinWords } from '#lib/admin/utils/joinWords.ts';
 import { localeName } from '#lib/admin/utils/localeNames.ts';
 import type { ImportSource, InterchangeCollection, InterchangeErrorCode } from '@openvaa/app-shared';
 import type { TranslationKey } from '#types/index.ts';
@@ -127,21 +128,22 @@ export function fileLine(
  */
 export function languageList(codes: unknown, ctx: Pick<ImportMessageContext, 'locale' | 'localeNames'>): string {
   const list = Array.isArray(codes) ? codes.map((code) => languageName(String(code), ctx)) : [];
-  return new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(list);
+  return joinWords(list, ctx.locale);
 }
 
 /**
- * Where an item is in the file: its row in a table file, else its 1-based item number and collection in a JSON file.
+ * Where an item is in the file: its sheet and row in a workbook of several sheets, its row in another table file, else its 1-based item number and collection in a JSON file.
  * @param source - The item's table row, if any, and its position in its collection.
  * @param kind - The kind of item, which names the collection.
  * @param ctx - The translation function.
  * @returns The location, such as "row 4" or "item 3 of questions".
  */
 export function sourceLocation(
-  source: Pick<ImportSource, 'row' | 'position'>,
+  source: Pick<ImportSource, 'row' | 'position' | 'place'>,
   kind: string,
   { t, description }: ImportMessageContext
 ): string {
+  if (source.place) return t('adminApp.import.row.locationSheet', source.place);
   if (source.row !== undefined) return t('adminApp.import.row.locationTable', { row: source.row });
   return t('adminApp.import.row.locationJson', {
     position: source.position + 1,
@@ -173,7 +175,7 @@ export function refusedRowsMessage(
         : issueMessage({ code: code as InterchangeErrorCode, path: [] }, ctx)
   );
   return t('adminApp.import.export.refusedRows', {
-    items: new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(groups),
+    items: joinWords(groups, ctx.locale),
     reason: reasons.join(' ')
   });
 }
@@ -244,6 +246,10 @@ const NOTICE_PARAMS: Readonly<Record<SharedNoticeCode, ParamsOf<ImportNotice>>> 
   digitsId: (notice) => ({ id: notice.params.id, stored: notice.params.stored }),
   decimalComma: (notice) => ({ value: notice.params.value, number: notice.params.number }),
   scientificId: (notice) => ({ id: notice.params.external_id }),
+  skippedSheets: (notice, ctx) => ({
+    count: (notice.params.sheets as Array<string>).length,
+    sheets: joinWords(notice.params.sheets as Array<string>, ctx.locale)
+  }),
   clearOnEmptyStored: (notice, ctx) => ({
     field: noticeFieldLabel(notice, ctx),
     token: INTERCHANGE_CLEAR_TOKEN
@@ -256,7 +262,7 @@ const NOTICE_PARAMS: Readonly<Record<SharedNoticeCode, ParamsOf<ImportNotice>>> 
 function linksParams(notice: ImportNotice, ctx: ImportMessageContext): Record<string, unknown> {
   return {
     field: noticeFieldLabel(notice, ctx),
-    ids: new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(notice.params.ids as Array<string>)
+    ids: joinWords(notice.params.ids as Array<string>, ctx.locale)
   };
 }
 
@@ -287,12 +293,24 @@ function isSentence(sentences: TransferSentences, code: string): code is keyof T
   return Object.hasOwn(sentences, code);
 }
 
-/** A message with the location prefix of its column, or of its JSON path when it has no row. */
+/** A message with the location prefix of its column, with its sheet when it names one, or of its JSON path when it has no row. */
 function located(
   text: string,
-  { column, row, path }: { column?: string; row?: number; path?: ReadonlyArray<string | number> },
+  {
+    column,
+    row,
+    path,
+    params
+  }: {
+    column?: string;
+    row?: number;
+    path?: ReadonlyArray<string | number>;
+    params?: Readonly<Record<string, unknown>>;
+  },
   { t }: ImportMessageContext
 ): string {
+  if (typeof params?.sheet === 'string' && column !== undefined)
+    return t('adminApp.import.issue.atSheetColumn', { sheet: params.sheet, column, message: text });
   if (column !== undefined) return t('adminApp.import.issue.atColumn', { column, message: text });
   if (row === undefined && path?.length)
     return t('adminApp.import.issue.atPath', { path: displayPath(path), message: text });
@@ -339,6 +357,15 @@ function itemName(path: ReadonlyArray<string | number>, ctx: ImportMessageContex
 /** A language's name: the caller's name for it, else its name in the UI locale as `localeName` gives it. */
 function languageName(code: string, ctx: Pick<ImportMessageContext, 'locale' | 'localeNames'>): string {
   return ctx.localeNames[code] || localeName(code, ctx.locale);
+}
+
+/**
+ * The label of a table column, as the change table labels what it holds.
+ * @param text - The column's header text.
+ * @param ctx - The translation function, the locale names and the kind of the item.
+ */
+export function columnLabel(text: string, ctx: ImportMessageContext): string {
+  return fieldLabel(columnRef(text, ctx), kindOf(ctx), ctx);
 }
 
 /** The label of a field reference. */
