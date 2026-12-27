@@ -22,6 +22,7 @@ import type { ImportFile } from '../../fixtures/admin/adminQuestionImport';
  * The suite's project is emptied, and one admin answers the setup wizard, fills the project from a file and moves it through the workbook. The tests are the steps of that one walk and run in order.
  *
  * - The wizard refuses a step with a missing answer, and at the end makes the election and its constituency group.
+ * - Taken again, the wizard replaces the earlier constituency groups, and an election keeps its row when the one before it is removed.
  * - The project is filled from a JSON project file, and its workbook then imports as nothing to change.
  * - The same workbook, imported into the project emptied again, makes every row anew, each constituency in the group its column names.
  * - With content of its own the project has no wizard.
@@ -33,6 +34,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: 'serial' });
 
 const ELECTION = 'Archipelago council election';
+const PARISH_ELECTION = 'Parish election';
 const GROUP = 'Islands';
 const ISLANDS = ['east-island', 'west-island'] as const;
 const TABLES = ['elections', 'constituency_groups', 'constituencies', 'question_categories', 'questions'] as const;
@@ -66,6 +68,10 @@ async function rowsOf(table: string): Promise<Array<Record<string, unknown>>> {
   const { data, cause } = await svc.findData(table, {});
   if (!data) throw new Error(`admin-setup-wizard: reading ${table} failed: ${cause}`);
   return data;
+}
+
+async function externalIdsOf(table: string): Promise<Array<unknown>> {
+  return (await rowsOf(table)).map(({ external_id: id }) => id).sort();
 }
 
 /** What a workbook carries of every row, by table and external id. */
@@ -163,6 +169,40 @@ test('the wizard asks for what is missing and sets the project up', async ({ pag
     { name: inEveryLocale(ELECTION), nomination_shape: 'organization_list_and_independents' }
   ]);
   expect(await rowsOf('constituency_groups')).toMatchObject([{ name: inEveryLocale(GROUP) }]);
+});
+
+test('the wizard taken again replaces what it made, and keeps the election that stays', async ({ page }) => {
+  await signInToAdminApp(page, persona);
+  await openAdminPage(page, 'AdminAppSetup');
+  await expect(page.getByTestId('admin-setup-form')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  await nextStep(page);
+  await page.getByTestId('admin-setup-election-add').click();
+  await fillNames(page, 'admin-setup-election-1-name', PARISH_ELECTION);
+  await nextStep(page);
+  await nextStep(page);
+  await page.getByTestId('admin-setup-area-separate').check();
+  await fillNames(page, 'admin-setup-group-districts-1', GROUP);
+  await fillNames(page, 'admin-setup-group-districts-2', 'Parishes');
+  await nextStep(page);
+  await nextStep(page);
+  await page.getByTestId('admin-setup-next').click();
+  await expect(page.getByTestId('admin-setup-workbook')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  expect(await externalIdsOf('constituency_groups')).toEqual(['districts-1', 'districts-2']);
+  const kept = (await rowsOf('elections')).find(({ external_id: id }) => id === 'election-2');
+
+  await page.getByTestId('admin-setup-change').click();
+  await nextStep(page);
+  await page.getByTestId('admin-setup-election-0-remove').click();
+  await nextStep(page);
+  await nextStep(page);
+  await page.getByTestId('admin-setup-area-shared').check();
+  await fillNames(page, 'admin-setup-group-districts', GROUP);
+  await nextStep(page);
+  await nextStep(page);
+  await page.getByTestId('admin-setup-next').click();
+  await expect(page.getByTestId('admin-setup-workbook')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  expect(await rowsOf('elections')).toMatchObject([{ id: kept!.id, name: inEveryLocale(PARISH_ELECTION) }]);
+  expect(await externalIdsOf('constituency_groups')).toEqual(['districts']);
 });
 
 test('the project is filled from a file, and its workbook imports as nothing to change', async ({ page }) => {
