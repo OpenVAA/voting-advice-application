@@ -381,10 +381,18 @@ An administrator can allow another program, such as an AI assistant, to act for 
 **What an allowed program can do.** Its token carries the user's id and the program's own in the claim `client_id`, with the role and the audience `connected_program` and no grants. The role has no rights, so the token alone opens neither the data API, the files, the realtime service nor the Edge Functions. The database lets a program's request through only when all of these hold:
 
 - The frontend server sent it, which the server proves with `CONNECTED_PROGRAMS_SECRET`. The database holds the secret's SHA-256.
-- The request is one of those `private.program_request_kind` lists: reading a project's elections, constituencies, questions, parties, candidates, nominations and settings, and importing a project file.
+- The request is one of those `private.program_request_kind` lists: reading a project's elections, constituencies, questions, parties, candidates, nominations and settings, counting its calls, and previewing and applying a change.
 - The user still allows the program, and allows it to change content if the request does. A request that only reads runs in a read-only transaction.
 
 What it then reaches is what the user may do at that moment in those of the chosen projects that have the feature `connected_programs` on. Of the others it is told the name alone. A program can invite nobody and is told no address of an account or an invitation. Where the change of an administrator is recorded in `admin_audit_log`, the row names the program as well as the user. What a program reads goes to the service behind it, and the page says so.
+
+**How a program changes a project.** Only in two steps. `save_program_preview` makes the change, undoes it and keeps it for an hour, and `apply_program_preview` makes exactly what was kept, all of it or nothing. It is refused when something the change depends on was changed in between. The audit log records the action `program.change` with the program's name. The server that offers the tools shows the user what a preview would do, and the user's own AI app asks before it applies it. These a program cannot do:
+
+- Change anything but a project's content, its languages and its settings of the questions, matching, results, entity details, pages and header. Two triggers hold this, `enforce_program_project_columns` and `enforce_program_app_settings`.
+- Open or close the site, delete, invite, send mail, or change texts, images and branding.
+- Change what a question with stored answers asks. An administrator does that in the Admin App, where the change is confirmed.
+
+**Limits.** `private.deployment_settings` holds two: `program_calls_per_minute` (120), for each program and user, past which the server answers 429, and `program_change_max_bytes` (2,000,000), the largest change that can be previewed. The server's own limit of 512 KB on a request comes before the latter.
 
 Removing a program takes effect with its next request.
 
@@ -397,7 +405,7 @@ Removing a program takes effect with its next request.
 2. Set `CONNECTED_PROGRAMS=true` and [`CONNECTED_PROGRAMS_SECRET`](/developers-guide/configuration/environmental-variables#connected-programs) for the frontend, and run the bootstrap's deployment step with the same secret. The local database already holds the hash of the value `.env.example` gives.
 3. Register each program with Supabase Auth, or set `allow_dynamic_registration = true` to let programs register themselves. Anyone can then register one under any name, so the page tells the administrator that the program chose its own.
 
-**Letting a program do more.** A new kind of request must be added to `private.program_request_kind` in a migration, with its pgTAP case in `99x-connected-programs.test.sql`. An Edge Function that takes a user's token refuses a program's with `isProgramToken` of `_shared/guards.ts`, or asks the database through the data API, which refuses it.
+**Letting a program do more.** A new kind of request must be added to `private.program_request_kind` in a migration, with its pgTAP case in `99x-connected-programs.test.sql`. A new kind of change is a function that `private.make_program_change` calls, with its case in `99z-program-changes.test.sql`. An Edge Function that takes a user's token refuses a program's with `isProgramToken` of `_shared/guards.ts`, or asks the database through the data API, which refuses it.
 
 **Switching it off.** While `CONNECTED_PROGRAMS` is not `true`, `readBearerCaller` refuses the token of every program, so the endpoints under `/api/ext` that use it answer them 401, and no program reaches the database without the server. A token of the user's own sign-in is still accepted. The programs stay allowed and work again once it is switched on; to end that, clear `private.program_access`.
 

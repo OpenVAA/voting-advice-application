@@ -100,8 +100,35 @@ export async function runCommandForProgram(
   return carryOut(name, context, payload);
 }
 
-function carryOut(name: AdminCommandName, context: AdminCommandContext, payload: unknown): Promise<CommandResult> {
-  const command = {
+/** The Commands that a connected program may preview and then have made. `commitImport` is one only for the import of a whole project. */
+export const PREVIEWED_COMMANDS = ['commitImport', 'saveSettings'] as const satisfies ReadonlyArray<AdminCommandName>;
+
+export type PreviewedCommandName = (typeof PREVIEWED_COMMANDS)[number];
+
+/**
+ * Run one of {@link PREVIEWED_COMMANDS} with a writer that previews what it writes.
+ * @param name - The Command.
+ * @param payload - The payload as received.
+ * @param context - As in {@link runCommandForProgram}, its writer made with a `previewingClient`.
+ * @returns The Command's result; a `failure` of 403 for one that is not previewed, among them an import of anything but a whole project, whose write the client would not preview.
+ */
+export async function previewCommandForProgram(
+  name: PreviewedCommandName,
+  payload: unknown,
+  context: AdminCommandContext
+): Promise<CommandResult> {
+  if (!PREVIEWED_COMMANDS.includes(name)) return commandResult(forbidden());
+  if (name === 'commitImport' && (payload as { transfer?: unknown } | null | undefined)?.transfer !== 'project')
+    return commandResult(forbidden());
+  return carryOut(name, context, payload);
+}
+
+/**
+ * A Command of the Admin App with what carries it out.
+ * @param name - The Command.
+ */
+export function adminCommand(name: AdminCommandName) {
+  return {
     name,
     definition: ADMIN_COMMANDS[name] as CommandDefinition,
     // reason: a name picks a definition and its own handler together, which the types of the two lookups cannot say

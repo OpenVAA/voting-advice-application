@@ -60,12 +60,17 @@ export {
   type SuspendAccountOutcome,
   type UserProjectsOutcome
 } from '#lib/api/adminWriter.ts';
-/** Whom a request with a bearer token acts for: the caller of an endpoint that another program calls. */
-export { type BearerCaller, readBearerCaller } from '#lib/api/bearerCaller.ts';
+/** Whom a request with a bearer token acts for: the caller of an endpoint that another program calls, with what previewing a change and making it answer. */
+export {
+  type ApplyPreviewOutcome,
+  type BearerCaller,
+  type PreviewOutcome,
+  readBearerCaller
+} from '#lib/api/bearerCaller.ts';
 /** The answer to a caller {@link readBearerCaller} does not accept, which tells a program where to learn how to sign in. */
 export { unauthorized } from './unauthorized';
-/** The Commands of the Admin App that a program may be given as tools, which {@link BearerCaller} runs by name. */
-export { type AgentCommand, listAgentCommands } from '#lib/server/commands/admin/index.ts';
+/** The Commands of the Admin App that a program may be given as tools, which {@link BearerCaller} runs by name, and those of them it previews. */
+export { type AgentCommand, listAgentCommands, PREVIEWED_COMMANDS } from '#lib/server/commands/admin/index.ts';
 /** What the project's settings are, and the values of one group. */
 export {
   describeSettings,

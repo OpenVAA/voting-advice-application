@@ -1,4 +1,5 @@
 import { supportedLocaleCodes } from '@openvaa/app-shared';
+import { isChangeableByPrograms } from '#lib/admin/settings/programSettings.ts';
 import { settingWarnings } from '#lib/admin/settings/settingsAdvice.ts';
 import { defaultOf, groupOf, keyOf, SETTINGS_GROUPS } from '#lib/admin/settings/settingsFields.ts';
 import { initialValues } from '#lib/admin/settings/settingsForm.ts';
@@ -35,6 +36,8 @@ export type SettingsGroupDescription = {
   id: string;
   title: string;
   description: string;
+  /** Whether a connected program may change them. The others are changed in the Admin App alone. */
+  changeable: boolean;
   settings: Array<SettingDescription>;
 };
 
@@ -58,11 +61,12 @@ export type SettingsReadOutcome =
 
 /** Describe every group of settings. */
 export function describeSettings(): Array<SettingsGroupDescription> {
-  return SETTINGS_GROUPS.map(({ id, title, intro, store, fields }) => ({
-    id,
-    title: t(title),
-    description: t(intro),
-    settings: fields.map((field) => {
+  return SETTINGS_GROUPS.map((group) => ({
+    id: group.id,
+    title: t(group.title),
+    description: t(group.intro),
+    changeable: isChangeableByPrograms(group),
+    settings: group.fields.map((field) => {
       const { type, label, hint, options, unset, required, min, maxLength } = field;
       return {
         key: keyOf(field),
@@ -76,7 +80,7 @@ export function describeSettings(): Array<SettingsGroupDescription> {
         ...(required && { required }),
         ...(min !== undefined && { min }),
         ...(maxLength !== undefined && { maxLength }),
-        ...(store === 'app' && { default: defaultOf(field) ?? null })
+        ...(group.store === 'app' && { default: defaultOf(field) ?? null })
       };
     })
   }));

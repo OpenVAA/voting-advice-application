@@ -21,6 +21,8 @@ import type {
   RefusedRow
 } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { EntityImportResult, ImportEntitiesOutcome } from '#lib/api/adminWriter.ts';
+import type { TRANSFER_COMMANDS } from '#lib/commands/admin/transfers.ts';
+import type { CommandPayload } from '#lib/commands/index.ts';
 import type { ProjectReadWriter } from './projectReader';
 
 /**
@@ -96,7 +98,7 @@ export type ProjectImportPreviewRow = {
 
 /**
  * The outcome of a preview of an import, which writes nothing.
- * - `preview`: every row with what would become of it, and the answered questions whose meaning the file changes, for which {@link importProject} asks for `confirmed`.
+ * - `preview`: every row with what would become of it, and the answered questions whose meaning the file changes, for which {@link importProject} asks for `confirmed`. `command` is the payload of the Command `commitImport` that makes the import, or null when it would change nothing.
  * - The rest as in {@link ProjectImportOutcome}.
  */
 export type ProjectImportPreviewOutcome =
@@ -104,6 +106,7 @@ export type ProjectImportPreviewOutcome =
       type: 'preview';
       rows: Array<ProjectImportPreviewRow>;
       questionsToConfirm: Array<string>;
+      command: CommandPayload<(typeof TRANSFER_COMMANDS)['commitImport']> | null;
     } & ProjectImportReport)
   | Extract<ProjectImportOutcome, { type: 'invalid' | 'refusedRows' | 'failure' }>;
 
@@ -183,7 +186,7 @@ export async function previewProjectImport(
 ): Promise<ProjectImportPreviewOutcome> {
   const planned = await planProjectImport(writer, document, { locales, removeLinks });
   if (planned.type !== 'planned') return planned;
-  const { plan } = planned;
+  const { plan, patch } = planned;
   return {
     type: 'preview',
     rows: plan.rows.map(({ kind, externalId, outcome, changes }) => ({
@@ -193,6 +196,13 @@ export async function previewProjectImport(
       changes
     })),
     questionsToConfirm: [...plan.confirmSet],
+    command: plan.commit && {
+      transfer: 'project',
+      patch: { ...patch },
+      versions: [...plan.commit.versions],
+      confirmed: [],
+      ...(removeLinks && { removeLinks })
+    },
     ...reportOf(plan)
   };
 }
@@ -227,7 +237,7 @@ async function planProjectImport(
   });
   const issues = plan.rows.flatMap((row) => row.issues);
   if (issues.length > 0) return { type: 'invalid' as const, issues };
-  return { type: 'planned' as const, plan, read };
+  return { type: 'planned' as const, plan, read, patch };
 }
 
 /** What a plan leaves out. */

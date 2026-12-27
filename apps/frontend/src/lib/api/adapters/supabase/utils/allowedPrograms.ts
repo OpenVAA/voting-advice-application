@@ -1,6 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { reportAnswerMismatch } from './parseOutcome';
+import { isRefusal } from './refusalCodes';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseDatabase } from '../supabaseAdapter.type';
 
@@ -65,6 +66,19 @@ export async function readProgramProjects(client: Client): Promise<Array<Program
   if (parsed.success) return parsed.data;
   reportAnswerMismatch('The projects for programs did not match their schema.', 'list_program_projects', parsed.error);
   return undefined;
+}
+
+/**
+ * Count a call of the program the client acts for.
+ * @param client - The program's own client.
+ * @returns Whether the call may be made: false when the program has made as many in a minute as the deployment lets it, `undefined` when the user lets the program reach nothing.
+ * @throws When the call could not be counted.
+ */
+export async function countProgramCall(client: Client): Promise<boolean | undefined> {
+  const { data, error } = await client.rpc('count_program_call');
+  if (!error) return data;
+  if (isRefusal(error, 'forbidden')) return undefined;
+  throw new Error(`count_program_call: ${error.code}`);
 }
 
 /**

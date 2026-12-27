@@ -548,7 +548,6 @@ const PROJECT_SCOPED_RPCS = {
   upsert_answers: 'scoped-by-identity: entity type + entity id + RLS',
   update_entity_properties: 'scoped-by-identity: entity type + entity id + RLS',
   set_entity_nominations: 'scoped-by-identity: entity type + entity id + RLS',
-  merge_question_custom_data: 'scoped-by-identity: question id + RLS',
   merge_question_custom_data_locale: 'scoped-by-identity: question id + RLS',
   project_open_for_voters: 'requires p_project_id',
   project_default_locale: 'requires p_project_id',
@@ -671,7 +670,8 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/userEntities.ts`,
   `${ADAPTER_DIR}/utils/userProjects.ts`,
   `${ADAPTER_DIR}/utils/withinFeatures.ts`,
-  `${ADAPTER_DIR}/utils/allowedPrograms.ts`
+  `${ADAPTER_DIR}/utils/allowedPrograms.ts`,
+  `${ADAPTER_DIR}/utils/programPreviews.ts`
 ];
 
 /**

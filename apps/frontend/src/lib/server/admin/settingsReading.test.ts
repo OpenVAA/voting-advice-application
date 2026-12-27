@@ -39,6 +39,14 @@ describe('describeSettings', () => {
   });
 });
 
+describe('describeSettings for a program', () => {
+  it('says which groups it may change', () => {
+    const changeable = describeSettings().filter((group) => group.changeable);
+    expect(changeable.map(({ id }) => id)).toContain('matching');
+    expect(changeable.map(({ id }) => id)).not.toContain('access');
+  });
+});
+
 describe('readSettings', () => {
   it('answers the values in effect, and which of them are the project’s own', async () => {
     const read = await readSettings(writerOf({ matching: { minimumAnswers: 9 } }), 'matching');
