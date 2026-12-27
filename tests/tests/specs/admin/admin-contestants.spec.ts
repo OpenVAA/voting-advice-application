@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import {
   accessTokenOf,
-  actionPost,
+  commandPost,
   contestantAppEntityAddress,
   contestantPageAddress,
   createAdminContestantPage,
@@ -93,7 +93,7 @@ import type { AdminContestantsFixture, AdminContestantsPersonas } from '../../fi
  * - `reveal:` the identity-provider account's identifier is masked until revealed, and the reveal is in the history.
  * - `detach:` the prompt in place of the button names the person and the contestant; the detached user's write is refused; a new address is invited in the same flow.
  * - `invitation:` an unclaimed invitation is reissued to a changed address; the same request posted from another contestant's page is refused and changes nothing.
- * - `refusal:` a candidate and another project's admin are refused the contestant page, each of its actions (403) and the admin write functions.
+ * - `refusal:` a candidate and another project's admin are refused the contestant page, each of its Commands (403) and the admin write functions.
  * - Axe scans, light and dark: the contestant page, its confirmation and copy-link dialogs, and its detach prompt.
  * - `act-as:` the contestant page's Open in Contestant App link opens, in the same tab, the home of a reserved candidate with no account under a banner that names the candidate and no lock, and Exit returns to the contestant page.
  * - `act-as:` acting as that candidate, the admin finds the names read-only, saves an info answer on the profile, an opinion answer and a nomination's election symbol, each read back; the preview leads to the home while a question is unanswered and opens once every one is.
@@ -490,17 +490,16 @@ test.describe('the contestant list', () => {
 const PORTRAIT = fileURLToPath(new URL('../../data/assets/test-poster.jpg', import.meta.url));
 
 /** The actions of the contestant page, each of which refuses a caller who is not the project's admin. */
-const PAGE_ACTIONS = [
-  'saveFields',
-  'setConfirmed',
-  'uploadImage',
-  'detach',
+const PAGE_COMMANDS = [
+  'saveRow',
+  'confirmNominations',
+  'detachAccount',
   'createInvitation',
   'replaceInvitation',
-  'changeAddress',
+  'changeAccountEmail',
   'sendLink',
   'copyLink',
-  'reveal'
+  'revealIdentifier'
 ] as const;
 
 /** The path of a reserved row's contestant page. */
@@ -996,11 +995,12 @@ test.describe('the contestant page', () => {
     await expect(contestant.invitations().filter({ hasText: first })).toHaveCount(0);
     expect((await adminContestants.invitationsOf(CANDIDATE_C.externalId)).map((row) => row.email)).toEqual([second]);
 
-    // The same invitation, posted from another contestant's page, is refused and left as it is.
+    // The same invitation, named as another contestant's, is refused and left as it is.
     const [kept] = await adminContestants.invitationsOf(CANDIDATE_C.externalId);
-    const otherPath = contestantPageAddress('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
+    const other = { type: 'candidate', id: await entityIdOf(CANDIDATE_FIX.externalId) };
     expect(
-      await actionPost(page, otherPath, 'replaceInvitation', {
+      await commandPost(page, 'replaceInvitation', {
+        contestant: other,
         invitationId: String(kept.id),
         email: freshInvitationAddress(`${ADMIN_CONTESTANTS_ADDRESS_PREFIX}third-`)
       })
@@ -1010,7 +1010,7 @@ test.describe('the contestant page', () => {
     ]);
   });
 
-  test("refusal: a candidate and another project's admin are refused the contestant page, its actions (403) and the admin RPCs", async ({
+  test("refusal: a candidate and another project's admin are refused the contestant page, its Commands (403) and the admin RPCs", async ({
     browser,
     page,
     adminContestants,
@@ -1022,10 +1022,12 @@ test.describe('the contestant page', () => {
     const versionOf = async (): Promise<string> =>
       String((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.updated_at);
 
-    // The controls: the project's admin is shown the page, an action of it answers past the gate, and an admin function answers past its own.
+    // The controls: the project's admin is shown the page, a Command of it answers past the gate, and an admin function answers past its own.
     await signInToAdminApp(page, personas.admin);
     await contestant.open('candidate', id);
-    expect(await actionPost(page, path, 'detach', { userId: unknownUser })).toMatchObject({
+    expect(
+      await commandPost(page, 'detachAccount', { contestant: { type: 'candidate', id }, userId: unknownUser })
+    ).toMatchObject({
       type: 'failure',
       status: 422
     });
@@ -1049,8 +1051,8 @@ test.describe('the contestant page', () => {
 
       const outsiderSession = await sessionContextOf(browser, persona, cookieName);
       const poster = await outsiderSession.newPage();
-      for (const action of PAGE_ACTIONS) {
-        expect(await actionPost(poster, path, action, {}), action).toMatchObject({ type: 'failure', status: 403 });
+      for (const command of PAGE_COMMANDS) {
+        expect(await commandPost(poster, command, {}), command).toMatchObject({ type: 'failure', status: 403 });
       }
       await outsiderSession.close();
       await context.close();
