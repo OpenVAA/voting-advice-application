@@ -52,7 +52,6 @@ import {
   resultBody,
   resultStatus
 } from './requestContract.ts';
-import { presentsServerCredential, SERVER_CREDENTIAL_HEADER } from '../_shared/serverCredential.ts';
 import { signInExistingAccount } from './signIn.ts';
 import { requireVerifyClaimBinding } from './verifyConfig.ts';
 import { actionLinkToken } from '../_shared/actionLink.ts';
@@ -61,6 +60,7 @@ import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
 import { placeholderEmailFor } from '../_shared/placeholderEmail.ts';
+import { presentsServerCredential, SERVER_CREDENTIAL_HEADER } from '../_shared/serverCredential.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
 import type { PersonalIdentifierKind } from './claimConfig.ts';
 import type { IdentityAccount } from './placeholderAccount.ts';
