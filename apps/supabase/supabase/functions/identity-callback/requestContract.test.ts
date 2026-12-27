@@ -176,6 +176,7 @@ describe('the results', () => {
     signed_in: 200,
     mode_not_allowed: 403,
     no_account: 404,
+    project_full: 409,
     invalid_token: 401,
     refused: 401,
     bad_request: 400,
@@ -183,7 +184,7 @@ describe('the results', () => {
     unavailable: 503
   };
 
-  it('holds exactly the eleven results, each keyed by its own spelling', () => {
+  it('holds exactly the twelve results, each keyed by its own spelling', () => {
     expect(Object.keys(IDENTITY_CALLBACK_RESULT).sort()).toEqual(Object.keys(EXPECTED_STATUS).sort());
     for (const [key, value] of Object.entries(IDENTITY_CALLBACK_RESULT)) expect(value).toBe(key);
   });

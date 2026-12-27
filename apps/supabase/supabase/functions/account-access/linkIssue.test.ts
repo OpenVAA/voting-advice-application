@@ -142,6 +142,7 @@ function harness(behaviour: Behaviour = {}): { deps: LinkIssueDeps; recorded: Re
       record('completeWitness', id, outcome);
       if (behaviour.witnessRejects) throw failure('completeWitness');
     },
+    countMail: async () => undefined,
     log:
       behaviour.log ??
       ((...args) => {

@@ -104,7 +104,7 @@ The Idura provider module also extracts the token's personal identity code and b
 
 The function verifies the ID token, then asks the database which entity types the identity provider may register in the project and takes the requested type from that answer, so the matrix described under [What lists a registration mode](/developers-guide/contestant-app/registration#what-lists-a-registration-mode) decides here too. It finds the contestant's account by the token's subject identifier, or creates one on a placeholder address, and finds or creates the contestant's own candidate or party with its editor grant in one transaction, so a failed write leaves nothing behind. It then answers with a sign-in token, and the session the callback establishes already carries the grant. The steps, in order, are under [`identity-callback`](/developers-guide/backend/edge-functions#identity-callback).
 
-Every answer is one closed `result`: `created`, `found`, `no_entity` and, for a sign-in, `signed_in` (`200`) carry the sign-in token, and `refused`, `mode_not_allowed`, `no_account` (`404`, a sign-in with no account), `invalid_token`, `bad_request`, `configuration` and `unavailable` (`503`, an outage) carry nothing else. No answer carries a message the function caught.
+Every answer is one closed `result`: `created`, `found`, `no_entity` and, for a sign-in, `signed_in` (`200`) carry the sign-in token, and `refused`, `mode_not_allowed`, `no_account` (`404`, a sign-in with no account), `project_full` (`409`, the project holds as many contestants as it may), `invalid_token`, `bad_request`, `configuration` and `unavailable` (`503`, an outage) carry nothing else. No answer carries a message the function caught.
 
 ### What the account's `app_metadata` holds
 
@@ -170,6 +170,7 @@ Every failure of the flow lands on the error screen, `/contestant/register/ident
 | `mode_not_allowed`      | `noRetry`   | the project does not allow registration with the identity provider for the type                |
 | `configuration_error`   | `noRetry`   | the server or `identity-callback` is not configured, or the function refused the server        |
 | `no_account`            | `noAccount` | a sign-in found no account the identity provider made for this identity                        |
+| `project_full` | `noRetry` | the project holds as many contestants as it may, so the registration made none |
 
 A value that is not a code is shown as `retry`. Each class has its own title and sentence: "Identification cancelled", "Identification did not succeed", "Registration is not possible right now" and "No account found". The first two lead with Try again, and the third with Contact support, because trying again will not help. `noAccount` is "No account found", says that an address the user registered with signs them in instead, and leads with Register, which goes where Try again does; it offers no support. Each class offers support once: in the first two the words "contact support" in the sentence below Try again open the support form with the `identity-provider` code (`ContactSupport` with `sentence` and `action="form"`), and the third has a Contact support button that opens the form with the same code, with no icon (`icon={null}`) and no such sentence. A signed-in visitor is sent to the app root.
 
