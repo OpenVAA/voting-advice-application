@@ -27,6 +27,21 @@ What the audit covers. Version 0.1 (2026-12-27): written from a first reading of
 6. A downstream's endpoints and connected programs (`api/ext`, `/admin/programs`): bearer-authenticated callers, off unless `CONNECTED_PROGRAMS=true`.
 7. Pipeline to cloud accounts: GitHub OIDC roles.
 
+## Outside hosts
+
+The systems the deployment is meant to reach. Anything else leaving the server or a function is a finding.
+
+| From                | To                                                             | For                                    |
+| ------------------- | -------------------------------------------------------------- | -------------------------------------- |
+| Frontend server     | The deployment's Supabase project (`PUBLIC_SUPABASE_URL`)      | Data, sign-in, storage, Edge Functions |
+| Frontend server     | The identity provider's issuer and its key set                 | Bank sign-in                           |
+| Frontend server     | The analytics provider's ingest host, when one is configured   | Forwarded usage events                 |
+| Frontend server     | Amazon Bedrock in the configured region, or the other provider | The AI features, when `llm` is on      |
+| Edge Functions      | Amazon SES or the configured SMTP host                         | Mail                                   |
+| Edge Functions      | The identity provider's key set                                | Verifying the bank sign-in token       |
+| Database (`pg_net`) | The project's own Edge Functions and Storage                   | Mail queues, deletion of stored files  |
+| Browser             | The deployment's host and its Supabase project only (the CSP)  | Everything the page loads              |
+
 ## Personal data inventory (first version)
 
 | Data                                                                                      | Where                                                                                                                                              | Whose                                                          | Notes                                                                                                                                                                                                                                                   |

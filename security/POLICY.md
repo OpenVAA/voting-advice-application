@@ -78,6 +78,8 @@
 - **6.3** A fixed vulnerability is published as an advisory with the versions affected.
 - **6.4** Dependency advisories are read by the gate on every build and by Dependabot.
 
+- **6.5** A dependency advisory of moderate severity is fixed or recorded in `security/audit-baseline.json` with a reason within 90 days, and libraries are updated at least once a quarter.
+
 ## 7. Incidents
 
 - **7.1** An incident is anything that may have exposed, altered or lost personal data, or let someone act beyond their authority.
