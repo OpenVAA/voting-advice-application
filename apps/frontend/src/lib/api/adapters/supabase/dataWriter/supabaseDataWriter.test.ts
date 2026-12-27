@@ -10,6 +10,7 @@ import type { LogRecord } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
+import type * as EntityImageUpload from '../utils/entityImageUpload';
 
 // Mock the public environment record before any imports that depend on it
 vi.mock('#lib/utils/publicEnv.ts', () => ({
@@ -29,6 +30,34 @@ const NEW_VERSION = '2026-11-30T10:05:00.654321+00:00';
 
 // Mock #lib/i18n so tests can assert locale flow into _logout's server POST. The mock replaces the whole module, so the pool-locale test and the project's offered locales are supplied too.
 const i18nMocks = vi.hoisted(() => ({ getLocale: vi.fn(() => 'en'), getDefaultLocale: vi.fn(() => 'en') }));
+// The database's slot answer is stood in for, so a test's own `rpc` mock answers only the write it is about: the helper is the real one, handed a client whose `request_upload_slot` issues a path of the upload convention with the 20 MiB limit.
+vi.mock('../utils/entityImageUpload', async (importOriginal) => {
+  const actual = await importOriginal<typeof EntityImageUpload>();
+  type Options = Parameters<typeof actual.uploadEntityFileToSlot>[0];
+  type SlotArgs = { p_entity_type: string; p_entity_id: string; p_extension: string };
+  return {
+    ...actual,
+    uploadEntityFileToSlot: (options: Options) =>
+      actual.uploadEntityFileToSlot({
+        ...options,
+        client: Object.create(options.client, {
+          rpc: {
+            value: (name: string, args: SlotArgs) =>
+              name === 'request_upload_slot'
+                ? Promise.resolve({
+                    data: {
+                      path: `${PROJECT_ID}/${args.p_entity_type}s/${args.p_entity_id}/${crypto.randomUUID()}.${args.p_extension}`,
+                      maxBytes: 20971520
+                    },
+                    error: null
+                  })
+                : options.client.rpc(name as never, args as never)
+          }
+        })
+      })
+  };
+});
+
 vi.mock('#lib/i18n/index.ts', () => ({
   getLocale: i18nMocks.getLocale,
   getDefaultLocale: i18nMocks.getDefaultLocale,
@@ -664,7 +693,7 @@ describe('SupabaseDataWriter', () => {
       expect(uploadMock).toHaveBeenCalledWith(
         expect.stringMatching(new RegExp(`^${PROJECT_ID}/candidates/entity-1/.*\\.png$`)),
         mockFile,
-        { cacheControl: '31536000, immutable', upsert: true }
+        { cacheControl: '31536000, immutable', upsert: false }
       );
 
       // Verify RPC was called with path object instead of File

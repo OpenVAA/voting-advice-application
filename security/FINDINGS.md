@@ -42,6 +42,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small).** `allowed_mime_types` on both buckets (the image types, WOFF2 for fonts, and the video and caption types where a project uploads them), a per-object limit of a few MiB for entity folders (a policy predicate on `metadata->>'size'`, or a separate bucket), and a cap on objects per entity folder.
 
+**Status (2026-12-27): fixed for contestants' uploads, open for administrators'.** An entity's editor uploads only to a path the database issued for one field (`request_upload_slot`, migration 00072): the insert policies of entity scope admit no other path, a trigger on `storage.objects` refuses an object at that path over the field's limit (20 MiB, or an image question's `settings.maxUploadBytes`) or of a type other than an image, and a slot's path can be stored only in the field it was issued for. One open slot per entity and field; asking again removes the earlier upload unless the row uses it. Still open: the buckets keep the 500 MiB ceiling and no `allowed_mime_types`, because administrators upload fonts, video and captions there, so an oversize upload is received before it is refused; the stored type is the one the uploader declares, not one read from the bytes; an administrator's uploads have no limit below the bucket's; the trigger on `storage.objects` is untested on a hosted project.
+
 ## F-004 Session cookies are readable by script and carry no name prefix — Medium
 
 **Fails:** ASVS V3.3.1, V3.3.3, V3.3.4.

@@ -21,16 +21,16 @@ Small changes that remove the ways a contestant, a model or a stolen token could
 
 ## Wave 2: account and data protection
 
-| #   | Finding                                            | Severity    | Size   | Change                                                                                                                                           |
-| --- | -------------------------------------------------- | ----------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 7   | F-011 Second factor for administrators             | High        | M to L | Built: TOTP set-up and challenge in the Admin App; administrative grants count only at assurance level 2; a lost device is reset by an operator  |
-| 8   | F-016, F-010 Sessions and password change          | Medium      | M      | Time limits, sign out everywhere, end other sessions on a password change, current password asked                                                |
-| 9   | F-005, F-003 Size and type limits                  | Medium      | M      | Database limits on contestant-writable fields; Storage bucket limits                                                                             |
-| 10  | F-024 Signed-in pages kept by the browser          | Medium      | S      | `no-store` for signed-in pages and `Clear-Site-Data` on sign-out. The voter's saved answers are planned separately (operator, 2026-12-27)        |
-| 11  | F-031, F-032 Retention, erasure, identity codes    | Medium      | M to L | Retention table and scheduled clean-up; account deletion. F-032 built: only the birth date is read and stored, stored identity codes are deleted |
-| 12  | F-026, F-038 Logging and cloud hardening           | Medium      | M      | Log inventory, log drain, security alarms; audit-logging module; non-root container, read-only filesystem, managed WAF rules                     |
-| 13  | F-028, F-030, F-029 Model input, budget, inventory | Medium, Low | M      | Normalise, limit and screen input; moderation; token budget and call log; pinned model; evaluation set                                           |
-| 14  | F-017 Connected programs                           | Medium      | M      | Per-program rights by `client_id` in the database; removal effective at once                                                                     |
+| #   | Finding                                            | Severity    | Size   | Change                                                                                                                                                                        |
+| --- | -------------------------------------------------- | ----------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 7   | F-011 Second factor for administrators             | High        | M to L | Built: TOTP set-up and challenge in the Admin App; administrative grants count only at assurance level 2; a lost device is reset by an operator                               |
+| 8   | F-016, F-010 Sessions and password change          | Medium      | M      | Time limits, sign out everywhere, end other sessions on a password change, current password asked                                                                             |
+| 9   | F-005, F-003 Size and type limits                  | Medium      | M      | Database limits on contestant-writable fields. F-003 built for contestants: uploads only to a path the database issues per field, with the field's size limit and images only |
+| 10  | F-024 Signed-in pages kept by the browser          | Medium      | S      | `no-store` for signed-in pages and `Clear-Site-Data` on sign-out. The voter's saved answers are planned separately (operator, 2026-12-27)                                     |
+| 11  | F-031, F-032 Retention, erasure, identity codes    | Medium      | M to L | Retention table and scheduled clean-up; account deletion. F-032 built: only the birth date is read and stored, stored identity codes are deleted                              |
+| 12  | F-026, F-038 Logging and cloud hardening           | Medium      | M      | Log inventory, log drain, security alarms; audit-logging module; non-root container, read-only filesystem, managed WAF rules                                                  |
+| 13  | F-028, F-030, F-029 Model input, budget, inventory | Medium, Low | M      | Normalise, limit and screen input; moderation; token budget and call log; pinned model; evaluation set                                                                        |
+| 14  | F-017 Connected programs                           | Medium      | M      | Per-program rights by `client_id` in the database; removal effective at once                                                                                                  |
 
 ## Wave 3: documents, decisions and smaller hardening
 

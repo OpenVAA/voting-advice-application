@@ -2026,6 +2026,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      request_upload_slot: {
+        Args: {
+          p_entity_id: string;
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_extension: string;
+          p_field: string;
+        };
+        Returns: Json;
+      };
       reset_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       resolve_external_ref: { Args: { p_project_id: string; p_ref: Json; p_target_table: string }; Returns: string };
       send_email_hook: { Args: { event: Json }; Returns: Json };
@@ -2094,6 +2103,10 @@ export type Database = {
       test_seed_identity_grants: { Args: { p_user_name: string }; Returns: number };
       test_set_aal: { Args: { p_aal: string }; Returns: undefined };
       test_sqlstate_as: { Args: { p_sql: string; p_user: string }; Returns: string };
+      test_upload_slot: {
+        Args: { p_field?: string; p_max_bytes?: number; p_path: string; p_user_name: string };
+        Returns: undefined;
+      };
       test_user_grants: { Args: { user_name: string }; Returns: Json };
       test_user_id: { Args: { user_name: string }; Returns: string };
       update_entity_properties: {

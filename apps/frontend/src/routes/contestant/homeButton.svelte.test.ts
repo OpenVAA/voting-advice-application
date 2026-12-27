@@ -18,7 +18,6 @@ vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({
   getContestantContext: () => ({
     t: (key: string) => key,
     getRoute: { current: (route: string) => `/route/${route}` },
-    appSettings: {},
     appCustomization: { current: {} },
     appSettings: { admin: { email: 'support@example.test' }, analytics: { trackEvents: false } },
     // No analytics provider and trackEvents off: the terms show no usage-data section and the gate offers no opt-out.

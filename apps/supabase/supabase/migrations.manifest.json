@@ -288,6 +288,10 @@
     {
       "file": "00071_no_identity_codes.sql",
       "sha256": "c181648dcae85ea7e19ac9873d1fd388706656214f8e0280d1d51e6b34a1e794"
+    },
+    {
+      "file": "00072_upload_slots.sql",
+      "sha256": "a94def905cc0252b578006db638afa0cb10cd021bcd054254191b967fef83a87"
     }
   ]
 }

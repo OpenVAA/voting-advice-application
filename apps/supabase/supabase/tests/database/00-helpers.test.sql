@@ -485,6 +485,33 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
+-- test_upload_slot: open an upload slot for a user at a path, as request_upload_slot would
+--
+-- For the tests that insert a storage.objects row as an entity's editor: the insert policy admits the path only while its user has an open slot. The path's first three segments give the project, the table and the entity. SECURITY DEFINER, so a test may call it after set_test_user.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION test_upload_slot (
+  p_user_name text,
+  p_path text,
+  p_field text DEFAULT 'image',
+  p_max_bytes bigint DEFAULT 20971520
+) RETURNS void LANGUAGE sql SECURITY DEFINER
+SET
+  search_path = public AS $$
+  INSERT INTO private.upload_slots (path, user_id, project_id, entity_table, entity_id, field, max_bytes, expires_at)
+  VALUES (
+    p_path,
+    test_user_id(p_user_name),
+    split_part(p_path, '/', 1)::uuid,
+    split_part(p_path, '/', 2),
+    split_part(p_path, '/', 3)::uuid,
+    p_field,
+    p_max_bytes,
+    now() + interval '10 minutes'
+  )
+  ON CONFLICT (path) DO UPDATE SET user_id = EXCLUDED.user_id, expires_at = EXCLUDED.expires_at;
+$$;
+
+--------------------------------------------------------------------------------
 -- test_rls_digest: the caller's own view of every row-level-security table, as one digest per table
 --
 -- The instrument behind the policy-level row-set differential of 24-legacy-removal.test.sql: did any identity's view of any table move. Written generically over the catalogue for that reason.

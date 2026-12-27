@@ -134,6 +134,16 @@ SELECT
 
 -- 2. STORAGE half of the ALLOW pair, same session, same entity.
 SELECT
+  test_upload_slot (
+    'candidate_a',
+    format(
+      '%s/candidates/%s/t2.jpg',
+      test_id ('project_a')::text,
+      test_id ('candidate_a')::text
+    )
+  );
+
+SELECT
   lives_ok (
     format(
       $$INSERT INTO storage.objects (id, bucket_id, name) VALUES (gen_random_uuid(), 'public-assets', '%s/candidates/%s/t2.jpg')$$,
@@ -180,6 +190,16 @@ SELECT
   );
 
 -- 5. An organization grantee writes into its own entity folder, so the entity-scope write is not tied to one entity type.
+SELECT
+  test_upload_slot (
+    'organization_a',
+    format(
+      '%s/organizations/%s/t5.png',
+      test_id ('project_a')::text,
+      test_id ('org_a')::text
+    )
+  );
+
 SELECT
   lives_ok (
     format(
@@ -1286,6 +1306,16 @@ SELECT
   );
 
 -- 46. ALLOW. The organization grantee's own folder.
+SELECT
+  test_upload_slot (
+    'organization_a',
+    format(
+      '%s/organizations/%s/t46.png',
+      test_id ('project_a')::text,
+      test_id ('org_a')::text
+    )
+  );
+
 SELECT
   lives_ok (
     format(
