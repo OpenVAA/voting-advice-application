@@ -40,5 +40,5 @@ The standards this codebase is held to, each at a fixed version. A verdict in `s
 
 - ASVS 5.0.0 and its requirement counts were read from the standard's own CSV on 2026-12-27.
 - AISVS 1.01 was read from the project's repository on 2026-12-27; its `1.01` folder is locked and its README names it the latest stable version.
-- The AI Act's amended dates and the Commission's examples for Annex III point 8(b) rest on secondary sources so far (law-firm and compliance summaries). Phase 316 reads the Official Journal texts and replaces this line.
+- The AI Act's amended dates and the Commission's draft guidelines on high-risk classification (2026-05-19; final expected by the end of 2026) rest on secondary sources: EUR-Lex and the Commission's site were not reachable from the audit environment in Phase 316. `AI-ACT.md` says which statements depend on them. Re-check against the Official Journal and the final guidelines.
 - The CRA dates for stewards rest on secondary reporting of the Commission's and ENISA's FAQs. Phase 318 reads them.

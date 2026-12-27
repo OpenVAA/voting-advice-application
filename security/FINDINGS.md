@@ -4,7 +4,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Severity.** _High_: a person with ordinary access, or none, can harm other users or their data. _Medium_: a missing layer of defence, or harm limited to availability or cost. _Low_: a gap in documentation or hygiene.
 
-**Status of this file:** in progress. Phases 311 to 315 contributed so far (GDPR in `GDPR.md`). ASVS 5.0.0 Level 2: 253 requirements judged at `6be8b3771`, 131 pass, 38 partial, 36 fail, 35 not applicable, 13 the deployment's to meet. AISVS 1.01 Level 2: 167 requirements, 128 not applicable (no training, no model hosting, no agents, no vector store, no MCP server here), 8 pass, 4 partial, 26 fail, 1 the deployment's. Findings are numbered in the order found; Phase 319 orders them.
+**Status of this file:** in progress. Phases 311 to 316 contributed so far (GDPR in `GDPR.md`, the AI Act in `AI-ACT.md`). ASVS 5.0.0 Level 2: 253 requirements judged at `6be8b3771`, 131 pass, 38 partial, 36 fail, 35 not applicable, 13 the deployment's to meet. AISVS 1.01 Level 2: 167 requirements, 128 not applicable (no training, no model hosting, no agents, no vector store, no MCP server here), 8 pass, 4 partial, 26 fail, 1 the deployment's. Findings are numbered in the order found; Phase 319 orders them.
 
 ## F-001 No security response headers — High
 
@@ -323,3 +323,13 @@ Open findings of the security audit, most severe first within each phase's batch
 **What.** A voting advice application for young people will be used by children under 13 in class. Consent-based usage events cannot lawfully rest on their own consent in Finland, and the software has no age question and no preset for this case.
 
 **Fix (small).** A documented "youth" preset: usage events off, page-view count only, `sessionStorage` for answers (F-024), and the reasons in the deployment guide.
+
+## F-036 AI-written texts are published without the disclosure the AI Act requires — Medium
+
+**Fails:** Regulation (EU) 2024/1689 Article 50(2) and 50(4); weakens the Article 6(3) position on Annex III point 8(b). See `AI-ACT.md`.
+
+**What.** The arguments and question information written by a language model are shown to voters with no statement that AI wrote them, no machine-readable mark, and no review by a person who takes editorial responsibility. Article 50 has applied since 2026-08-02. The same missing review is what would make a deployment with these features hard to keep out of the high-risk class when those rules start on 2027-12-02.
+
+**Why it matters.** A deployer who turns the `llm` feature on is out of line with the Act today, and the software gives them no way to be in line.
+
+**Fix.** The review step, label and data mark of F-027; a written assessment of the classification; until then, the guide should say to keep the feature off in an election deployment.
