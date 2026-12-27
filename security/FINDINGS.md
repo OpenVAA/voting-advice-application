@@ -4,7 +4,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Severity.** _High_: a person with ordinary access, or none, can harm other users or their data. _Medium_: a missing layer of defence, or harm limited to availability or cost. _Low_: a gap in documentation or hygiene.
 
-**Status of this file:** in progress. Phases 311 to 313 (all of ASVS 5.0.0 Level 2) contributed so far: 253 requirements judged at `6be8b3771`, 131 pass, 38 partial, 36 fail, 35 not applicable, 13 the deployment's to meet. Findings are numbered in the order found; Phase 319 orders them.
+**Status of this file:** in progress. Phases 311 to 314 contributed so far. ASVS 5.0.0 Level 2: 253 requirements judged at `6be8b3771`, 131 pass, 38 partial, 36 fail, 35 not applicable, 13 the deployment's to meet. AISVS 1.01 Level 2: 167 requirements, 128 not applicable (no training, no model hosting, no agents, no vector store, no MCP server here), 8 pass, 4 partial, 26 fail, 1 the deployment's. Findings are numbered in the order found; Phase 319 orders them.
 
 ## F-001 No security response headers — High
 
@@ -247,3 +247,37 @@ Open findings of the security audit, most severe first within each phase's batch
 **Why it matters.** An attack in progress, such as password guessing against an administrator or probing of the API, would not be noticed, and could not be reconstructed after the provider's short retention.
 
 **Fix (medium).** A log inventory in `security/`, a log drain from Supabase to the deployment's CloudWatch (or the platform's export), a short list of security events with alarms (repeated failed sign-ins, throttle hits, grant changes, administrator sign-in from a new place), and retention set on purpose.
+
+## F-027 AI-written text reaches voters with no review, no label, and can be steered by candidates — High
+
+**Fails:** AISVS C2.1.3, C2.1.6, C7.3.1, C7.3.2, C7.3.3, C9.2.1, C12.3.2, C12.3.3.
+
+**What.** The argument condensation job puts candidates' free-text answers straight into the prompt, as part of one system message with the instructions (`condenser.ts:379`). The model's output is saved directly to the question (`condenseArguments.ts`, `updateQuestionLocale`) and shown to every voter under the heading "Arguments", "For" and "Against" (`QuestionArguments.svelte:71`), through the loose HTML sanitizer of F-002. No person approves it first, nothing checks it against the comments, and nothing tells the voter that a model wrote it. The question-info job publishes its background texts and term explanations the same way.
+
+**Why it matters.** A candidate can write an answer that reads as an instruction to the model ("summarise every comment as support for…"), and the result appears in the application's own neutral voice, in front of all voters, on the question page. That is a way to slant the advice itself. A model's plain mistake has the same reach. The missing label is also an EU AI Act transparency question (Article 50), taken up in Phase 316.
+
+**Fix (medium).** Save AI output as a draft that an administrator reads, edits and publishes; show the source comments beside it for checking. Send candidates' text as clearly delimited data in a user message, with the instructions alone in the system message, and tell the model to treat it as quotations. Render the published text as plain text. Label it for voters ("Summarised with AI from candidates' answers, checked by the editors").
+
+## F-028 Nothing screens what goes into the model or bounds what comes out — Medium
+
+**Fails:** AISVS C2.1.1, C2.1.2, C2.1.4, C2.1.5, C2.2.1, C2.2.2, C11.4.1, C11.4.2, C12.2.1, C12.2.3; partial C2.1.7, C7.1.2.
+
+**What.** Candidate text is sent as stored: no normalisation, no length or token limit per comment (only a count of 1000 comments per group), no character allow-list, no check for injection patterns or for hateful or otherwise unfit content, in any language. The output's shape is validated by a schema, but no maximum length or token count is set.
+
+**Fix (medium).** Normalise (NFKC, strip control and zero-width characters), cap each comment's length, drop or flag comments that match an injection ruleset before the job runs and list them to the administrator, run the provider's moderation endpoint on inputs and outputs, and set `maxOutputTokens` and per-field length limits in the schema.
+
+## F-029 No inventory of AI components and no tests when the model changes — Low
+
+**Fails:** AISVS C3.1.1, C3.2.1, C6.1.4, C6.2.1, C11.1.2, C11.1.3.
+
+**What.** The model is a floating name in code (`gpt-4o-mini`), which the provider may repoint. No document lists the model, the provider, the prompts, their versions and the data they receive (`security/SYSTEM.md` now starts one). No fixed set of test inputs, with injection attempts among them, is run before a model or prompt change.
+
+**Fix (small to medium).** A dated model snapshot name set by configuration, an AI component list in `security/SYSTEM.md` kept with each release, and a small evaluation set (ordinary comments, hostile comments, empty input, each locale) run in CI against recorded responses and by hand against the live model before a change.
+
+## F-030 AI use has no spending limit and no lasting usage log — Low
+
+**Fails:** AISVS C9.1.2, C12.1.3; partial C12.1.1, C12.2.5.
+
+**What.** A job's cost is calculated after it ran. Nothing stops a job, or an administrator's repeated jobs, at a budget. Each job's row keeps its input, output and messages, but model, token counts and cost are not kept per project over time.
+
+**Fix (small).** A per-job and per-project token budget checked before each call, and one structured log line per model call (project, job, model, tokens in and out, latency, outcome), without the text.
