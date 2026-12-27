@@ -206,6 +206,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small to medium).** A key table in `security/` (key, purpose, algorithm, where stored, owner, rotation interval, how to rotate), a rotation runbook in the deployment guide, 3072-bit RSA required for new provider keys, and the decryption pinned to `RSA-OAEP-256`.
 
+**Status (2026-12-27).** The key table is `security/KEYS.md`, with proposed intervals that await the operator's decision. The rotation runbook existed already in the operations guide; it now has `infra/scripts/rotate-secret.sh`, which runs and checks seven procedures and is tested against stand-ins of the tools, not yet against a live deployment. The decryption is not yet pinned to `RSA-OAEP-256`. The 3072-bit rule is written in the key table; no code enforces it.
+
 ## F-020 Plain HTTP between the load balancer and the container — Low
 
 **Fails:** ASVS V12.3.1, V12.3.3 (partial).
@@ -249,6 +251,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Why it matters.** On a shared computer, in a school or a library, the next person can open the application and see the previous voter's opinions and results. For a youth voting advice application used in classrooms this is the common case.
 
 **Fix (small to medium).** A visible "clear my answers" action and an expiry by time (for example 24 hours, a project setting), `sessionStorage` as a selectable mode for shared-device deployments, `no-store` on every response to a signed-in user, and `Clear-Site-Data` on sign-out.
+
+**Decision (operator, 2026-12-27).** The voter's saved answers are planned separately and are not part of wave 2. Continuing from earlier answers and coming back to one's results are requirements of that plan, so a fix may not simply stop saving. Options the operator raised, to be weighed there: recognising a shared computer, encrypting the stored answers, and asking the voter before the session starts whether the device is shared or whether to save answers. Nothing of it is built. The signed-in part of this finding (`no-store` and `Clear-Site-Data`) is unaffected and stays in wave 2.
 
 ## F-025 No written time frames for vulnerable dependencies, and no bill of materials — Low
 

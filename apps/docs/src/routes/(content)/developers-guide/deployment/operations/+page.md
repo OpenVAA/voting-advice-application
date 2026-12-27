@@ -332,6 +332,22 @@ On 2026-12-03, the same backup restored to a new project was `ACTIVE_HEALTHY` wi
 
 Each procedure below says what the secret protects, where it lives, how it reaches what uses it, the steps in order, what breaks in between and the check afterwards. Every command takes the secret at a prompt, on standard input or from a file only you can read, so that no value reaches a command line, the process list or a shell history, and no step prints one. Of these procedures, four were carried out on staging, each with its window or its propagation measured: the origin header secret's on 2026-11-20, the publishable and secret keys' on 2026-12-01, and the database password's and the identity-callback server secret's on 2026-12-02. The others are written from the mechanism in the files they name.
 
+### The rotation script
+
+`infra/scripts/rotate-secret.sh` runs the procedures below that can be run without a step in another party's console, and checks each step's answer before the next. It stops at the first answer that differs, names the step in a `failed=<step>` line, and writes every result to a log file, without any secret value. Run it from the repository's root, in a shell signed in to the AWS account and with the Supabase root's `TF_VAR_` variables set as for any plan of it. `infra/scripts/rotate-secret.sh --help` lists the options.
+
+| Procedure | What it runs | Section |
+| --- | --- | --- |
+| `status` | Reads the age of each parameter of the frontend and names the ones older than `--max-age-days`. Changes nothing | |
+| `parameter` | Overwrites one hand-made parameter with a value typed at the prompt, starts new tasks, reads the health check | [§ The two parameters](#the-two-parameters) |
+| `origin-header` | Applies the replacement only when the plan holds exactly its three changes, and measures the window of `403` answers | [§ The origin header secret](#the-origin-header-secret) |
+| `identity-callback` | Makes the value, sets both sides, and checks that the function takes the new value and refuses the old | [§ The identity-callback server secret](#the-identity-callback-server-secret) |
+| `database-password` | Makes the password, sets it, checks that it connects and that the old one is refused, sets the deploy job's secret | [§ The database password](#the-database-password) |
+| `smtp-key` | Replaces the key and applies the Supabase root with the new credential at once | [§ The SES SMTP key](#the-ses-smtp-key) |
+| `access-token` | Checks the new token, sets the deploy job's secret, and checks that the old token is refused once you have revoked it | [§ The Supabase access token](#the-supabase-access-token) |
+
+A plan is applied only when it changes exactly what the procedure names; any other plan is listed by resource and action, and nothing is applied. The publishable and secret keys and the bank sign-in keys stay by hand: the old key's deletion cannot be undone, and a bank sign-in key is registered with the identity provider. The script is tested against stand-ins of the tools (`infra/scripts/rotate-secret.test.ts`), so make its first real run on a staging deployment. Which keys a deployment holds, and how often each is changed, is listed in [`security/KEYS.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/security/KEYS.md).
+
 ### The two parameters
 
 `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, the Supabase project's publishable key, and `ANALYTICS_POSTHOG_KEY`, the PostHog project key the analytics relay forwards events with, are SecureStrings of the AWS parameter store under `/openvaa/<your-environment>/frontend/`, created by hand outside Terraform. Both are `parameter` entries of [`task-environment.json`](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/modules/frontend-service/task-environment.json), and the module's `container_secrets` in `infra/modules/frontend-service/main.tf` gives the task definition each parameter's unversioned ARN. ECS reads the value **when a task starts**, so a running task keeps the value it started with, and a new value reaches only tasks started after it was written.
