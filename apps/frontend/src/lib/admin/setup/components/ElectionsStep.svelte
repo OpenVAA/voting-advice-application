@@ -6,7 +6,8 @@ The step of the setup wizard that asks for the elections: a name in each languag
 
 ### Properties
 
-See `SetupStepProps`.
+- `nextNumber`: gives the number of a new election, a different one on every call.
+- See `SetupStepProps` for the others.
 -->
 
 <script lang="ts">
@@ -19,7 +20,14 @@ See `SetupStepProps`.
   import { emptyElection, MAX_SETUP_ELECTIONS, MAX_SETUP_NAME_LENGTH, offeredAreas, setupField } from '../projectSetup';
   import type { SetupStepProps } from './SetupStepProps.type';
 
-  let { answers = $bindable(), locales, errorOn }: SetupStepProps = $props();
+  let {
+    answers = $bindable(),
+    locales,
+    errorOn,
+    nextNumber
+  }: SetupStepProps & {
+    nextNumber: () => number;
+  } = $props();
 
   // `t` is a stable reference.
   const { t } = getAppContext();
@@ -30,7 +38,7 @@ See `SetupStepProps`.
   }
 
   async function add(): Promise<void> {
-    answers.elections.push(emptyElection());
+    answers.elections.push(emptyElection(nextNumber()));
     await focusName(answers.elections.length - 1);
   }
 

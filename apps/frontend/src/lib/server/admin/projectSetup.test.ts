@@ -13,7 +13,7 @@ const OPTIONS = { pool: ['en', 'fi'], modes: ['email', 'code'] as const };
 const ANSWERS: SetupAnswers = {
   locales: ['en', 'fi'],
   defaultLocale: 'fi',
-  elections: [{ ...emptyElection(), name: { fi: 'Valtuusto' } }],
+  elections: [{ ...emptyElection(1), name: { fi: 'Valtuusto' } }],
   area: 'shared',
   groupNames: { districts: { fi: 'Piirit' } },
   registration: { candidate: { registrationModes: ['email'] } }

@@ -185,7 +185,13 @@ type SetupRead = {
 /** Whether the project can be set up, with its elections and constituency groups, or null when it could not be read. */
 async function readState(writer: SetupStateWriter): Promise<SetupRead | null> {
   const [elections, groups] = await Promise.all([
-    writer.listCollectionRows('elections', ['name', 'election_date', 'nomination_shape', 'constituency_group_ids']),
+    writer.listCollectionRows('elections', [
+      'name',
+      'election_date',
+      'nomination_shape',
+      'constituency_group_ids',
+      'sort_order'
+    ]),
     writer.listCollectionRows('constituency_groups', ['name'])
   ]);
   if (elections.type !== 'success' || groups.type !== 'success') return null;

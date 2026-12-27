@@ -22,7 +22,7 @@ import type { SetupAnswers, SetupElection, SetupOptions } from './projectSetup';
 const OPTIONS: SetupOptions = { pool: ['en', 'fi', 'sv'], modes: ['email', 'code'] };
 
 function election(name: string, values: Partial<SetupElection> = {}): SetupElection {
-  return { ...emptyElection(), name: { en: name }, shape: 'organization_list', ...values };
+  return { ...emptyElection(1), name: { en: name }, shape: 'organization_list', ...values };
 }
 
 function answersOf(values: Partial<SetupAnswers> = {}): SetupAnswers {
@@ -44,8 +44,9 @@ const NAMES = {
   'larger-areas': { fi: 'Alueet' },
   'smaller-areas': { fi: 'Kunnat' }
 };
-const TWO = [election('Region', { level: 'larger' }), election('Municipality')].map((e) => ({
+const TWO = [election('Region', { level: 'larger' }), election('Municipality')].map((e, i) => ({
   ...e,
+  number: i + 1,
   name: { fi: e.name.en }
 }));
 
@@ -135,6 +136,49 @@ describe('setupDocument', () => {
     expect(groupIdsOf(answers)).toEqual(groups);
     expect(answers.elections.map((_, i) => electionGroupId(answers, i))).toEqual(held);
     expect(setupDocument(answers).constituencies).toEqual([]);
+  });
+});
+
+describe('the number of an election', () => {
+  const THREE = ['Region', 'Municipality', 'President'].map((fi, i) => ({
+    ...election(fi, { number: i + 1 }),
+    name: { fi }
+  }));
+  const groupNames = { 'districts-1': { fi: 'Alueet' }, 'districts-2': { fi: 'Kunnat' }, 'districts-3': { fi: 'Maa' } };
+
+  function rowsOf(answers: SetupAnswers) {
+    const { elections, constituency_groups } = setupDocument(answers) as Record<string, Array<Record<string, unknown>>>;
+    return {
+      elections: elections.map((row) => [row.external_id, (row.name as { fi: string }).fi, row.constituency_groups]),
+      groups: constituency_groups.map((row) => [row.external_id, (row.name as { fi: string }).fi])
+    };
+  }
+
+  it('keeps the ids, constituencies and names of the others when one is removed', () => {
+    const answers = answersOf({ area: 'separate', elections: THREE, groupNames });
+    const before = rowsOf(answers);
+    const after = rowsOf({ ...answers, elections: THREE.slice(1) });
+    expect(after).toEqual({ elections: before.elections.slice(1), groups: before.groups.slice(1) });
+  });
+
+  it('is read back from a stored election, in the order the elections are listed', () => {
+    const elections = [
+      { id: 'a', external_id: 'election-2', name: { fi: 'Kunta' }, sort_order: 1 },
+      { id: 'b', external_id: 'election-3', name: { fi: 'Maa' }, sort_order: 0 }
+    ];
+    const stored = {
+      locales: ['fi'],
+      defaultLocale: 'fi',
+      constituencyGroups: [],
+      registration: null,
+      contestantApp: false
+    };
+    expect(initialAnswers({ ...stored, elections }, OPTIONS).elections.map(({ number }) => number)).toEqual([3, 2]);
+  });
+
+  it('is taken only once', () => {
+    const elections = THREE.map((e) => ({ ...e, number: 1 }));
+    expect(SetupAnswersSchema.safeParse(answersOf({ elections })).success).toBe(false);
   });
 });
 
