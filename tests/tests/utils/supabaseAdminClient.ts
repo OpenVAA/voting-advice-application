@@ -611,6 +611,18 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
   }
 
   /**
+   * Every row of a table in this client's project, as the service role reads them.
+   *
+   * @param table - The table's name.
+   * @throws Error if the read fails.
+   */
+  async rowsOf(table: string): Promise<Array<Record<string, unknown>>> {
+    const { data, cause } = await this.findData(table, {});
+    if (!data) throw new Error(`rowsOf: reading ${table} failed: ${cause}`);
+    return data;
+  }
+
+  /**
    * The id of the one row of a table in this client's project with this `external_id`.
    *
    * @param table - The table to look in.
