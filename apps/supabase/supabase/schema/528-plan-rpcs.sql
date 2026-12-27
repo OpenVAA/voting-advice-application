@@ -209,15 +209,19 @@ $$;
 --------------------------------------------------------------------------------
 -- project_entitlements: what a project was given and what it has used
 --
--- `{ plan, limits, features, extras, voters_close_at, contestants_close_at, protected }`. `plan` is NULL for a project without limits, else `{ key, name, given_at, changed }`, `changed` when the plan of that key now differs from the project's copy. `limits` has one `{ key, max, extra, used }` for each key of the plan, `extra` the sum of the project's extras, `max` with it, and `used` NULL for a key that is not counted. `features` is `{ plan, extra }`, the first NULL for every one, the second each extra feature once. `extras` has one `{ key, limits, features }` for each key of extras, by key, and is NULL for a caller who does not hold `account.manage_projects` on the project's account, because a key is in the operator's words. `protected` says that no limit closes the voter app now.
+-- `{ plan, limits, features, extras, voters_close_at, contestants_close_at, protected }`. `plan` is NULL for a project without limits, else `{ key, name, given_at, changed }`, `changed` when the plan of that key now differs from the project's copy. `limits` has one `{ key, max, extra, used }` for each key of the plan, `extra` the sum of the project's extras, `max` with it, and `used` NULL for a key that is not counted. `features` is `{ plan, extra }`, the first NULL for every one, the second each extra feature once. `extras` has one `{ key, limits, features }` for each key of extras, by key, and is NULL for a user who does not hold `account.manage_projects` on the project's account, because a key is in the operator's words. `protected` says that no limit closes the voter app now.
 --
--- The caller must hold `project.edit_app_settings` on the project, as its editors and admins do, else 42501.
+-- A user must hold `project.edit_app_settings` on the project, as its editors and admins do, else 42501. The service role reads any project's.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.project_entitlements (p_project_id uuid) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
+DECLARE
+  v_service boolean := current_setting('role', true) IS NOT DISTINCT FROM 'service_role';
 BEGIN
-  PERFORM private.require_project_permission('project_entitlements', p_project_id, 'project.edit_app_settings');
+  IF NOT v_service THEN
+    PERFORM private.require_project_permission('project_entitlements', p_project_id, 'project.edit_app_settings');
+  END IF;
 
   RETURN (
     SELECT jsonb_build_object(
@@ -252,7 +256,8 @@ BEGIN
         ORDER BY f.keyword
       )),
       'extras', CASE
-        WHEN public.user_can('account', private.project_account_id(p_project_id), 'account.manage_projects') THEN (
+        WHEN v_service
+          OR public.user_can('account', private.project_account_id(p_project_id), 'account.manage_projects') THEN (
           SELECT COALESCE(
             jsonb_agg(jsonb_build_object('key', x.key, 'limits', x.limits, 'features', x.features) ORDER BY x.key),
             '[]'::jsonb
@@ -300,4 +305,5 @@ public.set_project_extras (uuid, text, jsonb, text[]) TO authenticated,
 service_role;
 
 GRANT
-EXECUTE ON FUNCTION public.project_entitlements (uuid) TO authenticated;
+EXECUTE ON FUNCTION public.project_entitlements (uuid) TO authenticated,
+service_role;

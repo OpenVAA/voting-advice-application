@@ -15,7 +15,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (102);
+  plan (103);
 
 SELECT
   create_test_data ();
@@ -146,6 +146,19 @@ SELECT
     ),
     '42501',
     'PLANS: but not what another has'
+  );
+
+SELECT
+  is (
+    pg_temp.state_as (
+      'service_role',
+      format(
+        'SELECT public.project_entitlements(%L)',
+        test_id ('project_b')
+      )
+    ),
+    '00000',
+    'PLANS: the service role reads what any project has'
   );
 
 SELECT

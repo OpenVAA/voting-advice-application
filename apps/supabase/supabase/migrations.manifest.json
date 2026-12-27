@@ -340,6 +340,10 @@
     {
       "file": "00084_limit_notices.sql",
       "sha256": "28b6e3569063b974a28026ee0b809f313cea2516fdd91484aeb83d9229468987"
+    },
+    {
+      "file": "00085_project_entitlements_for_service.sql",
+      "sha256": "2569a13e35722df0e401bebf7c5231799cf3cc8d13cab18e4dda94d14701f94b"
     }
   ]
 }
