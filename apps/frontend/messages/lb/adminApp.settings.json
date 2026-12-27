@@ -402,6 +402,7 @@
       "features": "Zousätzlech Funktiounen",
       "unknown": "Konnt net gelies ginn",
       "feature": {
+        "connected_programs": "Verbonne Programmer",
         "llm": "Sproochmodell-Funktiounen"
       }
     }

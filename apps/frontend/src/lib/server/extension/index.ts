@@ -64,6 +64,16 @@ export {
 export { type BearerCaller, readBearerCaller } from '#lib/api/bearerCaller.ts';
 /** The answer to a caller {@link readBearerCaller} does not accept, which tells a program where to learn how to sign in. */
 export { unauthorized } from './unauthorized';
+/** The Commands of the Admin App that a program may be given as tools, which {@link BearerCaller} runs by name. */
+export { type AgentCommand, listAgentCommands } from '#lib/server/commands/admin/index.ts';
+/** What the project's settings are, and the values of one group. */
+export {
+  describeSettings,
+  readSettings,
+  type SettingDescription,
+  type SettingsGroupDescription,
+  type SettingsReadOutcome
+} from '#lib/server/admin/settingsReading.ts';
 /** The locales of a project other than the request's. */
 export { readProjectLocales } from '#lib/server/i18n/readProjectLocales.ts';
 /** The write of a project's offered locales that this server's next request already reads. */
@@ -81,6 +91,7 @@ export {
   exportProject,
   importProject,
   previewProjectImport,
+  projectContentSchema,
   type ProjectExportOptions,
   type ProjectExportOutcome,
   type ProjectImportNotice,

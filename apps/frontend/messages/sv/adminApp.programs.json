@@ -23,6 +23,7 @@
       "failed": "Ditt svar kunde inte skickas. Försök igen.",
       "gone": "Begäran har gått ut eller har redan besvarats. Börja om i programmet som du vill ansluta.",
       "mode": "Vad det får göra",
+      "closed": "Anslutna program är inte påslagna i: {projects}.",
       "noProjects": "Du har inget projekt vars innehåll ett program kan använda.",
       "projects": "Projekt som det får använda",
       "projectsMissing": "Välj minst ett projekt.",

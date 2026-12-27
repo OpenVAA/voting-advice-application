@@ -1,9 +1,16 @@
-import { collectionsOf, entriesOf, IMPORT_MAX_ITEMS, parseImportJson, PROJECT_FORMAT } from '@openvaa/app-shared';
+import {
+  collectionsOf,
+  entriesOf,
+  IMPORT_MAX_ITEMS,
+  interchangeJsonSchema,
+  parseImportJson,
+  PROJECT_FORMAT
+} from '@openvaa/app-shared';
 import { ENTITY_EXPORT_OPTIONS } from '#lib/admin/entities/entityTransfer.ts';
 import { PROJECT_TRANSFER } from '#lib/admin/project/projectTransfer.ts';
 import { projectReader } from './projectReader';
 import { writePlan } from './transferPages';
-import type { AnyImportPatch } from '@openvaa/app-shared';
+import type { AnyImportPatch, JsonSchema } from '@openvaa/app-shared';
 import type { FieldChange } from '#lib/admin/collections/import/fieldChanges.ts';
 import type {
   ImportCommit,
@@ -104,6 +111,11 @@ export type ProjectImportPreviewOutcome =
 type ProjectWriter = ProjectReadWriter & {
   importProject: (commit: ImportCommit) => Promise<ImportEntitiesOutcome>;
 };
+
+/** The JSON Schema of the document {@link exportProject} answers and {@link importProject} takes. */
+export function projectContentSchema(): JsonSchema {
+  return interchangeJsonSchema(PROJECT_FORMAT);
+}
 
 /**
  * Export the electoral structure, the questions and the entities of the writer's project as one document.

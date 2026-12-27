@@ -17,17 +17,11 @@ const ADMIN_GRANT = { scope: 'project', role: 'admin', scope_id: 'p-1' };
 const REQUEST_URL = 'https://admin.example.com/admin/programs?authorization_id=abc';
 const LIST_URL = 'https://admin.example.com/admin/programs';
 const NOTHING = { request: null, choice: null, programs: null };
-/** The answer of `get_user_projects`: one project whose content the user may read, and one where the user may not. */
+/** The answer of `list_program_projects`. */
 const PROJECTS = [
-  { project_id: 'p-1', name: 'First', permissions: ['project.read_entities'] },
-  { project_id: 'p-2', name: 'Second', permissions: [] }
-].map((project) => ({
-  ...project,
-  account_id: 'a',
-  status: 'active',
-  default_locale: 'en',
-  role: { scope: 'project', role: 'admin' }
-}));
+  { id: 'p-1', name: 'First', open: true },
+  { id: 'p-2', name: 'Second', open: false }
+];
 const BACK = 'https://program.example.com/callback?code=1';
 
 /** What the protected layout's load answers an administrator who must pass no gate. */
@@ -64,7 +58,7 @@ function framingOf(opened: ReturnType<typeof event>): unknown {
 
 /** Answer the database's functions, each with success unless `answers` says otherwise. */
 function answerRpcs(answers: Record<string, unknown>): void {
-  const all: Record<string, unknown> = { get_user_projects: { data: PROJECTS, error: null }, ...answers };
+  const all: Record<string, unknown> = { list_program_projects: { data: PROJECTS, error: null }, ...answers };
   rpc.mockImplementation(async (name: string) => all[name] ?? { data: null, error: null });
 }
 
@@ -122,7 +116,7 @@ describe('a program’s request', () => {
     const opened = event();
     expect(await load(opened)).toMatchObject({
       request: { type: 'request', program: { name: 'Helper' }, returnsTo: 'program.example.com' },
-      choice: { type: 'projects', projects: [{ id: 'p-1', name: 'First' }] }
+      choice: { type: 'projects', projects: PROJECTS }
     });
     expect((opened as { setHeaders: unknown }).setHeaders).toHaveBeenCalledWith({
       'content-security-policy': "frame-ancestors 'none'",
@@ -137,8 +131,7 @@ describe('a program’s request', () => {
   });
 
   it('is said to be unreadable when the user’s projects are', async () => {
-    vi.spyOn(log, 'warn').mockImplementation(() => undefined);
-    answerRpcs({ get_user_projects: { data: null, error: { code: 'XX000' } } });
+    answerRpcs({ list_program_projects: { data: null, error: { code: 'XX000' } } });
     expect(await load(event())).toMatchObject({ request: { type: 'failed' }, choice: null });
   });
 

@@ -1,12 +1,13 @@
 import { log } from '@openvaa/app-shared';
 import {
   readAllowedPrograms,
+  readProgramProjects,
   removeAllowedProgram,
   storeAllowedProgram
 } from './adapters/supabase/utils/allowedPrograms';
-import { listCallerProjects } from './adminWriter';
 import type { AuthError, SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseDatabase } from './adapters/supabase/supabaseAdapter.type';
+import type { ProgramProject } from './adapters/supabase/utils/allowedPrograms';
 
 /**
  * The programs a user allows to act for them, over Supabase Auth's OAuth server: a program's request to be allowed, the user's answer to it, and the programs allowed so far. What a program can reach is the database's to hold: a program Auth lets in reaches nothing until `allow_program` has stored the projects the user chose. Every call runs as the request's signed-in user.
@@ -22,11 +23,13 @@ export type ConnectedProgram = {
   name: string;
 };
 
-/** A project a program may be let into. */
-export type ProgramProject = { id: string; name: string };
+export type { ProgramProject };
 
-/** What the user lets a program do: in which projects, and whether it may change content there or only read it. */
-export type ProgramAccess = { projects: Array<ProgramProject>; canChange: boolean };
+/** What the user lets a program do: in which projects, and whether it may change content there or only read it. It reaches nothing in a project whose `programs_on` is false. */
+export type ProgramAccess = {
+  projects: Array<Pick<ProgramProject, 'id' | 'name' | 'programs_on'>>;
+  canChange: boolean;
+};
 
 /** A program allowed so far. `access` is `null` for one with no stored choice, which reaches nothing. */
 export type AllowedProgram = ConnectedProgram & { access: ProgramAccess | null };
@@ -67,16 +70,12 @@ export async function readProgramRequest(locals: Locals, authorizationId: string
 }
 
 /**
- * The projects the user can let a program into: those whose content the user may read.
+ * The projects whose content the user may read. The user can let a program into those that have connected programs switched on.
  * @param locals - The request's `locals`.
  * @returns The projects by name, or `undefined` when they could not be read.
  */
 export async function listProgramProjects(locals: Locals): Promise<Array<ProgramProject> | undefined> {
-  const outcome = await listCallerProjects({ locals });
-  if (outcome.type !== 'success') return undefined;
-  return outcome.projects
-    .filter(({ permissions }) => permissions.includes('project.read_entities'))
-    .map(({ project_id: id, name }) => ({ id, name }));
+  return readProgramProjects(locals.supabase);
 }
 
 /**

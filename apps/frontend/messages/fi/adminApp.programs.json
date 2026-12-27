@@ -23,6 +23,7 @@
       "failed": "Vastaustasi ei voitu lähettää. Yritä uudelleen.",
       "gone": "Pyyntö on vanhentunut tai siihen on jo vastattu. Aloita uudelleen ohjelmassa, jonka haluat yhdistää.",
       "mode": "Mitä se saa tehdä",
+      "closed": "Yhdistetyt ohjelmat eivät ole käytössä projekteissa: {projects}.",
       "noProjects": "Sinulla ei ole projektia, jonka sisältöä ohjelma voisi käyttää.",
       "projects": "Projektit, joita se saa käyttää",
       "projectsMissing": "Valitse vähintään yksi projekti.",

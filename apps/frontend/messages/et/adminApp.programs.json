@@ -23,6 +23,7 @@
       "failed": "Sinu vastust ei õnnestunud saata. Proovi uuesti.",
       "gone": "Taotlus on aegunud või sellele on juba vastatud. Alusta uuesti programmis, mida soovid ühendada.",
       "mode": "Mida see teha tohib",
+      "closed": "Ühendatud programmid ei ole sisse lülitatud projektides: {projects}.",
       "noProjects": "Sul pole projekti, mille sisu programm saaks kasutada.",
       "projects": "Projektid, mida see kasutada tohib",
       "projectsMissing": "Vali vähemalt üks projekt.",

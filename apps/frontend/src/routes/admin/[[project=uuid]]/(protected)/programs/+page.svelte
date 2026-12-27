@@ -2,7 +2,8 @@
 
 # The programs that may act for an administrator
 
-- With a program's request, asks whether the program may act for the user, in which projects, and whether it may change their content or only read it, which is what is chosen at first. Says what the program could then do and where the answer is sent, and offers Allow and Don't allow. A single project is chosen at first. An answer that could not be given is said above the question.
+- With a program's request, asks whether the program may act for the user, in which projects, and whether it may change their content or only read it, which is what is chosen at first. Says what the program could then do and where the answer is sent, and offers Allow and Don't allow. A single project is chosen at first. Projects that have connected programs switched off are named and cannot be chosen. Allow with no project chosen says so and moves the focus to the first project.
+- Beside the buttons, says that an answer is being sent, that it could not be sent, or that it was sent. An answer that was sent takes the buttons away and the focus to the page's heading, since a program that is an installed app opens and leaves this page in place.
 - A user whose access is to the whole deployment, or to no project's content, is told why no program can be allowed, and can only refuse.
 - With a request that is gone or could not be read, says so.
 - Without one, lists the programs the user allows, each with its projects and whether it may change them, the projects that have connected programs switched off named apart, and a button that asks first and then removes it. The focus the removal takes away goes to the page's heading, above its outcome.
@@ -19,6 +20,7 @@
   import { CheckboxGroup } from '#lib/admin/components/formField/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { joinWords } from '#lib/admin/utils/joinWords.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
@@ -36,7 +38,9 @@
 
   const request = $derived(data.request);
   const projects = $derived(data.choice?.type === 'projects' ? data.choice.projects : []);
-  let projectIds = $derived(projects.length === 1 ? [projects[0].id] : []);
+  const openProjects = $derived(projects.filter(({ programs_on: on }) => on));
+  const closedProjects = $derived(projects.filter(({ programs_on: on }) => !on));
+  let projectIds = $derived(openProjects.length === 1 ? [openProjects[0].id] : []);
   let mode = $state<'read' | 'change'>('read');
   /** Whether Allow was pressed with no project chosen. */
   let projectsMissing = $state(false);
@@ -118,11 +122,11 @@
   <MainContent title={t('adminApp.programs.request.title', { name: request.program.name })} titleClass="wrap-anywhere">
     <p class="font-bold">{t('adminApp.programs.request.caution')}</p>
     <div class="gap-lg my-lg flex w-full flex-col">
-      {#if projects.length}
+      {#if openProjects.length}
         <CheckboxGroup
           legend={t('adminApp.programs.request.projects')}
-          options={projects.map(({ id, name }) => ({ value: id, label: name }))}
-          scrollable={projects.length > 10}
+          options={openProjects.map(({ id, name }) => ({ value: id, label: name, id: projectFieldId(id) }))}
+          scrollable={openProjects.length > 10}
           error={projectsMissing && !projectIds.length ? t('adminApp.programs.request.projectsMissing') : undefined}
           bind:selected={projectIds}
           data-testid="programs-projects" />
@@ -135,7 +139,7 @@
           ]}
           bind:selected={mode}
           data-testid="programs-mode" />
-      {:else}
+      {:else if !closedProjects.length}
         <p data-testid="programs-not-allowed">
           {t(
             data.choice?.type === 'tooWide'
@@ -144,14 +148,39 @@
           )}
         </p>
       {/if}
+      {#if closedProjects.length}
+        <p data-testid="programs-closed">
+          {t('adminApp.programs.request.closed', { projects: namesOf(closedProjects) })}
+        </p>
+      {/if}
     </div>
-    {#if projects.length}
+    {#if openProjects.length}
       <p>{t('adminApp.programs.request.access')}</p>
     {/if}
     <p class="mt-md break-all">{t('adminApp.programs.request.returnsTo', { address: request.returnsTo })}</p>
 
     {#snippet primaryActions()}
-      {#if projects.length}
+      {#if answerFailed}
+        <StatusBanner
+          mode="alert"
+          tone="error"
+          message={t('adminApp.programs.request.failed')}
+          focusAfterDismiss={() => document.getElementById(`${uid}-deny`)}
+          class="mb-md w-full"
+          data-testid="programs-answer-failed" />
+      {/if}
+      <StatusBanner
+        message={pending ? t('common.loading') : answered ? t('adminApp.programs.request.answered') : ''}
+        class={pending || answered ? 'mb-md w-full' : 'w-full'}
+        data-testid="programs-answer-status" />
+      {#if !answered}
+        {#if openProjects.length}
+          <Button
+            onclick={() => void answer('allow', request.authorizationId)}
+            variant="main"
+            text={t('adminApp.programs.request.allow')}
+            data-testid="programs-allow" />
+        {/if}
         <Button
           id="{uid}-deny"
           onclick={() => void answer('deny', request.authorizationId)}
@@ -187,6 +216,8 @@
     {:else}
       <ul class="gap-md flex w-full max-w-xl flex-col" data-testid="programs-list">
         {#each data.programs as program (program.id)}
+          {@const reached = program.access?.projects.filter(({ programs_on: on }) => on) ?? []}
+          {@const switchedOff = program.access?.projects.filter(({ programs_on: on }) => !on) ?? []}
           <li class="gap-md flex flex-wrap items-center justify-between wrap-anywhere">
             <div>
               <p class="font-bold">{program.name}</p>

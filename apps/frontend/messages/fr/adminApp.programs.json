@@ -23,6 +23,7 @@
       "failed": "Votre réponse n’a pas pu être envoyée. Réessayez.",
       "gone": "Cette demande a expiré ou a déjà reçu une réponse. Recommencez dans le programme que vous voulez connecter.",
       "mode": "Ce qu’il peut faire",
+      "closed": "Les programmes connectés ne sont pas activés dans : {projects}.",
       "noProjects": "Vous n’avez aucun projet dont un programme pourrait utiliser le contenu.",
       "projects": "Projets qu’il peut utiliser",
       "projectsMissing": "Choisissez au moins un projet.",

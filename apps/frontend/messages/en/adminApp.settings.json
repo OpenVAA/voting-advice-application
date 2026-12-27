@@ -402,6 +402,7 @@
       "features": "Extra features",
       "unknown": "Could not be read",
       "feature": {
+        "connected_programs": "Connected programs",
         "llm": "Language model features"
       }
     }

@@ -1,3 +1,4 @@
+import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { requireFeaturePage } from '#lib/server/admin/requireFeature.ts';
 import { condensationLanguages } from '#lib/server/commands/admin/jobs.ts';
 
@@ -6,5 +7,5 @@ import { condensationLanguages } from '#lib/server/commands/admin/jobs.ts';
  */
 export async function load({ fetch, locals, parent }) {
   const admitted = await requireFeaturePage({ fetch, locals, parent }, 'llm');
-  return { languages: admitted ? condensationLanguages() : [] };
+  return { languages: admitted ? condensationLanguages(projectLocales()) : [] };
 }

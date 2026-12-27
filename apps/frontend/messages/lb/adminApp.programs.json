@@ -23,6 +23,7 @@
       "failed": "Är Äntwert konnt net geschéckt ginn. Probéiert et nach eng Kéier.",
       "gone": "D’Ufro ass ofgelaf oder gouf scho beäntwert. Fänkt nei un an deem Programm, deen Dir verbanne wëllt.",
       "mode": "Wat en däerf maachen",
+      "closed": "Verbonne Programmer sinn net ageschalt an: {projects}.",
       "noProjects": "Dir hutt kee Projet, deem säin Inhalt e Programm benotze kéint.",
       "projects": "Projeten, déi e benotzen däerf",
       "projectsMissing": "Wielt op d’mannst ee Projet.",

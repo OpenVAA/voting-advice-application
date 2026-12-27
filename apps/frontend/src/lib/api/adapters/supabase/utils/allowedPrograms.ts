@@ -18,6 +18,11 @@ const AllowedProgramsSchema = z.array(
   })
 );
 
+const ProgramProjectsSchema = z.array(z.object({ id: z.string(), name: z.string(), open: z.boolean() }));
+
+/** A project a program may be let into. `open` says whether the project has connected programs switched on: a program reaches nothing in one that has not. */
+export type ProgramProject = z.infer<typeof ProgramProjectsSchema>[number];
+
 /** One program's stored choice. */
 export type AllowedProgramRow = z.infer<typeof AllowedProgramsSchema>[number];
 
@@ -43,6 +48,23 @@ export async function readAllowedPrograms(client: Client): Promise<AllowedProgra
     );
   }
   return { type: 'success', programs: parsed.data };
+}
+
+/**
+ * Read the projects a program may be let into: for the user, those whose content they may read; for a program, those the user chose for it.
+ * @param client - The caller's own client.
+ * @returns The projects by name, or `undefined` when they could not be read.
+ */
+export async function readProgramProjects(client: Client): Promise<Array<ProgramProject> | undefined> {
+  const { data, error } = await client.rpc('list_program_projects');
+  if (error) {
+    log.error('The projects for programs could not be read.', { call: 'list_program_projects', code: error.code });
+    return undefined;
+  }
+  const parsed = ProgramProjectsSchema.safeParse(data);
+  if (parsed.success) return parsed.data;
+  reportAnswerMismatch('The projects for programs did not match their schema.', 'list_program_projects', parsed.error);
+  return undefined;
 }
 
 /**

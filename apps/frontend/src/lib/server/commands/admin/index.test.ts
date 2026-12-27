@@ -4,7 +4,9 @@
  * @vitest-environment node
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ADMIN_COMMANDS } from '#lib/commands/admin/index.ts';
 import { runTestCommand } from '#lib/testing/adminCommands.testUtils.ts';
+import { listCommandsForPrograms, PREVIEWED_COMMANDS } from './index';
 
 const mocks = vi.hoisted(() => ({
   commitImport: vi.fn(),
@@ -103,5 +105,18 @@ describe('a Command on the branding', () => {
       status: 409,
       data: { type: 'changed' }
     });
+  });
+});
+
+describe('listCommandsForPrograms', () => {
+  it('names the Commands a program may be given, and none that it may not', () => {
+    const named = new Set<string>(listCommandsForPrograms().map(({ name }) => name));
+    for (const [name, { programUse }] of Object.entries(ADMIN_COMMANDS))
+      expect(named.has(name), name).toBe(programUse.tool);
+  });
+
+  it('names no Command that changes something but those a program can preview', () => {
+    const changing = listCommandsForPrograms().filter(({ effect }) => effect !== 'read');
+    expect(changing.map(({ name }) => name).sort()).toEqual([...PREVIEWED_COMMANDS].sort());
   });
 });

@@ -518,7 +518,7 @@ describe("the Admin App's protected server load", () => {
 
 describe("the Admin App's protected server load: the withheld features", () => {
   it.each([
-    [{ type: 'success', features: ['llm', 'branding'] }, ['hide_credit', 'identity_provider']],
+    [{ type: 'success', features: ['llm', 'branding'] }, ['hide_credit', 'identity_provider', 'connected_programs']],
     [{ type: 'success', features: null }, []],
     [{ type: 'failure' }, []]
   ])('answers the features the plan leaves out for %j', async (outcome, withheldFeatures) => {
@@ -532,7 +532,7 @@ describe("the Admin App's protected server load: the withheld features", () => {
 
 describe("the Admin App's protected server load: the disabled features", () => {
   it.each([
-    ['disabled', ['llm']],
+    ['disabled', ['llm', 'connected_programs']],
     ['enabled', []],
     ['unknown', []]
   ])('answers for a feature that is %s the list %j', async (verdict, disabledFeatures) => {
@@ -542,7 +542,8 @@ describe("the Admin App's protected server load: the disabled features", () => {
     const event = makeEvent([ADMIN_GRANT]);
 
     await expect(runLoad(event)).resolves.toHaveProperty('disabledFeatures', disabledFeatures);
-    expect(featureEnabled).toHaveBeenCalledExactlyOnceWith({ fetch: event.fetch, locals: event.locals }, 'llm');
+    for (const keyword of ['llm', 'connected_programs'])
+      expect(featureEnabled).toHaveBeenCalledWith({ fetch: event.fetch, locals: event.locals }, keyword);
   });
 
   it('asks for none for a refused caller', async () => {
@@ -651,7 +652,10 @@ describe("the Admin App's protected server load: the project choices", () => {
       ]
     });
     expect(listCallerProjects).toHaveBeenCalledTimes(1);
-    expect(listCallerProjects).toHaveBeenCalledWith({ locals: expect.objectContaining({ projectId: 'proj-1' }) });
+    expect(listCallerProjects).toHaveBeenCalledWith({
+      fetch: expect.any(Function),
+      locals: expect.objectContaining({ projectId: 'proj-1' })
+    });
   });
 
   it("answers in single mode only the request's project", async () => {
@@ -732,7 +736,10 @@ describe("the Admin App's protected server load: the project choices of three ad
 
     expect(data).toHaveProperty('admitted', true);
     expect(listCallerProjects).toHaveBeenCalledTimes(1);
-    expect(listCallerProjects).toHaveBeenCalledWith({ locals: expect.objectContaining({ projectId }) });
+    expect(listCallerProjects).toHaveBeenCalledWith({
+      fetch: expect.any(Function),
+      locals: expect.objectContaining({ projectId })
+    });
     return (data as { projectChoices?: unknown }).projectChoices;
   }
 

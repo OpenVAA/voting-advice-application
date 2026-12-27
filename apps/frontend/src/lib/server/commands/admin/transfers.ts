@@ -3,7 +3,6 @@ import { PROJECT_TRANSFER } from '#lib/admin/project/projectTransfer.ts';
 import { QUESTION_TRANSFER } from '#lib/admin/questions/import/questionTransfer.ts';
 import { STRUCTURE_TRANSFER } from '#lib/admin/structure/structure.ts';
 import { TEXT_TRANSFER } from '#lib/admin/texts/textTransfer.ts';
-import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { entityReader } from '#lib/server/admin/entityReader.ts';
 import { projectReader } from '#lib/server/admin/projectReader.ts';
 import { questionReader } from '#lib/server/admin/questionReader.ts';
@@ -53,19 +52,16 @@ const TRANSFERS: Readonly<Record<TransferName, ServedTransfer>> = {
 
 /** The Commands that export and import collections, whose replies are those of `transferPages.ts`. */
 export const transferCommands = {
-  exportRows: ({ writer }, { transfer: name, options }) => {
+  exportRows: ({ writer, locales }, { transfer: name, options }) => {
     const { transfer, reader } = TRANSFERS[name];
-    const locales = projectLocales();
     return exportRows(transfer, writer, locales, options, reader?.(writer, locales));
   },
-  checkImport: ({ writer }, { transfer: name, ...payload }) => {
+  checkImport: ({ writer, locales }, { transfer: name, ...payload }) => {
     const { transfer, reader } = TRANSFERS[name];
-    const locales = projectLocales();
     return checkImport(transfer, writer, payload, locales, reader?.(writer, locales));
   },
-  commitImport: ({ writer }, { transfer: name, ...payload }) => {
+  commitImport: ({ writer, locales }, { transfer: name, ...payload }) => {
     const { transfer, write, reader } = TRANSFERS[name];
-    const locales = projectLocales();
     return commitImport(
       transfer,
       writer,

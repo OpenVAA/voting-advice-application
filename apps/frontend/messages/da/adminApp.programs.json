@@ -23,6 +23,7 @@
       "failed": "Dit svar kunne ikke sendes. Prøv igen.",
       "gone": "Anmodningen er udløbet eller er allerede besvaret. Begynd forfra i det program, du vil tilslutte.",
       "mode": "Hvad det må",
+      "closed": "Tilsluttede programmer er ikke slået til i: {projects}.",
       "noProjects": "Du har intet projekt, hvis indhold et program kan bruge.",
       "projects": "Projekter, det må bruge",
       "projectsMissing": "Vælg mindst ét projekt.",

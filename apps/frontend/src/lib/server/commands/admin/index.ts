@@ -1,5 +1,7 @@
+import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { ADMIN_COMMANDS } from '#lib/commands/admin/index.ts';
+import { forbidden } from '#lib/server/admin/actionFailures.ts';
 import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
 import { brandingCommands } from './branding';
 import { collectionCommands } from './collections';
@@ -57,15 +59,56 @@ export function adminCommandOf(name: string): AdminCommandName | undefined {
 export async function runAdminCommand(
   name: AdminCommandName,
   readPayload: () => Promise<unknown>,
-  request: Omit<AdminCommandContext, 'writer'>
+  request: Omit<AdminCommandContext, 'writer' | 'locales' | 'locals'> & { locals: App.Locals }
 ): Promise<CommandResult> {
   const denied = await requireAdminAction(request);
   if (denied) return commandResult(denied);
+  const context = { ...request, writer: createAdminWriter(request), locales: projectLocales() };
+  return carryOut(name, context, await readPayload());
+}
+
+/** The Commands a connected program may be given as tools, by name. */
+export type CommandForProgram = { name: AdminCommandName } & Pick<CommandDefinition, 'description' | 'effect'>;
+
+/**
+ * The Commands a connected program may be given as tools. A server for programs checks its own tools against them, so that a new Command is not forgotten there.
+ */
+export function listCommandsForPrograms(): Array<CommandForProgram> {
+  return Object.entries<CommandDefinition>(ADMIN_COMMANDS)
+    .filter(([, { programUse }]) => programUse.tool)
+    .map(([name, { description, effect }]) => ({
+      name: name as AdminCommandName,
+      description,
+      effect
+    }));
+}
+
+/**
+ * Run a Command for a connected program, or for a user's own token. Only one that a program may be given and that changes nothing is run.
+ * @param name - The Command.
+ * @param payload - The payload as received.
+ * @param context - What the Command works with, made for the caller and the project it names.
+ * @returns The Command's result; a `failure` of 403 for a Command that is not run here.
+ */
+export async function runCommandForProgram(
+  name: AdminCommandName,
+  payload: unknown,
+  context: AdminCommandContext
+): Promise<CommandResult> {
+  const { programUse, effect }: CommandDefinition = ADMIN_COMMANDS[name];
+  if (!programUse.tool || effect !== 'read') return commandResult(forbidden());
+  return carryOut(name, context, payload);
+}
+
+function carryOut(name: AdminCommandName, context: AdminCommandContext, payload: unknown): Promise<CommandResult> {
   const command = {
     name,
     definition: ADMIN_COMMANDS[name] as CommandDefinition,
     // reason: a name picks a definition and its own handler together, which the types of the two lookups cannot say
     handler: adminCommandHandlers[name] as CommandHandler<CommandDefinition, AdminCommandContext>
   };
-  return runCommand(command, { ...request, writer: createAdminWriter(request) }, await readPayload());
+}
+
+function carryOut(name: AdminCommandName, context: AdminCommandContext, payload: unknown): Promise<CommandResult> {
+  return runCommand(adminCommand(name), context, payload);
 }

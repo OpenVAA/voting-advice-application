@@ -23,6 +23,7 @@
       "failed": "Your answer could not be sent. Try again.",
       "gone": "This request has expired or has already been answered. Start again in the program you want to connect.",
       "mode": "What it may do",
+      "closed": "Connected programs are not switched on in: {projects}.",
       "noProjects": "You have no project whose content a program could use.",
       "projects": "Projects it may use",
       "projectsMissing": "Choose at least one project.",

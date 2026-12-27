@@ -42,8 +42,9 @@ const REQUEST = {
   program: { id: 'c-1', name: 'Helper' },
   returnsTo: 'program.example.com'
 };
-const FIRST = { id: 'p-1', name: 'First' };
-const SECOND = { id: 'p-2', name: 'Second' };
+const FIRST = { id: 'p-1', name: 'First', open: true };
+const SECOND = { id: 'p-2', name: 'Second', open: true };
+const CLOSED = { id: 'p-3', name: 'Third', open: false };
 const ASKED = { request: REQUEST, choice: { type: 'projects', projects: [FIRST, SECOND] } };
 const PROGRAMS = [
   { id: 'c-1', name: 'Helper', access: { projects: [FIRST, SECOND], canChange: true } },
@@ -112,6 +113,7 @@ const REMOVED = { type: 'success', status: 200, data: { type: 'removed' } };
 describe('accessibility', () => {
   it.each<[string, Record<string, unknown>]>([
     ['a request', ASKED],
+    ['a request with a closed project', { ...ASKED, choice: { type: 'projects', projects: [FIRST, CLOSED] } }],
     ['a request the user cannot allow', { request: REQUEST, choice: { type: 'tooWide' } }],
     ['a request that is gone', { request: { type: 'gone' } }],
     ['a request that could not be read', { request: { type: 'failed' } }],
@@ -254,6 +256,21 @@ describe('a program’s request', () => {
     expect(byTestId('programs-not-allowed')?.textContent).toContain(`adminApp.programs.request.${key}`);
     expect(byTestId('programs-allow')).toBeNull();
     expect(byTestId('programs-deny')).not.toBeNull();
+  });
+
+  it('names the projects that are closed to programs, and offers the others', () => {
+    render({ request: REQUEST, choice: { type: 'projects', projects: [FIRST, CLOSED] } });
+    expect(byTestId('programs-closed')?.textContent).toContain('{"projects":"Third"}');
+    expect(byTestId('programs-projects')?.textContent).toContain('First');
+    expect(byTestId('programs-projects')?.textContent).not.toContain('Third');
+    expect(choices()).toEqual(['p-1', 'read']);
+  });
+
+  it('can only be refused when every project is closed to programs', () => {
+    render({ request: REQUEST, choice: { type: 'projects', projects: [CLOSED] } });
+    expect(byTestId('programs-closed')).not.toBeNull();
+    expect(byTestId('programs-not-allowed')).toBeNull();
+    expect(byTestId('programs-allow')).toBeNull();
   });
 
   it('tells a request that could not be read from one that is gone', () => {

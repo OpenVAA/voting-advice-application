@@ -1,7 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { COLLECTIONS } from '#lib/admin/collections/collections.ts';
 import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
-import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { createRow, deleteRow, previewDelete, saveRow } from '#lib/server/admin/collectionPages.ts';
 import type { NominationRefusal } from '#lib/admin/nominations/labels.ts';
@@ -19,16 +18,16 @@ const NOMINATIONS_LOG_PREFIX = '[Admin App nominations]';
  * - `saveNomination` adds or edits: `{ type: 'saved', parentsCreated }`, and `deleteNomination` removes: `{ type: 'deleted' }`. Both answer a refusal with its reason, one of `NominationRefusal`, as `fail(422, { type: 'refused', reason })`, or with status 409 for `changed` and 404 for `not-found`; 403 or 500 otherwise.
  */
 export const collectionCommands = {
-  createRow: ({ writer }, { collection, values }) =>
-    createRow(COLLECTIONS[collection], writer, values, projectLocales()),
+  createRow: ({ writer, locales }, { collection, values }) =>
+    createRow(COLLECTIONS[collection], writer, values, locales),
 
   /** All are saved, the nomination and the invitation included, or nothing is. */
-  createContestant: ({ writer }, { entityType, values, nomination, invitation }) =>
-    createRow(CONTESTANTS[entityType], writer, values, projectLocales(), (columns) =>
+  createContestant: ({ writer, locales }, { entityType, values, nomination, invitation }) =>
+    createRow(CONTESTANTS[entityType], writer, values, locales, (columns) =>
       writer.createContestant(`${entityType}s`, columns, nomination ?? null, invitation ?? null)
     ),
 
-  saveRow: ({ writer }, { collection, ...edit }) => saveRow(COLLECTIONS[collection], writer, edit, projectLocales()),
+  saveRow: ({ writer, locales }, { collection, ...edit }) => saveRow(COLLECTIONS[collection], writer, edit, locales),
 
   previewRowDeletion: ({ writer }, { collection, id }) => previewDelete(COLLECTIONS[collection], writer, id),
 

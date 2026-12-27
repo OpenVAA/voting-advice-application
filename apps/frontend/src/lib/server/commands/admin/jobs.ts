@@ -1,6 +1,5 @@
 import { CONDENSATION_LANGUAGES } from '@openvaa/argument-condensation';
 import { fail } from '@sveltejs/kit';
-import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { condenseArguments } from '#lib/server/admin/features/condenseArguments.ts';
 import { generateQuestionInfo } from '#lib/server/admin/features/generateQuestionInfo.ts';
@@ -23,7 +22,7 @@ const LOG_PREFIX = '[Admin App jobs]';
  */
 export const jobCommands = {
   condenseArguments: async (context, { electionId, questionIds, language }) => {
-    if (!condensationLanguages().includes(language)) return badInput();
+    if (!condensationLanguages(context.locales).includes(language)) return badInput();
     return runJob(context, 'ArgumentCondensation', electionId, (job) =>
       condenseArguments({ ...job, electionId, questionIds, locale: language })
     );
@@ -33,7 +32,7 @@ export const jobCommands = {
     context,
     { electionId, questionIds, language, operations, sectionTopics, customInstructions, questionContext }
   ) => {
-    if (!projectLocales().includes(language)) return badInput();
+    if (!context.locales.includes(language)) return badInput();
     return runJob(context, 'QuestionInfoGeneration', electionId, (job) =>
       generateQuestionInfo({
         ...job,
@@ -54,9 +53,9 @@ export const jobCommands = {
   }
 } satisfies CommandHandlers<typeof JOB_COMMANDS, AdminCommandContext>;
 
-/** The project's languages that argument condensation has prompts for. */
-export function condensationLanguages(): Array<string> {
-  return projectLocales().filter((code) => (CONDENSATION_LANGUAGES as ReadonlyArray<string>).includes(code));
+/** Those of a project's locales that argument condensation has prompts for. */
+export function condensationLanguages(locales: ReadonlyArray<string>): Array<string> {
+  return locales.filter((code) => (CONDENSATION_LANGUAGES as ReadonlyArray<string>).includes(code));
 }
 
 /**

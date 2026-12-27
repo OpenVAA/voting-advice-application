@@ -1,7 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { changedCategoryFields, checkCategory, newCategoryFields } from '#lib/admin/questions/categoryForm.ts';
-import { projectLocales } from '#lib/admin/utils/localeNames.ts';
-import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
+import { adminRpcFailure, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { answerTotalOf } from '#lib/server/admin/answerTotal.ts';
 import { createQuestion, saveQuestionEdit } from '#lib/server/admin/questionEditor.ts';
 import { readScopeChoices } from '#lib/server/admin/scopeChoices.ts';
@@ -30,16 +29,14 @@ const WRITE_ATTEMPTS = 2;
  * The database decides each write: a stale version is answered `changed`, a change of what stored answers mean `confirm` until it is confirmed, and a publish of something that lacks what voters need `notReady` with the reasons. No reply carries a database message.
  */
 export const questionCommands = {
-  createQuestion: async ({ writer, fetch, locals }, { question }) => {
+  createQuestion: async ({ writer, fetch, locals, locales }, { question }) => {
     const scope = await readScopeChoices({ fetch, locals });
-    const reply = await createQuestion({ writer, question, locales: projectLocales(), scope });
-    return reply.status === 200 ? reply.body : fail(reply.status, reply.body);
+    return createQuestion({ writer, question, locales, scope });
   },
 
-  saveQuestion: async ({ writer, fetch, locals }, payload) => {
+  saveQuestion: async ({ writer, fetch, locals, locales }, payload) => {
     const scope = await readScopeChoices({ fetch, locals });
-    const reply = await saveQuestionEdit({ ...payload, writer, locales: projectLocales(), scope });
-    return reply.status === 200 ? reply.body : fail(reply.status, reply.body);
+    return saveQuestionEdit({ ...payload, writer, locales, scope });
   },
 
   /** Publish or unpublish a question over the version read just before, never one the caller gave. */
@@ -65,10 +62,9 @@ export const questionCommands = {
     return deleteRefusal(outcome, 'deleteQuestion');
   },
 
-  createQuestionCategory: async ({ writer, fetch, locals }, { category }) => {
+  createQuestionCategory: async ({ writer, fetch, locals, locales }, { category }) => {
     const scope = await readScopeChoices({ fetch, locals });
     if (!scope) return internalError(LOG_PREFIX, 'createQuestionCategory.scopeChoices');
-    const locales = projectLocales();
     const checked = checkCategory(category, { locales, scope });
     if (checked.type === 'invalid') return fail(422, checked);
     const outcome = await writer.createQuestionCategory(newCategoryFields(checked.fields, locales));
@@ -76,7 +72,7 @@ export const questionCommands = {
     return adminRpcFailure(outcome, LOG_PREFIX, 'createQuestionCategory.write');
   },
 
-  saveQuestionCategory: async ({ writer, fetch, locals }, { id, expectedVersion, confirmed, category }) => {
+  saveQuestionCategory: async ({ writer, fetch, locals, locales }, { id, expectedVersion, confirmed, category }) => {
     const [stored, counts, scope] = await Promise.all([
       writer.getQuestionCategory(id),
       writer.getQuestionAnswerCounts(),
@@ -86,7 +82,6 @@ export const questionCommands = {
     if (stored.type !== 'success') return internalError(LOG_PREFIX, 'saveQuestionCategory.read');
     if (!scope) return internalError(LOG_PREFIX, 'saveQuestionCategory.scopeChoices');
 
-    const locales = projectLocales();
     const checked = checkCategory(category, { locales, scope });
     if (checked.type === 'invalid') return fail(422, checked);
     if (stored.category.updated_at !== expectedVersion)

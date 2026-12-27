@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
-import { ADMIN_COMMANDS } from '#lib/commands/admin/index.ts';
-import { adminCommandHandlers } from '#lib/server/commands/admin/index.ts';
+import { projectLocales } from '#lib/admin/utils/localeNames.ts';
+import { adminCommand } from '#lib/server/commands/admin/index.ts';
 import { runCommand } from '#lib/server/commands/runCommand.ts';
 import type { CommandResult } from '#lib/commands/index.ts';
 import type { AdminCommandContext } from '#lib/server/commands/admin/adminCommandContext.type.ts';
@@ -24,6 +24,7 @@ export function runTestCommand(
     fetch: vi.fn() as unknown as Fetch,
     locals: {} as App.Locals,
     origin: 'http://localhost',
+    locales: projectLocales(),
     ...rest,
     writer: writer as AdminCommandContext['writer']
   };

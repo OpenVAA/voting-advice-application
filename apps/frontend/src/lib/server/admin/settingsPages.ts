@@ -23,7 +23,6 @@ import type { SettingsFacts, SettingWarning } from '#lib/admin/settings/settings
 import type { SettingsGroup } from '#lib/admin/settings/settingsFields.ts';
 import type { SettingValues, StoredMember } from '#lib/admin/settings/settingsForm.ts';
 import type { createAdminWriter, ProjectSettings } from '#lib/api/adminWriter.ts';
-import type { EffectiveProjectLocales } from '#lib/i18n/projectLocales.ts';
 import type { PageAccess } from './collectionPages';
 
 /** The writer's methods over settings. */
@@ -96,21 +95,16 @@ export async function loadSettings(
   if (!access.admitted) return null;
   const groups = SETTINGS_GROUPS.filter((group) => mayEdit(group, access));
   if (groups.length === 0) error(403, t('error.403'));
-  const { settings, values, facts } = await readAppSettings(writer);
+  const { settings, values, facts } = (await readAppSettings(writer)) ?? error(500, t('error.500'));
   const warnings = settingWarnings(values, facts);
   return groups.map((group) => {
-    const stored = group.store === 'app' ? valuesByKey(storedMembersOf(group, settings)) : {};
+    const { stored, unusable } = group.store === 'app' ? storedGroup(group, settings) : { stored: {}, unusable: [] };
     const keys = group.fields.map(keyOf);
     return {
       id: group.id,
       changed: Object.values(stored).filter((value) => value !== undefined).length,
       warnings: [
-        ...group.fields
-          .filter((field) => group.store === 'app' && !isUsable(field, stored[keyOf(field)]))
-          .map((field): SettingWarning => ({
-            field: keyOf(field),
-            message: 'adminApp.settings.warnings.unusable'
-          })),
+        ...unusable.map((field): SettingWarning => ({ field, message: 'adminApp.settings.warnings.unusable' })),
         ...warnings.filter(({ field }) => keys.includes(field))
       ]
     };
@@ -136,18 +130,17 @@ export async function loadSettingsGroup(
   if (!mayEdit(group, access)) error(403, t('error.403'));
   const [app, project, timeOver] = await Promise.all([
     readAppSettings(writer),
-    group.store === 'project' ? readProjectSettings(writer) : null,
+    group.store === 'project' ? readProjectSettings(writer) : undefined,
     group.id === 'project' || group.id === 'access' ? readTimeOver(writer) : NO_TIME_OVER
   ]);
-  const members = storedMembersOf(group, project ?? app.settings);
-  const stored = valuesByKey(members);
+  if (!app || project === null) error(500, t('error.500'));
+  const { version, unusable } = storedGroup(group, project ?? app.settings);
   return {
     id,
-    version: JSON.stringify(members),
+    version,
     values: app.values,
     facts: app.facts,
-    unusable:
-      group.store === 'app' ? group.fields.filter((field) => !isUsable(field, stored[keyOf(field)])).map(keyOf) : [],
+    unusable,
     account: project && group.id === 'project' ? await readAccountSettings(writer, project) : null,
     timeOver
   };
@@ -220,6 +213,26 @@ function namesFieldsOf({ fields }: SettingsGroup, members: ReadonlyArray<StoredM
   return members.length === fields.length && fields.every((field) => keys.has(keyOf(field)));
 }
 
+/**
+ * What a group's settings are stored as.
+ * @param group - The group.
+ * @param stored - The stored settings of the group's store.
+ * @returns `version`, the stored members as JSON, which a save of the group is made on; `stored`, the stored values by key; and `unusable`, the keys of the app settings whose stored value the app does not take.
+ */
+export function storedGroup(
+  group: SettingsGroup,
+  stored: unknown
+): { version: string; stored: SettingValues; unusable: Array<string> } {
+  const members = storedMembersOf(group, stored);
+  const values = valuesByKey(members);
+  return {
+    version: JSON.stringify(members),
+    stored: values,
+    unusable:
+      group.store === 'app' ? group.fields.filter((field) => !isUsable(field, values[keyOf(field)])).map(keyOf) : []
+  };
+}
+
 /** A group's stored members, or null when they could not be read. */
 async function readMembers(writer: SettingsWriter, group: SettingsGroup): Promise<Array<StoredMember> | null> {
   if (group.store === 'app') {
@@ -230,16 +243,16 @@ async function readMembers(writer: SettingsWriter, group: SettingsGroup): Promis
   return read.type === 'success' ? storedMembersOf(group, read.project) : null;
 }
 
-/** The stored app settings, the effective value of each and what they are compared with. A failed read is a 500. */
-async function readAppSettings(
+/** The stored app settings, the effective value of each and what they are compared with, or null when one could not be read. */
+export async function readAppSettings(
   writer: SettingsWriter
-): Promise<{ settings: unknown; values: SettingValues; facts: SettingsFacts & SettingReferences }> {
+): Promise<{ settings: unknown; values: SettingValues; facts: SettingsFacts & SettingReferences } | null> {
   const [stored, nominated, read] = await Promise.all([
     writer.getStoredSettings(),
     writer.getNominatedTypes(),
     readReferences(writer)
   ]);
-  if (stored.type !== 'success' || nominated.type !== 'success' || !read) error(500, t('error.500'));
+  if (stored.type !== 'success' || nominated.type !== 'success' || !read) return null;
   const { references, content } = read;
   const opinionCategories = new Set(
     content.categories.filter((row) => row.category_type === 'opinion' && !row.draft).map(({ id }) => id)
@@ -288,11 +301,10 @@ function namesById(rows: ReadonlyArray<NamedRow>): Record<string, LocalizedStrin
   return Object.fromEntries(rows.map(({ id, name }) => [id, name as LocalizedString | null]));
 }
 
-/** The project's own settings. A failed read is a 500. */
-async function readProjectSettings(writer: SettingsWriter): Promise<ProjectSettings> {
+/** The project's own settings, or null when they could not be read. */
+export async function readProjectSettings(writer: SettingsWriter): Promise<ProjectSettings | null> {
   const read = await writer.getProjectSettings();
-  if (read.type !== 'success') error(500, t('error.500'));
-  return read.project;
+  return read.type === 'success' ? read.project : null;
 }
 
 const NO_TIME_OVER: TimeOver = { voters: false, contestants: false };

@@ -1,6 +1,5 @@
 import { fail } from '@sveltejs/kit';
 import { parseContestantListQuery } from '#lib/admin/contestants/listQuery.ts';
-import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { t } from '#lib/i18n/index.ts';
 import { adminRpcFailure, badInput, internalError } from '#lib/server/admin/actionFailures.ts';
 import { contestantAdminFailure } from '#lib/server/admin/contestantAdminFailure.ts';
@@ -39,8 +38,7 @@ export const mailingCommands = {
         );
   },
 
-  saveMailing: async ({ writer }, { id, expectedVersion, templates }) => {
-    const locales = projectLocales();
+  saveMailing: async ({ writer, locales }, { id, expectedVersion, templates }) => {
     if (!Object.keys(templates).every((locale) => locales.includes(locale))) return badInput();
     const written = Object.fromEntries(
       Object.entries(templates).filter(([, { subject, body }]) => subject.trim() !== '' || body.trim() !== '')

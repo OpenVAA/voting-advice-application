@@ -1,4 +1,3 @@
-import { projectLocales as localesOfProject } from '#lib/admin/utils/localeNames.ts';
 import { saveProjectSetup } from '#lib/server/admin/projectSetup.ts';
 import { saveSettings } from '#lib/server/admin/settingsPages.ts';
 import { setupOptions } from '#lib/server/admin/setupOptions.ts';
@@ -13,8 +12,8 @@ import type { AdminCommandContext } from './adminCommandContext.type';
  * An answer with `routing` names the languages the project is now served in, since the caller's own address may no longer be.
  */
 export const settingsCommands = {
-  saveSettings: async ({ writer, locals }, { group, values, expectedVersion }) => {
-    const reply = await saveSettings(writer, group, { values, expected: expectedVersion }, localesOfProject());
+  saveSettings: async ({ writer, locals, locales }, { group, values, expectedVersion }) => {
+    const reply = await saveSettings(writer, group, { values, expected: expectedVersion }, locales);
     if ('routing' in reply) forgetLocales(locals);
     return reply;
   },
