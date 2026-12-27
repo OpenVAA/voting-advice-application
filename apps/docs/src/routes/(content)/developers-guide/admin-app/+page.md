@@ -19,7 +19,7 @@ The database's row-level security decides what an admin may read or write (see [
 
 - **Fixed external ids:** the rows it makes are `election-1` and so on, and `whole-area`, `districts`, `districts-1` and so on, `larger-areas` or `smaller-areas`. An election keeps its number when others are removed, and a removed one's is not given again while the wizard is open. Taking the setup again therefore changes the same rows, and deletes those the new answers no longer make.
 - **When it is refused:** once the project has a question category, a candidate, an organization, an alliance or a faction, or an election or constituency group with another external id. The local seed holds a test candidate, so on a fresh local database delete that candidate to see the setup.
-- **Order:** languages, app settings, the structure in one transaction, and last the deletion of the rows no longer made. A setup that failed half-way is repeated as it is.
+- **Order:** languages, app settings, the structure in one transaction, and last the deletion of the rows no longer made. A setup that failed half-way is repeated as it is. The list of entity types in the results stays as it is, unless the entity types that are nominated change.
 
 ## Branding
 
@@ -342,6 +342,7 @@ Supabase Auth's [OAuth 2.1 server](https://supabase.com/docs/guides/auth/oauth-s
 1. On a local stack, in `apps/supabase/supabase/config.toml`, set `enabled = true` under `[auth.oauth_server]`. `authorization_url_path` is already `/admin/programs`, and it is joined to `site_url`, which in host mode must be the central host.
 
    It cannot be switched on in a hosted project yet. There the settings are `oauth_server_enabled`, `oauth_server_authorization_path` and `oauth_server_allow_dynamic_registration` of the auth configuration, which the Terraform module alone writes, and the module does not send these three. When it does, it must send the enabled flag and the path together, because the hosted API refuses one without the other. Until then, leave `config.toml` as it is on a branch that is deployed, because the hosted-settings probe compares the two. No OAuth sign-in has been tried against a hosted project.
+
 2. Set `CONNECTED_PROGRAMS=true` for the frontend.
 3. Register each program with Supabase Auth, or set `allow_dynamic_registration = true` to let programs register themselves. Anyone can then register one under any name, so the page tells the administrator that the program chose its own.
 

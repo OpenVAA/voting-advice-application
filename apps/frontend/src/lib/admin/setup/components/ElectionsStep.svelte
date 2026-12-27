@@ -6,28 +6,21 @@ The step of the setup wizard that asks for the elections: a name in each languag
 
 ### Properties
 
-- `nextNumber`: gives the number of a new election, a different one on every call.
-- See `SetupStepProps` for the others.
+See `ElectionsStepProps`.
 -->
 
 <script lang="ts">
   import { tick } from 'svelte';
   import { DateField } from '#lib/admin/components/dateField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
+  import { MAX_NAME_LENGTH } from '#lib/admin/questions/formInputs.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { setupId } from './setupControlId';
-  import { emptyElection, MAX_SETUP_ELECTIONS, MAX_SETUP_NAME_LENGTH, offeredAreas, setupField } from '../projectSetup';
-  import type { SetupStepProps } from './SetupStepProps.type';
+  import { emptyElection, MAX_SETUP_ELECTIONS, offeredArrangements, setupField } from '../projectSetup';
+  import type { ElectionsStepProps } from './ElectionsStep.type';
 
-  let {
-    answers = $bindable(),
-    locales,
-    errorOn,
-    nextNumber
-  }: SetupStepProps & {
-    nextNumber: () => number;
-  } = $props();
+  let { answers = $bindable(), locales, errorOn, nextNumber }: ElectionsStepProps = $props();
 
   // `t` is a stable reference.
   const { t } = getAppContext();
@@ -44,7 +37,8 @@ The step of the setup wizard that asks for the elections: a name in each languag
 
   async function remove(index: number): Promise<void> {
     answers.elections.splice(index, 1);
-    if (answers.area && !offeredAreas(answers.elections.length).includes(answers.area)) answers.area = null;
+    if (answers.arrangement && !offeredArrangements(answers.elections.length).includes(answers.arrangement))
+      answers.arrangement = null;
     await focusName(Math.min(index, answers.elections.length - 1));
   }
 </script>
@@ -73,12 +67,9 @@ The step of the setup wizard that asks for the elections: a name in each languag
         {locales}
         values={election.name}
         required
-        maxlength={MAX_SETUP_NAME_LENGTH}
+        maxlength={MAX_NAME_LENGTH}
         error={errorOn(setupField.electionName(index))}
-        oninput={({ target }) => {
-          const { lang, value } = target as HTMLInputElement;
-          election.name[lang] = value;
-        }}
+        onChange={(name) => (election.name = name)}
         testIdPrefix="admin-setup-election-{index}-name" />
       <DateField
         label={t('adminApp.structure.fields.date')}

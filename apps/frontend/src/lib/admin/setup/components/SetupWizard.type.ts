@@ -26,4 +26,14 @@ export type SetupWizardProps = {
    * Where Cancel goes.
    */
   cancelHref: string;
+  /**
+   * Called once the project is set up.
+   * @param answers - The answers it was set up with.
+   * @param href - The page's address that the action answered.
+   */
+  onCreated: (answers: SetupAnswers, href: string) => void;
+  /**
+   * Whether the wizard takes focus on its heading when it is mounted, for one that replaces what had the focus. @default false
+   */
+  focusOnMount?: boolean;
 };

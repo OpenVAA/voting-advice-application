@@ -7,7 +7,7 @@
       "languages": "Kielet",
       "elections": "Vaalit",
       "types": "Ketkä ovat ehdolla",
-      "areas": "Vaalipiirit",
+      "constituencies": "Vaalipiirit",
       "registration": "Ketkä vastaavat kysymyksiin",
       "summary": "Tarkista vastaukset"
     },
@@ -24,7 +24,7 @@
     "types": {
       "hint": "Tämä ratkaisee, keitä projektiin lisätään ja näytetäänkö äänestäjille puolueet, ehdokkaat vai molemmat."
     },
-    "areas": {
+    "constituencies": {
       "legend": "Miten vaalipiirit on järjestetty?",
       "single": "Koko alue on yhtä vaalipiiriä",
       "sharedOne": "Vaalipiirejä on useita",
@@ -61,7 +61,7 @@
     "errors": {
       "locales": "Valitse vähintään yksi kieli.",
       "elections": "Lisää vähintään yksi vaali.",
-      "area": "Valitse, miten vaalipiirit on järjestetty.",
+      "arrangement": "Valitse, miten vaalipiirit on järjestetty.",
       "modes": "Valitse vähintään yksi rekisteröitymistapa.",
       "failed": "Projektia ei saatu perustettua kokonaan. Yritä uudelleen: mitään ei lisätä kahdesti."
     },

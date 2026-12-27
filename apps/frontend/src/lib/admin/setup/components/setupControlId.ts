@@ -3,14 +3,6 @@ import { groupOf } from '#lib/admin/settings/settingsFields.ts';
 import { setupField } from '../projectSetup';
 import type { SetupError } from '../projectSetup';
 
-/** The fields of the settings page that the wizard's first step shows. */
-export const [LOCALES_FIELD, DEFAULT_LOCALE_FIELD] = groupOf('languages')!.fields;
-
-/** The base of the ids of a field's control. */
-export function setupId(field: string): string {
-  return `setup-${field}`;
-}
-
 /**
  * The id of the element that takes focus for an error: the first one of a control with several.
  * @param error - The error.
@@ -24,11 +16,19 @@ export function setupControlId({ field, code }: SetupError, defaultLocale: strin
       return settingId('default_locale');
     case setupField.elections:
       return setupId(field);
-    case setupField.area:
+    case setupField.arrangement:
       return `${setupId(field)}-first`;
     default:
       return field.startsWith('registration-') && code === 'missing'
         ? `${setupId(field)}-first`
         : `${setupId(field)}-${defaultLocale}`;
   }
+}
+
+/** The fields of the settings page that the wizard's first step shows. */
+export const [LOCALES_FIELD, DEFAULT_LOCALE_FIELD] = groupOf('languages')!.fields;
+
+/** The base of the ids of a field's control. */
+export function setupId(field: string): string {
+  return `setup-${field}`;
 }

@@ -101,7 +101,13 @@ export const VALID_EVENTS = {
     name: 'adminProject_setUp',
     ago: 200,
     visitId: SAMPLE_VISIT_ID,
-    attributes: { elections: 2, area: 'nested' }
+    attributes: { elections: 2, arrangement: 'nested' }
+  },
+  adminProgram_answered: {
+    name: 'adminProgram_answered',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { action: 'allow' }
   },
   adminSettings_saved: {
     name: 'adminSettings_saved',
