@@ -177,10 +177,10 @@ describe('the instance overlay is part of the build cache key', () => {
     expect(endingWith(inputs, 'instance/messages/**')).toHaveLength(1);
   });
 
-  it('@openvaa/frontend#build reads instance/admin', () => {
-    expect(endingWith(task('@openvaa/frontend#build').resolvedTaskDefinition.inputs, 'instance/admin/**')).toHaveLength(
-      1
-    );
+  it('@openvaa/frontend#build reads instance/admin and instance/api', () => {
+    const inputs = task('@openvaa/frontend#build').resolvedTaskDefinition.inputs;
+    expect(endingWith(inputs, 'instance/admin/**')).toHaveLength(1);
+    expect(endingWith(inputs, 'instance/api/**')).toHaveLength(1);
   });
 
   it('@openvaa/frontend#build reads the downstream fixture overlay', () => {
@@ -199,13 +199,14 @@ describe('the instance overlay is part of the build cache key', () => {
     expect(task('@openvaa/frontend#build').resolvedTaskDefinition.env).toContain('OPENVAA_INSTANCE_DIR');
   });
 
-  it('@openvaa/frontend#build hashes nothing under instance/ outside static/, messages/ and admin/', () => {
+  it('@openvaa/frontend#build hashes nothing under instance/ outside static/, messages/, admin/ and api/', () => {
     const outside = Object.keys(task('@openvaa/frontend#build').inputs).filter(
       (path) =>
         path.startsWith(INSTANCE_PREFIX) &&
         !path.startsWith(`${INSTANCE_PREFIX}static/`) &&
         !path.startsWith(`${INSTANCE_PREFIX}messages/`) &&
-        !path.startsWith(`${INSTANCE_PREFIX}admin/`)
+        !path.startsWith(`${INSTANCE_PREFIX}admin/`) &&
+        !path.startsWith(`${INSTANCE_PREFIX}api/`)
     );
     expect(outside).toEqual([]);
   });

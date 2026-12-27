@@ -1,4 +1,5 @@
 import { error, json } from '@sveltejs/kit';
+import { isSwitchedOn } from '#lib/server/envSwitch.ts';
 import { env } from '#lib/server/privateEnv.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 
@@ -38,7 +39,7 @@ type DiagnosticsBody = {
  * @throws The kit 404 error when the route is not enabled.
  */
 export function GET({ request, url, getClientAddress }: RequestEvent): Response {
-  if (!isEnabled(env.DEPLOYMENT_DIAGNOSTICS)) error(404);
+  if (!isSwitchedOn(env.DEPLOYMENT_DIAGNOSTICS)) error(404);
 
   let clientAddress: string | null = null;
   let clientAddressError: string | null = null;
@@ -57,14 +58,4 @@ export function GET({ request, url, getClientAddress }: RequestEvent): Response 
 
   const body: DiagnosticsBody = { origin: url.origin, clientAddress, clientAddressError, headers };
   return json(body, { headers: { 'cache-control': 'no-store' } });
-}
-
-/**
- * Whether the raw value of the switch enables the route. Only `true` does, in any letter case and with surrounding whitespace ignored, so a value that merely looks affirmative leaves the route off.
- *
- * @param raw - The raw environment value.
- * @returns `true` when the route is enabled.
- */
-function isEnabled(raw: unknown): boolean {
-  return typeof raw === 'string' && raw.trim().toLowerCase() === 'true';
 }

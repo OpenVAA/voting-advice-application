@@ -33,6 +33,7 @@ export const ROUTE_PARAMS = [
   'entityId',
   'entityTab',
   'entityType',
+  'extEndpoint',
   'extPage',
   'extRest',
   'group',

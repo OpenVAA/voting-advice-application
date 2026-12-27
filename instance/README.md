@@ -20,11 +20,14 @@ instance/
 ├── messages/
 │   ├── en.json              # laid over apps/frontend/messages/en/*.json; ext. keys are new namespaces
 │   └── fi.json
-└── admin/                   # Admin App extensions (see below)
-    ├── pages/<page>/Page.svelte
-    ├── lib/
-    ├── nav.json
-    └── ProjectSelection.svelte
+├── admin/                   # Admin App extensions (see below)
+│   ├── pages/<page>/Page.svelte
+│   ├── lib/
+│   ├── nav.json
+│   └── ProjectSelection.svelte
+└── api/                     # API endpoints (see below)
+    ├── <endpoint>/server.ts
+    └── lib/
 ```
 
 Every part is optional. Add only the files and keys you change.
@@ -130,6 +133,14 @@ developer guide's [Downstream contract](<https://github.com/OpenVAA/voting-advic
 page; `yarn lint:check` holds that page to the code. Restart `yarn dev` after adding or removing a
 page, a `lib/` module or `ProjectSelection.svelte`, or editing `nav.json`.
 
+## API endpoints
+
+`api/<endpoint>/server.ts` exports one function per HTTP method and is served at
+`/api/ext/<endpoint>`; `api/lib/` holds modules the endpoints share. Every module under `api/` is
+server-only, and an endpoint checks its own caller, for example with `readBearerCaller` of
+`$extension-server`. Restart `yarn dev` after adding or removing one. The rules are on the
+Downstream contract page.
+
 ## Precedence
 
 | What             | Wins first                                            | Then                              | Then                   |
@@ -163,9 +174,11 @@ The build checks the overlay and fails, naming the file and the offending key, w
   differ between the files that hold it;
 - `admin/` breaks a rule of its layout: an unknown entry, a page without `Page.svelte`, an invalid
   `nav.json` entry or a symbolic link;
+- `api/` breaks a rule of its layout: a file outside an endpoint, an endpoint without `server.ts`, a
+  file other than `.ts` or `.json`, an export that is no HTTP method, or a symbolic link;
 - `instance/static/`, anything under it, `instance/messages/` or a message file is a symbolic link.
 
-The full rules of `admin/` and the `ext.` namespaces are on the developer guide's
+The full rules of `admin/`, `api/` and the `ext.` namespaces are on the developer guide's
 [Downstream contract](<https://github.com/OpenVAA/voting-advice-application/blob/main/apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md>)
 page.
 
@@ -198,7 +211,7 @@ user agent to that host on every page load, before any consent is asked. Prefer 
   file itself.
 - **Building.** `yarn build` rebuilds `@openvaa/app-shared` and the frontend when an overlay file
   changes; Turborepo hashes `instance/staticSettings.json`, `instance/static/**`,
-  `instance/messages/**` and `instance/admin/**`. A cache hit writes its outputs over
+  `instance/messages/**`, `instance/admin/**` and `instance/api/**`. A cache hit writes its outputs over
   `apps/frontend/build/` without removing files that are no longer outputs, so after deleting an
   overlay file remove `apps/frontend/build/` before you inspect it.
 - **The image.** The production image copies `instance/`. A deployment pipeline that builds from

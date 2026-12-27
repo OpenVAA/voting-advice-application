@@ -165,7 +165,7 @@ describe('adminExtension: the plugin', () => {
   });
 });
 
-describe('adminExtension: the three virtual modules', () => {
+describe('adminExtension: the virtual modules', () => {
   test.each(Object.values(VIRTUAL_MODULES))('%s resolves to its internal id', async (id) => {
     const p = plugin();
     await runConfig(p);
@@ -368,6 +368,23 @@ describe('adminExtension: server-only modules stay out of the client', () => {
     const p = await configured();
     expect(await resolveId(p, VIRTUAL_MODULES.server, page(), 'server')).toBe(`\0${VIRTUAL_MODULES.server}`);
     expect(await load(p, `\0${VIRTUAL_MODULES.server}`, 'server')).toContain('export const pages');
+  });
+
+  test('every module of api/ and the endpoints module are refused in the client', async () => {
+    write('pages/x/Page.svelte', '<p>x</p>');
+    const endpoint = path.join(path.dirname(adminDir), 'api/mcp/server.ts');
+    const helper = path.join(path.dirname(adminDir), 'api/lib/plain.ts');
+    for (const file of [endpoint, helper]) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, 'export const GET = () => new Response();');
+    }
+    const p = plugin();
+    await runConfig(p);
+    expect(await message(() => resolveId(p, '../../../api/lib/plain.ts', page(), 'client'))).toContain(helper);
+    expect(await message(() => load(p, helper, 'client'))).toContain(helper);
+    expect(await message(() => resolveId(p, VIRTUAL_MODULES.endpoints, page(), 'client'))).toContain(page());
+    expect(await message(() => load(p, helper, 'server'))).toBe('');
+    expect(await load(p, `\0${VIRTUAL_MODULES.endpoints}`, 'server')).toContain(JSON.stringify(endpoint));
   });
 
   test('the client resolves and loads overlay modules that are not server-only', async () => {

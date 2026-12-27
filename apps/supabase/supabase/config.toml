@@ -411,8 +411,9 @@ enabled = false
 [auth.oauth_server]
 # Enable OAuth server functionality
 enabled = false
-# Path for OAuth consent flow UI
-authorization_url_path = "/oauth/consent"
+# The Admin App's page that asks for the user's consent, which the frontend serves only while
+# `CONNECTED_PROGRAMS` is true
+authorization_url_path = "/admin/programs"
 # Allow dynamic client registration
 allow_dynamic_registration = false
 

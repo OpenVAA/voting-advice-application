@@ -17,6 +17,7 @@ export const variables = defineEnvVars({
   ANALYTICS_POSTHOG_KEY: { schema: raw },
   ANALYTICS_PROVIDER: { schema: raw },
   ANALYTICS_VISIT_ID_MODE: { schema: raw },
+  CONNECTED_PROGRAMS: { schema: raw },
   DEPLOYMENT_DIAGNOSTICS: { schema: raw },
   DEPLOYMENT_HOSTS: { schema: raw },
   HOST_HEADER: { schema: raw },
