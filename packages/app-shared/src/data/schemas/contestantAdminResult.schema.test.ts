@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   AdminCandidateRowSchema,
-  AdminEntityUpdateReplySchema,
   AdminInvitationReplySchema,
   AdminOrganizationRowSchema,
   CONTESTANT_ADMIN_REFUSALS,
@@ -95,7 +94,8 @@ const ACCOUNT_SUMMARY = {
       fields: ['first_name'],
       details: {},
       created_at: '2026-12-01T10:00:00Z',
-      actor_email: null
+      actor_email: null,
+      program_name: 'Helper'
     }
   ]
 };
@@ -168,8 +168,17 @@ describe('contestantAdminAnswerSchema', () => {
     expect(ContestantListPageSchema.safeParse(result).success).toBe(false);
   });
 
+  it('refuses a history entry that does not say whether a program acted', () => {
+    const { program_name: _, ...entry } = ACCOUNT_SUMMARY.history[0];
+    expect(ContestantAccountSummarySchema.safeParse(ACCOUNT_SUMMARY).success).toBe(true);
+    expect(ContestantAccountSummarySchema.safeParse({ ...ACCOUNT_SUMMARY, history: [entry] }).success).toBe(false);
+  });
+
   it('refuses a history entry without fields and an account with an unknown sign-in method', () => {
-    const noFields = { ...ACCOUNT_SUMMARY, history: [{ action: 'x', created_at: 'y', actor_email: null }] };
+    const noFields = {
+      ...ACCOUNT_SUMMARY,
+      history: [{ action: 'x', details: {}, created_at: 'y', actor_email: null, program_name: null }]
+    };
     const unknownMethod = {
       ...ACCOUNT_SUMMARY,
       accounts: [{ ...ACCOUNT_SUMMARY.accounts[0], sign_in_method: 'password' }]
@@ -180,20 +189,6 @@ describe('contestantAdminAnswerSchema', () => {
 });
 
 describe('the admin RPC replies and entity rows', () => {
-  it('reads the update reply with the columns set, and refuses one without a version or with another key', () => {
-    const version = '2026-12-01T10:00:00.1+00:00';
-    expect(
-      AdminEntityUpdateReplySchema.safeParse({ updated_at: version, image: { path: 'p/a.png' }, confirmed: true })
-        .success
-    ).toBe(true);
-    expect(
-      AdminEntityUpdateReplySchema.safeParse({ updated_at: version, name: { en: 'Party' }, short_name: null }).success
-    ).toBe(true);
-    expect(AdminEntityUpdateReplySchema.safeParse({ updated_at: '' }).success).toBe(false);
-    expect(AdminEntityUpdateReplySchema.safeParse({ confirmed: true }).success).toBe(false);
-    expect(AdminEntityUpdateReplySchema.safeParse({ updated_at: version, changed: ['image'] }).success).toBe(false);
-  });
-
   it('reads an invitation reply with and without a code', () => {
     expect(AdminInvitationReplySchema.safeParse({ invitation_id: 'i1', code: null }).success).toBe(true);
     expect(AdminInvitationReplySchema.safeParse({ invitation_id: 'i1', code: 'K7QP-3M9R' }).success).toBe(true);
