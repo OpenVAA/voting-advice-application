@@ -316,10 +316,10 @@ export function initialAnswers(stored: StoredSetup, { pool, modes }: SetupOption
       name: nameIn(row),
       date: (row.election_date as string | null) ?? '',
       shape: (row.nomination_shape as NominationShape | null) ?? DEFAULT_NOMINATION_SHAPE,
-      level: ((row.constituency_group_ids ?? []) as Array<string>).some((id) => groupIds.get(id) === LEVEL_IDS.larger)
-        ? 'larger'
-        : 'smaller'
+      level: groupIdsHeldIn(row).some((id) => groupIds.get(id) === LEVEL_IDS.larger) ? 'larger' : 'smaller'
     }));
+  // A group that no election is held in is left of an earlier arrangement, if its deletion failed.
+  const heldIn = stored.elections.flatMap(groupIdsHeldIn).map((id) => groupIds.get(id))[0];
   const draft: Pick<SetupAnswers, 'elections' | 'registration'> = {
     elections: elections.length > 0 ? elections : [emptyElection(1)],
     registration: stored.contestantApp ? (stored.registration ?? {}) : {}
@@ -328,7 +328,7 @@ export function initialAnswers(stored: StoredSetup, { pool, modes }: SetupOption
     ...draft,
     locales: pool.filter((locale) => (stored.locales ?? [defaultLocale]).includes(locale)),
     defaultLocale,
-    area: areaOfGroup(constituencyGroups[0]?.external_id ?? null),
+    area: areaOfGroup(heldIn ?? constituencyGroups[0]?.external_id ?? null),
     groupNames: Object.fromEntries(constituencyGroups.map((row) => [row.external_id!, nameIn(row)])),
     registration: effectiveRegistration(draft, modes)
   };
@@ -345,6 +345,11 @@ function areaOfGroup(id: string | null): SetupArea | null {
 /** The number in an election's external id. */
 function numberOf({ external_id }: SetupRow): number {
   return Number(external_id?.slice(ELECTION_PREFIX.length));
+}
+
+/** The database ids of the constituency groups an election is held in. */
+function groupIdsHeldIn({ constituency_group_ids: ids }: SetupRow): Array<string> {
+  return (ids as Array<string> | null | undefined) ?? [];
 }
 
 /** Where a row is in its list; one that was never ordered is last. */

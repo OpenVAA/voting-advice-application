@@ -244,6 +244,17 @@ describe('initialAnswers', () => {
     });
   });
 
+  it('reads the arrangement from the group an election is held in, not from one left of an earlier setup', () => {
+    const constituencyGroups = [
+      { id: 'old', external_id: 'whole-area', name: {} },
+      { id: 'new', external_id: 'districts', name: {} }
+    ];
+    const elections = [{ id: 'e', external_id: 'election-1', name: {}, constituency_group_ids: ['new'] }];
+    const stored = { locales: ['fi'], defaultLocale: 'fi', registration: null, contestantApp: false };
+    expect(initialAnswers({ ...stored, elections, constituencyGroups }, OPTIONS).area).toBe('shared');
+    expect(initialAnswers({ ...stored, elections: [], constituencyGroups }, OPTIONS).area).toBe('single');
+  });
+
   it('knows a row made by other means', () => {
     const row = { id: '1', external_id: null };
     expect(isSetupOnly({ elections: [row], constituencyGroups: [] })).toBe(false);
