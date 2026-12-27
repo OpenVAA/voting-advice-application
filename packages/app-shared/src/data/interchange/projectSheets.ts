@@ -1,7 +1,14 @@
-import { DEFAULT_NOMINATION_SHAPE, ENTITY_TYPE, isNominableInShape } from '@openvaa/data';
+import {
+  allowedParentTypes,
+  DEFAULT_NOMINATION_SHAPE,
+  ENTITY_TYPE,
+  isNominableInShape,
+  QUESTION_TYPE
+} from '@openvaa/data';
 import { flattenSheets } from './core/sheets';
+import { draftQuestionIds } from './draftQuestions';
 import { PROJECT_FORMAT } from './projectInterchange.schema';
-import type { NominationShape } from '@openvaa/data';
+import type { EntityType, NominationShape } from '@openvaa/data';
 import type { AnyInterchangeItem } from './core/format';
 
 /**
@@ -69,7 +76,7 @@ export type ProjectSheetsOptions = {
 /**
  * Write a project's document as the sheets of its workbook.
  *
- * A question that is not a draft has an answer column for candidates and organizations. Unless `extended`, the sheets of entities that no election nominates and the rare columns are left out where they are empty; factions and alliances count as rare.
+ * A question that is not a draft or an image has an answer column on the sheet of each entity type that it and its category are for. An entity has nomination columns for as many elections as admit its type. Unless `extended`, the sheets of entities that no election nominates and the rare columns are left out where they are empty; factions and alliances count as rare.
  * @param doc - A canonical project document.
  * @param options - See {@link ProjectSheetsOptions}.
  * @returns The sheets, in document order.
@@ -79,32 +86,63 @@ export function projectSheets(
   { locales, extended = false }: ProjectSheetsOptions
 ): ReturnType<typeof flattenSheets> {
   const items = doc as Readonly<Record<string, ReadonlyArray<AnyInterchangeItem>>>;
-  const drafts = new Set(
-    items.question_categories.flatMap(({ draft, external_id: id }) => (draft === true ? [id] : []))
-  );
-  const questions = items.questions
-    .filter(({ draft, category }) => draft !== true && !drafts.has(category as string))
-    .map(({ external_id }) => external_id);
   const shapes = items.elections.map(
     ({ nomination_shape: shape }) => (shape ?? DEFAULT_NOMINATION_SHAPE) as NominationShape
   );
-  const isNominated = {
-    organizations: shapes.some((shape) => isNominableInShape(shape, ENTITY_TYPE.Organization)),
-    candidates: shapes.some((shape) => isNominableInShape(shape, ENTITY_TYPE.Candidate)),
-    factions: false,
-    alliances: false
-  };
+  /** In how many elections entities of a type are nominated. */
+  function electionsOf(type: EntityType): number {
+    return shapes.filter((shape) => isNominableInShape(shape, type)).length;
+  }
+  /** The numbered nominations that entities of a type have columns for. */
+  function nominationsOf(type: EntityType): { nominations: number } {
+    return { nominations: Math.max(1, electionsOf(type)) };
+  }
+  const drafts = draftQuestionIds(items.question_categories, items.questions);
+  const categories = new Map(items.question_categories.map((category) => [category.external_id, category]));
+  const answerable = items.questions.filter(
+    ({ external_id: id, type }) => !drafts.has(id) && type !== QUESTION_TYPE.Image
+  );
+  /** The questions that entities of a type answer, by external id. */
+  function questionsOf(type: EntityType): Array<string> {
+    return answerable
+      .filter((question) => isFor(question, type) && isFor(categories.get(question.category as string), type))
+      .map(({ external_id }) => external_id);
+  }
+  const candidatesNameParty = shapes.some((shape) =>
+    allowedParentTypes(shape, ENTITY_TYPE.Candidate).types.includes(ENTITY_TYPE.Organization)
+  );
   const sheets = flattenSheets(PROJECT_FORMAT, doc, {
     locales,
-    questions,
+    questions: {
+      organizations: questionsOf(ENTITY_TYPE.Organization),
+      candidates: questionsOf(ENTITY_TYPE.Candidate)
+    },
+    records: {
+      organizations: nominationsOf(ENTITY_TYPE.Organization),
+      candidates: nominationsOf(ENTITY_TYPE.Candidate),
+      factions: nominationsOf(ENTITY_TYPE.Faction),
+      alliances: nominationsOf(ENTITY_TYPE.Alliance)
+    },
     choiceIds: CHOICE_IDS,
     columns: extended
       ? undefined
       : {
           ...COMMON_COLUMNS,
-          candidates: [...COMMON_COLUMNS.candidates, ...(isNominated.organizations ? ['nominations.organization'] : [])]
+          candidates: [...COMMON_COLUMNS.candidates, ...(candidatesNameParty ? ['nominations.organization'] : [])]
         }
   });
   if (extended) return sheets;
-  return sheets.filter(({ name, rows }) => rows.length > 1 || isNominated[name as keyof typeof isNominated] !== false);
+  const leftOutWhenEmpty = [
+    ...(electionsOf(ENTITY_TYPE.Organization) ? [] : ['organizations']),
+    ...(electionsOf(ENTITY_TYPE.Candidate) ? [] : ['candidates']),
+    'factions',
+    'alliances'
+  ];
+  return sheets.filter(({ name, rows }) => rows.length > 1 || !leftOutWhenEmpty.includes(name));
+}
+
+/** Whether a question or a category is for entities of a type: it names that type, or none. */
+function isFor(item: AnyInterchangeItem | undefined, type: EntityType): boolean {
+  const types = (item?.entity_type ?? []) as ReadonlyArray<EntityType>;
+  return types.length === 0 || types.includes(type);
 }

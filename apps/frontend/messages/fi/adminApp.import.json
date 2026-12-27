@@ -283,7 +283,16 @@
       ],
       "linksKept": "{field}: tiedostosta puuttuu {ids}. Tallennetut yhteydet säilyvät.",
       "linksRemoved": "{field}: tiedostosta puuttuu {ids}, joten yhteydet poistetaan.",
-      "skippedSheets": "Tiedostossa on välilehtiä, joita tämä tuonti ei tunne: {sheets}. Niitä ei tuoda."
+      "skippedSheets": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Tiedostossa on välilehti, jota tämä tuonti ei tunne: {sheets}. Sitä ei tuoda.",
+            "count=*": "Tiedostossa on välilehtiä, joita tämä tuonti ei tunne: {sheets}. Niitä ei tuoda."
+          }
+        }
+      ]
     },
     "links": {
       "remove": [

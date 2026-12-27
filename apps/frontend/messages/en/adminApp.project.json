@@ -19,10 +19,11 @@
       "fileHint": "An Excel workbook or a JSON file exported from this page. At most {maxMb} MB and {maxRows} rows in all.",
       "guide": {
         "title": "How to fill in this workbook",
-        "order": "Fill in the sheets from left to right, one row for each item. Leave the first row and the names of the sheets as they are.",
+        "order": "Fill in the sheets from left to right, one row for each item. Leave the existing column names and the names of the sheets as they are.",
         "ids": "Give each row an external_id of your own, such as party-1. The other sheets refer to the row by it.",
         "help": "Select a cell to see what it takes. Many cells have a list to choose from.",
-        "marked": "A coloured cell is still missing something the row needs.",
+        "more": "If you need more choices or nominations than there are columns, add columns with the next number, such as choices.6.label.{locale} or nominations.2.election.",
+        "marked": "A coloured cell is still missing something the row needs. The message beside a chosen cell also says when it is needed.",
         "answers": "Columns for the answers of candidates and parties appear when the questions are published in the project and the workbook is exported again.",
         "import": "Import the file on the page Whole project. You see every change and every error before anything is saved.",
         "sheet": "Sheet",
@@ -32,6 +33,9 @@
         "meaning": "What it means"
       },
       "checks": {
+        "neededRow": "Needed in every row you fill in.",
+        "neededGroup": "Needed when you fill in another column of the group {group}.",
+        "neededChoices": "Needed for a choice question.",
         "externalId": "An id of your own for the row, such as party-1. Each row needs a different one, and it must stay the same later.",
         "repeatedId": "Another row on this sheet has the same id. Give each row its own.",
         "choice": "Choose from the list. The sheet {sheet} says what each value means.",
@@ -43,6 +47,7 @@
         "referenceList": "One or more external_ids of the sheet {sheet}, separated by commas, such as area-1, area-2.",
         "choiceList": "One or more of these, separated by commas: {values}. Empty means all.",
         "severalChoices": "Write the ids of the choices, separated by commas:",
+        "choicesOnSheet": "The sheet {sheet} says what each choice means.",
         "choiceValue": "The place of the choice on the scale, such as 1, 2, 3. Leave every value empty to number them in order.",
         "date": "A date, such as 2027-04-18.",
         "notDate": "Write a date, such as 2027-04-18.",

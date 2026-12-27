@@ -19,10 +19,11 @@
       "fileHint": "Tältä sivulta viety Excel-työkirja tai JSON-tiedosto. Enintään {maxMb} Mt ja yhteensä {maxRows} riviä.",
       "guide": {
         "title": "Näin täytät tämän työkirjan",
-        "order": "Täytä välilehdet vasemmalta oikealle, yksi rivi kohdetta kohden. Älä muuta ensimmäistä riviä äläkä välilehtien nimiä.",
+        "order": "Täytä välilehdet vasemmalta oikealle, yksi rivi kohdetta kohden. Älä muuta valmiiden sarakkeiden äläkä välilehtien nimiä.",
         "ids": "Anna jokaiselle riville oma external_id, esimerkiksi party-1. Muut välilehdet viittaavat riviin sillä.",
         "help": "Valitse solu, niin näet, mitä siihen kirjoitetaan. Monessa solussa on luettelo, josta valita.",
-        "marked": "Värillisestä solusta puuttuu vielä jotain, mitä rivi tarvitsee.",
+        "more": "Jos tarvitset enemmän vaihtoehtoja tai ehdokkuuksia kuin sarakkeita on, lisää sarakkeita seuraavalla numerolla, esimerkiksi choices.6.label.{locale} tai nominations.2.election.",
+        "marked": "Värillisestä solusta puuttuu vielä jotain, mitä rivi tarvitsee. Myös valitun solun viereen tuleva ohje kertoo, milloin solu on täytettävä.",
         "answers": "Ehdokkaiden ja puolueiden vastausten sarakkeet tulevat näkyviin, kun kysymykset on julkaistu projektissa ja työkirja viedään uudelleen.",
         "import": "Tuo tiedosto sivulla Koko projekti. Näet kaikki muutokset ja virheet ennen kuin mitään tallennetaan.",
         "sheet": "Välilehti",
@@ -32,6 +33,9 @@
         "meaning": "Mitä se tarkoittaa"
       },
       "checks": {
+        "neededRow": "Tarvitaan jokaisella rivillä, jonka täytät.",
+        "neededGroup": "Tarvitaan, jos täytät ryhmästä {group} jonkin toisen sarakkeen.",
+        "neededChoices": "Tarvitaan kysymyksessä, jossa on vaihtoehtoja.",
         "externalId": "Rivin oma tunniste, esimerkiksi party-1. Jokainen rivi tarvitsee eri tunnisteen, eikä sitä saa myöhemmin muuttaa.",
         "repeatedId": "Toisella tämän välilehden rivillä on sama tunniste. Anna jokaiselle riville oma.",
         "choice": "Valitse luettelosta. Välilehdellä {sheet} kerrotaan, mitä kukin arvo tarkoittaa.",
@@ -43,6 +47,7 @@
         "referenceList": "Yksi tai useampi välilehden {sheet} external_id pilkuin erotettuna, esimerkiksi area-1, area-2.",
         "choiceList": "Yksi tai useampi näistä pilkuin erotettuna: {values}. Tyhjä tarkoittaa kaikkia.",
         "severalChoices": "Kirjoita vaihtoehtojen tunnisteet pilkuin erotettuna:",
+        "choicesOnSheet": "Välilehdellä {sheet} kerrotaan, mitä kukin vaihtoehto tarkoittaa.",
         "choiceValue": "Vaihtoehdon paikka asteikolla, esimerkiksi 1, 2, 3. Jätä kaikki arvot tyhjiksi, niin ne numeroidaan järjestyksessä.",
         "date": "Päivämäärä, esimerkiksi 2027-04-18.",
         "notDate": "Kirjoita päivämäärä, esimerkiksi 2027-04-18.",

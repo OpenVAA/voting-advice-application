@@ -73,7 +73,7 @@ describe('catalogue coverage', () => {
   });
 
   it.each(OWN_NOTICE_CODES)('words the notice %s with its own key', (code) => {
-    expect(noticeMessage({ code, params: {} }, CTX)).toMatch(new RegExp(`^${N}\\.${code}(\\{|$)`));
+    expect(noticeMessage({ code, params: { sheets: [] } }, CTX)).toMatch(new RegExp(`^${N}\\.${code}(\\{|$)`));
   });
 });
 
@@ -273,6 +273,15 @@ describe('noticeMessage parameters', () => {
 
   it('joins the names of a language list in the UI locale', () => {
     expect(languageList(['fi', 'da'], CTX)).toBe('Suomi and Danish');
+  });
+
+  it('names and counts the sheets of skippedSheets', () => {
+    expect(notice({ code: 'skippedSheets', params: { sheets: ['Notes'] } })).toBe(
+      `${N}.skippedSheets{"count":1,"sheets":"Notes"}`
+    );
+    expect(notice({ code: 'skippedSheets', params: { sheets: ['Notes', 'Old'] } })).toBe(
+      `${N}.skippedSheets{"count":2,"sheets":"Notes and Old"}`
+    );
   });
 
   it('maps the external id of scientificId to id', () => {

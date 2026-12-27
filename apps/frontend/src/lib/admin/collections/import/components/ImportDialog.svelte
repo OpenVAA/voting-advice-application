@@ -59,7 +59,7 @@ The dialog that imports the rows of described collections from a file, one step 
   import ImportPreview from './ImportPreview.svelte';
   import { commitRefusalKey, issueMessage, refusedRowsMessage } from '../importMessages';
   import { createImportSession } from '../importSession.svelte';
-  import { IMPORT_ACCEPT, IMPORT_LIMITS } from '../readImportFile';
+  import { IMPORT_LIMITS, TRANSFER_FILE_TYPES, transferFormats } from '../readImportFile';
   import type { TranslationKey } from '#types/index.ts';
   import type { ImportMessageContext } from '../importMessages';
   import type { ImportStep } from '../importSession.svelte';
@@ -76,6 +76,12 @@ The dialog that imports the rows of described collections from a file, one step 
   const HEADING_ID = `${uid}-step`;
   const REASON_ID = `${uid}-commit-reason`;
   const limits = $derived(description.limits ?? IMPORT_LIMITS);
+  /** The types the file input offers, each by extension and by MIME type. */
+  const accept = $derived(
+    transferFormats(!!description.workbook)
+      .flatMap((format) => Object.values(TRANSFER_FILE_TYPES[format]))
+      .join(',')
+  );
   const localeNames = $derived(projectLocaleNames(ctx.locale));
 
   const STEP_KEYS: Readonly<Record<ImportStep, TranslationKey>> = {
@@ -241,7 +247,7 @@ The dialog that imports the rows of described collections from a file, one step 
         maxRows: limits.maxRows
       })}
       required
-      accept={IMPORT_ACCEPT.filter((type) => !description.workbook || !type.endsWith('csv')).join(',')}
+      {accept}
       error={fileError}
       onchange={handleFile}
       data-testid="admin-import-file" />

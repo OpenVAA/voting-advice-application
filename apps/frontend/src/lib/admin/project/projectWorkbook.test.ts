@@ -58,9 +58,9 @@ const PROJECT = {
   alliances: []
 };
 
-function sheets(extended = false): Record<string, WorkbookSheet> {
+function sheets(extended = false, project: typeof PROJECT = PROJECT): Record<string, WorkbookSheet> {
   return Object.fromEntries(
-    projectWorkbook(PROJECT, WORDS, { locales: LOCALES, extended }).map((sheet) => [sheet.name, sheet])
+    projectWorkbook(project, WORDS, { locales: LOCALES, extended }).map((sheet) => [sheet.name, sheet])
   );
 }
 
@@ -141,11 +141,57 @@ describe('projectWorkbook', () => {
     expect(column(candidates, 'nominations.1.election').missing).toBeDefined();
   });
 
-  it('keeps the texts of every check within what the file format allows a list', () => {
+  it('says when a cell is needed in the message of every column that highlights it', () => {
+    for (const extended of [false, true])
+      for (const { rows, columns } of Object.values(sheets(extended)))
+        columns.forEach(({ missing, check }, index) => {
+          const needed = /^adminApp\.project\.workbook\.checks\.needed(Row|Group|Choices)/;
+          expect(needed.test(check?.prompt ?? ''), rows[0][index]).toBe(missing !== undefined);
+        });
+    const { questions, candidates } = sheets();
+    expect(column(questions, 'name.en').check).toEqual({
+      type: 'none',
+      title: expect.any(String),
+      prompt: 'adminApp.project.workbook.checks.neededRow'
+    });
+    expect(column(questions, 'choices.1.label.en').check?.prompt).toBe(
+      'adminApp.project.workbook.checks.neededChoices'
+    );
+    expect(column(candidates, 'nominations.1.election').check?.prompt).toMatch(
+      /^adminApp\.project\.workbook\.checks\.neededGroup\{"group":"nominations\.1"\}\n/
+    );
+  });
+
+  describe('for a question whose message would be too long', () => {
+    /** The prompt of the answers to the question with another name, choices and type. */
+    function promptOf(question: Partial<(typeof PROJECT)['questions'][number]>): string {
+      const project = { ...PROJECT, questions: [{ ...PROJECT.questions[0], ...question }] };
+      return column(sheets(false, project).candidates, 'answers.q1').check!.prompt;
+    }
+
+    it('shortens the question and keeps what each choice means', () => {
+      const prompt = promptOf({ name: { en: 'Long '.repeat(60) } });
+      expect(prompt).toHaveLength(255);
+      expect(prompt).toMatch(/^Long .*…\n1 = No\n2 = Yes$/);
+    });
+
+    it('refers to the sheet of questions when the choices alone are too long', () => {
+      const choices = ['1', '2', '3'].map((id, index) => ({
+        id,
+        label: { en: 'label '.repeat(20) },
+        normalizableValue: index + 1
+      }));
+      expect(promptOf({ choices })).toBe(
+        'Lower?\nadminApp.project.workbook.checks.choicesOnSheet{"sheet":"questions"}'
+      );
+    });
+  });
+
+  it('keeps a list of fixed values within the 255 characters a formula can hold', () => {
     for (const { columns } of Object.values(sheets(true)))
       for (const { check } of columns)
         if (check?.type === 'list' && check.formula?.startsWith('"'))
-          expect(check.formula.length).toBeLessThanOrEqual(257);
+          expect(check.formula.slice(1, -1).length).toBeLessThanOrEqual(255);
   });
 });
 
@@ -185,10 +231,31 @@ describe('a workbook read back', () => {
     );
   });
 
+  /** The plan of a workbook with the given sheets, over the stored project. */
+  function planOf(sheets: Parameters<typeof parseImportSheets>[1], removeLinks: boolean) {
+    const read = parseImportSheets(PROJECT_FORMAT, sheets);
+    if (!read.success) throw new Error(JSON.stringify(read.issues));
+    const items = Object.fromEntries(
+      Object.keys(PROJECT_FORMAT.collections).map((name) => [
+        name,
+        PROJECT[name as 'elections'].map((item) => ({ item, updated_at: null }))
+      ])
+    );
+    return planImport({
+      format: PROJECT_FORMAT,
+      patch: read.patch,
+      stored: { items, references: {} } as unknown as Parameters<typeof planImport>[0]['stored'],
+      locales: LOCALES,
+      defaultLocale: 'en',
+      removeLinks,
+      rules: { linkKeys: STRUCTURE_LINK_KEYS }
+    });
+  }
+
   describe('with another group on a constituency', () => {
     /** The plan of a workbook whose one constituency names `group`; the project has it in g1. */
-    function planOf(group: string, removeLinks: boolean) {
-      const read = parseImportSheets(PROJECT_FORMAT, [
+    function planOfGroup(group: string, removeLinks: boolean) {
+      const sheets = [
         {
           name: 'constituency_groups',
           rows: [
@@ -204,38 +271,23 @@ describe('a workbook read back', () => {
             ['a1', group]
           ]
         }
-      ]);
-      if (!read.success) throw new Error(JSON.stringify(read.issues));
-      const items = Object.fromEntries(
-        Object.keys(PROJECT_FORMAT.collections).map((name) => [
-          name,
-          PROJECT[name as 'elections'].map((item) => ({ item, updated_at: null }))
-        ])
-      );
-      return planImport({
-        format: PROJECT_FORMAT,
-        patch: read.patch,
-        stored: { items, references: {} } as unknown as Parameters<typeof planImport>[0]['stored'],
-        locales: LOCALES,
-        defaultLocale: 'en',
-        removeLinks,
-        rules: { linkKeys: STRUCTURE_LINK_KEYS }
-      });
+      ];
+      return planOf(sheets, removeLinks);
     }
 
     it('tells of the stored group it leaves, which the admin can choose to remove', () => {
-      const kept = planOf('g2', false);
+      const kept = planOfGroup('g2', false);
       expect(kept.leftOutLinks).toBe(1);
       expect(kept.rows).toMatchObject([
         { externalId: 'g1', outcome: 'unchanged', notices: [{ code: 'linksKept', params: { ids: ['a1'] } }] },
         { externalId: 'g2', outcome: 'create' },
         { externalId: 'a1', outcome: 'unchanged' }
       ]);
-      expect(planOf('g2', true).rows[0]).toMatchObject({ externalId: 'g1', outcome: 'update' });
+      expect(planOfGroup('g2', true).rows[0]).toMatchObject({ externalId: 'g1', outcome: 'update' });
     });
 
     it('names the row of a group that does not exist', () => {
-      const { commit, rows } = planOf('g1, g9', false);
+      const { commit, rows } = planOfGroup('g1, g9', false);
       expect(commit).toBeNull();
       const failed = rows.filter(({ outcome }) => outcome === 'error');
       expect(failed).toMatchObject([
@@ -246,6 +298,23 @@ describe('a workbook read back', () => {
         }
       ]);
     });
+  });
+
+  it('leaves the groups of an election as they are for a cell with only a space', () => {
+    const { leftOutLinks, rows } = planOf(
+      [
+        {
+          name: 'elections',
+          rows: [
+            ['external_id', 'constituency_groups'],
+            ['e1', ' ']
+          ]
+        }
+      ],
+      true
+    );
+    expect(leftOutLinks).toBe(0);
+    expect(rows).toMatchObject([{ externalId: 'e1', outcome: 'unchanged' }]);
   });
 
   it('refuses a CSV file, and a workbook with no row in it', async () => {

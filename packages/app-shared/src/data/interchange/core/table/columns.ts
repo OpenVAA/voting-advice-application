@@ -179,6 +179,10 @@ export type TableOptions = {
    */
   questions?: ReadonlyArray<string>;
   /**
+   * The least number of numbered records that get columns in a flatten, by the list's field. A longer list gets a column for each of its records. @defaultValue 1
+   */
+  records?: Readonly<Record<string, number>>;
+  /**
    * The choice ids that get label and value columns in a flatten under `sheet` even when no question has them, first and in this order.
    */
   choiceIds?: ReadonlyArray<string>;

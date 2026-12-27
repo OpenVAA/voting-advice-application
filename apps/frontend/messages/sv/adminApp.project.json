@@ -19,10 +19,11 @@
       "fileHint": "En Excel-arbetsbok eller JSON-fil som exporterats från den här sidan. Högst {maxMb} MB och {maxRows} rader totalt.",
       "guide": {
         "title": "Så fyller du i arbetsboken",
-        "order": "Fyll i bladen från vänster till höger, en rad för varje post. Ändra inte första raden eller bladens namn.",
+        "order": "Fyll i bladen från vänster till höger, en rad för varje post. Ändra inte de befintliga kolumnnamnen eller bladens namn.",
         "ids": "Ge varje rad ett eget external_id, till exempel party-1. De andra bladen hänvisar till raden med det.",
         "help": "Markera en cell för att se vad som ska stå i den. Många celler har en lista att välja från.",
-        "marked": "En färgad cell saknar ännu något som raden behöver.",
+        "more": "Om du behöver fler alternativ eller nomineringar än det finns kolumner för, lägg till kolumner med nästa nummer, till exempel choices.6.label.{locale} eller nominations.2.election.",
+        "marked": "En färgad cell saknar ännu något som raden behöver. Meddelandet bredvid en markerad cell säger också när den behövs.",
         "answers": "Kolumner för kandidaternas och partiernas svar visas när frågorna har publicerats i projektet och arbetsboken exporteras på nytt.",
         "import": "Importera filen på sidan Hela projektet. Du ser alla ändringar och fel innan något sparas.",
         "sheet": "Blad",
@@ -32,6 +33,9 @@
         "meaning": "Vad det betyder"
       },
       "checks": {
+        "neededRow": "Behövs på varje rad du fyller i.",
+        "neededGroup": "Behövs när du fyller i en annan kolumn i gruppen {group}.",
+        "neededChoices": "Behövs för en fråga med svarsalternativ.",
         "externalId": "Ett eget id för raden, till exempel party-1. Varje rad behöver ett eget, och det ska inte ändras senare.",
         "repeatedId": "En annan rad på bladet har samma id. Ge varje rad ett eget.",
         "choice": "Välj i listan. Bladet {sheet} förklarar vad varje värde betyder.",
@@ -43,6 +47,7 @@
         "referenceList": "Ett eller flera external_id från bladet {sheet}, åtskilda med kommatecken, till exempel area-1, area-2.",
         "choiceList": "Ett eller flera av dessa, åtskilda med kommatecken: {values}. Tomt betyder alla.",
         "severalChoices": "Skriv alternativens id, åtskilda med kommatecken:",
+        "choicesOnSheet": "Bladet {sheet} förklarar vad varje alternativ betyder.",
         "choiceValue": "Alternativets plats på skalan, till exempel 1, 2, 3. Lämna alla värden tomma för att numrera dem i ordning.",
         "date": "Ett datum, till exempel 2027-04-18.",
         "notDate": "Skriv ett datum, till exempel 2027-04-18.",

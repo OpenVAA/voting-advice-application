@@ -19,10 +19,11 @@
       "fileHint": "Un classeur Excel ou un fichier JSON exporté depuis cette page. Au plus {maxMb} Mo et {maxRows} lignes au total.",
       "guide": {
         "title": "Comment remplir ce classeur",
-        "order": "Remplissez les feuilles de gauche à droite, une ligne par élément. Ne changez ni la première ligne ni les noms des feuilles.",
+        "order": "Remplissez les feuilles de gauche à droite, une ligne par élément. Ne changez ni les noms des colonnes existantes ni ceux des feuilles.",
         "ids": "Donnez à chaque ligne son propre external_id, par exemple party-1. Les autres feuilles s’y réfèrent ainsi.",
         "help": "Sélectionnez une cellule pour voir ce qu’elle attend. Beaucoup ont une liste de choix.",
-        "marked": "Il manque encore, dans une cellule colorée, quelque chose dont la ligne a besoin.",
+        "more": "S’il vous faut plus de choix ou de candidatures qu’il n’y a de colonnes, ajoutez des colonnes avec le numéro suivant, par exemple choices.6.label.{locale} ou nominations.2.election.",
+        "marked": "Il manque encore, dans une cellule colorée, quelque chose dont la ligne a besoin. Le message à côté d’une cellule sélectionnée dit aussi quand elle est nécessaire.",
         "answers": "Les colonnes des réponses des candidats et des partis apparaissent quand les questions sont publiées dans le projet et le classeur exporté à nouveau.",
         "import": "Importez le fichier sur la page Projet entier. Vous voyez chaque changement et chaque erreur avant tout enregistrement.",
         "sheet": "Feuille",
@@ -32,6 +33,9 @@
         "meaning": "Ce que cela signifie"
       },
       "checks": {
+        "neededRow": "Nécessaire sur chaque ligne que vous remplissez.",
+        "neededGroup": "Nécessaire si vous remplissez une autre colonne du groupe {group}.",
+        "neededChoices": "Nécessaire pour une question à choix.",
         "externalId": "Un identifiant propre à la ligne, par exemple party-1. Chaque ligne a le sien, et il ne doit pas changer ensuite.",
         "repeatedId": "Une autre ligne de cette feuille a le même identifiant. Donnez le sien à chaque ligne.",
         "choice": "Choisissez dans la liste. La feuille {sheet} explique chaque valeur.",
@@ -43,6 +47,7 @@
         "referenceList": "Un ou plusieurs external_id de la feuille {sheet}, séparés par des virgules, par exemple area-1, area-2.",
         "choiceList": "Une ou plusieurs de ces valeurs, séparées par des virgules : {values}. Vide signifie toutes.",
         "severalChoices": "Écrivez les identifiants des choix, séparés par des virgules :",
+        "choicesOnSheet": "La feuille {sheet} explique ce que signifie chaque choix.",
         "choiceValue": "La place du choix sur l’échelle, par exemple 1, 2, 3. Laissez toutes les valeurs vides pour les numéroter dans l’ordre.",
         "date": "Une date, par exemple 2027-04-18.",
         "notDate": "Écrivez une date, par exemple 2027-04-18.",
