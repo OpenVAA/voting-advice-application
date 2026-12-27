@@ -6,13 +6,17 @@
 --
 -- Provides:
 -- - private.plans - the named sets of limits and features the operator gives projects
--- - private.project_entitlements - what one project was given: a copy of its plan, and extras on top
+-- - private.project_entitlements - what one project was given: a copy of its plan
+-- - private.project_extras - what it has on top of the plan, one row for each key it was given under
 -- - private.project_usage - what a project has used of the limits that are counted or timed, rather than read off its rows
 -- - private.limits_valid() - whether an object is a set of limits
+-- - private.plan_features() - the restricted features a project was given
 -- - private.project_limit(), private.feature_allowed() - what holds for a project; every enforcement asks one of the two
 -- - private.voter_app_protected() - whether an election is so near that no limit closes the voter app
 -- - private.contestant_time_over() - whether the time of the Contestant App has run out
+-- - private.is_contestant_type() - whether a project's Contestant App serves an entity type
 -- - private.contestants_held() - how many contestants a project counts as holding
+-- - private.check_contestant_limit() - refuse more of them than the limit
 -- - private.limit_used() - how much of a limit a project has used
 -- - private.set_closing_times(), private.start_period() - when the time of each app runs out
 -- - project_allowed_features(), start_voter_session() - what the apps ask
@@ -21,10 +25,11 @@
 -- Depends on:
 -- - 100-tenancy.sql (public.projects, private.feature_keywords_valid)
 -- - 101-elections.sql, 102-entities.sql, 106-app-settings.sql
+-- - 308-account-limits.sql (private.account_limits, read when project_allowed_features is called), 521-admin-mailing-rpcs.sql (private.project_daily_mails, asked when private.limit_used is called)
 --------------------------------------------------------------------------------
 -- private.limits_valid: is this a set of limits?
 --
--- An object whose keys have the shape of a feature keyword and whose values are whole numbers from 0 to 10^12. A limit that does not hold is left out, never null.
+-- An object whose keys have the shape of a feature keyword and whose values are whole numbers from 0 to 10^15. A limit that does not hold is left out, never null.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.limits_valid (p_limits jsonb) RETURNS boolean LANGUAGE sql IMMUTABLE
 SET
@@ -35,8 +40,8 @@ SET
       SELECT 1 FROM jsonb_each(p_limits) AS l (key, value)
       WHERE l.key !~ '^[a-z][a-z0-9_-]{0,31}$'
         OR jsonb_typeof(l.value) <> 'number'
-        OR (l.value #>> '{}') !~ '^[0-9]{1,13}$'
-        OR (l.value #>> '{}')::numeric > 1000000000000
+        OR (l.value #>> '{}') !~ '^[0-9]{1,16}$'
+        OR (l.value #>> '{}')::numeric > 1000000000000000
     )
   END;
 $$;
@@ -75,14 +80,22 @@ CREATE TABLE private.project_entitlements (
     features IS NULL
     OR private.feature_keywords_valid (features)
   ),
-  -- Added to the limits of the same keys. A key the plan does not limit stays unlimited.
-  extra_limits jsonb NOT NULL DEFAULT '{}' CONSTRAINT project_entitlements_extra_limits_check CHECK (private.limits_valid (extra_limits)),
-  extra_features text[] NOT NULL DEFAULT '{}' CONSTRAINT project_entitlements_extra_features_check CHECK (private.feature_keywords_valid (extra_features)),
   given_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   -- When the time of each app runs out, NULL while it has not started or has no limit. Kept by private.set_closing_times, so that the visibility rules read one column.
   voters_close_at timestamptz,
   contestants_close_at timestamptz
+);
+
+CREATE TABLE private.project_extras (
+  -- A project without a plan has no extras.
+  project_id uuid NOT NULL REFERENCES private.project_entitlements (project_id) ON DELETE CASCADE,
+  -- Whom or what the extras come from, in the caller's own words, so that each giver replaces its own alone.
+  key text NOT NULL CONSTRAINT project_extras_key_check CHECK (length(btrim(key)) BETWEEN 1 AND 200),
+  -- Added to the plan's limits of the same keys. A key the plan does not limit stays unlimited.
+  limits jsonb NOT NULL CONSTRAINT project_extras_limits_check CHECK (private.limits_valid (limits)),
+  features text[] NOT NULL CONSTRAINT project_extras_features_check CHECK (private.feature_keywords_valid (features)),
+  PRIMARY KEY (project_id, key)
 );
 
 CREATE TABLE private.project_usage (
@@ -97,10 +110,13 @@ ALTER TABLE private.plans ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE private.project_entitlements ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE private.project_extras ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE private.project_usage ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON TABLE private.plans,
 private.project_entitlements,
+private.project_extras,
 private.project_usage
 FROM
   PUBLIC,
@@ -109,12 +125,30 @@ FROM
   service_role;
 
 --------------------------------------------------------------------------------
--- private.project_limit: a project's limit of one key, its extra included, or NULL for no limit
+-- private.project_limit: a project's limit of one key, its extras included, or NULL for no limit
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.project_limit (p_project_id uuid, p_key text) RETURNS bigint LANGUAGE sql STABLE
 SET
   search_path = '' AS $$
-  SELECT (e.limits ->> p_key)::bigint + COALESCE((e.extra_limits ->> p_key)::bigint, 0)
+  SELECT (e.limits ->> p_key)::bigint + COALESCE((
+    SELECT sum((x.limits ->> p_key)::bigint) FROM private.project_extras x WHERE x.project_id = e.project_id
+  ), 0)::bigint
+  FROM private.project_entitlements e
+  WHERE e.project_id = p_project_id;
+$$;
+
+--------------------------------------------------------------------------------
+-- private.plan_features: the restricted features a project was given, by its plan and as extras, each once, or NULL for every one
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.plan_features (p_project_id uuid) RETURNS text[] LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT CASE WHEN e.features IS NOT NULL THEN ARRAY(
+    SELECT f.keyword FROM unnest(e.features) AS f (keyword)
+    UNION
+    SELECT f.keyword FROM private.project_extras x CROSS JOIN unnest(x.features) AS f (keyword) WHERE x.project_id = e.project_id
+    ORDER BY keyword
+  ) END
   FROM private.project_entitlements e
   WHERE e.project_id = p_project_id;
 $$;
@@ -122,16 +156,28 @@ $$;
 --------------------------------------------------------------------------------
 -- project_allowed_features: the restricted features a project may use, or NULL for every one
 --
--- The apps ask it with every settings read, as anon too, and leave out what a stored setting asks for beyond it. It says only which features the project has.
+-- What it was given (private.plan_features), narrowed to its account's `allowed_features`; the account's list alone when it was given every feature. The apps ask it with every settings read, as anon too, and leave out what a stored setting asks for beyond it. It says only which features the project has.
 --
--- SECURITY DEFINER because no API role reads the entitlements.
+-- SECURITY DEFINER because no API role reads the entitlements or the account's limits.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.project_allowed_features (p_project_id uuid) RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.project_allowed_features (p_project_id uuid) RETURNS text[] LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
-  SELECT CASE WHEN e.features IS NOT NULL THEN e.features || e.extra_features END
-  FROM private.project_entitlements e
-  WHERE e.project_id = p_project_id;
+DECLARE
+  v_plan text[] := private.plan_features(p_project_id);
+  v_account text[] := (
+    SELECT l.allowed_features
+    FROM public.projects p
+    JOIN private.account_limits l ON l.account_id = p.account_id
+    WHERE p.id = p_project_id
+  );
+BEGIN
+  IF v_plan IS NULL OR v_account IS NULL THEN
+    RETURN COALESCE(v_plan, v_account);
+  END IF;
+
+  RETURN ARRAY(SELECT f.keyword FROM unnest(v_plan) AS f (keyword) WHERE f.keyword = ANY (v_account));
+END;
 $$;
 
 --------------------------------------------------------------------------------
@@ -146,7 +192,9 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- private.voter_app_protected: is an election of the project today or within its `protected_days`?
+-- private.voter_app_protected: is an election of the project today, or within its `protected_days`, or was it yesterday?
+--
+-- Election day is protected whatever the plan says. The day after it is too, because the date is the database's and not the voters'.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.voter_app_protected (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
 SET
@@ -154,8 +202,8 @@ SET
   SELECT EXISTS (
     SELECT 1 FROM public.elections e
     WHERE e.project_id = p_project_id
-      AND e.election_date >= current_date
-      AND e.election_date - current_date <= private.project_limit(p_project_id, 'protected_days')
+      AND e.election_date >= current_date - 1
+      AND e.election_date - current_date <= COALESCE(private.project_limit(p_project_id, 'protected_days'), 0)
   );
 $$;
 
@@ -172,27 +220,45 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- private.organizations_are_contestants: does the project's Contestant App serve organizations?
+-- private.is_contestant_type_in: does the Contestant App serve an entity type under these settings?
+--
+-- True for a key of the stored `contestantApp.servedEntityTypes`, and for `candidate` when no object is stored there.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.organizations_are_contestants (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
+CREATE OR REPLACE FUNCTION private.is_contestant_type_in (p_settings jsonb, p_entity_type text) RETURNS boolean LANGUAGE sql IMMUTABLE
 SET
   search_path = '' AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.app_settings s
-    WHERE s.project_id = p_project_id
-      AND s.settings #> '{contestantApp,servedEntityTypes,organization}' IS NOT NULL
+  SELECT CASE
+    WHEN jsonb_typeof(p_settings #> '{contestantApp,servedEntityTypes}') = 'object'
+      THEN (p_settings #> '{contestantApp,servedEntityTypes}') ? p_entity_type
+    ELSE p_entity_type = 'candidate'
+  END;
+$$;
+
+--------------------------------------------------------------------------------
+-- private.is_contestant_type: does the project's Contestant App serve an entity type?
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.is_contestant_type (p_project_id uuid, p_entity_type text) RETURNS boolean LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT private.is_contestant_type_in(
+    (SELECT s.settings FROM public.app_settings s WHERE s.project_id = p_project_id),
+    p_entity_type
   );
 $$;
 
 --------------------------------------------------------------------------------
--- private.contestants_held: the project's candidates, and its organizations when its Contestant App serves them
+-- private.contestants_held: the project's candidates and organizations, each when its Contestant App serves them
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.contestants_held (p_project_id uuid) RETURNS bigint LANGUAGE sql STABLE
 SET
   search_path = '' AS $$
-  SELECT (SELECT count(*) FROM public.candidates c WHERE c.project_id = p_project_id)
+  SELECT CASE
+      WHEN private.is_contestant_type(p_project_id, 'candidate')
+        THEN (SELECT count(*) FROM public.candidates c WHERE c.project_id = p_project_id)
+      ELSE 0
+    END
     + CASE
-      WHEN private.organizations_are_contestants(p_project_id)
+      WHEN private.is_contestant_type(p_project_id, 'organization')
         THEN (SELECT count(*) FROM public.organizations o WHERE o.project_id = p_project_id)
       ELSE 0
     END;
@@ -201,19 +267,22 @@ $$;
 --------------------------------------------------------------------------------
 -- private.limit_used: how much of a limit a project has used, or NULL for a key whose use is not known here
 --
--- A period counts the days begun since it started, 0 before that.
+-- A period counts the days begun since it started, 0 before that, and `daily_mails` the last 24 hours.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.limit_used (p_project_id uuid, p_key text) RETURNS bigint LANGUAGE sql STABLE
+CREATE OR REPLACE FUNCTION private.limit_used (p_project_id uuid, p_key text) RETURNS bigint LANGUAGE plpgsql STABLE
 SET
   search_path = '' AS $$
-  SELECT CASE p_key
+BEGIN
+  RETURN (SELECT CASE p_key
     WHEN 'contestants' THEN private.contestants_held(p_project_id)
     WHEN 'voter_sessions' THEN COALESCE(u.used, 0)
     WHEN 'voter_days' THEN COALESCE(ceil(extract(epoch FROM now() - u.since) / 86400), 0)
     WHEN 'contestant_days' THEN COALESCE(ceil(extract(epoch FROM now() - u.since) / 86400), 0)
+    WHEN 'daily_mails' THEN private.project_daily_mails(p_project_id)
   END::bigint
   FROM (SELECT 1) one
-  LEFT JOIN private.project_usage u ON u.project_id = p_project_id AND u.key = p_key;
+  LEFT JOIN private.project_usage u ON u.project_id = p_project_id AND u.key = p_key);
+END;
 $$;
 
 --------------------------------------------------------------------------------
@@ -274,16 +343,18 @@ BEGIN
     RETURN true;
   END IF;
 
-  IF NOT private.voter_app_protected(p_project_id) THEN
-    v_max := v_max + v_max * COALESCE(private.project_limit(p_project_id, 'voter_session_grace'), 0) / 100;
-    IF v_max <= private.limit_used(p_project_id, 'voter_sessions') THEN
-      RETURN false;
-    END IF;
-  END IF;
+  v_max := CASE
+    WHEN NOT private.voter_app_protected(p_project_id)
+      THEN v_max + v_max * COALESCE(private.project_limit(p_project_id, 'voter_session_grace'), 0) / 100
+  END;
 
-  INSERT INTO private.project_usage AS u (project_id, key, used) VALUES (p_project_id, 'voter_sessions', 1)
-  ON CONFLICT (project_id, key) DO UPDATE SET used = u.used + 1;
-  RETURN true;
+  -- Judged and counted in one statement, so visits that arrive together cannot share the last place.
+  INSERT INTO private.project_usage AS u (project_id, key, used)
+  SELECT p_project_id, 'voter_sessions', 1
+  WHERE v_max IS NULL OR v_max > 0
+  ON CONFLICT (project_id, key) DO UPDATE SET used = u.used + 1
+  WHERE v_max IS NULL OR u.used < v_max;
+  RETURN FOUND;
 END;
 $$;
 
@@ -345,6 +416,30 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
+-- private.check_contestant_limit: refuse, with OV112, a write that gave a project more contestants of an entity type than its limit takes
+--
+-- Asked after the write. A type the Contestant App does not serve is never refused.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.check_contestant_limit (p_project_id uuid, p_entity_type text) RETURNS void LANGUAGE plpgsql VOLATILE
+SET
+  search_path = '' AS $$
+DECLARE
+  v_max bigint;
+BEGIN
+  -- Two writes at once would each count without the other's rows.
+  PERFORM 1 FROM private.project_entitlements e WHERE e.project_id = p_project_id FOR NO KEY UPDATE;
+  v_max := private.project_limit(p_project_id, 'contestants');
+  IF v_max IS NOT NULL
+    AND private.is_contestant_type(p_project_id, p_entity_type)
+    AND private.contestants_held(p_project_id) > v_max
+  THEN
+    RAISE EXCEPTION 'the project may hold no more than % contestants', v_max
+      USING ERRCODE = 'OV112';
+  END IF;
+END;
+$$;
+
+--------------------------------------------------------------------------------
 -- enforce_contestant_limit: refuse new contestants past a project's limit, with OV112
 --
 -- Asked once for each statement and project, after the rows are in, so a bulk import goes in whole or not at all. A project already past its limit keeps and edits what it holds.
@@ -356,17 +451,32 @@ SET
   search_path = '' AS $$
 DECLARE
   v_project_id uuid;
-  v_max bigint;
 BEGIN
   FOR v_project_id IN SELECT DISTINCT n.project_id FROM new_rows n LOOP
-    -- Two statements at once would each count without the other's rows.
-    PERFORM 1 FROM private.project_entitlements e WHERE e.project_id = v_project_id FOR NO KEY UPDATE;
-    v_max := private.project_limit(v_project_id, 'contestants');
-    CONTINUE WHEN v_max IS NULL
-      OR (TG_TABLE_NAME = 'organizations' AND NOT private.organizations_are_contestants(v_project_id));
-    IF private.contestants_held(v_project_id) > v_max THEN
-      RAISE EXCEPTION 'the project may hold no more than % contestants', v_max
-        USING ERRCODE = 'OV112';
+    PERFORM private.check_contestant_limit(v_project_id, CASE TG_TABLE_NAME WHEN 'candidates' THEN 'candidate' ELSE 'organization' END);
+  END LOOP;
+  RETURN NULL;
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- enforce_served_contestant_limit: refuse settings that serve an entity type anew when its contestants take the project past its limit, with OV112
+--
+-- Settings that serve no further type are not checked, so a project past its limit can still save its others.
+--
+-- SECURITY DEFINER because no API role reads the entitlements, and the caller may not read every contestant.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.enforce_served_contestant_limit () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_entity_type text;
+BEGIN
+  FOREACH v_entity_type IN ARRAY ARRAY['candidate', 'organization'] LOOP
+    IF private.is_contestant_type_in(NEW.settings, v_entity_type)
+      AND NOT private.is_contestant_type_in(OLD.settings, v_entity_type)
+    THEN
+      PERFORM private.check_contestant_limit(NEW.project_id, v_entity_type);
     END IF;
   END LOOP;
   RETURN NULL;
@@ -377,7 +487,8 @@ REVOKE
 EXECUTE ON FUNCTION public.give_default_plan (),
 public.start_voter_period (),
 public.start_contestant_period (),
-public.enforce_contestant_limit ()
+public.enforce_contestant_limit (),
+public.enforce_served_contestant_limit ()
 FROM
   PUBLIC,
   anon,
@@ -399,3 +510,7 @@ EXECUTE FUNCTION public.enforce_contestant_limit ();
 CREATE TRIGGER enforce_contestant_limit
 AFTER INSERT ON public.organizations REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT
 EXECUTE FUNCTION public.enforce_contestant_limit ();
+
+CREATE TRIGGER enforce_served_contestant_limit
+AFTER INSERT OR UPDATE OF settings ON public.app_settings FOR EACH ROW
+EXECUTE FUNCTION public.enforce_served_contestant_limit ();

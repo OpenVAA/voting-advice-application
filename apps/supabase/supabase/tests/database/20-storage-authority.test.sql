@@ -18,7 +18,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (47);
+  plan (53);
 
 SELECT
   create_test_data ();
@@ -1314,6 +1314,49 @@ SELECT
 
 SELECT
   reset_role ();
+
+-- =====================================================================
+-- 48-53: a write goes into the project's folder in the canonical form of its id alone
+--
+-- A cast to uuid takes other forms of the id too, but files are counted and cleaned up under the canonical one. The caller may write in the canonical folder at each scope, as the tests above show.
+-- =====================================================================
+SELECT
+  is (
+    test_sqlstate_as (
+      c.name,
+      format(
+        'INSERT INTO storage.objects (id, bucket_id, name) VALUES (gen_random_uuid(), ''public-assets'', %L)',
+        p.folder || '/candidates/' || test_id ('candidate_a')::text || '/t48.jpg'
+      )
+    ),
+    '42501',
+    format(
+      'storage: %s is DENIED a write into the project folder written %s',
+      c.name,
+      p.form
+    )
+  )
+FROM
+  (
+    VALUES
+      ('candidate_a'),
+      ('admin_a')
+  ) AS c (name),
+  (
+    VALUES
+      (
+        'in upper case',
+        upper(test_id ('project_a')::text)
+      ),
+      (
+        'in braces',
+        '{' || test_id ('project_a')::text || '}'
+      ),
+      (
+        'without hyphens',
+        replace(test_id ('project_a')::text, '-', '')
+      )
+  ) AS p (form, folder);
 
 SELECT
   *

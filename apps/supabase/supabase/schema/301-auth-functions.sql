@@ -1012,11 +1012,14 @@ FROM
 REVOKE
 EXECUTE ON FUNCTION private.limits_valid (jsonb),
 private.project_limit (uuid, text),
+private.plan_features (uuid),
 private.feature_allowed (uuid, text),
 private.voter_app_protected (uuid),
 private.contestant_time_over (uuid),
-private.organizations_are_contestants (uuid),
+private.is_contestant_type_in (jsonb, text),
+private.is_contestant_type (uuid, text),
 private.contestants_held (uuid),
+private.check_contestant_limit (uuid, text),
 private.limit_used (uuid, text),
 private.set_closing_times (uuid),
 private.start_period (uuid, text)
@@ -1285,7 +1288,7 @@ FROM
 --------------------------------------------------------------------------------
 -- registration_mode_allowed: does this project allow this registration mode for this entity type?
 --
--- Answers private.registration_mode_allowed_in for the settings of p_project_id's row in public.app_settings, and false when the project has no row, and for the mode `identity_provider` also when the project may not use the feature `bank_auth` (114-entitlements.sql). private.invitation_mode_allowed in 506-invitation-rpcs.sql calls it for an invitation's project, target type and mode, and identity_provider_entity_types below for each type with the mode `identity_provider`.
+-- Answers private.registration_mode_allowed_in for the settings of p_project_id's row in public.app_settings, and false when the project has no row, and for the mode `identity_provider` also when the project may not use the feature `identity_provider` (114-entitlements.sql). private.invitation_mode_allowed in 506-invitation-rpcs.sql calls it for an invitation's project, target type and mode, and identity_provider_entity_types below for each type with the mode `identity_provider`.
 --
 -- No API role holds EXECUTE: it answers for any project, a closed one included, and only definer functions call it, as their owner.
 --
@@ -1303,7 +1306,7 @@ SET
       SELECT private.registration_mode_allowed_in(s.settings, p_entity_type, p_mode)
       FROM public.app_settings s
       WHERE s.project_id = p_project_id
-        AND (p_mode <> 'identity_provider' OR private.feature_allowed(p_project_id, 'bank_auth'))
+        AND (p_mode <> 'identity_provider' OR private.feature_allowed(p_project_id, 'identity_provider'))
     ),
     false
   );

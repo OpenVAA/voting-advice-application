@@ -4,23 +4,22 @@
 --
 -- Depends on:
 -- - 100-tenancy.sql (public.accounts, public.projects, private.feature_keywords_valid)
+-- - 114-entitlements.sql (private.limits_valid, private.plan_features)
 -- - 307-audit-triggers.sql (private.audit_append)
 CREATE TABLE private.account_limits (
   account_id uuid PRIMARY KEY REFERENCES public.accounts (id) ON DELETE CASCADE,
-  -- How many projects that are not archived the account may hold. NULL for no limit.
-  max_projects integer CONSTRAINT account_limits_max_projects_check CHECK (max_projects >= 0),
   -- The feature keywords the account's projects may use. NULL for every one.
   allowed_features text[] CONSTRAINT account_limits_allowed_features_check CHECK (
     allowed_features IS NULL
     OR private.feature_keywords_valid (allowed_features)
   ),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  -- How many archived projects the account may hold beside those. NULL for no limit.
-  max_archived_projects integer CONSTRAINT account_limits_max_archived_projects_check CHECK (max_archived_projects >= 0),
-  -- How many bytes the files of all its projects may take, the archived ones' included. NULL for no limit.
-  max_storage_bytes bigint CONSTRAINT account_limits_max_storage_bytes_check CHECK (max_storage_bytes >= 0),
-  -- How many mails all its projects together may send to many within 24 hours. NULL for no limit but each project's own.
-  max_daily_mails integer CONSTRAINT account_limits_max_daily_mails_check CHECK (max_daily_mails >= 0)
+  -- What the account may hold, by key; a key left out is no limit. The database holds an account to four:
+  -- - `max_projects`: projects that are not archived
+  -- - `max_archived_projects`: archived projects beside those
+  -- - `max_storage_bytes`: bytes the files of all its projects take, the archived ones' included
+  -- - `max_daily_mails`: mails all its projects together send to many within 24 hours, beside each project's own limit
+  limits jsonb NOT NULL DEFAULT '{}' CONSTRAINT account_limits_limits_check CHECK (private.limits_valid (limits))
 );
 
 -- One reason an account, and with it every project it holds, or one project is suspended. The account or project stays suspended while any reason is left. `manual` is the reason a status change made through public.set_project_status records, and only a project has it.
@@ -52,6 +51,15 @@ FROM
   service_role;
 
 --------------------------------------------------------------------------------
+-- private.account_limit: an account's limit of one key, or NULL for no limit
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.account_limit (p_account_id uuid, p_key text) RETURNS bigint LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT (l.limits ->> p_key)::bigint FROM private.account_limits l WHERE l.account_id = p_account_id;
+$$;
+
+--------------------------------------------------------------------------------
 -- private.lock_account: make this transaction wait for, and then exclude, every other that counts or changes the account's projects, limits or suspensions
 --
 -- Two project creations of one account would otherwise each count the projects without the other's. A function that also locks a project's row takes this lock first.
@@ -76,7 +84,8 @@ SET
 $$;
 
 REVOKE
-EXECUTE ON FUNCTION private.lock_account (uuid),
+EXECUTE ON FUNCTION private.account_limit (uuid, text),
+private.lock_account (uuid),
 private.suspension_reasons (uuid, uuid)
 FROM
   PUBLIC,
@@ -89,7 +98,7 @@ FROM
 --
 -- Status. Writing `active` lifts the project's own `manual` reason and no other; while another reason is left the project is stored `suspended`, a new project of a suspended account included. A project that moves to another account keeps only the reasons that still apply to it.
 --
--- Limits. A project that is created, unarchived or moved into an account that already holds `max_projects` other projects that are not archived is refused with OV108, and one that is archived, or moved in archived, past `max_archived_projects` with OV111. A written feature list with a keyword outside `allowed_features`, or outside what the project's own entitlements allow, is refused with OV109. Lowering a limit touches no project: those past it stay as they are, and private.effective_project_features drops a keyword no longer allowed.
+-- Limits. A project that is created, unarchived or moved into an account that already holds `max_projects` other projects that are not archived is refused with OV108, and one that is archived, or moved in archived, past `max_archived_projects` with OV111. A written feature list with a keyword outside `allowed_features`, or outside what the project was given (private.plan_features), is refused with OV109. Lowering a limit touches no project: those past it stay as they are, and private.effective_project_features drops a keyword no longer allowed.
 --
 -- SECURITY DEFINER because no API role reads the two tables, and the caller may not read every project of the account.
 --------------------------------------------------------------------------------
@@ -101,7 +110,7 @@ DECLARE
   v_status_changes boolean := TG_OP = 'INSERT';
   v_features_change boolean := TG_OP = 'INSERT';
   v_unarchived boolean := false;
-  v_limits private.account_limits%ROWTYPE;
+  v_allowed_features text[];
 BEGIN
   IF TG_OP = 'UPDATE' THEN
     v_arrives := NEW.account_id IS DISTINCT FROM OLD.account_id;
@@ -128,14 +137,12 @@ BEGIN
     END IF;
   END IF;
 
-  SELECT * INTO v_limits FROM private.account_limits l WHERE l.account_id = NEW.account_id;
-
   IF (v_arrives OR v_unarchived)
     AND NEW.status <> 'archived'
     AND (
       SELECT count(*) FROM public.projects p
       WHERE p.account_id = NEW.account_id AND p.status <> 'archived' AND p.id <> NEW.id
-    ) >= v_limits.max_projects
+    ) >= private.account_limit(NEW.account_id, 'max_projects')
   THEN
     RAISE EXCEPTION 'projects: the account already holds as many projects as it may'
       USING ERRCODE = 'OV108';
@@ -146,16 +153,19 @@ BEGIN
     AND (
       SELECT count(*) FROM public.projects p
       WHERE p.account_id = NEW.account_id AND p.status = 'archived' AND p.id <> NEW.id
-    ) >= v_limits.max_archived_projects
+    ) >= private.account_limit(NEW.account_id, 'max_archived_projects')
   THEN
     RAISE EXCEPTION 'projects: the account already holds as many archived projects as it may'
       USING ERRCODE = 'OV111';
   END IF;
 
+  -- Not public.project_allowed_features: a project being moved is still stored under its old account, whose list must not decide.
+  SELECT l.allowed_features INTO v_allowed_features FROM private.account_limits l WHERE l.account_id = NEW.account_id;
+
   IF v_features_change
     AND (
-      NOT (NEW.features <@ v_limits.allowed_features)
-      OR EXISTS (SELECT 1 FROM unnest(NEW.features) AS f (keyword) WHERE NOT private.feature_allowed(NEW.id, f.keyword))
+      NOT (NEW.features <@ v_allowed_features)
+      OR NOT (NEW.features <@ private.plan_features(NEW.id))
     )
   THEN
     RAISE EXCEPTION 'projects: the account or the project may not use every one of these features'
@@ -169,7 +179,7 @@ $$;
 --------------------------------------------------------------------------------
 -- record_manual_suspension: give a project stored as suspended without a reason the `manual` one
 --
--- Reached by a write of `suspended` to the table itself or by public.set_project_status; the functions that suspend for another reason write that reason first.
+-- Reached by a write of `suspended` to the table itself. public.set_project_status and the functions that suspend for another reason write their reason first.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.record_manual_suspension () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET

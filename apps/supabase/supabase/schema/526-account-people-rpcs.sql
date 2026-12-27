@@ -1,11 +1,10 @@
 --------------------------------------------------------------------------------
 -- Who administers an account
 --
--- - private.require_account_admin_manager() - refuse a caller who may not appoint the account's admins
 -- - admin_account_people() - the account's admins and its open invitations
 -- - private.account_invitation_create() - write such a promise and its audit row
 -- - invite_account_admin() - promise the account's admin grant to an address
--- - withdraw_account_invitation() - take such a promise back
+-- - delete_account_invitation() - take such a promise back
 -- - revoke_account_admin() - take an admin grant on the account away
 --
 -- All four public functions ask for `account.manage_admins` on the account, which its own admins and a global admin hold, and act for a signed-in caller alone. An account the caller holds nothing on is refused with 42501 whether or not it exists.
@@ -13,20 +12,10 @@
 -- Depends on:
 -- - 300-auth-tables.sql (public.grants), 301-auth-functions.sql (public.user_can)
 -- - 307-audit-triggers.sql (private.audit_append), 310-account-invitations.sql
--- - 507-admin-contestant-rpcs.sql (private.is_placeholder_email, private.shown_email)
+-- - 507-admin-contestant-rpcs.sql (private.is_invitable_email, private.shown_email)
+-- - 510-tenancy-rpcs.sql (private.require_account_permission)
 -- - 524-account-rpcs.sql (private.require_account)
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.require_account_admin_manager (p_function text, p_account_id uuid) RETURNS void LANGUAGE plpgsql STABLE
-SET
-  search_path = '' AS $$
-BEGIN
-  IF public.user_can('account', p_account_id, 'account.manage_admins') IS NOT TRUE THEN
-    RAISE EXCEPTION '%: the caller may not manage the admins of the account', p_function
-      USING ERRCODE = '42501';
-  END IF;
-END;
-$$;
-
 --------------------------------------------------------------------------------
 -- admin_account_people: the admins of an account and the invitations to become one
 --
@@ -36,7 +25,7 @@ CREATE OR REPLACE FUNCTION public.admin_account_people (p_account_id uuid) RETUR
 SET
   search_path = '' AS $$
 BEGIN
-  PERFORM private.require_account_admin_manager('admin_account_people', p_account_id);
+  PERFORM private.require_account_permission('admin_account_people', p_account_id, 'account.manage_admins');
 
   RETURN jsonb_build_object(
     'admins', COALESCE((
@@ -77,9 +66,7 @@ DECLARE
   v_email text := lower(btrim(p_email));
   v_id uuid;
 BEGIN
-  IF v_email IS NULL
-     OR v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
-     OR private.is_placeholder_email(v_email) THEN
+  IF NOT private.is_invitable_email(v_email) THEN
     RAISE EXCEPTION '%: the address is not one an invitation can be sent to', p_function
       USING ERRCODE = '22023';
   END IF;
@@ -121,7 +108,7 @@ CREATE OR REPLACE FUNCTION public.invite_account_admin (p_account_id uuid, p_ema
 SET
   search_path = '' AS $$
 BEGIN
-  PERFORM private.require_account_admin_manager('invite_account_admin', p_account_id);
+  PERFORM private.require_account_permission('invite_account_admin', p_account_id, 'account.manage_admins');
   PERFORM private.require_account('invite_account_admin', p_account_id);
 
   RETURN private.account_invitation_create('invite_account_admin', p_account_id, p_email);
@@ -129,20 +116,20 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- withdraw_account_invitation: delete an open invitation to administer an account
+-- delete_account_invitation: delete an open invitation to administer an account
 --
 -- P0002 when the account has no such invitation, as after it was claimed. Recorded as `invitation.delete` on the account.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.withdraw_account_invitation (p_account_id uuid, p_invitation_id uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.delete_account_invitation (p_account_id uuid, p_invitation_id uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 BEGIN
-  PERFORM private.require_account_admin_manager('withdraw_account_invitation', p_account_id);
-  PERFORM private.require_account('withdraw_account_invitation', p_account_id);
+  PERFORM private.require_account_permission('delete_account_invitation', p_account_id, 'account.manage_admins');
+  PERFORM private.require_account('delete_account_invitation', p_account_id);
 
   DELETE FROM private.account_invitations i WHERE i.id = p_invitation_id AND i.account_id = p_account_id;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'withdraw_account_invitation: the account has no such invitation'
+    RAISE EXCEPTION 'delete_account_invitation: the account has no such invitation'
       USING ERRCODE = 'P0002';
   END IF;
 
@@ -169,7 +156,7 @@ SET
 DECLARE
   v_user_id uuid;
 BEGIN
-  PERFORM private.require_account_admin_manager('revoke_account_admin', p_account_id);
+  PERFORM private.require_account_permission('revoke_account_admin', p_account_id, 'account.manage_admins');
   PERFORM private.require_account('revoke_account_admin', p_account_id);
 
   DELETE FROM public.grants g
@@ -199,8 +186,7 @@ END;
 $$;
 
 REVOKE
-EXECUTE ON FUNCTION private.require_account_admin_manager (text, uuid),
-private.account_invitation_create (text, uuid, text)
+EXECUTE ON FUNCTION private.account_invitation_create (text, uuid, text)
 FROM
   PUBLIC,
   anon,
@@ -210,7 +196,7 @@ FROM
 REVOKE
 EXECUTE ON FUNCTION public.admin_account_people (uuid),
 public.invite_account_admin (uuid, text),
-public.withdraw_account_invitation (uuid, uuid),
+public.delete_account_invitation (uuid, uuid),
 public.revoke_account_admin (uuid, uuid)
 FROM
   PUBLIC,
@@ -220,5 +206,5 @@ FROM
 GRANT
 EXECUTE ON FUNCTION public.admin_account_people (uuid),
 public.invite_account_admin (uuid, text),
-public.withdraw_account_invitation (uuid, uuid),
+public.delete_account_invitation (uuid, uuid),
 public.revoke_account_admin (uuid, uuid) TO authenticated;

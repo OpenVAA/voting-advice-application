@@ -1,6 +1,6 @@
 -- 99r-account-people.test.sql: who administers an account
 --
--- Section 1 asserts who may call the four functions and that no API role reaches the table. Section 2 asserts inviting, listing and withdrawing. Section 3 asserts the claim: whose invitations it turns into grants, with and without a project. Section 4 asserts the mails an invited address earns, and that the address is privileged. Section 5 asserts removal, and that an account's own admins never leave it without one. Section 6 asserts the account log and that a waiting account is not removed as left over.
+-- Section 1 asserts who may call the four functions and that no API role reaches the table. Section 2 asserts inviting, listing and deleting. Section 3 asserts the claim: whose invitations it turns into grants, with and without a project. Section 4 asserts the mails an invited address earns, and that the address is privileged. Section 5 asserts removal, and that an account's own admins never leave it without one. Section 6 asserts the account log and that a waiting account is not removed as left over.
 --
 -- Every assertion's description begins with `ACCOUNT-PEOPLE: `. The final ROLLBACK undoes every write.
 --
@@ -112,8 +112,8 @@ FROM
         '22023'
       ),
       (
-        'withdraw_account_invitation',
-        'SELECT public.withdraw_account_invitation(%L, gen_random_uuid())',
+        'delete_account_invitation',
+        'SELECT public.delete_account_invitation(%L, gen_random_uuid())',
         'P0002'
       ),
       (
@@ -163,7 +163,7 @@ FROM
   unnest(ARRAY['anon', 'authenticated', 'service_role']) r;
 
 -- =====================================================================
--- Section 2: inviting, listing and withdrawing
+-- Section 2: inviting, listing and deleting
 -- =====================================================================
 SELECT
   is (
@@ -247,13 +247,13 @@ SELECT
     test_sqlstate_as (
       'super_admin',
       format(
-        'SELECT public.withdraw_account_invitation(%L, %L)',
+        'SELECT public.delete_account_invitation(%L, %L)',
         test_id ('account_b'),
         pg_temp.invitation ('ap_gone@test.com')
       )
     ),
     'P0002',
-    'ACCOUNT-PEOPLE: an invitation is not withdrawn through another account'
+    'ACCOUNT-PEOPLE: an invitation is not deleted through another account'
   );
 
 SELECT
@@ -261,13 +261,13 @@ SELECT
     test_sqlstate_as (
       'account_admin_a',
       format(
-        'SELECT public.withdraw_account_invitation(%L, %L)',
+        'SELECT public.delete_account_invitation(%L, %L)',
         test_id ('account_a'),
         pg_temp.invitation ('ap_gone@test.com')
       )
     ),
     '00000',
-    'ACCOUNT-PEOPLE: an invitation is withdrawn'
+    'ACCOUNT-PEOPLE: an invitation is deleted'
   );
 
 SELECT
@@ -290,7 +290,7 @@ SELECT
   is (
     public.admin_recovery_link_request ('ap_gone@test.com'),
     NULL,
-    'ACCOUNT-PEOPLE: and nothing to one whose invitation was withdrawn'
+    'ACCOUNT-PEOPLE: and nothing to one whose invitation was deleted'
   );
 
 DELETE FROM private.access_throttle;
@@ -331,7 +331,7 @@ SELECT
 -- Section 6, first half: a waiting account is not removed as left over
 -- =====================================================================
 INSERT INTO
-  private.account_removals (user_id, noted_at)
+  private.user_removals (user_id, noted_at)
 VALUES
   (
     '99c70000-0000-4000-8000-0000000000e1',
@@ -340,7 +340,7 @@ VALUES
 
 SELECT
   lives_ok (
-    'SELECT private.remove_left_over_accounts()',
+    'SELECT private.remove_left_over_users()',
     'ACCOUNT-PEOPLE: the daily removal runs'
   );
 

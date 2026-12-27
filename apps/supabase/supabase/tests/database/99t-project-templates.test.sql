@@ -15,7 +15,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (17);
+  plan (18);
 
 SELECT
   create_test_data ();
@@ -156,6 +156,19 @@ SELECT
     )::jsonb,
     '{"version": 1, "content": {"rows": {"elections": []}}}'::jsonb,
     'TEMPLATES: and reads its content'
+  );
+
+UPDATE public.projects
+SET
+  name = 'Renamed since'
+WHERE
+  id = test_id ('project_a');
+
+SELECT
+  isnt (
+    pg_temp.as_user ('admin_b', 'SELECT public.project_templates()')::jsonb #>> '{0,name}',
+    'Renamed since',
+    'TEMPLATES: a project renamed since keeps the name it was published under'
   );
 
 SELECT

@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- Invitations to administer an account
 --
--- public.invitations belongs to a project and can promise no wider grant, so the promise of an account's admin grant has a table of its own. A row is an open promise and nothing else: claiming or withdrawing it deletes it, and public.admin_audit_log keeps what happened. 526-account-people-rpcs.sql holds the functions that write and list the rows, and private.claim_open_invitations (506-invitation-rpcs.sql) the claim.
+-- public.invitations belongs to a project and can promise no wider grant, so the promise of an account's admin grant has a table of its own. A row is an open promise and nothing else: claiming it or taking it back deletes it, and public.admin_audit_log keeps what happened. 526-account-people-rpcs.sql holds the functions that write and list the rows, and private.claim_open_invitations (506-invitation-rpcs.sql) the claim.
 --
 -- Depends on:
 -- - 100-tenancy.sql (public.accounts)
@@ -12,7 +12,7 @@ CREATE TABLE private.account_invitations (
   -- The invited address, trimmed and lower-cased, as public.invitations holds one.
   email text NOT NULL CONSTRAINT account_invitations_email_check CHECK (
     email = lower(btrim(email))
-    AND email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+    AND email <> ''
   ),
   created_by uuid REFERENCES auth.users (id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),

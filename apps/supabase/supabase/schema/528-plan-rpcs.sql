@@ -4,7 +4,7 @@
 -- - plans() - every plan
 -- - save_plan(), delete_plan() - write or delete one
 -- - set_project_plan() - give a project a plan, or take away all of its limits
--- - set_project_extras() - set what a project has on top of its plan
+-- - set_project_extras() - set what a project has on top of its plan under one key
 -- - project_entitlements() - what a project was given and has used, for whoever administers it
 --
 -- A project gets a copy of the plan (114-entitlements.sql), so a change of a plan reaches a project only when the plan is given to it again.
@@ -159,30 +159,33 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- set_project_extras: set what a project has on top of its plan, in place of its present extras
+-- set_project_extras: set what a project has on top of its plan under one key, in place of what it has under that key
 --
--- p_limits are added to the plan's numbers, p_features to its features. Recorded as one `project.extras` row. The caller must operate the deployment, else 42501. P0002 for a project that does not exist, OV113 for one without a plan, and 23514 or 23502 for a value that is no set of limits or features.
+-- What the project has under every other key stays. p_limits are added to the plan's numbers, p_features to its features; with neither, the key is taken away. Recorded as one `project.extras` row that names the key. The caller must operate the deployment, else 42501. P0002 for a project that does not exist, OV113 for one without a plan, and 23514 or 23502 for a blank key and a value that is no set of limits or features.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.set_project_extras (
   p_project_id uuid,
+  p_key text,
   p_limits jsonb,
   p_features text[]
 ) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
-  v_old private.project_entitlements%ROWTYPE;
+  v_old private.project_extras%ROWTYPE;
 BEGIN
   PERFORM private.require_operated_project('set_project_extras', p_project_id);
 
-  SELECT * INTO v_old FROM private.project_entitlements e WHERE e.project_id = p_project_id;
-  IF NOT FOUND THEN
+  IF NOT EXISTS (SELECT 1 FROM private.project_entitlements e WHERE e.project_id = p_project_id) THEN
     RAISE EXCEPTION 'set_project_extras: the project has no plan' USING ERRCODE = 'OV113';
   END IF;
 
-  UPDATE private.project_entitlements e
-  SET extra_limits = p_limits, extra_features = p_features, updated_at = now()
-  WHERE e.project_id = p_project_id;
+  SELECT * INTO v_old FROM private.project_extras x WHERE x.project_id = p_project_id AND x.key = p_key;
+  INSERT INTO private.project_extras (project_id, key, limits, features)
+  VALUES (p_project_id, p_key, p_limits, p_features)
+  ON CONFLICT (project_id, key) DO UPDATE SET limits = EXCLUDED.limits, features = EXCLUDED.features;
+  DELETE FROM private.project_extras x
+  WHERE x.project_id = p_project_id AND x.key = p_key AND x.limits = '{}' AND x.features = '{}';
   PERFORM private.set_closing_times(p_project_id);
 
   PERFORM private.audit_append(
@@ -192,7 +195,8 @@ BEGIN
     'project.extras',
     '{}',
     jsonb_build_object(
-      'from', jsonb_build_object('limits', v_old.extra_limits, 'features', v_old.extra_features),
+      'key', p_key,
+      'from', jsonb_build_object('limits', COALESCE(v_old.limits, '{}'), 'features', COALESCE(v_old.features, '{}')),
       'to', jsonb_build_object('limits', p_limits, 'features', p_features)
     ),
     NULL
@@ -203,7 +207,7 @@ $$;
 --------------------------------------------------------------------------------
 -- project_entitlements: what a project was given and what it has used
 --
--- `{ plan, limits, features, voters_close_at, contestants_close_at, protected }`. `plan` is NULL for a project without limits, else `{ key, name, given_at, changed }`, `changed` when the plan of that key now differs from the project's copy. `limits` has one `{ key, max, extra, used }` for each key of the plan, `max` with the extra in it and `used` NULL for a key that is not counted. `features` is `{ plan, extra }`, the first NULL for every one. `protected` says that no limit closes the voter app now.
+-- `{ plan, limits, features, extras, voters_close_at, contestants_close_at, protected }`. `plan` is NULL for a project without limits, else `{ key, name, given_at, changed }`, `changed` when the plan of that key now differs from the project's copy. `limits` has one `{ key, max, extra, used }` for each key of the plan, `extra` the sum of the project's extras, `max` with it, and `used` NULL for a key that is not counted. `features` is `{ plan, extra }`, the first NULL for every one, the second each extra feature once. `extras` has one `{ key, limits, features }` for each key of extras, by key. `protected` says that no limit closes the voter app now.
 --
 -- The caller must hold `project.edit_project_settings` on the project, else 42501.
 --------------------------------------------------------------------------------
@@ -230,7 +234,7 @@ BEGIN
             jsonb_build_object(
               'key', l.key,
               'max', private.project_limit(p_project_id, l.key),
-              'extra', COALESCE((e.extra_limits ->> l.key)::bigint, 0),
+              'extra', private.project_limit(p_project_id, l.key) - (e.limits ->> l.key)::bigint,
               'used', private.limit_used(p_project_id, l.key)
             )
             ORDER BY l.key
@@ -239,7 +243,20 @@ BEGIN
         )
         FROM jsonb_object_keys(COALESCE(e.limits, '{}'::jsonb)) AS l (key)
       ),
-      'features', jsonb_build_object('plan', e.features, 'extra', COALESCE(e.extra_features, '{}')),
+      'features', jsonb_build_object('plan', e.features, 'extra', ARRAY(
+        SELECT DISTINCT f.keyword
+        FROM private.project_extras x CROSS JOIN unnest(x.features) AS f (keyword)
+        WHERE x.project_id = p_project_id
+        ORDER BY f.keyword
+      )),
+      'extras', (
+        SELECT COALESCE(
+          jsonb_agg(jsonb_build_object('key', x.key, 'limits', x.limits, 'features', x.features) ORDER BY x.key),
+          '[]'::jsonb
+        )
+        FROM private.project_extras x
+        WHERE x.project_id = p_project_id
+      ),
       'voters_close_at', e.voters_close_at,
       'contestants_close_at', e.contestants_close_at,
       'protected', private.voter_app_protected(p_project_id)
@@ -263,7 +280,7 @@ EXECUTE ON FUNCTION public.plans (),
 public.save_plan (text, text, jsonb, text[], boolean),
 public.delete_plan (text),
 public.set_project_plan (uuid, text),
-public.set_project_extras (uuid, jsonb, text[]),
+public.set_project_extras (uuid, text, jsonb, text[]),
 public.project_entitlements (uuid)
 FROM
   PUBLIC,
@@ -275,7 +292,7 @@ EXECUTE ON FUNCTION public.plans (),
 public.save_plan (text, text, jsonb, text[], boolean),
 public.delete_plan (text),
 public.set_project_plan (uuid, text),
-public.set_project_extras (uuid, jsonb, text[]) TO authenticated,
+public.set_project_extras (uuid, text, jsonb, text[]) TO authenticated,
 service_role;
 
 GRANT

@@ -705,7 +705,7 @@ SELECT
       pg_temp.status ('named'),
       public.mail_allowance_left (test_id ('project_a'), 10)
     ),
-    '[{"refused": "closed"}, "draft", 10]'::jsonb,
+    '[{"refused": "inactive"}, "draft", 10]'::jsonb,
     'MAILINGS: a suspended project starts no mailing'
   );
 

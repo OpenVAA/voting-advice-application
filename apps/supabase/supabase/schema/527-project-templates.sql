@@ -19,7 +19,9 @@ CREATE TABLE private.project_templates (
     jsonb_typeof(content) = 'object'
     AND octet_length(content::text) <= 10000000
   ),
-  published_at timestamptz NOT NULL DEFAULT now()
+  published_at timestamptz NOT NULL DEFAULT now(),
+  -- The project's name when it was published. Its present name is no part of what its readers may see.
+  name text NOT NULL
 );
 
 ALTER TABLE private.project_templates ENABLE ROW LEVEL SECURITY;
@@ -46,7 +48,7 @@ BEGIN
     WHERE g.user_id = (SELECT auth.uid())
       AND 'project.edit_app_settings' = ANY (public.grant_role_permissions(g.scope, g.role, g.target_type))
   ) THEN
-    RAISE EXCEPTION '%: the caller administers no project', p_function
+    RAISE EXCEPTION '%: the caller may edit the settings of no project', p_function
       USING ERRCODE = '42501';
   END IF;
 END;
@@ -80,10 +82,10 @@ BEGIN
       USING ERRCODE = 'P0002';
   END IF;
 
-  INSERT INTO private.project_templates (project_id, description, version, content)
-  VALUES (p_project_id, btrim(p_description), p_version, p_content)
+  INSERT INTO private.project_templates (project_id, name, description, version, content)
+  SELECT p.id, p.name, btrim(p_description), p_version, p_content FROM public.projects p WHERE p.id = p_project_id
   ON CONFLICT (project_id) DO UPDATE
-  SET description = EXCLUDED.description, version = EXCLUDED.version, content = EXCLUDED.content, published_at = now();
+  SET name = EXCLUDED.name, description = EXCLUDED.description, version = EXCLUDED.version, content = EXCLUDED.content, published_at = now();
 
   PERFORM private.audit_append((SELECT auth.uid()), p_project_id, NULL, 'template.publish', '{}', '{}', NULL);
 END;
@@ -109,7 +111,7 @@ $$;
 --------------------------------------------------------------------------------
 -- project_templates: the published templates by name, without their content
 --
--- Answers a list of `{ project_id, name, description, published_at }`, the name being the project's now. 42501 as private.require_template_reader states.
+-- Answers a list of `{ project_id, name, description, published_at }`, the name being the project's when it was published. 42501 as private.require_template_reader states.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.project_templates () RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
@@ -118,11 +120,10 @@ BEGIN
   PERFORM private.require_template_reader('project_templates');
   RETURN (
     SELECT COALESCE(jsonb_agg(
-      jsonb_build_object('project_id', t.project_id, 'name', p.name, 'description', t.description, 'published_at', t.published_at)
-      ORDER BY p.name, t.project_id
+      jsonb_build_object('project_id', t.project_id, 'name', t.name, 'description', t.description, 'published_at', t.published_at)
+      ORDER BY t.name, t.project_id
     ), '[]'::jsonb)
     FROM private.project_templates t
-    JOIN public.projects p ON p.id = t.project_id
   );
 END;
 $$;

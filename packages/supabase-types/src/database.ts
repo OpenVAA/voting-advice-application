@@ -1,4 +1,4 @@
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Array<Json>;
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   graphql_public: {
@@ -51,7 +51,7 @@ export type Database = {
           details: NonNullable<Json>;
           entity_id: string | null;
           entity_type: Database['public']['Enums']['entity_type'] | null;
-          fields: Array<string>;
+          fields: string[];
           id: number;
           project_id: string | null;
           subject_user_id: string | null;
@@ -65,7 +65,7 @@ export type Database = {
           details?: NonNullable<Json>;
           entity_id?: string | null;
           entity_type?: Database['public']['Enums']['entity_type'] | null;
-          fields?: Array<string>;
+          fields?: string[];
           id?: never;
           project_id?: string | null;
           subject_user_id?: string | null;
@@ -78,7 +78,7 @@ export type Database = {
           details?: NonNullable<Json>;
           entity_id?: string | null;
           entity_type?: Database['public']['Enums']['entity_type'] | null;
-          fields?: Array<string>;
+          fields?: string[];
           id?: never;
           project_id?: string | null;
           subject_user_id?: string | null;
@@ -1173,9 +1173,9 @@ export type Database = {
           account_id: string;
           created_at: string;
           default_locale: string;
-          features: Array<string> | null;
+          features: string[] | null;
           id: string;
-          locales: Array<string> | null;
+          locales: string[] | null;
           name: string;
           open_for_voters: boolean;
           status: Database['public']['Enums']['project_status'];
@@ -1186,9 +1186,9 @@ export type Database = {
           account_id: string;
           created_at?: string;
           default_locale?: string;
-          features?: Array<string> | null;
+          features?: string[] | null;
           id?: string;
-          locales?: Array<string> | null;
+          locales?: string[] | null;
           name: string;
           open_for_voters?: boolean;
           status?: Database['public']['Enums']['project_status'];
@@ -1198,9 +1198,9 @@ export type Database = {
           account_id?: string;
           created_at?: string;
           default_locale?: string;
-          features?: Array<string> | null;
+          features?: string[] | null;
           id?: string;
-          locales?: Array<string> | null;
+          locales?: string[] | null;
           name?: string;
           open_for_voters?: boolean;
           status?: Database['public']['Enums']['project_status'];
@@ -1524,10 +1524,7 @@ export type Database = {
       access_caller_take: { Args: { p_address: string; p_project_id: string }; Returns: number };
       access_caller_take_central: { Args: { p_address: string }; Returns: number };
       account_access_mail_settings: { Args: { p_project_id: string }; Returns: Json };
-      add_project_subdomain: {
-        Args: { p_is_primary?: boolean; p_project_id: string; p_subdomain: string };
-        Returns: string;
-      };
+      add_project_subdomain: { Args: { p_project_id: string; p_subdomain: string }; Returns: string };
       admin_account_people: { Args: { p_account_id: string }; Returns: Json };
       admin_accounts: {
         Args: { p_account_id?: string; p_limit?: number; p_offset?: number; p_search?: string };
@@ -1547,7 +1544,7 @@ export type Database = {
         Args: {
           p_actor: string;
           p_entity_type: Database['public']['Enums']['entity_type'];
-          p_ids: Array<string>;
+          p_ids: string[];
           p_limit: number;
           p_project_id: string;
           p_request_id: string;
@@ -1562,7 +1559,7 @@ export type Database = {
           p_details?: Json;
           p_entity_id: string;
           p_entity_type: Database['public']['Enums']['entity_type'];
-          p_fields: Array<string>;
+          p_fields: string[];
           p_project_id: string;
         };
         Returns: undefined;
@@ -1585,7 +1582,7 @@ export type Database = {
           p_project_id: string;
           p_query: string;
         };
-        Returns: Array<string>;
+        Returns: string[];
       };
       admin_contestant_page: {
         Args: {
@@ -1605,7 +1602,7 @@ export type Database = {
         Args: {
           p_entity_type: Database['public']['Enums']['entity_type'];
           p_existing: string;
-          p_ids: Array<string>;
+          p_ids: string[];
           p_project_id: string;
         };
         Returns: Json;
@@ -1627,7 +1624,7 @@ export type Database = {
         Args: {
           p_entity_type: Database['public']['Enums']['entity_type'];
           p_filters: Json;
-          p_ids: Array<string>;
+          p_ids: string[];
           p_project_id: string;
           p_query: string;
         };
@@ -1646,7 +1643,7 @@ export type Database = {
         Args: { p_collection: string; p_expected: Json; p_id: string; p_project_id: string };
         Returns: undefined;
       };
-      admin_delete_support_tickets: { Args: { p_ids: Array<string>; p_project_id: string }; Returns: number };
+      admin_delete_support_tickets: { Args: { p_ids: string[]; p_project_id: string }; Returns: number };
       admin_detach_entity_editor: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_user_id: string };
         Returns: undefined;
@@ -1673,7 +1670,7 @@ export type Database = {
       admin_import_questions: { Args: { p_data: Json; p_project_id: string; p_versions: Json }; Returns: Json };
       admin_import_structure: { Args: { p_data: Json; p_project_id: string; p_versions: Json }; Returns: Json };
       admin_invitation_counts: {
-        Args: { p_entity_type: Database['public']['Enums']['entity_type']; p_ids: Array<string>; p_project_id: string };
+        Args: { p_entity_type: Database['public']['Enums']['entity_type']; p_ids: string[]; p_project_id: string };
         Returns: Json;
       };
       admin_invitation_mail_request: { Args: { p_invitation_id: string }; Returns: Json };
@@ -1695,7 +1692,7 @@ export type Database = {
           p_actor: string;
           p_digest: string;
           p_expected_version: string;
-          p_incomplete: Array<string>;
+          p_incomplete: string[];
           p_limit: number;
           p_mailing_id: string;
           p_mask: Json;
@@ -1703,10 +1700,7 @@ export type Database = {
         };
         Returns: Json;
       };
-      admin_match_identifiers: {
-        Args: { p_kind: string; p_project_id: string; p_values: Array<string> };
-        Returns: Json;
-      };
+      admin_match_identifiers: { Args: { p_kind: string; p_project_id: string; p_values: string[] }; Returns: Json };
       admin_nomination_actions: { Args: { p_actions: Json; p_project_id: string }; Returns: Json };
       admin_official_list_data: { Args: { p_election_id?: string; p_project_id: string }; Returns: Json };
       admin_pending_tasks: {
@@ -1721,7 +1715,7 @@ export type Database = {
         Returns: Json;
       };
       admin_pending_tasks_across: {
-        Args: { p_kind: string; p_limit: number; p_offset: number; p_project_ids: Array<string>; p_search: string };
+        Args: { p_kind: string; p_limit: number; p_offset: number; p_project_ids: string[]; p_search: string };
         Returns: Json;
       };
       admin_project_history: { Args: { p_limit?: number; p_offset?: number; p_project_id: string }; Returns: Json };
@@ -1749,18 +1743,18 @@ export type Database = {
       };
       admin_question_answer_counts: {
         Args: { p_project_id: string };
-        Returns: Array<{
+        Returns: {
           candidate_count: number;
           organization_count: number;
           question_id: string;
-        }>;
+        }[];
       };
       admin_question_answers_fit: {
         Args: { p_project_id: string; p_questions: Json };
-        Returns: Array<{
+        Returns: {
           external_id: string;
           fits: boolean;
-        }>;
+        }[];
       };
       admin_recovery_link_release: { Args: { p_email: string }; Returns: undefined };
       admin_recovery_link_request: { Args: { p_email: string }; Returns: Json };
@@ -1841,7 +1835,7 @@ export type Database = {
           p_category: string;
           p_limit: number;
           p_offset: number;
-          p_project_ids: Array<string>;
+          p_project_ids: string[];
           p_search: string;
           p_status: string;
         };
@@ -1852,6 +1846,7 @@ export type Database = {
       claim_admin_invitations: { Args: Record<PropertyKey, never>; Returns: Json };
       claim_invitations: { Args: { p_project_id: string }; Returns: Json };
       count_mail: { Args: { p_mail: string; p_project_id: string; p_sent: boolean }; Returns: undefined };
+      create_account: { Args: { p_allowed_features?: string[]; p_limits?: Json; p_name: string }; Returns: string };
       create_invitations: {
         Args: { p_confirm_entity: boolean; p_invitations: Json; p_project_id: string };
         Returns: Json;
@@ -1860,13 +1855,14 @@ export type Database = {
         Args: {
           p_account_id: string;
           p_default_locale: string;
-          p_locales?: Array<string>;
+          p_locales?: string[];
           p_name: string;
           p_subdomain?: string;
         };
         Returns: string;
       };
       custom_access_token_hook: { Args: { p_event: Json }; Returns: Json };
+      delete_account_invitation: { Args: { p_account_id: string; p_invitation_id: string }; Returns: undefined };
       delete_plan: { Args: { p_key: string }; Returns: undefined };
       delete_storage_object: { Args: { p_bucket: string; p_file_path: string }; Returns: undefined };
       dismiss_contestant_notice: { Args: { p_project_id: string; p_request_id: string }; Returns: undefined };
@@ -1913,7 +1909,7 @@ export type Database = {
       };
       get_entity_user_data: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
-        Returns: Array<{
+        Returns: {
           answers: Json;
           color: Json;
           confirmed: boolean;
@@ -1929,7 +1925,7 @@ export type Database = {
           sort_order: number;
           subtype: string;
           updated_at: string;
-        }>;
+        }[];
       };
       get_localized: { Args: { p_default_locale?: string; p_locale: string; p_val: Json }; Returns: string };
       get_nomination_parent_options: {
@@ -1949,7 +1945,7 @@ export type Database = {
           p_include_unconfirmed?: boolean;
           p_project_id: string;
         };
-        Returns: Array<{
+        Returns: {
           alliance_id: string;
           candidate_id: string;
           color: Json;
@@ -1981,7 +1977,7 @@ export type Database = {
           short_name: Json;
           sort_order: number;
           subtype: string;
-        }>;
+        }[];
       };
       get_public_app_settings: { Args: { p_project_id: string }; Returns: Json };
       get_questions: {
@@ -1997,7 +1993,7 @@ export type Database = {
           p_scope: Database['public']['Enums']['grant_scope_type'];
           p_target_type: Database['public']['Enums']['entity_type'];
         };
-        Returns: Array<Database['public']['Enums']['grant_permission']>;
+        Returns: Database['public']['Enums']['grant_permission'][];
       };
       identity_account_find: { Args: { p_match_value: string; p_placeholder_email: string }; Returns: Json };
       identity_entity_find_or_create: {
@@ -2015,7 +2011,7 @@ export type Database = {
         Args: { p_identifiers: Json; p_match_value: string; p_user_id: string };
         Returns: undefined;
       };
-      identity_provider_entity_types: { Args: { p_project_id: string }; Returns: Array<string> };
+      identity_provider_entity_types: { Args: { p_project_id: string }; Returns: string[] };
       invitation_code_claimant_email: { Args: { p_code: string; p_project_id: string }; Returns: string };
       invitation_code_status: { Args: { p_code: string; p_project_id: string }; Returns: string };
       invitation_link_release: { Args: { p_code?: string; p_email: string; p_project_id: string }; Returns: undefined };
@@ -2052,10 +2048,10 @@ export type Database = {
       };
       plans: { Args: Record<PropertyKey, never>; Returns: Json };
       project_admin_contact: { Args: { p_project_id: string }; Returns: Json };
-      project_allowed_features: { Args: { p_project_id: string }; Returns: Array<string> };
+      project_allowed_features: { Args: { p_project_id: string }; Returns: string[] };
       project_default_locale: { Args: { p_project_id: string }; Returns: string };
       project_entitlements: { Args: { p_project_id: string }; Returns: Json };
-      project_features: { Args: { p_project_id: string }; Returns: Array<string> };
+      project_features: { Args: { p_project_id: string }; Returns: string[] };
       project_for_host: { Args: { p_host: string }; Returns: string };
       project_locale_settings: { Args: { p_project_id: string }; Returns: Json };
       project_open_for_voters: { Args: { p_project_id: string }; Returns: boolean };
@@ -2068,7 +2064,7 @@ export type Database = {
       };
       purge_support_tickets: { Args: Record<PropertyKey, never>; Returns: number };
       recovery_link_request: { Args: { p_email: string; p_project_id: string }; Returns: Json };
-      referenced_storage_paths: { Args: { p_row: Json }; Returns: Array<string> };
+      referenced_storage_paths: { Args: { p_row: Json }; Returns: string[] };
       request_entity_name_change: {
         Args: {
           p_entity_id: string;
@@ -2083,19 +2079,12 @@ export type Database = {
       resume_project: { Args: { p_project_id: string; p_reason: string }; Returns: undefined };
       revoke_account_admin: { Args: { p_account_id: string; p_grant_id: string }; Returns: undefined };
       save_plan: {
-        Args: { p_features: Array<string>; p_is_default: boolean; p_key: string; p_limits: Json; p_name: string };
+        Args: { p_features: string[]; p_is_default: boolean; p_key: string; p_limits: Json; p_name: string };
         Returns: undefined;
       };
       send_email_hook: { Args: { event: Json }; Returns: Json };
       set_account_limits: {
-        Args: {
-          p_account_id: string;
-          p_allowed_features: Array<string>;
-          p_max_archived_projects: number;
-          p_max_daily_mails: number;
-          p_max_projects: number;
-          p_max_storage_bytes: number;
-        };
+        Args: { p_account_id: string; p_allowed_features: string[]; p_limits: Json };
         Returns: undefined;
       };
       set_admin_contact_opt_in: { Args: { p_opt_in: boolean; p_project_id: string }; Returns: undefined };
@@ -2109,12 +2098,12 @@ export type Database = {
         Returns: Json;
       };
       set_project_extras: {
-        Args: { p_features: Array<string>; p_limits: Json; p_project_id: string };
+        Args: { p_features: string[]; p_key: string; p_limits: Json; p_project_id: string };
         Returns: undefined;
       };
-      set_project_features: { Args: { p_features: Array<string>; p_project_id: string }; Returns: undefined };
+      set_project_features: { Args: { p_features: string[]; p_project_id: string }; Returns: undefined };
       set_project_locales: {
-        Args: { p_default_locale: string; p_locales: Array<string>; p_project_id: string };
+        Args: { p_default_locale: string; p_locales: string[]; p_project_id: string };
         Returns: undefined;
       };
       set_project_plan: { Args: { p_plan_key: string; p_project_id: string }; Returns: undefined };
@@ -2127,14 +2116,11 @@ export type Database = {
           p_account_admin_email?: string;
           p_account_name: string;
           p_admin_email?: string;
-          p_allowed_features?: Array<string>;
+          p_allowed_features?: string[];
           p_default_locale: string;
           p_key: string;
-          p_locales?: Array<string>;
-          p_max_archived_projects?: number;
-          p_max_daily_mails?: number;
-          p_max_projects?: number;
-          p_max_storage_bytes?: number;
+          p_limits?: Json;
+          p_locales?: string[];
           p_project_name: string;
           p_subdomain?: string;
         };
@@ -2157,7 +2143,10 @@ export type Database = {
       support_ticket_claim_notification: { Args: { p_ticket_id: string }; Returns: Json };
       support_ticket_notification_failed: { Args: { p_ticket_id: string }; Returns: undefined };
       support_ticket_notification_sent: { Args: { p_ticket_id: string }; Returns: undefined };
-      suspend_account: { Args: { p_account_id: string; p_reason: string }; Returns: undefined };
+      suspend_account: {
+        Args: { p_account_id: string; p_reason: string; p_spare_protected?: boolean };
+        Returns: undefined;
+      };
       suspend_project: { Args: { p_project_id: string; p_reason: string }; Returns: undefined };
       update_entity_properties: {
         Args: {
@@ -2198,7 +2187,6 @@ export type Database = {
         Returns: undefined;
       };
       validate_image: { Args: { p_val: Json }; Returns: undefined };
-      withdraw_account_invitation: { Args: { p_account_id: string; p_invitation_id: string }; Returns: undefined };
       withdraw_project_template: { Args: { p_project_id: string }; Returns: undefined };
     };
     Enums: {

@@ -15,7 +15,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (32);
+  plan (39);
 
 SELECT
   create_test_data ();
@@ -42,7 +42,11 @@ CREATE FUNCTION pg_temp.limit_a (
 BEGIN
   PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
   PERFORM set_config('role', 'service_role', true);
-  PERFORM public.set_account_limits(test_id('account_a'), NULL, NULL, p_archived, p_bytes, p_mails);
+  PERFORM public.set_account_limits(
+    test_id('account_a'),
+    jsonb_strip_nulls(jsonb_build_object('max_archived_projects', p_archived, 'max_storage_bytes', p_bytes, 'max_daily_mails', p_mails)),
+    NULL
+  );
   PERFORM reset_role();
 END;
 $fn$;
@@ -64,11 +68,15 @@ END;
 $fn$;
 
 -- The answer of storage_has_room to a signed-in user.
-CREATE FUNCTION pg_temp.has_room (p_project text, p_bytes bigint) RETURNS boolean LANGUAGE plpgsql AS $fn$
+CREATE FUNCTION pg_temp.has_room (
+  p_project text,
+  p_bytes bigint,
+  p_user text DEFAULT 'candidate_a'
+) RETURNS boolean LANGUAGE plpgsql AS $fn$
 DECLARE
   v_room boolean;
 BEGIN
-  PERFORM set_test_user('authenticated', test_user_id('candidate_a'), test_user_grants('candidate_a'));
+  PERFORM set_test_user('authenticated', test_user_id(p_user), test_user_grants(p_user));
   v_room := public.storage_has_room(p_project, p_bytes);
   PERFORM reset_role();
   RETURN v_room;
@@ -211,6 +219,16 @@ SELECT
     ],
     ARRAY[TRUE, FALSE, TRUE, TRUE, TRUE],
     'ACCOUNT-USAGE: a file fits up to the limit exactly, and neither another account nor an unknown folder is held to it'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.has_room (test_id ('project_a')::text, 201, 'admin_a'),
+      pg_temp.has_room (test_id ('project_a')::text, 201, 'candidate_b')
+    ],
+    ARRAY[FALSE, TRUE],
+    'ACCOUNT-USAGE: a user of another account is told nothing of the limit'
   );
 
 SELECT
@@ -378,6 +396,167 @@ SELECT
     'ACCOUNT-USAGE: a project of no account has the deployment''s limit alone'
   );
 
+-- A deleted project's mails still count.
+DELETE FROM private.mail_allowance_takes;
+
+INSERT INTO
+  public.projects (id, account_id, name)
+VALUES
+  (
+    '00000000-0000-4000-8000-0000000000a3',
+    test_id ('account_a'),
+    'Project A3'
+  );
+
+SELECT
+  ok (
+    public.mail_allowance_take ('00000000-0000-4000-8000-0000000000a3', 7, 100),
+    'ACCOUNT-USAGE: a project sends seven mails'
+  );
+
+DELETE FROM public.projects
+WHERE
+  id = '00000000-0000-4000-8000-0000000000a3';
+
+SELECT
+  is (
+    private.account_daily_mails (test_id ('account_a')),
+    7::bigint,
+    'ACCOUNT-USAGE: they count against the account once the project is deleted'
+  );
+
+-- A mailing that stands still, started 25 hours ago with five recipients, two of them sent to.
+DELETE FROM private.mail_allowance_takes;
+
+INSERT INTO
+  private.mailings (
+    id,
+    project_id,
+    entity_type,
+    group_ids,
+    status,
+    active_at
+  )
+VALUES
+  (
+    '99500000-0000-4000-8000-000000000001',
+    test_id ('project_a'),
+    'candidate',
+    '{}',
+    'sending',
+    now() - interval '25 hours'
+  );
+
+INSERT INTO
+  private.mailing_recipients (
+    mailing_id,
+    email_hash,
+    position,
+    entity_id,
+    status
+  )
+SELECT
+  '99500000-0000-4000-8000-000000000001',
+  'hash-' || n,
+  n,
+  test_id ('candidate_a'),
+  CASE
+    WHEN n <= 2 THEN 'sent'
+    ELSE 'waiting'
+  END
+FROM
+  generate_series(1, 5) n;
+
+INSERT INTO
+  private.mail_allowance_takes (
+    account_id,
+    project_id,
+    mailing_id,
+    mails,
+    taken_at
+  )
+VALUES
+  (
+    test_id ('account_a'),
+    test_id ('project_a'),
+    '99500000-0000-4000-8000-000000000001',
+    5,
+    now() - interval '25 hours'
+  );
+
+-- Continues it; the state, and what the project may still send afterwards.
+CREATE FUNCTION pg_temp.continue () RETURNS text LANGUAGE plpgsql AS $fn$
+DECLARE
+  v_state text := pg_temp.state_as(
+    'admin_a',
+    format('SELECT public.admin_continue_mailing(%L, ''99500000-0000-4000-8000-000000000001'')', test_id('project_a'))
+  );
+BEGIN
+  RETURN v_state || ' ' || public.mail_allowance_left(test_id('project_a'), 20);
+END;
+$fn$;
+
+UPDATE public.projects
+SET
+  status = 'suspended'
+WHERE
+  id = test_id ('project_a');
+
+SELECT
+  is (
+    pg_temp.continue (),
+    '00000 20',
+    'ACCOUNT-USAGE: a mailing continued in a suspended project, which sends nothing, counts nothing'
+  );
+
+UPDATE public.projects
+SET
+  status = 'active'
+WHERE
+  id = test_id ('project_a');
+
+UPDATE private.mailings
+SET
+  active_at = now() - interval '1 hour'
+WHERE
+  id = '99500000-0000-4000-8000-000000000001';
+
+SELECT
+  is (
+    pg_temp.continue (),
+    '00000 17',
+    'ACCOUNT-USAGE: a mailing continued after a day counts its waiting recipients on the new day'
+  );
+
+UPDATE private.mailings
+SET
+  active_at = now() - interval '1 hour'
+WHERE
+  id = '99500000-0000-4000-8000-000000000001';
+
+UPDATE private.mailing_recipients
+SET
+  status = 'sent'
+WHERE
+  mailing_id = '99500000-0000-4000-8000-000000000001'
+  AND position = 3;
+
+SELECT
+  is (
+    pg_temp.continue (),
+    '00000 17',
+    'ACCOUNT-USAGE: continued again the same day it counts nothing more'
+  );
+
+SELECT
+  is (
+    private.account_daily_mails (test_id ('account_a')),
+    3::bigint,
+    'ACCOUNT-USAGE: and the old count is gone'
+  );
+
+DELETE FROM private.mail_allowance_takes;
+
 -- =====================================================================
 -- Section 4: the news of projects
 -- =====================================================================
@@ -430,7 +609,7 @@ BEGIN
   v_page := public.admin_project_news(p_offset, p_limit);
   PERFORM reset_role();
   RETURN concat(v_page ->> 'total', ': ', (
-    SELECT string_agg(concat_ws(' ', r.item ->> 'kind', r.item ->> 'name', r.item ->> 'account_name', r.item ->> 'actor_email'), ', ' ORDER BY r.position)
+    SELECT string_agg(concat_ws(' ', r.item ->> 'kind', r.item ->> 'name', r.item ->> 'account_name', r.item ->> 'actor_email', r.item ->> 'actor_scope'), ', ' ORDER BY r.position)
     FROM jsonb_array_elements(v_page -> 'rows') WITH ORDINALITY AS r (item, position)
   ));
 END;
@@ -439,7 +618,7 @@ $fn$;
 SELECT
   is (
     pg_temp.news_as ('super_admin', 0, 20),
-    '3: created Project B Account B, opened Renamed Account A admin_a@test.com, created Renamed Account A account_admin_a@test.com',
+    '3: created Project B Account B, opened Renamed Account A admin_a@test.com, created Renamed Account A account_admin_a@test.com account',
     'ACCOUNT-USAGE: a global admin reads each project''s creation and first opening, newest first'
   );
 
@@ -453,7 +632,7 @@ SELECT
 SELECT
   is (
     pg_temp.news_as ('account_admin_a', 0, 20),
-    '2: opened Renamed Account A admin_a@test.com, created Renamed Account A account_admin_a@test.com',
+    '2: opened Renamed Account A admin_a@test.com, created Renamed Account A account_admin_a@test.com account',
     'ACCOUNT-USAGE: an account''s admin reads the news of that account alone'
   );
 

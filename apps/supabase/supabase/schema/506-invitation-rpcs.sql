@@ -27,9 +27,9 @@
 -- - identity_entity_find_or_create() - the entity an identity provider's user registered in a project, found or created
 -- - private.access_caller_take_in() - count one anonymous account-access operation against the limit of the address it came from
 -- - access_caller_take(), access_caller_take_central() - that count for a request in one project, and for one that names no project
--- - private.claim_open_invitations() - turn the caller's open invitations into grants, in one project or in every project that is not archived
--- - claim_invitations() - turn the caller's open invitations in one project into grants
--- - claim_admin_invitations() - turn the caller's open project-scope invitations in every project that is not archived into grants
+-- - private.claim_open_invitations() - turn the caller's open invitations into grants, those to administer an account and those in one project or in every project that is not archived
+-- - claim_invitations() - turn the caller's open invitations in one project, and those to administer an account, into grants
+-- - claim_admin_invitations() - turn the caller's open project-scope invitations in every project that is not archived, and those to administer an account, into grants
 --
 -- The four `invitation_*` functions, access_caller_take, access_caller_take_central, recovery_link_request, admin_recovery_link_request, admin_recovery_link_release, the two `email_confirmation_*` functions, email_invitation_hold and the two `identity_*` functions are the service role's: an Edge Function calls them with values a visitor typed or an identity provider asserted, and no API role can execute them. claim_invitations and claim_admin_invitations are the signed-in user's and nobody else's.
 --
@@ -643,6 +643,7 @@ service_role;
 -- - `support-mail:<project id>` counts the notifications of new support tickets sent for one project, ten per hour, taken by the notification claim in 513-support-ticket-rpcs.sql.
 -- - `invitation-mail:<invitation id>` counts the mails of one invitation to the Admin App, one a minute, taken by `admin_invitation_mail_request` (529-admin-invitation-mail.sql), which also counts in `link-address:`.
 -- - `invitation-mailer:<user id>` counts the invitation mails one signed-in user has sent, a hundred a day, taken by the same function.
+-- - `invitation-mail-account:<account id>` counts the invitation mails of one account, its projects' included, a hundred a day, taken by the same function.
 --
 -- Only a `caller:`, a `feedback:` or a `support:` key holds an address in clear, and each only until the next take of its form after its window has ended: each take of `access_caller_take` or `access_caller_take_central` deletes the `caller:` rows whose window has ended, each feedback insert the `feedback:` rows and each ticket filing the `support:` rows whose window has ended. Every other address is hashed by private.email_hash. A `link:`, `link-address:` or `link-central:` key is taken only for an address a mail would go to, a `code-bind:` key only for an open code row, which also bounds how many addresses a code holder can make a mail go to, a `code:` key only for a code that names a claimed row, and a `confirm:` key only for an account the service role read from a signed-in caller's own token that registered in the project the request names, whose count also bounds the `confirm-address:` keys that account's requests can take; so a caller cannot fill the table with keys of its own making. A `caller:`, a `feedback:` and a `support:` key are the three keys derived from a request header. A `caller:` key is taken only from an address Cloudflare names, which a caller cannot choose, and, unless it is a `caller:central:` key, only for a project that exists. A `feedback:` or a `support:` key is taken from that address behind Cloudflare and otherwise from the `x-forwarded-for` hop the gateway appends, which a caller cannot choose either; a `support:` key only for a project that exists and is not archived.
 --
@@ -988,7 +989,7 @@ $$;
 --------------------------------------------------------------------------------
 -- invitation_is_open: is this invitation unclaimed and unexpired?
 --
--- Open is `claimed_at IS NULL` and no `expires_at`, or one still in the future. Stated once for the functions that read open rows: invitation_link_release, email_holds_allowed_invitation, email_invitation_hold and claim_open_invitations. invitation_code_status tells the closed states apart by itself, because it answers them differently.
+-- Open is `claimed_at IS NULL` and no `expires_at`, or one still in the future. Stated once for the functions that read open rows: invitation_link_release, email_holds_allowed_invitation, email_invitation_hold, claim_open_invitations and remove_left_over_users (309-user-removals.sql). invitation_code_status tells the closed states apart by itself, because it answers them differently.
 --
 -- It runs as its caller. The callers are definer functions, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
@@ -1950,7 +1951,7 @@ public.email_invitation_hold (uuid, text) TO service_role;
 --------------------------------------------------------------------------------
 -- claim_open_invitations: turn the caller's open invitations into grants
 --
--- The one body of the two claims below: claim_invitations, which claims in one project, and claim_admin_invitations, which claims the project-scope invitations of every project.
+-- The one body of the two claims below: claim_invitations, which claims in one project, and claim_admin_invitations, which claims the project-scope invitations of every project. Either also claims the invitations to administer an account (private.account_invitations).
 --
 -- WHAT IT TRUSTS. One thing: the caller's own confirmed address, read from the caller's row of auth.users, which is the row `auth.uid()` names. A user whose `email_confirmed_at` is null, or whose address is blank, claims nothing. An account whose app metadata names an identity provider claims nothing either, whatever its address: such an account was created by an identity provider, and its address is not what decides who the person is.
 --

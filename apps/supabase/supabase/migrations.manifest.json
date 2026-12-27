@@ -324,6 +324,14 @@
     {
       "file": "00080_subdomain_check_and_invitation_mail.sql",
       "sha256": "1fb2200aab64d50c643c653d09e1934b84ec1a7bb13bb1719d078cfd0b8f2c29"
+    },
+    {
+      "file": "00081_account_limits_by_key.sql",
+      "sha256": "eda5a615ed9c2117ba4e929ec649d47d5b347b4ad6ec559a450e8c782e01d8ed"
+    },
+    {
+      "file": "00082_extras_by_key.sql",
+      "sha256": "74e9abd069c5697e93871f17ec0c70b1b44428ce562fb1801a5ca3e24ccaf6e3"
     }
   ]
 }

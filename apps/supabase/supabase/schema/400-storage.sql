@@ -6,6 +6,7 @@
 -- - 102-entities.sql (candidates, organizations, factions, alliances)
 -- - 103-questions.sql (question_categories, questions)
 -- - 104-nominations.sql (nominations)
+-- - 308-account-limits.sql (private.account_limit)
 -- - 301-auth-functions.sql (user_can, and the visibility helpers project_open_for_voters, entity_has_confirmed_nomination and nomination_entities_confirmed)
 --
 -- Provides:
@@ -19,6 +20,7 @@
 -- - storage_path_is_public() - whether the object at a path is anon-readable; the tables' visibility rule, asked of a path
 -- - private.platform_request() - the base URL and the key header of a request the database sends to the platform's own API
 -- - private.edge_function_request() - queue one request to an Edge Function
+-- - private.storage_object_delete() - ask the Storage API to delete one object
 -- - delete_storage_object() - delete one whitelisted object via the Storage API (pg_net)
 -- - referenced_storage_paths() - the object paths a row still references
 -- - cleanup_entity_storage_files() - AFTER DELETE trigger for entity tables
@@ -95,7 +97,7 @@ $$;
 --
 -- True for an account without that limit and for a folder that names no project, which the other policies refuse. An account at its limit takes no file, whatever its size; an unknown size counts as 0. Files stored at the same moment do not see one another, so an account can pass its limit by those.
 --
--- The policy on storage.objects asks it, and so does the app, to tell this refusal from another. It answers any signed-in caller, and says of a project only whether a file fits.
+-- The policy on storage.objects asks it, and so does the app, to tell this refusal from another. It answers whoever may read the structure of the project, which every grant that may upload there lets them; anyone else gets true, as for a project whose account has no limit.
 --
 -- SECURITY DEFINER because no API role reads the limits, and the caller may not read every file of the account.
 --------------------------------------------------------------------------------
@@ -103,11 +105,13 @@ CREATE OR REPLACE FUNCTION public.storage_has_room (p_project text, p_bytes bigi
 SET
   search_path = '' AS $$
   SELECT COALESCE((
-    SELECT u.stored < l.max_storage_bytes AND u.stored + GREATEST(COALESCE(p_bytes, 0), 0) <= l.max_storage_bytes
+    SELECT u.stored < l.max AND u.stored + GREATEST(COALESCE(p_bytes, 0), 0) <= l.max
     FROM public.projects p
-    JOIN private.account_limits l ON l.account_id = p.account_id
-    CROSS JOIN LATERAL (SELECT private.account_stored_bytes(l.account_id) AS stored) u
-    WHERE p.id::text = lower(p_project) AND l.max_storage_bytes IS NOT NULL
+    CROSS JOIN LATERAL (SELECT private.account_limit(p.account_id, 'max_storage_bytes') AS max) l
+    CROSS JOIN LATERAL (SELECT private.account_stored_bytes(p.account_id) AS stored) u
+    WHERE p.id::text = lower(p_project)
+      AND public.user_can('project', p.id, 'project.read_structure')
+      AND l.max IS NOT NULL
   ), true);
 $$;
 
@@ -132,7 +136,7 @@ service_role;
 --------------------------------------------------------------------------------
 -- storage_path_can: may this caller do this verb to this path, at this scope?
 --
--- The storage layer's whole authority decision, delegated to `user_can` (301-auth-functions.sql) with the path's scope and id, and at entity scope with the entity type the type segment names. Fourteen of the fifteen policies on storage.objects call it and carry no predicate of their own; the anon read routes through storage_path_is_public instead, for the reason stated there.
+-- The storage layer's whole authority decision, delegated to `user_can` (301-auth-functions.sql) with the path's scope and id, and at entity scope with the entity type the type segment names. Fourteen of the fifteen permissive policies on storage.objects call it and carry no predicate of their own; the anon read routes through storage_path_is_public instead, for the reason stated there.
 --
 -- The mapping describes the storage layout. For each of the eleven values the type segment can take (the ten tables carrying `cleanup_entity_storage_files`, whose path prefix is TG_TABLE_NAME, plus `project` for the project-level path), it names the permission that table's own policies ask, and `user_can` answers it. The role x permission matrix lives only in `grant_role_permissions`. An unrecognised segment denies.
 --
@@ -205,6 +209,11 @@ BEGIN
   END IF;
 
   v_project_id := p_project::uuid;
+
+  -- Files are counted and cleaned up under the folder written in this form alone.
+  IF p_verb = 'write' AND p_project <> v_project_id::text THEN
+    RETURN false;
+  END IF;
 
   -- The project-level path names no row, so there is nothing to pair it against.
   IF p_scope = 'project' AND p_type = 'project' THEN
@@ -389,7 +398,7 @@ $$;
 --
 -- Every policy below is a bucket comparison plus helper calls and nothing else: none re-derives a rule `user_can` answers, names an entity type, compares an identity column or reads a publication flag.
 --
--- Two questions, two functions. `storage_path_can` answers authority (may this caller do this verb to this path) and delegates to `user_can`; `storage_path_is_public` answers visibility (is this path's object public at all). The fourteen authenticated policies ask the first and the anon policy asks the second, because `user_can` denies every anon caller. The authenticated read of the public bucket also asks the second, since either answer admits that read.
+-- Two questions, two functions. `storage_path_can` answers authority (may this caller do this verb to this path) and delegates to `user_can`; `storage_path_is_public` answers visibility (is this path's object public at all). The fourteen permissive policies of `authenticated` ask the first and the anon policy asks the second, because `user_can` denies every anon caller. The authenticated read of the public bucket also asks the second, since either answer admits that read.
 --
 -- Each write verb has an entity-scope and a project-scope policy per bucket, and PostgreSQL ORs them. The scope literal is the only difference within a pair: with the bucket literal replaced, a verb's expressions reduce to one string per scope, which 20-storage-authority.test.sql asserts from `pg_policies`.
 --
@@ -485,9 +494,7 @@ SELECT
   );
 
 -- =====================================================================
--- The twelve write policies: three verbs x two scopes x two buckets
---
--- Each name leads with the scope its helper call asks at (`entity_` or `project_`), not with an entity type or an actor: the entity type is an argument of the helper, and the project-scope write permissions are held by project editors as well as admins.
+-- The account's storage limit, for both buckets
 -- =====================================================================
 -- Restrictive: whatever a caller may write, a new or replaced file has to fit in what the project's account may store. The Storage API asks before it takes the file and states its size as `contentLength`.
 CREATE POLICY "account_storage_limit" ON storage.objects AS RESTRICTIVE FOR INSERT TO authenticated
@@ -506,6 +513,11 @@ WITH
     )
   );
 
+-- =====================================================================
+-- The twelve write policies: three verbs x two scopes x two buckets
+--
+-- Each name leads with the scope its helper call asks at (`entity_` or `project_`), not with an entity type or an actor: the entity type is an argument of the helper, and the project-scope write permissions are held by project editors as well as admins.
+-- =====================================================================
 CREATE POLICY "entity_insert_public_assets" ON storage.objects FOR INSERT TO authenticated
 WITH
   CHECK (
@@ -833,9 +845,55 @@ FROM
   service_role;
 
 --------------------------------------------------------------------------------
+-- private.storage_object_delete: ask the Storage API to delete one object, and answer whether it was asked
+--
+-- Sends `DELETE <p_base_url>/storage/v1/object/<p_bucket>/<p_path>` with p_headers, both from private.platform_request, through pg_net, which sends it once the transaction commits. The one place such a URL is built. The path is percent-encoded byte by byte, so each name stays inside its path segment whatever it holds; a path with an empty, `.` or `..` segment, which a URL would resolve to another path, raises a WARNING and is not sent.
+--
+-- The request carries the secret key, so no API role may execute this: only definer functions call it, as the owner.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.storage_object_delete (
+  p_base_url text,
+  p_headers jsonb,
+  p_bucket text,
+  p_path text
+) RETURNS boolean LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+DECLARE
+  v_path text;
+BEGIN
+  IF p_path ~ '(^|/)\.{0,2}(/|$)' THEN
+    RAISE WARNING 'Storage cleanup refused a path that a URL resolves to another: bucket %, path %', p_bucket, p_path;
+    RETURN false;
+  END IF;
+
+  SELECT string_agg(
+    CASE WHEN c.symbol ~ '^[A-Za-z0-9._/-]$' THEN c.symbol
+      ELSE regexp_replace(upper(encode(convert_to(c.symbol, 'UTF8'), 'hex')), '(..)', '%\1', 'g')
+    END, '' ORDER BY c.position
+  ) INTO v_path
+  FROM regexp_split_to_table(p_path, '') WITH ORDINALITY AS c (symbol, position);
+
+  PERFORM net.http_delete(
+    url := p_base_url || '/storage/v1/object/' || p_bucket || '/' || v_path,
+    headers := p_headers
+  );
+  RETURN true;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.storage_object_delete (text, jsonb, text, text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
 -- delete_storage_object: delete one object via the Storage API
 --
--- One object per call, through the single-object route: `DELETE <storage_config.supabase_url>/storage/v1/object/<bucket>/<path>`, sent by pg_net with the key header of private.platform_request. The bulk route accepts only a DELETE with a JSON body, which pg_net's `http_delete` cannot send. Storage never expands a folder prefix, so a caller that means a folder enumerates its objects and calls this once per object.
+-- One object per call, through the single-object route: `DELETE <storage_config.supabase_url>/storage/v1/object/<bucket>/<path>`, sent by private.storage_object_delete with the key header of private.platform_request. The bulk route accepts only a DELETE with a JSON body, which pg_net's `http_delete` cannot send. Storage never expands a folder prefix, so a caller that means a folder enumerates its objects and calls this once per object.
 --
 -- The path is untrusted and goes into a URL sent with the secret key: a stored image path is written by the entity's own editor, and pg_net (libcurl) resolves `..` segments before sending and keeps a query string, so an unchecked path could reach any Storage route, or with enough `..` any Kong route, as a service-role request. So before any URL is built, the bucket must be `public-assets` or `private-assets` and the path must match the upload convention exactly: `<uuid>/<table>/<uuid>/<uuid>.<ext>`, every uuid canonical lowercase, `<table>` one of the ten tables that carry the cleanup triggers, and `<ext>` one of `jpg jpeg png webp gif avif` (the `ALLOWED_IMAGE_EXTENSIONS` set in `supabaseDataWriter.ts`). Anything else, including a folder prefix, a dev-seed name that is not a uuid, an uppercase uuid or a trailing slash, raises a WARNING and sends nothing. A legitimate object under another name is therefore never deleted: that leak is recoverable, where a forged delete is not.
 --
@@ -871,10 +929,7 @@ BEGIN
     RETURN;
   END IF;
 
-  PERFORM net.http_delete(
-    url := v_base_url || '/storage/v1/object/' || p_bucket || '/' || p_file_path,
-    headers := v_headers
-  );
+  PERFORM private.storage_object_delete(v_base_url, v_headers, p_bucket, p_file_path);
 EXCEPTION
   WHEN OTHERS THEN
     RAISE WARNING 'Storage cleanup failed for %/%: %', p_bucket, p_file_path, SQLERRM;
@@ -931,7 +986,7 @@ FROM
 --
 -- `starts_with`, not LIKE. `_` is a LIKE wildcard and two of the ten tables carry it (`constituency_groups`, `question_categories`), so `name LIKE prefix || '%'` would also match a lookalike folder such as `<project>/constituencyXgroups/<id>/`. `starts_with` compares the prefix literally.
 --
--- Every name still passes the whitelist. Each enumerated name goes through `delete_storage_object`'s bucket and upload-convention check, so a stray name in the folder (a `notes.txt`, a dev-seed name that is not a uuid) is left in place with a WARNING: a leak, never a destroy. The enumeration never leaves the deleted row's own folder, and no second URL-building path exists.
+-- Every name still passes the whitelist. Each enumerated name goes through `delete_storage_object`'s bucket and upload-convention check, so a stray name in the folder (a `notes.txt`, a dev-seed name that is not a uuid) is left in place with a WARNING: a leak, never a destroy. The enumeration never leaves the deleted row's own folder, and private.storage_object_delete alone builds the URL.
 --
 -- One `storage.objects` scan per deleted row, so a bulk delete of many entities scans once per row. A row deleted by its project's cascade is left to cleanup_project_storage_files, which scans once for the whole project.
 --------------------------------------------------------------------------------
@@ -1020,7 +1075,7 @@ FROM
 --
 -- An object belongs to the project its first path segment names. Every object of `public-assets` and `private-assets` whose project does not exist is deleted, one single-object DELETE each through pg_net, and the number of requests is returned. With `p_project_id`, only that project's objects are looked at. An object of an existing project is never touched, and neither is one whose first segment is no uuid.
 --
--- The names are not held to delete_storage_object's upload convention, because the folder of a project also holds files outside it, the project's own under `<project>/project/` among them. Each name is percent-encoded byte by byte instead, so it stays inside its path segment whatever it holds; a name with an empty, `.` or `..` segment, which a URL would resolve to another path, is left in place with a WARNING.
+-- The names are not held to delete_storage_object's upload convention, because the folder of a project also holds files outside it, the project's own under `<project>/project/` among them. private.storage_object_delete keeps each inside its own path instead, and leaves one it cannot in place with a WARNING.
 --
 -- A request the platform does not serve is made again by the next call, since the object's row is still there. Degrades to a WARNING and no request when `storage_config` lacks `supabase_url` or `secret_key`.
 --
@@ -1033,7 +1088,6 @@ DECLARE
   v_base_url text;
   v_headers jsonb;
   v_object record;
-  v_path text;
   v_count integer := 0;
 BEGIN
   FOR v_object IN
@@ -1056,23 +1110,9 @@ BEGIN
       END IF;
     END IF;
 
-    IF v_object.name ~ '(^|/)\.{0,2}(/|$)' THEN
-      RAISE WARNING 'Storage cleanup refused a path that a URL resolves to another: bucket %, path %', v_object.bucket_id, v_object.name;
-      CONTINUE;
+    IF private.storage_object_delete(v_base_url, v_headers, v_object.bucket_id, v_object.name) THEN
+      v_count := v_count + 1;
     END IF;
-
-    SELECT string_agg(
-      CASE WHEN c.symbol ~ '^[A-Za-z0-9._/-]$' THEN c.symbol
-        ELSE regexp_replace(upper(encode(convert_to(c.symbol, 'UTF8'), 'hex')), '(..)', '%\1', 'g')
-      END, '' ORDER BY c.position
-    ) INTO v_path
-    FROM regexp_split_to_table(v_object.name, '') WITH ORDINALITY AS c (symbol, position);
-
-    PERFORM net.http_delete(
-      url := v_base_url || '/storage/v1/object/' || v_object.bucket_id || '/' || v_path,
-      headers := v_headers
-    );
-    v_count := v_count + 1;
   END LOOP;
 
   RETURN v_count;

@@ -4,7 +4,7 @@
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_create_user, test_id, test_user_id, test_user_grants, set_test_user, reset_role)
--- - 309-account-removals.sql
+-- - 309-user-removals.sql
 BEGIN;
 
 SET
@@ -53,7 +53,7 @@ CREATE FUNCTION pg_temp.left_over () RETURNS text[] LANGUAGE sql AS $fn$
 $fn$;
 
 CREATE FUNCTION pg_temp.noted () RETURNS text[] LANGUAGE sql AS $fn$
-  SELECT array_agg(p.name ORDER BY p.name) FROM person p JOIN private.account_removals r ON r.user_id = p.id;
+  SELECT array_agg(p.name ORDER BY p.name) FROM person p JOIN private.user_removals r ON r.user_id = p.id;
 $fn$;
 
 INSERT INTO
@@ -227,7 +227,7 @@ SELECT
 
 SELECT
   is (
-    private.remove_left_over_accounts (),
+    private.remove_left_over_users (),
     0,
     'LEFT-OVER-ACCOUNTS: nobody is removed at once'
   );
@@ -238,7 +238,7 @@ SELECT
     'LEFT-OVER-ACCOUNTS: an account with access to another project loses its note'
   );
 
-UPDATE private.account_removals
+UPDATE private.user_removals
 SET
   noted_at = now() - interval '29 days 23 hours'
 WHERE
@@ -246,7 +246,7 @@ WHERE
 
 SELECT
   is (
-    private.remove_left_over_accounts (),
+    private.remove_left_over_users (),
     0,
     'LEFT-OVER-ACCOUNTS: nobody is removed before 30 days have passed'
   );
@@ -261,7 +261,7 @@ VALUES
     'editor'
   );
 
-UPDATE private.account_removals
+UPDATE private.user_removals
 SET
   noted_at = now() - interval '30 days'
 WHERE
@@ -269,7 +269,7 @@ WHERE
 
 SELECT
   is (
-    private.remove_left_over_accounts (),
+    private.remove_left_over_users (),
     6,
     'LEFT-OVER-ACCOUNTS: after 30 days the accounts without access are removed'
   );
@@ -296,7 +296,7 @@ WHERE
 
 SELECT
   is (
-    private.remove_left_over_accounts (),
+    private.remove_left_over_users (),
     1,
     'LEFT-OVER-ACCOUNTS: that account is removed once its invitation has expired'
   );
@@ -316,12 +316,12 @@ SELECT
       WHERE
         has_function_privilege(
           r.name,
-          'private.remove_left_over_accounts()',
+          'private.remove_left_over_users()',
           'execute'
         )
         OR has_function_privilege(
           r.name,
-          'public.note_accounts_of_deleted_project()',
+          'public.note_users_of_deleted_project()',
           'execute'
         )
     ),
@@ -337,7 +337,7 @@ SELECT
       WHERE
         has_table_privilege(
           r.name,
-          'private.account_removals',
+          'private.user_removals',
           'select, insert, update, delete'
         )
     ),

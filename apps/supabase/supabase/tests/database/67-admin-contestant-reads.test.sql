@@ -16,7 +16,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (119);
+  plan (120);
 
 SELECT
   create_test_data ();
@@ -1317,6 +1317,61 @@ SELECT
     'identifier.reveal by admin_a@test.com',
     'ADMIN-READS: the reveal writes one audit row, shown in the history with the acting admin''s address'
   );
+
+SELECT
+  reset_role ();
+
+INSERT INTO
+  public.admin_audit_log (
+    project_id,
+    actor_id,
+    entity_type,
+    entity_id,
+    action
+  )
+VALUES
+  (
+    test_id ('project_a'),
+    test_user_id ('super_admin'),
+    'candidate',
+    pg_temp.tid ('cand_idp'),
+    'link.copy'
+  );
+
+SELECT
+  set_config('role', 'service_role', true);
+
+SELECT
+  is (
+    (
+      SELECT
+        h -> 'actor_email'
+      FROM
+        jsonb_array_elements(
+          public.admin_contestant_account (
+            test_id ('project_a'),
+            'candidate',
+            pg_temp.tid ('cand_idp'),
+            NULL,
+            10
+          ) -> 'history'
+        ) h
+      WHERE
+        h ->> 'action' = 'link.copy'
+    ),
+    'null'::jsonb,
+    'ADMIN-READS: a global admin''s address is not shown in the history'
+  );
+
+SELECT
+  reset_role ();
+
+DELETE FROM public.admin_audit_log
+WHERE
+  action = 'link.copy';
+
+SELECT
+  set_config('role', 'service_role', true);
 
 -- =====================================================================
 -- LINK

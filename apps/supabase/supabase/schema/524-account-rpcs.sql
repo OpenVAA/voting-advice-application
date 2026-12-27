@@ -4,11 +4,15 @@
 -- - private.require_operator() - refuse a caller who does not operate the deployment
 -- - private.effective_project_features() - the feature keywords a project may use now
 -- - set_account_limits() - set what an account may hold
+-- - private.require_account() - lock an account, or refuse one that does not exist
+-- - private.change_suspension() - add or lift one reason, for the four functions below
 -- - suspend_account(), resume_account() - add or lift one reason an account is suspended
 -- - suspend_project(), resume_project() - add or lift one reason a project is suspended
--- - set_up_account() - create an account with its first project and that project's first admin invitation, once per key
+-- - create_account() - create an account with its limits
+-- - set_up_account() - create an account with its first project and the first admins' invitations, once per key
 -- - add_project_subdomain() - give a project one more host under the tenant zone
 -- - subdomain_availability() - whether a project of an account could take a label under the tenant zone
+-- - private.actor_scope(), private.shown_actor_email() - what a list says of who acted, and what it keeps from a caller who may not know them
 -- - admin_accounts() - one page of the accounts the caller manages
 -- - admin_project_news() - the newest projects and first openings to voters the caller may manage
 -- - admin_projects() - one page of the projects the caller administers, with their hosts, features and suspension reasons
@@ -21,11 +25,13 @@
 -- - 306-project-domains.sql (public.project_domains, private.subdomain_label_refusal)
 -- - 307-audit-triggers.sql (private.audit_append)
 -- - 308-account-limits.sql (private.account_limits, private.suspensions, private.lock_account, private.suspension_reasons)
+-- - 114-entitlements.sql (private.feature_allowed, private.voter_app_protected)
 -- - 506-invitation-rpcs.sql (create_invitations)
 -- - 509-admin-nomination-review-rpcs.sql (private.pending_tasks_page)
 -- - 400-storage.sql (private.account_stored_bytes)
 -- - 521-admin-mailing-rpcs.sql (private.account_daily_mails)
--- - 510-tenancy-rpcs.sql (private.project_create, private.require_project_permission)
+-- - 510-tenancy-rpcs.sql (private.project_create, private.require_project_permission, private.require_account_permission)
+-- - 526-account-people-rpcs.sql (private.account_invitation_create, read when set_up_account is called)
 --------------------------------------------------------------------------------
 -- private.require_operator: refuse, with 42501, a caller who is neither the service role nor a global admin
 --
@@ -47,7 +53,7 @@ $$;
 --------------------------------------------------------------------------------
 -- private.effective_project_features: the feature keywords a project may use now
 --
--- Its own list, or the deployment's `default_features` when it has none, without the keywords its account's limits or its own entitlements leave out. NULL for a project that does not exist.
+-- Its own list, or the deployment's `default_features` when it has none, without the keywords it may not use (private.feature_allowed). NULL for a project that does not exist.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.effective_project_features (p_project_id uuid) RETURNS text[] LANGUAGE sql STABLE
 SET
@@ -55,12 +61,10 @@ SET
   SELECT ARRAY(
     SELECT f.keyword
     FROM unnest(COALESCE(p.features, (SELECT s.default_features FROM private.deployment_settings s))) WITH ORDINALITY AS f (keyword, position)
-    WHERE (l.allowed_features IS NULL OR f.keyword = ANY (l.allowed_features))
-      AND private.feature_allowed(p.id, f.keyword)
+    WHERE private.feature_allowed(p.id, f.keyword)
     ORDER BY f.position
   )
   FROM public.projects p
-  LEFT JOIN private.account_limits l ON l.account_id = p.account_id
   WHERE p.id = p_project_id;
 $$;
 
@@ -76,45 +80,43 @@ FROM
 --------------------------------------------------------------------------------
 -- set_account_limits: set what an account may hold
 --
--- Writes every limit as stated, NULL for none. The caller must operate the deployment, else 42501. P0002 for an account that does not exist, 22023 for a NULL account and 23514 for a negative number or a malformed keyword. Recorded as one `account.limits` row with the old and the new limits when they differ.
+-- Replaces every limit. `p_limits` holds each limit by its key (private.account_limits lists those the database holds an account to), and a key left out is no limit; NULL `p_allowed_features` is every feature. The caller must operate the deployment, else 42501. P0002 for an account that does not exist, 22023 for a NULL account or NULL limits and 23514 for a value that is no whole number from 0, a null one included, or a malformed keyword. Recorded as one `account.limits` row, which names the limits that changed and holds the old and the new ones, when they differ.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.set_account_limits (
   p_account_id uuid,
-  p_max_projects integer,
-  p_allowed_features text[],
-  p_max_archived_projects integer,
-  p_max_storage_bytes bigint,
-  p_max_daily_mails integer
+  p_limits jsonb,
+  p_allowed_features text[]
 ) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
-  c_limits CONSTANT text[] := ARRAY['max_projects', 'max_archived_projects', 'max_storage_bytes', 'max_daily_mails', 'allowed_features'];
+  c_none CONSTANT jsonb := '{"max_projects": null, "max_archived_projects": null, "max_storage_bytes": null, "max_daily_mails": null, "allowed_features": null}'::jsonb;
   v_old jsonb;
   v_new jsonb;
 BEGIN
   PERFORM private.require_operator('set_account_limits');
   PERFORM private.require_account('set_account_limits', p_account_id);
 
-  SELECT jsonb_object_agg(k.name, to_jsonb(l) -> k.name) INTO v_old
-  FROM unnest(c_limits) AS k (name)
-  LEFT JOIN private.account_limits l ON l.account_id = p_account_id;
+  IF p_limits IS NULL THEN
+    RAISE EXCEPTION 'set_account_limits: p_limits must be stated'
+      USING ERRCODE = '22023';
+  END IF;
 
-  INSERT INTO private.account_limits AS l (
-    account_id, max_projects, max_archived_projects, max_storage_bytes, max_daily_mails, allowed_features
-  )
-  VALUES (
-    p_account_id, p_max_projects, p_max_archived_projects, p_max_storage_bytes, p_max_daily_mails, p_allowed_features
-  )
+  v_old := c_none || COALESCE((
+    SELECT l.limits || jsonb_build_object('allowed_features', l.allowed_features)
+    FROM private.account_limits l
+    WHERE l.account_id = p_account_id
+  ), '{}');
+
+  INSERT INTO private.account_limits AS l (account_id, limits, allowed_features)
+  VALUES (p_account_id, p_limits, p_allowed_features)
   ON CONFLICT (account_id) DO UPDATE
   SET
-    max_projects = EXCLUDED.max_projects,
-    max_archived_projects = EXCLUDED.max_archived_projects,
-    max_storage_bytes = EXCLUDED.max_storage_bytes,
-    max_daily_mails = EXCLUDED.max_daily_mails,
+    limits = EXCLUDED.limits,
     allowed_features = EXCLUDED.allowed_features,
-    updated_at = now()
-  RETURNING (SELECT jsonb_object_agg(k.name, to_jsonb(l) -> k.name) FROM unnest(c_limits) AS k (name)) INTO v_new;
+    updated_at = now();
+
+  v_new := c_none || p_limits || jsonb_build_object('allowed_features', p_allowed_features);
 
   IF v_old <> v_new THEN
     PERFORM private.audit_append(
@@ -122,7 +124,11 @@ BEGIN
       NULL,
       p_account_id,
       'account.limits',
-      c_limits,
+      ARRAY(
+        SELECT k.name FROM jsonb_object_keys(v_old || v_new) AS k (name)
+        WHERE v_old -> k.name IS DISTINCT FROM v_new -> k.name
+        ORDER BY k.name
+      ),
       jsonb_build_object('from', v_old, 'to', v_new),
       NULL
     );
@@ -211,12 +217,27 @@ FROM
 -- suspend_account, resume_account, suspend_project, resume_project: add or lift one reason an account or a project is suspended
 --
 -- A reason is a keyword of the operator's own, such as the name of the process that suspends, so each process lifts only what it added. The caller must operate the deployment, else 42501; private.change_suspension states the rest.
+--
+-- With `p_spare_protected`, suspend_account refuses with OV114, and changes nothing, while the voter app of any project of the account that is not archived is protected for an election (private.voter_app_protected).
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.suspend_account (p_account_id uuid, p_reason text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.suspend_account (
+  p_account_id uuid,
+  p_reason text,
+  p_spare_protected boolean DEFAULT false
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 BEGIN
   PERFORM private.require_operator('suspend_account');
+
+  IF p_spare_protected AND EXISTS (
+    SELECT 1 FROM public.projects p
+    WHERE p.account_id = p_account_id AND p.status <> 'archived' AND private.voter_app_protected(p.id)
+  ) THEN
+    RAISE EXCEPTION 'suspend_account: a project of the account is protected for an election'
+      USING ERRCODE = 'OV114';
+  END IF;
+
   PERFORM private.change_suspension('suspend_account', p_account_id, NULL, p_reason, true);
 END;
 $$;
@@ -249,6 +270,35 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
+-- create_account: create an account with its limits, and answer its id
+--
+-- One transaction, so an account is never left without the limits asked for. The caller must operate the deployment, else 42501; a blank name is 22023, and the refusals of public.set_account_limits, which states the limits, pass through.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.create_account (
+  p_name text,
+  p_limits jsonb DEFAULT '{}',
+  p_allowed_features text[] DEFAULT NULL
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_account_id uuid;
+BEGIN
+  PERFORM private.require_operator('create_account');
+
+  IF NULLIF(btrim(p_name), '') IS NULL THEN
+    RAISE EXCEPTION 'create_account: p_name must be stated'
+      USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.accounts (name) VALUES (btrim(p_name)) RETURNING id INTO v_account_id;
+  PERFORM public.set_account_limits(v_account_id, p_limits, p_allowed_features);
+
+  RETURN v_account_id;
+END;
+$$;
+
+--------------------------------------------------------------------------------
 -- private.account_set_ups: the set-ups public.set_up_account has made, one per key
 --
 -- The ids have no foreign key, so a key stays used after its account is deleted and a late repeat of the call creates nothing. `request_hash` tells a repeat from another request made with the same key, and holds no address.
@@ -277,7 +327,7 @@ FROM
 --
 -- One transaction: any refusal leaves nothing behind, the key included. A repeat of the call with the same key and the same arguments creates nothing and answers the first call's ids with `created` false; the same key with other arguments is refused with OV110. Of two concurrent calls with one key, the second waits and then answers as a repeat.
 --
--- `p_admin_email` is invited to administer the project and `p_account_admin_email` the account with all its projects; at least one is stated.
+-- `p_limits` and `p_allowed_features` are as in public.set_account_limits. `p_admin_email` is invited to administer the project and `p_account_admin_email` the account with all its projects; at least one is stated.
 --
 -- Answers `{ account_id, project_id, invitation_id, account_invitation_id, created }`, NULL for an invitation not asked for. The project starts closed to voters, and nothing is mailed. The caller must operate the deployment, else 42501; a blank name, no address and an address no invitation can go to are 22023, and the refusals of a new project (public.create_project, OV108 and OV109) pass through.
 --------------------------------------------------------------------------------
@@ -289,11 +339,8 @@ CREATE OR REPLACE FUNCTION public.set_up_account (
   p_admin_email text DEFAULT NULL,
   p_locales text[] DEFAULT NULL,
   p_subdomain text DEFAULT NULL,
-  p_max_projects integer DEFAULT NULL,
+  p_limits jsonb DEFAULT '{}',
   p_allowed_features text[] DEFAULT NULL,
-  p_max_archived_projects integer DEFAULT NULL,
-  p_max_storage_bytes bigint DEFAULT NULL,
-  p_max_daily_mails integer DEFAULT NULL,
   p_account_admin_email text DEFAULT NULL
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -301,14 +348,16 @@ SET
 DECLARE
   v_email text := NULLIF(lower(btrim(p_admin_email)), '');
   v_account_email text := NULLIF(lower(btrim(p_account_admin_email)), '');
+  -- The keys hashed one by one have fixed places, and what was added after a key could first be used is hashed only when stated, so a repeat of any earlier call finds its hash.
   v_hash bytea := sha256(convert_to(jsonb_build_array(
-    btrim(p_account_name), p_project_name, p_default_locale, v_email, p_locales, p_subdomain, p_max_projects, p_allowed_features
+    btrim(p_account_name), p_project_name, p_default_locale, v_email, p_locales, p_subdomain, p_limits -> 'max_projects', p_allowed_features
   )::text || CASE
-    -- An argument added later is hashed only when stated, so a key used before it still answers its repeat.
-    WHEN num_nonnulls(p_max_archived_projects, p_max_storage_bytes, p_max_daily_mails) > 0
-      THEN jsonb_build_array(p_max_archived_projects, p_max_storage_bytes, p_max_daily_mails)::text
+    WHEN p_limits ?| ARRAY['max_archived_projects', 'max_storage_bytes', 'max_daily_mails']
+      THEN jsonb_build_array(p_limits -> 'max_archived_projects', p_limits -> 'max_storage_bytes', p_limits -> 'max_daily_mails')::text
     ELSE ''
-  END || COALESCE(to_jsonb(v_account_email)::text, ''), 'UTF8'));
+  END || COALESCE(
+    NULLIF(p_limits - ARRAY['max_projects', 'max_archived_projects', 'max_storage_bytes', 'max_daily_mails'], '{}')::text, ''
+  ) || COALESCE(to_jsonb(v_account_email)::text, ''), 'UTF8'));
   v_set_up private.account_set_ups%ROWTYPE;
   v_created boolean;
 BEGIN
@@ -325,10 +374,8 @@ BEGIN
   IF v_created THEN
     INSERT INTO public.accounts (name) VALUES (btrim(p_account_name)) RETURNING id INTO v_set_up.account_id;
 
-    IF num_nonnulls(p_max_projects, p_allowed_features, p_max_archived_projects, p_max_storage_bytes, p_max_daily_mails) > 0 THEN
-      PERFORM public.set_account_limits(
-        v_set_up.account_id, p_max_projects, p_allowed_features, p_max_archived_projects, p_max_storage_bytes, p_max_daily_mails
-      );
+    IF p_limits IS DISTINCT FROM '{}' OR p_allowed_features IS NOT NULL THEN
+      PERFORM public.set_account_limits(v_set_up.account_id, p_limits, p_allowed_features);
     END IF;
 
     v_set_up.project_id := private.project_create(
@@ -377,33 +424,28 @@ $$;
 --------------------------------------------------------------------------------
 -- add_project_subdomain: give a project one more host under the tenant zone, and answer it
 --
--- The caller must hold `account.manage_projects` on the project's account, else 42501. The label meets the rules of public.validate_project_domain: OV101 for no DNS label, OV102 for a reserved one, OV103 without a tenant zone; a host already taken is 23505. The project's first host is primary whatever `p_is_primary` says.
+-- The caller must hold `account.manage_projects` on the project's account, else 42501. The label meets the rules of public.validate_project_domain: OV101 for no DNS label, OV102 for a reserved one, OV103 without a tenant zone; a host already taken is 23505. The project's first host becomes its primary one.
 --
 -- SECURITY DEFINER because it reads the tenant zone, which no API role reads.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.add_project_subdomain (
-  p_project_id uuid,
-  p_subdomain text,
-  p_is_primary boolean DEFAULT false
-) RETURNS text LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.add_project_subdomain (p_project_id uuid, p_subdomain text) RETURNS text LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
   v_host text;
 BEGIN
-  IF p_project_id IS NULL OR p_subdomain IS NULL OR p_is_primary IS NULL THEN
+  IF p_project_id IS NULL OR p_subdomain IS NULL THEN
     RAISE EXCEPTION 'add_project_subdomain: every argument must be stated'
       USING ERRCODE = '22023';
   END IF;
 
   PERFORM private.require_project_permission('add_project_subdomain', p_project_id, 'account.manage_projects', true);
 
-  INSERT INTO public.project_domains (host, project_id, kind, is_primary)
+  INSERT INTO public.project_domains (host, project_id, kind)
   VALUES (
     (SELECT concat_ws('.', p_subdomain, s.tenant_zone) FROM private.deployment_settings s),
     p_project_id,
-    'subdomain',
-    p_is_primary
+    'subdomain'
   )
   RETURNING host INTO v_host;
 
@@ -414,7 +456,7 @@ $$;
 --------------------------------------------------------------------------------
 -- subdomain_availability: whether a project of an account could take a label under the tenant zone
 --
--- Answers `available`, `taken`, `reserved`, `invalid` or `no-zone`, the last on a deployment without a tenant zone. It holds nothing: create_project and add_project_subdomain decide when they write. The caller must hold `account.manage_projects` on the account, else 42501.
+-- Answers `available`, `host-taken`, `reserved-label`, `invalid-label` or `no-tenant-zone`, the last on a deployment without a tenant zone. It holds nothing: create_project and add_project_subdomain decide when they write. The caller must hold `account.manage_projects` on the account, else 42501.
 --
 -- SECURITY DEFINER because it reads every project's hosts and the deployment settings.
 --------------------------------------------------------------------------------
@@ -425,19 +467,16 @@ DECLARE
   v_zone text;
   v_refusal text;
 BEGIN
-  IF public.user_can('account', p_account_id, 'account.manage_projects') IS NOT TRUE THEN
-    RAISE EXCEPTION 'subdomain_availability: the caller may not manage the projects of the account'
-      USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_account_permission('subdomain_availability', p_account_id, 'account.manage_projects');
 
   SELECT s.tenant_zone INTO v_zone FROM private.deployment_settings s;
   v_refusal := private.subdomain_label_refusal(p_subdomain);
 
   RETURN CASE
-    WHEN v_zone IS NULL THEN 'no-zone'
-    WHEN v_refusal = 'OV101' THEN 'invalid'
-    WHEN v_refusal = 'OV102' THEN 'reserved'
-    WHEN EXISTS (SELECT 1 FROM public.project_domains d WHERE d.host = p_subdomain || '.' || v_zone) THEN 'taken'
+    WHEN v_zone IS NULL THEN 'no-tenant-zone'
+    WHEN v_refusal = 'OV101' THEN 'invalid-label'
+    WHEN v_refusal = 'OV102' THEN 'reserved-label'
+    WHEN EXISTS (SELECT 1 FROM public.project_domains d WHERE d.host = p_subdomain || '.' || v_zone) THEN 'host-taken'
     ELSE 'available'
   END;
 END;
@@ -458,7 +497,7 @@ EXECUTE ON FUNCTION public.subdomain_availability (uuid, text) TO authenticated;
 --
 -- An account is listed when the caller holds `account.manage_projects` on it, so a global admin reads every one and an account admin their own; anyone else reads an empty page. `p_search` narrows by name and `p_account_id` to one account.
 --
--- Answers `{ total, rows, may_operate, tenant_zone }`. `may_operate` is whether the caller is a global admin, who alone creates accounts and sets their limits and suspensions. `tenant_zone` is the zone a project's subdomains lie under, NULL when the deployment has none and for a caller who manages no account. Each row has the account's `id`, `name` and `created_at`, its limits (`max_projects`, `max_archived_projects`, `max_storage_bytes`, `max_daily_mails`, `allowed_features`, NULL for none), the bytes its projects' files take now (`stored_bytes`), the mails they sent to many in the last 24 hours (`daily_mails`), the reasons it is suspended (`suspensions`) and how many projects it holds in each status (`projects`).
+-- Answers `{ total, rows, may_operate, tenant_zone }`. `may_operate` is whether the caller is a global admin, who alone creates accounts and sets their limits and suspensions. `tenant_zone` is the zone a project's subdomains lie under, NULL when the deployment has none and for a caller who manages no account. Each row has the account's `id`, `name` and `created_at`, its limits (`limits`, by key, and each of `max_projects`, `max_archived_projects`, `max_storage_bytes`, `max_daily_mails` and `allowed_features`, NULL for none), the bytes its projects' files take now (`stored_bytes`), the mails they sent to many in the last 24 hours (`daily_mails`), the reasons it is suspended (`suspensions`) and how many projects it holds in each status (`projects`).
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_accounts (
   p_search text DEFAULT NULL,
@@ -491,10 +530,11 @@ SET
           'id', p.id,
           'name', p.name,
           'created_at', p.created_at,
-          'max_projects', l.max_projects,
-          'max_archived_projects', l.max_archived_projects,
-          'max_storage_bytes', l.max_storage_bytes,
-          'max_daily_mails', l.max_daily_mails,
+          'limits', COALESCE(l.limits, '{}'),
+          'max_projects', l.limits -> 'max_projects',
+          'max_archived_projects', l.limits -> 'max_archived_projects',
+          'max_storage_bytes', l.limits -> 'max_storage_bytes',
+          'max_daily_mails', l.limits -> 'max_daily_mails',
           'allowed_features', l.allowed_features,
           'stored_bytes', private.account_stored_bytes(p.id),
           'daily_mails', private.account_daily_mails(p.id),
@@ -520,11 +560,56 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- private.actor_scope: whether a user acts for the whole deployment or for an account, rather than for one project
+--
+-- `deployment` for a global admin, `account` for an admin of p_account_id, NULL for anyone else.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.actor_scope (p_user_id uuid, p_account_id uuid) RETURNS text LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT CASE min(g.scope)
+    WHEN 'global' THEN 'deployment'
+    WHEN 'account' THEN 'account'
+  END
+  FROM public.grants g
+  WHERE g.user_id = p_user_id
+    AND g.role = 'admin'
+    AND (g.scope = 'global' OR (g.scope = 'account' AND g.target_id = p_account_id));
+$$;
+
+--------------------------------------------------------------------------------
+-- private.shown_actor_email: a user's address, as private.shown_email shows it, for a list of what was done to a project of an account
+--
+-- NULL also for a global admin unless the caller is one, and for an admin of the account unless the caller holds `account.manage_admins` on it.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.shown_actor_email (p_user_id uuid, p_account_id uuid) RETURNS text LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT private.shown_email(u.email)
+  FROM auth.users u
+  WHERE u.id = p_user_id
+    AND CASE private.actor_scope(p_user_id, p_account_id)
+      WHEN 'deployment' THEN public.user_can('global', NULL, 'account.edit_settings')
+      WHEN 'account' THEN public.user_can('account', p_account_id, 'account.manage_admins')
+      ELSE true
+    END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.actor_scope (uuid, uuid),
+private.shown_actor_email (uuid, uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
 -- admin_project_news: the newest projects and first openings to voters, newest first
 --
 -- One row when a project was created and one when it was first opened, read from public.admin_audit_log, of the projects on whose account the caller holds `account.manage_projects`; anyone else reads an empty page. A project created before the log held such rows has none.
 --
--- Answers `{ total, rows }`; each row has its `kind` (`created` or `opened`), `created_at`, the address of who did it (`actor_email`, NULL as in admin_project_history) and the project's `project_id`, `name`, `status`, `account_id` and `account_name`.
+-- Answers `{ total, rows }`; each row has its `kind` (`created` or `opened`), `created_at`, the address and the scope of who did it (`actor_email` and `actor_scope`, as in admin_project_history) and the project's `project_id`, `name`, `status`, `account_id` and `account_name`.
 --
 -- SECURITY DEFINER because no API role reads auth.users.
 --------------------------------------------------------------------------------
@@ -564,7 +649,8 @@ SET
         jsonb_build_object(
           'kind', p.kind,
           'created_at', p.created_at,
-          'actor_email', (SELECT private.shown_email(u.email) FROM auth.users u WHERE u.id = p.actor_id),
+          'actor_email', private.shown_actor_email(p.actor_id, p.account_id),
+          'actor_scope', private.actor_scope(p.actor_id, p.account_id),
           'project_id', p.project_id,
           'name', p.name,
           'status', p.status,
@@ -583,7 +669,7 @@ $$;
 --
 -- A project is listed when the caller holds `project.edit_project_settings` on it, so its own admins, its account's admins and a global admin read it and an editor does not. `p_account_id`, `p_status` and `p_project_id` narrow the list, and `p_search` finds a part of the project's name, its account's name or one of its hosts.
 --
--- Answers `{ total, rows }`; each row has the project's `id`, `name`, `status`, `open_for_voters`, `default_locale` and `created_at`, its `account_id` and `account_name`, whether the caller holds `account.manage_projects` on that account (`may_manage`), the reasons it is suspended, its account's included (`suspensions`), the keywords it may use now (`features`), the number of its pending tasks, as admin_pending_tasks counts them (`pending_tasks`), and its `hosts`, the primary first, each `{ host, is_primary, verified }`.
+-- Answers `{ total, rows }`; each row has the project's `id`, `name`, `status`, `open_for_voters`, `default_locale` and `created_at`, its `account_id` and `account_name`, whether the caller holds `account.manage_projects` on that account (`may_manage`), the reasons it is suspended (`suspensions`), its account's included only where `may_manage` is true, the keywords it may use now (`features`), the number of its pending tasks, as admin_pending_tasks counts them (`pending_tasks`), and its `hosts`, the primary first, each `{ host, is_primary, verified }`.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_projects (
   p_account_id uuid DEFAULT NULL,
@@ -630,7 +716,10 @@ SET
           'account_id', p.account_id,
           'account_name', p.account_name,
           'may_manage', public.user_can('account', p.account_id, 'account.manage_projects') IS TRUE,
-          'suspensions', private.suspension_reasons(p.account_id, p.id),
+          'suspensions', private.suspension_reasons(
+            CASE WHEN public.user_can('account', p.account_id, 'account.manage_projects') THEN p.account_id END,
+            p.id
+          ),
           'features', private.effective_project_features(p.id),
           'pending_tasks', private.pending_tasks_page(ARRAY[p.id], NULL, NULL, NULL, 0, 1) -> 'total',
           'hosts', (
@@ -657,7 +746,7 @@ $$;
 --
 -- Reads the project's rows of public.admin_audit_log that name no entity, for a caller who holds `project.manage_editors` on the project, as the log's read policy asks; anyone else is refused with 42501, and P0002 says to a global admin alone that the project does not exist.
 --
--- Answers `{ total, rows }`; each row has the entry's `id`, `action`, `fields`, `details` and `created_at`, and the addresses of who acted (`actor_email`) and of whom it concerned (`subject_email`), each NULL when there is no such user, the user is gone or the address is a placeholder.
+-- Answers `{ total, rows }`; each row has the entry's `id`, `action`, `fields`, `details` and `created_at`, and the addresses of who acted (`actor_email`) and of whom it concerned (`subject_email`), each NULL when there is no such user, the user is gone, the address is a placeholder or the caller may not be shown it (private.shown_actor_email). `actor_scope` is `deployment` when a global admin acted, `account` when an admin of the project's account did, else NULL.
 --
 -- SECURITY DEFINER because no API role reads auth.users.
 --------------------------------------------------------------------------------
@@ -668,6 +757,8 @@ CREATE OR REPLACE FUNCTION public.admin_project_history (
 ) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
+DECLARE
+  v_account_id uuid := private.project_account_id(p_project_id);
 BEGIN
   PERFORM private.require_project_permission('admin_project_history', p_project_id, 'project.manage_editors');
 
@@ -693,8 +784,9 @@ BEGIN
             'fields', p.fields,
             'details', p.details,
             'created_at', p.created_at,
-            'actor_email', (SELECT private.shown_email(u.email) FROM auth.users u WHERE u.id = p.actor_id),
-            'subject_email', (SELECT private.shown_email(u.email) FROM auth.users u WHERE u.id = p.subject_user_id)
+            'actor_email', private.shown_actor_email(p.actor_id, v_account_id),
+            'actor_scope', private.actor_scope(p.actor_id, v_account_id),
+            'subject_email', private.shown_actor_email(p.subject_user_id, v_account_id)
           )
           ORDER BY p.created_at DESC, p.id DESC
         )
@@ -706,8 +798,9 @@ END;
 $$;
 
 REVOKE
-EXECUTE ON FUNCTION public.set_account_limits (uuid, integer, text[], integer, bigint, integer),
-public.suspend_account (uuid, text),
+EXECUTE ON FUNCTION public.set_account_limits (uuid, jsonb, text[]),
+public.create_account (text, jsonb, text[]),
+public.suspend_account (uuid, text, boolean),
 public.resume_account (uuid, text),
 public.suspend_project (uuid, text),
 public.resume_project (uuid, text),
@@ -719,14 +812,11 @@ public.set_up_account (
   text,
   text[],
   text,
-  integer,
+  jsonb,
   text[],
-  integer,
-  bigint,
-  integer,
   text
 ),
-public.add_project_subdomain (uuid, text, boolean),
+public.add_project_subdomain (uuid, text),
 public.admin_accounts (text, integer, integer, uuid),
 public.admin_project_news (integer, integer),
 public.admin_projects (
@@ -744,8 +834,9 @@ FROM
   service_role;
 
 GRANT
-EXECUTE ON FUNCTION public.set_account_limits (uuid, integer, text[], integer, bigint, integer),
-public.suspend_account (uuid, text),
+EXECUTE ON FUNCTION public.set_account_limits (uuid, jsonb, text[]),
+public.create_account (text, jsonb, text[]),
+public.suspend_account (uuid, text, boolean),
 public.resume_account (uuid, text),
 public.suspend_project (uuid, text),
 public.resume_project (uuid, text),
@@ -757,17 +848,14 @@ public.set_up_account (
   text,
   text[],
   text,
-  integer,
+  jsonb,
   text[],
-  integer,
-  bigint,
-  integer,
   text
 ) TO authenticated,
 service_role;
 
 GRANT
-EXECUTE ON FUNCTION public.add_project_subdomain (uuid, text, boolean),
+EXECUTE ON FUNCTION public.add_project_subdomain (uuid, text),
 public.admin_accounts (text, integer, integer, uuid),
 public.admin_project_news (integer, integer),
 public.admin_projects (

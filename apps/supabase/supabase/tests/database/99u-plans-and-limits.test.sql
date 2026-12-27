@@ -15,7 +15,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (51);
+  plan (88);
 
 SELECT
   create_test_data ();
@@ -79,9 +79,9 @@ $fn$;
 -- =====================================================================
 SELECT
   is (
-    pg_temp.state_as ('admin_a', c.sql),
+    pg_temp.state_as (u.name, c.sql),
     '42501',
-    'PLANS: a project admin may not call ' || c.name
+    format('PLANS: %s may not call %s', u.name, c.name)
   )
 FROM
   (
@@ -102,11 +102,12 @@ FROM
       (
         'set_project_extras',
         format(
-          'SELECT public.set_project_extras(%L, ''{}'', ''{}'')',
+          'SELECT public.set_project_extras(%L, ''staff'', ''{}'', ''{}'')',
           test_id ('project_a')
         )
       )
-  ) c (name, sql);
+  ) c (name, sql)
+  CROSS JOIN unnest(ARRAY['admin_a', 'account_admin_a']) AS u (name);
 
 SELECT
   is (
@@ -153,7 +154,8 @@ FROM
       ('{"contestants": -1}'),
       ('{"contestants": 1.5}'),
       ('{"contestants": null}'),
-      ('{"Contestants": 1}')
+      ('{"Contestants": 1}'),
+      ('{"contestants": 1000000000000001}')
   ) v (limits);
 
 SELECT
@@ -161,7 +163,7 @@ SELECT
     pg_temp.state_as (
       'service_role',
       format(
-        'SELECT public.set_project_extras(%L, ''{}'', ''{}'')',
+        'SELECT public.set_project_extras(%L, ''staff'', ''{}'', ''{}'')',
         test_id ('project_a')
       )
     ),
@@ -197,7 +199,7 @@ SELECT
     pg_temp.state_as (
       'service_role',
       format(
-        'SELECT public.set_project_extras(%L, ''{"contestants": 50, "voter_days": 5}'', ''{bank_auth}'')',
+        'SELECT public.set_project_extras(%L, ''staff'', ''{"contestants": 50, "voter_days": 5}'', ''{identity_provider}'')',
         test_id ('project_a')
       )
     ),
@@ -260,6 +262,143 @@ SELECT
     private.project_limit (test_id ('project_a'), 'contestants'),
     130::bigint,
     'PLANS: given again, the plan brings its new number and leaves the extra'
+  );
+
+SELECT
+  is (
+    pg_temp.state_as (
+      'service_role',
+      format(
+        'SELECT public.set_project_extras(%L, ''order 1'', ''{"contestants": 20}'', ''{identity_provider,branding}'')',
+        test_id ('project_a')
+      )
+    ),
+    '00000',
+    'PLANS: a project gets extras under a second key'
+  );
+
+SELECT
+  is (
+    private.project_limit (test_id ('project_a'), 'contestants'),
+    150::bigint,
+    'PLANS: the extras of every key add to the limit'
+  );
+
+SELECT
+  is (
+    pg_temp.state_as (
+      'service_role',
+      format(
+        'SELECT public.set_project_extras(%L, ''staff'', ''{"contestants": 5}'', ''{identity_provider}'')',
+        test_id ('project_a')
+      )
+    ),
+    '00000',
+    'PLANS: the extras of one key are replaced'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_a'),
+    test_user_grants ('admin_a')
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_build_object(
+          'limits',
+          (e -> 'limits') #- '{0,used}',
+          'features',
+          e -> 'features',
+          'extras',
+          e -> 'extras'
+        )
+      FROM
+        public.project_entitlements (test_id ('project_a')) e
+    ),
+    '{
+      "limits": [{"key": "contestants", "max": 105, "extra": 25}],
+      "features": {"plan": ["llm"], "extra": ["branding", "identity_provider"]},
+      "extras": [
+        {"key": "order 1", "limits": {"contestants": 20}, "features": ["identity_provider", "branding"]},
+        {"key": "staff", "limits": {"contestants": 5}, "features": ["identity_provider"]}
+      ]
+    }'::jsonb,
+    'PLANS: the other key keeps its own, and the project reads the sums and each key'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  pg_temp.give_a ('{}', '{llm,identity_provider}');
+
+SELECT
+  is (
+    public.project_allowed_features (test_id ('project_a')),
+    '{branding,identity_provider,llm}'::text[],
+    'PLANS: a feature of both the plan and the extras is answered once'
+  );
+
+SELECT
+  is (
+    pg_temp.state_as (
+      'service_role',
+      format(
+        'SELECT public.set_project_extras(%L, %L, ''{}'', ''{}'')',
+        test_id ('project_a'),
+        k.key
+      )
+    ),
+    k.state,
+    'PLANS: no extras go under the key ' || COALESCE(quote_literal(k.key), 'NULL')
+  )
+FROM
+  (
+    VALUES
+      (' ', '23514'),
+      (repeat('x', 201), '23514'),
+      (NULL, '23502')
+  ) k (key, state);
+
+SELECT
+  pg_temp.state_as (
+    'service_role',
+    format(
+      'SELECT public.set_project_plan(%L, NULL)',
+      test_id ('project_a')
+    )
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        private.project_extras
+    ),
+    0::bigint,
+    'PLANS: the extras go with the plan'
+  );
+
+SELECT
+  pg_temp.give_a ('{"contestants": 80}', '{llm}');
+
+SELECT
+  is (
+    pg_temp.state_as (
+      'service_role',
+      format(
+        'SELECT public.set_project_extras(%L, ''staff'', ''{"contestants": 1}'', ''{}'')',
+        test_id ('project_a')
+      )
+    ),
+    '00000',
+    'PLANS: a plan given anew takes extras'
   );
 
 SELECT
@@ -333,12 +472,24 @@ SELECT
     pg_temp.state_as (
       'service_role',
       format(
-        'SELECT public.set_project_extras(%L, ''{}'', ''{}'')',
+        'SELECT public.set_project_extras(%L, ''staff'', ''{}'', ''{}'')',
         test_id ('project_a')
       )
     ),
     '00000',
     'PLANS: the extras are taken away'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        private.project_extras
+    ),
+    0::bigint,
+    'PLANS: and leave no row'
   );
 
 SELECT
@@ -372,15 +523,82 @@ SELECT
     'PLANS: an organization the Contestant App does not serve is no contestant'
   );
 
-UPDATE public.app_settings
-SET
-  settings = jsonb_set(
-    settings,
-    '{contestantApp}',
-    '{"servedEntityTypes": {"candidate": {"registrationModes": ["identity_provider", "email"]}, "organization": {"registrationModes": []}}}'
-  )
-WHERE
-  project_id = test_id ('project_a');
+-- Serves these entity types in project A.
+CREATE FUNCTION pg_temp.serve (p_types text) RETURNS text LANGUAGE sql AS $fn$
+  SELECT format(
+    'UPDATE public.app_settings SET settings = jsonb_set(settings, ''{contestantApp}'', %L) WHERE project_id = %L',
+    jsonb_build_object('servedEntityTypes', p_types::jsonb), test_id('project_a')
+  );
+$fn$;
+
+SELECT
+  throws_ok (
+    pg_temp.serve (
+      '{"candidate": {"registrationModes": ["identity_provider", "email"]}, "organization": {"registrationModes": []}}'
+    ),
+    'OV112',
+    NULL,
+    'PLANS: organizations are not served when they take the project past its limit'
+  );
+
+SELECT
+  lives_ok (
+    pg_temp.serve ('{"organization": {"registrationModes": []}}'),
+    'PLANS: they are in place of its candidates'
+  );
+
+SELECT
+  is (
+    private.contestants_held (test_id ('project_a')),
+    (
+      SELECT
+        count(*)
+      FROM
+        public.organizations
+      WHERE
+        project_id = test_id ('project_a')
+    ),
+    'PLANS: where only organizations are served, no candidate is a contestant'
+  );
+
+SELECT
+  lives_ok (
+    pg_temp.add_candidates ('project_a', 5),
+    'PLANS: and any number of them goes in'
+  );
+
+SELECT
+  throws_ok (
+    pg_temp.serve (
+      '{"candidate": {"registrationModes": ["identity_provider", "email"]}}'
+    ),
+    'OV112',
+    NULL,
+    'PLANS: candidates past the limit are not served either'
+  );
+
+SELECT
+  pg_temp.give_a ('{}');
+
+SELECT
+  lives_ok (
+    pg_temp.serve (
+      '{"candidate": {"registrationModes": ["identity_provider", "email"]}, "organization": {"registrationModes": []}}'
+    ),
+    'PLANS: without a limit both are served'
+  );
+
+SELECT
+  pg_temp.give_a ('{"contestants": 1}');
+
+SELECT
+  lives_ok (
+    format(
+      'UPDATE public.app_settings SET settings = jsonb_set(settings, ''{theme}'', ''"dark"'') WHERE project_id = %L',
+      test_id ('project_a')
+    ),
+    'PLANS: a project past its limit saves its other settings'
+  );
 
 SELECT
   throws_ok (
@@ -451,6 +669,19 @@ SELECT
     'PLANS: whoever works on the project always gets in'
   );
 
+SELECT
+  is (
+    pg_temp.state_as (
+      'admin_b',
+      format(
+        'DO $x$ BEGIN IF NOT public.start_voter_session(%L) THEN RAISE EXCEPTION ''refused''; END IF; END $x$',
+        test_id ('project_a')
+      )
+    ),
+    'P0001',
+    'PLANS: an admin of another account is a visitor like any other'
+  );
+
 UPDATE public.elections
 SET
   election_date = current_date + 7
@@ -477,6 +708,32 @@ SELECT
     ),
     'PLANS: visits to a project without a plan go in uncounted'
   );
+
+UPDATE public.elections
+SET
+  election_date = current_date + 30
+WHERE
+  project_id = test_id ('project_a');
+
+DELETE FROM private.project_usage
+WHERE
+  project_id = test_id ('project_a')
+  AND key = 'voter_sessions';
+
+SELECT
+  pg_temp.give_a ('{"voter_sessions": 0}');
+
+SELECT
+  ok (
+    NOT pg_temp.visit ('project_a'),
+    'PLANS: a limit of no visits lets not even the first in'
+  );
+
+UPDATE public.elections
+SET
+  election_date = current_date + 7
+WHERE
+  project_id = test_id ('project_a');
 
 -- =====================================================================
 -- 5. The time of the two apps
@@ -519,6 +776,136 @@ SELECT
     'PLANS: more days open it again'
   );
 
+-- No `protected_days`, and both the time and the visits used up.
+SELECT
+  pg_temp.give_a ('{"voter_sessions": 1, "voter_days": 1}');
+
+UPDATE public.elections
+SET
+  election_date = current_date
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  is (
+    ARRAY[
+      public.project_open_for_voters (test_id ('project_a')),
+      pg_temp.visit ('project_a')
+    ],
+    ARRAY[TRUE, TRUE],
+    'PLANS: on election day the voter app is open and lets everyone in, whatever the plan protects'
+  );
+
+UPDATE public.elections
+SET
+  election_date = current_date - 1
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  is (
+    ARRAY[
+      public.project_open_for_voters (test_id ('project_a')),
+      pg_temp.visit ('project_a')
+    ],
+    ARRAY[TRUE, TRUE],
+    'PLANS: and on the day after it'
+  );
+
+UPDATE public.elections
+SET
+  election_date = current_date - 2
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  ok (
+    NOT public.project_open_for_voters (test_id ('project_a')),
+    'PLANS: and no longer than that'
+  );
+
+-- A project with no history: its periods start with its first opening and its first contestant.
+INSERT INTO
+  public.candidates (id, project_id, first_name, last_name)
+VALUES
+  (
+    '00000000-0000-4000-8000-0000000000c1',
+    '00000000-0000-4000-8000-0000000000a2',
+    'First',
+    'Contestant'
+  );
+
+SELECT
+  pg_temp.state_as (
+    'service_role',
+    'SELECT public.save_plan(''timed'', ''Timed'', ''{"voter_days": 3, "contestant_days": 5}'', NULL, false), public.set_project_plan(''00000000-0000-4000-8000-0000000000a2'', ''timed'')'
+  );
+
+UPDATE public.projects
+SET
+  open_for_voters = true
+WHERE
+  id = '00000000-0000-4000-8000-0000000000a2';
+
+SELECT
+  results_eq (
+    $$SELECT voters_close_at, contestants_close_at FROM private.project_entitlements WHERE project_id = '00000000-0000-4000-8000-0000000000a2'$$,
+    $$VALUES (now() + interval '3 days', NULL::timestamptz)$$,
+    'PLANS: the voters'' time starts when the project is opened'
+  );
+
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    test_user_id ('candidate_a'),
+    'entity',
+    'candidate',
+    '00000000-0000-4000-8000-0000000000c1',
+    'editor'
+  );
+
+SELECT
+  results_eq (
+    $$SELECT voters_close_at, contestants_close_at FROM private.project_entitlements WHERE project_id = '00000000-0000-4000-8000-0000000000a2'$$,
+    $$VALUES (now() + interval '3 days', now() + interval '5 days')$$,
+    'PLANS: the contestants'' time starts with the first who gets access'
+  );
+
+UPDATE private.project_usage
+SET
+  since = now() - interval '1 day'
+WHERE
+  project_id = '00000000-0000-4000-8000-0000000000a2'
+  AND key = 'contestant_days';
+
+INSERT INTO
+  public.organizations (id, project_id, name)
+VALUES
+  (
+    '00000000-0000-4000-8000-0000000000b1',
+    '00000000-0000-4000-8000-0000000000a2',
+    '{"en": "Second"}'
+  );
+
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    test_user_id ('candidate_a2'),
+    'entity',
+    'organization',
+    '00000000-0000-4000-8000-0000000000b1',
+    'editor'
+  );
+
+SELECT
+  results_eq (
+    $$SELECT e.contestants_close_at, u.since FROM private.project_entitlements e JOIN private.project_usage u ON u.project_id = e.project_id AND u.key = 'contestant_days' WHERE e.project_id = '00000000-0000-4000-8000-0000000000a2'$$,
+    $$VALUES (now() + interval '5 days', now() - interval '1 day')$$,
+    'PLANS: and a second one moves neither the date nor the start'
+  );
+
 INSERT INTO
   private.project_usage (project_id, key, since)
 VALUES
@@ -552,7 +939,7 @@ SELECT
 -- 6. Features
 -- =====================================================================
 SELECT
-  pg_temp.give_a ('{}', '{bank_auth}');
+  pg_temp.give_a ('{}', '{identity_provider}');
 
 SELECT
   is (
@@ -598,6 +985,64 @@ SELECT
     'PLANS: a project without a plan has every feature'
   );
 
+UPDATE public.app_settings
+SET
+  settings = jsonb_set(
+    settings,
+    '{contestantApp}',
+    '{"servedEntityTypes": {"candidate": {"registrationModes": ["identity_provider"]}}}'
+  )
+WHERE
+  project_id = test_id ('project_b');
+
+SELECT
+  ok (
+    private.registration_mode_allowed (
+      test_id ('project_b'),
+      'candidate',
+      'identity_provider'
+    ),
+    'PLANS: bank authentication among them'
+  );
+
+INSERT INTO
+  private.account_limits (account_id, allowed_features)
+VALUES
+  (test_id ('account_a'), '{llm,beta}'),
+  (test_id ('account_b'), '{llm}');
+
+SELECT
+  ok (
+    NOT private.registration_mode_allowed (
+      test_id ('project_b'),
+      'candidate',
+      'identity_provider'
+    ),
+    'PLANS: bank authentication registers nobody where the account''s list leaves it out'
+  );
+
+SELECT
+  is (
+    public.project_allowed_features (test_id ('project_b')),
+    '{llm}'::text[],
+    'PLANS: a project without a plan has its account''s features'
+  );
+
+SELECT
+  pg_temp.give_a ('{}', '{identity_provider,llm}');
+
+SELECT
+  is (
+    public.project_allowed_features (test_id ('project_a')),
+    '{llm}'::text[],
+    'PLANS: and one with a plan those that are in both lists'
+  );
+
+DELETE FROM private.account_limits;
+
+SELECT
+  pg_temp.give_a ('{}', '{}');
+
 -- The mails of the project leave its colours out and keep them stored.
 UPDATE public.app_settings
 SET
@@ -640,6 +1085,16 @@ SELECT
     public.mail_allowance (test_id ('project_a'), 100),
     '{"left": 5, "limit": 5, "shared": false}'::jsonb,
     'PLANS: a lower limit of the project holds'
+  );
+
+SELECT
+  public.mail_allowance_take (test_id ('project_a'), 2, 100);
+
+SELECT
+  is (
+    private.limit_used (test_id ('project_a'), 'daily_mails'),
+    2::bigint,
+    'PLANS: and the project is told how many of them it sent'
   );
 
 SELECT

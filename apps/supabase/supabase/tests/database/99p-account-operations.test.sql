@@ -1,6 +1,6 @@
 -- 99p-account-operations.test.sql: account limits, suspensions, the one-step set-up and the lists of accounts and projects
 --
--- Section 1 asserts who may call the operator's functions and that no API role reaches the tables behind them. Section 2 asserts the limits: how many projects, which features, and what lowering a limit leaves. Section 3 asserts the suspensions: independent reasons, the status they give, `manual`, a project created in or moved between accounts, and the audit rows. Section 4 asserts set_up_account: what one call writes, its repeat, and that a refused one leaves nothing. Section 5 asserts add_project_subdomain and the two lists.
+-- Section 1 asserts who may call the operator's functions and that no API role reaches the tables behind them. Section 2 asserts create_account and the limits: how many projects, which features, and what lowering a limit leaves. Section 3 asserts the suspensions: independent reasons, the status they give, `manual`, a project created in or moved between accounts, and the audit rows. Section 4 asserts set_up_account: what one call writes, its repeat, and that a refused one leaves nothing. Section 5 asserts add_project_subdomain, the two lists and which addresses a history shows.
 --
 -- `private.deployment_settings` and the three tables of 308-account-limits.sql and 524-account-rpcs.sql are closed to every API role, so the file reads and writes them as the owner. Every assertion's description begins with `ACCOUNT-OPS: `.
 --
@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (122);
+  plan (144);
 
 SELECT
   create_test_data ();
@@ -57,7 +57,7 @@ $fn$;
 
 CREATE FUNCTION pg_temp.set_up_sql (p_key text, p_name text, p_subdomain text) RETURNS text LANGUAGE sql AS $fn$
   SELECT format(
-    'SELECT public.set_up_account(%L, %L, ''First'', ''en'', '' Owner@Example.org '', NULL, %L, 1, ''{llm}'')',
+    'SELECT public.set_up_account(%L, %L, ''First'', ''en'', '' Owner@Example.org '', NULL, %L, ''{"max_projects": 1}'', ''{llm}'')',
     p_key, p_name, p_subdomain
   );
 $fn$;
@@ -87,7 +87,7 @@ FROM
       (
         'set_account_limits',
         format(
-          'SELECT public.set_account_limits(%L, NULL, NULL, NULL, NULL, NULL)',
+          'SELECT public.set_account_limits(%L, ''{}'', NULL)',
           test_id ('account_a')
         )
       ),
@@ -120,6 +120,10 @@ FROM
         )
       ),
       (
+        'create_account',
+        'SELECT public.create_account(''Who created'')'
+      ),
+      (
         'set_up_account',
         pg_temp.set_up_sql ('who-' || u.name, 'Who', NULL)
       )
@@ -132,7 +136,7 @@ SELECT
   is (
     pg_temp.as_service (
       format(
-        'SELECT public.set_account_limits(%L, NULL, NULL, NULL, NULL, NULL)',
+        'SELECT public.set_account_limits(%L, ''{}'', NULL)',
         test_id ('account_a')
       )
     ),
@@ -147,28 +151,6 @@ SELECT
     ),
     '00000',
     'ACCOUNT-OPS: the service role sets an account up'
-  );
-
-SELECT
-  ok (
-    NOT has_function_privilege('anon', p.oid, 'EXECUTE'),
-    format('ACCOUNT-OPS: anon cannot execute %s', p.proname)
-  )
-FROM
-  pg_proc p
-WHERE
-  p.pronamespace = 'public'::regnamespace
-  AND p.proname IN (
-    'set_account_limits',
-    'suspend_account',
-    'resume_account',
-    'suspend_project',
-    'resume_project',
-    'set_up_account',
-    'add_project_subdomain',
-    'admin_accounts',
-    'admin_projects',
-    'admin_project_history'
   );
 
 SELECT
@@ -201,7 +183,7 @@ SELECT
   is (
     test_sqlstate_as (
       'super_admin',
-      $$SELECT public.set_account_limits('00000000-0000-4000-8000-0000000000ff', 1, NULL, NULL, NULL, NULL)$$
+      $$SELECT public.set_account_limits('00000000-0000-4000-8000-0000000000ff', '{"max_projects": 1}', NULL)$$
     ),
     'P0002',
     'ACCOUNT-OPS: limits of an account that does not exist'
@@ -212,7 +194,7 @@ SELECT
     test_sqlstate_as (
       'super_admin',
       format(
-        'SELECT public.set_account_limits(%L, -1, NULL, NULL, NULL, NULL)',
+        'SELECT public.set_account_limits(%L, ''{"max_projects": -1}'', NULL)',
         test_id ('account_a')
       )
     ),
@@ -226,7 +208,7 @@ SELECT
     test_sqlstate_as (
       'super_admin',
       format(
-        'SELECT public.set_account_limits(%L, %s, ''{llm}'', NULL, NULL, NULL)',
+        'SELECT public.set_account_limits(%L, ''{"max_projects": %s}'', ''{llm}'')',
         test_id ('account_a'),
         (
           SELECT
@@ -350,7 +332,7 @@ SELECT
     test_sqlstate_as (
       'super_admin',
       format(
-        'SELECT public.set_account_limits(%L, 0, NULL, NULL, NULL, NULL)',
+        'SELECT public.set_account_limits(%L, ''{"max_projects": 0}'', NULL)',
         test_id ('account_a')
       )
     ),
@@ -382,7 +364,7 @@ SELECT
   is (
     (
       SELECT
-        details -> 'to'
+        jsonb_build_array(details -> 'to', fields)
       FROM
         public.admin_audit_log
       WHERE
@@ -393,8 +375,77 @@ SELECT
       LIMIT
         1
     ),
-    '{"max_projects": 0, "max_archived_projects": null, "max_storage_bytes": null, "max_daily_mails": null, "allowed_features": null}'::jsonb,
-    'ACCOUNT-OPS: a change of limits is recorded'
+    '[{"max_projects": 0, "max_archived_projects": null, "max_storage_bytes": null, "max_daily_mails": null, "allowed_features": null}, ["allowed_features", "max_projects"]]'::jsonb,
+    'ACCOUNT-OPS: a change of limits is recorded, and names the limits that changed'
+  );
+
+SELECT
+  is (
+    test_sqlstate_as (
+      'super_admin',
+      format(
+        'SELECT public.set_account_limits(%L, NULL, NULL)',
+        test_id ('account_a')
+      )
+    ),
+    '22023',
+    'ACCOUNT-OPS: limits that are not stated'
+  );
+
+SELECT
+  is (
+    test_sqlstate_as (
+      'super_admin',
+      $$SELECT public.create_account(' Created ', '{"max_projects": 2, "max_storage_bytes": 5000000000000}', '{llm}')$$
+    ),
+    '00000',
+    'ACCOUNT-OPS: an account is created with its limits'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        format('%s|%s|%s', a.name, l.limits, l.allowed_features)
+      FROM
+        public.accounts a
+        JOIN private.account_limits l ON l.account_id = a.id
+      WHERE
+        a.name = 'Created'
+    ),
+    'Created|{"max_projects": 2, "max_storage_bytes": 5000000000000}|{llm}',
+    'ACCOUNT-OPS: both are written'
+  );
+
+SELECT
+  is (
+    test_sqlstate_as ('super_admin', c.call),
+    c.state,
+    format('ACCOUNT-OPS: create_account refuses %s', c.label)
+  )
+FROM
+  (
+    VALUES
+      (
+        'SELECT public.create_account('' '')',
+        '22023',
+        'a blank name'
+      ),
+      (
+        'SELECT public.create_account(''Unlimited'', ''{"max_projects": -1}'')',
+        '23514',
+        'a negative limit'
+      )
+  ) AS c (
+    call,
+    state,
+    label
+  );
+
+SELECT
+  is_empty (
+    $$SELECT 1 FROM public.accounts WHERE name = 'Unlimited'$$,
+    'ACCOUNT-OPS: and leaves no account without its limits'
   );
 
 DELETE FROM private.account_limits;
@@ -665,6 +716,82 @@ SELECT
     'ACCOUNT-OPS: and starts suspended'
   );
 
+INSERT INTO
+  private.account_limits (account_id, limits)
+SELECT
+  test_id ('account_b'),
+  jsonb_build_object('max_projects', count(*))
+FROM
+  public.projects
+WHERE
+  account_id = test_id ('account_b')
+  AND status <> 'archived';
+
+SELECT
+  throws_ok (
+    format(
+      'UPDATE public.projects SET account_id = %L WHERE name = ''Late''',
+      test_id ('account_b')
+    ),
+    'OV108',
+    NULL,
+    'ACCOUNT-OPS: a project is not moved into a full account'
+  );
+
+UPDATE private.account_limits
+SET
+  limits = '{}',
+  allowed_features = '{llm}'
+WHERE
+  account_id = test_id ('account_b');
+
+UPDATE public.projects
+SET
+  features = '{beta}'
+WHERE
+  name = 'Late';
+
+SELECT
+  throws_ok (
+    format(
+      'UPDATE public.projects SET account_id = %L WHERE name = ''Late''',
+      test_id ('account_b')
+    ),
+    'OV109',
+    NULL,
+    'ACCOUNT-OPS: nor into one that may not use its features'
+  );
+
+-- The narrower list is now that of the account the project leaves.
+UPDATE private.account_limits
+SET
+  account_id = test_id ('account_a')
+WHERE
+  account_id = test_id ('account_b');
+
+SELECT
+  lives_ok (
+    format(
+      'UPDATE public.projects SET account_id = %L WHERE name = ''Late''',
+      test_id ('account_b')
+    ),
+    'ACCOUNT-OPS: the list of the account a project leaves does not hold it back'
+  );
+
+DELETE FROM private.account_limits;
+
+UPDATE public.projects
+SET
+  account_id = test_id ('account_a')
+WHERE
+  name = 'Late';
+
+UPDATE public.projects
+SET
+  features = NULL
+WHERE
+  name = 'Late';
+
 UPDATE public.projects
 SET
   account_id = test_id ('account_b')
@@ -736,6 +863,143 @@ SELECT
     'ACCOUNT-OPS: the account is resumed for the sections below'
   );
 
+-- Status and reasons of project A as admin_projects answers them to a user.
+CREATE FUNCTION pg_temp.listed_as (p_user text) RETURNS text LANGUAGE plpgsql AS $fn$
+DECLARE
+  v_row jsonb;
+BEGIN
+  PERFORM set_test_user('authenticated', test_user_id(p_user), test_user_grants(p_user));
+  v_row := public.admin_projects(p_project_id => test_id('project_a')) -> 'rows' -> 0;
+  PERFORM reset_role();
+  RETURN concat_ws(' ', v_row ->> 'status', v_row ->> 'suspensions');
+END;
+$fn$;
+
+INSERT INTO
+  private.suspensions (account_id, reason)
+VALUES
+  (test_id ('account_a'), 'billing');
+
+UPDATE public.projects
+SET
+  status = 'suspended'
+WHERE
+  id = test_id ('project_a');
+
+SELECT
+  is (
+    pg_temp.listed_as (u.name),
+    u.expected,
+    format(
+      'ACCOUNT-OPS: %s reads why the project is suspended',
+      u.name
+    )
+  )
+FROM
+  (
+    VALUES
+      ('admin_a', 'suspended []'),
+      ('account_admin_a', 'suspended ["billing"]')
+  ) AS u (name, expected);
+
+SELECT
+  is (
+    test_sqlstate_as (
+      'account_admin_a',
+      format(
+        'SELECT public.set_project_status(%L, ''suspended'')',
+        test_id ('project_a')
+      )
+    ),
+    '00000',
+    'ACCOUNT-OPS: a project already suspended with its account is suspended by hand'
+  );
+
+SELECT
+  is (
+    test_sqlstate_as (
+      'super_admin',
+      format(
+        'SELECT public.resume_account(%L, ''billing'')',
+        test_id ('account_a')
+      )
+    ),
+    '00000',
+    'ACCOUNT-OPS: and the account is resumed'
+  );
+
+SELECT
+  is (
+    pg_temp.status_of ('project_a') || ':' || pg_temp.reasons_of ('project_a'),
+    'suspended:manual',
+    'ACCOUNT-OPS: the suspension by hand stays'
+  );
+
+UPDATE public.projects
+SET
+  status = 'active'
+WHERE
+  id = test_id ('project_a');
+
+-- An election today protects the project's voter app.
+UPDATE public.elections
+SET
+  election_date = current_date
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  is (
+    test_sqlstate_as (
+      'super_admin',
+      format(
+        'SELECT public.suspend_account(%L, ''billing'', true)',
+        test_id ('account_a')
+      )
+    ),
+    'OV114',
+    'ACCOUNT-OPS: an account with a protected election is spared when asked'
+  );
+
+SELECT
+  is (
+    pg_temp.status_of ('project_a') || ':' || pg_temp.reasons_of ('project_a'),
+    'active:',
+    'ACCOUNT-OPS: and nothing is suspended'
+  );
+
+SELECT
+  is (
+    test_sqlstate_as (
+      'super_admin',
+      format(
+        'SELECT public.suspend_account(%1$L, ''billing'', false), public.resume_account(%1$L, ''billing'')',
+        test_id ('account_a')
+      )
+    ),
+    '00000',
+    'ACCOUNT-OPS: it is suspended when not'
+  );
+
+UPDATE public.elections
+SET
+  election_date = current_date - 30
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  is (
+    test_sqlstate_as (
+      'super_admin',
+      format(
+        'SELECT public.suspend_account(%1$L, ''billing'', true), public.resume_account(%1$L, ''billing'')',
+        test_id ('account_a')
+      )
+    ),
+    '00000',
+    'ACCOUNT-OPS: and with no election near, asked or not'
+  );
+
 -- =====================================================================
 -- Section 4: set_up_account
 -- =====================================================================
@@ -756,7 +1020,7 @@ SELECT
         format(
           '%s|%s|%s|%s|%s|%s|%s|%s',
           a.name,
-          l.max_projects,
+          l.limits,
           l.allowed_features,
           p.name,
           p.open_for_voters,
@@ -776,7 +1040,7 @@ SELECT
       WHERE
         s.key = 'order-1'
     ),
-    'Order One|1|{llm}|First|f|order-one.vaa.example.org|owner@example.org|admin',
+    'Order One|{"max_projects": 1}|{llm}|First|f|order-one.vaa.example.org|owner@example.org|admin',
     'ACCOUNT-OPS: one call writes the account, limits, project, host and invitation'
   );
 
@@ -808,7 +1072,7 @@ SELECT
   is (
     pg_temp.as_service (
       format(
-        'DO $do$ BEGIN ASSERT (SELECT r = %L::jsonb FROM public.set_up_account(''order-1'', ''Order One'', ''First'', ''en'', ''owner@example.org'', NULL, ''order-one'', 1, ''{llm}'') r); END $do$',
+        'DO $do$ BEGIN ASSERT (SELECT r = %L::jsonb FROM public.set_up_account(''order-1'', ''Order One'', ''First'', ''en'', ''owner@example.org'', NULL, ''order-one'', ''{"max_projects": 1}'', ''{llm}'') r); END $do$',
         (
           SELECT
             jsonb_build_object(
@@ -907,17 +1171,43 @@ FROM
   (
     VALUES
       ('order-4', ' ', '22023', 'no admin at all'),
-      ('order-4', 'not an address', '22023', 'an account admin no invitation can go to'),
-      ('order-4', ' Boss@Example.org ', '00000', 'the service role invites an account admin alone'),
-      ('order-4', 'boss@example.org', '00000', 'and repeats the call'),
-      ('order-4', 'other@example.org', 'OV110', 'the key with another account admin')
+      (
+        'order-4',
+        'not an address',
+        '22023',
+        'an account admin no invitation can go to'
+      ),
+      (
+        'order-4',
+        ' Boss@Example.org ',
+        '00000',
+        'the service role invites an account admin alone'
+      ),
+      (
+        'order-4',
+        'boss@example.org',
+        '00000',
+        'and repeats the call'
+      ),
+      (
+        'order-4',
+        'other@example.org',
+        'OV110',
+        'the key with another account admin'
+      )
   ) AS k (key, email, state, label);
 
 SELECT
   is (
     (
       SELECT
-        format('%s|%s|%s|%s', count(*), min(a.name), min(i.email), count(s.invitation_id))
+        format(
+          '%s|%s|%s|%s',
+          count(*),
+          min(a.name),
+          min(i.email),
+          count(s.invitation_id)
+        )
       FROM
         private.account_set_ups s
         JOIN public.accounts a ON a.id = s.account_id
@@ -930,6 +1220,71 @@ SELECT
     'ACCOUNT-OPS: which leaves one invitation to the account and none to the project'
   );
 
+-- The hash of a request with these arguments, by the layout the first keys were stored with.
+CREATE FUNCTION pg_temp.stored_hash (
+  p_name text,
+  p_max_projects integer,
+  p_features text[],
+  p_further text
+) RETURNS bytea LANGUAGE sql AS $fn$
+  SELECT sha256(convert_to(
+    jsonb_build_array(p_name, 'First', 'en', 'owner@example.org', NULL::text[], NULL::text, p_max_projects, p_features)::text || p_further, 'UTF8'
+  ));
+$fn$;
+
+INSERT INTO
+  private.account_set_ups (key, request_hash)
+VALUES
+  (
+    'old-1',
+    pg_temp.stored_hash ('Old', 1, '{llm}', '')
+  ),
+  (
+    'old-2',
+    pg_temp.stored_hash ('Old', NULL, NULL, '')
+  ),
+  (
+    'old-3',
+    pg_temp.stored_hash ('Old', 2, NULL, '[3, null, 50]')
+  );
+
+SELECT
+  is (
+    test_sqlstate_as (
+      'super_admin',
+      format(
+        'SELECT public.set_up_account(%L, ''Old'', ''First'', ''en'', ''owner@example.org'', p_limits => %L, p_allowed_features => %L)',
+        k.key,
+        k.limits,
+        k.features
+      )
+    ),
+    k.state,
+    format(
+      'ACCOUNT-OPS: the stored key %s with the limits %s',
+      k.key,
+      k.limits
+    )
+  )
+FROM
+  (
+    VALUES
+      ('old-1', '{"max_projects": 1}', '{llm}', '00000'),
+      ('old-2', '{}', NULL, '00000'),
+      (
+        'old-3',
+        '{"max_projects": 2, "max_archived_projects": 3, "max_daily_mails": 50}',
+        NULL,
+        '00000'
+      ),
+      (
+        'old-3',
+        '{"max_projects": 2, "max_archived_projects": 3, "max_daily_mails": 50, "max_other": 1}',
+        NULL,
+        'OV110'
+      )
+  ) AS k (key, limits, features, state);
+
 -- =====================================================================
 -- Section 5: hosts and lists
 -- =====================================================================
@@ -939,26 +1294,33 @@ SELECT
       h.caller,
       format(
         'SELECT public.add_project_subdomain(%L, %L)',
-        test_id ('project_a'),
+        test_id (h.project),
         h.label
       )
     ),
     h.expected,
     format(
-      'ACCOUNT-OPS: %s adds the subdomain "%s"',
+      'ACCOUNT-OPS: %s adds the subdomain "%s" to %s',
       h.caller,
-      h.label
+      h.label,
+      h.project
     )
   )
 FROM
   (
     VALUES
-      ('admin_a', 'first', '42501'),
-      ('account_admin_a', 'first', '00000'),
-      ('account_admin_a', 'second', '00000'),
-      ('account_admin_a', 'second', '23505'),
-      ('account_admin_a', 'Not A Label', 'OV101')
-  ) AS h (caller, label, expected);
+      ('admin_a', 'project_a', 'first', '42501'),
+      ('account_admin_a', 'project_b', 'first', '42501'),
+      ('account_admin_a', 'project_a', 'first', '00000'),
+      ('account_admin_a', 'project_a', 'second', '00000'),
+      ('account_admin_a', 'project_a', 'second', '23505'),
+      (
+        'account_admin_a',
+        'project_a',
+        'Not A Label',
+        'OV101'
+      )
+  ) AS h (caller, project, label, expected);
 
 SELECT
   set_test_user (
@@ -1083,21 +1445,66 @@ SELECT
       h.caller,
       format(
         'SELECT public.admin_project_history(%L)',
-        test_id ('project_a')
+        test_id (h.project)
       )
     ),
     h.expected,
     format(
-      'ACCOUNT-OPS: %s reads the history of a project',
-      h.caller
+      'ACCOUNT-OPS: %s reads the history of %s',
+      h.caller,
+      h.project
     )
   )
 FROM
   (
     VALUES
-      ('admin_a', '00000'),
-      ('candidate_a', '42501')
-  ) AS h (caller, expected);
+      ('admin_a', 'project_a', '00000'),
+      ('candidate_a', 'project_a', '42501'),
+      ('admin_b', 'project_a', '42501'),
+      ('account_admin_a', 'project_b', '42501')
+  ) AS h (caller, project, expected);
+
+SELECT
+  reset_role ();
+
+-- Who acted for more than project A in its history, as a user is shown it.
+CREATE FUNCTION pg_temp.actors_as (p_user text) RETURNS text LANGUAGE plpgsql AS $fn$
+DECLARE
+  v_rows jsonb;
+BEGIN
+  PERFORM set_test_user('authenticated', test_user_id(p_user), test_user_grants(p_user));
+  v_rows := public.admin_project_history(test_id('project_a'), 0, 100) -> 'rows';
+  PERFORM reset_role();
+  RETURN (
+    SELECT string_agg(DISTINCT concat_ws(' ', r ->> 'actor_scope', COALESCE(r ->> 'actor_email', '-')), ', ')
+    FROM jsonb_array_elements(v_rows) r
+    WHERE r ->> 'actor_scope' IS NOT NULL
+  );
+END;
+$fn$;
+
+SELECT
+  is (
+    pg_temp.actors_as (u.name),
+    u.expected,
+    format(
+      'ACCOUNT-OPS: which account and global admins the history names to %s',
+      u.name
+    )
+  )
+FROM
+  (
+    VALUES
+      ('admin_a', 'account -, deployment -'),
+      (
+        'account_admin_a',
+        'account account_admin_a@test.com, deployment -'
+      ),
+      (
+        'super_admin',
+        'account account_admin_a@test.com, deployment super_admin@test.com'
+      )
+  ) AS u (name, expected);
 
 SELECT
   set_test_user (
@@ -1114,7 +1521,7 @@ SELECT
       FROM
         jsonb_array_elements(public.admin_accounts ('order one') -> 'rows') r
     ),
-    '{"name": "Order One", "max_projects": 1, "max_archived_projects": null, "max_storage_bytes": null, "max_daily_mails": null, "allowed_features": ["llm"], "stored_bytes": 0, "daily_mails": 0, "suspensions": [], "projects": {"active": 1, "suspended": 0, "archived": 0}}'::jsonb,
+    '{"name": "Order One", "max_projects": 1, "max_archived_projects": null, "max_storage_bytes": null, "max_daily_mails": null, "limits": {"max_projects": 1}, "allowed_features": ["llm"], "stored_bytes": 0, "daily_mails": 0, "suspensions": [], "projects": {"active": 1, "suspended": 0, "archived": 0}}'::jsonb,
     'ACCOUNT-OPS: a global admin reads an account with its limits and project counts'
   );
 

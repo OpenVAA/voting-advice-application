@@ -52,7 +52,7 @@ FROM
 --------------------------------------------------------------------------------
 -- set_project_features: set or reset a project's feature list
 --
--- The only writer of public.projects.features for an API role: the column is outside every column grant, which is why the function is SECURITY DEFINER. It writes that column and nothing else. A NULL list resets the project to the deployment's `default_features`; a list the column's CHECK refuses raises 23514, and one with a keyword the account's limits leave out raises OV109. Each change is recorded as a `project.features` row by the table's audit trigger.
+-- The only writer of public.projects.features for an API role: the column is outside every column grant, which is why the function is SECURITY DEFINER. It writes that column and nothing else. A NULL list resets the project to the deployment's `default_features`; a list the column's CHECK refuses raises 23514, and one with a keyword the account's limits or the project's plan leave out raises OV109. Each change is recorded as a `project.features` row by the table's audit trigger.
 --
 -- The caller must hold `account.manage_projects` on the project's account, which an account admin and a global admin do and a project admin does not; any other caller is refused with 42501. Authority is asked before existence: a project that does not exist is reported, with P0002, only to a caller who holds the permission at global scope, and refused with 42501 to everyone else, so the function tells no one which project ids exist. A NULL project id is refused with 22023.
 --------------------------------------------------------------------------------
@@ -86,7 +86,7 @@ EXECUTE ON FUNCTION public.set_project_features (uuid, text[]) TO authenticated;
 --------------------------------------------------------------------------------
 -- project_features: the feature keywords a project has enabled
 --
--- The project's own list when it has one, else the deployment's `default_features`, without the keywords the account's limits leave out. The keywords are not checked against a known set: which ones the application acts on is decided outside the database.
+-- The project's own list when it has one, else the deployment's `default_features`, without the keywords the account's limits or the project's plan leave out. The keywords are not checked against a known set: which ones the application acts on is decided outside the database.
 --
 -- The caller must hold `project.read_entities` on the project, which its admins and editors, its account's admins and a global admin do; any other caller is refused with 42501. Authority is asked before existence, so only a global holder, whose grant reaches every project id, is told with P0002 that a project does not exist. A NULL project id is refused with 22023.
 --
