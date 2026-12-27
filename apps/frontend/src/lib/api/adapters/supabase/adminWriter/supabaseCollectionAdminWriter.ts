@@ -1,6 +1,6 @@
 import { fetchAllRows } from '@openvaa/app-shared';
 import { z } from 'zod';
-import { isInvalidValue, reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
+import { isInvalidValue, jsonOf, reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
 import { SupabaseProjectAdminWriter } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import type { Json } from '@openvaa/supabase-types';
@@ -296,15 +296,6 @@ export function structureRefusalOf<TKey extends 'rowChanged' | 'duplicate' | 'fo
 /** Whether a table holds a part of the electoral structure. */
 function isStructureTable(table: string): table is (typeof STRUCTURE_TABLES)[number] {
   return (STRUCTURE_TABLES as ReadonlyArray<string>).includes(table);
-}
-
-/** The value of a JSON text, or undefined when it is not one. */
-function jsonOf(text: string | null | undefined): unknown {
-  try {
-    return JSON.parse(text ?? '');
-  } catch {
-    return undefined;
-  }
 }
 
 /** The select list of a read: the columns every row has, then the given ones, a column of links as the rows of its link table. */

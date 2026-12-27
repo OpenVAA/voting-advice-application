@@ -3,7 +3,7 @@
 -- A migration is the same text for every deployment, and these rows hold a deployment's own address, key and settings. This script writes them in one transaction:
 --   - the account `00000000-0000-0000-0000-000000000001`. A row that already exists is left exactly as it is.
 --   - the two rows of public.storage_config, `supabase_url` and `secret_key`, and `behind_cloudflare` in the row of private.deployment_settings. These are overwritten on every run, so a rotated key or a corrected address is applied by running the script again.
---   - five more columns of private.deployment_settings, each written only when its variable is set and otherwise left at its current value: `access_caller_max` (30 on a new database), `tenant_zone` (none), `reserved_subdomains` (empty), `program_secret_hash` (none, so every connected program is refused) and the `candidate` member of `default_served_entity_types` (candidates with no registration mode).
+--   - six more columns of private.deployment_settings, each written only when its variable is set and otherwise left at its current value: `access_caller_max` (30 on a new database), `tenant_zone` (none), `reserved_subdomains` (empty), `program_secret_hash` (none, so every connected program is refused), `supported_locales` (none, so a project's locales are not checked) and the `candidate` member of `default_served_entity_types` (candidates with no registration mode).
 --
 -- It writes no project: that is infra/scripts/bootstrap-project.sql. infra/scripts/bootstrap.sql runs this step and that one in one transaction.
 --
@@ -31,13 +31,15 @@
 --                                  The host under which each project of a multi-project deployment gets a subdomain: lower-case DNS labels joined by dots, with no trailing dot. A deployment with one project needs none.
 --     BOOTSTRAP_RESERVED_SUBDOMAINS:  the current value of `reserved_subdomains`
 --                                  A comma-separated list of the labels under the tenant zone that no project may take, each kept once in the order given. It must name the label of every deployment host inside the tenant zone unless that label is one of `www`, `admin`, `auth`, `api`, `origin` and `mail`, which are reserved in every deployment.
+--     BOOTSTRAP_SUPPORTED_LOCALES: the current value of `supported_locales`
+--                                  A comma-separated list of the locales the deployment's application is built with, the codes of `supportedLocales` in instance/staticSettings.json or else in upstream's static settings, each kept once in the order given. A project may offer no other. Give the new list when a build adds or drops a locale: before a build that drops one, after a build that adds one.
 --     CONNECTED_PROGRAMS_SECRET:   the current value of `program_secret_hash`
 --                                  The secret with which the frontend server proves that a connected program's request comes through it, at least 32 characters. Only its SHA-256 is stored. A new secret takes effect at once, so programs are refused until the frontend server runs with it too.
 --
 -- Exit status, which is psql's own:
 --   0:  every row is in place. With a tenant zone stored, a warning on standard error counts the projects' subdomain hosts that are not one label under the zone or whose label is in `reserved_subdomains`: they stay in place, break the stored settings and must be replaced.
 --   2:  the connection was refused or lost
---   3:  a required variable is not set, SUPABASE_SECRET_KEY is neither a secret key nor a service-role JWT, BOOTSTRAP_CANDIDATE_REGISTRATION_MODES names an unknown mode, BOOTSTRAP_ACCESS_CALLER_MAX is not a whole number from 1 to 999999999, BOOTSTRAP_TENANT_ZONE is not a host name, BOOTSTRAP_RESERVED_SUBDOMAINS holds an entry that is not one DNS label or CONNECTED_PROGRAMS_SECRET is shorter than 32 characters, each named on standard error, or another value is malformed. Nothing has been written.
+--   3:  a required variable is not set, SUPABASE_SECRET_KEY is neither a secret key nor a service-role JWT, BOOTSTRAP_CANDIDATE_REGISTRATION_MODES names an unknown mode, BOOTSTRAP_ACCESS_CALLER_MAX is not a whole number from 1 to 999999999, BOOTSTRAP_TENANT_ZONE is not a host name, BOOTSTRAP_RESERVED_SUBDOMAINS holds an entry that is not one DNS label, BOOTSTRAP_SUPPORTED_LOCALES holds an entry that is no locale code or CONNECTED_PROGRAMS_SECRET is shorter than 32 characters, each named on standard error, or another value is malformed. Nothing has been written.
 --
 -- The script holds no secret and prints no value it was given, except that psql quotes a malformed boolean in its error. The key travels as a bound parameter and is in no statement's text. A server that is set to log the parameters of statements that succeed, or of slow ones, logs it all the same; those settings are the server's and this script cannot change them.
 \set ON_ERROR_STOP on
@@ -64,6 +66,8 @@ SET log_parameter_max_length_on_error = 0;
 \getenv tenant_zone BOOTSTRAP_TENANT_ZONE
 \set reserved_subdomains ''
 \getenv reserved_subdomains BOOTSTRAP_RESERVED_SUBDOMAINS
+\set supported_locales ''
+\getenv supported_locales BOOTSTRAP_SUPPORTED_LOCALES
 \set program_secret ''
 \getenv program_secret CONNECTED_PROGRAMS_SECRET
 
@@ -87,7 +91,12 @@ SELECT
   EXISTS (
     SELECT 1 FROM unnest(string_to_array(:'reserved_subdomains', ',')) l
     WHERE btrim(l) <> '' AND btrim(l) !~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'
-  ) AS reserved_subdomains_malformed
+  ) AS reserved_subdomains_malformed,
+  btrim(:'supported_locales') <> '' AS supported_locales_given,
+  EXISTS (
+    SELECT 1 FROM unnest(string_to_array(:'supported_locales', ',')) l
+    WHERE btrim(l) <> '' AND NOT private.project_locales_valid(ARRAY[btrim(l)], btrim(l))
+  ) AS supported_locales_malformed
 \gset
 
 -- The storage cleanup needs a key the Storage API accepts for a delete: a secret key, or a JWT whose role is `service_role`. The shape test is a function of this session's temporary schema, gone when the session ends, so that a value that does not decode is refused rather than raising an error that would quote it.
@@ -152,6 +161,10 @@ SELECT
   \warn 'bootstrap-deployment: BOOTSTRAP_RESERVED_SUBDOMAINS holds an entry that is not one lower-case DNS label'
   \set missing true
 \endif
+\if :supported_locales_malformed
+  \warn 'bootstrap-deployment: BOOTSTRAP_SUPPORTED_LOCALES holds an entry that is no locale code'
+  \set missing true
+\endif
 \if :program_secret_short
   \warn 'bootstrap-deployment: CONNECTED_PROGRAMS_SECRET is shorter than 32 characters'
   \set missing true
@@ -212,6 +225,19 @@ WHERE btrim(:'access_caller_max') <> '';
       ) u
     ),
     '{}'
+  );
+\endif
+
+\if :supported_locales_given
+  UPDATE private.deployment_settings
+  SET supported_locales = (
+    SELECT array_agg(u.code ORDER BY u.first_position)
+    FROM (
+      SELECT btrim(l) AS code, min(position) AS first_position
+      FROM unnest(string_to_array(:'supported_locales', ',')) WITH ORDINALITY AS t (l, position)
+      WHERE btrim(l) <> ''
+      GROUP BY btrim(l)
+    ) u
   );
 \endif
 

@@ -1,5 +1,5 @@
 /**
- * The question editor's server logic against a mocked writer: the load in both modes, a save that re-parses the post, refuses a stale version with the current row and counts, refuses a change that would leave a published question not ready, asks again when a semantic change meets answers, keeps every `custom_data` key it does not own, places a moved question last in its new category and answers every writer outcome as a code; and a create that passes only the form's columns.
+ * The question editor's server logic against a mocked writer: the load in both modes, a save that re-parses the post, refuses a stale version with the current row and counts, asks for a confirmation when the database does, passes on what it finds lacking, keeps every `custom_data` key it does not own, places a moved question last in its new category and answers every writer outcome as a code; and a create that passes only the form's columns.
  *
  * @vitest-environment node
  */
@@ -330,7 +330,8 @@ describe('saveQuestionEdit', () => {
     expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
 
-  it('a semantic change to an answered question without the flag → 409 confirm with the changes and counts, no write', async () => {
+  it('a semantic change to an answered question without the flag, refused by the database → 409 confirm with the changes and counts', async () => {
+    writer.saveQuestion.mockResolvedValue({ type: 'unconfirmed' });
     writer.getQuestionAnswerCounts.mockResolvedValue(countsOf(2, 1));
     expect(await save(numberForm({ 'settings.max': '10' }))).toEqual({
       status: 409,
@@ -340,10 +341,13 @@ describe('saveQuestionEdit', () => {
         counts: { candidates: 2, organizations: 1 }
       }
     });
-    expect(writer.saveQuestion).not.toHaveBeenCalled();
+    expect(writer.saveQuestion).toHaveBeenCalledWith(expect.anything(), expect.anything(), VERSION, {
+      confirmed: false
+    });
   });
 
   it('a semantic change with unknown counts without the flag → 409 confirm with counts null', async () => {
+    writer.saveQuestion.mockResolvedValue({ type: 'unconfirmed' });
     writer.getQuestionAnswerCounts.mockResolvedValue({ type: 'failure' });
     writer.getQuestion.mockResolvedValue({ type: 'success', question: storedOrdinal(), category: CATEGORIES[0] });
     const reply = await save(ordinalForm(['1', '2', '4']));
@@ -351,7 +355,6 @@ describe('saveQuestionEdit', () => {
     expect(reply.body).toMatchObject({ type: 'confirm', counts: null });
     if (reply.body.type !== 'confirm') throw new Error('not confirm');
     expect(reply.body.changes).toEqual([{ code: 'choiceValue', position: 3, id: 'choice-000002', from: 3, to: 4 }]);
-    expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
 
   it('filling in a missing choice label translation of an answered question → written without confirmation', async () => {
@@ -366,6 +369,7 @@ describe('saveQuestionEdit', () => {
   });
 
   it('changing a non-empty choice label of an answered draft question without the flag → 409 confirm with one choiceLabel', async () => {
+    writer.saveQuestion.mockResolvedValue({ type: 'unconfirmed' });
     writer.getQuestion.mockResolvedValue({
       type: 'success',
       question: { ...storedOrdinalMissingFi(), draft: true },
@@ -379,7 +383,6 @@ describe('saveQuestionEdit', () => {
     expect(reply.body.changes).toEqual([
       { code: 'choiceLabel', position: 2, id: 'choice-000001', label: { en: 'Perhaps', fi: '' } }
     ]);
-    expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
 
   it('a semantic change with confirmed=true → written', async () => {
@@ -388,42 +391,24 @@ describe('saveQuestionEdit', () => {
     expect(writer.saveQuestion).toHaveBeenCalledWith(
       QUESTION_ID,
       { custom_data: { infoSections: INFO_SECTIONS, min: 0, max: 10 } },
-      VERSION
+      VERSION,
+      { confirmed: true }
     );
   });
 
-  it('confirmed with any other value than "true" still asks', async () => {
-    const reply = await save(numberForm({ 'settings.max': '10', saveConfirmed: 'on' }));
-    expect(reply.body.type).toBe('confirm');
-    expect(writer.saveQuestion).not.toHaveBeenCalled();
+  it('confirmed with any other value than "true" is not confirmed', async () => {
+    await save(numberForm({ 'settings.max': '10', saveConfirmed: 'on' }));
+    expect(writer.saveQuestion.mock.calls[0][3]).toEqual({ confirmed: false });
   });
 
-  it('a semantic change to a question with no answers → written without confirmation', async () => {
-    writer.getQuestionAnswerCounts.mockResolvedValue(countsOf(0, 0));
-    const reply = await save(numberForm({ 'settings.max': '10' }));
-    expect(reply.body.type).toBe('saved');
-    expect(writer.saveQuestion).toHaveBeenCalledOnce();
-  });
-
-  it('a change that leaves a published question lacking a translation → 422 notReady with the reasons, no write', async () => {
+  it('a change that leaves a published question lacking a translation, refused by the database → 422 notReady with its reasons', async () => {
+    writer.saveQuestion.mockResolvedValue({ type: 'notReady', reasons: [{ code: 'nameMissing', locales: ['fi'] }] });
     writer.getQuestion.mockResolvedValue({ type: 'success', question: storedText(), category: CATEGORIES[0] });
     const reply = await save(textForm({ 'name.fi': '' }));
     expect(reply).toEqual({
       status: 422,
       body: { type: 'notReady', reasons: [{ code: 'nameMissing', locales: ['fi'] }] }
     });
-    expect(writer.saveQuestion).not.toHaveBeenCalled();
-  });
-
-  it('the same change to a draft question → written', async () => {
-    writer.getQuestion.mockResolvedValue({
-      type: 'success',
-      question: { ...storedText(), draft: true },
-      category: CATEGORIES[0]
-    });
-    const reply = await save(textForm({ 'name.fi': '' }));
-    expect(reply.body.type).toBe('saved');
-    expect(writer.saveQuestion).toHaveBeenCalledWith(QUESTION_ID, { name: { en: 'Taxes' } }, VERSION);
   });
 
   it('no scope choices → 500 refused failure, nothing read or written', async () => {
@@ -443,7 +428,12 @@ describe('saveQuestionEdit', () => {
     writer.getQuestion.mockResolvedValue({ type: 'success', question: storedText(), category: CATEGORIES[0] });
     const reply = await save(textForm({ 'name.en': 'Tax policy' }));
     expect(reply).toEqual({ status: 200, body: { type: 'saved', version: NEW_VERSION, movedTo: null } });
-    expect(writer.saveQuestion).toHaveBeenCalledWith(QUESTION_ID, { name: { en: 'Tax policy', fi: 'Verot' } }, VERSION);
+    expect(writer.saveQuestion).toHaveBeenCalledWith(
+      QUESTION_ID,
+      { name: { en: 'Tax policy', fi: 'Verot' } },
+      VERSION,
+      { confirmed: false }
+    );
   });
 
   it('custom_data: clearing max keeps every key the form does not own', async () => {
@@ -452,7 +442,8 @@ describe('saveQuestionEdit', () => {
     expect(writer.saveQuestion).toHaveBeenCalledWith(
       QUESTION_ID,
       { custom_data: { infoSections: INFO_SECTIONS, min: 0 } },
-      VERSION
+      VERSION,
+      { confirmed: true }
     );
   });
 
@@ -466,19 +457,19 @@ describe('saveQuestionEdit', () => {
     expect(writer.saveQuestion).toHaveBeenCalledWith(
       QUESTION_ID,
       { category_id: OTHER_CATEGORY_ID, sort_order: 5 },
-      VERSION
+      VERSION,
+      { confirmed: false }
     );
   });
 
-  it('a move to a category of another type is semantic and asks first', async () => {
+  it('a move to a category of another type of an answered question asks first', async () => {
+    writer.saveQuestion.mockResolvedValue({ type: 'unconfirmed' });
     const reply = await save(numberForm({ category_id: INFO_CATEGORY_ID }));
     expect(reply.body).toEqual({
       type: 'confirm',
       changes: [{ code: 'categoryType', from: 'opinion', to: 'info' }],
       counts: { candidates: 2, organizations: 1 }
     });
-    expect(writer.nextSortOrder).not.toHaveBeenCalled();
-    expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
 
   it('a failed key read for a move → 500 refused failure, no write', async () => {

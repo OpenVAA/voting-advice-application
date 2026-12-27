@@ -40,6 +40,8 @@ import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/adm
 import { StorageFullError } from '#lib/api/base/storageFullError.ts';
 import { constants } from '#lib/utils/constants.ts';
 import {
+  contentPolicyRefusalOf,
+  contentWriteOutcome,
   isInvalidValue,
   reportAnswerFailure,
   reportRpcFailure,
@@ -58,7 +60,7 @@ import {
   uploadEntityImage as uploadEntityImageFile
 } from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
-import { isRefusal } from '../utils/refusalCodes';
+import { CONFIRM_ANSWER_CHANGE, isRefusal } from '../utils/refusalCodes';
 import { storageIsFull } from '../utils/storageIsFull';
 import { parseStoredImage } from '../utils/storageUrl';
 import type {
@@ -107,6 +109,8 @@ import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 import type { EntityTable } from '../utils/entityImageUpload';
 import type {
   AdminRpcRefusal,
+  ContentPolicyRefusal,
+  ContentWriteOutcome,
   DeleteOutcome,
   OutcomeRefusalKey,
   RefusalType,
@@ -330,6 +334,7 @@ export type AnswersFitOutcome = { type: 'success'; fits: Record<string, boolean>
  * The outcome of an import. `imported`: the rows created and updated across both collections. `changed` (OV007): a row the import touches was written, or an external id it creates was taken, since the plan's versions were read. `answersInvalidated` (OV012): the import would make a stored answer invalid. `invalid`: a payload or a value the database does not take.
  */
 export type ImportQuestionsOutcome =
+  | { type: 'incomplete' }
   | { type: 'imported'; created: number; updated: number }
   | { type: 'changed' }
   | { type: 'answersInvalidated' }
@@ -367,6 +372,7 @@ export type CreateQuestionOutcome =
  */
 export type SaveQuestionOutcome =
   | { type: 'saved'; version: string }
+  | ContentPolicyRefusal
   | { type: 'changed' }
   | { type: 'answersInvalidated' }
   | { type: 'invalid' }
@@ -1219,19 +1225,23 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
    * The versions are the `updated_at` strings exactly as PostgREST delivered them, never passed through `Date`, so the database compares them at full precision; a created external id carries `null`.
    * @param items - The categories and questions to write, categories first, referencing rows only by external id.
    * @param versions - The version of every row the import touches.
-   * @returns `imported` with the created and updated counts; `changed` (OV007); `answersInvalidated` (OV012); `forbidden` (42501); `invalid` (P0001, 23514, 22023); or a failure for any other code, a thrown call or an answer out of shape. Only the SQLSTATE is logged.
+   * @param options.confirmed - Whether the person confirmed the changes that alter what stored answers mean. @default false
+   * @returns `imported` with the created and updated counts; `changed` (OV007, or OV020 for a question answered since the plan was made); `answersInvalidated` (OV012); `incomplete` (OV021); `forbidden` (42501); `invalid` (P0001, 23514, 22023); or a failure for any other code, a thrown call or an answer out of shape. Only the SQLSTATE is logged.
    */
   async importQuestions(
     items: ImportCommit['items'],
-    versions: ReadonlyArray<ImportRowVersion>
+    versions: ReadonlyArray<ImportRowVersion>,
+    { confirmed = false }: { confirmed?: boolean } = {}
   ): Promise<ImportQuestionsOutcome> {
     let response: { data: unknown; error: { code?: string } | null };
     try {
-      response = await this.supabase.rpc('admin_import_questions', {
+      const write = this.supabase.rpc('admin_import_questions', {
         p_project_id: this.projectId,
         p_data: items as Json,
         p_versions: [...versions] as Json
       });
+      if (confirmed) write.setHeader(...CONFIRM_ANSWER_CHANGE);
+      response = await write;
     } catch {
       reportRpcFailure('admin_import_questions', 'threw');
       return { type: 'failure' };
@@ -1239,7 +1249,13 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     const { data, error } = response;
     if (error) {
       reportRpcFailure('admin_import_questions', error.code);
-      return questionWriteRefusalOf(error, ['rowChanged', 'answersInvalidated', 'forbidden']);
+      return questionWriteRefusalOf(error, [
+        'rowChanged',
+        'answersInvalidated',
+        'unconfirmed',
+        'incomplete',
+        'forbidden'
+      ]);
     }
     const parsed = QuestionImportResultSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('admin_import_questions', parsed.error);
@@ -1306,15 +1322,15 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
    * @param id - The question.
    * @param draft - Whether the question is a draft afterwards.
    * @param expectedVersion - The `updated_at` the question was read with.
-   * @returns `saved` with the new version, `changed` (OV007) when the row was written since it was read, `forbidden` (42501), or a failure.
+   * @returns `saved` with the new version, `changed` (OV007) when the row was written since it was read, `notReady` (OV021) with what a publish lacks, `forbidden` (42501), or a failure.
    */
-  async setQuestionDraft(id: string, draft: boolean, expectedVersion: string): Promise<VersionedWriteOutcome> {
+  async setQuestionDraft(id: string, draft: boolean, expectedVersion: string): Promise<ContentWriteOutcome> {
     const { data, error } = await this.scopedFrom('questions')
       .update({ draft, updated_at: expectedVersion })
       .eq('id', id)
       .select('updated_at')
       .maybeSingle();
-    return versionedWriteOutcome('questions.update', error, data);
+    return contentWriteOutcome('questions.update', error, data);
   }
 
   /**
@@ -1322,15 +1338,15 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
    * @param id - The category.
    * @param draft - Whether the category is a draft afterwards.
    * @param expectedVersion - The `updated_at` the category was read with.
-   * @returns `saved` with the new version, `changed` (OV007) when the row was written since it was read, `forbidden` (42501), or a failure.
+   * @returns `saved` with the new version, `changed` (OV007) when the row was written since it was read, `notReady` (OV021) with what a publish lacks, `forbidden` (42501), or a failure.
    */
-  async setCategoryDraft(id: string, draft: boolean, expectedVersion: string): Promise<VersionedWriteOutcome> {
+  async setCategoryDraft(id: string, draft: boolean, expectedVersion: string): Promise<ContentWriteOutcome> {
     const { data, error } = await this.scopedFrom('question_categories')
       .update({ draft, updated_at: expectedVersion })
       .eq('id', id)
       .select('updated_at')
       .maybeSingle();
-    return versionedWriteOutcome('question_categories.update', error, data);
+    return contentWriteOutcome('question_categories.update', error, data);
   }
 
   /**
@@ -1364,19 +1380,22 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
    * @param id - The category.
    * @param changes - The columns to set; a column left out keeps its value.
    * @param expectedVersion - The `updated_at` the category was read with.
-   * @returns `saved` with the new version, `changed` (OV007) when the row was written since it was read, `forbidden` (42501), or a failure.
+   * @param options.confirmed - Whether the person confirmed that the change alters what stored answers mean. @default false
+   * @returns `saved` with the new version, `changed` (OV007) when the row was written since it was read, a {@link ContentPolicyRefusal}, `forbidden` (42501), or a failure.
    */
   async updateQuestionCategory(
     id: string,
     changes: Partial<QuestionCategoryFields>,
-    expectedVersion: string
-  ): Promise<VersionedWriteOutcome> {
-    const { data, error } = await this.scopedFrom('question_categories')
+    expectedVersion: string,
+    { confirmed = false }: { confirmed?: boolean } = {}
+  ): Promise<ContentWriteOutcome> {
+    const write = this.scopedFrom('question_categories')
       .update({ ...pickFields(QUESTION_CATEGORY_FIELD_KEYS, changes), updated_at: expectedVersion })
       .eq('id', id)
-      .select('updated_at')
-      .maybeSingle();
-    return versionedWriteOutcome('question_categories.update', error, data);
+      .select('updated_at');
+    if (confirmed) write.setHeader(...CONFIRM_ANSWER_CHANGE);
+    const { data, error } = await write.maybeSingle();
+    return contentWriteOutcome('question_categories.update', error, data);
   }
 
   /**
@@ -1508,15 +1527,24 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
    * @param id - The question.
    * @param changes - The columns to set; a column left out keeps its value.
    * @param expectedVersion - The `updated_at` the question was read with.
-   * @returns `saved` with the new version; `changed` (OV007); `answersInvalidated` (OV012); `forbidden` (42501); `invalid` (P0001, 23514, 22023); `not-found` when no row was updated; or a failure for any other code.
+   * @param options.confirmed - Whether the person confirmed that the change alters what stored answers mean. @default false
+   * @returns `saved` with the new version; `changed` (OV007); `answersInvalidated` (OV012); a {@link ContentPolicyRefusal}; `forbidden` (42501); `invalid` (P0001, 23514, 22023); `not-found` when no row was updated; or a failure for any other code.
    */
-  async saveQuestion(id: string, changes: AdminQuestionFields, expectedVersion: string): Promise<SaveQuestionOutcome> {
-    const { data, error } = await this.scopedFrom('questions')
+  async saveQuestion(
+    id: string,
+    changes: AdminQuestionFields,
+    expectedVersion: string,
+    { confirmed = false }: { confirmed?: boolean } = {}
+  ): Promise<SaveQuestionOutcome> {
+    const write = this.scopedFrom('questions')
       .update({ ...questionColumns(changes), updated_at: expectedVersion })
       .eq('id', id)
-      .select('updated_at')
-      .maybeSingle();
+      .select('updated_at');
+    if (confirmed) write.setHeader(...CONFIRM_ANSWER_CHANGE);
+    const { data, error } = await write.maybeSingle();
     if (error) {
+      const policy = contentPolicyRefusalOf(error);
+      if (policy) return policy;
       const refusal = questionWriteRefusalOf(error, ['rowChanged', 'answersInvalidated', 'forbidden']);
       if (refusal.type !== 'changed') reportRpcFailure('questions.update', error.code);
       return refusal;

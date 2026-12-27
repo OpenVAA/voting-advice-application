@@ -1,5 +1,5 @@
 /**
- * The category page's load and `save` action: no read for a user the protected layout does not admit; the category exactly as the writer read it and its answer total, or a 404; a save that runs the admin gate before the form is read, refuses a missing version and an invalid form before any write, refuses a stale version with the current row, refuses a published category the save would leave not ready, asks for a type change to be confirmed against the answer counts it reads itself, writes only the changed columns with the version the form sent, and answers every outcome as a code.
+ * The category page's load and `save` action: no read for a user the protected layout does not admit; the category exactly as the writer read it and its answer total, or a 404; a save that runs the admin gate before the form is read, refuses a missing version and an invalid form before any write, refuses a stale version with the current row, writes only the changed columns with the version the form sent, asks for a confirmation when the database does, passes on what it finds lacking, and answers every outcome as a code.
  *
  * @vitest-environment node
  */
@@ -239,7 +239,8 @@ describe('category save', () => {
         category_type: 'info',
         election_ids: [ELECTION_ID]
       },
-      VERSION
+      VERSION,
+      { confirmed: true }
     );
   });
 
@@ -251,7 +252,8 @@ describe('category save', () => {
     expect(pool.name).toEqual({ en: 'Economy', fi: 'Talous ja verot', da: 'Økonomi' });
   });
 
-  it('a type change of a category with answers, not confirmed → 409 confirm with the total read at save, and no write', async () => {
+  it('a type change of a category with answers, refused as unconfirmed → 409 confirm with the total read at save', async () => {
+    mocks.updateQuestionCategory.mockResolvedValue({ type: 'unconfirmed' });
     expect(await save(formFields({ category_type: 'info' }))).toEqual({
       status: 409,
       data: { type: 'confirm', total: 6 }
@@ -261,44 +263,24 @@ describe('category save', () => {
       status: 409,
       data: { type: 'confirm', total: null }
     });
-    expect(mocks.updateQuestionCategory).not.toHaveBeenCalled();
+    expect(mocks.updateQuestionCategory.mock.calls[0][3]).toEqual({ confirmed: false });
   });
 
-  it('a type change of a category whose questions have no answers is written unasked', async () => {
-    mocks.getQuestionCategory.mockResolvedValue({ type: 'success', category: storedCategory(), questions: [] });
-    expect(await save(formFields({ category_type: 'info' }))).toEqual({ type: 'saved', version: NEW_VERSION });
-  });
-
-  it('a published category the save would leave not ready → 422 notReady and no write; a draft one is written', async () => {
-    const question = {
-      id: QUESTION_ID,
-      name: { en: 'Taxes' },
-      short_name: null,
-      info: null,
-      type: 'text',
-      choices: null,
-      draft: false
-    };
+  it('a save the database refuses as not ready → 422 notReady with its reasons and the names of the questions they name', async () => {
+    const reasons = [
+      { code: 'nameMissing', locales: ['sv'] },
+      { code: 'questionsNotReady', questionIds: [QUESTION_ID] }
+    ];
     mocks.getQuestionCategory.mockResolvedValue({
       type: 'success',
       category: storedCategory({ draft: false }),
-      questions: [question]
+      questions: [{ id: QUESTION_ID, name: { en: 'Taxes' } }, { id: OTHER_QUESTION_ID }]
     });
+    mocks.updateQuestionCategory.mockResolvedValue({ type: 'notReady', reasons });
     expect(await save(formFields({ 'name.sv': '' }))).toEqual({
       status: 422,
-      data: {
-        type: 'notReady',
-        reasons: [
-          { code: 'nameMissing', locales: ['sv'] },
-          { code: 'questionsNotReady', questionIds: [QUESTION_ID] }
-        ],
-        questionNames: { [QUESTION_ID]: { en: 'Taxes' } }
-      }
+      data: { type: 'notReady', reasons, questionNames: { [QUESTION_ID]: { en: 'Taxes' } } }
     });
-    expect(mocks.updateQuestionCategory).not.toHaveBeenCalled();
-
-    mocks.getQuestionCategory.mockResolvedValue({ type: 'success', category: storedCategory(), questions: [question] });
-    expect(await save(formFields({ 'name.sv': '' }))).toEqual({ type: 'saved', version: NEW_VERSION });
   });
 
   it('no change → saved with the stored version and no write', async () => {

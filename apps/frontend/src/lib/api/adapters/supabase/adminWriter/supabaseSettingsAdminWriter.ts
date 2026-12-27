@@ -181,7 +181,13 @@ function saveOutcome<TKey extends OutcomeRefusalKey = never>(
   also: ReadonlyArray<TKey> = []
 ): SaveSettingsOutcome | { type: RefusalType<TKey> } {
   if (!error) return { type: 'saved' };
-  const refusal: SaveSettingsOutcome = rpcRefusalOf(error, ['rowChanged', 'invalid', 'checkViolation', 'forbidden']);
+  const refusal: SaveSettingsOutcome = rpcRefusalOf(error, [
+    'rowChanged',
+    'invalid',
+    'checkViolation',
+    'localeNotSupported',
+    'forbidden'
+  ]);
   if (refusal.type !== 'changed') reportRpcFailure(call, error.code);
   return refusal.type === 'failure' ? rpcRefusalOf(error, also) : refusal;
 }

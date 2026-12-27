@@ -347,7 +347,11 @@
     },
     {
       "file": "00086_connected_program_access.sql",
-      "sha256": "af0bea94cdf1b6fbcbb9a746e99130a5a1b3be1054290e64e1654fde80e3eb85"
+      "sha256": "4185a8168624adc3ddb87075b768285fd1415e7a3e8993d7027440b862f91214"
+    },
+    {
+      "file": "00087_content_policies.sql",
+      "sha256": "1810e7d61e7ed593a6f0090e8835220908285810759cafed14784d9ea0c5aa32"
     }
   ]
 }

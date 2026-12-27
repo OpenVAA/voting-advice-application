@@ -330,7 +330,7 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
   /**
    * Write the offered locales and the default of the project named, which need not be this adapter's, through `set_project_locales`. A holder of `project.edit_project_settings` on the project may: its admins, its account's admins, a global admin.
    *
-   * The values are checked against this deployment's pool, `supportedLocales`, before any request: the database checks only the shape of a code. A localized value stored in a locale the new list leaves out is kept, hidden, and is offered again when the locale is added back.
+   * The values are checked against this deployment's pool, `supportedLocales`, before any request, and by the database against its own copy of the pool, when the deployment stores one. A localized value stored in a locale the new list leaves out is kept, hidden, and is offered again when the locale is added back.
    * @param projectId - The project.
    * @param locales - The offered locales, in order, or null to offer every supported locale.
    * @param defaultLocale - The default locale, one of `locales` when a list is given.
@@ -347,7 +347,13 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
       p_locales: locales === null ? null : [...locales],
       p_default_locale: defaultLocale
     });
-    return emptyReplyOutcome('set_project_locales', error, ['notFound', 'checkViolation', 'forbidden', 'invalid']);
+    return emptyReplyOutcome('set_project_locales', error, [
+      'notFound',
+      'checkViolation',
+      'localeNotSupported',
+      'forbidden',
+      'invalid'
+    ]);
   }
 
   /**

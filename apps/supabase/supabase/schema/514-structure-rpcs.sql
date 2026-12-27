@@ -463,6 +463,8 @@ BEGIN
   END IF;
 
   IF p_collection <> 'constituency_groups' THEN
+    -- The caller was shown what the delete does, so a question's shorter scope needs no confirmation of its own.
+    PERFORM set_config('openvaa.scope_follows_delete', 'true', true);
     FOREACH v_table IN ARRAY ARRAY['questions', 'question_categories']
     LOOP
       EXECUTE format('UPDATE public.%1$I SET %2$I = %2$I - $1 WHERE project_id = $2 AND %2$I @> to_jsonb($1)', v_table, v_column)
@@ -470,6 +472,7 @@ BEGIN
       GET DIAGNOSTICS v_written = ROW_COUNT;
       v_scopes := v_scopes + v_written;
     END LOOP;
+    PERFORM set_config('openvaa.scope_follows_delete', '', true);
     IF v_scopes <> (v_now ->> 'scopes')::integer THEN
       RAISE EXCEPTION 'admin_delete_structure_row: a question or category could not be written' USING ERRCODE = '42501';
     END IF;

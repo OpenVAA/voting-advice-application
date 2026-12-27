@@ -29,12 +29,13 @@ SET
 -- The migration default is false. Never apply this seed to a deployment that is not behind Cloudflare: with the value true there, a client picks its own bucket by sending `cf-connecting-ip`.
 --------------------------------------------------------------------------------
 INSERT INTO
-  private.deployment_settings (singleton, behind_cloudflare)
+  private.deployment_settings (singleton, behind_cloudflare, supported_locales)
 VALUES
-  (true, true)
+  (true, true, '{en,fi,sv}')
 ON CONFLICT (singleton) DO UPDATE
 SET
-  behind_cloudflare = EXCLUDED.behind_cloudflare;
+  behind_cloudflare = EXCLUDED.behind_cloudflare,
+  supported_locales = EXCLUDED.supported_locales;
 
 --------------------------------------------------------------------------------
 -- Connected programs on the local stack

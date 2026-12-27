@@ -79,6 +79,7 @@ function createMockSupabaseClient() {
       eq: vi.fn().mockReturnThis(),
       is: vi.fn().mockReturnThis(),
       single: vi.fn().mockImplementation(() => Promise.resolve(mockResponses[table] ?? { data: null, error: null })),
+      setHeader: vi.fn().mockReturnThis(),
       maybeSingle: vi
         .fn()
         .mockImplementation(() => Promise.resolve(mockResponses[table] ?? { data: null, error: null })),
@@ -2275,6 +2276,24 @@ describe('SupabaseAdminWriter', () => {
         ])('answers %s as %s', async (code, type) => {
           mockSupabase._mockResponses.questions = { data: null, error: { code, message: 'x' } };
           await expect(writer.saveQuestion(QUESTION_ID, { required: true }, VERSION)).resolves.toEqual({ type });
+        });
+
+        it('answers what the content rules refuse, and states the confirmation only when the person gave it', async () => {
+          mockSupabase._mockResponses.questions = { data: null, error: { code: 'OV020', message: 'x' } };
+          await expect(writer.saveQuestion(QUESTION_ID, { choices: [] }, VERSION)).resolves.toEqual({
+            type: 'unconfirmed'
+          });
+          expect(chainsOf('questions')[0].setHeader).not.toHaveBeenCalled();
+
+          const reasons = [{ code: 'nameMissing', locales: ['fi'] }];
+          mockSupabase._mockResponses.questions = {
+            data: null,
+            error: { code: 'OV021', message: 'x', details: JSON.stringify(reasons) }
+          };
+          await expect(
+            writer.saveQuestion(QUESTION_ID, { choices: [] }, VERSION, { confirmed: true })
+          ).resolves.toEqual({ type: 'notReady', reasons });
+          expect(chainsOf('questions')[1].setHeader).toHaveBeenCalledWith('x-openvaa-confirm', 'answers');
         });
 
         it('answers not-found when no row was updated and nothing was refused', async () => {

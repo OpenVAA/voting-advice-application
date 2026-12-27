@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categoryReadiness, questionReadiness, READINESS_REASON_CODES } from './readiness';
+import { addedReasons, categoryReadiness, questionReadiness, READINESS_REASON_CODES } from './readiness';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 
 const LOCALES = ['en', 'fi', 'sv', 'da', 'et', 'fr', 'lb'] as const;
@@ -168,5 +168,26 @@ describe('categoryReadiness', () => {
   it('ignores a draft question that is not ready', () => {
     const draft = question({ draft: true, name: null });
     expect(categoryReadiness(category(), [draft], LOCALES)).toEqual([]);
+  });
+});
+
+describe('addedReasons', () => {
+  it('leaves out what the item already lacked, locale by locale and field by field', () => {
+    const before = [
+      { code: 'nameMissing' as const, locales: ['fi'] },
+      { code: 'fieldMissing' as const, field: 'info' as const, locales: ['fi'] },
+      { code: 'choicesTooFew' as const }
+    ];
+    expect(addedReasons(before, before)).toEqual([]);
+    expect(
+      addedReasons(before, [
+        { code: 'nameMissing', locales: ['fi', 'sv'] },
+        { code: 'fieldMissing', field: 'short_name', locales: ['fi'] },
+        { code: 'choicesTooFew' }
+      ])
+    ).toEqual([
+      { code: 'nameMissing', locales: ['sv'] },
+      { code: 'fieldMissing', field: 'short_name', locales: ['fi'] }
+    ]);
   });
 });

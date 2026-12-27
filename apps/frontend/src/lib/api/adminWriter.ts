@@ -42,6 +42,7 @@ export type {
 } from './adapters/supabase/adminWriter/accountAdminOutcomes';
 export type {
   AdminRpcRefusal,
+  ContentWriteOutcome,
   DeleteOutcome,
   VersionedWriteOutcome
 } from './adapters/supabase/adminWriter/adminRpcOutcome';

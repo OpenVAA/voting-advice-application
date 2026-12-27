@@ -3,13 +3,13 @@
  *
  * The load reads the category with its questions and the project's answer counts through the admin's own row-level security; the elections and constituencies its scope is chosen from are the root layout's. It answers the category exactly as the writer read it, its `updated_at` the version a save carries back, and `answerTotal`, the number of candidate and party answers to its questions, or null when the counts could not be read. A category this project does not have, or that the admin cannot see, is a 404, and a failed read of the category is a 500. A user the protected layout did not admit is answered with nothing and no call is made. The load never returns any part of the session.
  *
- * `save` is an `adminFormAction`, which runs the admin gate before the form is read and before a writer is built. It takes `expectedVersion`, the category form and `confirmed`, re-reads the category, the project's answer counts and the elections and constituencies the posted scope is checked against, and writes only the columns the form changes, merged over the stored row, with the version the form sent. The type change is confirmed against the counts read here, because an answer that arrived after the page loaded does not bump the category's version. It answers:
+ * `save` is an `adminFormAction`, which runs the admin gate before the form is read and before a writer is built. It takes `expectedVersion`, the category form and `confirmed`, re-reads the category, the project's answer counts and the elections and constituencies the posted scope is checked against, and writes only the columns the form changes, merged over the stored row, with the version the form sent. The database decides whether the save needs a confirmation and whether a published category stays complete. It answers:
  *
  * - `{ type: 'saved', version }` with the new version, or with the stored one when nothing changed and nothing was written;
  * - `fail(409, { type: 'changed', current })` when the category was written since the page read it, with the category as it now is;
  * - `fail(422, { type: 'invalid', errors, values })` with the field codes and the posted values when the form is refused, and nothing is written;
- * - `fail(422, { type: 'notReady', reasons, questionNames })` when the category is published and the save would leave it lacking what its publish required, with the readiness reason codes and the names of the questions they name;
- * - `fail(409, { type: 'confirm', total })` when the save changes the type of a category whose questions have answers, or whose answers could not be counted (`total` null), and the post does not carry `confirmed=true`;
+ * - `fail(422, { type: 'notReady', reasons, questionNames })` when the category is published and the save would take something its publish required, with the reason codes and the names of the questions they name;
+ * - `fail(409, { type: 'confirm', total })` when the save changes the type of a category whose questions have answers (`total`, null when they could not be counted) and the post does not carry `saveConfirmed=true`;
  * - `fail(404, { type: 'refused', reason: 'not-found' })` for a category the admin cannot see;
  * - `fail(400 | 401 | 403 | 500, { type: 'error', error })` with a fixed text otherwise, 400 for a missing `expectedVersion`.
  */
@@ -17,7 +17,6 @@
 import { log } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { changedCategoryFields, parseCategoryForm } from '#lib/admin/questions/categoryForm.ts';
-import { categoryReadiness } from '#lib/admin/questions/readiness.ts';
 import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { t } from '#lib/i18n/index.ts';
@@ -84,15 +83,12 @@ export const actions = {
 
     const changes = changedCategoryFields(stored.category, parsed.fields, locales);
     if (Object.keys(changes).length === 0) return { type: 'saved' as const, version: stored.category.updated_at };
-    if (!stored.category.draft) {
-      const reasons = categoryReadiness({ ...stored.category, ...changes }, stored.questions, locales);
-      if (reasons.length > 0) return notReady(reasons, stored.questions);
-    }
-    if (changes.category_type) {
-      const total = answerTotalOf(stored.questions, counts);
-      if (total !== 0 && form.get('saveConfirmed') !== 'true') return fail(409, { type: 'confirm' as const, total });
-    }
-    return writeAnswer(await writer.updateQuestionCategory(id, changes, expectedVersion), writer, id);
+    const confirmed = form.get('saveConfirmed') === 'true';
+    const outcome = await writer.updateQuestionCategory(id, changes, expectedVersion, { confirmed });
+    if (outcome.type === 'unconfirmed')
+      return fail(409, { type: 'confirm' as const, total: answerTotalOf(stored.questions, counts) });
+    if (outcome.type === 'notReady') return notReady(outcome.reasons, stored.questions);
+    return writeAnswer(outcome, writer, id);
   })
 } satisfies Actions;
 

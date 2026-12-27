@@ -13,7 +13,7 @@ import type { AnswerTotal } from '#lib/api/adminWriter.ts';
  * - `invalid`: the field errors and the posted values.
  * - `changed`: the question was written since the page read it; the row and the counts as they now are.
  * - `confirm`: the save changes what stored answers mean and was not confirmed; the changes and the counts.
- * - `notReady`: the question is published and the save would leave it lacking what its publish required; the readiness reasons.
+ * - `notReady`: the question is published and the save would take something its publish required; what it would lack.
  * - `refused`: the reason the write was refused.
  */
 export type QuestionEditorReplyBody =

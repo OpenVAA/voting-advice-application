@@ -23,6 +23,10 @@
  * - `answersInvalidated`: a type, choices or bounds change of a question that would make a stored answer invalid, raised by `public.validate_question_type_change` in `105-answers.sql`, and passed through unchanged by `public.admin_import_questions`.
  * - `parentCycle`: a parent that would nest a constituency in itself, raised by `public.validate_constituency_parent` in `514-structure-rpcs.sql`.
  * - `nominationsContradict`: a signed-in user's change of a link, a constituency group or a nomination shape that stored nominations contradict, raised by `private.structure_change_refused` in the same file with the number of nominations and the ids of the first of them in its detail.
+ * - `unconfirmed`: a change of what stored answers mean, sent without the confirmation that {@link CONFIRM_ANSWER_CHANGE} states, raised by the trigger `enforce_content_rule` in `532-content-rules.sql`.
+ * - `incomplete`: a published question or category that would lack a text or a choice it needs, raised by the same trigger, its detail the JSON of the reasons.
+ * - `featureOff`: a job of a feature the project does not have on, raised by the trigger `policy_feature` in the same file.
+ * - `localeNotSupported`: a project locale the deployment does not support, raised by the trigger `policy_locales` in the same file.
  * - `invalidLabel`: a subdomain that is no valid DNS label, raised by the trigger of `public.project_domains` in `306-project-domains.sql` and passed through by `public.create_project`.
  * - `reservedLabel`: a subdomain that is a label the deployment reserves, raised by the same trigger.
  * - `noTenantZone`: a subdomain given where the deployment has no tenant zone to put it under, raised by the same trigger.
@@ -64,6 +68,10 @@ export const REFUSAL_CODES = {
   answersInvalidated: 'OV012',
   parentCycle: 'OV014',
   nominationsContradict: 'OV015',
+  unconfirmed: 'OV020',
+  incomplete: 'OV021',
+  featureOff: 'OV022',
+  localeNotSupported: 'OV023',
   invalidLabel: 'OV101',
   reservedLabel: 'OV102',
   noTenantZone: 'OV103',
@@ -81,6 +89,9 @@ export const REFUSAL_CODES = {
   checkViolation: '23514',
   raised: 'P0001'
 } as const;
+
+/** The request header, as its name and value, by which a person confirms a change of what stored answers mean. */
+export const CONFIRM_ANSWER_CHANGE = ['x-openvaa-confirm', 'answers'] as const;
 
 /** A refusal the writers tell apart, a key of {@link REFUSAL_CODES}. */
 export type RefusalKey = keyof typeof REFUSAL_CODES;

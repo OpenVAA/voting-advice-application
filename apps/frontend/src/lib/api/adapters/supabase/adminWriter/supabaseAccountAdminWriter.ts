@@ -276,7 +276,7 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
   /**
    * Create a project in an account. The project is created closed to voters.
    *
-   * The locales are checked against this deployment's pool, `supportedLocales`, before any request: the database checks only the shape of a code.
+   * The locales are checked against this deployment's pool, `supportedLocales`, before any request, and by the database against its own copy of the pool, when the deployment stores one.
    * @param options - The account, the name, the locales and the subdomain.
    * @returns `success` with the new project's id, `forbidden`, `not-found`, `invalid`, `invalid-label`, `reserved-label`, `no-tenant-zone`, `host-taken`, `invalid-locales`, `project-limit` or a failure.
    */

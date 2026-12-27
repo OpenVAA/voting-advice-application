@@ -4,6 +4,7 @@ import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcO
 import { structureRefusalOf } from './supabaseCollectionAdminWriter';
 import { SupabaseNominationAdminWriter } from './supabaseNominationAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
+import { CONFIRM_ANSWER_CHANGE } from '../utils/refusalCodes';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { Json } from '@openvaa/supabase-types';
 import type { PostgrestError } from '@supabase/supabase-js';
@@ -67,7 +68,7 @@ export type EntityImportResult = z.infer<typeof EntityImportResultSchema>;
 /** The outcome of an import of entities or of a whole project. `changed`: a row was written, or an external id taken, since the plan's versions were read. `answersInvalidated`: a stored answer would no longer fit its question. `parent-unconfirmed`: a nomination is confirmed under a parent that is not. `contestant-limit`: the project would have more contestants than it may. */
 export type ImportEntitiesOutcome =
   | ({ type: 'imported' } & EntityImportResult)
-  | { type: 'changed' | 'cycle' | 'answersInvalidated' | 'parent-unconfirmed' | 'contestant-limit' }
+  | { type: 'changed' | 'cycle' | 'answersInvalidated' | 'incomplete' | 'parent-unconfirmed' | 'contestant-limit' }
   | NominationsRefusal
   | AdminRpcRefusal;
 
@@ -125,13 +126,12 @@ export class SupabaseImportAdminWriter extends SupabaseNominationAdminWriter {
 
   /**
    * Commit an import of the electoral structure, the questions and the entities in one transaction, as {@link importEntities} does the entities.
-   * @param commit - The items of all their collections and the versions.
+   * @param commit - The items of all their collections, the versions, and the confirmed questions: when there is any, the write states that the person confirmed them.
    */
-  importProject(commit: Pick<ImportCommit, 'items' | 'versions'>): Promise<ImportEntitiesOutcome> {
-    return importOutcome(
-      'admin_import_project',
-      this.supabase.rpc('admin_import_project', { p_project_id: this.projectId, ...argumentsOf(commit) })
-    );
+  importProject(commit: ImportCommit): Promise<ImportEntitiesOutcome> {
+    const write = this.supabase.rpc('admin_import_project', { p_project_id: this.projectId, ...argumentsOf(commit) });
+    if (commit.confirmed.length > 0) write.setHeader(...CONFIRM_ANSWER_CHANGE);
+    return importOutcome('admin_import_project', write);
   }
 }
 
@@ -153,6 +153,8 @@ async function importOutcome(
     reportRpcFailure(call, error.code);
     const refusal = rpcRefusalOf(error, [
       'answersInvalidated',
+      'unconfirmed',
+      'incomplete',
       'parentUnconfirmed',
       'contestantLimit',
       'parentRequired',
@@ -160,7 +162,9 @@ async function importOutcome(
       'modeNotAllowed'
     ]);
     if (
+      refusal.type === 'changed' ||
       refusal.type === 'answersInvalidated' ||
+      refusal.type === 'incomplete' ||
       refusal.type === 'parent-unconfirmed' ||
       refusal.type === 'contestant-limit'
     )

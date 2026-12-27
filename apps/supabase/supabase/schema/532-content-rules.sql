@@ -1,0 +1,383 @@
+-- Content rules: what a signed-in user's write must satisfy beside the caller's permission
+--
+-- A permission says who may write; these rules say what may be written, whichever page, function or connected program writes it. Each is asked by a trigger on the table, so no caller can go around it:
+-- - questions and question_categories: a change of what stored answers mean is confirmed, and a published one is complete (OV020, OV021)
+-- - admin_jobs: a job of a feature the project has on (OV022)
+-- - projects: locales the deployment supports (OV023)
+--
+-- The first three bind a signed-in user, a connected program included. The service role and the owner are not bound, as seeds and tests write unfinished content.
+--
+-- Depends on:
+-- - 103-questions.sql, 105-answers.sql, 108-admin-jobs.sql, 109-deployment-settings.sql, 100-tenancy.sql, 115-connected-programs.sql (private.current_program), 011-validation-functions.sql (private.blank_trimmed)
+--------------------------------------------------------------------------------
+-- project_offered_locales: the locales a project offers, its default first
+--
+-- Its stored list, else the deployment's, else its default alone.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.project_offered_locales (p_project_id uuid) RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT p.default_locale || array_remove(
+    COALESCE(p.locales, (SELECT s.supported_locales FROM private.deployment_settings s), '{}'::text[]),
+    p.default_locale
+  )
+  FROM public.projects p
+  WHERE p.id = p_project_id;
+$$;
+
+--------------------------------------------------------------------------------
+-- project_feature_enabled: whether a project has a feature keyword on
+--
+-- Its own list, else the deployment's `default_features`, as public.project_features answers it. False for a project that does not exist.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.project_feature_enabled (p_project_id uuid, p_feature text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE((
+    SELECT p_feature = ANY (COALESCE(p.features, (SELECT s.default_features FROM private.deployment_settings s)))
+    FROM public.projects p
+    WHERE p.id = p_project_id
+  ), false);
+$$;
+
+--------------------------------------------------------------------------------
+-- blank_locales: the locales in which a localized value has no text, in the order given
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.blank_locales (p_value jsonb, p_locales text[]) RETURNS text[] LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(array_agg(l.code ORDER BY l.position), '{}'::text[])
+  FROM unnest(p_locales) WITH ORDINALITY AS l (code, position)
+  WHERE COALESCE(private.blank_trimmed(p_value ->> l.code), '') = '';
+$$;
+
+--------------------------------------------------------------------------------
+-- publish_lacks: what a question or a category lacks before it may be published
+--
+-- p_row is the row as JSON; a category has no `type`. A name is needed in every locale, a short name or description in every locale once it has text in any, and a choice question needs two choices, each labelled in every locale, a plain-string label counting as present in all.
+--
+-- Returns a JSON array of reasons in that order, empty when nothing is lacking: `{"code": "nameMissing", "locales"}`, `{"code": "fieldMissing", "field", "locales"}`, `{"code": "choicesTooFew"}` and `{"code": "choiceLabelsMissing", "locales"}`. The Admin App's readiness check (`lib/admin/questions/readiness.ts`) gives the same reasons before a save; tests/database/99y-content-rules.test.sql and its unit tests hold the same cases.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.publish_lacks (p_row jsonb, p_locales text[]) RETURNS jsonb LANGUAGE plpgsql IMMUTABLE
+SET
+  search_path = '' AS $$
+DECLARE
+  v_reasons jsonb := '[]'::jsonb;
+  v_field text;
+  v_missing text[];
+  v_choices jsonb := CASE WHEN jsonb_typeof(p_row -> 'choices') = 'array' THEN p_row -> 'choices' ELSE '[]'::jsonb END;
+BEGIN
+  v_missing := private.blank_locales(p_row -> 'name', p_locales);
+  IF v_missing <> '{}' THEN
+    v_reasons := v_reasons || jsonb_build_object('code', 'nameMissing', 'locales', v_missing);
+  END IF;
+
+  FOREACH v_field IN ARRAY ARRAY['short_name', 'info']
+  LOOP
+    CONTINUE WHEN jsonb_typeof(p_row -> v_field) IS DISTINCT FROM 'object' OR NOT EXISTS (
+      SELECT 1 FROM jsonb_each_text(p_row -> v_field) AS t (locale, text) WHERE private.blank_trimmed(t.text) <> ''
+    );
+    v_missing := private.blank_locales(p_row -> v_field, p_locales);
+    IF v_missing <> '{}' THEN
+      v_reasons := v_reasons || jsonb_build_object('code', 'fieldMissing', 'field', v_field, 'locales', v_missing);
+    END IF;
+  END LOOP;
+
+  IF p_row ->> 'type' IN ('singleChoiceOrdinal', 'singleChoiceCategorical', 'multipleChoiceCategorical', 'preferenceOrder') THEN
+    IF jsonb_array_length(v_choices) < 2 THEN
+      v_reasons := v_reasons || '{"code": "choicesTooFew"}'::jsonb;
+    END IF;
+    SELECT COALESCE(array_agg(l.code ORDER BY l.position), '{}'::text[]) INTO v_missing
+    FROM unnest(p_locales) WITH ORDINALITY AS l (code, position)
+    WHERE EXISTS (
+      SELECT 1 FROM jsonb_array_elements(v_choices) AS c (choice)
+      WHERE jsonb_typeof(c.choice -> 'label') IS DISTINCT FROM 'string'
+        AND COALESCE(private.blank_trimmed(c.choice -> 'label' ->> l.code), '') = ''
+    );
+    IF v_missing <> '{}' THEN
+      v_reasons := v_reasons || jsonb_build_object('code', 'choiceLabelsMissing', 'locales', v_missing);
+    END IF;
+  END IF;
+
+  RETURN v_reasons;
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- added_lacks: whether a row lacks something it did not lack before
+--
+-- Both arguments are answers of publish_lacks. A lack is a reason in one locale, so a translation missing before stays allowed and a newly missing one is not.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.added_lacks (p_before jsonb, p_after jsonb) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (
+    SELECT r.reason - 'locales', l.locale
+    FROM jsonb_array_elements(p_after) AS r (reason)
+    LEFT JOIN LATERAL jsonb_array_elements_text(r.reason -> 'locales') AS l (locale) ON true
+    EXCEPT
+    SELECT r.reason - 'locales', l.locale
+    FROM jsonb_array_elements(p_before) AS r (reason)
+    LEFT JOIN LATERAL jsonb_array_elements_text(r.reason -> 'locales') AS l (locale) ON true
+  );
+$$;
+
+--------------------------------------------------------------------------------
+-- json_number: a JSON number, or a text that is one, as numeric; NULL for anything else
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.json_number (p_value jsonb) RETURNS numeric LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT CASE
+    WHEN jsonb_typeof(p_value) IN ('number', 'string') AND pg_catalog.pg_input_is_valid(btrim(p_value #>> '{}'), 'numeric')
+      THEN btrim(p_value #>> '{}')::numeric
+  END;
+$$;
+
+--------------------------------------------------------------------------------
+-- question_meaning_changed: whether an update of a question alters what its stored answers mean
+--
+-- True for another type, a category of another type, a choice added or removed, a kept choice's text changed or cleared, a kept ordinal choice's value changed, another limit on the answers, or another scope of elections, constituencies or entity types. Choices are matched by id, so moving one is no change; adding a translation that was missing is none; an empty scope is the same as none, both meaning all. Names, descriptions and how an answer is entered never count. `semanticDiff.ts` in the Admin App lists the same changes one by one for the person who confirms them.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.question_meaning_changed (p_old public.questions, p_new public.questions) RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  c_limits constant text[] := CASE p_new.type
+    WHEN 'number' THEN ARRAY['min', 'max']
+    WHEN 'multipleText' THEN ARRAY['minItems', 'maxItems']
+    WHEN 'multipleChoiceCategorical' THEN ARRAY['minSelections', 'maxSelections']
+    WHEN 'preferenceOrder' THEN ARRAY['minSelections', 'maxSelections']
+    ELSE '{}'::text[]
+  END;
+  v_default_locale text;
+BEGIN
+  IF p_old.type <> p_new.type THEN
+    RETURN true;
+  END IF;
+
+  IF p_old.category_id <> p_new.category_id
+     AND (SELECT count(DISTINCT c.category_type) FROM public.question_categories c WHERE c.id IN (p_old.category_id, p_new.category_id)) > 1 THEN
+    RETURN true;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM unnest(c_limits) AS k (key)
+    WHERE private.json_number(p_old.custom_data -> k.key) IS DISTINCT FROM private.json_number(p_new.custom_data -> k.key)
+  ) THEN
+    RETURN true;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM (
+      VALUES (p_old.election_ids, p_new.election_ids), (p_old.constituency_ids, p_new.constituency_ids), (p_old.entity_type, p_new.entity_type)
+    ) AS s (before, after)
+    CROSS JOIN LATERAL (
+      SELECT
+        CASE WHEN jsonb_typeof(s.before) = 'array' THEN s.before ELSE '[]'::jsonb END AS before,
+        CASE WHEN jsonb_typeof(s.after) = 'array' THEN s.after ELSE '[]'::jsonb END AS after
+    ) AS l
+    WHERE NOT (l.before @> l.after AND l.after @> l.before)
+  ) THEN
+    RETURN true;
+  END IF;
+
+  IF p_old.choices IS NOT DISTINCT FROM p_new.choices
+     OR jsonb_typeof(p_old.choices) IS DISTINCT FROM 'array' OR jsonb_typeof(p_new.choices) IS DISTINCT FROM 'array' THEN
+    RETURN false;
+  END IF;
+
+  SELECT p.default_locale INTO v_default_locale FROM public.projects p WHERE p.id = p_old.project_id;
+  RETURN EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(p_old.choices) AS o (choice)
+    FULL JOIN jsonb_array_elements(p_new.choices) AS n (choice) ON n.choice -> 'id' = o.choice -> 'id'
+    WHERE o.choice IS NULL
+      OR n.choice IS NULL
+      OR (
+        p_new.type = 'singleChoiceOrdinal'
+        AND private.json_number(o.choice -> 'normalizableValue') IS DISTINCT FROM private.json_number(n.choice -> 'normalizableValue')
+      )
+      OR EXISTS (
+        SELECT 1
+        FROM jsonb_each_text(
+          CASE WHEN jsonb_typeof(o.choice -> 'label') = 'string' THEN jsonb_build_object(v_default_locale, o.choice -> 'label') ELSE COALESCE(o.choice -> 'label', '{}'::jsonb) END
+        ) AS t (locale, text)
+        WHERE private.blank_trimmed(t.text) <> ''
+          AND private.blank_trimmed(t.text) IS DISTINCT FROM private.blank_trimmed(
+            CASE WHEN jsonb_typeof(n.choice -> 'label') = 'string' THEN CASE WHEN t.locale = v_default_locale THEN n.choice ->> 'label' END ELSE n.choice -> 'label' ->> t.locale END
+          )
+      )
+  );
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- require_answer_change_confirmed: refuse an unconfirmed change of what stored answers mean
+--
+-- A request confirms it with the header `x-openvaa-confirm: answers`. The confirmation is a person's, so a connected program is refused with or without it. SQLSTATE OV020.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.require_answer_change_confirmed () RETURNS void LANGUAGE plpgsql STABLE
+SET
+  search_path = '' AS $$
+BEGIN
+  IF private.current_program() IS NOT NULL
+     OR NULLIF(current_setting('request.headers', true), '')::jsonb ->> 'x-openvaa-confirm' IS DISTINCT FROM 'answers' THEN
+    RAISE EXCEPTION 'The change alters what stored answers mean and is not confirmed'
+      USING ERRCODE = 'OV020';
+  END IF;
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- content_rule_question, content_rule_category: the rules on a question and on a category
+--
+-- Completeness is asked first. Publishing needs everything publish_lacks asks for; a published row may keep a lack it already has, so content that was published incomplete can still be corrected, but may gain none. Publishing a category makes its published questions public, so each of them must be complete too: the reason `{"code": "questionsNotReady", "questionIds"}`. SQLSTATE OV021, with the reasons as DETAIL.
+--
+-- Then a change of what stored answers mean must be confirmed: of an answered question itself, or of the type of a category that holds one. A scope that loses an election or a constituency because that is deleted is no such change: public.admin_delete_structure_row says so with `openvaa.scope_follows_delete`.
+--
+-- SECURITY DEFINER, so an answer counts whether or not the writer may read it.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.content_rule_question () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_locales text[];
+  v_lacks jsonb;
+BEGIN
+  IF NOT NEW.draft THEN
+    v_locales := private.project_offered_locales(NEW.project_id);
+    v_lacks := private.publish_lacks(to_jsonb(NEW), v_locales);
+    IF private.added_lacks(
+      CASE WHEN TG_OP = 'UPDATE' AND NOT OLD.draft THEN private.publish_lacks(to_jsonb(OLD), v_locales) ELSE '[]'::jsonb END,
+      v_lacks
+    ) THEN
+      RAISE EXCEPTION 'The question is not complete enough to be published'
+        USING ERRCODE = 'OV021', DETAIL = v_lacks::text;
+    END IF;
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+     AND current_setting('openvaa.scope_follows_delete', true) IS DISTINCT FROM 'true'
+     AND private.question_meaning_changed(OLD, NEW)
+     AND EXISTS (SELECT 1 FROM private.question_stored_answers(OLD.project_id, OLD.id)) THEN
+    PERFORM private.require_answer_change_confirmed();
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION private.content_rule_category () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_publishes boolean := NOT NEW.draft AND (TG_OP = 'INSERT' OR OLD.draft);
+  v_locales text[];
+  v_lacks jsonb;
+  v_questions jsonb;
+BEGIN
+  IF NOT NEW.draft THEN
+    v_locales := private.project_offered_locales(NEW.project_id);
+    v_lacks := private.publish_lacks(to_jsonb(NEW), v_locales);
+    IF v_publishes THEN
+      SELECT jsonb_agg(q.id ORDER BY q.sort_order NULLS LAST, q.id) INTO v_questions
+      FROM public.questions q
+      WHERE q.category_id = NEW.id
+        AND NOT q.draft
+        AND private.publish_lacks(to_jsonb(q), v_locales) <> '[]'::jsonb;
+      IF v_questions IS NOT NULL THEN
+        v_lacks := v_lacks || jsonb_build_object('code', 'questionsNotReady', 'questionIds', v_questions);
+      END IF;
+    END IF;
+    IF private.added_lacks(CASE WHEN v_publishes THEN '[]'::jsonb ELSE private.publish_lacks(to_jsonb(OLD), v_locales) END, v_lacks) THEN
+      RAISE EXCEPTION 'The category is not complete enough to be published'
+        USING ERRCODE = 'OV021', DETAIL = v_lacks::text;
+    END IF;
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND NEW.category_type <> OLD.category_type AND EXISTS (
+    SELECT 1
+    FROM public.questions q
+    CROSS JOIN LATERAL private.question_stored_answers(q.project_id, q.id) a
+    WHERE q.category_id = NEW.id
+  ) THEN
+    PERFORM private.require_answer_change_confirmed();
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+-- After the row is written, so that a caller without the permission, an old version and a value of the wrong form are each refused as such first.
+CREATE TRIGGER enforce_content_rule
+AFTER INSERT OR UPDATE ON public.questions FOR EACH ROW WHEN (CURRENT_USER = 'authenticated')
+EXECUTE FUNCTION private.content_rule_question ();
+
+CREATE TRIGGER enforce_content_rule
+AFTER INSERT OR UPDATE ON public.question_categories FOR EACH ROW WHEN (CURRENT_USER = 'authenticated')
+EXECUTE FUNCTION private.content_rule_category ();
+
+--------------------------------------------------------------------------------
+-- content_rule_job: a job runs only in a project with its feature on
+--
+-- Every job type is work of the language model, so each needs the keyword `llm`. SQLSTATE OV022.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.content_rule_job () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF NOT private.project_feature_enabled(NEW.project_id, 'llm') THEN
+    RAISE EXCEPTION 'The project does not have the feature llm on'
+      USING ERRCODE = 'OV022';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER enforce_job_feature
+AFTER INSERT ON public.admin_jobs FOR EACH ROW WHEN (CURRENT_USER = 'authenticated')
+EXECUTE FUNCTION private.content_rule_job ();
+
+--------------------------------------------------------------------------------
+-- content_rule_locales: a project offers only locales the deployment supports
+--
+-- Asked of every writer, since the functions that write a project's locales run as the owner. A deployment that has stored no `supported_locales` is not checked. SQLSTATE OV023.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.content_rule_locales () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_supported text[] := (SELECT s.supported_locales FROM private.deployment_settings s);
+BEGIN
+  IF v_supported IS NOT NULL AND NOT (NEW.default_locale || COALESCE(NEW.locales, '{}'::text[])) <@ v_supported THEN
+    RAISE EXCEPTION 'The project offers a locale that the deployment does not support'
+      USING ERRCODE = 'OV023';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER enforce_supported_locales
+AFTER INSERT OR UPDATE OF locales,
+default_locale ON public.projects FOR EACH ROW
+EXECUTE FUNCTION private.content_rule_locales ();
+
+-- The triggers fire whatever EXECUTE their functions carry, and nothing else calls these.
+REVOKE
+EXECUTE ON FUNCTION private.project_offered_locales (uuid),
+private.project_feature_enabled (uuid, text),
+private.blank_locales (jsonb, text[]),
+private.publish_lacks (jsonb, text[]),
+private.added_lacks (jsonb, jsonb),
+private.json_number (jsonb),
+private.question_meaning_changed (public.questions, public.questions),
+private.require_answer_change_confirmed (),
+private.content_rule_question (),
+private.content_rule_category (),
+private.content_rule_job (),
+private.content_rule_locales ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;

@@ -716,6 +716,7 @@ export type TranslationKey =
   | 'adminApp.import.commit.reasonErrors'
   | 'adminApp.import.commit.recheck'
   | 'adminApp.import.commit.refusedAnswers'
+  | 'adminApp.import.commit.refusedIncomplete'
   | 'adminApp.import.commit.refusedInvalid'
   | 'adminApp.import.confirm.hint'
   | 'adminApp.import.confirm.label'

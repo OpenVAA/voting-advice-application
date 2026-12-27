@@ -57,7 +57,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   } from '#lib/admin/questions/questionForm.ts';
   import { questionFormErrorMessage } from '#lib/admin/questions/questionFormMessages.ts';
   import { questionRefusalKey } from '#lib/admin/questions/questionRefusals.ts';
-  import { questionReadiness } from '#lib/admin/questions/readiness.ts';
+  import { addedReasons, questionReadiness } from '#lib/admin/questions/readiness.ts';
   import { readinessMessage, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
   import { FORM_ENTITY_TYPES, scopeErrorGroup, scopeGroupIds } from '#lib/admin/questions/scopeFields.ts';
   import { needsConfirmation, semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
@@ -239,7 +239,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     )
   );
 
-  /** Whether the stored question is published, which a save may then not leave lacking what its publish required. */
+  /** Whether the stored question is published, from which a save may not take what its publish required. */
   const published = $derived(mode === 'edit' && !!question && !question.draft);
 
   /** What the readiness texts are written with. */
@@ -250,9 +250,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     questionName: (questionId: string) => questionId
   });
 
-  /** The Before-publishing line: what the form's contents lack, by the list's readiness rule; for a published question, what a save needs. */
+  /** The Before-publishing line: what the form's contents lack, by the list's readiness rule; for a published question, what the edit takes from it. */
   const readiness = $derived.by(() => {
-    const reasons = questionReadiness(
+    const lacks = questionReadiness(
       {
         name: model.name,
         short_name: model.short_name,
@@ -262,6 +262,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       },
       LOCALE_CODES
     );
+    const reasons = published && question ? addedReasons(questionReadiness(question, LOCALE_CODES), lacks) : lacks;
     if (reasons.length === 0) return undefined;
     return published
       ? t('adminApp.questions.readiness.notReadyToSave', { reasons: readinessReasonList(reasons, readinessOptions) })

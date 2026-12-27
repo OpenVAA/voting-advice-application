@@ -37,8 +37,9 @@ const COMMIT = {
   versions: [
     { kind: 'candidate', external_id: 'aino', updated_at: null },
     { kind: 'nomination', id: 'nomination-1', updated_at: VERSION }
-  ]
-} as unknown as Parameters<SupabaseAdminWriter['importEntities']>[0];
+  ],
+  confirmed: []
+} as unknown as Parameters<SupabaseAdminWriter['importProject']>[0];
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -73,6 +74,28 @@ describe.each([
     const { writer } = writerAnswering({ data: { ...RESULT, created: 'one' }, error: null });
     expect(await writer[method](COMMIT)).toEqual({ type: 'failure' });
     expect(JSON.stringify(log.mock.calls)).not.toContain(CODE);
+  });
+});
+
+describe('the content rules on a project import', () => {
+  it('states the confirmation only when there are confirmed questions', async () => {
+    const answer = Object.assign(Promise.resolve({ data: RESULT, error: null }), { setHeader: vi.fn() });
+    const writer = new SupabaseAdminWriter({
+      fetch: vi.fn(),
+      client: { rpc: () => answer },
+      projectId: TEST_PROJECT_ID
+    } as unknown as SupabaseAdapterConfig);
+    await writer.importProject(COMMIT);
+    expect(answer.setHeader).not.toHaveBeenCalled();
+    await writer.importProject({ ...COMMIT, confirmed: ['question-1'] });
+    expect(answer.setHeader).toHaveBeenCalledExactlyOnceWith('x-openvaa-confirm', 'answers');
+  });
+
+  it.each([
+    ['OV020', 'changed'],
+    ['OV021', 'incomplete']
+  ])('answers %s as %s', async (code, type) => {
+    expect(await writerAnswering({ data: null, error: { code } }).writer.importProject(COMMIT)).toEqual({ type });
   });
 });
 

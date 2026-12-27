@@ -7,11 +7,11 @@
  *
  * The rows are read from the tables, not through `get_questions`, which leaves drafts out. The rows and the answer counts are read in parallel. The load returns the rows exactly as the writer read them and the counts keyed by question id. When the counts cannot be read, `counts` is null and the list is still returned; when the rows cannot be read, `error` is true. It never returns any part of the session.
  *
- * Two form actions publish and unpublish, each an `adminFormAction`, which runs the admin gate before the form is read. Each takes `id` and `draft` (`'true'` or `'false'`), reads the row again, re-checks its readiness before a publish, and writes with the version it has just read, never one the page sent; a write refused as `changed` is retried once after a fresh read. They answer:
+ * Two form actions publish and unpublish, each an `adminFormAction`, which runs the admin gate before the form is read. Each takes `id` and `draft` (`'true'` or `'false'`), reads the row again and writes with the version it has just read, never one the page sent; a write refused as `changed` is retried once after a fresh read. They answer:
  *
  * - `setQuestionDraft`: `{ type: 'done', notice, id }` with `notice` `published`, `publishedHidden` (its category is a draft) or `unpublished`;
  * - `setCategoryDraft`: `{ type: 'done', notice, id, count }` with `notice` `categoryPublished` or `categoryUnpublished` and `count` the category's non-draft questions;
- * - and either of them `fail(400)` for malformed input, `fail(404, { type: 'refused', reason: 'not-found' })`, `fail(422, { type: 'notReady', reasons })` with the readiness reason codes, `fail(409, { type: 'changed' })` after a second `changed`, 401 or 403 from the gate or a forbidden write, and 500 for a failed read or write.
+ * - and either of them `fail(400)` for malformed input, `fail(404, { type: 'refused', reason: 'not-found' })`, `fail(422, { type: 'notReady', reasons })` with the reasons the database refused a publish for, `fail(409, { type: 'changed' })` after a second `changed`, 401 or 403 from the gate or a forbidden write, and 500 for a failed read or write.
  *
  * The `reorder` form action, an `adminFormAction`, stores a new order of every category and of every category's questions. It takes one field, `order`, the JSON of a reorder payload, which is parsed and checked against `QuestionReorderPayloadSchema` before the writer is called; the database writes it in one transaction or refuses it whole. It answers `{ type: 'reordered' }`, `fail(400, { type: 'invalid' })` for an order that is missing, not JSON, not a payload or refused as malformed by the database, `fail(409, { type: 'stale' })` when the order does not name exactly the stored categories and questions, 401 or 403 from the gate or a forbidden write, and `fail(500, { type: 'failed' })` for a failed write. No database message is passed on.
  *
@@ -27,8 +27,6 @@
 import { QuestionReorderPayloadSchema } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
 import { QUESTION_TRANSFER } from '#lib/admin/questions/import/questionTransfer.ts';
-import { categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
-import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { badInput, failed, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { transferActions } from '#lib/server/admin/collectionRoutes.ts';
@@ -41,9 +39,9 @@ import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
 import type {
   AnswerCountsOutcome,
   AnswerTotal,
+  ContentWriteOutcome,
   DeleteCategoryOutcome,
-  DeleteOutcome,
-  VersionedWriteOutcome
+  DeleteOutcome
 } from '#lib/api/adminWriter.ts';
 
 /** The prefix of every record the question list's actions log. */
@@ -77,46 +75,38 @@ export const actions = {
     const id = uuidOf(form.get('id'));
     const draft = booleanOf(form.get('draft'));
     if (!id || draft === null) return badInput();
-    const locales = projectLocales();
     for (let attempt = 1; ; attempt++) {
       const stored = await writer.getQuestion(id);
       if (stored.type === 'not-found') return notFound();
       if (stored.type !== 'success') return internalError(LOG_PREFIX, 'setQuestionDraft.read');
-      if (!draft) {
-        const reasons = questionReadiness(stored.question, locales);
-        if (reasons.length > 0) return notReady(reasons);
-      }
       const outcome = await writer.setQuestionDraft(id, draft, stored.question.updated_at);
       if (outcome.type === 'saved') {
         const notice = draft ? 'unpublished' : stored.category.draft ? 'publishedHidden' : 'published';
         return { type: 'done' as const, notice, id };
       }
+      if (outcome.type === 'notReady') return notReady(outcome.reasons);
       if (outcome.type !== 'changed' || attempt >= WRITE_ATTEMPTS) return writeRefusal(outcome, 'setQuestionDraft');
     }
   }),
 
   /**
-   * Publish or unpublish a category. Before a publish, readiness is checked on the category's own fields and on its non-draft questions as they are read at the time of the check; only the category row is written, so a question edited between the check and the write is not checked again. The questions keep their own draft flags.
+   * Publish or unpublish a category. Its questions keep their own draft flags, and the database refuses the publish while one that is not a draft lacks something.
    */
   setCategoryDraft: adminFormAction(async (_event, form, writer) => {
     const id = uuidOf(form.get('id'));
     const draft = booleanOf(form.get('draft'));
     if (!id || draft === null) return badInput();
-    const locales = projectLocales();
     for (let attempt = 1; ; attempt++) {
       const stored = await writer.getQuestionCategory(id);
       if (stored.type === 'not-found') return notFound();
       if (stored.type !== 'success') return internalError(LOG_PREFIX, 'setCategoryDraft.read');
-      if (!draft) {
-        const reasons = categoryReadiness(stored.category, stored.questions, locales);
-        if (reasons.length > 0) return notReady(reasons);
-      }
       const outcome = await writer.setCategoryDraft(id, draft, stored.category.updated_at);
       if (outcome.type === 'saved') {
         const notice = draft ? 'categoryUnpublished' : 'categoryPublished';
         const count = stored.questions.filter((question) => !question.draft).length;
         return { type: 'done' as const, notice, id, count };
       }
+      if (outcome.type === 'notReady') return notReady(outcome.reasons);
       if (outcome.type !== 'changed' || attempt >= WRITE_ATTEMPTS) return writeRefusal(outcome, 'setCategoryDraft');
     }
   }),
@@ -160,7 +150,8 @@ export const actions = {
 
   ...transferActions(
     QUESTION_TRANSFER,
-    (writer, { items, versions }) => writer.importQuestions(items, versions),
+    (writer, { items, versions, confirmed }) =>
+      writer.importQuestions(items, versions, { confirmed: confirmed.length > 0 }),
     questionReader
   )
 };
@@ -176,7 +167,7 @@ function notReady(reasons: Array<ReadinessReason>) {
 }
 
 /** The answer to a write that did not save. */
-function writeRefusal(outcome: Exclude<VersionedWriteOutcome, { type: 'saved' }>, call: string) {
+function writeRefusal(outcome: Exclude<ContentWriteOutcome, { type: 'saved' }>, call: string) {
   if (outcome.type === 'changed') return fail(409, { type: 'changed' as const });
   if (outcome.type === 'forbidden') return forbidden();
   return internalError(LOG_PREFIX, call);

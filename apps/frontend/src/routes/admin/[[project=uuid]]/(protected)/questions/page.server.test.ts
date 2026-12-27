@@ -61,8 +61,6 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
 }));
 
 const { actions, load } = await import('./+page.server');
-const { locales } = await import('#lib/i18n/init.ts');
-const { inProject } = await import('#lib/server/i18n/requestScope.testUtils.ts');
 
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
@@ -250,31 +248,22 @@ describe('the publish actions', () => {
     expect(mocks.setCategoryDraft).not.toHaveBeenCalled();
   });
 
-  it('refuses to publish a question that is not ready with its reason codes, and writes nothing', async () => {
-    mocks.getQuestion.mockResolvedValue(questionRead(storedQuestion({ name: { en: 'Taxes' } })));
-    const answer = await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false' });
-    expect(answer).toMatchObject({ status: 422, data: { type: 'notReady' } });
-    const reasons = (answer as { data: { reasons: Array<{ code: string; locales?: Array<string> }> } }).data.reasons;
-    expect(reasons.map(({ code }) => code)).toEqual(['nameMissing']);
-    expect(reasons[0].locales?.length).toBeGreaterThan(0);
-    expect(reasons[0].locales).not.toContain('en');
-    expect(mocks.setQuestionDraft).not.toHaveBeenCalled();
-  });
-
-  it("demands a question's name in exactly the requesting project's locales", async () => {
-    mocks.getQuestion.mockResolvedValue(questionRead(storedQuestion({ name: { fi: 'Verot', en: 'Taxes' } })));
-    mocks.setQuestionDraft.mockResolvedValue({ type: 'saved', version: OTHER_VERSION });
-    const fields = { id: QUESTION_ID, draft: 'false' };
-    expect(await inProject('fi', ['fi', 'en'], () => post('setQuestionDraft', fields))).toMatchObject({
-      type: 'done',
-      notice: 'publishedHidden'
-    });
-    expect(await inProject('en', null, () => post('setQuestionDraft', fields))).toMatchObject({
+  it('answers 422 notReady with the reasons the database refused a publish for', async () => {
+    const reasons = [{ code: 'nameMissing', locales: ['fi'] }];
+    mocks.getQuestion.mockResolvedValue(questionRead());
+    mocks.setQuestionDraft.mockResolvedValue({ type: 'notReady', reasons });
+    expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false' })).toMatchObject({
       status: 422,
-      data: {
-        type: 'notReady',
-        reasons: [{ code: 'nameMissing', locales: locales.filter((code) => code !== 'fi' && code !== 'en') }]
-      }
+      data: { type: 'notReady', reasons }
+    });
+    expect(mocks.setQuestionDraft).toHaveBeenCalledOnce();
+
+    const questionReasons = [{ code: 'questionsNotReady', questionIds: [QUESTION_ID] }];
+    mocks.getQuestionCategory.mockResolvedValue(categoryRead(storedCategory(), [storedQuestion()]));
+    mocks.setCategoryDraft.mockResolvedValue({ type: 'notReady', reasons: questionReasons });
+    expect(await post('setCategoryDraft', { id: CATEGORY_ID, draft: 'false' })).toMatchObject({
+      status: 422,
+      data: { type: 'notReady', reasons: questionReasons }
     });
   });
 
@@ -299,7 +288,7 @@ describe('the publish actions', () => {
     });
   });
 
-  it('unpublishes a question that is not ready, since unpublishing needs no readiness', async () => {
+  it('unpublishes a question', async () => {
     mocks.getQuestion.mockResolvedValue(questionRead(storedQuestion({ draft: false, name: { en: 'Taxes' } })));
     mocks.setQuestionDraft.mockResolvedValue({ type: 'saved', version: OTHER_VERSION });
     expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'true' })).toEqual({
@@ -325,18 +314,6 @@ describe('the publish actions', () => {
     ]);
   });
 
-  it('re-checks readiness on the second read: a row made unready meanwhile is refused', async () => {
-    mocks.getQuestion
-      .mockResolvedValueOnce(questionRead())
-      .mockResolvedValueOnce(questionRead(storedQuestion({ updated_at: OTHER_VERSION, name: { en: 'Taxes' } })));
-    mocks.setQuestionDraft.mockResolvedValueOnce({ type: 'changed' });
-    expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false' })).toMatchObject({
-      status: 422,
-      data: { type: 'notReady' }
-    });
-    expect(mocks.setQuestionDraft).toHaveBeenCalledTimes(1);
-  });
-
   it('answers 409 changed after a second changed', async () => {
     mocks.getQuestion.mockResolvedValue(questionRead());
     mocks.setQuestionDraft.mockResolvedValue({ type: 'changed' });
@@ -355,40 +332,6 @@ describe('the publish actions', () => {
     expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false' })).toMatchObject({ status: 500 });
     mocks.getQuestion.mockResolvedValueOnce({ type: 'failure' });
     expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false' })).toMatchObject({ status: 500 });
-  });
-
-  it('refuses to publish a category whose non-draft question is not ready, naming it, and writes nothing', async () => {
-    mocks.getQuestionCategory.mockResolvedValue(
-      categoryRead(storedCategory(), [
-        storedQuestion({ id: QUESTION_ID, draft: false, name: { en: 'Taxes' } }),
-        storedQuestion({ id: OTHER_QUESTION_ID, draft: true, name: { en: 'Roads' } })
-      ])
-    );
-    const answer = await post('setCategoryDraft', { id: CATEGORY_ID, draft: 'false' });
-    expect(answer).toMatchObject({
-      status: 422,
-      data: { type: 'notReady', reasons: [{ code: 'questionsNotReady', questionIds: [QUESTION_ID] }] }
-    });
-    expect(mocks.setCategoryDraft).not.toHaveBeenCalled();
-  });
-
-  it("demands a category's name in exactly the requesting project's locales", async () => {
-    mocks.getQuestionCategory.mockResolvedValue(
-      categoryRead(storedCategory({ name: { fi: 'Talous', en: 'Economy' } }))
-    );
-    mocks.setCategoryDraft.mockResolvedValue({ type: 'saved', version: OTHER_VERSION });
-    const fields = { id: CATEGORY_ID, draft: 'false' };
-    expect(await inProject('fi', ['fi', 'en'], () => post('setCategoryDraft', fields))).toMatchObject({
-      type: 'done',
-      notice: 'categoryPublished'
-    });
-    expect(await inProject('en', null, () => post('setCategoryDraft', fields))).toMatchObject({
-      status: 422,
-      data: {
-        type: 'notReady',
-        reasons: [{ code: 'nameMissing', locales: locales.filter((code) => code !== 'fi' && code !== 'en') }]
-      }
-    });
   });
 
   it('publishes a ready category with the version it read, and counts its non-draft questions', async () => {

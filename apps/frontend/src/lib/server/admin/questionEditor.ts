@@ -1,13 +1,12 @@
 /**
  * The question editor's server logic, which the edit and create routes call with the admin's own writer.
  *
- * The server never trusts the browser: every post is parsed again with the shared form module, its category and scope ids checked against the project's own. A save re-reads the question, the categories and the answer counts, so a stale version is answered with the row as it now is, and a semantic change is checked again against that row and those counts: an answer that arrived after the page loaded does not bump the question's version, and without the re-check a save could change what it means unasked. The `custom_data` a save writes is the re-read object with only the form's own keys set or removed (`changedQuestionFields` builds it with `applyCustomDataPatch`), so a key a job stored is never lost. Every refusal is a code; no database text reaches a reply.
+ * The server never trusts the browser: every post is parsed again with the shared form module, its category and scope ids checked against the project's own. A save re-reads the question, the categories and the answer counts, so a stale version is answered with the row as it now is. The database decides whether a save needs a confirmation, because it changes what stored answers mean, and whether a published question stays complete. The `custom_data` a save writes is the re-read object with only the form's own keys set or removed (`changedQuestionFields` builds it with `applyCustomDataPatch`), so a key a job stored is never lost. Every refusal is a code; no database text reaches a reply.
  */
 
 import { log } from '@openvaa/app-shared';
 import { changedQuestionFields, newQuestionFields, parseQuestionForm } from '#lib/admin/questions/questionForm.ts';
-import { questionReadiness } from '#lib/admin/questions/readiness.ts';
-import { needsConfirmation, semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
+import { semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
 import { versionOf } from '#lib/server/admin/formFields.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
 import type { QuestionEditorReplyBody } from '#lib/admin/questions/questionEditorReply.ts';
@@ -132,7 +131,7 @@ export async function loadQuestionEditor(options: {
 /**
  * Save an edit of a question.
  *
- * The order: the version is read from the post; the question, the categories and the counts are re-read at once; the post is parsed against the project's categories and scope; a version that differs from the stored one is answered `changed` with nothing written; the changed columns are built over the re-read row; a published question that the changes would leave lacking what its publish required is answered `notReady`; a semantic change to a question with answers, or with answers that could not be counted, is answered `confirm` unless the post carries `confirmed=true`; a question moved to another category is placed after every question there; and the changes are written with the posted version.
+ * The order: the version is read from the post; the question, the categories and the counts are re-read at once; the post is parsed against the project's categories and scope; a version that differs from the stored one is answered `changed` with nothing written; the changed columns are built over the re-read row; a question moved to another category is placed after every question there; and the changes are written with the posted version. The database's refusals are answered `notReady`, for a published question that would lack something it did not lack before, and `confirm`, for a change of what stored answers mean without `saveConfirmed=true` in the post.
  * @param options - The writer, the question id, the posted form, the locales and the scope choices.
  * @returns The reply.
  */
@@ -164,25 +163,6 @@ export async function saveQuestionEdit(options: PostOptions & { id: string }): P
   const changes = changedQuestionFields(stored, model, locales);
   if (Object.keys(changes).length === 0)
     return { status: 200, body: { type: 'saved', version: stored.updated_at, movedTo: null } };
-  if (!stored.draft) {
-    const reasons = questionReadiness({ ...stored, ...changes }, locales);
-    if (reasons.length > 0) return { status: 422, body: { type: 'notReady', reasons } };
-  }
-
-  const storedCategoryType = categoryTypeOf(categories.categories, stored.category_id);
-  const targetCategoryType = categoryTypeOf(categories.categories, model.category_id);
-  if (!storedCategoryType || !targetCategoryType) return refusedFailure('save.categoryType');
-  const semantic = semanticDiff({
-    stored,
-    storedCategoryType,
-    model,
-    targetCategoryType,
-    locales
-  });
-  const confirmed = form.get('saveConfirmed') === 'true';
-  if (!confirmed && needsConfirmation(semantic, answerTotal(totals)))
-    return { status: 409, body: { type: 'confirm', changes: semantic, counts: totals } };
-
   const moved = model.category_id !== stored.category_id;
   if (moved) {
     const next = await writer.nextSortOrder(model.category_id);
@@ -190,7 +170,16 @@ export async function saveQuestionEdit(options: PostOptions & { id: string }): P
     changes.sort_order = next.sortOrder;
   }
 
-  const outcome = await writer.saveQuestion(id, changes, expectedVersion);
+  const outcome = await writer.saveQuestion(id, changes, expectedVersion, {
+    confirmed: form.get('saveConfirmed') === 'true'
+  });
+  if (outcome.type === 'unconfirmed') {
+    const storedCategoryType = categoryTypeOf(categories.categories, stored.category_id);
+    const targetCategoryType = categoryTypeOf(categories.categories, model.category_id);
+    if (!storedCategoryType || !targetCategoryType) return refusedFailure('save.categoryType');
+    const semantic = semanticDiff({ stored, storedCategoryType, model, targetCategoryType, locales });
+    return { status: 409, body: { type: 'confirm', changes: semantic, counts: totals } };
+  }
   return saveReply(outcome, writer, id, moved ? model.category_id : null);
 }
 
@@ -223,7 +212,7 @@ export async function createQuestionFromForm(options: PostOptions): Promise<Crea
 
 /** The reply to a write. `changed` re-reads the question and its counts, so the reply carries the row as it now is. */
 async function saveReply(
-  outcome: SaveQuestionOutcome,
+  outcome: Exclude<SaveQuestionOutcome, { type: 'unconfirmed' }>,
   writer: QuestionEditorWriter,
   id: string,
   movedTo: string | null
@@ -237,6 +226,8 @@ async function saveReply(
       if (current.type !== 'success') return refusedFailure('save.reread');
       return { status: 409, body: { type: 'changed', current: current.question, counts: totalsOf(counts, id) } };
     }
+    case 'notReady':
+      return fail(422, { type: 'notReady' as const, reasons: outcome.reasons });
     case 'failure':
       return refusedFailure('save.write');
     default:
@@ -269,11 +260,6 @@ function categoryTypeOf(
   categoryId: string
 ): AdminQuestionCategoryRow['category_type'] | undefined {
   return categories.find(({ id }) => id === categoryId)?.category_type;
-}
-
-/** The candidates' and organizations' answers together, or `null` when they are unknown. */
-function answerTotal(totals: AnswerTotal | null): number | null {
-  return totals === null ? null : totals.candidates + totals.organizations;
 }
 
 /** A refusal with its status. */

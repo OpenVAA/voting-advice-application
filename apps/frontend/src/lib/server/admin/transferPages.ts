@@ -5,7 +5,7 @@
  *
  * - `exportRows`: `{ type: 'exported', … }`, `fail(422, { type: 'refusedRows', items })` or 500.
  * - `checkImport`: `{ type: 'checked', stored }`, `fail(400, { type: 'invalid' })`, `fail(422, { type: 'refusedRows', items })` or 500.
- * - `commitImport`: `{ type: 'imported', created, updated }` with what the write adds, a refusal of `planRefusal`, `fail(422, { type: 'refusedInvalid' | 'refusedAnswers' | 'cycle' | 'nominations' | 'parent-unconfirmed' | 'contestant-limit' })`, or a refusal as the check gives it.
+ * - `commitImport`: `{ type: 'imported', created, updated }` with what the write adds, a refusal of `planRefusal`, `fail(422, { type: 'refusedInvalid' | 'refusedAnswers' | 'refusedIncomplete' | 'cycle' | 'nominations' | 'parent-unconfirmed' | 'contestant-limit' })`, or a refusal as the check gives it.
  */
 
 import { withUnservedText } from '@openvaa/app-shared';
@@ -37,6 +37,7 @@ export type CommitWriter = (commit: ImportCommit) => Promise<
         | 'cycle'
         | 'nominations'
         | 'answersInvalidated'
+        | 'incomplete'
         | 'parent-unconfirmed'
         | 'contestant-limit'
         | 'forbidden'
@@ -158,6 +159,8 @@ export async function commitImport(
       return fail(422, { type: outcome.type });
     case 'answersInvalidated':
       return fail(422, { type: 'refusedAnswers' as const });
+    case 'incomplete':
+      return fail(422, { type: 'refusedIncomplete' as const });
     case 'forbidden':
       return forbidden();
     case 'failure':

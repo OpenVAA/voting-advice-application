@@ -1171,6 +1171,13 @@ SELECT
   );
 
 SELECT
+  set_config(
+    'request.headers',
+    '{"x-openvaa-confirm": "answers"}',
+    true
+  );
+
+SELECT
   is (
     test_sqlstate_as (
       'admin_a',

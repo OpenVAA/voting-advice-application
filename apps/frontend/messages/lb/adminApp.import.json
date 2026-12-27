@@ -178,7 +178,7 @@
       "update": "Aktualiséieren ({count})",
       "unchanged": "Onverännert ({count})",
       "errorsIntro": "Et kann näischt importéiert ginn, ier dës Feeler korrigéiert sinn. Korrigéiert se an der Datei a wielt se dann nach eng Kéier.",
-      "confirmIntro": "Dës Froen hunn Äntwerten, an den Import ännert, wat déi Äntwerte bedeiten. Hir Ännerunge stinn bei all Fro."
+      "confirmIntro": "Dës Froen a Kategorien hunn Äntwerten, an den Import ännert, wat déi Äntwerte bedeiten. Hir Ännerunge stinn bei all eenzeler."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -314,9 +314,9 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "D’Ännerungen un de beäntwerte Froen importéieren",
-            "count=1": "D’Ännerungen un 1 beäntwerter Fro importéieren",
-            "count=*": "D’Ännerungen un {count} beäntwerte Froen importéieren"
+            "count=0": "D’Ännerungen un de Froen a Kategorië mat Äntwerten importéieren",
+            "count=1": "D’Ännerungen un 1 Fro oder Kategorie mat Äntwerten importéieren",
+            "count=*": "D’Ännerungen un {count} Froen a Kategorië mat Äntwerten importéieren"
           }
         }
       ],
@@ -334,9 +334,10 @@
           }
         }
       ],
-      "reasonConfirm": "Kräizt fir d’éischt d’Confirmatioun fir déi beäntwert Froen un.",
+      "reasonConfirm": "Kräizt fir d’éischt d’Confirmatioun fir d’Froen a Kategorië mat Äntwerten un.",
       "recheck": "D’Datei nach eng Kéier kontrolléieren",
       "refusedAnswers": "Et gouf näischt importéiert: eng Ännerung géif scho ginn Äntwerten ongülteg maachen. Kontrolléiert d’Datei nach eng Kéier, fir ze gesinn, wéi eng Zeilen.",
+      "refusedIncomplete": "Et gouf näischt importéiert: enger publizéierter Fro oder Kategorie géif eng Iwwersetzung oder eng Optioun feelen, déi d’Wieler brauchen.",
       "refusedInvalid": "Et gouf näischt importéiert: d’Datebank huet d’Optiounen, d’Limitten oder d’Kategorie vun enger Fro refuséiert. Kontrolléiert d’Datei nach eng Kéier, fir ze gesinn, wéi eng Zeilen.",
       "failed": "Wéinst engem Feeler gouf näischt importéiert. Probéiert nach eng Kéier."
     },
@@ -432,6 +433,7 @@
       "clear_required": "{field} kann net geläscht ginn: d’Feld ass obligatoresch.",
       "clear_not_allowed": "{field} kann net duerch en Import geläscht ginn.",
       "not_ready": "Kann net beim Import publizéiert ginn. Net fäerdeg: {reasons}. Loosst d’Entworf-Zell eidel, fir et als Entworf z’importéieren.",
+      "published_incomplete": "Scho publizéiert, dofir gëtt et nëmme komplett importéiert: {reasons}.",
       "refused_answers": "D’Ännerung géif scho ginn Äntwerten ongülteg maachen. Behaalt déi beäntwert Optiounen, setzt Limitten, an déi d’Äntwerte passen, oder behaalt den Typ.",
       "unknown": "Dëse Wäert kann net importéiert ginn.",
       "near_clear_token": "Dës Zell ass bal de Läschzeechen {token}. Schreift genee {token}, fir de gespäicherte Wäert ewechzehuelen, oder en aneren Text.",

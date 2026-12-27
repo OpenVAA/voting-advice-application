@@ -142,7 +142,10 @@ export const QUESTION_TRANSFER_TEXTS: TransferTexts = {
       : undefined,
   issues: ISSUES,
   notices: NOTICES,
-  refusals: { refusedAnswers: 'adminApp.import.commit.refusedAnswers' },
+  refusals: {
+    refusedAnswers: 'adminApp.import.commit.refusedAnswers',
+    refusedIncomplete: 'adminApp.import.commit.refusedIncomplete'
+  },
   summary: { autoCategories: 'adminApp.import.summary.autoCategories' },
   result: { autoCategories: 'adminApp.import.result.autoCategories', drafts: 'adminApp.import.result.drafts' },
   confirm: {

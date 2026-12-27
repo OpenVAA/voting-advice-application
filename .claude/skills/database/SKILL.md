@@ -820,6 +820,15 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        `REFUSAL_CODES.rowChanged`), and the data and admin writers match on the code alone, never on the message;
        each is asserted with `throws_ok(..., 'OV00n')`. A new refusal the app must recognise takes the
        next code.
+     - **`OV020` to `OV023` are the content rules** (`532-content-rules.sql`), rules on what may be written
+       beside who may write it, each asked by an AFTER trigger so that the permission, the row version and the
+       value checks answer first. `OV020` changes what stored answers mean without the request header
+       `x-openvaa-confirm: answers` (never accepted from a connected program); `OV021` publishes, or takes something
+       from a published, question or category, with the JSON of the reasons as DETAIL, in the shape of
+       `ReadinessReasonsSchema` of the frontend; `OV022` starts a job without the feature `llm`; `OV023` gives a
+       project a locale outside `deployment_settings.supported_locales`, unchecked while that is NULL. The first
+       three bind the role `authenticated` alone, so a seed or a service-role write is not refused; `OV023` binds
+       everyone. `99y-content-policies.test.sql`.
      - **The project-domain refusals take a block of their own, `OV101` to `OV104`**, all raised by the
        triggers of `public.project_domains` (`306-project-domains.sql`) for every writer: `OV101` a
        subdomain host that is not one lower-case DNS label under the tenant zone, `OV102` a reserved
@@ -2587,3 +2596,5 @@ three Edge Function directories are `account-access`, `identity-callback` and
 | planned pgTAP assertions | 6123 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | pgTAP run | `Files=132, Tests=6132`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
 | lines of the pgTAP files | 117,728 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
+
+**Updated 2026-12-27** (content policies): `00087_content_policies.sql` and `532-content-policies.sql` move four rules only the app checked into the database (`OV020` to `OV023`). pgTAP: 125 files, 5737 tests, PASS. No other count was re-measured.
