@@ -555,6 +555,18 @@ Both refusals are held by unit tests of the function's modules, with injected an
 - **`BODY_SIZE_LIMIT`.** The Admin App's branding editor posts up to four font files or a light and a dark poster in one request, up to about 10.25 MiB without language images. SvelteKit's Node server refuses a body over its limit, which is 512 KiB by default, so the frontend image sets `ENV BODY_SIZE_LIMIT=16M` in `apps/frontend/Dockerfile`, which the question import needs too, and a guard test fails if it is lowered below that size. A save with many large language images can exceed the limit; the server refuses it, and the editor asks for fewer files at a time. A proxy or load balancer in front of the container must accept a body of the same size.
 - **`ASSETS_URL`.** The sign-in and recovery mails link the project's logo by its public Storage URL, built on this function secret, the browser-facing origin of the Supabase API. `infra/modules/supabase/function-secrets.tf` writes it as the Supabase root's input `assets_url`, which is null by default and then gives the project's own origin, `https://<ref>.supabase.co`. For a project served through a custom API domain, set `assets_url` to that domain's origin, such as `https://api.example.org`, and apply; otherwise the mails link the logo on the default origin. Do not set the secret by hand, because Terraform is its only writer. Without a valid value the mails go out without the logo, and the function logs a line that names the variable.
 
+## Security headers
+
+The frontend server sets these on every response it renders, whatever stands in front of it:
+
+- `Content-Security-Policy`, built by SvelteKit from `csp` in [`kit.config.js`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/kit.config.js): scripts run only from the site's own origin or with the page's nonce; images, media, fonts and font stylesheets load from the site, the Supabase project and any `https:` address; requests go only to the site and the Supabase project (`PUBLIC_SUPABASE_URL`, added at run time).
+- `frame-ancestors 'none'` and `X-Frame-Options: DENY` on the Admin App, the Contestant App, the confirm page and `/api`. The Voter App stays frameable, so that a publisher can embed it.
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Strict-Transport-Security` for a year on HTTPS responses.
+
+The CloudFront distribution of the `frontend-service` module adds `Strict-Transport-Security`, `nosniff` and the referrer policy to every response, the cached assets included, and answers `/api/*` over HTTPS only. Set the module's `hsts_include_subdomains` to `true` only when every subdomain of the site's name is served over HTTPS and will stay so: a browser that has seen the header refuses plain HTTP there for a year.
+
+A script, frame or request to another origin that a downstream page needs is refused by the policy until `csp` names it.
+
 ## Feedback rate limit and Cloudflare
 
 Voter feedback is limited to five submissions per five minutes per client. A Postgres trigger on the `feedback` table picks the client's rate-limit bucket from the request headers. Which header it trusts is a database setting, `private.deployment_settings.behind_cloudflare`, and not an environment variable: the feedback insert goes straight from the browser to the database API, so no process that reads `.env` is on that path.

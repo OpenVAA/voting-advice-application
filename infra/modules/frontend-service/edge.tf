@@ -80,6 +80,29 @@ resource "aws_cloudfront_function" "viewer_host" {
   }
 }
 
+# The headers the edge adds to every response, the cached assets included, which never pass through the application's own hook. The application sets the same three on what it renders, and its Content-Security-Policy; override makes the edge's value the one a viewer gets.
+resource "aws_cloudfront_response_headers_policy" "security" {
+  name = "${local.name}-security-headers"
+
+  security_headers_config {
+    strict_transport_security {
+      access_control_max_age_sec = 31536000
+      include_subdomains         = var.hsts_include_subdomains
+      preload                    = false
+      override                   = true
+    }
+
+    content_type_options {
+      override = true
+    }
+
+    referrer_policy {
+      referrer_policy = "strict-origin-when-cross-origin"
+      override        = true
+    }
+  }
+}
+
 resource "aws_cloudfront_distribution" "this" {
   enabled             = true
   is_ipv6_enabled     = true
@@ -118,6 +141,31 @@ resource "aws_cloudfront_distribution" "this" {
     cached_methods         = ["GET", "HEAD"]
     compress               = true
     cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
+
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
+  }
+
+  # The API is the default behaviour over HTTPS only: a plain-HTTP request is refused, not redirected, so a client that sends a token in clear gets no working answer.
+  ordered_cache_behavior {
+    path_pattern             = "/api/*"
+    target_origin_id         = local.cdn_origin_id
+    viewer_protocol_policy   = "https-only"
+    allowed_methods          = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+    cached_methods           = ["GET", "HEAD"]
+    compress                 = true
+    cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
+
+    dynamic "function_association" {
+      for_each = aws_cloudfront_function.viewer_host
+
+      content {
+        event_type   = "viewer-request"
+        function_arn = function_association.value.arn
+      }
+    }
   }
 
   # Pages, form posts, /api/* and /_app/version.json: nothing is cached, and the viewer's headers, cookies and query strings reach the origin. The viewer's Host is not forwarded, because the origin certificate names the origin host. A single-domain deployment's public origin is fixed by ORIGIN; with a tenant zone the viewer's host travels in x-forwarded-host, which the function writes at the edge.
@@ -129,6 +177,8 @@ resource "aws_cloudfront_distribution" "this" {
     compress                 = true
     cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
     origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
 
     dynamic "function_association" {
       for_each = aws_cloudfront_function.viewer_host
