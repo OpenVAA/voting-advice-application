@@ -757,6 +757,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | private.upload_slot_open(text) | 400 | SECURITY DEFINER | The caller holds an unexpired slot for the path; a conjunct of the two entity-scope insert policies on storage.objects |
 | private.enforce_upload_slot() | 400 | trigger on storage.objects | Refuses an object at a slot's path over the slot's size or of a type other than an image |
 | private.check_upload_slot_field() | 400 | trigger on the four entity tables | A slot's path may be stored only in the field and entity it was issued for |
+| validate_entity_size() | 011 | trigger on the four entity tables | Byte limits on names (400), name/short_name/color/image (4 KiB), info and custom_data (64 KiB), one answer (64 KiB), all answers (1 MiB); judges only a changed column; SQLSTATE 22001 `entity_too_large:` |
 | cleanup_entity_storage_files()                                               | 400  | SECURITY DEFINER | Trigger: deletes storage files on entity DELETE                                                                    |
 | cleanup_old_image_file()                                                     | 400  | SECURITY DEFINER | Trigger: deletes old image file on UPDATE                                                                          |
 | enforce_external_id_immutability()                                           | 500  | -                | Trigger: prevents external_id changes once set                                                                     |

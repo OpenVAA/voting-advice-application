@@ -496,7 +496,7 @@ describe('the settings page — a password change', () => {
 
     await press(target, PASSWORD.submit);
 
-    expect(context.setPassword).toHaveBeenCalledWith({ password: NEW_PASSWORD });
+    expect(context.setPassword).toHaveBeenCalledWith({ password: NEW_PASSWORD, currentPassword: undefined });
     expect(one(target, PASSWORD.error)).toBe(error);
     expect(error.textContent).toContain(CHANGE_FAILED);
     expect(updated.textContent?.trim()).toBe('');
@@ -512,6 +512,25 @@ describe('the settings page — a password change', () => {
 
     expect(one(target, PASSWORD.updated)).toBe(updated);
     expect(updated.textContent).toContain(UPDATED);
+    expect(error.textContent?.trim()).toBe('');
+  });
+
+  it.each([
+    ['current-password-required', 'contestantApp.settings.password.currentRequired'],
+    ['current-password-wrong', 'contestantApp.settings.password.currentWrong']
+  ] as const)('sends the current password, and says %s on its field, with focus there', async (reason, message) => {
+    context.setPassword.mockResolvedValue({ type: 'failure', reason });
+    const target = render(PROVED_USER);
+    const { error } = regionsOf(target);
+    const current = one<HTMLInputElement>(target, 'input[autocomplete="current-password"]');
+    type(current, 'old-password');
+    typeNewPassword(target);
+
+    await press(target, PASSWORD.submit);
+
+    expect(context.setPassword).toHaveBeenCalledWith({ password: NEW_PASSWORD, currentPassword: 'old-password' });
+    expect(one(target, '[data-testid="settings-current-password-error"]').textContent).toContain(message);
+    expect(document.activeElement).toBe(current);
     expect(error.textContent?.trim()).toBe('');
   });
 });

@@ -542,15 +542,38 @@ describe('SupabaseDataWriter', () => {
   });
 
   describe('setPassword', () => {
-    it('calls updateUser with the new password', async () => {
+    it('calls updateUser with the new password, then ends the other sessions', async () => {
       mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: null });
+      mockSupabase.auth.signOut.mockResolvedValue({ error: null });
 
       const result = await writer.setPassword({
         password: 'newpass'
       });
 
       expect(mockSupabase.auth.updateUser).toHaveBeenCalledWith({ password: 'newpass' });
+      expect(mockSupabase.auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: 'others' });
       expect(result).toEqual({ type: 'success' });
+    });
+
+    it('sends the current password when one is given', async () => {
+      mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: null });
+      await writer.setPassword({ password: 'newpass', currentPassword: 'oldpass' });
+      expect(mockSupabase.auth.updateUser).toHaveBeenCalledWith({ password: 'newpass', current_password: 'oldpass' });
+    });
+
+    it('keeps the new password when the other sessions cannot be ended', async () => {
+      mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: null });
+      mockSupabase.auth.signOut.mockRejectedValue(new Error('offline'));
+      expect(await writer.setPassword({ password: 'newpass' })).toEqual({ type: 'success' });
+    });
+
+    it.each([
+      ['current_password_required', 'current-password-required'],
+      ['current_password_invalid', 'current-password-wrong']
+    ])('answers a failure naming its reason for %s, and ends no session', async (code, reason) => {
+      mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: { code, message: 'x' } });
+      expect(await writer.setPassword({ password: 'newpass' })).toEqual({ type: 'failure', reason });
+      expect(mockSupabase.auth.signOut).not.toHaveBeenCalled();
     });
 
     it('throws Error on Supabase failure', async () => {

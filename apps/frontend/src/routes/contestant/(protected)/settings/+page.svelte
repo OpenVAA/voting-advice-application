@@ -2,7 +2,7 @@
 
 # Contestant app settings page
 
-The signed-in user's own settings page: the account's address, which cannot be edited here, and the form that changes the password. It belongs to the user and not to an entity, so it sits at the app's root and is reached from every state: by a user with no entity, with one and with several alike. The protected layout's gates decide it as they decide every protected page. Return leads to the app's root.
+The signed-in user's own settings page: the account's address, which cannot be edited here, and the form that changes the password, which asks for the current one unless the session began from a mailed link. It belongs to the user and not to an entity, so it sits at the app's root and is reached from every state: by a user with no entity, with one and with several alike. The protected layout's gates decide it as they decide every protected page. Return leads to the app's root.
 
 ### The address
 
@@ -16,6 +16,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
 - "Send again" keeps focus when pressed. While unavailable it is `aria-disabled`, still a tab stop, and its label ends with the seconds left, which also describe it. A polite status region says when a new email has been asked for and when another can be asked for.
 - "Use another email address" moves focus to the address field it shows.
 - A failed save is announced as an alert.
+- A current password that is missing or wrong is said on its own field, which takes focus.
 - The message that the password could not be changed is an alert, and the line that it was changed a status message; both regions are always rendered.
 -->
 
@@ -48,6 +49,8 @@ The signed-in user's own settings page: the account's address, which cannot be e
 
   let isNewPasswordValid = $state(false);
   let password = $state('');
+  let currentPassword = $state('');
+  let currentPasswordError = $state<string | undefined>(undefined);
   let passwordSetterRef: { reset: () => void };
   let status = $state<ActionStatus>('idle');
   let validationError = $state<string | undefined>(undefined);
@@ -62,12 +65,25 @@ The signed-in user's own settings page: the account's address, which cannot be e
     }
     status = 'loading';
 
-    const result = await setPassword({ password }).catch((e) => {
+    currentPasswordError = undefined;
+
+    const result = await setPassword({ password, currentPassword: currentPassword || undefined }).catch((e) => {
       log.error(`Error with register: ${e?.message}`);
       return undefined;
     });
 
     if (result?.type !== 'success') {
+      if (result?.reason) {
+        status = 'idle';
+        currentPasswordError = t(
+          result.reason === 'current-password-wrong'
+            ? 'contestantApp.settings.password.currentWrong'
+            : 'contestantApp.settings.password.currentRequired'
+        );
+        await tick();
+        document.getElementById(currentPasswordId)?.focus();
+        return;
+      }
       status = 'error';
       return;
     }
@@ -75,6 +91,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
     status = 'success';
     // Clear fields on success
     passwordSetterRef?.reset();
+    currentPassword = '';
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -90,6 +107,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
 
   const uid = $props.id();
   const emailFormId = `${uid}-email-form`;
+  const currentPasswordId = `${uid}-current-password`;
   const emailEntryId = `${uid}-email-entry`;
   /** Whether the user chose to give another address in place of the pending one. */
   let changingEmail = $state(false);
@@ -216,6 +234,18 @@ The signed-in user's own settings page: the account's address, which cannot be e
     <div class="gap-md flex flex-col">
       <div class="flex flex-col items-center" data-testid="settings-new-password">
         <!-- bind: keep — PasswordSetter.password is $bindable(''); bind:this is the component reference handleSubmit calls reset() on. Validity and the error message are derived inside the component and arrive through onValidityChange, so neither is bindable. -->
+        <Input
+          bind:value={currentPassword}
+          bind:error={currentPasswordError}
+          type="password"
+          id={currentPasswordId}
+          label={t('contestantApp.settings.password.current')}
+          info={t('contestantApp.settings.password.currentInfo')}
+          name="current-password"
+          autocomplete="current-password"
+          onShadedBg
+          data-testid="settings-current-password"
+          errorTestId="settings-current-password-error" />
         <PasswordSetter
           bind:password
           bind:this={passwordSetterRef}

@@ -9,6 +9,7 @@
 import * as jose from 'jose';
 import { supabasePublishableKey } from './supabasePublishableKey';
 import { supabaseUrl } from './supabaseUrl';
+import { totpCode } from './totp';
 import type { GrantClaim } from '../../../apps/frontend/src/lib/auth/roles';
 
 /** The two tokens of a session. Both are credentials: neither goes into a log, a test title or an assertion message. */
@@ -130,6 +131,28 @@ export async function signInWithPassword({
   password: string;
 }): Promise<SessionTokens> {
   return sessionOf('signInWithPassword', await call('POST', '/auth/v1/token?grant_type=password', { email, password }));
+}
+
+/**
+ * Sign in with an address and a password, enrol an authenticator app and give its code: the session of an administrator who must give a second factor. The account must have no factor yet.
+ *
+ * @throws Error naming the step when the auth service refuses one.
+ */
+export async function signInWithSecondFactor(user: { email: string; password: string }): Promise<SessionTokens> {
+  const { accessToken } = await signInWithPassword(user);
+  const factor = (await jsonOrNull(
+    await call('POST', '/auth/v1/factors', { factor_type: 'totp', friendly_name: 'e2e' }, accessToken)
+  )) as { id?: string; totp?: { secret?: string } } | null;
+  if (!factor?.id || !factor.totp?.secret) throw new Error(`enrolling a factor: error code ${errorCodeOf(factor)}`);
+  const route = `/auth/v1/factors/${factor.id}`;
+  const challenge = (await jsonOrNull(await call('POST', `${route}/challenge`, {}, accessToken))) as {
+    id?: string;
+  } | null;
+  const code = totpCode(factor.totp.secret);
+  return sessionOf(
+    'verifying the factor',
+    await call('POST', `${route}/verify`, { challenge_id: challenge?.id, code }, accessToken)
+  );
 }
 
 /**

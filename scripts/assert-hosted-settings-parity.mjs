@@ -276,6 +276,14 @@ const ROWS = [
   ),
   agree(
     'auth.email',
+    'require_current_password',
+    'auth',
+    'security_update_password_require_current_password',
+    'same',
+    'a session that began with a password must give it to change it; without the setting an open session can take the account over'
+  ),
+  agree(
+    'auth.email',
     'otp_length',
     'auth',
     'mailer_otp_length',
@@ -524,6 +532,7 @@ const KNOWN_HOSTED_KEYS = {
     'password_hibp_enabled',
     'mailer_secure_email_change_enabled',
     'security_update_password_require_reauthentication',
+    'security_update_password_require_current_password',
     'mailer_otp_length',
     'mailer_otp_exp',
     'smtp_max_frequency',

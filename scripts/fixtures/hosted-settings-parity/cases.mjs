@@ -53,6 +53,7 @@ enabled = true # the email provider
 double_confirm_changes = true
 enable_confirmations = true
 secure_password_change = false
+require_current_password = true
 max_frequency = "1s"
 otp_length = 6
 otp_expiry = 3600
@@ -159,6 +160,7 @@ const CORRECT_SETTINGS = {
     password_hibp_enabled: true,
     mailer_secure_email_change_enabled: true,
     security_update_password_require_reauthentication: false,
+    security_update_password_require_current_password: true,
     mailer_otp_length: 6,
     mailer_otp_exp: 3600,
     smtp_max_frequency: 60,

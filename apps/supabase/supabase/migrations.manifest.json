@@ -364,6 +364,10 @@
     {
       "file": "00090_upload_slots.sql",
       "sha256": "a94def905cc0252b578006db638afa0cb10cd021bcd054254191b967fef83a87"
+    },
+    {
+      "file": "00091_entity_size_limits.sql",
+      "sha256": "4b7473ea755f688f67a18efcef5bd9d803771c94af47f21308039c23e34dafd1"
     }
   ]
 }

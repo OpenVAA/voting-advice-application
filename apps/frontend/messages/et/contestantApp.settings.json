@@ -5,6 +5,10 @@
     "ingress": "Need seaded mõjutavad ainult seda, kuidas sa seda rakendust kasutad. Siia sisestatud teavet ei kuvata avalikult.",
     "mailLanguage": "Sulle saadetakse e-kirjad keeles, milles sa seda rakendust viimati kasutasid.",
     "password": {
+      "current": "Praegune parool",
+      "currentInfo": "Pole vaja, kui logisid sisse meie e-kirjaga saadetud lingi kaudu.",
+      "currentRequired": "Parooli muutmiseks sisesta oma praegune parool.",
+      "currentWrong": "Praegune parool ei ole õige.",
       "update": "Uuenda parooli",
       "updated": "Parool on uuendatud!"
     },

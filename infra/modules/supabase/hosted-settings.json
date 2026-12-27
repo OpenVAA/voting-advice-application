@@ -19,6 +19,7 @@
     "password_hibp_enabled": true,
     "mailer_secure_email_change_enabled": true,
     "security_update_password_require_reauthentication": false,
+    "security_update_password_require_current_password": true,
     "mailer_otp_length": 10,
     "mailer_otp_exp": 3600,
     "smtp_max_frequency": 60,

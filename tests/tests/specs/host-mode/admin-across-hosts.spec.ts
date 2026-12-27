@@ -11,7 +11,7 @@ import { createContestantLoginPage } from '../../fixtures/contestant/contestantL
 import { expectHostModeRun, theOneCentralLink } from '../../fixtures/host-mode/hostMode.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
 import { TIMEOUTS } from '../../helpers';
-import { rpcAs, signInWithPassword } from '../../utils/authApi';
+import { rpcAs, signInWithSecondFactor } from '../../utils/authApi';
 import { assertAxeScan } from '../../utils/axeScan';
 import {
   ADMIN_ACROSS_HOSTS_ADDRESS_PREFIX as ADDRESS_PREFIX,
@@ -96,7 +96,7 @@ async function accountInviting(email: string): Promise<string> {
     .from('grants')
     .insert({ user_id: String(operatorId), scope: 'global', role: 'admin', target_type: null, target_id: null });
   if (granted.error) throw new Error(`the operator's grant failed: ${granted.error.message}`);
-  const { accessToken } = await signInWithPassword(operator);
+  const { accessToken } = await signInWithSecondFactor(operator);
   const { status } = await rpcAs('invite_account_admin', { p_account_id: account.id, p_email: email }, accessToken);
   expect(status, 'the invitation').toBe(200);
   return account.id;

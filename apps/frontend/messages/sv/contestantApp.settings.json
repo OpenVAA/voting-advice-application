@@ -5,6 +5,10 @@
     "ingress": "Dessa inställningar påverkar endast hur du använder denna applikation. Ingen information du anger här kommer att visas för allmänheten.",
     "mailLanguage": "E-post till dig skickas på det språk du senast använde den här applikationen på.",
     "password": {
+      "current": "Nuvarande lösenord",
+      "currentInfo": "Behövs inte om du loggade in med en länk som vi skickade per e-post.",
+      "currentRequired": "Ange ditt nuvarande lösenord för att byta det.",
+      "currentWrong": "Det nuvarande lösenordet stämmer inte.",
       "update": "Uppdatera lösenord",
       "updated": "Lösenordet har uppdaterats!"
     },
