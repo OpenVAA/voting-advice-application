@@ -62,8 +62,17 @@ describe('securityHeaders', () => {
     }
   );
 
+  it.each(['/admin/x', '/contestant/profile', '/api/ext/x', '/auth/confirm'])(
+    'forbids storing %s, unless the response states its own caching',
+    (path) => {
+      expect(headersOf(path).get('cache-control')).toBe('no-store');
+      expect(headersOf(path, { 'cache-control': 'public, max-age=60' }).has('cache-control')).toBe(false);
+    }
+  );
+
   it.each(['/', '/results', '/fi/questions', '/administration', '/contestants'])('leaves %s frameable', (path) => {
     const out = headersOf(path);
+    expect(out.has('cache-control')).toBe(false);
     expect(out.has('x-frame-options')).toBe(false);
     expect(out.has('content-security-policy')).toBe(false);
   });

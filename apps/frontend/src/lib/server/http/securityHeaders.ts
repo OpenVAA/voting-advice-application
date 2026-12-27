@@ -25,7 +25,7 @@ export type SecurityHeadersInput = {
  * - `strict-transport-security` for a year on every response to an `https:` request. Subdomains are not included: the site's name may be a domain whose other subdomains this deployment does not serve.
  * - A `content-type` of `text/html` gets `charset=utf-8`.
  * - A response that carries the `content-security-policy` SvelteKit builds from `kit.csp` gets the Supabase origin added to the directives that load from it, and its WebSocket form to `connect-src`, since that origin is known only at run time.
- * - A path of the Admin App, the Contestant App, the confirm page or the API gets `frame-ancestors 'none'`, in the policy or as a policy of its own, and `x-frame-options: DENY`.
+ * - A path of the Admin App, the Contestant App, the confirm page or the API gets `frame-ancestors 'none'`, in the policy or as a policy of its own, and `x-frame-options: DENY`. It also gets `cache-control: no-store` unless the response states its own caching, so that no browser or proxy keeps a page shown to a signed-in user.
  */
 export function securityHeaders({ url, headers, supabaseUrl }: SecurityHeadersInput): Array<[string, string]> {
   const out: Array<[string, string]> = [
@@ -49,6 +49,7 @@ export function securityHeaders({ url, headers, supabaseUrl }: SecurityHeadersIn
   if (unframeable) {
     policy = withFrameAncestorsNone(policy);
     out.push(['x-frame-options', 'DENY']);
+    if (!headers.has('cache-control')) out.push(['cache-control', 'no-store']);
   }
   if (policy) out.push(['content-security-policy', policy]);
   return out;
