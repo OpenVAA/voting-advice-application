@@ -121,6 +121,14 @@ describe('saveProjectSetup', () => {
       ['constituency_groups', 'g1'],
       ['constituencies', 'c1']
     ]);
+    expect(writer.calls).toEqual(['languages', 'settings', 'structure', 'delete', 'delete', 'delete']);
+  });
+
+  it('removes nothing when the structure is not stored', async () => {
+    const writer = writerOf({ constituency_groups: [{ id: 'g1', external_id: 'whole-area' }] });
+    writer.importProject.mockResolvedValueOnce({ type: 'failure' } as never);
+    expect(await saveProjectSetup(writer as never, formOf(ANSWERS), OPTIONS)).toMatchObject({ status: 500 });
+    expect(writer.deleteCollectionRow).not.toHaveBeenCalled();
   });
 
   it.each<[string, unknown, number, string]>([

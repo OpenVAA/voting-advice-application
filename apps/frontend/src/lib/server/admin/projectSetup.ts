@@ -1,7 +1,7 @@
 /**
  * What the project setup wizard does on the server: tell whether the project can be set up with it, read the answers it starts from, and write what the answers make. Each function takes the admin writer of the request, whose project is the adapter's.
  *
- * `saveProjectSetup` writes the languages, then the app settings, then removes the wizard's earlier rows that the answers no longer make, and last writes the structure in one transaction. Every part can be written again, so a save that failed half-way is repeated as it is.
+ * `saveProjectSetup` writes the languages, then the app settings, then the structure in one transaction, and last removes the wizard's earlier rows that the answers no longer make. So nothing is removed before what replaces it is stored. Every part can be written again, so a save that failed half-way is repeated as it is.
  */
 
 import { getPath, log, supportedLocaleCodes } from '@openvaa/app-shared';
@@ -162,12 +162,11 @@ export async function saveProjectSetup(
   }
 
   const document = setupDocument(answers);
-  if (!(await removeLeftovers(writer, read, document))) return internalError(LOG_PREFIX, 'removeLeftovers');
-
   const outcome = await importProject(writer, document, { locales: setupLocales(answers), removeLinks: true });
   switch (outcome.type) {
     case 'imported':
     case 'unchanged':
+      if (!(await removeLeftovers(writer, read, document))) return internalError(LOG_PREFIX, 'removeLeftovers');
       return { type: 'created' as const, locales: setupLocales(answers) };
     case 'refused':
       return outcome.reason === 'forbidden' ? forbidden() : internalError(LOG_PREFIX, 'importProject');
