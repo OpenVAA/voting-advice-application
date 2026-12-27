@@ -6,6 +6,8 @@ Version 1.0 (2026-12-27), proposed. The 40 findings of `FINDINGS.md` in the orde
 
 ## Wave 1: before the next election deployment
 
+**Built on 2026-12-27, commits up to `11f3ddf80`, not merged and not deployed.** Left for the repository's owner: secret scanning with push protection, required status checks, private vulnerability reporting, the names in `CODEOWNERS`. Left for each deployment: a Terraform apply, which brings the CloudFront headers, the HTTPS-only API paths and the narrowed API schema; and one bank sign-in on the live identity provider to confirm PKCE. See the status lines in `FINDINGS.md`.
+
 Small changes that remove the ways a contestant, a model or a stolen token could mislead voters or reach the pipeline.
 
 | #   | Finding                                                       | Severity | Size   | Change                                                                                                                                                      |

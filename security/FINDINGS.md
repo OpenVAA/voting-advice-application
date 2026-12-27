@@ -4,9 +4,13 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Severity.** _High_: a person with ordinary access, or none, can harm other users or their data. _Medium_: a missing layer of defence, or harm limited to availability or cost. _Low_: a gap in documentation or hygiene.
 
-**Status of this file:** complete for the open source repository at `6be8b3771` (Phases 311 to 318): 40 findings, 4 high, 21 medium, 15 low, numbered in the order found. `REMEDIATION.md` gives the order to fix them. ASVS 5.0.0 Level 2: 253 requirements, 132 pass, 38 partial, 35 fail, 35 not applicable, 13 the deployment's to meet. AISVS 1.01 Level 2: 167 requirements, 128 not applicable (no training, no model hosting, no agents, no vector store, no MCP server here), 8 pass, 4 partial, 26 fail, 1 the deployment's. GDPR is in `GDPR.md`, the AI Act in `AI-ACT.md`, the other standards in `OTHER-STANDARDS.md`. No finding lets an outsider read or change another person's stored data today.
+**Wave 1 of `REMEDIATION.md` was built on 2026-12-27 (commits up to `11f3ddf80`).** Each finding it touched carries a status line under its heading, and the register rows it changed are judged at that commit: ASVS 144 pass, 34 partial, 27 fail; AISVS 11 pass, 6 partial, 21 fail. Nothing of it is merged or deployed.
+
+**Status of this file before wave 1:** complete for the open source repository at `6be8b3771` (Phases 311 to 318): 40 findings, 4 high, 21 medium, 15 low, numbered in the order found. `REMEDIATION.md` gives the order to fix them. ASVS 5.0.0 Level 2: 253 requirements, 132 pass, 38 partial, 35 fail, 35 not applicable, 13 the deployment's to meet. AISVS 1.01 Level 2: 167 requirements, 128 not applicable (no training, no model hosting, no agents, no vector store, no MCP server here), 8 pass, 4 partial, 26 fail, 1 the deployment's. GDPR is in `GDPR.md`, the AI Act in `AI-ACT.md`, the other standards in `OTHER-STANDARDS.md`. No finding lets an outsider read or change another person's stored data today.
 
 ## F-001 No security response headers — High
+
+**Status: fixed in code at `11f3ddf80`, one part left open.** The server sets the headers and a Content-Security-Policy, and the `frontend-service` module repeats the static ones at CloudFront. `includeSubDomains` is off unless a deployment sets `hsts_include_subdomains`, so V3.4.1 stays partial at Level 2. The Voter App may still be framed, which publishers use to embed it. A deployment has the CloudFront part after its next Terraform apply.
 
 **Fails:** ASVS V3.4.1 (HSTS), V3.4.3 (Content-Security-Policy), V3.4.4 (`X-Content-Type-Options`), V3.4.5 (Referrer-Policy), V3.4.6 (`frame-ancestors`).
 
@@ -17,6 +21,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Fix (small).** A CloudFront response headers policy in the `frontend-service` module for HSTS (one year, subdomains), `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `frame-ancestors 'none'`; SvelteKit's `kit.csp` in nonce mode for scripts, with `object-src 'none'`, `base-uri 'none'` and the Supabase, storage and analytics origins named. The project's theme `<style>` and uploaded fonts need a place in the policy. A unit test that asserts the headers on a built server's response.
 
 ## F-002 A contestant can place forms, images and page-covering elements on a public profile — High
+
+**Status: fixed at `11f3ddf80`.** Contestants' text goes through the strict sanitizer profiles; the four payloads are unit tests.
 
 **Fails:** ASVS V1.3.1, V1.3.3 (partial).
 
@@ -58,6 +64,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-006 An unused GraphQL interface is listed as exposed — Low
 
+**Status: fixed at `11f3ddf80`.** The API serves the `public` schema only. A hosted project has it after its next Terraform apply.
+
 **Fails:** ASVS V4.3.2 (partial).
 
 **What.** `graphql_public` is among the schemas the API exposes (`apps/supabase/supabase/config.toml:16`, `infra/modules/supabase/hosted-settings.json` `db_schema`). The application never calls GraphQL. On the local stack the endpoint answers every query with "pg_graphql extension is not enabled", so nothing is reachable there. Whether a hosted project has the extension on depends on how the project was created, and could not be read from this session.
@@ -85,6 +93,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Fix.** Document `host` mode, or a separate admin hostname, as the recommended production shape; decide in Phase 319 whether `single` mode should refuse to serve the Admin App on the voters' host (medium).
 
 ## F-009 API paths redirect plain HTTP instead of refusing it — Low
+
+**Status: fixed in Terraform at `11f3ddf80`.** `/api/*` is HTTPS-only at CloudFront. A deployment has it after its next apply.
 
 **Fails:** ASVS V4.1.2.
 
@@ -114,6 +124,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-012 The bank sign-in skips three standard token checks — Medium
 
+**Status: fixed at `11f3ddf80`.** The callback compares the nonce, the verifiers name RS256, and the flow uses PKCE. PKCE has not been tried against the live identity provider.
+
 **Fails:** ASVS V10.5.1; partial V9.1.2, V6.8.4.
 
 **What.** (1) The authorize endpoint creates a `nonce`, sends it and stores it in a cookie, but the callback clears the cookie without comparing it with the ID token's `nonce`. (2) `jose.jwtVerify` in `identity-callback/index.ts:344` binds audience and issuer but names no allowed algorithms. (3) No `acr_values` is requested and no `acr` claim is checked, so the strength of the identification is whatever the provider's application settings allow. PKCE is not used either; the signed `state` and the confidential client (private key JWT) cover what ASVS asks of the code flow.
@@ -133,6 +145,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Fix (small).** Lengthen the code to 112 bits or more for links (keep a short typed form only if needed), require an expiry on code invitations, and decide the mailed link's lifetime on purpose: 10 to 15 minutes, or a documented exception since people open mail late.
 
 ## F-014 Anonymous callers may call administrative functions and read the API's index — Low
+
+**Status: mostly fixed at `11f3ddf80`.** Migration 00069 revokes the administrative functions from anonymous callers and a database test fixes the list they may call. The API's index is still readable with the publishable key (V13.4.5 stays partial).
 
 **Fails:** ASVS V8.2.1 (partial); also V13.4.
 
@@ -171,6 +185,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Fix (medium).** A database rule keyed on the token's `client_id`: what each registered program may do, checked in `user_can`, and a removed program refused at once. Until then the consent page's caution text and the policy should say plainly that access is total. Phase 314 looks at this again under AISVS.
 
 ## F-018 Pages are sent without a character set in the Content-Type header — Low
+
+**Status: fixed at `11f3ddf80`.**
 
 **Fails:** ASVS V4.1.1.
 
@@ -250,6 +266,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-027 AI-written text reaches voters with no review, no label, and can be steered by candidates — High
 
+**Status: fixed at `11f3ddf80`; what is left moved to F-028 and F-029.** A generated text is a draft that no voter gets until an administrator approves it on the tool's page; approved text is shown as plain text with a label; candidates' comments reach the model as marked data apart from the instructions. A draft is hidden by the application, not by the database: it is in the question's `custom_data`, which the public API serves.
+
 **Fails:** AISVS C2.1.3, C2.1.6, C7.3.1, C7.3.2, C7.3.3, C9.2.1, C12.3.2, C12.3.3.
 
 **What.** The argument condensation job puts candidates' free-text answers straight into the prompt, as part of one system message with the instructions (`condenser.ts:379`). The model's output is saved directly to the question (`condenseArguments.ts`, `updateQuestionLocale`) and shown to every voter under the heading "Arguments", "For" and "Against" (`QuestionArguments.svelte:71`), through the loose HTML sanitizer of F-002. No person approves it first, nothing checks it against the comments, and nothing tells the voter that a model wrote it. The question-info job publishes its background texts and term explanations the same way.
@@ -326,6 +344,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-036 AI-written texts are published without the disclosure the AI Act requires — Medium
 
+**Status: fixed at `11f3ddf80`.** Approved AI text carries a visible note and a `data-ai-generated` mark, and a person has reviewed it. A lawyer should confirm that this meets Article 50.
+
 **Fails:** Regulation (EU) 2024/1689 Article 50(2) and 50(4); weakens the Article 6(3) position on Annex III point 8(b). See `AI-ACT.md`.
 
 **What.** The arguments and question information written by a language model are shown to voters with no statement that AI wrote them, no machine-readable mark, and no review by a person who takes editorial responsibility. Article 50 has applied since 2026-08-02. The same missing review is what would make a deployment with these features hard to keep out of the high-risk class when those rules start on 2027-12-02.
@@ -335,6 +355,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Fix.** The review step, label and data mark of F-027; a written assessment of the classification; until then, the guide should say to keep the feature off in an election deployment.
 
 ## F-037 The repository's own protections have gaps — Medium
+
+**Status: partly fixed at `11f3ddf80`.** CODEOWNERS exists, every action is pinned by commit, and a CodeQL workflow is added. The repository's settings are the owner's to change: secret scanning with push protection, required status checks, and rules that bind administrators.
 
 **Fails:** OpenSSF Scorecard (branch protection, pinned dependencies, SAST, security policy); SOC 2 CC8; ISO 27001 A.8.8, A.8.28.
 
@@ -363,6 +385,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Fix.** Decide whether a report is wanted and for what (the hosted service is the natural scope). If yes: name the owner, adopt the policy, start the evidence calendar of § 10, and plan a Type I report first. If no: the policy and this audit still serve as the answer to customers' security questionnaires.
 
 ## F-040 No way to report a vulnerability, and no steward's policy under the Cyber Resilience Act — Medium
+
+**Status: partly fixed at `11f3ddf80`.** `SECURITY.md` exists. Private vulnerability reporting must be switched on in the repository's settings, the security contact named, and the association's role under the Act confirmed by a lawyer.
 
 **Fails:** Regulation (EU) 2024/2847 Article 24 (if the association is a steward); ISO 29147; OpenSSF security policy; ASVS V15.1.1 context.
 
