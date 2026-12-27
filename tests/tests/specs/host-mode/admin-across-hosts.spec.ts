@@ -31,7 +31,7 @@ import type { Page } from '@playwright/test';
 /**
  * # The Admin App's flows that cross hosts
  *
- * It runs only in the opt-in project `admin-across-hosts`, under both `PLAYWRIGHT_FRONTEND_HOST_MODE` and `PLAYWRIGHT_EDGE_HOST_MODE`: the Admin App is served on the central host `admin.localhost` alone, the Voter and Contestant Apps on the suite project's host `e2e.localhost` alone, and a session belongs to the host it was made on.
+ * It runs only in the opt-in project `admin-across-hosts`, under both `PLAYWRIGHT_FRONTEND_HOST_MODE` and `PLAYWRIGHT_EDGE_HOST_MODE`: the Admin App is served on the central host 'admin.localhost' alone, the Voter and Contestant Apps on the suite project's host `e2e.localhost` alone, and a session belongs to the host it was made on.
  *
  * 0. The central host serves the Admin App's sign-in page, with no link to a Voter App, and answers 404 at its `/`; the project host does not serve the Admin App.
  * 1. An administrator opens a contestant on the central host, follows "Open in Contestant App", signs in once on the project host, acts as that contestant and exits to the contestant's page on the central host.
@@ -339,7 +339,11 @@ test('admin across hosts: a person invited to an account with no project creates
     'the start page'
   );
   await page.getByTestId(start.name).fill('First project');
+  await expect(page.getByTestId(start.subdomain), 'a subdomain suggested from the name').toHaveValue('first-project');
+  const subdomainStatus = page.getByTestId(`${start.subdomain}-status`);
+  await expect(subdomainStatus).toContainText('first-project.localhost');
   await page.getByTestId(start.subdomain).fill('admin');
+  await expect(subdomainStatus, 'a reserved one, before the form is sent').toContainText('admin.localhost');
   await page.getByTestId(start.create).click();
   await expect(page.getByTestId(start.page)).toContainText(
     messageOf('adminApp.start', 'refusals.reserved-label', LOCALE)
