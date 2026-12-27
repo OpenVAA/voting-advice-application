@@ -350,8 +350,12 @@
       "sha256": "4185a8168624adc3ddb87075b768285fd1415e7a3e8993d7027440b862f91214"
     },
     {
-      "file": "00087_content_policies.sql",
-      "sha256": "1810e7d61e7ed593a6f0090e8835220908285810759cafed14784d9ea0c5aa32"
+      "file": "00087_content_rules.sql",
+      "sha256": "d03c6496abdeb938aa53b7af62d6f3b37e98900fc59a5ca5c99138ba2ae11eea"
+    },
+    {
+      "file": "00088_connected_program_reading.sql",
+      "sha256": "cc2a6226ad6ec3b306e2e5a5c08951070db50b7a7eb1c197f12533ad76d0fec0"
     }
   ]
 }

@@ -2040,6 +2040,8 @@ export type Database = {
       limit_notice_sent: { Args: { p_project_id: string }; Returns: undefined };
       mail_allowance: { Args: { p_limit: number; p_project_id: string }; Returns: Json };
       list_allowed_programs: { Args: Record<PropertyKey, never>; Returns: Json };
+      list_program_projects: { Args: Record<PropertyKey, never>; Returns: Json };
+      mail_allowance: { Args: { p_limit: number; p_project_id: string }; Returns: Json };
       mail_allowance_left: { Args: { p_limit: number; p_project_id: string }; Returns: number };
       mail_allowance_take: {
         Args: { p_limit: number; p_mailing_id?: string; p_mails: number; p_project_id: string };

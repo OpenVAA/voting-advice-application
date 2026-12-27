@@ -26,21 +26,6 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- project_feature_enabled: whether a project has a feature keyword on
---
--- Its own list, else the deployment's `default_features`, as public.project_features answers it. False for a project that does not exist.
---------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.project_feature_enabled (p_project_id uuid, p_feature text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
-SET
-  search_path = '' AS $$
-  SELECT COALESCE((
-    SELECT p_feature = ANY (COALESCE(p.features, (SELECT s.default_features FROM private.deployment_settings s)))
-    FROM public.projects p
-    WHERE p.id = p_project_id
-  ), false);
-$$;
-
---------------------------------------------------------------------------------
 -- blank_locales: the locales in which a localized value has no text, in the order given
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.blank_locales (p_value jsonb, p_locales text[]) RETURNS text[] LANGUAGE sql IMMUTABLE
@@ -365,7 +350,6 @@ EXECUTE FUNCTION private.content_rule_locales ();
 -- The triggers fire whatever EXECUTE their functions carry, and nothing else calls these.
 REVOKE
 EXECUTE ON FUNCTION private.project_offered_locales (uuid),
-private.project_feature_enabled (uuid, text),
 private.blank_locales (jsonb, text[]),
 private.publish_lacks (jsonb, text[]),
 private.added_lacks (jsonb, jsonb),

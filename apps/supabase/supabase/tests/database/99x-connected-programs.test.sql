@@ -416,6 +416,15 @@ FROM
         'account_admin_a',
         pg_temp.program (),
         'GET',
+        '/app_settings',
+        'the-secret',
+        'authenticated on',
+        'the stored settings are read alike'
+      ),
+      (
+        'account_admin_a',
+        pg_temp.program (),
+        'GET',
         '/candidates',
         'another-secret',
         '42501',
@@ -929,6 +938,158 @@ SELECT
 -- =====================================================================
 -- Section 6: removal
 -- =====================================================================
+-- =====================================================================
+-- The project's own switch: the feature `connected_programs`
+-- =====================================================================
+SELECT
+  pg_temp.act_as ('account_admin_a', pg_temp.program ());
+
+SELECT
+  is (
+    public.list_program_projects (),
+    jsonb_build_array(
+      jsonb_build_object(
+        'id',
+        pg_temp.project_c (),
+        'name',
+        'Project C',
+        'open',
+        true
+      )
+    ),
+    'PROGRAMS: a program is told its chosen projects'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE public.projects
+SET
+  features = '{llm}'
+WHERE
+  id = pg_temp.project_c ();
+
+SELECT
+  pg_temp.act_as ('account_admin_a', pg_temp.program ());
+
+SELECT
+  is (
+    public.list_program_projects () -> 0 ->> 'programs_on',
+    'false',
+    'PROGRAMS: one with the feature off is listed as such'
+  );
+
+SELECT
+  is (
+    public.get_user_projects (),
+    '[]'::jsonb,
+    'PROGRAMS: and is out of its reach'
+  );
+
+SELECT
+  is_empty (
+    $$SELECT 1 FROM public.candidates WHERE id = 'ffffffff-0000-0000-0000-0000000000c1'$$,
+    'PROGRAMS: with every unpublished row of it'
+  );
+
+SELECT
+  is_empty (
+    'SELECT 1 FROM public.elections',
+    'PROGRAMS: and every published one, though the project is open to voters'
+  );
+
+SELECT
+  is (
+    test_sqlstate_as (
+      'account_admin_a',
+      format(
+        'SELECT public.allow_program(%L, ARRAY[%L]::uuid[], false)',
+        pg_temp.program (),
+        pg_temp.project_c ()
+      )
+    ),
+    '42501',
+    'PROGRAMS: the user cannot allow one there either'
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_object_agg(p ->> 'name', p -> 'programs_on')
+      FROM
+        jsonb_array_elements(public.list_program_projects ()) AS p
+      WHERE
+        (p ->> 'id')::uuid IN (pg_temp.project_c (), test_id ('project_a'))
+    ),
+    (
+      SELECT
+        jsonb_object_agg(name, id <> pg_temp.project_c ())
+      FROM
+        public.projects
+      WHERE
+        id IN (pg_temp.project_c (), test_id ('project_a'))
+    ),
+    'PROGRAMS: the user is told every project they may read, and in which of them programs are on'
+  );
+
+SELECT
+  is (
+    public.list_allowed_programs () -> 0 -> 'projects' -> 0 -> 'programs_on',
+    'false'::jsonb,
+    'PROGRAMS: and of an allowed program, in which of its projects they are not'
+  );
+
+SELECT
+  pg_temp.act_as ('candidate_a');
+
+SELECT
+  is (
+    public.list_program_projects (),
+    '[]'::jsonb,
+    'PROGRAMS: an entity''s editor is told none'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE public.projects
+SET
+  features = NULL
+WHERE
+  id = pg_temp.project_c ();
+
+INSERT INTO
+  private.project_entitlements (project_id, plan_key, plan_name, limits, features)
+VALUES
+  (
+    pg_temp.project_c (),
+    'small',
+    'Small',
+    '{}',
+    '{llm}'
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a', pg_temp.program ());
+
+SELECT
+  is (
+    public.get_user_projects (),
+    '[]'::jsonb,
+    'PROGRAMS: a project whose plan leaves the feature out is out of reach too'
+  );
+
+SELECT
+  reset_role ();
+
+DELETE FROM private.project_entitlements
+WHERE
+  project_id = pg_temp.project_c ();
+
 SELECT
   is (
     test_sqlstate_as (

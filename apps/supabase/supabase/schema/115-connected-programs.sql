@@ -3,7 +3,7 @@
 -- A program is an OAuth client of Supabase Auth, such as an AI assistant. The access token it is given stands for the user and carries the program's id in the claim `client_id`, which a token of the user's own sign-in does not have. Such a token:
 -- - carries the role `connected_program` (custom_access_token_hook, 301-auth-functions.sql), which has no right to any table, function or file, so the API, Storage and Realtime refuse it by themselves;
 -- - is given the rights of `authenticated` for one API request by private.pre_request (531-connected-program-rpcs.sql), only when the deployment's own server sends the request, and only for the paths private.program_request_kind lists;
--- - reaches only the projects the user chose, because private.within_program_reach is asked by each function that answers what the caller may do.
+-- - reaches only the projects the user chose that have the feature `connected_programs` on, because private.within_program_reach is asked by each function that answers what the caller may do.
 --
 -- This file holds the role, the user's choices and what the functions of 301-auth-functions.sql ask. The functions the consent page calls and the request check are in 531-connected-program-rpcs.sql.
 --
@@ -79,21 +79,46 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- within_program_reach: may the caller's token reach this project at all?
+-- project_feature_enabled: whether a project has a feature keyword on
 --
--- True for a token of the user's own sign-in, whose reach is the user's grants alone. For a program's token, whether the user chose the project for it; false for a NULL project.
---
--- SECURITY DEFINER because the choices are closed to every API role; it answers only about the caller's own.
+-- As public.project_features answers it, so that what the project's plan or its account's limits leave out is off. False for a project that does not exist.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.within_program_reach (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+CREATE OR REPLACE FUNCTION private.project_feature_enabled (p_project_id uuid, p_feature text) RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
-  SELECT private.current_program() IS NULL OR EXISTS (
+BEGIN
+  RETURN COALESCE(p_feature = ANY (private.effective_project_features(p_project_id)), false);
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- chosen_for_program: did the user choose this project for the program whose token the request carries?
+--
+-- False without a program, and for a NULL project. SECURITY DEFINER because the choices are closed to every API role; it answers only about the caller's own.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.chosen_for_program (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (
     SELECT 1
     FROM private.program_access_projects a
     WHERE a.user_id = (SELECT auth.uid())
       AND a.client_id = private.current_program()
       AND a.project_id = p_project_id
+  );
+$$;
+
+--------------------------------------------------------------------------------
+-- within_program_reach: may the caller's token reach this project at all?
+--
+-- True for a token of the user's own sign-in, whose reach is the user's grants alone. For a program's token, whether the user chose the project for it and the project has the feature `connected_programs` on; false for a NULL project.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.within_program_reach (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT private.current_program() IS NULL OR (
+    private.chosen_for_program(p_project_id)
+    AND private.project_feature_enabled(p_project_id, 'connected_programs')
   );
 $$;
 

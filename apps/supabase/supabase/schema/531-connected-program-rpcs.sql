@@ -37,7 +37,7 @@ $$;
 --
 -- Refusals, asked in this order:
 -- - 22023: an argument is NULL, or the projects are not 1 to 200 different ids.
--- - 42501: no signed-in caller, a caller who is a program, a caller with a global grant, or a project whose entities the caller may not read, one that does not exist among them.
+-- - 42501: no signed-in caller, a caller who is a program, a caller with a global grant, or a project whose entities the caller may not read, one that does not exist among them, or one without the feature `connected_programs`.
 -- - P0002: the auth service knows no such program.
 --
 -- SECURITY DEFINER because the choices, public.grants and auth.oauth_clients are closed to every API role.
@@ -65,6 +65,7 @@ BEGIN
      OR EXISTS (
        SELECT 1 FROM unnest(p_project_ids) AS x (id)
        WHERE public.user_can('project', x.id, 'project.read_entities') IS NOT TRUE
+         OR NOT private.project_feature_enabled(x.id, 'connected_programs')
      ) THEN
     RAISE EXCEPTION 'allow_program: the caller may not allow a program in these projects'
       USING ERRCODE = '42501';
@@ -130,6 +131,41 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- list_program_projects: the projects a program may be let into, and those it was let into
+--
+-- A jsonb array of `{"id", "name", "programs_on", "can_change"}`, by name. `programs_on` is whether the project has the feature `connected_programs` on. `can_change` is false for a program whose user lets it only read, and true otherwise.
+-- - For the user: the projects whose entities the user may read.
+-- - For a program: those of its chosen projects that a grant of the user still reaches. One whose feature is off is listed by its name, so that the program can say why it reads nothing there.
+--
+-- SECURITY DEFINER because the choices, public.grants and the feature lists are closed to the caller; it answers only about the caller's own.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.list_program_projects () RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', p.id,
+        'name', p.name,
+        'open', private.project_feature_enabled(p.id, 'connected_programs')
+      )
+      ORDER BY p.name, p.id
+    ),
+    '[]'::jsonb
+  )
+  FROM public.projects p
+  WHERE EXISTS (
+    SELECT 1 FROM public.grants g
+    WHERE g.user_id = (SELECT auth.uid())
+      AND private.grant_reaches_project(g.scope, g.target_type, g.target_id, p.id)
+  )
+  AND CASE
+    WHEN private.current_program() IS NULL THEN public.user_can('project', p.id, 'project.read_entities')
+    ELSE private.chosen_for_program(p.id)
+  END;
+$$;
+
+--------------------------------------------------------------------------------
 -- remove_allowed_program: take a program's access away
 --
 -- The program's next request is refused, whatever its token still says. A program the caller does not allow is no error.
@@ -160,8 +196,8 @@ BEGIN
 END;
 $$;
 
-CREATE TRIGGER refuse_program_invitation BEFORE INSERT
-OR UPDATE ON public.invitations FOR EACH ROW
+CREATE TRIGGER enforce_program_invitation
+BEFORE INSERT OR UPDATE ON public.invitations FOR EACH ROW
 EXECUTE FUNCTION private.refuse_program_invitation ();
 
 --------------------------------------------------------------------------------
@@ -290,6 +326,7 @@ SET
   SELECT CASE
     WHEN p_method IN ('GET', 'HEAD') AND p_path IN (
       '/alliances',
+      '/app_settings',
       '/candidates',
       '/constituencies',
       '/constituency_groups',
@@ -306,6 +343,7 @@ SET
       '/rpc/admin_question_answer_counts',
       '/rpc/admin_question_answers_fit',
       '/rpc/get_user_projects',
+      '/rpc/list_program_projects',
       '/rpc/user_can'
     ) THEN 'read'
     WHEN p_method = 'POST' AND p_path = '/rpc/admin_import_project' THEN 'change'
@@ -372,9 +410,20 @@ BEGIN
 END;
 $$;
 
+-- Here, and not beside the two functions, because 301-auth-functions.sql grants every function of the schema private that comes before it.
+REVOKE
+EXECUTE ON FUNCTION private.project_feature_enabled (uuid, text),
+private.chosen_for_program (uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
 REVOKE
 EXECUTE ON FUNCTION public.allow_program (uuid, uuid[], boolean),
 public.list_allowed_programs (),
+public.list_program_projects (),
 public.remove_allowed_program (uuid)
 FROM
   PUBLIC,
@@ -384,6 +433,7 @@ FROM
 GRANT
 EXECUTE ON FUNCTION public.allow_program (uuid, uuid[], boolean),
 public.list_allowed_programs (),
+public.list_program_projects (),
 public.remove_allowed_program (uuid) TO authenticated;
 
 REVOKE

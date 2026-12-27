@@ -1,6 +1,6 @@
 -- 93-project-features.test.sql: a project's feature list, its deployment default, who writes it and who reads it
 --
--- Section 1 asserts the shape: `public.projects.features` is nullable with no default, `private.deployment_settings.default_features` is NOT NULL with the default `{llm}`, both take a list of well-formed keywords with no NULL and no repeat and refuse anything else with 23514, and no API role writes the project's list through the table, neither by UPDATE nor in a new row.
+-- Section 1 asserts the shape: `public.projects.features` is nullable with no default, `private.deployment_settings.default_features` is NOT NULL with the default `{llm,connected_programs}`, both take a list of well-formed keywords with no NULL and no repeat and refuse anything else with 23514, and no API role writes the project's list through the table, neither by UPDATE nor in a new row.
 --
 -- Section 2 asserts the writer, `public.set_project_features`: an admin of the project's account and a global admin write the list, a NULL list resets it to the default, a project admin, a project editor, another account's admin and anon are refused with 42501, a NULL project is 22023, a project that does not exist is P0002 for a global admin and 42501 for anyone else, and a malformed list is 23514.
 --
@@ -82,8 +82,8 @@ SELECT
     'private',
     'deployment_settings',
     'default_features',
-    '{llm}'::text[],
-    'FEATURES: private.deployment_settings.default_features defaults to {llm}'
+    '{llm,connected_programs}'::text[],
+    'FEATURES: private.deployment_settings.default_features holds every keyword the app gates'
   );
 
 SELECT
@@ -395,8 +395,8 @@ SELECT
 SELECT
   is (
     public.project_features (test_id ('project_a')),
-    '{llm}'::text[],
-    'FEATURES: project A then answers the deployment default {llm}'
+    '{llm,connected_programs}'::text[],
+    'FEATURES: project A then answers the deployment default'
   );
 
 SELECT
@@ -526,8 +526,8 @@ SELECT
 SELECT
   is (
     public.project_features (test_id ('project_a')),
-    '{llm}'::text[],
-    'FEATURES: a project admin of project A reads the deployment default {llm}'
+    '{llm,connected_programs}'::text[],
+    'FEATURES: a project admin of project A reads the deployment default'
   );
 
 SELECT
@@ -539,8 +539,8 @@ SELECT
 SELECT
   is (
     public.project_features (test_id ('project_a')),
-    '{llm}'::text[],
-    'FEATURES: a project editor of project A reads the deployment default {llm}'
+    '{llm,connected_programs}'::text[],
+    'FEATURES: a project editor of project A reads the deployment default'
   );
 
 SELECT
