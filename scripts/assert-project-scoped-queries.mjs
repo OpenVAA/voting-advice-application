@@ -506,6 +506,8 @@ const PROJECT_SCOPED_RPCS = {
   admin_projects: 'scoped-by-identity: each project kept only where user_can grants project.edit_project_settings',
   add_project_subdomain:
     "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
+  subdomain_availability:
+    'scoped-by-identity: an account id argument, authorised in the body by user_can (account.manage_projects) on it',
   set_up_account: 'scoped-by-identity: creates its own account, for a global admin or the service role alone',
   set_account_limits: 'scoped-by-identity: an account id, for a global admin or the service role alone',
   plans: 'scoped-by-identity: every plan of the deployment, for a global admin or the service role alone',
@@ -582,11 +584,20 @@ const PROJECT_SCOPED_RPCS = {
  * Admin App recovery sent to `account-access` from a page that names none, is served as the
  * deployment in `host` mode and is chosen inside the same invocation, which carries the project
  * term for every other call.
+ *
+ * An operation that names a row instead of a project is listed in `PROJECTLESS_OPERATIONS` with
+ * what decides it, and its invocation must state it as a literal `operation`.
  */
 const PROJECT_SCOPED_EDGE_FUNCTIONS = {
   'account-access': 'requires a project term',
   'contestant-admin': 'requires a project term',
   'identity-callback': 'requires a project term'
+};
+
+/** The Edge Function operations that carry no project term, by `<function> <operation>`, each with what decides it. */
+const PROJECTLESS_OPERATIONS = {
+  'account-access mail-admin-invitation':
+    'scoped-by-identity: an invitation id to an account or a project, authorised by admin_invitation_mail_request with the caller token'
 };
 
 /**
@@ -1247,7 +1258,9 @@ function checkEdgeFunctionInvocations(relPath, text, violate, family = TS_FAMILY
       );
       continue;
     }
-    if (disposition === 'requires a project term' && !/\b(projectId|project_id)\b/.test(call.args)) {
+    const operation = /\boperation: '([\w-]+)'/.exec(call.args)?.[1];
+    const projectless = Object.hasOwn(PROJECTLESS_OPERATIONS, `${name} ${operation}`);
+    if (disposition === 'requires a project term' && !projectless && !/\b(projectId|project_id)\b/.test(call.args)) {
       violate(
         `${site}: Edge Function '${name}' is dispositioned '${disposition}' but is invoked without a project ` +
           'term in its argument object. Pass the project this call is for, as `projectId` or `project_id`.'

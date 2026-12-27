@@ -9,6 +9,18 @@
     },
     "storageFull": "The file was not saved, because there is no room left for files. Remove images that are no longer needed, or ask for more room.",
     "contestantLimit": "Nothing was added, because the project would have more candidates or parties to answer than its plan allows. Remove some that are not needed, or ask for more.",
+    "suspended": {
+      "message": "This application is suspended. Voters cannot open it, and candidates and parties cannot change anything, whatever the settings say.",
+      "contact": "Contact support for more information:"
+    },
+    "subdomain": {
+      "label": "Subdomain",
+      "hint": "Letters, digits and hyphens.",
+      "available": "{host} is free.",
+      "taken": "{host} is already in use. Choose another one.",
+      "reserved": "{host} is reserved. Choose another one.",
+      "invalid": "Use only letters, digits and hyphens. It cannot start or end with a hyphen."
+    },
     "notInPlan": {
       "branding": "Your plan does not include your own colours, font, favicon and publisher’s logo. You can set them here, but the apps do not use them.",
       "hide_credit": "Your plan does not include hiding the “Made with OpenVAA” line. It is always shown.",

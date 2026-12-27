@@ -364,6 +364,7 @@
     "effects": {
       "title": "Tallennetaanko muutokset?",
       "open": "Tästä lähtien kaikki voivat käyttää sovellusta ja näkevät vahvistetut ehdokkaat ja puolueet sekä julkaistut kysymykset.",
+      "openSuspended": "Äänestäjät voivat käyttää sovellusta, kun keskeytys on päättynyt. Siihen asti se pysyy suljettuna.",
       "close": "Äänestäjät eivät voi enää käyttää sovellusta: he näkevät sivun, joka kertoo, ettei se ole käytettävissä.",
       "localeRemoved": "Sovelluksia ei enää tarjota tällä kielellä: {language}. Tekstit säilyvät ja palaavat, jos lisäät kielen uudelleen.",
       "localeAdded": "Sovelluksia tarjotaan myös tällä kielellä: {language}. Tekstit, joita ei ole vielä kirjoitettu sillä, näytetään toisella kielellä.",

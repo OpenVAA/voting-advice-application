@@ -79,6 +79,10 @@ export type FormFieldProps = Omit<
    */
   rows?: number;
   /**
+   * A fixed ending shown greyed out right after what is typed, as the rest of an address. For the text-like types but `number`. The value does not include it.
+   */
+  suffix?: string;
+  /**
    * Classes of the label, merged after the default ones.
    */
   labelClass?: string;

@@ -1,11 +1,12 @@
 <!--@component
 # Admin Home Page
 
-Main landing page for admin section showing the tools the project offers in groups, without those of a disabled feature or that need a permission the admin lacks, and which language mail to the admin is sent in. While the project can be set up with the wizard, the wizard is offered above them
+Main landing page for admin section showing the tools the project offers in groups, without those of a disabled feature or that need a permission the admin lacks, and which language mail to the admin is sent in. A suspended project is said to be so above them. While the project can be set up with the wizard, the wizard is offered above them
 -->
 
 <script lang="ts">
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { SuspendedNotice } from '#lib/admin/components/suspendedNotice/index.ts';
   import { getOfferedPageGroups } from '#lib/admin/features.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -21,6 +22,7 @@ Main landing page for admin section showing the tools the project offers in grou
   {/snippet}
 
   <div class="gap-lg mx-auto flex w-full max-w-xl flex-col">
+    <SuspendedNotice />
     {#if page.data.setupState === 'new' || page.data.setupState === 'again'}
       <div class="gap-md flex flex-col" data-testid="admin-home-setup">
         <p>{t(`adminApp.setup.offer.${page.data.setupState as 'new' | 'again'}`)}</p>

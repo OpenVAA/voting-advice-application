@@ -9,6 +9,18 @@
     },
     "storageFull": "Le fichier n’a pas été enregistré, car il n’y a plus de place pour les fichiers. Supprimez les images devenues inutiles ou demandez plus d’espace.",
     "contestantLimit": "Rien n’a été ajouté, car le projet compterait plus de candidats ou de partis appelés à répondre que son offre ne le permet. Supprimez ceux qui sont inutiles ou demandez-en davantage.",
+    "suspended": {
+      "message": "Cette application est suspendue. Les électeurs ne peuvent pas l’ouvrir, et les candidats et les partis ne peuvent rien modifier, quels que soient les paramètres.",
+      "contact": "Contactez l’assistance pour en savoir plus :"
+    },
+    "subdomain": {
+      "label": "Sous-domaine",
+      "hint": "Lettres, chiffres et traits d’union.",
+      "available": "{host} est libre.",
+      "taken": "{host} est déjà utilisé. Choisissez-en un autre.",
+      "reserved": "{host} est réservé. Choisissez-en un autre.",
+      "invalid": "Utilisez uniquement des lettres, des chiffres et des traits d’union. Le sous-domaine ne peut ni commencer ni finir par un trait d’union."
+    },
     "notInPlan": {
       "branding": "Votre offre ne comprend pas vos propres couleurs, police, favicon et logo de l’éditeur. Vous pouvez les définir ici, mais les applications ne les utilisent pas.",
       "hide_credit": "Votre offre ne permet pas de masquer la ligne sur OpenVAA. Elle est toujours affichée.",

@@ -2,6 +2,7 @@ import {
   AccountPeopleSchema,
   AccountSetUpReplySchema,
   AccountsPageSchema,
+  log,
   PlansSchema,
   ProjectEntitlementsSchema,
   ProjectHistoryPageSchema,
@@ -15,6 +16,7 @@ import { isPlaceholderAddress } from '#lib/contestant/utils/identityProviderAcco
 import { isPoolLocale } from '#lib/i18n/index.ts';
 import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
+import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
 import { REFUSAL_CODES } from '../utils/refusalCodes';
 import type {
   AccountPeople,
@@ -204,6 +206,16 @@ export type AccountOperationOutcome = { type: 'success' } | { type: 'not-found' 
 
 /** The outcome of adding a subdomain: `success` with the host. `forbidden`: the caller does not hold `account.manage_projects` on the project's account. `not-found`: no such project, told only to a caller whose authority reaches every account. */
 export type AddProjectSubdomainOutcome = { type: 'success'; host: string } | { type: 'not-found' } | SubdomainRefusal;
+
+/** Whether a label is free under the deployment's tenant zone: `available`, `taken` by another project, `reserved` or `invalid`, or `no-zone` on a deployment without one. */
+export type SubdomainAvailability = 'available' | 'taken' | 'reserved' | 'invalid' | 'no-zone';
+
+/** The outcome of asking whether a subdomain is free. `forbidden`: the caller does not hold `account.manage_projects` on the account. */
+export type SubdomainAvailabilityOutcome =
+  { type: 'success'; availability: SubdomainAvailability } | { type: 'forbidden' } | { type: 'failure' };
+
+/** The outcome of having an invitation to the Admin App mailed. `not-sent`: the caller may not have it mailed, it was mailed within the last minute, or the mail could not be sent. */
+export type MailAdminInvitationOutcome = { type: 'success' } | { type: 'not-sent' };
 
 /** The outcome of making a host the primary one or removing it. `not-changed`: the project has no such host, or the caller may not change it. `primary-host`: the primary host is removed only after another is made primary, or as the project's last. */
 export type ProjectHostOutcome =
@@ -479,7 +491,7 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
   }
 
   /**
-   * Invite an address to administer an account. Nothing is mailed: the invited person asks for a sign-in link in the Admin App, and becomes an admin when they sign in.
+   * Invite an address to administer an account. Nothing is mailed before {@link mailAdminInvitation} is called: the invited person asks for a sign-in link in the Admin App, and becomes an admin when they sign in.
    * @param accountId - The account.
    * @param email - The address.
    */
@@ -495,6 +507,21 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
       return rpcRefusalOf(error, ['duplicate', 'notFound', 'forbidden', 'invalid']);
     }
     return { type: 'success', invitationId: data };
+  }
+
+  /**
+   * Mail an open invitation to an account, or to a project as its editor or admin, to the invited address. The mail names what the invitation is to and links to the Admin App's page where a sign-in link is asked for, so it works for as long as the invitation does.
+   * @param invitationId - The invitation.
+   * @param locale - The language of the mail.
+   */
+  async mailAdminInvitation(invitationId: string, locale: string): Promise<MailAdminInvitationOutcome> {
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('account-access', {
+        body: { operation: 'mail-admin-invitation', invitation_id: invitationId, locale }
+      })
+    );
+    if (error) log.warn('An invitation to the Admin App could not be mailed.', { err: error });
+    return { type: !error && data?.result === 'sent' ? 'success' : 'not-sent' };
   }
 
   /**
@@ -708,6 +735,21 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
   async resumeProject(projectId: string, reason: string): Promise<AccountOperationOutcome> {
     const { error } = await this.supabase.rpc('resume_project', { p_project_id: projectId, p_reason: reason });
     return accountOperationOutcomeOf('resume_project', error);
+  }
+
+  /**
+   * Whether a project of an account could take a subdomain now. It holds nothing: the write decides.
+   * @param accountId - The account.
+   * @param subdomain - The host's label.
+   */
+  async getSubdomainAvailability(accountId: string, subdomain: string): Promise<SubdomainAvailabilityOutcome> {
+    const { data, error } = await this.supabase.rpc('subdomain_availability', {
+      p_account_id: accountId,
+      p_subdomain: subdomain
+    });
+    if (!error) return { type: 'success', availability: data as SubdomainAvailability };
+    reportRpcFailure('subdomain_availability', error.code);
+    return { type: error.code === REFUSAL_CODES.forbidden ? 'forbidden' : 'failure' };
   }
 
   /**

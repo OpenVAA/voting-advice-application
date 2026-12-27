@@ -364,6 +364,7 @@
     "effects": {
       "title": "Kas salvestada need muudatused?",
       "open": "Nüüdsest saavad kõik rakendust kasutada ning näevad kinnitatud kandidaate ja erakondi ning avaldatud küsimusi.",
+      "openSuspended": "Valijad saavad rakendust kasutada, kui peatamine on lõppenud. Seni jääb see suletuks.",
       "close": "Valijad ei saa enam rakendust kasutada: nad näevad lehte, et see ei ole saadaval.",
       "localeRemoved": "Rakendusi ei pakuta enam selles keeles: {language}. Tekstid jäetakse alles ja tulevad tagasi, kui keele uuesti lisad.",
       "localeAdded": "Rakendusi pakutakse ka selles keeles: {language}. Tekste, mida selles keeles veel ei ole, näidatakse teises keeles.",

@@ -4,7 +4,7 @@
 
 Where an administrator of an account that has no project creates the first one, on the central host.
 
-- The form asks for the account when there are several, the project's name, its address when the deployment has a zone for subdomains, and its default language. The project is created closed to voters.
+- The form asks for the account when there are several, the project's name, its subdomain when the deployment has a zone for them, suggested from the name and checked while typing, and its default language. The project is created closed to voters.
 - A refusal is shown beside the field it is about, or in the banner above the form.
 - With no account that has room for a project, the page says so and shows no form.
 - A creation leaves by a full load, so that the contexts of the project's pages start with its languages.
@@ -18,10 +18,13 @@ Where an administrator of an account that has no project creates the first one, 
 -->
 
 <script lang="ts">
+  import { staticSettings } from '@openvaa/app-shared';
+  import { untrack } from 'svelte';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { SubdomainField } from '#lib/admin/components/subdomainField/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -42,7 +45,12 @@ Where an administrator of an account that has no project creates the first one, 
     subdomain: ['invalid-label', 'reserved-label', 'host-taken']
   } as const satisfies Record<string, ReadonlyArray<StartRefusal>>;
 
+  const contact = staticSettings.admin.email;
+
   let submitting = $state(false);
+  let accountId = $state(untrack(() => form?.values?.accountId ?? data.accounts[0]?.id ?? ''));
+  let name = $state(untrack(() => form?.values?.name ?? ''));
+  let subdomain = $state(untrack(() => form?.values?.subdomain ?? ''));
 
   const reason = $derived(form?.reason);
   const bannerMessage = $derived.by(() => {
@@ -74,6 +82,7 @@ Where an administrator of an account that has no project creates the first one, 
     <StatusBanner mode="alert" tone="error" message={bannerMessage} data-testid="admin-start-error" />
     <form
       method="POST"
+      action="?/create"
       class="gap-md mx-auto flex w-full max-w-xl flex-col items-start"
       use:enhance={() => {
         submitting = true;
@@ -88,7 +97,7 @@ Where an administrator of an account that has no project creates the first one, 
           type="select"
           name="account"
           label={t('adminApp.start.account')}
-          value={form?.values.accountId ?? data.accounts[0].id}
+          bind:value={accountId}
           required
           data-testid="admin-start-account">
           {#each data.accounts as { id, name } (id)}
@@ -103,23 +112,18 @@ Where an administrator of an account that has no project creates the first one, 
         name="name"
         label={t('adminApp.start.name')}
         hint={t('adminApp.start.nameHint')}
-        value={form?.values.name}
+        bind:value={name}
         error={errorOf('name')}
         required
         data-testid="admin-start-name" />
       {#if data.tenantZone}
-        <FormField
-          type="text"
-          name="subdomain"
-          label={t('adminApp.start.subdomain')}
-          hint={t('adminApp.start.subdomainHint', { zone: data.tenantZone })}
-          value={form?.values.subdomain}
+        <SubdomainField
+          zone={data.tenantZone}
+          checkAction="checkSubdomain"
+          checkFields={{ account: accountId }}
+          suggestFrom={name}
+          bind:value={subdomain}
           error={errorOf('subdomain')}
-          required
-          maxlength={63}
-          autocapitalize="none"
-          autocomplete="off"
-          spellcheck={false}
           data-testid="admin-start-subdomain" />
       {/if}
       <FormField
@@ -127,13 +131,16 @@ Where an administrator of an account that has no project creates the first one, 
         name="defaultLocale"
         label={t('adminApp.start.defaultLocale')}
         hint={t('adminApp.start.defaultLocaleHint')}
-        value={form?.values.defaultLocale ?? getLocale()}
+        value={form?.values?.defaultLocale ?? getLocale()}
         required
         data-testid="admin-start-default-locale">
         {#each locales as locale (locale)}
           <option value={locale}>{t(`lang.${locale}`)}</option>
         {/each}
       </FormField>
+      <p class="small-info">
+        {t('adminApp.start.otherLanguage')} <a class="link" href="mailto:{contact}">{contact}</a>
+      </p>
       <Button
         type="submit"
         variant="main"

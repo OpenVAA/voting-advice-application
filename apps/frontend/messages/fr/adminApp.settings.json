@@ -364,6 +364,7 @@
     "effects": {
       "title": "Enregistrer ces modifications ?",
       "open": "Dès maintenant, tout le monde peut utiliser l’application et voit les candidats et partis confirmés et les questions publiées.",
+      "openSuspended": "Les électeurs pourront utiliser l’application une fois la suspension terminée. D’ici là, elle reste fermée.",
       "close": "Les électeurs ne peuvent plus utiliser l’application : ils voient une page indiquant qu’elle n’est pas disponible.",
       "localeRemoved": "Les applications ne sont plus proposées dans cette langue : {language}. Ses textes sont conservés et reviennent si vous l’ajoutez à nouveau.",
       "localeAdded": "Les applications sont aussi proposées dans cette langue : {language}. Les textes qui n’y sont pas encore écrits s’affichent dans une autre langue.",

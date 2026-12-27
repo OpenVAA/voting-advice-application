@@ -81,6 +81,12 @@ describe('settingEffects', () => {
     expect(effects('project', { open_for_voters: true }, { open_for_voters: true })).toEqual([]);
   });
 
+  it('says that opening a suspended project waits for the suspension to end', () => {
+    expect(settingEffects(groupOf('project')!, { open_for_voters: false }, { open_for_voters: true }, true)).toEqual([
+      { message: 'adminApp.settings.effects.openSuspended' }
+    ]);
+  });
+
   it('says what each change of the languages does', () => {
     expect(
       effects(

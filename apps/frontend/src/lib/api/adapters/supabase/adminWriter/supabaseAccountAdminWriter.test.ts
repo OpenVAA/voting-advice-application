@@ -417,6 +417,30 @@ describe('SupabaseAccountAdminWriter', () => {
       await expect(writer.inviteAccountAdmin(ACCOUNT, 'new@example.test')).resolves.toEqual({ type });
     });
 
+    it.each([
+      ['the function mailed it', { data: { result: 'sent' }, error: null }, 'success'],
+      ['the function refused', { data: { result: 'refused' }, error: null }, 'not-sent'],
+      ['the function failed', { data: null, error: new Error('down') }, 'not-sent']
+    ])('mails an invitation, and says so when %s', async (_case, answer, type) => {
+      const invoke = vi.fn().mockResolvedValue(answer);
+      Object.assign(client, { functions: { invoke } });
+      await expect(writer.mailAdminInvitation(INVITATION, 'fi')).resolves.toEqual({ type });
+      expect(invoke).toHaveBeenCalledWith('account-access', {
+        body: { operation: 'mail-admin-invitation', invitation_id: INVITATION, locale: 'fi' }
+      });
+    });
+
+    it('tells whether a subdomain is free, and why it could not be asked', async () => {
+      client.rpc.mockResolvedValueOnce({ data: 'taken', error: null });
+      await expect(writer.getSubdomainAvailability(ACCOUNT, 'foo')).resolves.toEqual({
+        type: 'success',
+        availability: 'taken'
+      });
+      expect(client.rpc).toHaveBeenCalledWith('subdomain_availability', { p_account_id: ACCOUNT, p_subdomain: 'foo' });
+      client.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501' } });
+      await expect(writer.getSubdomainAvailability(ACCOUNT, 'foo')).resolves.toEqual({ type: 'forbidden' });
+    });
+
     it('withdraws an invitation and removes an admin, and tells why it could not', async () => {
       client.rpc.mockResolvedValue({ data: null, error: null });
       await expect(writer.withdrawAccountInvitation(ACCOUNT, INVITATION)).resolves.toEqual({ type: 'success' });

@@ -5,18 +5,17 @@
     "account": "Konto",
     "name": "Projektets navn",
     "nameHint": "Vælgerne ser navnet i appen. Det kan for eksempel være valgets navn.",
-    "subdomain": "Adresse",
-    "subdomainHint": "Projektets adresse bliver for eksempel valg.{zone}. Brug bogstaver, tal og bindestreger.",
     "defaultLocale": "Standardsprog",
     "defaultLocaleHint": "Du kan tilføje flere sprog senere i projektets indstillinger.",
+    "otherLanguage": "Har du brug for et andet sprog? Kontakt supporten:",
     "create": "Opret projekt",
     "noneTitle": "Du kan ikke oprette et projekt endnu",
     "none": "Din konto har ikke plads til et projekt lige nu. Kontakt dem, der driver tjenesten.",
     "refusals": {
       "blank-name": "Angiv et navn.",
-      "invalid-label": "Angiv en adresse med bogstaver, tal og bindestreger. Den må ikke begynde eller slutte med en bindestreg.",
-      "reserved-label": "Adressen er reserveret. Vælg en anden.",
-      "host-taken": "Adressen er allerede i brug. Vælg en anden.",
+      "invalid-label": "Brug kun bogstaver, tal og bindestreger. Underdomænet må ikke begynde eller slutte med en bindestreg.",
+      "reserved-label": "Underdomænet er reserveret. Vælg et andet.",
+      "host-taken": "Underdomænet er allerede i brug. Vælg et andet.",
       "project-limit": "Kontoen har allerede så mange projekter, som den må have.",
       "forbidden": "Du må ikke oprette et projekt på denne konto."
     }

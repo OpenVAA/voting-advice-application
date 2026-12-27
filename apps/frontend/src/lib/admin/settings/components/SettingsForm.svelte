@@ -66,7 +66,7 @@ The form of one group of settings: an `EditorForm` with the control of every set
   /** What a save leads to, told from the newest values known. */
   const effects = $derived.by(() => {
     const current = conflict === undefined ? initial : valuesOf(conflict);
-    return settingEffects(group, current, { ...current, ...edited });
+    return settingEffects(group, current, { ...current, ...edited }, data.account?.status === 'suspended');
   });
   const warnings = $derived(group.store === 'app' ? settingWarnings({ ...data.values, ...values }, data.facts) : []);
 

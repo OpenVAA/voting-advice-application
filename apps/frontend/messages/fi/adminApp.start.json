@@ -5,18 +5,17 @@
     "account": "Asiakkuus",
     "name": "Projektin nimi",
     "nameHint": "Äänestäjät näkevät nimen sovelluksessa. Se voi olla esimerkiksi vaalien nimi.",
-    "subdomain": "Osoite",
-    "subdomainHint": "Projektin osoitteeksi tulee esimerkiksi vaalit.{zone}. Käytä kirjaimia, numeroita ja yhdysmerkkejä.",
     "defaultLocale": "Oletuskieli",
     "defaultLocaleHint": "Voit lisätä kieliä myöhemmin projektin asetuksissa.",
+    "otherLanguage": "Tarvitsetko muun kielen? Ota yhteyttä tukeen:",
     "create": "Luo projekti",
     "noneTitle": "Et voi vielä luoda projektia",
     "none": "Asiakkuudella ei ole juuri nyt tilaa projektille. Ota yhteyttä palvelun ylläpitoon.",
     "refusals": {
       "blank-name": "Anna nimi.",
-      "invalid-label": "Anna osoite, jossa on vain kirjaimia, numeroita ja yhdysmerkkejä. Se ei voi alkaa eikä päättyä yhdysmerkkiin.",
-      "reserved-label": "Osoite on varattu palvelun käyttöön. Valitse toinen.",
-      "host-taken": "Osoite on jo käytössä. Valitse toinen.",
+      "invalid-label": "Käytä vain kirjaimia, numeroita ja yhdysmerkkejä. Alidomain ei voi alkaa eikä päättyä yhdysmerkkiin.",
+      "reserved-label": "Alidomain on varattu palvelun käyttöön. Valitse toinen.",
+      "host-taken": "Alidomain on jo käytössä. Valitse toinen.",
       "project-limit": "Asiakkuudella on jo niin monta projektia kuin sillä voi olla.",
       "forbidden": "Et voi luoda projektia tälle asiakkuudelle."
     }

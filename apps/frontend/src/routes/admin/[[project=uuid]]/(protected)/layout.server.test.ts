@@ -356,7 +356,8 @@ describe("the Admin App's protected server load", () => {
       user: adminWith(true),
       disabledFeatures: [],
       withheldFeatures: [],
-      permissions: null
+      permissions: null,
+      projectStatus: null
     });
   });
 
@@ -370,7 +371,8 @@ describe("the Admin App's protected server load", () => {
       user: adminWith(true),
       disabledFeatures: [],
       withheldFeatures: [],
-      permissions: null
+      permissions: null,
+      projectStatus: null
     });
   });
 
@@ -384,7 +386,8 @@ describe("the Admin App's protected server load", () => {
       user: adminWith(false),
       disabledFeatures: [],
       withheldFeatures: [],
-      permissions: null
+      permissions: null,
+      projectStatus: null
     });
   });
 
@@ -400,7 +403,8 @@ describe("the Admin App's protected server load", () => {
       user: adminWith(true),
       disabledFeatures: [],
       withheldFeatures: [],
-      permissions: null
+      permissions: null,
+      projectStatus: null
     });
     expect(JSON.stringify(data)).not.toContain('access_token');
     expect(JSON.stringify(data)).not.toContain('header.');
@@ -435,7 +439,8 @@ describe("the Admin App's protected server load", () => {
       user,
       disabledFeatures: [],
       withheldFeatures: [],
-      permissions: null
+      permissions: null,
+      projectStatus: null
     });
   });
 
@@ -618,7 +623,8 @@ describe("the Admin App's protected server load: the project choices", () => {
       user: adminWith(true),
       disabledFeatures: [],
       withheldFeatures: [],
-      permissions: null
+      permissions: null,
+      projectStatus: null
     });
   });
 
@@ -637,6 +643,7 @@ describe("the Admin App's protected server load: the project choices", () => {
       disabledFeatures: [],
       withheldFeatures: [],
       permissions: [],
+      projectStatus: 'active',
       projectChoices: [
         { id: 'proj-1', name: 'Alpha', status: 'active', current: true },
         { id: 'proj-4', name: 'Alpha', status: 'active', current: false },

@@ -23,7 +23,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => 
 vi.mock('#lib/admin/components/page/index.ts', async () => ({
   AdminPage: (await import('#lib/admin/collections/fixtures/PageStub.svelte')).default
 }));
-vi.mock('$app/state', () => ({ page: { params: { group: 'results' }, url: new URL('http://localhost/') } }));
+vi.mock('$app/state', () => ({ page: { params: { group: 'results' }, data: {}, url: new URL('http://localhost/') } }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 const Page = (await import('./+page.svelte')).default;

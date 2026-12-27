@@ -4,6 +4,7 @@ import type { AccountsPage, UserProject } from '@openvaa/app-shared';
 
 const listAccounts = vi.hoisted(() => vi.fn());
 const createProject = vi.hoisted(() => vi.fn());
+const getSubdomainAvailability = vi.hoisted(() => vi.fn());
 const createAccountAdminWriter = vi.hoisted(() => vi.fn());
 const listCallerProjects = vi.hoisted(() => vi.fn());
 
@@ -61,7 +62,7 @@ async function redirectOf(run: Promise<unknown>): Promise<string> {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  createAccountAdminWriter.mockReturnValue({ listAccounts, createProject });
+  createAccountAdminWriter.mockReturnValue({ listAccounts, createProject, getSubdomainAvailability });
   listCallerProjects.mockResolvedValue({ type: 'success', projects: [] });
   listAccounts.mockResolvedValue({
     type: 'success',
@@ -129,12 +130,12 @@ describe('the load of the start page', () => {
   });
 });
 
-describe('the action of the start page', () => {
+describe('the action that creates the project', () => {
   const FORM = { account: 'a', name: ' First ', subdomain: 'First', defaultLocale: 'fi' };
 
   it('creates the project and opens it', async () => {
     createProject.mockResolvedValue({ type: 'success', projectId: PROJECT });
-    await expect(redirectOf(actions.default(makeEvent({ form: FORM })))).resolves.toBe(`/admin/${PROJECT}`);
+    await expect(redirectOf(actions.create(makeEvent({ form: FORM })))).resolves.toBe(`/admin/${PROJECT}`);
     expect(createProject).toHaveBeenCalledWith({
       accountId: 'a',
       name: 'First',
@@ -146,13 +147,13 @@ describe('the action of the start page', () => {
   it('sends no subdomain when the form has none', async () => {
     createProject.mockResolvedValue({ type: 'success', projectId: PROJECT });
     const { subdomain: _, ...form } = FORM;
-    await redirectOf(actions.default(makeEvent({ form })));
+    await redirectOf(actions.create(makeEvent({ form })));
     expect(createProject).toHaveBeenCalledWith({ accountId: 'a', name: 'First', defaultLocale: 'fi' });
   });
 
   it('creates nothing without a session or a name', async () => {
-    await expect(redirectOf(actions.default(makeEvent({ session: null, form: FORM })))).resolves.toBe('/admin/login');
-    await expect(actions.default(makeEvent({ form: { ...FORM, name: ' ' } }))).resolves.toMatchObject({
+    await expect(redirectOf(actions.create(makeEvent({ session: null, form: FORM })))).resolves.toBe('/admin/login');
+    await expect(actions.create(makeEvent({ form: { ...FORM, name: ' ' } }))).resolves.toMatchObject({
       status: 400,
       data: { reason: 'blank-name', values: { subdomain: FORM.subdomain } }
     });
@@ -167,6 +168,28 @@ describe('the action of the start page', () => {
     ['failure', 500, undefined]
   ])('answers %s with %i and the reason %s', async (type, status, reason) => {
     createProject.mockResolvedValue({ type });
-    await expect(actions.default(makeEvent({ form: FORM }))).resolves.toMatchObject({ status, data: { reason } });
+    await expect(actions.create(makeEvent({ form: FORM }))).resolves.toMatchObject({ status, data: { reason } });
+  });
+});
+
+describe('the action that checks a subdomain', () => {
+  const FORM = { account: 'a', subdomain: ' vote ' };
+
+  it('answers whether it is free, and nothing without a session', async () => {
+    getSubdomainAvailability.mockResolvedValue({ type: 'success', availability: 'taken' });
+    await expect(actions.checkSubdomain(makeEvent({ session: null, form: FORM }))).resolves.toMatchObject({
+      status: 401
+    });
+    expect(getSubdomainAvailability).not.toHaveBeenCalled();
+    await expect(actions.checkSubdomain(makeEvent({ form: FORM }))).resolves.toEqual({ availability: 'taken' });
+    expect(getSubdomainAvailability).toHaveBeenCalledWith('a', 'vote');
+  });
+
+  it.each([
+    ['forbidden', 403],
+    ['failure', 500]
+  ])('answers %s with %i', async (type, status) => {
+    getSubdomainAvailability.mockResolvedValue({ type });
+    await expect(actions.checkSubdomain(makeEvent({ form: FORM }))).resolves.toMatchObject({ status });
   });
 });

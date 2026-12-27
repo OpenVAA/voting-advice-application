@@ -252,7 +252,7 @@ export class SupabaseProjectAdminWriter extends SupabaseAccountAdminWriter {
   }
 
   /**
-   * Invite an address to edit this adapter's project, or to administer it. Nothing is mailed: the invitee signs in with the address and claims the grant.
+   * Invite an address to edit this adapter's project, or to administer it. Nothing is mailed before `mailAdminInvitation` is called: the invitee signs in with the address and claims the grant.
    *
    * A project admin may invite an editor; an account or global admin an admin too. The insert policy of `invitations` decides, and this method does not re-derive it. The address is lower-cased, trimmed and checked first, because `create_invitations` does not check it, and the invitation is always bound to it: one without an address would get a code nothing in the Admin App can redeem.
    * @param role - The role promised.

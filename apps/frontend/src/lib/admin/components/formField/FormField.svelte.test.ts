@@ -53,6 +53,15 @@ describe('FormField', () => {
     await expectNoAxeViolations(target);
   });
 
+  it('shows a suffix after what is typed, in the name of the control and not in its value', async () => {
+    const target = render({ type: 'text', label: 'Subdomain', suffix: '.example.org', value: 'foo', id: 'f' });
+    const input = target.querySelector('input')!;
+    expect(input.value).toBe('foo');
+    expect(input.nextElementSibling?.textContent).toBe('.example.org');
+    expect([...input.labels!].map((label) => label.textContent?.trim())).toEqual(['Subdomain', '.example.org']);
+    await expectNoAxeViolations(target);
+  });
+
   it("lists the caller's descriptions first, and sets neither attribute without a hint or an error", async () => {
     const withCaller = render({ type: 'text', label: 'Name', hint: 'A hint', id: 'f', 'aria-describedby': 'x' });
     expect(withCaller.querySelector('input')?.getAttribute('aria-describedby')).toBe('x f-hint');

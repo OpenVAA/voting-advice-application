@@ -364,6 +364,7 @@
     "effects": {
       "title": "Dës Ännerunge späicheren?",
       "open": "Vun elo u kann jiddereen d’App benotzen a gesäit déi bestätegt Kandidaten a Parteien an déi publizéiert Froen.",
+      "openSuspended": "D’Wieler kënnen d’App benotzen, soubal d’Suspendéierung eriwwer ass. Bis dohi bleift se zou.",
       "close": "D’Wieler kënnen d’App net méi benotzen: si gesinn eng Säit, déi seet, datt se net disponibel ass.",
       "localeRemoved": "D’Appe ginn net méi an dëser Sprooch ugebueden: {language}. D’Texter ginn behalen a kommen zréck, wann Dir se nees derbäisetzt.",
       "localeAdded": "D’Appe ginn och an dëser Sprooch ugebueden: {language}. Texter, déi nach net an hir geschriwwe sinn, ginn an enger anerer Sprooch gewisen.",

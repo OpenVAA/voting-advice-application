@@ -364,6 +364,7 @@
     "effects": {
       "title": "Gem disse ændringer?",
       "open": "Alle kan bruge appen fra nu af og ser de bekræftede kandidater og partier og de offentliggjorte spørgsmål.",
+      "openSuspended": "Vælgere kan bruge appen, når suspenderingen er ophørt. Indtil da forbliver den lukket.",
       "close": "Vælgerne kan ikke længere bruge appen: de ser en side om, at den ikke er tilgængelig.",
       "localeRemoved": "Apperne tilbydes ikke længere på dette sprog: {language}. Teksterne beholdes og kommer tilbage, hvis du tilføjer det igen.",
       "localeAdded": "Apperne tilbydes også på dette sprog: {language}. Tekster, der endnu ikke er skrevet på det, vises på et andet sprog.",

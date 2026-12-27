@@ -1,5 +1,5 @@
 /**
- * # The Admin App's start page: the load and the action that creates an account's first project
+ * # The Admin App's start page: the load, the action that creates an account's first project and the one that checks its subdomain
  *
  * The page belongs to requests that name no project, as on the central host. Its reader administers an account, or the deployment, and reaches no project yet. The protected layout sends them here.
  */
@@ -54,8 +54,19 @@ export async function load({ fetch, locals }: RequestEvent): Promise<{
 }
 
 export const actions = {
+  /** Answers whether the posted `subdomain` is free for a project of the posted `account`. */
+  checkSubdomain: async ({ fetch, locals, request }: RequestEvent) => {
+    const { session } = await locals.safeGetSession();
+    if (!session) return fail(401);
+    const form = await request.formData();
+    const [accountId, subdomain] = ['account', 'subdomain'].map((field) => String(form.get(field) ?? '').trim());
+    const outcome = await createAccountAdminWriter({ fetch, locals }).getSubdomainAvailability(accountId, subdomain);
+    if (outcome.type === 'success') return { availability: outcome.availability };
+    return fail(outcome.type === 'forbidden' ? 403 : 500);
+  },
+
   /** Creates a project, closed to voters, in the posted `account` from the posted `name`, `subdomain` and `defaultLocale`, and opens it. */
-  default: async ({ fetch, locals, request }: RequestEvent) => {
+  create: async ({ fetch, locals, request }: RequestEvent) => {
     const { session } = await locals.safeGetSession();
     const locale = getLocale();
     if (!session) redirect(303, buildRoute({ route: 'AdminAppLogin', locale }));

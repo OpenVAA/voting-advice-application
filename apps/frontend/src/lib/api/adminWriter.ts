@@ -26,6 +26,7 @@ export type {
   CreateProjectOutcome,
   DeleteProjectOutcome,
   InviteAccountAdminOutcome,
+  MailAdminInvitationOutcome,
   PlansOutcome,
   ProjectEntitlementsOutcome,
   ProjectExtras,
@@ -40,6 +41,8 @@ export type {
   RevokeAccountAdminOutcome,
   SetUpAccountOptions,
   SetUpAccountOutcome,
+  SubdomainAvailability,
+  SubdomainAvailabilityOutcome,
   WithdrawAccountInvitationOutcome
 } from './adapters/supabase/adminWriter/supabaseAccountAdminWriter';
 export {

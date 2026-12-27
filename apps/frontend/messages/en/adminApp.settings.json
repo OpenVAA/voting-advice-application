@@ -364,6 +364,7 @@
     "effects": {
       "title": "Save these changes?",
       "open": "Everybody can use the app from now on, and sees the confirmed candidates and parties and the published questions.",
+      "openSuspended": "Voters can use the app once its suspension has ended. Until then it stays closed.",
       "close": "Voters can no longer use the app: they see a page saying that it is not available.",
       "localeRemoved": "The apps are no longer offered in this language: {language}. Its texts are kept and come back if you add it again.",
       "localeAdded": "The apps are offered in this language too: {language}. Texts not yet written in it are shown in another language.",

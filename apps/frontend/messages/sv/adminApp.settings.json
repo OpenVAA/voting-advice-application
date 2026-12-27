@@ -364,6 +364,7 @@
     "effects": {
       "title": "Spara ändringarna?",
       "open": "Från och med nu kan alla använda appen och ser de bekräftade kandidaterna och partierna och de publicerade frågorna.",
+      "openSuspended": "Väljare kan använda appen när pausen har upphört. Till dess förblir den stängd.",
       "close": "Väljarna kan inte längre använda appen: de ser en sida som säger att den inte är tillgänglig.",
       "localeRemoved": "Apparna erbjuds inte längre på det här språket: {language}. Texterna behålls och kommer tillbaka om du lägger till det igen.",
       "localeAdded": "Apparna erbjuds också på det här språket: {language}. Texter som ännu inte är skrivna på det visas på ett annat språk.",

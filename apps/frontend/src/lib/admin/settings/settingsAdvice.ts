@@ -98,20 +98,23 @@ export type SettingEffect = { message: TranslationKey; locale?: string };
  * @param group - The group being saved.
  * @param before - The values in effect.
  * @param after - The form's values.
+ * @param suspended - Whether the project is suspended, so that opening it to voters waits for the suspension to end.
  */
 export function settingEffects(
   group: SettingsGroup,
   before: SettingValues,
-  after: SettingValues
+  after: SettingValues,
+  suspended = false
 ): Array<SettingEffect> {
-  return group.fields.flatMap((field) => effectsOf(field, before[keyOf(field)], after[keyOf(field)]));
+  return group.fields.flatMap((field) => effectsOf(field, before[keyOf(field)], after[keyOf(field)], suspended));
 }
 
-function effectsOf(field: SettingField, before: unknown, after: unknown): Array<SettingEffect> {
+function effectsOf(field: SettingField, before: unknown, after: unknown, suspended: boolean): Array<SettingEffect> {
   switch (keyOf(field)) {
     case 'open_for_voters':
       if (before === after) return [];
-      return [{ message: after ? 'adminApp.settings.effects.open' : 'adminApp.settings.effects.close' }];
+      if (!after) return [{ message: 'adminApp.settings.effects.close' }];
+      return [{ message: suspended ? 'adminApp.settings.effects.openSuspended' : 'adminApp.settings.effects.open' }];
     case 'locales': {
       const [old, now] = [before, after] as Array<Array<string>>;
       return [

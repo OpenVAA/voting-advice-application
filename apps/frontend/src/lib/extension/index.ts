@@ -28,6 +28,8 @@ export { StatusBanner, type StatusBannerProps } from '#lib/admin/components/stat
 export { EmptyState, type EmptyStateProps } from '#lib/admin/components/emptyState/index.ts';
 /** The Admin App labelled form field. */
 export { FormField, type FormFieldProps } from '#lib/admin/components/formField/index.ts';
+/** The Admin App field for a project's subdomain, which suggests one and says while typing whether it is free. */
+export { SubdomainField, type SubdomainFieldProps } from '#lib/admin/components/subdomainField/index.ts';
 /** The Admin App dialog and its confirmation variant. */
 export {
   AdminDialog,

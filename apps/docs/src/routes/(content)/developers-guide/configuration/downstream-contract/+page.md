@@ -105,8 +105,8 @@ The guarded depth: the exported names and printed types of both modules; every m
 - **Plans:** `listPlans`, `savePlan`, `deletePlan`, `setProjectPlan`, `setProjectExtras` and `getProjectEntitlements`; `PLAN_LIMITS` and `PLAN_FEATURES` of `$extension` name what a plan can hold.
 - **Projects:** `listProjectsOverview`, `listProjectHistory`, `listProjectNews`, `createProject`, `renameProject`, `deleteProject`, `setProjectStatus`, `setProjectFeatures`, `suspendProject` and `resumeProject`.
 - **Templates:** `listProjectTemplates` and `withdrawProjectTemplate`.
-- **Hosts:** `addProjectSubdomain`, `setPrimaryProjectHost` and `removeProjectHost`.
-- **People:** `listProjectPeople`, `inviteProjectMember`, `deleteInvitation` and `revokeGrant`, and for an account's own admins `listAccountPeople`, `inviteAccountAdmin`, `withdrawAccountInvitation` and `revokeAccountAdmin`.
+- **Hosts:** `getSubdomainAvailability`, `addProjectSubdomain`, `setPrimaryProjectHost` and `removeProjectHost`.
+- **People:** `listProjectPeople`, `inviteProjectMember`, `deleteInvitation` and `revokeGrant`, and for an account's own admins `listAccountPeople`, `inviteAccountAdmin`, `withdrawAccountInvitation` and `revokeAccountAdmin`; `mailAdminInvitation` mails an invitation of either kind.
 - **Queues over many projects:** `listPendingTasksAcross` and `listSupportTicketsAcross`.
 
 The writer's other methods are usable, but this version of the contract does not hold them stable.
@@ -298,6 +298,7 @@ module $extension export PLAN_LIMITS: readonly ["contestants", "voter_sessions",
 module $extension export Pagination: LegacyComponentType
 module $extension export Select: LegacyComponentType
 module $extension export StatusBanner: LegacyComponentType
+module $extension export SubdomainField: LegacyComponentType
 module $extension export getLocale: () => Locale
 module $extension export supportedLocales: ("da" | "en" | "et" | "fi" | "fr" | "lb" | "sv")[]
 module $extension export t: (key: TranslationKey | ExtensionMessageKey, params?: Record<string, unknown>) => string
@@ -321,6 +322,7 @@ module $extension export type ProjectChoice: ProjectChoice
 module $extension export type ProjectSelectionProps: ProjectSelectionProps
 module $extension export type SelectProps: SelectProps
 module $extension export type StatusBannerProps: StatusBannerProps
+module $extension export type SubdomainFieldProps: SubdomainFieldProps
 module $extension-server export ACCOUNTS_PAGE_SIZE: 50
 module $extension-server export PENDING_TASKS_PAGE_SIZE: 50
 module $extension-server export PROJECT_COPY_PARTS: readonly ["structure", "questions", "organizations", "settings", "texts"]
@@ -355,6 +357,7 @@ module $extension-server export type DeleteInvitationOutcome: DeleteInvitationOu
 module $extension-server export type DeleteProjectOutcome: DeleteProjectOutcome
 module $extension-server export type InviteAccountAdminOutcome: InviteAccountAdminOutcome
 module $extension-server export type InviteProjectMemberOutcome: InviteProjectMemberOutcome
+module $extension-server export type MailAdminInvitationOutcome: MailAdminInvitationOutcome
 module $extension-server export type PendingTasksAcrossOutcome: PendingTasksAcrossOutcome
 module $extension-server export type PendingTasksAcrossQuery: PendingTasksAcrossQuery
 module $extension-server export type PlansOutcome: PlansOutcome
@@ -389,6 +392,8 @@ module $extension-server export type SetProjectLocalesOutcome: SetProjectLocales
 module $extension-server export type SetProjectStatusOutcome: SetProjectStatusOutcome
 module $extension-server export type SetUpAccountOptions: SetUpAccountOptions
 module $extension-server export type SetUpAccountOutcome: SetUpAccountOutcome
+module $extension-server export type SubdomainAvailability: SubdomainAvailability
+module $extension-server export type SubdomainAvailabilityOutcome: SubdomainAvailabilityOutcome
 module $extension-server export type SupportTicketsAcrossOutcome: SupportTicketsAcrossOutcome
 module $extension-server export type SupportTicketsAcrossQuery: SupportTicketsAcrossQuery
 module $extension-server export type UserProjectsOutcome: UserProjectsOutcome
@@ -445,6 +450,8 @@ outcome InviteProjectMemberOutcome: { type: "failure"; }
 outcome InviteProjectMemberOutcome: { type: "forbidden"; }
 outcome InviteProjectMemberOutcome: { type: "invalid"; }
 outcome InviteProjectMemberOutcome: { type: "success"; invitationId: string; }
+outcome MailAdminInvitationOutcome: { type: "not-sent"; }
+outcome MailAdminInvitationOutcome: { type: "success"; }
 outcome PendingTasksAcrossOutcome: { type: "failure"; }
 outcome PendingTasksAcrossOutcome: { type: "invalid"; }
 outcome PendingTasksAcrossOutcome: { type: "success"; page: PendingTasksAcrossPage; }
@@ -544,6 +551,9 @@ outcome SetUpAccountOutcome: { type: "no-tenant-zone"; }
 outcome SetUpAccountOutcome: { type: "project-limit"; }
 outcome SetUpAccountOutcome: { type: "reserved-label"; }
 outcome SetUpAccountOutcome: { type: "success"; accountId: string; projectId: string; invitationId: string | null; accountInvitationId: string | null; created: boolean; }
+outcome SubdomainAvailabilityOutcome: { type: "failure"; }
+outcome SubdomainAvailabilityOutcome: { type: "forbidden"; }
+outcome SubdomainAvailabilityOutcome: { type: "success"; availability: SubdomainAvailability; }
 outcome SupportTicketsAcrossOutcome: { type: "failure"; }
 outcome SupportTicketsAcrossOutcome: { type: "invalid"; }
 outcome SupportTicketsAcrossOutcome: { type: "success"; page: SupportTicketsAcrossPage; }
@@ -654,6 +664,7 @@ props FormFieldProps.labelClass?: string | undefined
 props FormFieldProps.required?: boolean | undefined
 props FormFieldProps.rows?: number | undefined
 props FormFieldProps.selectOnFocus?: boolean | undefined
+props FormFieldProps.suffix?: string | undefined
 props FormFieldProps.type: FormFieldType
 props FormFieldProps.value?: null | number | string | undefined
 props IconProps inherits: AriaAttributes, DOMAttributes, SVGAttributes
@@ -731,6 +742,14 @@ props StatusBannerProps.messageId?: string | undefined
 props StatusBannerProps.mode?: "alert" | "live" | "static" | undefined
 props StatusBannerProps.onDismiss?: (() => void) | undefined
 props StatusBannerProps.tone?: "error" | "info" | "success" | "warning" | undefined
+props SubdomainFieldProps.checkAction: string
+props SubdomainFieldProps.checkFields?: Record<string, string> | undefined
+props SubdomainFieldProps.data-testid?: string | undefined
+props SubdomainFieldProps.error?: string | undefined
+props SubdomainFieldProps.label?: string | undefined
+props SubdomainFieldProps.suggestFrom?: string | undefined
+props SubdomainFieldProps.value?: string | undefined
+props SubdomainFieldProps.zone: null | string
 type AccountLimits.allowedFeatures: null | readonly string[]
 type AccountLimits.maxArchivedProjects: null | number
 type AccountLimits.maxDailyMails: null | number

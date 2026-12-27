@@ -13,6 +13,7 @@ The form of one group of the project's settings. The page of the project's own s
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { PlanNotice } from '#lib/admin/components/planNotice/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { SuspendedNotice } from '#lib/admin/components/suspendedNotice/index.ts';
   import { SettingsForm } from '#lib/admin/settings/components/index.ts';
   import { featuresOfGroup, groupOf } from '#lib/admin/settings/settingsFields.ts';
   import { Button } from '#lib/components/button/index.ts';
@@ -75,6 +76,7 @@ The form of one group of the project's settings. The page of the project's own s
       tone="success"
       message={saved && !reply ? t('adminApp.collections.editor.saved') : ''}
       data-testid="admin-settings-saved" />
+    <SuspendedNotice />
     <PlanNotice features={featuresOfGroup(group)} />
     {#if data.settings}
       {#key data.settings.version}

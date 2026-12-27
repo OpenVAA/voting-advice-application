@@ -96,10 +96,10 @@ export async function loadProjectSetup(
   if (!read || project.type !== 'success' || settings.type !== 'success') error(500, t('error.500'));
   const { state, elections, constituencyGroups } = read;
   if (state === 'closed') return { state };
-  const { locales, default_locale: defaultLocale, open_for_voters: openForVoters } = project.project;
+  const { locales, default_locale: defaultLocale, open_for_voters, status } = project.project;
   return {
     state,
-    openForVoters,
+    openForVoters: open_for_voters && status === 'active',
     answers: initialAnswers(
       {
         // A project that stores no list offers every language, which for a new one nobody has chosen.

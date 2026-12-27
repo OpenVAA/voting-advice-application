@@ -96,8 +96,16 @@ export async function load({ fetch, locals, params }) {
     withheldFeaturesOf({ fetch, locals }),
     callerProjectsOf(locals)
   ]);
-  const permissions = projects?.find((project) => project.project_id === projectId)?.permissions ?? null;
-  const admitted = { admitted: true as const, gate, user, disabledFeatures, withheldFeatures, permissions };
+  const project = projects?.find((project) => project.project_id === projectId);
+  const admitted = {
+    admitted: true as const,
+    gate,
+    user,
+    disabledFeatures,
+    withheldFeatures,
+    permissions: project?.permissions ?? null,
+    projectStatus: project?.status ?? null
+  };
   if (!hasProjectSelection) return admitted;
   return { ...admitted, projectChoices: projects && projectChoicesOf(projects, projectId) };
 
