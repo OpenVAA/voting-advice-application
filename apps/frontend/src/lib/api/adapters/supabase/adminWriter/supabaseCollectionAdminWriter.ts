@@ -32,10 +32,11 @@ export type CollectionRowsOutcome = { type: 'success'; rows: Array<CollectionRow
 export type CollectionRowOutcome =
   { type: 'success'; row: CollectionRow } | { type: 'not-found' } | { type: 'failure' };
 
-/** The outcome of creating a row. `duplicate`: a row of the project has its external id; `invalid`: the database does not take a value. */
+/** The outcome of creating a row. `duplicate`: a row of the project has its external id; `invalid`: the database does not take a value; `contestant-limit`: the project has all the contestants it may have. */
 export type CreateCollectionRowOutcome =
   | { type: 'created'; id: string }
   | { type: 'duplicate' }
+  | { type: 'contestant-limit' }
   | { type: 'invalid' }
   | { type: 'forbidden' }
   | { type: 'failure' };
@@ -43,9 +44,14 @@ export type CreateCollectionRowOutcome =
 /** A change of the electoral structure that stored nominations contradict: how many, and the ids of the first of them. */
 export type NominationsRefusal = { type: 'nominations'; total: number; ids: ReadonlyArray<string> };
 
-/** The outcome of saving a row, a {@link VersionedWriteOutcome}, or a refusal as {@link CreateCollectionRowOutcome} tells it. `cycle`: a constituency would be nested in itself. */
+/** The outcome of saving a row, a {@link VersionedWriteOutcome}, or a refusal as {@link CreateCollectionRowOutcome} tells it. `cycle`: a constituency would be nested in itself. `storage-full`: the project's account has no room for a file of the row. */
 export type SaveCollectionRowOutcome =
-  VersionedWriteOutcome | { type: 'duplicate' } | { type: 'invalid' } | { type: 'cycle' } | NominationsRefusal;
+  | VersionedWriteOutcome
+  | { type: 'duplicate' }
+  | { type: 'invalid' }
+  | { type: 'cycle' }
+  | { type: 'storage-full' }
+  | NominationsRefusal;
 
 /** What a saved row is answered with. */
 const SavedRowSchema = z.object({ id: z.string(), updated_at: z.string() });
@@ -175,7 +181,7 @@ export class SupabaseCollectionAdminWriter extends SupabaseProjectAdminWriter {
    * Create a row of a collection.
    * @param table - The collection's table.
    * @param values - The columns' values, the external id included.
-   * @returns `created` with the row's id, `duplicate` (23505), `invalid`, `forbidden` (42501), or a failure.
+   * @returns `created` with the row's id, `duplicate` (23505), `contestant-limit`, `invalid`, `forbidden` (42501), or a failure.
    */
   async createCollectionRow(
     table: CollectionTable,
@@ -183,7 +189,7 @@ export class SupabaseCollectionAdminWriter extends SupabaseProjectAdminWriter {
   ): Promise<CreateCollectionRowOutcome> {
     const { data, error } = await this.#save(table, null, values);
     if (error) {
-      const refusal = rpcRefusalOf(error, ['duplicate', 'forbidden']);
+      const refusal = rpcRefusalOf(error, ['duplicate', 'contestantLimit', 'forbidden']);
       if (refusal.type !== 'failure') return refusal;
       reportRpcFailure(`${table}.create`, error.code);
       return isInvalidValue(error) ? { type: 'invalid' } : refusal;

@@ -2,21 +2,26 @@
 /**
  * The export and import of a project against a live local Supabase, called as any server code can call them: with a writer of an explicit project, and with no page and no request.
  *
- * What it proves, with `A` and `B` two empty projects the file creates and `ADMIN` an administrator of both:
+ * What it proves, with `A`, `B`, `C` and `D` empty projects the file creates and `ADMIN` an administrator of each:
  *
  * 1. **One file fills an empty project**, in one commit: a structure, questions and entities that name each other, with nominations, answers, an invitation by email and a registration code.
  * 2. **An export holds no code, no identifier and no address that was not asked for.** The export of `A` with its answers is searched as text for each.
  * 3. **An export holds the addresses when they are asked for, and never a code.**
  * 4. **The export of `A` imported into `B` shows voters the same content**, read as an anonymous voter through the app's own data provider, and `B` exports the same document.
  * 5. **Importing the file again changes nothing.**
+ * 6. **A copy of the set-up of `A` into `C` holds the structure, the questions, the organizations, the settings and the texts**, the settings naming the rows of `C`, the organizations without answers, and no candidate, nomination or invitation. A candidate without an external id does not stop it. Copying again changes nothing.
+ * 7. **A template of `A` holds the questions as `A` does**: a copy from it into `D`, an empty project, exports the categories and questions that `A` exports.
+ * 8. **A published question arrives as a draft in a project with a language it is not written in**, its category too, and stays so when copied again. A copy that its answers would not fit is refused.
  *
  * Gating and cleaning up are those of `supabaseAdminWriter.integration.test.ts`: the file skips without `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`, throws instead when `ADMIN_WRITER_INTEGRATION_REQUIRED=1`, and deletes its projects and its user at the end.
  */
 
 import { PROJECT_FORMAT } from '@openvaa/app-shared';
 import { createClient } from '@supabase/supabase-js';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { exportProject, importProject } from '#lib/server/admin/projectContent.ts';
+import { copyProject, PROJECT_COPY_PARTS } from '#lib/server/admin/projectCopy.ts';
+import { projectTemplateSource, publishProjectTemplate } from '#lib/server/admin/projectTemplate.ts';
 import { SupabaseAdminWriter } from './supabaseAdminWriter';
 import { SupabaseDataProvider } from '../dataProvider/supabaseDataProvider';
 import type { Database } from '@openvaa/supabase-types';
@@ -148,6 +153,10 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
   let client: SupabaseClient<Database>;
   let A: string;
   let B: string;
+  let C: string;
+  let D: string;
+  let withoutFinnish: string;
+  let withFinnish: string;
   let userId: string;
   let exported: Record<string, unknown>;
   let code: string;
@@ -265,6 +274,10 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
     userId = data.user.id;
     A = await createProject('Transfer A');
     B = await createProject('Transfer B');
+    C = await createProject('Transfer C');
+    D = await createProject('Transfer D');
+    withoutFinnish = await createProject('Transfer drafts from');
+    withFinnish = await createProject('Transfer drafts to');
     client = createClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, { auth });
     const { error: signInError } = await client.auth.signInWithPassword({ email, password: PASSWORD });
     if (signInError) throw new Error(`signInWithPassword failed: ${signInError.message}`);
@@ -276,7 +289,7 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
       .delete()
       .in(
         'id',
-        [A, B].filter((id) => id)
+        [A, B, C, D, withoutFinnish, withFinnish].filter((id) => id)
       );
     await service.auth.admin.deleteUser(userId);
     expect(error).toBeNull();
@@ -348,6 +361,138 @@ describe.skipIf(!hasSupabase)('A project exported and imported against the local
     '5. importing the file again changes nothing',
     async () => {
       expect(await importInto(B, exported)).toEqual({ type: 'unchanged', leftOutLinks: 0, notices: [] });
+    },
+    HANG_GUARD_MS
+  );
+
+  it(
+    '6. a copy holds the set-up and nobody of the source, and copying again changes nothing',
+    async () => {
+      const { data: election } = await service.from('elections').select('id').eq('project_id', A).single();
+      const resultsPreview = { enabled: true, electionId: election!.id };
+      const saved = await writerOf(A).saveAppSettings(
+        [{ path: ['questions'] }],
+        [{ path: ['questions'], value: { resultsPreview } }]
+      );
+      expect(saved).toEqual({ type: 'saved' });
+      const texts = { 'dynamic.appName': { fi: 'Kopion nimi' } };
+      expect(await writerOf(A).saveTextOverrides({ 'dynamic.appName': { fi: null } }, texts)).toEqual({
+        type: 'saved'
+      });
+
+      const { error } = await service
+        .from('candidates')
+        .insert({ project_id: A, first_name: 'No', last_name: 'External Id' });
+      expect(error).toBeNull();
+
+      function copy() {
+        return copyProject({ source: writerOf(A), target: writerOf(C), parts: PROJECT_COPY_PARTS });
+      }
+      const left = { drafts: 0, imageCount: 0, unservedLocales: [], references: 0 };
+      expect(await copy()).toEqual(PROJECT_COPY_PARTS.map((part) => ({ part, outcome: { type: 'copied', ...left } })));
+      const { elections, constituency_groups, constituencies, question_categories, questions } = exported;
+      expect(await exportOf(C)).toMatchObject({
+        elections,
+        constituency_groups,
+        constituencies,
+        question_categories,
+        questions,
+        candidates: []
+      });
+      const { data: parties } = await service
+        .from('organizations')
+        .select('external_id, name, confirmed, answers')
+        .eq('project_id', C);
+      const [{ external_id, name, confirmed }] = DOCUMENT.organizations;
+      expect(parties).toEqual([{ external_id, name, confirmed, answers: {} }]);
+      for (const table of ['candidates', 'nominations', 'invitations'] as const) {
+        const { count } = await service.from(table).select('id', { count: 'exact', head: true }).eq('project_id', C);
+        expect(count, table).toBe(0);
+      }
+      const { data: own } = await service.from('elections').select('id').eq('project_id', C).single();
+      const { data: row } = await service
+        .from('app_settings')
+        .select('settings, customization')
+        .eq('project_id', C)
+        .single();
+      expect(row).toMatchObject({
+        settings: { questions: { resultsPreview: { enabled: true, electionId: own!.id } } },
+        customization: { translationOverrides: texts }
+      });
+      expect(await copy()).toEqual(
+        PROJECT_COPY_PARTS.map((part) => ({ part, outcome: { type: 'unchanged', ...left } }))
+      );
+    },
+    HANG_GUARD_MS
+  );
+
+  it(
+    '7. a copy from a template holds the questions of the source',
+    async () => {
+      const writer = writerOf(A);
+      let stored: string | undefined;
+      vi.spyOn(writer, 'writeProjectTemplate').mockImplementation(async (_projectId, _description, template) => {
+        stored = JSON.stringify(template);
+        return { type: 'success' };
+      });
+      vi.spyOn(writer, 'getProjectTemplate').mockImplementation(async () =>
+        stored ? { type: 'success', template: JSON.parse(stored) } : { type: 'not-found' }
+      );
+      expect(await publishProjectTemplate(writer, 'A council election')).toEqual({ type: 'success' });
+      const template = await projectTemplateSource(writer, A);
+      if (template.type !== 'success') throw new Error(template.type);
+      const result = await copyProject({ source: template.source, target: writerOf(D), parts: PROJECT_COPY_PARTS });
+      expect(result.map(({ part, outcome }) => [part, outcome.type])).toEqual(
+        PROJECT_COPY_PARTS.map((part) => [part, 'copied'])
+      );
+      const { question_categories, questions } = exported;
+      const document = await exportOf(D);
+      expect(document.question_categories).toEqual(question_categories);
+      expect(document.questions).toEqual(questions);
+    },
+    HANG_GUARD_MS
+  );
+
+  it(
+    '8. copies what cannot be published in the target as drafts, and nothing that answers there would not fit',
+    async () => {
+      const { category_type, external_id, draft } = DOCUMENT.question_categories[0];
+      const question = { external_id: 'q-english', type: 'boolean', category: external_id, name: { en: 'English?' } };
+      const document = {
+        format: PROJECT_FORMAT.format,
+        version: PROJECT_FORMAT.version,
+        question_categories: [{ external_id, category_type, draft, name: { en: 'Taxes' } }],
+        questions: [{ ...question, draft: false }]
+      };
+      const imported = await importProject(writerOf(withoutFinnish), document, { locales: ['en'] });
+      expect(imported.type).toBe('imported');
+
+      async function copyOnce() {
+        const [{ outcome }] = await copyProject({
+          source: writerOf(withoutFinnish),
+          target: writerOf(withFinnish),
+          parts: ['questions']
+        });
+        return outcome;
+      }
+      expect(await copyOnce()).toMatchObject({ type: 'copied', drafts: 2 });
+      expect(await exportOf(withFinnish)).toMatchObject({
+        question_categories: [{ external_id, draft: true }],
+        questions: [{ external_id: 'q-english', draft: true }]
+      });
+      expect(await copyOnce()).toMatchObject({ type: 'unchanged', drafts: 0 });
+
+      const published = await Promise.all([
+        service.from('question_categories').update({ draft: false }).eq('project_id', withFinnish),
+        service.from('questions').update({ type: 'number', draft: false }).eq('project_id', withFinnish)
+      ]);
+      expect(published.map(({ error }) => error)).toEqual([null, null]);
+      const { data: row } = await service.from('questions').select('id').eq('project_id', withFinnish).single();
+      const { error: answerError } = await service
+        .from('candidates')
+        .insert({ project_id: withFinnish, first_name: 'A', last_name: 'B', answers: { [row!.id]: { value: 5 } } });
+      expect(answerError).toBeNull();
+      expect(await copyOnce()).toEqual({ type: 'failed', reason: 'answered' });
     },
     HANG_GUARD_MS
   );

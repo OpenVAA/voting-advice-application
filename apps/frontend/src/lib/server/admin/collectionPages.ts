@@ -3,9 +3,9 @@
  *
  * Every form action answers a fixed code, and a failed call is logged by its name alone:
  *
- * - `createRow`: `{ type: 'created', id, code }`, the code null but for a contestant invited by one, `fail(422, { type: 'invalid', errors, values })`, `fail(422, { type: 'refused', reason: 'invalid' })` for a value the database does not take, or with `parent-required`, `shape` or `mode` for a contestant's nomination or invitation, 403 or 500.
+ * - `createRow`: `{ type: 'created', id, code }`, the code null but for a contestant invited by one, `fail(422, { type: 'invalid', errors, values })`, `fail(422, { type: 'refused', reason: 'invalid' })` for a value the database does not take, or with `parent-required`, `shape` or `mode` for a contestant's nomination or invitation, or with `contestant-limit` for a contestant past the number the project may have, 403 or 500.
  * - `saveRow`: `{ type: 'saved', version }`, `fail(409, { type: 'changed', current })` for a row written since it was read, the two 422s of `createRow`, `fail(404, { type: 'refused', reason: 'not-found' })`, 400 without a version, 403 or 500.
- *   A save of the electoral structure or of a faction's organization also answers `fail(422, { type: 'refused', reason: 'nominations', nominations })` when stored nominations contradict it. A save of an entity takes its image and answers too, as `parseEntityForm` reads them.
+ *   A save of the electoral structure or of a faction's organization also answers `fail(422, { type: 'refused', reason: 'nominations', nominations })` when stored nominations contradict it. A save of an entity takes its image and answers too, as `parseEntityForm` reads them, and answers `fail(422, { type: 'refused', reason: 'storage-full' })` when there is no room for a file.
  * - `previewDelete`: `{ type: 'deletion', deletion }`, or the 404, 403 or 500 of `deleteRow`.
  * - `deleteRow`: `{ type: 'deleted' }`, `fail(422, { type: 'deleteRefused', reason: 'inUse' })`, `fail(409, { type: 'deleteRefused', reason: 'changed' })` when the delete would do anything else than was shown, `fail(404, { type: 'refused', reason: 'not-found' })`, 403 or 500.
  */
@@ -218,6 +218,7 @@ export async function createRow(
       case 'parent-unconfirmed':
       case 'shape':
       case 'mode':
+      case 'contestant-limit':
         return fail(422, { type: 'refused' as const, reason: outcome.type });
       case 'failure':
         return internalError(logPrefix(collection), 'create.write');
@@ -278,6 +279,8 @@ export async function saveRow(
         reason: 'nominations' as const,
         nominations: await contradictingNominations(writer, outcome)
       });
+    case 'storage-full':
+      return fail(422, { type: 'refused' as const, reason: 'storage-full' as const });
     case 'forbidden':
       return forbidden();
     case 'invalid':

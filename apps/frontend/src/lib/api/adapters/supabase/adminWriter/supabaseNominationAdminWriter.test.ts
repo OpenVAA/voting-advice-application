@@ -117,6 +117,7 @@ describe('createContestant', () => {
     ['OV016', 'shape'],
     ['OV018', 'parent-unconfirmed'],
     ['OV017', 'mode'],
+    ['OV112', 'contestant-limit'],
     ['42501', 'forbidden'],
     ['22023', 'invalid'],
     ['XX000', 'failure']

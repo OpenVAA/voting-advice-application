@@ -130,7 +130,7 @@ describe('the export and the import', () => {
     ).toMatchObject({ status: 400 });
   });
 
-  it.each(['cycle', 'nominations', 'parent-unconfirmed'] as const)(
+  it.each(['cycle', 'nominations', 'parent-unconfirmed', 'contestant-limit'] as const)(
     'answers an import refused over its %s by that code',
     async (type) => {
       const form = await commitForm(patchOf([{ external_id: 'sample-1', seats: 3 }]));
