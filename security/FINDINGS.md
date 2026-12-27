@@ -366,7 +366,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-037 The repository's own protections have gaps — Medium
 
-**Status: partly fixed at `11f3ddf80`.** CODEOWNERS exists, every action is pinned by commit, and a CodeQL workflow is added. The repository's settings are the owner's to change: secret scanning with push protection, required status checks, and rules that bind administrators.
+**Status: partly fixed at `11f3ddf80`.** CODEOWNERS exists, every action is pinned by commit, and a CodeQL workflow is added. Checked through the API on 2026-12-27: secret scanning and its push protection are on, and the `main` ruleset requires a pull request with one approval and a code owner's review, a linear history, and the checks `frontend-and-shared-module-validation` and `e2e-tests`. Still open: the repository administrator role may bypass the ruleset always, so the rules do not bind administrators; `secret-scan`, `sql-lint`, `dependency-audit` and CodeQL are not among the required checks; and `CODEOWNERS` is not on `main` until this branch is merged.
 
 **Fails:** OpenSSF Scorecard (branch protection, pinned dependencies, SAST, security policy); SOC 2 CC8; ISO 27001 A.8.8, A.8.28.
 
@@ -398,7 +398,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-040 No way to report a vulnerability, and no steward's policy under the Cyber Resilience Act — Medium
 
-**Status: partly fixed at `11f3ddf80`.** `SECURITY.md` exists. Private vulnerability reporting must be switched on in the repository's settings, the security contact named, and the association's role under the Act confirmed by a lawyer.
+**Status: partly fixed at `11f3ddf80`.** `SECURITY.md` exists. Private vulnerability reporting is on (checked through the API on 2026-12-27) and the contact `security@openvaa.org` exists. Still open: the association's role under the Act, which is research here and not a lawyer's reading.
 
 **Fails:** Regulation (EU) 2024/2847 Article 24 (if the association is a steward); ISO 29147; OpenSSF security policy; ASVS V15.1.1 context.
 

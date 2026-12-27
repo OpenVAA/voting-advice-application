@@ -9,7 +9,7 @@
 - **1.1** The policy binds this repository: the applications, Edge Functions, database, infrastructure code, pipelines and published packages. A downstream repository adopts it and adds its own.
 - **1.2 Maintainers** (the OpenVAA core team) own the rules checked by gate, review or schedule.
 - **1.3 A deployment's operator** owns the rules marked deployment. Under the GDPR the publisher of a VAA is normally the controller, and whoever hosts it for them a processor; under the AI Act the same parties are the deployer and, where the software's AI features are concerned, the association is the provider. `GDPR.md` and `AI-ACT.md` give the reasoning.
-- **1.4** One maintainer is named the **security contact**, and one person per deployment the **data protection contact**. The security contact is `security@openvaa.org` (operator, 2026-12-27). _Open: the mailbox is to be created before `SECURITY.md` is merged or published, with the people who read it named; each deployment's data protection contact is named by its publisher._
+- **1.4** One maintainer is named the **security contact**, and one person per deployment the **data protection contact**. The security contact is `security@openvaa.org` (operator, 2026-12-27). The mailbox exists since 2026-12-27. _Open: who reads it and who deputises; each deployment's data protection contact is named by its publisher._
 
 ## 2. Every change
 
@@ -73,7 +73,7 @@
 
 ## 6. Vulnerabilities
 
-- **6.1** A vulnerability is reported privately to the security contact. `SECURITY.md` says how. _Gap: private reporting is not yet switched on in the repository's settings (F-040)._ _(CRA Art. 24; ASVS V15.1; SOC 2 CC7.3)_
+- **6.1** A vulnerability is reported privately to the security contact. `SECURITY.md` says how. Private reporting is on in the repository's settings since 2026-12-27. _(CRA Art. 24; ASVS V15.1; SOC 2 CC7.3)_
 - **6.2** A report is acknowledged within 3 working days. Fixes are released within 7 days for critical severity, 30 for high and 90 for the rest, counted from confirmation.
 - **6.3** A fixed vulnerability is published as an advisory with the versions affected.
 - **6.4** Dependency advisories are read by the gate on every build and by Dependabot.
