@@ -1,0 +1,323 @@
+{
+  "format": "openvaa-project",
+  "version": 1,
+  "elections": [
+    {
+      "external_id": "council-2030",
+      "name": {
+        "en": "Council election",
+        "fi": "Kunnallisvaalit"
+      },
+      "election_date": "2030-04-14",
+      "nomination_shape": "organization_list_and_independents",
+      "constituency_groups": [
+        "districts"
+      ]
+    }
+  ],
+  "constituency_groups": [
+    {
+      "external_id": "districts",
+      "name": {
+        "en": "Electoral districts",
+        "fi": "Äänestysalueet"
+      },
+      "constituencies": [
+        "north",
+        "south"
+      ]
+    }
+  ],
+  "constituencies": [
+    {
+      "external_id": "north",
+      "name": {
+        "en": "North",
+        "fi": "Pohjoinen"
+      }
+    },
+    {
+      "external_id": "south",
+      "name": {
+        "en": "South",
+        "fi": "Etelä"
+      }
+    }
+  ],
+  "question_categories": [
+    {
+      "external_id": "services",
+      "name": {
+        "en": "Taxes and services",
+        "fi": "Verot ja palvelut"
+      },
+      "category_type": "opinion",
+      "draft": false
+    },
+    {
+      "external_id": "basics",
+      "name": {
+        "en": "Basic information",
+        "fi": "Perustiedot"
+      },
+      "category_type": "info",
+      "draft": false
+    }
+  ],
+  "questions": [
+    {
+      "external_id": "q-tax",
+      "type": "singleChoiceOrdinal",
+      "category": "services",
+      "name": {
+        "en": "The municipal tax rate should be lowered.",
+        "fi": "Kunnallisveroa pitää laskea."
+      },
+      "info": {
+        "en": "The council sets the tax rate each autumn.",
+        "fi": "Valtuusto päättää veroprosentista joka syksy."
+      },
+      "choices": [
+        {
+          "id": "1",
+          "label": {
+            "en": "Fully disagree",
+            "fi": "Täysin eri mieltä"
+          },
+          "normalizableValue": 1
+        },
+        {
+          "id": "2",
+          "label": {
+            "en": "Somewhat disagree",
+            "fi": "Jokseenkin eri mieltä"
+          },
+          "normalizableValue": 2
+        },
+        {
+          "id": "3",
+          "label": {
+            "en": "Neutral",
+            "fi": "En osaa sanoa"
+          },
+          "normalizableValue": 3
+        },
+        {
+          "id": "4",
+          "label": {
+            "en": "Somewhat agree",
+            "fi": "Jokseenkin samaa mieltä"
+          },
+          "normalizableValue": 4
+        },
+        {
+          "id": "5",
+          "label": {
+            "en": "Fully agree",
+            "fi": "Täysin samaa mieltä"
+          },
+          "normalizableValue": 5
+        }
+      ],
+      "draft": false
+    },
+    {
+      "external_id": "q-spending",
+      "type": "multipleChoiceCategorical",
+      "category": "services",
+      "name": {
+        "en": "Which services should get more money?",
+        "fi": "Mille palveluille pitää antaa lisää rahaa?"
+      },
+      "choices": [
+        {
+          "id": "schools",
+          "label": {
+            "en": "Schools",
+            "fi": "Koulut"
+          }
+        },
+        {
+          "id": "roads",
+          "label": {
+            "en": "Roads",
+            "fi": "Tiet"
+          }
+        },
+        {
+          "id": "parks",
+          "label": {
+            "en": "Parks",
+            "fi": "Puistot"
+          }
+        }
+      ],
+      "custom_data": {
+        "maxSelections": 2
+      },
+      "draft": false
+    },
+    {
+      "external_id": "q-occupation",
+      "type": "text",
+      "category": "basics",
+      "name": {
+        "en": "Occupation",
+        "fi": "Ammatti"
+      },
+      "draft": false
+    }
+  ],
+  "organizations": [
+    {
+      "external_id": "party-1",
+      "name": {
+        "en": "Example Party",
+        "fi": "Esimerkkipuolue"
+      },
+      "short_name": {
+        "en": "EXP",
+        "fi": "ESI"
+      },
+      "color": {
+        "normal": "#0a716b",
+        "dark": "#7fd1cb"
+      },
+      "nominations": [
+        {
+          "election": "council-2030",
+          "constituency": "north"
+        },
+        {
+          "election": "council-2030",
+          "constituency": "south"
+        }
+      ],
+      "answers": {
+        "q-tax": {
+          "value": "2"
+        }
+      }
+    },
+    {
+      "external_id": "party-2",
+      "name": {
+        "en": "Sample Union",
+        "fi": "Malliliitto"
+      },
+      "nominations": [
+        {
+          "election": "council-2030",
+          "constituency": "north",
+          "alliance": "alliance-1"
+        }
+      ]
+    },
+    {
+      "external_id": "party-3",
+      "name": {
+        "en": "Specimen League",
+        "fi": "Näyteliitto"
+      },
+      "nominations": [
+        {
+          "election": "council-2030",
+          "constituency": "north",
+          "alliance": "alliance-1"
+        }
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "external_id": "candidate-1",
+      "first_name": "Alex",
+      "last_name": "Example",
+      "nominations": [
+        {
+          "election": "council-2030",
+          "constituency": "north",
+          "organization": "party-1",
+          "election_symbol": "2"
+        }
+      ],
+      "answers": {
+        "q-tax": {
+          "value": "4",
+          "info": {
+            "en": "Only if services are kept.",
+            "fi": "Vain jos palvelut säilyvät."
+          }
+        },
+        "q-spending": {
+          "value": [
+            "schools",
+            "parks"
+          ]
+        },
+        "q-occupation": {
+          "value": {
+            "en": "Teacher",
+            "fi": "Opettaja"
+          }
+        }
+      }
+    },
+    {
+      "external_id": "candidate-2",
+      "first_name": "Kim",
+      "last_name": "Sample",
+      "nominations": [
+        {
+          "election": "council-2030",
+          "constituency": "north",
+          "faction": "faction-1",
+          "election_symbol": "3"
+        }
+      ]
+    },
+    {
+      "external_id": "candidate-3",
+      "first_name": "Robin",
+      "last_name": "Specimen",
+      "nominations": [
+        {
+          "election": "council-2030",
+          "constituency": "south",
+          "election_symbol": "4"
+        }
+      ]
+    }
+  ],
+  "factions": [
+    {
+      "external_id": "faction-1",
+      "name": {
+        "en": "Youth list",
+        "fi": "Nuorten lista"
+      },
+      "organization": "party-1",
+      "nominations": [
+        {
+          "election": "council-2030",
+          "constituency": "north"
+        }
+      ]
+    }
+  ],
+  "alliances": [
+    {
+      "external_id": "alliance-1",
+      "name": {
+        "en": "Joint list",
+        "fi": "Yhteislista"
+      },
+      "nominations": [
+        {
+          "election": "council-2030",
+          "constituency": "north"
+        }
+      ]
+    }
+  ]
+}

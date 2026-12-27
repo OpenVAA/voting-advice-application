@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 
 /**
- * Generate all documentation: component docs, the route map, the generated-page move and the navigation config, then validate the links.
+ * Generate all documentation: component docs, the route map, the project file's schema, the generated-page move and the navigation config, then validate the links.
  */
 import { exec } from 'child_process';
 import * as fs from 'fs/promises';
@@ -24,6 +24,7 @@ async function main() {
 
     await runCommand('tsx scripts/generate-component-docs.ts', 'Extracting component documentation');
     await runCommand('tsx scripts/generate-route-map.ts', 'Generating route map');
+    await runCommand('tsx scripts/generate-project-schema.ts', 'Generating the project file schema');
     await runCommand('tsx scripts/move-generated.ts', 'Moving generated files');
     await runCommand('tsx scripts/generate-navigation-config.ts', 'Generating navigation configuration');
     await runCommand('tsx scripts/validate-links.ts', 'Validating documentation links');
