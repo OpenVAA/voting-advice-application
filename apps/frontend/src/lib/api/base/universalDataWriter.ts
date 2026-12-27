@@ -28,6 +28,8 @@ import type {
   RequestNameChangeResult,
   RequestPasswordRecoveryOptions,
   RequestSignInLinkOptions,
+  SecondFactorEnrollment,
+  SecondFactorState,
   SetAnswersOptions,
   SetAnswersResult,
   SetEntityNominationsOptions,
@@ -143,6 +145,22 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._setPassword(opts);
   }
 
+  getSecondFactor(): DWReturnType<SecondFactorState> {
+    return this._getSecondFactor();
+  }
+
+  enrollSecondFactor(): DWReturnType<SecondFactorEnrollment> {
+    return this._enrollSecondFactor();
+  }
+
+  verifySecondFactor(opts: { code: string; factorId?: string }): DWReturnType<DataApiActionResult> {
+    return this._verifySecondFactor(opts);
+  }
+
+  removeSecondFactor(): DWReturnType<DataApiActionResult> {
+    return this._removeSecondFactor();
+  }
+
   acceptTermsOfUse(): DWReturnType<DataApiActionResult> {
     return this._acceptTermsOfUse();
   }
@@ -247,6 +265,10 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _getProjectGrants(): DWReturnType<Array<GrantClaim>>;
   protected abstract _onSignOut(handler: (origin: SignOutOrigin) => void): () => void;
   protected abstract _setPassword(opts: { password: string }): DWReturnType<DataApiActionResult>;
+  protected abstract _getSecondFactor(): DWReturnType<SecondFactorState>;
+  protected abstract _enrollSecondFactor(): DWReturnType<SecondFactorEnrollment>;
+  protected abstract _verifySecondFactor(opts: { code: string; factorId?: string }): DWReturnType<DataApiActionResult>;
+  protected abstract _removeSecondFactor(): DWReturnType<DataApiActionResult>;
   protected abstract _acceptTermsOfUse(): DWReturnType<DataApiActionResult>;
   /**
    * Store the signed-in user's own settings; see `DataWriter.updateUserSettings`.

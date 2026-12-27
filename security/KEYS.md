@@ -4,7 +4,7 @@ What each key is for, where it is kept, who holds it, how often it is changed an
 
 **Owner.** Every key below is held by the deployment's operator: the person who applies its Terraform. Nobody else needs any of them, and none is ever written into the repository, a ticket or a chat.
 
-**Intervals.** The intervals are this audit's proposal, not yet a decision. A key is also changed at once when it may have leaked or when a person who held it leaves.
+**Intervals.** The operator accepted these intervals on 2026-12-27. A key is also changed at once when it may have leaked or when a person who held it leaves.
 
 **How to see what is due.** `infra/scripts/rotate-secret.sh status --parameter-path /openvaa/<environment>/frontend` names the frontend's parameters older than a year. The other stores show a key's age on their own pages.
 

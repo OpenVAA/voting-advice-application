@@ -114,6 +114,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-011 No second factor, not even for administrators — High
 
+**Status: fixed on the audit branch (migration `00070_admin_second_factor.sql`), not deployed.** An administrator gives a six-digit code from an authenticator app (TOTP) after the password or the mailed link. Every user of the Admin App is asked by default; a deployment can narrow it to the holders of a global grant (`BOOTSTRAP_ADMIN_SECOND_FACTOR=global`). The rule is the database's: until the session is at assurance level 2, `user_can` and `user_has_account_grant` count none of the caller's global, account and project grants. Proven by 17 database tests and a browser test of the set-up and the next sign-in. _Left open:_ there are no recovery codes, so a lost device is reset by an operator (operations guide, § A lost second factor); a hosted project has TOTP after its next Terraform apply, which must come before the application update; whether a connected program's token carries the second factor is untested, and without it such a program has no administrative access for a user who is asked for one; TOTP is not phishing-resistant, which Level 2 does not ask for.
+
 **Fails:** ASVS V6.3.3.
 
 **What.** MFA is off in the hosted settings (`mfa_totp_enroll_enabled`, `mfa_totp_verify_enabled` false) and no page enrols a factor. An administrator signs in with a password or a mailed link alone.
@@ -255,6 +257,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Fix (small to medium).** A visible "clear my answers" action and an expiry by time (for example 24 hours, a project setting), `sessionStorage` as a selectable mode for shared-device deployments, `no-store` on every response to a signed-in user, and `Clear-Site-Data` on sign-out.
 
 **Decision (operator, 2026-12-27).** The voter's saved answers are planned separately and are not part of wave 2. Continuing from earlier answers and coming back to one's results are requirements of that plan, so a fix may not simply stop saving. Options the operator raised, to be weighed there: recognising a shared computer, encrypting the stored answers, and asking the voter before the session starts whether the device is shared or whether to save answers. Nothing of it is built. The signed-in part of this finding (`no-store` and `Clear-Site-Data`) is unaffected and stays in wave 2.
+
+**State of that plan (2026-12-27, branch `claude/project-thread-jtrctn` at `2254aab31`, not merged).** The voter is asked on a page before the questions. Until they choose, and after "Don't save", answers and question weights are kept in `sessionStorage`. Saved ones are in `localStorage` and are removed when the application is opened 30 days or more after the last change (`answerSaving.expireAfterDays`, `0` for never; the 30 days await the operator's confirmation). The menu and the results page can clear them, and the privacy page says so. Two limits remain: a browser that restores a closed tab restores its `sessionStorage` too, and a tab left open shows the answers. Nothing is encrypted.
 
 ## F-025 No written time frames for vulnerable dependencies, and no bill of materials — Low
 

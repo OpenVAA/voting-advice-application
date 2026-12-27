@@ -1,0 +1,32 @@
+{
+  "adminApp.secondFactor": {
+    "form": {
+      "checking": "Gëtt iwwerpréift…",
+      "codeLabel": "Sechsstellege Code",
+      "confirm": "Weider",
+      "failed": "De Code konnt net iwwerpréift ginn. Probéiert nach eng Kéier.",
+      "qrAlt": "QR-Code fir d’Authentifizéierungs-App",
+      "secretLabel": "Wann Dir de Code net scanne kënnt, gitt dëse Schlëssel an der App an:",
+      "setUpFailed": "D’Ariichtung konnt net gestart ginn. Probéiert nach eng Kéier.",
+      "stepApp": "Maacht eng Authentifizéierungs-App op Ärem Telefon op, zum Beispill Google Authenticator, Microsoft Authenticator oder 1Password.",
+      "stepCode": "Gitt de sechsstellege Code an, deen d’App weist.",
+      "stepScan": "Setzt e Kont an der App derbäi, andeems Dir dëse QR-Code scannt.",
+      "tryAgain": "Nach eng Kéier probéieren",
+      "wrongCode": "Dëse Code ass net richteg oder ze al. Gitt de Code an, deen d’App elo weist."
+    },
+    "gate": {
+      "title": "Umeldung an zwee Schrëtt",
+      "whySetUp": "Äre Kont brauch en zweete Schrëtt bei der Umeldung: e Code aus enger Authentifizéierungs-App op Ärem Telefon. Riicht en elo an, fir weiderzefueren.",
+      "whyVerify": "Gitt de Code an, deen Är Authentifizéierungs-App fir dëse Kont weist."
+    },
+    "page": {
+      "intro": "Mat der Umeldung an zwee Schrëtt mellt Dir Iech an der Administratiouns-App mat Ärem Passwuert an engem Code aus enger Authentifizéierungs-App op Ärem Telefon un.",
+      "lost": "Wann Dir Ären Telefon verléiert, frot déi Leit, déi dëse Service bedreiwen, d’Umeldung an zwee Schrëtt fir Äre Kont zréckzesetzen.",
+      "off": "D’Umeldung an zwee Schrëtt ass fir Äre Kont ausgeschalt. Riicht se hei an:",
+      "on": "D’Umeldung an zwee Schrëtt ass fir Äre Kont ageschalt.",
+      "remove": "Umeldung an zwee Schrëtt ausschalten",
+      "removeFailed": "D’Umeldung an zwee Schrëtt konnt net ausgeschalt ginn. Probéiert nach eng Kéier.",
+      "title": "Umeldung an zwee Schrëtt"
+    }
+  }
+}

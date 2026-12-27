@@ -212,7 +212,7 @@ test.describe("the Admin App's account flows", () => {
     );
   });
 
-  test("a global admin who forgot the password gets a recovery mail on the Admin App's login and resets it there", async ({
+  test('a global admin who forgot the password resets it from a recovery mail, sets up a second factor before the Admin home and is asked for its code at the next sign-in', async ({
     page,
     invitationFlow,
     adminLoginPage,
@@ -228,7 +228,8 @@ test.describe("the Admin App's account flows", () => {
     await recoverPasswordInTheAdminApp(
       { page, invitationFlow, adminLoginPage, adminForgotPasswordPage, adminPasswordResetPage },
       email,
-      password
+      password,
+      { secondFactor: true }
     );
   });
 

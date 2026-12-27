@@ -267,6 +267,8 @@ export const ROUTE = {
   AdminAppExtension: `${ADMIN_PROT}/${EXTENSION_ROUTE_SEGMENT}/[extPage=extPage]/[...extRest]`,
   /** The programs that may act for the signed-in administrator, and a program's request to be one of them. */
   AdminAppPrograms: `${ADMIN_PROT}/programs`,
+  /** The signed-in administrator's two-step sign-in: set up, or turned off. */
+  AdminAppSecondFactor: `${ADMIN_PROT}/second-factor`,
   AdminAppLogin: `${ADMIN}/login`,
   AdminAppForgotPassword: `${ADMIN}/forgot-password`,
   AdminAppEmailSent: `${ADMIN}/email-sent`,

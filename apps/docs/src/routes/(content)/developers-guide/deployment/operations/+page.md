@@ -589,6 +589,27 @@ aws sesv2 create-email-identity --region <region> \
 
 No personal address is written into Terraform or the repository. On staging, on 2026-10-22, the account read showed production access already enabled in `eu-north-1`, with sending enabled and a 24-hour quota of 50000, so no request was filed and no mailbox was verified: for a fork with a new account, the request is the first step. See [Step 8](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/dns-mail/README.md#step-8-the-production-access-request) and [Step 9](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/dns-mail/README.md#step-9-your-own-mailbox-for-the-sandbox) of the mail runbook, and its [Observations](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/dns-mail/README.md#observations).
 
+## A lost second factor
+
+**When:** an administrator has lost the device that holds their authenticator app, and cannot pass the Admin App's second-factor view.
+
+The application has no recovery codes, and one administrator cannot reset another's factor. Confirm who is asking by a channel other than the mail that asks, then remove the account's factors in the Supabase dashboard's SQL editor:
+
+```sql
+DELETE FROM auth.mfa_factors
+WHERE
+  user_id = (
+    SELECT
+      id
+    FROM
+      auth.users
+    WHERE
+      email = '<the administrator''s address>'
+  );
+```
+
+**Check:** the statement reports one deleted row. At the next sign-in the administrator is shown the set-up again. Their sessions made with the lost factor stay signed in until they end, so when the device may be in someone else's hands, also sign the account out everywhere: `DELETE FROM auth.sessions WHERE user_id = ...` with the same sub-select.
+
 ## Admin jobs and more than one task
 
 **When:** before starting a long-running Admin App job, such as argument condensation or question info generation, or before a deploy while one runs.

@@ -76,6 +76,12 @@
         {/each}
       </NavGroup>
     {/each}
+    <NavGroup>
+      <NavItem
+        href={getRoute.current('AdminAppSecondFactor')}
+        icon="locked"
+        text={t('adminApp.secondFactor.page.title')} />
+    </NavGroup>
     {#if nav.length > 0}
       <NavGroup>
         {#each nav as entry (entry.page)}

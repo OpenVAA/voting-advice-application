@@ -280,6 +280,10 @@
     {
       "file": "00069_anon_execute_administrative_functions.sql",
       "sha256": "32ed5f8d44495427fe049963c10d212e9592a93288276dd0be758264c7d3bf29"
+    },
+    {
+      "file": "00070_admin_second_factor.sql",
+      "sha256": "e541d6c937ad50a9d37ef13e29b13fb206625548da0076af2d911f6fe5d658ac"
     }
   ]
 }

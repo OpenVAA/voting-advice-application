@@ -52,7 +52,12 @@ import { isRefusal } from '../utils/refusalCodes';
 import { parseRpcAnswer } from '../utils/rpcAnswer';
 import { parseSetEntityNominationsAnswer } from '../utils/setEntityNominationsAnswer';
 import { toDataObject } from '../utils/toDataObject';
-import { parseCallerAccountState, parseRegisteredOrganization, parseUserEntities } from '../utils/userEntities';
+import {
+  parseCallerAccountState,
+  parseRegisteredOrganization,
+  parseSecondFactorState,
+  parseUserEntities
+} from '../utils/userEntities';
 import type { EntityNotices, LocalizedString, ServedEntityType } from '@openvaa/app-shared';
 import type { PickLocalizedOptions } from '@openvaa/core';
 import type { Colors, EntityType } from '@openvaa/data';
@@ -90,6 +95,8 @@ import type {
   RequestSignInLinkOptions,
   SavedCandidateProps,
   SavedOrganizationProps,
+  SecondFactorEnrollment,
+  SecondFactorState,
   SetAnswersOptions,
   SetAnswersResult,
   SetEntityNominationsOptions,
@@ -266,6 +273,49 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     if (error) throw new Error(error.message);
     // `auth.updateUser({ password })` leaves the session's access token as it is: the auth service answers with the user and issues no new token, and a read made with the same token straight afterwards sees the account's password as set.
     // No `refreshSession()` follows for that reason. It would cost a network round-trip on every password set, and an expired refresh token would turn a working password set into a thrown error.
+    return { type: 'success' as const };
+  }
+
+  protected async _getSecondFactor(): DWReturnType<SecondFactorState> {
+    const { data, error } = await this.supabase.rpc('get_caller_second_factor');
+    if (error) throw new Error(`getSecondFactor: ${error.message}`);
+    return parseSecondFactorState(data);
+  }
+
+  protected async _enrollSecondFactor(): DWReturnType<SecondFactorEnrollment> {
+    const { data: factors, error: listError } = await this.supabase.auth.mfa.listFactors();
+    if (listError) throw new Error(`enrollSecondFactor: ${listError.message}`);
+    // The auth service keeps a set-up that was never confirmed, and refuses a second one of the same name.
+    for (const { id, status } of factors.all)
+      if (status === 'unverified') await this.supabase.auth.mfa.unenroll({ factorId: id });
+    const { data, error } = await this.supabase.auth.mfa.enroll({ factorType: 'totp' });
+    if (error) throw new Error(`enrollSecondFactor: ${error.message}`);
+    return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
+  }
+
+  protected async _verifySecondFactor({ code, factorId }: { code: string; factorId?: string }) {
+    if (!factorId) {
+      const { data, error } = await this.supabase.auth.mfa.listFactors();
+      if (error) throw new Error(`verifySecondFactor: ${error.message}`);
+      factorId = data.totp[0]?.id;
+      if (!factorId) throw new Error('verifySecondFactor: the account has no second factor');
+    }
+    const { error } = await this.supabase.auth.mfa.challengeAndVerify({ factorId, code });
+    if (!error) return { type: 'success' as const };
+    // A wrong or expired code, and too many of them.
+    if (error.status === 422 || error.status === 429) return { type: 'failure' as const, status: error.status };
+    throw new Error(`verifySecondFactor: ${error.message}`);
+  }
+
+  protected async _removeSecondFactor() {
+    const { data, error } = await this.supabase.auth.mfa.listFactors();
+    if (error) throw new Error(`removeSecondFactor: ${error.message}`);
+    for (const { id } of data.all) {
+      const { error: removeError } = await this.supabase.auth.mfa.unenroll({ factorId: id });
+      if (removeError) throw new Error(`removeSecondFactor: ${removeError.message}`);
+    }
+    // The session's token still says a second factor was given; a new one says what is true now.
+    await this.supabase.auth.refreshSession();
     return { type: 'success' as const };
   }
 

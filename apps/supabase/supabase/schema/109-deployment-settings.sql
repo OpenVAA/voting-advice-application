@@ -60,7 +60,9 @@ CREATE TABLE IF NOT EXISTS private.deployment_settings (
     )
   ),
   -- The feature keywords of a project whose own list is NULL.
-  default_features text[] NOT NULL DEFAULT '{llm}' CONSTRAINT deployment_settings_default_features_check CHECK (private.feature_keywords_valid (default_features))
+  default_features text[] NOT NULL DEFAULT '{llm}' CONSTRAINT deployment_settings_default_features_check CHECK (private.feature_keywords_valid (default_features)),
+  -- Whose administrative grants count only in a session that gave a second factor: `global`, the holders of a global grant, or `all`, everyone. An account with a verified factor is asked for it under either.
+  admin_second_factor text NOT NULL DEFAULT 'all' CONSTRAINT deployment_settings_admin_second_factor_check CHECK (admin_second_factor IN ('global', 'all'))
 );
 
 INSERT INTO

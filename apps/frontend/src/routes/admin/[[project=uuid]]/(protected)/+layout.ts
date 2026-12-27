@@ -56,6 +56,7 @@ export async function load({ data, fetch, parent }) {
   return {
     userData,
     gate: data.gate,
+    secondFactor: data.secondFactor,
     disabledFeatures: data.disabledFeatures,
     permissions: data.permissions,
     connectedProgramsEnabled: data.connectedProgramsEnabled,

@@ -1,0 +1,32 @@
+{
+  "adminApp.secondFactor": {
+    "form": {
+      "checking": "Checking…",
+      "codeLabel": "Six-digit code",
+      "confirm": "Continue",
+      "failed": "The code could not be checked. Try again.",
+      "qrAlt": "QR code for the authenticator app",
+      "secretLabel": "If you cannot scan the code, type this key into the app:",
+      "setUpFailed": "The set-up could not be started. Try again.",
+      "stepApp": "Open an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or 1Password.",
+      "stepCode": "Enter the six-digit code the app shows.",
+      "stepScan": "Add an account in the app by scanning this QR code.",
+      "tryAgain": "Try again",
+      "wrongCode": "That code is not right, or it is too old. Enter the code the app shows now."
+    },
+    "gate": {
+      "title": "Two-step sign-in",
+      "whySetUp": "Your account needs a second step at sign-in: a code from an authenticator app on your phone. Set it up now to continue.",
+      "whyVerify": "Enter the code your authenticator app shows for this account."
+    },
+    "page": {
+      "intro": "With two-step sign-in, signing in to the Admin App takes your password and a code from an authenticator app on your phone.",
+      "lost": "If you lose your phone, ask the people who run this service to reset two-step sign-in for your account.",
+      "off": "Two-step sign-in is off for your account. Set it up here:",
+      "on": "Two-step sign-in is on for your account.",
+      "remove": "Turn off two-step sign-in",
+      "removeFailed": "Two-step sign-in could not be turned off. Try again.",
+      "title": "Two-step sign-in"
+    }
+  }
+}
