@@ -6,6 +6,8 @@
 --
 -- A row without an entity records an action on an account, its limits and its suspensions, on a project's people, on the project, on its hosts, on its settings, on an admin's opt-in to its support notifications, a support ticket's resolution or deletion, or a comparison of an official nomination list with the project. It is written only through private.audit_append in 307-audit-triggers.sql, by the `record_audit` triggers and by the functions that make the change. On a settings or customization row, `fields` holds the changed top-level keys, which are the writer's own key names. A row with no project is an account's, when it names one, or else the deployment's.
 --
+-- `program_client_id` and `program_name` name the program that acted for the actor, and are added in 115-connected-programs.sql, whose functions are their defaults.
+--
 -- No automatic retention: the rows of a project go with the project, and those of an account with the account. The row-level security, which lets each row be read by whoever may manage what it records, is in 302-rls.sql, because its policy calls user_can (301-auth-functions.sql).
 CREATE TABLE public.admin_audit_log (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

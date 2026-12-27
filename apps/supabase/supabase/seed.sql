@@ -36,6 +36,15 @@ ON CONFLICT (singleton) DO UPDATE
 SET
   behind_cloudflare = EXCLUDED.behind_cloudflare;
 
+--------------------------------------------------------------------------------
+-- Connected programs on the local stack
+--
+-- The hash of the CONNECTED_PROGRAMS_SECRET that .env.example gives, so that a local server with CONNECTED_PROGRAMS on is let through. A deployment's own hash is written by infra/scripts/bootstrap-deployment.sql.
+--------------------------------------------------------------------------------
+UPDATE private.deployment_settings
+SET
+  program_secret_hash = 'bf5f337b23589d19720733a69a2b54ab215c2acf9105a93b050f03efa28f5266';
+
 -- Default account for single-tenant deployment
 INSERT INTO
   accounts (id, name)

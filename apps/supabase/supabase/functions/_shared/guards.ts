@@ -116,3 +116,21 @@ export function bearerToken(header: string | null | undefined): string | null {
   if (typeof header !== 'string') return null;
   return BEARER.exec(header)?.[1] ?? null;
 }
+
+/**
+ * Whether an access token was issued to a connected program, a program that a user lets act for them, and not to the user's own sign-in. The auth service names the program in the token's `client_id`.
+ *
+ * It only reads the token and does not verify it: the caller asks the auth service whether it accepts the token.
+ *
+ * @param token - The access token
+ * @returns True when the token names a program, and false for a string that is not a token
+ */
+export function isProgramToken(token: string): boolean {
+  try {
+    const payload = token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/');
+    const claims: unknown = JSON.parse(atob(payload));
+    return isPlainObject(claims) && !isAbsent(claims.client_id);
+  } catch {
+    return false;
+  }
+}

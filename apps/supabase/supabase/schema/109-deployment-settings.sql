@@ -60,7 +60,9 @@ CREATE TABLE IF NOT EXISTS private.deployment_settings (
     )
   ),
   -- The feature keywords of a project whose own list is NULL.
-  default_features text[] NOT NULL DEFAULT '{llm}' CONSTRAINT deployment_settings_default_features_check CHECK (private.feature_keywords_valid (default_features))
+  default_features text[] NOT NULL DEFAULT '{llm}' CONSTRAINT deployment_settings_default_features_check CHECK (private.feature_keywords_valid (default_features)),
+  -- The SHA-256, in lower-case hex, of the secret with which the deployment's server proves that it sends a connected program's request. NULL refuses every program (private.admit_program_request).
+  program_secret_hash text CONSTRAINT deployment_settings_program_secret_hash_check CHECK (program_secret_hash ~ '^[0-9a-f]{64}$')
 );
 
 INSERT INTO

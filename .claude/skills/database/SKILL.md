@@ -480,9 +480,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `user_has_account_grant`); for `authenticated`, the same twelve plus `admin_delete_support_tickets`, `admin_detach_entity_editor`,
      `admin_get_nomination_panel`, `admin_pending_tasks`, `admin_pending_tasks_across`, `admin_project_host`,
      `admin_project_people`, `admin_resolve_support_tickets`, `admin_revoke_grant`, `admin_support_tickets`,
-     `admin_support_tickets_across`, `claim_admin_invitations`, `claim_invitations`, `create_project`, `dismiss_contestant_notice`,
+     `admin_support_tickets_across`, `allow_program`, `claim_admin_invitations`, `claim_invitations`, `create_project`, `dismiss_contestant_notice`,
      `get_entity_basic_data`, `get_entity_nominations`, `get_nomination_parent_options`,
-     `get_user_project_grants`, `get_user_projects`, `project_features`, `request_entity_name_change`,
+     `get_user_project_grants`, `get_user_projects`, `list_allowed_programs`, `project_features`, `remove_allowed_program`, `request_entity_name_change`,
      `set_admin_contact_opt_in`, `set_project_features`, `set_project_locales` and `set_project_status`; and thirty-eight that `service_role` can
      execute and neither API role can (`access_caller_take`, `access_caller_take_central`,
      `admin_address_change_check`, `admin_announcement_start`, `admin_audit_record`,

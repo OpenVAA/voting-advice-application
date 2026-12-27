@@ -54,6 +54,8 @@ export type Database = {
           entity_type: Database['public']['Enums']['entity_type'] | null;
           fields: string[];
           id: number;
+          program_client_id: string | null;
+          program_name: string | null;
           project_id: string | null;
           subject_user_id: string | null;
         };
@@ -69,6 +71,8 @@ export type Database = {
           entity_type?: Database['public']['Enums']['entity_type'] | null;
           fields?: string[];
           id?: never;
+          program_client_id?: string | null;
+          program_name?: string | null;
           project_id?: string | null;
           subject_user_id?: string | null;
         };
@@ -83,6 +87,8 @@ export type Database = {
           entity_type?: Database['public']['Enums']['entity_type'] | null;
           fields?: string[];
           id?: never;
+          program_client_id?: string | null;
+          program_name?: string | null;
           project_id?: string | null;
           subject_user_id?: string | null;
         };
@@ -1845,6 +1851,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      allow_program: {
+        Args: { p_can_change: boolean; p_client_id: string; p_project_ids: string[] };
+        Returns: undefined;
+      };
       bulk_delete: { Args: { p_data: Json }; Returns: Json };
       bulk_import: { Args: { p_data: Json }; Returns: Json };
       claim_admin_invitations: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -2029,6 +2039,7 @@ export type Database = {
       limit_notice_failed: { Args: { p_project_id: string }; Returns: undefined };
       limit_notice_sent: { Args: { p_project_id: string }; Returns: undefined };
       mail_allowance: { Args: { p_limit: number; p_project_id: string }; Returns: Json };
+      list_allowed_programs: { Args: Record<PropertyKey, never>; Returns: Json };
       mail_allowance_left: { Args: { p_limit: number; p_project_id: string }; Returns: number };
       mail_allowance_take: {
         Args: { p_limit: number; p_mailing_id?: string; p_mails: number; p_project_id: string };
@@ -2072,6 +2083,7 @@ export type Database = {
       purge_support_tickets: { Args: Record<PropertyKey, never>; Returns: number };
       recovery_link_request: { Args: { p_email: string; p_project_id: string }; Returns: Json };
       referenced_storage_paths: { Args: { p_row: Json }; Returns: string[] };
+      remove_allowed_program: { Args: { p_client_id: string }; Returns: undefined };
       request_entity_name_change: {
         Args: {
           p_entity_id: string;

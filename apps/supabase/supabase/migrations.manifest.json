@@ -344,6 +344,10 @@
     {
       "file": "00085_project_entitlements_for_service.sql",
       "sha256": "2569a13e35722df0e401bebf7c5231799cf3cc8d13cab18e4dda94d14701f94b"
+    },
+    {
+      "file": "00086_connected_program_access.sql",
+      "sha256": "af0bea94cdf1b6fbcbb9a746e99130a5a1b3be1054290e64e1654fde80e3eb85"
     }
   ]
 }
