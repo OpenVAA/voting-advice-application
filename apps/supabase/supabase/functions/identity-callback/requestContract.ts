@@ -36,7 +36,7 @@ export interface IdentityCallbackRequest {
 /**
  * The results the function answers with, each keyed by its own spelling.
  *
- * `created`, `found` and `no_entity` are the successes of a registration: an entity was created, an existing one was found, or the identity holds no entity to sign in to. `signed_in` is the success of a sign-in: the identity's existing account was signed in. The others are failures: the registration mode is not allowed for the type, the identity has no account to sign in to, the token did not verify, the request could not be read, the caller was refused, the deployment is not configured, or a dependency did not answer.
+ * `created`, `found` and `no_entity` are the successes of a registration: an entity was created, an existing one was found, or the identity holds no entity to sign in to. `signed_in` is the success of a sign-in: the identity's existing account was signed in. The others are failures: the registration mode is not allowed for the type, the identity has no account to sign in to, the project holds as many contestants as it may, the token did not verify, the request could not be read, the caller was refused, the deployment is not configured, or a dependency did not answer.
  */
 export const IDENTITY_CALLBACK_RESULT = Object.freeze({
   created: 'created',
@@ -45,6 +45,7 @@ export const IDENTITY_CALLBACK_RESULT = Object.freeze({
   signed_in: 'signed_in',
   mode_not_allowed: 'mode_not_allowed',
   no_account: 'no_account',
+  project_full: 'project_full',
   invalid_token: 'invalid_token',
   bad_request: 'bad_request',
   refused: 'refused',
@@ -66,6 +67,7 @@ const RESULT_STATUS: Readonly<Record<IdentityCallbackResult, number>> = Object.f
   signed_in: 200,
   mode_not_allowed: 403,
   no_account: 404,
+  project_full: 409,
   invalid_token: 401,
   bad_request: 400,
   refused: 401,
@@ -110,7 +112,7 @@ function asIntent(value: unknown): IdentityCallbackIntent | null {
  * The HTTP status a result is answered with.
  *
  * @param result - The result
- * @returns 200 for a success, 400, 401, 403, 404, 500 or 503 for a failure, and 503 for a runtime value that is no result
+ * @returns 200 for a success, 400, 401, 403, 404, 409, 500 or 503 for a failure, and 503 for a runtime value that is no result
  */
 export function resultStatus(result: IdentityCallbackResult): number {
   return RESULT_STATUS[asResult(result)];

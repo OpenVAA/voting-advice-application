@@ -350,6 +350,16 @@ describe('identity-callback flow conformance', () => {
       expect(links[0]).toMatch(/email:\s*currentAddress\b/);
     });
 
+    it('answers project_full, and not an outage, when the project holds as many contestants as it may', () => {
+      const entityAt = firstAt("rpc('identity_entity_find_or_create'");
+      const fullAt = CODE.indexOf(
+        "if (entityError?.code === 'OV112') return respond(IDENTITY_CALLBACK_RESULT.project_full);",
+        entityAt
+      );
+      expect(fullAt).toBeGreaterThan(entityAt);
+      expect(fullAt).toBeLessThan(CODE.indexOf("throw failure('ERR_ENTITY_RESOLVE_FAILED'", entityAt));
+    });
+
     it('throws when the find-or-create reports an error, and reads its answer through findOrCreateOutcome', () => {
       const entityAt = firstAt("rpc('identity_entity_find_or_create'");
       const throwAt = CODE.indexOf("if (entityError) throw failure('ERR_ENTITY_RESOLVE_FAILED'", entityAt);

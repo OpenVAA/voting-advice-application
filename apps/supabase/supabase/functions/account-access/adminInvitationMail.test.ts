@@ -32,16 +32,23 @@ describe('mailAdminInvitation', () => {
       expect.objectContaining({
         to: 'invited@example.org',
         locale: 'fi',
-        subject: 'Exampleton: Sinut on kutsuttu ylläpitäjäksi',
+        subject: 'Exampleton: Sinut on kutsuttu ylläpitoon',
         text: expect.stringContaining('https://admin.example.org/fi/admin/forgot-password\n')
       }),
       expect.objectContaining({ senderName: null })
     );
-    expect(deps.countMail).toHaveBeenCalledWith('adminInvitation', 'sent');
+    expect(deps.countMail).toHaveBeenCalledWith('adminAppInvitation', 'sent');
   });
 
-  it('mails nothing when the database says no mail may go now', async () => {
+  it('mails nothing when a limit holds the mail back, and says so', async () => {
     const deps = harness({ invitation: async () => null });
+    await expect(mailAdminInvitation(REQUEST, deps)).resolves.toBe('limited');
+    expect(deps.sendMail).not.toHaveBeenCalled();
+    expect(deps.log).toHaveBeenCalledExactlyOnceWith('an invitation was not mailed: a limit held it back');
+  });
+
+  it('answers the refusal to an invitation of another shape', async () => {
+    const deps = harness({ invitation: async () => ({ email: 'invited@example.org' }) });
     await expect(mailAdminInvitation(REQUEST, deps)).resolves.toBe('refused');
     expect(deps.sendMail).not.toHaveBeenCalled();
   });

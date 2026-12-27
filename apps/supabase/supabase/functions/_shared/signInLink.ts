@@ -55,16 +55,17 @@ export function confirmPageUrl({ origin, locale }: { origin: string; locale: Mai
   return `${assertOrigin(origin)}/${locale}${LINK_PATH}`;
 }
 
-/** The Contestant App's pages a mail that holds no token links to: its front page, and the registration page with its email panel open, where an invited person asks for a sign-in link. The paths are the frontend's `ContestantAppHome` and `ContestantAppRegister`. */
+/** The pages of either app a mail that holds no token links to: the Contestant App's front page and its registration page with the email panel open, and the Admin App's forgotten-password page. On the last two an invited person asks for a sign-in link. The paths are the frontend's `ContestantAppHome`, `ContestantAppRegister` and `AdminAppForgotPassword`. */
 const APP_PAGE_PATHS = Object.freeze({
   home: '/contestant',
-  register: '/contestant/register?mode=email'
+  register: '/contestant/register?mode=email',
+  adminForgotPassword: '/admin/forgot-password'
 });
 
 /**
- * The URL of a Contestant App page. It carries no token.
+ * The URL of a page of either app. It carries no token.
  *
- * @param origin - The project's origin
+ * @param origin - The origin the page's app is served on: the project's, or the Admin App's for its page
  * @param locale - One of the locales the mail exists in
  * @param page - The page
  * @returns `<origin>/<locale>` and the page's path
@@ -80,20 +81,6 @@ export function appPageUrl({
   page: keyof typeof APP_PAGE_PATHS;
 }): string {
   return `${assertOrigin(origin)}/${locale}${APP_PAGE_PATHS[page]}`;
-}
-
-/** The Admin App's page where a sign-in link is asked for: the frontend's `AdminAppForgotPassword`. */
-const ADMIN_SIGN_IN_LINK_PATH = '/admin/forgot-password';
-
-/**
- * The URL of the Admin App's page where a sign-in link is asked for. It carries no token.
- *
- * @param origin - The origin the Admin App is served on
- * @param locale - One of the locales the mail exists in
- * @throws {Error} When `origin` is not a bare `http:` or `https:` origin
- */
-export function adminSignInLinkPageUrl({ origin, locale }: { origin: string; locale: MailLocale }): string {
-  return `${assertOrigin(origin)}/${locale}${ADMIN_SIGN_IN_LINK_PATH}`;
 }
 
 /**

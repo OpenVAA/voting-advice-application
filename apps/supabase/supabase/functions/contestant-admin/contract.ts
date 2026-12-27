@@ -225,7 +225,7 @@ export const BAD_REQUEST = 'bad-request';
 export type ParsedContestantAdminRequest =
   { ok: true; request: ContestantAdminRequest } | { ok: false; error: typeof BAD_REQUEST };
 
-/** The reasons an operation refuses: the address is another account's, a placeholder, or a privileged account's; the invitation is open but not honoured while its way of registering is off or the Contestant App is closed; the address had a link within the minute; the account or invitation has no address a link can go to; the entity, account, invitation or draft is not the project's; the mailing's texts cannot be sent as they are; the texts or the recipients changed since the preview; nobody would get the mail; the mails do not fit in the project's daily limit; the project is suspended or archived, so it mails nobody. */
+/** The reasons an operation refuses: the address is another account's, a placeholder, or a privileged account's; the invitation is open but not honoured while its way of registering is off or the Contestant App is closed; the address had a link within the minute; the account or invitation has no address a link can go to; the entity, account, invitation or draft is not the project's; the mailing's texts cannot be sent as they are; the texts or the recipients changed since the preview; nobody would get the mail; the mails do not fit in the daily limit of the project or of its account; the project is suspended or archived, so it mails nobody. */
 export const CONTESTANT_ADMIN_REFUSALS = [
   'in-use',
   'placeholder',
@@ -238,7 +238,7 @@ export const CONTESTANT_ADMIN_REFUSALS = [
   'changed',
   'empty',
   'limit',
-  'closed'
+  'inactive'
 ] as const;
 
 /** A refusal reason. */
@@ -302,9 +302,11 @@ export interface MailingPreview {
   without_account: number;
   /** How many get the mail in each language. */
   locales: Record<string, number>;
-  /** The project's daily limit and what is left of it now. */
+  /** The daily limit that leaves less, the project's or its account's, and what is left of it now. */
   limit: number;
   left: number;
+  /** Present when the limit is the account's, for all its projects together. */
+  shared?: true;
   /** What keeps the texts from being sent. */
   text_problems: Array<MassMailProblem>;
   /** Everyone the mail goes to, those with no complete mail included, in their order. */

@@ -6,8 +6,9 @@
  * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `audit_failed`, since it stands. A link is asked of the database only on a deployment whose auth service has public sign-up closed and admits the confirm page of the locale the link is built in as a redirect target, the two checks `account-access` asks before a contestant's own link; on any other deployment the request is answered with the internal error and takes no slot. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. One call claims the notices of at most {@link NOTICE_CLAIM_LIMIT} contestants and answers `more` while others of the batch remain. The operations of a mass mail and the announcement are in `mailings.ts`. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
  */
 
-import { CONTESTANT_ADMIN_REFUSALS, NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
+import { NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
 import { announce, previewMailing, startMailing, testMailing } from './mailings.ts';
+import { INTERNAL, refusedOutcome, unexpectedAnswer } from './outcomes.ts';
 import { describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject } from '../_shared/guards.ts';
 import { readLinkEligibility } from '../_shared/linkEligibility.ts';
@@ -20,18 +21,15 @@ import {
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
 import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
-import type { CountMail, Log } from '../_shared/failureDetail.ts';
 import type { IdentityMaskSpec } from '../_shared/identityMask.ts';
-import type { OutgoingMail } from '../_shared/mailer.ts';
+import type { MailEffects } from '../_shared/mailEffects.ts';
 import type { MailSettings, RequestOutcomeNotice } from '../_shared/mailTemplates.ts';
-import type { MailSender } from '../_shared/mailTransport.ts';
 import type { LinkMinter } from '../_shared/signInLink.ts';
 import type {
   AccountRequest,
   ChangeAddressRequest,
   ContestantAdminAnswer,
   ContestantAdminErrorBody,
-  ContestantAdminRefusal,
   ContestantAdminRequest,
   LinkRequest,
   ListRequest,
@@ -56,8 +54,8 @@ export type ContestantAdminRpc =
   | 'mail_allowance'
   | 'mail_allowance_take';
 
-/** Every effect an operation has: the minting effects of {@link LinkMinter} and the rest. */
-export interface ContestantAdminDeps extends LinkMinter {
+/** Every effect an operation has: the minting effects of {@link LinkMinter}, the mail effects of {@link MailEffects} and the rest. */
+export interface ContestantAdminDeps extends LinkMinter, MailEffects {
   /** The project's own origin, where every link, a Contestant App link, starts, or null when the project has none, and no link is issued. */
   origin: string | null;
   /** How identifiers are masked in the list, its search and the account summary. */
@@ -76,16 +74,10 @@ export interface ContestantAdminDeps extends LinkMinter {
   signUpClosed(): Promise<boolean>;
   /** Whether the auth service admits the confirm page URL as a redirect target. */
   redirectAdmitted(confirmPageUrl: string): Promise<boolean>;
-  /** Hand one mail to the transport, sent as the given sender. Resolves once the transport has accepted it. */
-  sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
   /** Give back the link slots a link request took for the address. */
   release(slot: { projectId: string; address: string }): Promise<void>;
   /** The project's mail settings, with its branding only when `branded`, for a sign-in or recovery mail. Rejects when they cannot be read. */
   mailSettings(projectId: string, options: { branded: boolean }): Promise<MailSettings>;
-  /** Count one mail for whom the request is served for. */
-  countMail: CountMail;
-  /** Write one log line. It never receives an address, a link, a token hash, an identifier or a request; only a `mail` line names the mail's locale. */
-  log: Log;
 }
 
 /** What an operation answers: its result or a refusal with status 200, or the internal error. */
@@ -96,8 +88,6 @@ const HISTORY_LIMIT = 20;
 
 /** How many times the record of an action already completed outside the database is attempted. */
 const AUDIT_ATTEMPTS = 3;
-
-const INTERNAL: ContestantAdminErrorBody = Object.freeze({ error: 'internal' });
 
 /**
  * Run one parsed request for the verified caller.
@@ -494,29 +484,4 @@ async function recordCompleted(
     }
   }
   return false;
-}
-
-/**
- * The outcome of an answer that carries a refusal.
- *
- * @param answer - The database's answer, of any shape
- * @param deps - The effects, for the log line of an unknown refusal
- * @param operation - The operation, named in that log line
- * @returns `undefined` when the answer carries no `refused` key, `{ ok: false, refused }` for a reason of the closed set, and the internal error for any other value
- */
-function refusedOutcome(
-  answer: unknown,
-  deps: ContestantAdminDeps,
-  operation: string
-): ContestantAdminOutcome | undefined {
-  if (!isPlainObject(answer) || !Object.hasOwn(answer, 'refused')) return undefined;
-  const { refused } = answer;
-  return typeof refused === 'string' && (CONTESTANT_ADMIN_REFUSALS as ReadonlyArray<string>).includes(refused)
-    ? { ok: false, refused: refused as ContestantAdminRefusal }
-    : unexpectedAnswer(deps, operation);
-}
-
-function unexpectedAnswer(deps: ContestantAdminDeps, operation: string): ContestantAdminErrorBody {
-  say(deps, `the database answered the ${operation} operation in an unknown shape`);
-  return { ...INTERNAL };
 }

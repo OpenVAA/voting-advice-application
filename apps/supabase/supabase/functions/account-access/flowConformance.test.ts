@@ -471,7 +471,7 @@ describe('account-access flow conformance', () => {
       expect(literalReads.length).toBe(count(CODE, 'Deno.env.get('));
       expect([...new Set(literalReads)].sort()).toEqual(['ASSETS_URL', 'SUPABASE_URL']);
       expect(CODE).toMatch(
-        /^import \{ adminOrigin, projectResolution, servedProject \} from '\.\.\/_shared\/servedProjectEnv\.ts';$/m
+        /^import \{ projectResolution, readAdminOrigin, servedProject \} from '\.\.\/_shared\/servedProjectEnv\.ts';$/m
       );
       for (const variable of ['PUBLIC_PROJECT_ID', 'SITE_URL', 'ADMIN_ORIGIN', 'PROJECT_RESOLUTION']) {
         expect(CODE, variable).not.toContain(variable);

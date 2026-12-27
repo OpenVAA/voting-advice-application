@@ -116,8 +116,8 @@ export function isCentralRecovery(request: ParsedRequest): request is CentralRec
 /** The five outcomes of an address confirmation. */
 export type AddressConfirmationOutcome = 'sent' | 'in-use' | 'invited' | 'refused' | 'unauthenticated';
 
-/** The two outcomes of a request to mail an invitation to the Admin App. */
-export type AdminInvitationMailOutcome = 'sent' | 'refused';
+/** The three outcomes of a request to mail an invitation to the Admin App: mailed, held back by a limit so that it can be asked for again later, or not mailed for any other reason. */
+export type AdminInvitationMailOutcome = 'sent' | 'limited' | 'refused';
 
 /** The two tokens of a session, as the auth service names them. */
 export interface SessionTokens {

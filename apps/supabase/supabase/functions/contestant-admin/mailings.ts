@@ -4,6 +4,7 @@
  * Pure, as `operations.ts` is. Each reads its recipients, and but for the announcement the saved draft, from the database, never a text or an address from the request. The start of a draft counts again: it goes on only when the texts, the recipients and how many of them get a complete mail are still those of the preview the caller confirmed, and the database fixes them in the same transaction that checks the daily limit.
  */
 
+import { refusedOutcome, unexpectedAnswer } from './outcomes.ts';
 import { describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject } from '../_shared/guards.ts';
 import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
@@ -13,6 +14,7 @@ import type { MailSettings, RenderedMail } from '../_shared/mailTemplates.ts';
 import type { MassMailProblem, MassMailRecipient } from '../_shared/massMail.ts';
 import type {
   AnnounceRequest,
+  MailingPreview,
   MailingPreviewRequest,
   MailingRequest,
   MailingStartRequest,
@@ -56,7 +58,7 @@ export async function previewMailing(
       incomplete: mails.length - complete,
       without_account: recipients.filter(({ hasAccount }) => !hasAccount).length,
       locales,
-      ...allowanceOf(allowance, deps.dailyLimit),
+      ...allowanceOf(allowance),
       text_problems: audience.problems,
       people: recipients.map(({ email, variables }) => ({ name: nameOf(variables, defaultLocale), email })),
       sample: mails[request.recipient] ?? null
@@ -64,11 +66,11 @@ export async function previewMailing(
   };
 }
 
-/** The answer of `mail_allowance`: what the project may still send today, under its own limit or, `shared`, under its account's. Nothing when the answer is out of shape. */
-function allowanceOf(answer: unknown, dailyLimit: number): { limit: number; left: number; shared: boolean } {
+/** The answer of `mail_allowance`: what the project may still send today, under its own limit or, `shared`, under its account's. */
+function allowanceOf(answer: unknown): Pick<MailingPreview, 'limit' | 'left' | 'shared'> {
   if (!isPlainObject(answer) || typeof answer.left !== 'number' || typeof answer.limit !== 'number')
-    return { limit: dailyLimit, left: 0, shared: false };
-  return { limit: answer.limit, left: answer.left, shared: answer.shared === true };
+    throw new Error('the mail allowance answered out of shape');
+  return { limit: answer.limit, left: answer.left, ...(answer.shared === true && { shared: true }) };
 }
 
 /** `mailing-test`: the recipient's copy mailed to the caller's own address, counted against the daily limit. */
@@ -156,14 +158,9 @@ function completeMails({ mails }: Audience): number {
 
 /** What the database answered a start: how many people it is being sent to, or why nothing was started. */
 function startedOutcome(answer: unknown, operation: string, deps: ContestantAdminDeps): ContestantAdminOutcome {
-  if (isPlainObject(answer)) {
-    const { recipients, refused } = answer;
-    if (typeof recipients === 'number') return { ok: true, result: { recipients } };
-    if (refused === 'changed' || refused === 'empty' || refused === 'limit' || refused === 'closed')
-      return { ok: false, refused };
-  }
-  say(deps, `the ${operation} operation answered out of shape`);
-  return { error: 'internal' };
+  if (isPlainObject(answer) && typeof answer.recipients === 'number')
+    return { ok: true, result: { recipients: answer.recipients } };
+  return refusedOutcome(answer, deps, operation) ?? unexpectedAnswer(deps, operation);
 }
 
 /** The draft and its recipients now, each copy rendered, or null when the project has no such draft. */

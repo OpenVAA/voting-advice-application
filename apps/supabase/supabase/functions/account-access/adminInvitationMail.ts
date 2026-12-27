@@ -8,25 +8,17 @@
 
 import { describeFailure, say, sendLogged } from '../_shared/failureDetail.ts';
 import { isPlainObject } from '../_shared/guards.ts';
-import { EMPTY_MAIL_SETTINGS, renderAdminInvitationMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
-import { adminSignInLinkPageUrl } from '../_shared/signInLink.ts';
-import type { CountMail, Log } from '../_shared/failureDetail.ts';
-import type { OutgoingMail } from '../_shared/mailer.ts';
-import type { MailSender } from '../_shared/mailTransport.ts';
+import { EMPTY_MAIL_SETTINGS, renderAdminAppInvitationMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
+import { appPageUrl } from '../_shared/signInLink.ts';
+import type { MailEffects } from '../_shared/mailEffects.ts';
 import type { AdminInvitationMailOutcome, MailAdminInvitationRequest } from './contract.ts';
 
-/** Every effect of an invitation mail. */
-export interface AdminInvitationMailDeps {
+/** Every effect of an invitation mail: the mail effects of {@link MailEffects} and the rest. */
+export interface AdminInvitationMailDeps extends MailEffects {
   /** The origin the Admin App is served on, where the link starts. */
   adminOrigin: string;
-  /** The answer of `admin_invitation_mail_request` to the caller, whose token it is asked with. Rejects for an invitation the caller may not have mailed. */
+  /** The answer of `admin_invitation_mail_request` to the caller, whose token it is asked with. Null when a limit keeps the mail back for now. Rejects for an invitation the caller may not have mailed. */
   invitation(invitationId: string): Promise<unknown>;
-  /** Hand one mail to the transport, sent as the given sender. Resolves once the transport has accepted it. */
-  sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
-  /** Count one mail of the deployment. */
-  countMail: CountMail;
-  /** Write one log line. It never receives an address or a name. */
-  log: Log;
 }
 
 /**
@@ -34,7 +26,7 @@ export interface AdminInvitationMailDeps {
  *
  * @param request - The parsed `mail-admin-invitation` body
  * @param deps - Every effect, injected
- * @returns `'sent'` when the mail was handed to the transport, `'refused'` otherwise. Never rejects: a failure is logged by its name and code and is an outcome.
+ * @returns `'sent'` when the mail was handed to the transport, `'limited'` when a limit held it back, `'refused'` otherwise. Never rejects: a failure is logged by its name and code and is an outcome.
  */
 export async function mailAdminInvitation(
   { invitationId, locale: requested }: MailAdminInvitationRequest,
@@ -42,13 +34,18 @@ export async function mailAdminInvitation(
 ): Promise<AdminInvitationMailOutcome> {
   try {
     const invitation = await deps.invitation(invitationId);
+    if (invitation === null) {
+      say(deps, 'an invitation was not mailed: a limit held it back');
+      return 'limited';
+    }
     if (!isPlainObject(invitation) || typeof invitation.email !== 'string' || typeof invitation.name !== 'string') {
       return 'refused';
     }
     const { email, name } = invitation;
     const locale = resolveMailLocale(requested);
-    const mail = renderAdminInvitationMail(locale, adminSignInLinkPageUrl({ origin: deps.adminOrigin, locale }), name);
-    await sendLogged(deps, { mail: 'adminInvitation', locale }, () =>
+    const page = appPageUrl({ origin: deps.adminOrigin, locale, page: 'adminForgotPassword' });
+    const mail = renderAdminAppInvitationMail(locale, page, name);
+    await sendLogged(deps, { mail: 'adminAppInvitation', locale }, () =>
       deps.sendMail({ to: email, ...mail }, EMPTY_MAIL_SETTINGS)
     );
     return 'sent';

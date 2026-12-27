@@ -61,7 +61,7 @@ export function projectResolution(): ProjectResolution {
  *
  * @throws {Error & { code: string; variable: string }} `ERR_ENV_UNCONFIGURED` naming the variable of an unusable mode, or `SITE_URL` when it is unset in single mode
  */
-export function adminOrigin(): string {
+export function readAdminOrigin(): string {
   const mode = usableProjectResolution();
   return mode.mode === 'host' ? mode.adminOrigin : requireEnv('SITE_URL', Deno.env.get('SITE_URL'));
 }

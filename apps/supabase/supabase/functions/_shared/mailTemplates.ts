@@ -345,16 +345,18 @@ const INVITED_TO_MAX_LENGTH = 100;
  * @param invitedTo - The name of the account or the project the invitation is to; its white space is collapsed, since the subject states it
  * @returns The locale, the subject, the text part and the html part
  */
-export function renderAdminInvitationMail(locale: MailLocale, link: string, invitedTo: string): RenderedMail {
+export function renderAdminAppInvitationMail(locale: MailLocale, link: string, invitedTo: string): RenderedMail {
   const resolved = resolveMailLocale(locale);
   const name = invitedTo
     .replace(/[\s\p{Cc}]+/gu, ' ')
     .trim()
     .slice(0, INVITED_TO_MAX_LENGTH);
-  return render('adminInvitation', ADMIN_INVITATION_MAIL_TEMPLATES, resolved, link, {
-    ...EMPTY_MAIL_SETTINGS,
-    appNames: name === '' ? {} : { [resolved]: name }
-  });
+  return renderSentences(
+    ADMIN_APP_INVITATION_MAIL_TEMPLATES[resolved],
+    resolved,
+    link,
+    name || appNameOf(EMPTY_MAIL_SETTINGS, resolved)
+  );
 }
 
 /**
@@ -505,9 +507,9 @@ function nameIn(name: Readonly<Record<string, unknown>> | null, locale: string |
 /**
  * Render one locale of a link mail around a link.
  *
- * Each sentence is the project's override in exactly that locale, else the shipped one, with `{appName}` replaced by the app name. The sentences and the link enter the text part as written and the html part HTML-escaped; the subject is plain text. Every value is inserted through a replacer function or a template literal, so no character sequence in it is read as a replacement pattern, and the link is never searched for in a sentence. The html part is wrapped in an element whose `lang` is the rendered locale, so a screen reader reads it in that language.
+ * Each sentence is the project's override in exactly that locale, else the shipped one.
  *
- * @param mail - The mail's name in its override keys, or `adminInvitation`, which has none
+ * @param mail - The mail's name in its override keys
  * @param shipped - The mail's shipped sentences, one set per locale
  * @param locale - The locale to render; a value outside the set renders the default locale
  * @param link - The link the function built
@@ -515,7 +517,7 @@ function nameIn(name: Readonly<Record<string, unknown>> | null, locale: string |
  * @param branding - The project's branding, which {@link renderLinkMailHtml} adds to the html part; `null` for the plain one
  */
 function render(
-  mail: OverridableMail | 'adminInvitation',
+  mail: OverridableMail,
   shipped: Readonly<Record<MailLocale, MailSentences>>,
   locale: MailLocale,
   link: string,
@@ -523,19 +525,45 @@ function render(
   branding: MailBranding | null = null
 ): RenderedMail {
   const resolved = resolveMailLocale(locale);
-  const appName = appNameOf(settings, resolved);
   function part(name: MailPart): string {
-    return (
-      (mail === 'adminInvitation' ? undefined : settings.sentences[`accountAccess.${mail}.${name}`]?.[resolved]) ??
-      shipped[resolved][name]
-    ).replace(/\{appName\}/g, () => appName);
+    return settings.sentences[`accountAccess.${mail}.${name}`]?.[resolved] ?? shipped[resolved][name];
+  }
+  return renderSentences(
+    sentences(part('subject'), part('intro'), part('linkLabel'), part('once'), part('ignore')),
+    resolved,
+    link,
+    appNameOf(settings, resolved),
+    branding
+  );
+}
+
+/**
+ * Render the five sentences of a link mail around a link.
+ *
+ * `{appName}` in each sentence is replaced by the app name. The sentences and the link enter the text part as written and the html part HTML-escaped; the subject is plain text. Every value is inserted through a replacer function or a template literal, so no character sequence in it is read as a replacement pattern, and the link is never searched for in a sentence. The html part is wrapped in an element whose `lang` is the rendered locale, so a screen reader reads it in that language.
+ *
+ * @param sentences - The sentences, in the locale
+ * @param locale - The locale they are written in
+ * @param link - The link the function built
+ * @param appName - What `{appName}` stands for
+ * @param branding - The project's branding, which {@link renderLinkMailHtml} adds to the html part; `null` for the plain one
+ */
+function renderSentences(
+  sentences: MailSentences,
+  locale: MailLocale,
+  link: string,
+  appName: string,
+  branding: MailBranding | null = null
+): RenderedMail {
+  function part(name: MailPart): string {
+    return sentences[name].replace(/\{appName\}/g, () => appName);
   }
   const [intro, linkLabel, once, ignore] = [part('intro'), part('linkLabel'), part('once'), part('ignore')];
   return {
-    locale: resolved,
+    locale,
     subject: part('subject'),
     text: `${intro}\n${link}\n\n${once}\n\n${ignore}\n`,
-    html: renderLinkMailHtml({ locale: resolved, appName, intro, link, linkLabel, once, ignore, branding })
+    html: renderLinkMailHtml({ locale, appName, intro, link, linkLabel, once, ignore, branding })
   };
 }
 
@@ -975,54 +1003,54 @@ export const ANNOUNCEMENT_MAIL_TEMPLATES: Readonly<Record<MailLocale, MailSenten
 });
 
 /**
- * The sentences of the mail that tells somebody they are invited to the Admin App, per locale, in the five parts of the sign-in mail. `{appName}` is the name of the account or the project the invitation is to. Its link opens the page where a sign-in link is asked for and signs nobody in, which the fourth part says.
+ * The sentences of the mail that tells somebody they are invited to the Admin App, per locale, in the five parts of the sign-in mail. `{appName}` is the name of the account or the project the invitation is to. The sentences serve account admins, project admins and project editors alike, so they name no role. Its link opens the page where a sign-in link is asked for and signs nobody in, which the fourth part says.
  */
-export const ADMIN_INVITATION_MAIL_TEMPLATES: Readonly<Record<MailLocale, MailSentences>> = Object.freeze({
+export const ADMIN_APP_INVITATION_MAIL_TEMPLATES: Readonly<Record<MailLocale, MailSentences>> = Object.freeze({
   da: sentences(
     '{appName}: Du er inviteret til administrationen',
-    'Du er inviteret til at administrere {appName} i OpenVAA. Åbn denne side for at begynde:',
+    'Du er inviteret til administrationen af {appName} i OpenVAA. Åbn denne side for at begynde:',
     'Bed om et login-link',
     'Skriv den e-mailadresse, som denne besked blev sendt til, på siden, så sender vi dig et link til at logge ind. Du kan bede om et nyt link, når du har brug for det.',
     'Hvis du ikke ventede denne invitation, kan du se bort fra beskeden.'
   ),
   en: sentences(
-    '{appName}: You are invited as an administrator',
-    'You have been invited to administer {appName} in OpenVAA. Open this page to begin:',
+    '{appName}: You are invited to the administration',
+    'You have been invited to the administration of {appName} in OpenVAA. Open this page to begin:',
     'Ask for a sign-in link',
     'On the page, enter the email address this message was sent to, and we will email you a link that signs you in. You can ask for a new link whenever you need one.',
     'If you did not expect this invitation, you can ignore this message.'
   ),
   et: sentences(
-    '{appName}: Oled kutsutud haldajaks',
-    'Sind on kutsutud OpenVAA-s haldama: {appName}. Alustamiseks ava see leht:',
+    '{appName}: Oled kutsutud haldusse',
+    'Sind on kutsutud OpenVAA haldusse: {appName}. Alustamiseks ava see leht:',
     'Küsi sisselogimislinki',
     'Sisesta lehel e-posti aadress, millele see kiri saadeti, ja saadame sulle lingi sisselogimiseks. Uut linki saad küsida alati, kui seda vajad.',
     'Kui sa seda kutset ei oodanud, võid kirja tähelepanuta jätta.'
   ),
   fi: sentences(
-    '{appName}: Sinut on kutsuttu ylläpitäjäksi',
-    'Sinut on kutsuttu ylläpitäjäksi OpenVAA-palveluun. Ylläpidettävä kohde on {appName}. Aloita avaamalla tämä sivu:',
+    '{appName}: Sinut on kutsuttu ylläpitoon',
+    'Sinut on kutsuttu ylläpitoon OpenVAA-palvelussa. Kohde on {appName}. Aloita avaamalla tämä sivu:',
     'Pyydä kirjautumislinkki',
     'Anna sivulla sähköpostiosoite, johon tämä viesti lähetettiin, niin lähetämme sinulle linkin, jolla kirjaudut sisään. Voit pyytää uuden linkin aina, kun tarvitset sellaisen.',
     'Jos et odottanut tätä kutsua, voit jättää viestin huomiotta.'
   ),
   fr: sentences(
-    '{appName} : Vous êtes invité(e) comme administrateur',
-    'Vous êtes invité(e) à administrer {appName} dans OpenVAA. Ouvrez cette page pour commencer :',
+    "{appName} : Vous êtes invité(e) à rejoindre l'administration",
+    "Vous êtes invité(e) à rejoindre l'administration de {appName} dans OpenVAA. Ouvrez cette page pour commencer :",
     'Demander un lien de connexion',
     "Sur la page, saisissez l'adresse e-mail à laquelle ce message a été envoyé, et nous vous enverrons un lien qui vous connecte. Vous pouvez demander un nouveau lien chaque fois que vous en avez besoin.",
     'Si vous ne vous attendiez pas à cette invitation, vous pouvez ignorer ce message.'
   ),
   lb: sentences(
-    '{appName}: Dir sidd als Administrateur invitéiert',
-    'Dir sidd invitéiert, {appName} an OpenVAA ze verwalten. Maacht dës Säit op, fir unzefänken:',
+    "{appName}: Dir sidd an d'Administratioun invitéiert",
+    "Dir sidd an d'Administratioun vun {appName} an OpenVAA invitéiert. Maacht dës Säit op, fir unzefänken:",
     'E Login-Link ufroen',
     "Gitt op der Säit d'E-Mail-Adress an, un déi dëse Message geschéckt gouf, da schécke mir Iech e Link, mat deem Dir Iech umellt. Dir kënnt ëmmer en neie Link ufroen, wann Dir ee braucht.",
     'Wann Dir dës Invitatioun net erwaart hutt, kënnt Dir dëse Message ignoréieren.'
   ),
   sv: sentences(
-    '{appName}: Du är inbjuden som administratör',
-    'Du är inbjuden att administrera {appName} i OpenVAA. Öppna den här sidan för att börja:',
+    '{appName}: Du är inbjuden till administrationen',
+    'Du är inbjuden till administrationen av {appName} i OpenVAA. Öppna den här sidan för att börja:',
     'Be om en inloggningslänk',
     'Ange på sidan den e-postadress som det här meddelandet skickades till, så skickar vi en länk som loggar in dig. Du kan be om en ny länk när du behöver en.',
     'Om du inte väntade dig den här inbjudan kan du bortse från meddelandet.'

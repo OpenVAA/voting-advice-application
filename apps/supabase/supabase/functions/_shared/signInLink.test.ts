@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAIL_LOCALES } from './mailTemplates.ts';
 import {
-  adminSignInLinkPageUrl,
   APP_NEXT,
   appPageUrl,
   buildSignInLink,
@@ -74,14 +73,6 @@ describe('confirmPageUrl', () => {
   );
 });
 
-describe('adminSignInLinkPageUrl', () => {
-  it('is the Admin App’s forgotten-password page under the locale', () => {
-    expect(adminSignInLinkPageUrl({ origin: 'https://admin.example.org/', locale: 'fi' })).toBe(
-      'https://admin.example.org/fi/admin/forgot-password'
-    );
-  });
-});
-
 describe('appPageUrl', () => {
   it.each(MAIL_LOCALES.map((locale) => [locale]))(
     'opens the email panel of the registration page of %s, with no token',
@@ -91,6 +82,12 @@ describe('appPageUrl', () => {
       );
     }
   );
+
+  it('opens the Admin App’s forgotten-password page under the locale', () => {
+    expect(appPageUrl({ origin: 'https://admin.example.org/', locale: 'fi', page: 'adminForgotPassword' })).toBe(
+      'https://admin.example.org/fi/admin/forgot-password'
+    );
+  });
 
   it('throws for an origin that cannot carry a link', () => {
     expect(() => appPageUrl({ origin: 'https://vaa.example/app', locale: 'en', page: 'register' })).toThrow();

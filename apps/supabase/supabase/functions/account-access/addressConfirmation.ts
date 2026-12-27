@@ -22,10 +22,8 @@ import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
 import { renderAddressConfirmationMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
-import type { CountMail, Log } from '../_shared/failureDetail.ts';
-import type { OutgoingMail } from '../_shared/mailer.ts';
+import type { MailEffects } from '../_shared/mailEffects.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
-import type { MailSender } from '../_shared/mailTransport.ts';
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
 
 /** What the operation reads of the account the caller's access token names. */
@@ -52,8 +50,8 @@ export interface EmailChangeTokens {
   actionLinkToken: string;
 }
 
-/** Every effect an address confirmation has. */
-export interface AddressConfirmationDeps {
+/** Every effect an address confirmation has: the mail effects of {@link MailEffects} and the rest. */
+export interface AddressConfirmationDeps extends MailEffects {
   /** The project's own origin, where the mailed link, a Contestant App link, starts. */
   origin: string;
   /** The account a caller's access token names, or null when the auth service refuses the token. Rejects for any other failure. */
@@ -75,12 +73,6 @@ export interface AddressConfirmationDeps {
   verifyCurrent(tokenHash: string): Promise<'confirmed' | 'completed'>;
   /** Put an account's own placeholder address back, confirmed, after a change of address that completed without the mailed link. */
   restoreAddress(restoration: { userId: string; email: string }): Promise<void>;
-  /** Hand one mail to the transport, sent as the given sender. Resolves once the transport has accepted it. */
-  sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
-  /** Count one mail for whom the request is served for. */
-  countMail: CountMail;
-  /** Write one log line. It never receives an address, a token, a token hash, a link or a user id; only a `mail` line names the mail's locale. */
-  log: Log;
 }
 
 /**
