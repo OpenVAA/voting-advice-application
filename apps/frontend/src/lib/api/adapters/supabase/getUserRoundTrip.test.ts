@@ -88,6 +88,7 @@ function fakeClient(
         return { data: { password_set: true, pending_email_taken: false }, error: null };
       if (name === 'get_user_entities') return { data: { entities: [] }, error: null };
       if (name === 'get_user_project_grants') return { data: claimsFor(grants), error: null };
+      if (name === 'project_allowed_features') return { data: null, error: null };
       throw new Error(`Unexpected RPC in this test: ${name}`);
     })
   };

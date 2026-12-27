@@ -4,14 +4,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
-import { isInside, isServerOnlyOverlayPath, scanAdminExtension } from './adminExtension';
+import { isServerOnlyOverlayPath, scanAdminExtension } from './adminExtension';
 import { scanApiExtension } from './apiExtension';
+import { importSpecifiers, refusedImports, resolveRelative } from '../../../../scripts/lib/overlayImports.mjs';
 import { ALLOWED_FRAMEWORK_IMPORTS, OVERLAY_DIR_VARIABLE, PUBLIC_MODULES } from '../../extensionContract.js';
 import { ICONS } from '../../src/lib/components/icon/icons';
 import { extensionMessageKeys, readInstanceMessages } from '../i18n/instanceMessages';
 
 /**
- * The downstream fixture under `tests/downstream-fixture/instance/` is shaped as a downstream's overlay: these cases hold it to the contract the scanner, the message validator and the plugin enforce, and to the import rule only the contract page states.
+ * The downstream fixture under `tests/downstream-fixture/instance/` is shaped as a downstream's overlay: these cases hold it to the contract the scanner, the message validator and the plugin enforce, and to the import rule the contract guard enforces in a downstream.
  */
 
 const frontendDir = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
@@ -37,30 +38,6 @@ function filesUnder(dir: string): Array<string> {
 /** The fixture's `.ts` and `.svelte` modules. */
 function fixtureModules(): Array<string> {
   return filesUnder(overlayDir).filter((file) => /\.(ts|svelte)$/.test(file));
-}
-
-/** Every module specifier a `.ts` or `.svelte` file imports or re-exports, statically or dynamically. */
-function importSpecifiers(file: string): Array<string> {
-  const source = fs.readFileSync(file, 'utf8');
-  const patterns = [
-    /\b(?:import|export)\s+(?:type\s+)?[^'";]*?\bfrom\s*['"]([^'"]+)['"]/g,
-    /\bimport\s*['"]([^'"]+)['"]/g,
-    /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g
-  ];
-  return patterns.flatMap((pattern) => [...source.matchAll(pattern)].map((match) => match[1]));
-}
-
-/** Whether a specifier is one of the allowed framework imports, `x/*` matching every module below `x`. */
-function isFrameworkImport(specifier: string): boolean {
-  return ALLOWED_FRAMEWORK_IMPORTS.some((allowed) =>
-    allowed.endsWith('/*') ? specifier.startsWith(allowed.slice(0, -1)) : specifier === allowed
-  );
-}
-
-/** The file a relative specifier of `importer` names: the path itself when it is a file, else the path with `.ts`. */
-function resolveRelative(importer: string, specifier: string): string {
-  const target = path.resolve(path.dirname(importer), specifier);
-  return fs.existsSync(target) && fs.statSync(target).isFile() ? target : `${target}.ts`;
 }
 
 /** The parsed message file of `locale`. */
@@ -139,17 +116,12 @@ describe('the downstream fixture', () => {
   test('every import is a public module, an allowed framework import or a relative path inside the fixture', () => {
     const modules = fixtureModules();
     expect(modules.length).toBeGreaterThanOrEqual(5);
-    const refused: Array<string> = [];
-    for (const file of modules) {
-      for (const specifier of importSpecifiers(file)) {
-        const allowed =
-          specifier === PUBLIC_MODULES.client ||
-          specifier === PUBLIC_MODULES.server ||
-          isFrameworkImport(specifier) ||
-          (specifier.startsWith('.') && isInside(resolveRelative(file, specifier), overlayDir));
-        if (!allowed) refused.push(`${path.relative(overlayDir, file)}: ${specifier}`);
-      }
-    }
+    const refused = refusedImports({
+      overlayDir,
+      files: modules,
+      publicModules: Object.values(PUBLIC_MODULES),
+      frameworkImports: ALLOWED_FRAMEWORK_IMPORTS
+    });
     expect(refused).toEqual([]);
   });
 

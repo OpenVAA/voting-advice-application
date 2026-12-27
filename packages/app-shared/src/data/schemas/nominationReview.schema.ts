@@ -31,6 +31,7 @@ export const NOMINATION_ACTION_OUTCOMES = [
   'forbidden',
   'duplicate',
   'ambiguous',
+  'contestant-limit',
   'not-found',
   'failed'
 ] as const;

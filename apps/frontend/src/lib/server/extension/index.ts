@@ -2,14 +2,62 @@
  * `$extension-server`: the server-only public import surface of the downstream contract, server-only by its place under `lib/server/`. A downstream's `page.server.ts` files, API endpoints and server helpers import upstream code from here and from `$extension` only. This module re-exports; it holds no logic.
  */
 
-/** The per-request admin writer factory, the writer it returns, the read of the caller's projects, and the outcome types of the writer reads the contract names. */
+/** The per-request admin writer factory, the writer it returns, the read of the caller's projects, and the page sizes, arguments and outcomes of the writer methods the contract names. */
 export {
+  type AccountLimits,
+  type AccountPeopleOutcome,
+  ACCOUNTS_PAGE_SIZE,
+  type AccountsOutcome,
+  type AccountsQuery,
+  type AddProjectSubdomainOutcome,
   type AdminWriter,
+  type AnswerCountsOutcome,
+  type CollectionRowsOutcome,
+  type CreateAccountOutcome,
   createAdminWriter,
+  type CreateProjectOptions,
+  type CreateProjectOutcome,
+  type DeleteAccountInvitationOutcome,
+  type DeleteInvitationOutcome,
+  type DeleteProjectOutcome,
+  type InviteAccountAdminOutcome,
+  type InviteProjectMemberOutcome,
   listCallerProjects,
+  type MailAdminInvitationOutcome,
+  type OperatorWriteOutcome,
+  PENDING_TASKS_PAGE_SIZE,
   type PendingTasksAcrossOutcome,
   type PendingTasksAcrossQuery,
+  type PlansOutcome,
+  PROJECT_HISTORY_PAGE_SIZE,
+  PROJECT_NEWS_PAGE_SIZE,
+  PROJECT_PEOPLE_PAGE_SIZE,
+  type ProjectEntitlementsOutcome,
+  type ProjectExtras,
+  type ProjectHistoryOutcome,
+  type ProjectHostOutcome,
+  type ProjectNewsOutcome,
+  type ProjectPeopleOutcome,
+  type ProjectPeopleQuery,
+  type ProjectsOverviewOutcome,
+  type ProjectsOverviewQuery,
+  type ProjectTemplatesOutcome,
+  type QuestionsAndCategoriesOutcome,
+  type RenameOutcome,
+  type RevokeAccountAdminOutcome,
+  type RevokeGrantOutcome,
+  type SetProjectExtrasOutcome,
+  type SetProjectFeaturesOutcome,
   type SetProjectLocalesOutcome,
+  type SetProjectStatusOutcome,
+  type SetUpAccountOptions,
+  type SetUpAccountOutcome,
+  type SubdomainAvailability,
+  type SubdomainAvailabilityOutcome,
+  SUPPORT_TICKETS_PAGE_SIZE,
+  type SupportTicketsAcrossOutcome,
+  type SupportTicketsAcrossQuery,
+  type SuspendAccountOutcome,
   type UserProjectsOutcome
 } from '#lib/api/adminWriter.ts';
 /** Whom a request with a bearer token acts for: the caller of an endpoint that another program calls. */
@@ -20,6 +68,10 @@ export { readProjectLocales } from '#lib/server/i18n/readProjectLocales.ts';
 export { setProjectLocalesAndRefresh } from '#lib/server/i18n/setProjectLocales.ts';
 /** The gated Admin App form action and its refusal body. */
 export { type AdminActionFailure, adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
+/** The address where a person invited to the Admin App asks for a sign-in link. */
+export { adminSignInLinkUrl } from '#lib/server/admin/adminSignInLinkUrl.ts';
+/** Whether a project can be set up with the setup wizard by the caller. */
+export { setupOffer, type SetupState } from '#lib/server/admin/projectSetup.ts';
 /** The failures an Admin App form action answers. */
 export { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 /** The export and import of a project's content by a writer of that project, and what an import would do. */
@@ -35,3 +87,21 @@ export {
   type ProjectImportPreviewOutcome,
   type ProjectImportPreviewRow
 } from '#lib/server/admin/projectContent.ts';
+/** The copy of parts of one project into another by a writer of each. */
+export {
+  copyProject,
+  PROJECT_COPY_PARTS,
+  type ProjectCopyFailure,
+  type ProjectCopyOptions,
+  type ProjectCopyPart,
+  type ProjectCopyPartOutcome,
+  type ProjectCopyResult,
+  type ProjectCopySource
+} from '#lib/server/admin/projectCopy.ts';
+/** The publishing of a project's set-up as a template, and the template as the source of a copy. */
+export {
+  projectTemplateSource,
+  type ProjectTemplateSourceOutcome,
+  publishProjectTemplate,
+  type PublishProjectTemplateOutcome
+} from '#lib/server/admin/projectTemplate.ts';

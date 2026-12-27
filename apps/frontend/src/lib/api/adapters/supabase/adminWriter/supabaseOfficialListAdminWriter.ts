@@ -18,6 +18,7 @@ export type OfficialListRefusal =
   | 'parent-unconfirmed'
   | 'listed'
   | 'duplicate'
+  | 'contestant-limit'
   | 'invalid'
   | 'forbidden'
   | 'failure';
@@ -103,6 +104,7 @@ export class SupabaseOfficialListAdminWriter extends SupabaseMailingAdminWriter 
       'parentUnconfirmed',
       'listedUnder',
       'duplicate',
+      'contestantLimit',
       'invalid',
       'checkViolation',
       'forbidden'

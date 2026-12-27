@@ -213,6 +213,7 @@ describe('NominationActionSchema', () => {
 
 describe('NominationActionsReplySchema', () => {
   it('accepts every outcome, a created party and a null batch', () => {
+    expect(NOMINATION_ACTION_OUTCOMES).toContain('contestant-limit');
     const results = NOMINATION_ACTION_OUTCOMES.map((outcome, index) => ({ index, outcome }));
     results.push({
       index: results.length,

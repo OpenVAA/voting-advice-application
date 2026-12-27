@@ -28,6 +28,7 @@ export * from './settings/features';
 export * from './settings/fewNominationsWarning';
 export * from './settings/headerSettings';
 export * from './settings/mailSettings';
+export * from './settings/plans';
 export * from './settings/questionWeights';
 export * from './settings/resultsPreview';
 export * from './settings/staticSettings';

@@ -54,4 +54,6 @@ export interface AdminNavEntry {
   label: ExtensionMessageKey;
   /** The entry's icon. */
   icon: IconName;
+  /** Draw the entry only for a caller to whom the project selection offers more than one project, so never without a `ProjectSelection.svelte`. */
+  severalProjects?: true;
 }

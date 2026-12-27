@@ -95,6 +95,7 @@ describe('applyOfficialList', () => {
     ['OV007', 'changed'],
     ['P0002', 'not-found'],
     ['OV008', 'parent-required'],
+    ['OV112', 'contestant-limit'],
     ['23514', 'invalid'],
     ['XX000', 'failure']
   ])('answers which change was refused with %s and why', async (code, reason) => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PendingTasksAcrossPageSchema,
+  ProjectHistoryPageSchema,
   ProjectInvitationReplySchema,
   ProjectPeoplePageSchema,
   UserProjectsSchema
@@ -186,5 +187,28 @@ describe('ProjectInvitationReplySchema', () => {
   it('refuses two items and an extra key', () => {
     expect(ProjectInvitationReplySchema.safeParse([INVITATION_ITEM, INVITATION_ITEM]).success).toBe(false);
     expect(ProjectInvitationReplySchema.safeParse([{ ...INVITATION_ITEM, extra: 1 }]).success).toBe(false);
+  });
+});
+
+describe('ProjectHistoryPageSchema', () => {
+  it('accepts an entry of either actor scope or none, and no other scope', () => {
+    const entry = {
+      id: 1,
+      action: 'project.create',
+      fields: [],
+      details: {},
+      created_at: TIME,
+      actor_email: null,
+      subject_email: null
+    };
+    for (const [actor_scope, accepted] of [
+      ['deployment', true],
+      ['account', true],
+      [null, true],
+      ['project', false]
+    ])
+      expect(ProjectHistoryPageSchema.safeParse({ rows: [{ ...entry, actor_scope }], total: 1 }).success).toBe(
+        accepted
+      );
   });
 });
