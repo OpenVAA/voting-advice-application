@@ -1,10 +1,10 @@
--- Admin audit log: one row per administrator action on an entity, and per action on a project's people, the project, its hosts and its settings
+-- Admin audit log: one row per administrator action on an entity, and per action on an account or on a project, its people, its hosts and its settings
 --
 -- Append-only. A row names the actor, the action and the names of what the action changed, and never a value of a personal field: not a name, an address, a link nor an identifier, in `fields` or in `details`.
 --
 -- An entity row records an administrator's action on a candidate, an organization, a faction or an alliance. It is written only through private.audit_record, private.audit_record_as and private.audit_acting_write, in the transaction of the action it records; `fields` holds the names of the columns the action changed. `details` is empty but for `link.send` and `link.copy`, whose `link` is the kind of link, `recovery` or `sign-in`. The three helpers are defined in 507-admin-contestant-rpcs.sql, after 301-auth-functions.sql, whose blanket EXECUTE grant on the private schema reaches only the functions defined before it and must not reach them.
 --
--- A row without an entity records an action on a project's people, on the project, on its hosts, on its settings, on an admin's opt-in to its support notifications, a support ticket's resolution or deletion, or a comparison of an official nomination list with the project. It is written only through private.audit_append in 307-audit-triggers.sql, by the audit triggers on the audited tables in the same file, the grant functions, set_admin_contact_opt_in (512-project-settings-rpcs.sql), admin_resolve_support_tickets and admin_delete_support_tickets (513-support-ticket-rpcs.sql), and admin_match_identifiers (522-official-list-rpcs.sql). On a settings or customization row, `fields` holds the changed top-level keys, which are the writer's own key names. A row with no project is an account's, when it names one, or else the deployment's.
+-- A row without an entity records an action on an account, its limits and its suspensions, on a project's people, on the project, on its hosts, on its settings, on an admin's opt-in to its support notifications, a support ticket's resolution or deletion, or a comparison of an official nomination list with the project. It is written only through private.audit_append in 307-audit-triggers.sql, by the `record_audit` triggers and by the functions that make the change. On a settings or customization row, `fields` holds the changed top-level keys, which are the writer's own key names. A row with no project is an account's, when it names one, or else the deployment's.
 --
 -- No automatic retention: the rows of a project go with the project, and those of an account with the account. The row-level security, which lets each row be read by whoever may manage what it records, is in 302-rls.sql, because its policy calls user_can (301-auth-functions.sql).
 CREATE TABLE public.admin_audit_log (
@@ -25,6 +25,8 @@ CREATE TABLE public.admin_audit_log (
   subject_user_id uuid REFERENCES auth.users (id) ON DELETE SET NULL,
   -- What the action concerned, built from named columns and never holding an address.
   details jsonb NOT NULL DEFAULT '{}',
+  -- For whom the actor acted when the row was written: `deployment` for a global admin, `account` for an admin of the account of the project or the row, else `project`. NULL when it is not known or nobody signed in acted. Set by the trigger record_actor_scope (524-account-rpcs.sql).
+  actor_scope text,
   -- An entity row takes only the contestant actions.
   CONSTRAINT admin_audit_log_action_check CHECK (
     action IN (
@@ -83,7 +85,16 @@ CREATE TABLE public.admin_audit_log (
       'project.delete',
       'support.update',
       'support.delete',
-      'nominations.compare'
+      'nominations.compare',
+      'account.create',
+      'account.rename',
+      'account.limits',
+      'suspension.add',
+      'suspension.lift',
+      'template.publish',
+      'template.withdraw',
+      'project.plan',
+      'project.extras'
     )
   ),
   -- The entity pair is both set or both unset, an entity row has a project, and details is a JSON object.
@@ -94,6 +105,9 @@ CREATE TABLE public.admin_audit_log (
       OR project_id IS NOT NULL
     )
     AND jsonb_typeof(details) = 'object'
+  ),
+  CONSTRAINT admin_audit_log_actor_scope_check CHECK (
+    actor_scope IN ('deployment', 'account', 'project')
   )
 );
 

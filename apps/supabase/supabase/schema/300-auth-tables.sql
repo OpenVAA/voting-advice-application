@@ -130,3 +130,8 @@ FROM
   PUBLIC,
   anon,
   authenticated;
+
+-- The time a plan gives the Contestant App starts with the first contestant (114-entitlements.sql).
+CREATE TRIGGER start_contestant_period
+AFTER INSERT ON public.grants FOR EACH ROW WHEN (NEW.scope = 'entity')
+EXECUTE FUNCTION public.start_contestant_period ();

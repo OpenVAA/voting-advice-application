@@ -48,7 +48,7 @@
 --
 -- Revoking EXECUTE is not the fix, because a policy expression runs with the querying role's privileges and would fail with `permission denied`. The helpers therefore live in `private`, which is not in PostgREST's exposed schemas (config.toml `[api] schemas`), while the API roles keep USAGE and EXECUTE so policies and SECURITY INVOKER functions, which both run as the caller, can call them. Every call site qualifies the name, so no search_path decides which function runs.
 --
--- What stays in `public`: `user_can` (the Edge Functions call it over RPC) and `user_has_account_grant`, which answer only about the caller's own rows of public.grants; `grant_role_permissions` (the matrix, no row data); `project_open_for_voters` (the frontend calls it); `get_public_app_settings` in 106-app-settings.sql (the frontend calls it, and it returns seven fixed settings values and ten fixed branding members and never a row: whether the Contestant app is accessible, how far contestants may edit their entities, the entity types it serves with the registration modes of each, whether usage events are tracked, whether analytics is on, and its consent and visit-id modes; and the project's theme, font, favicon, publisher logo, publisher name, voter poster, Contestant App poster, Admin App poster, share image and partner logos); and the two storage path helpers (caller-scoped or public by definition). 07-rpc-security.test.sql holds a census of every anon- and authenticated-executable SECURITY DEFINER function in `public`, so a new one has to be added there on purpose.
+-- What stays in `public`: `user_can` (the Edge Functions call it over RPC) and `user_has_account_grant`, which answer only about the caller's own rows of public.grants; `grant_role_permissions` (the matrix, no row data); `project_open_for_voters` (the frontend calls it); `get_public_app_settings` in 106-app-settings.sql (the frontend calls it, and it returns eight fixed settings values and ten fixed branding members and never a row: whether the Contestant app is accessible, how far contestants may edit their entities, the entity types it serves with the registration modes of each, whether usage events are tracked, whether analytics is on, its consent and visit-id modes, and whether the footer shows the OpenVAA credit; and the project's theme, font, favicon, publisher logo, publisher name, voter poster, Contestant App poster, Admin App poster, share image and partner logos); and the two storage path helpers (caller-scoped or public by definition). 07-rpc-security.test.sql holds a census of every anon- and authenticated-executable SECURITY DEFINER function in `public`, so a new one has to be added there on purpose.
 --------------------------------------------------------------------------------
 CREATE SCHEMA IF NOT EXISTS private;
 
@@ -365,13 +365,26 @@ $$;
 --
 -- Denies while the project's lifecycle status is not `active`, whatever `open_for_voters` says: a suspended or archived project is closed to the anonymous reader, and a status change never writes the flag.
 --
+-- Denies once the time its plan gives the voter app has run out, unless an election is so near that nothing closes it (114-entitlements.sql).
+--
 -- Denies when the project does not exist: COALESCE over a primary-key probe returns false, never NULL.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.project_open_for_voters (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT COALESCE(
-    (SELECT p.open_for_voters AND p.status = 'active' FROM public.projects p WHERE p.id = p_project_id),
+    (
+      SELECT p.open_for_voters
+        AND p.status = 'active'
+        AND NOT EXISTS (
+          SELECT 1 FROM private.project_entitlements e
+          WHERE e.project_id = p.id
+            AND e.voters_close_at <= now()
+            AND NOT private.voter_app_protected(p.id)
+        )
+      FROM public.projects p
+      WHERE p.id = p_project_id
+    ),
     false
   );
 $$;
@@ -728,7 +741,7 @@ $$;
 --   'locked'            - it writes nothing of the entity: the entity self-update policies of the four entity tables ask for anything but 'locked', the nomination policies for 'open', `upsert_answers` and `set_entity_nominations` refuse an entity's editor with SQLSTATE OV002, a code no other refusal raises, `storage_path_can` (400-storage.sql) refuses an entity-scope write, reading the same key through private.contestant_editing_in, and private.registration_mode_allowed_in allows no registration.
 -- The project-scope policies do not read it, so a project editor and a project admin still write whatever it says.
 --
--- It answers at two levels. The outer one answers 'locked' when the project row is not found or the project's lifecycle status is not `active`, so a missing, suspended or archived project never opens anything, whatever its setting; project_open_for_voters denies with false because its sense is the other way round. The inner one answers 'open' when the project has no settings row, when the row does not hold the key and when the key holds anything but one of the three words as a JSON string (private.contestant_editing_in, 106-app-settings.sql), which is the shipped default of the setting: a boolean, a number, a JSON null and an `access` member that is not an object all read as 'open'.
+-- It answers at two levels. The outer one answers 'locked' when the project row is not found or the project's lifecycle status is not `active` or the time its plan gives the Contestant App has run out, so a missing, suspended or archived project never opens anything, whatever its setting; project_open_for_voters denies with false because its sense is the other way round. The inner one answers 'open' when the project has no settings row, when the row does not hold the key and when the key holds anything but one of the three words as a JSON string (private.contestant_editing_in, 106-app-settings.sql), which is the shipped default of the setting: a boolean, a number, a JSON null and an `access` member that is not an object all read as 'open'.
 --
 -- SECURITY DEFINER because public.projects and public.app_settings both have row-level security enabled, and an inline read would also ask whether the caller can see the project and its settings row.
 --------------------------------------------------------------------------------
@@ -746,6 +759,7 @@ SET
       FROM public.projects p
       WHERE p.id = p_project_id
         AND p.status = 'active'
+        AND NOT private.contestant_time_over(p.id)
     ),
     'locked'
   );
@@ -754,7 +768,7 @@ $$;
 --------------------------------------------------------------------------------
 -- effective_contestant_editing: which contestant editing does the database apply in this project?
 --
--- Answers private.project_contestant_editing, which PostgREST does not expose. The stored `access.contestantEditing` alone does not say it: a project whose lifecycle status is not `active` is locked whatever it stores. The Contestant App reads this answer to show its forms read-only and to offer no registration where the database would refuse the write.
+-- Answers private.project_contestant_editing, which PostgREST does not expose. The stored `access.contestantEditing` alone does not say it: a project whose lifecycle status is not `active`, or whose plan's time for the Contestant App has run out, is locked whatever it stores. The Contestant App reads this answer to show its forms read-only and to offer no registration where the database would refuse the write.
 --
 -- A project that does not exist reads as 'locked', like a suspended one. SECURITY DEFINER as every definer reader of the setting here is, so the answer does not depend on what the caller may read.
 --------------------------------------------------------------------------------
@@ -774,7 +788,7 @@ authenticated;
 --
 -- The switch is the app setting `access.contestantApp`, stored in the project's row of public.app_settings. While it is off, no entity invitation is honoured and no identity-provider registration is made: private.invitation_mode_allowed (506-invitation-rpcs.sql) refuses every entity-scope invitation, and public.identity_provider_entity_types below answers no entity type, so an identity provider registers no one.
 --
--- It reads as project_contestant_editing does, for a key of its own. A missing project and a project whose lifecycle status is not `active` read as closed, so neither ever opens anything; a project with no settings row, or a row that does not hold the key, reads as open, which is the shipped default of the setting. Only the JSON boolean false closes: the value is compared as jsonb, so the string "false", a number and a JSON null are open.
+-- It reads as project_contestant_editing does, for a key of its own. A missing project, a project whose lifecycle status is not `active` and one whose plan's time for the Contestant App has run out read as closed, so none ever opens anything; a project with no settings row, or a row that does not hold the key, reads as open, which is the shipped default of the setting. Only the JSON boolean false closes: the value is compared as jsonb, so the string "false", a number and a JSON null are open.
 --
 -- SECURITY DEFINER because public.projects and public.app_settings both have row-level security enabled. Only definer functions call it, as their owner, so no API role holds EXECUTE: the grant on the `private` schema below reaches it, and the REVOKE after that grant takes it away again.
 --------------------------------------------------------------------------------
@@ -792,6 +806,7 @@ SET
       FROM public.projects p
       WHERE p.id = p_project_id
         AND p.status = 'active'
+        AND NOT private.contestant_time_over(p.id)
     ),
     true
   );
@@ -992,6 +1007,32 @@ FROM
   anon,
   authenticated,
   service_role;
+
+-- The grant above also reaches the helpers of 114-entitlements.sql. Definer functions call them, as their owner. private.limits_valid is the CHECK of tables only the owner writes.
+REVOKE
+EXECUTE ON FUNCTION private.limits_valid (jsonb),
+private.project_limit (uuid, text),
+private.plan_features (uuid),
+private.feature_allowed (uuid, text),
+private.voter_app_protected (uuid),
+private.elections_over (uuid),
+private.contestant_time_over (uuid),
+private.is_contestant_type_in (jsonb, text),
+private.is_contestant_type (uuid, text),
+private.contestants_held (uuid),
+private.check_contestant_limit (uuid, text),
+private.limit_used (uuid, text),
+private.set_closing_times (uuid),
+private.start_period (uuid, text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+-- account_access_mail_settings (502-email-helpers.sql) asks it with the service role's rights.
+GRANT
+EXECUTE ON FUNCTION private.feature_allowed (uuid, text) TO service_role;
 
 --------------------------------------------------------------------------------
 -- user_password_set: does this account hold a password?
@@ -1248,7 +1289,7 @@ FROM
 --------------------------------------------------------------------------------
 -- registration_mode_allowed: does this project allow this registration mode for this entity type?
 --
--- Answers private.registration_mode_allowed_in for the settings of p_project_id's row in public.app_settings, and false when the project has no row. private.invitation_mode_allowed in 506-invitation-rpcs.sql calls it for an invitation's project, target type and mode, and identity_provider_entity_types below for each type with the mode `identity_provider`.
+-- Answers private.registration_mode_allowed_in for the settings of p_project_id's row in public.app_settings, and false when the project has no row, and for the mode `identity_provider` also when the project may not use the feature `identity_provider` (114-entitlements.sql). private.invitation_mode_allowed in 506-invitation-rpcs.sql calls it for an invitation's project, target type and mode, and identity_provider_entity_types below for each type with the mode `identity_provider`.
 --
 -- No API role holds EXECUTE: it answers for any project, a closed one included, and only definer functions call it, as their owner.
 --
@@ -1266,6 +1307,7 @@ SET
       SELECT private.registration_mode_allowed_in(s.settings, p_entity_type, p_mode)
       FROM public.app_settings s
       WHERE s.project_id = p_project_id
+        AND (p_mode <> 'identity_provider' OR private.feature_allowed(p_project_id, 'identity_provider'))
     ),
     false
   );

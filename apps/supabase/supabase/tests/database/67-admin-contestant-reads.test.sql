@@ -16,7 +16,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (119);
+  plan (121);
 
 SELECT
   create_test_data ();
@@ -365,7 +365,7 @@ VALUES
     now() + interval '1 second'
   );
 
--- cand_d is nominated in both elections: under org_a with symbol 801, and under the Xylophone Party in Quokkaland with symbol 417.
+-- cand_d is nominated in both elections: under org_a with symbol 801, and under the Xylophone Party in Quokkaland with symbol 4-17, which no generated external id can hold.
 INSERT INTO
   nominations (
     id,
@@ -416,7 +416,7 @@ VALUES
     pg_temp.tid ('constituency_a2'),
     1,
     pg_temp.tid ('nom_party'),
-    '417',
+    '4-17',
     true
   );
 
@@ -588,7 +588,7 @@ SELECT
 
 SELECT
   is (
-    pg_temp.page_ids (pg_temp.page ('candidate', '417', NULL)),
+    pg_temp.page_ids (pg_temp.page ('candidate', '4-17', NULL)),
     pg_temp.tid ('cand_d')::text,
     'ADMIN-READS: a search by an election symbol finds the candidate'
   );
@@ -767,7 +767,7 @@ SELECT
           ) -> 'nominations'
         ) n
     ),
-    '417/Xylophone Party/Quokkaland,801/Org A/Constituency A',
+    '4-17/Xylophone Party/Quokkaland,801/Org A/Constituency A',
     'ADMIN-READS: each nomination carries its symbol, its parent''s name and its constituency''s name'
   );
 
@@ -857,7 +857,7 @@ SELECT
         'election_id',
         pg_temp.tid ('election_a2'),
         'election_symbol',
-        '417',
+        '4-17',
         'parent_name',
         '{"en":"Xylophone Party"}'::jsonb,
         'constituency_name',
@@ -1124,7 +1124,8 @@ SELECT
       'candidate',
       pg_temp.tid ('cand_d'),
       NULL,
-      10
+      10,
+      test_user_id ('admin_a')
     ) -> 'accounts' -> 0,
     jsonb_build_object(
       'user_id',
@@ -1157,7 +1158,8 @@ SELECT
         'candidate',
         pg_temp.tid ('cand_idp'),
         NULL,
-        10
+        10,
+        test_user_id ('admin_a')
       ) -> 'accounts' -> 0
     ) - 'user_id' - 'last_sign_in_at',
     jsonb_build_object(
@@ -1186,7 +1188,8 @@ SELECT
       'candidate',
       test_id ('candidate_a'),
       NULL,
-      10
+      10,
+      test_user_id ('admin_a')
     ) -> 'accounts' -> 0 ->> 'password_set',
     'true',
     'ADMIN-READS: an account with a password reads password_set true'
@@ -1199,7 +1202,8 @@ SELECT
       'candidate',
       pg_temp.tid ('cand_priv'),
       NULL,
-      10
+      10,
+      test_user_id ('admin_a')
     ) -> 'accounts' -> 0 ->> 'privileged',
     'true',
     'ADMIN-READS: an editor who is also a project admin reads privileged'
@@ -1222,7 +1226,8 @@ SELECT
             'candidate',
             pg_temp.tid ('cand_inv'),
             NULL,
-            10
+            10,
+            test_user_id ('admin_a')
           ) -> 'invitations'
         ) i
     ),
@@ -1237,7 +1242,8 @@ SELECT
       'candidate',
       pg_temp.tid ('cand_none'),
       NULL,
-      10
+      10,
+      test_user_id ('admin_a')
     ) -> 'invitations' -> 0 ->> 'state',
     'claimed',
     'ADMIN-READS: a claimed invitation reads claimed'
@@ -1250,7 +1256,8 @@ SELECT
       'candidate',
       test_id ('candidate_b'),
       NULL,
-      10
+      10,
+      test_user_id ('admin_a')
     ),
     NULL,
     'ADMIN-READS: an entity of another project answers null'
@@ -1310,13 +1317,93 @@ SELECT
             'candidate',
             pg_temp.tid ('cand_idp'),
             NULL,
-            10
+            10,
+            test_user_id ('admin_a')
           ) -> 'history'
         ) h
     ),
     'identifier.reveal by admin_a@test.com',
     'ADMIN-READS: the reveal writes one audit row, shown in the history with the acting admin''s address'
   );
+
+SELECT
+  reset_role ();
+
+INSERT INTO
+  public.admin_audit_log (
+    project_id,
+    actor_id,
+    entity_type,
+    entity_id,
+    action
+  )
+VALUES
+  (
+    test_id ('project_a'),
+    test_user_id ('super_admin'),
+    'candidate',
+    pg_temp.tid ('cand_idp'),
+    'link.copy'
+  );
+
+SELECT
+  set_config('role', 'service_role', true);
+
+SELECT
+  is (
+    (
+      SELECT
+        h -> 'actor_email'
+      FROM
+        jsonb_array_elements(
+          public.admin_contestant_account (
+            test_id ('project_a'),
+            'candidate',
+            pg_temp.tid ('cand_idp'),
+            NULL,
+            10,
+            test_user_id ('admin_a')
+          ) -> 'history'
+        ) h
+      WHERE
+        h ->> 'action' = 'link.copy'
+    ),
+    'null'::jsonb,
+    'ADMIN-READS: a global admin''s address is not shown in the history to a project''s admin'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        h ->> 'actor_email'
+      FROM
+        jsonb_array_elements(
+          public.admin_contestant_account (
+            test_id ('project_a'),
+            'candidate',
+            pg_temp.tid ('cand_idp'),
+            NULL,
+            10,
+            test_user_id ('super_admin')
+          ) -> 'history'
+        ) h
+      WHERE
+        h ->> 'action' = 'link.copy'
+    ),
+    'super_admin@test.com',
+    'ADMIN-READS: it is to a global admin'
+  );
+
+SELECT
+  reset_role ();
+
+DELETE FROM public.admin_audit_log
+WHERE
+  action = 'link.copy';
+
+SELECT
+  set_config('role', 'service_role', true);
 
 -- =====================================================================
 -- LINK
@@ -1667,8 +1754,9 @@ CREATE FUNCTION pg_temp.susp_states () RETURNS text LANGUAGE sql AS $$
   SELECT string_agg(i ->> 'kind' || ':' || (i ->> 'state'), ',' ORDER BY i ->> 'id')
   FROM jsonb_array_elements(
     public.admin_contestant_account(
-      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', '67676767-0000-0000-0000-000000000017', NULL, 10
-    ) -> 'invitations'
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', '67676767-0000-0000-0000-000000000017', NULL, 10,
+ test_user_id('admin_a')
+) -> 'invitations'
   ) i;
 $$;
 
@@ -1933,7 +2021,8 @@ SELECT
       'candidate',
       pg_temp.tid ('cand_d'),
       NULL,
-      10
+      10,
+      test_user_id ('admin_a')
     ) -> 'history' -> 0,
     jsonb_build_object(
       'action',
@@ -1975,7 +2064,8 @@ SELECT
       'candidate',
       pg_temp.tid ('cand_d'),
       NULL,
-      10
+      10,
+      test_user_id ('admin_a')
     ) -> 'history' @> '[{"action":"link.send","fields":[],"details":{"link":"recovery"}}]'::jsonb,
     'ADMIN-READS: what an action concerned is recorded and answered as its details'
   );
@@ -2134,7 +2224,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT public.admin_contestant_account ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', gen_random_uuid(), NULL, 10)$$,
+    $$SELECT public.admin_contestant_account ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', gen_random_uuid(), NULL, 10, NULL)$$,
     '42501',
     NULL,
     'ADMIN-READS: authenticated cannot execute admin_contestant_account'
@@ -2193,7 +2283,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT public.admin_contestant_account ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', gen_random_uuid(), NULL, 10)$$,
+    $$SELECT public.admin_contestant_account ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', gen_random_uuid(), NULL, 10, NULL)$$,
     '42501',
     NULL,
     'ADMIN-READS: anon cannot execute admin_contestant_account'

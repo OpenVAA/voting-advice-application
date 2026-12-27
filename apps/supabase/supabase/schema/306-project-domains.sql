@@ -34,9 +34,32 @@ BEFORE UPDATE ON public.project_domains FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
 
 --------------------------------------------------------------------------------
+-- private.subdomain_label_refusal: why no project may take a label under the tenant zone, or NULL when one may
+--
+-- `OV101` for what is not one lower-case DNS label of at most 63 characters. `OV102` for `www`, `admin`, `auth`, `api`, `origin` or `mail`, which no project may take in any deployment, and for one of the deployment's `reserved_subdomains`. Whether another project has the host is not asked.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.subdomain_label_refusal (p_label text) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT CASE
+    WHEN p_label ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$' IS NOT TRUE THEN 'OV101'
+    WHEN p_label = ANY (ARRAY['www', 'admin', 'auth', 'api', 'origin', 'mail']) THEN 'OV102'
+    WHEN EXISTS (SELECT 1 FROM private.deployment_settings s WHERE p_label = ANY (s.reserved_subdomains)) THEN 'OV102'
+  END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.subdomain_label_refusal (text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
 -- validate_project_domain: the label, zone and primary rules of a written host
 --
--- A `subdomain` host, when it is inserted or its host or kind changes, must be exactly one lower-case DNS label of at most 63 characters, a dot and the tenant zone. It is refused with OV103 while the deployment has no tenant zone, with OV101 when it is not that shape, and with OV102 when the label is `www`, `admin`, `auth`, `api`, `origin` or `mail`, which no project may take in any deployment, or one of the deployment's `reserved_subdomains`. A `custom` host meets only the table's shape check.
+-- A `subdomain` host, when it is inserted or its host or kind changes, must be exactly one lower-case DNS label of at most 63 characters, a dot and the tenant zone. It is refused with OV103 while the deployment has no tenant zone, with OV101 when it is not that shape, and with OV102 when the label is reserved (private.subdomain_label_refusal). A `custom` host meets only the table's shape check.
 --
 -- On insert `verified_at` is set to now() for a subdomain host, which the zone's wildcard record already reaches, and to NULL for a custom host, whatever the statement said. An update leaves it as given.
 --
@@ -50,10 +73,9 @@ CREATE OR REPLACE FUNCTION public.validate_project_domain () RETURNS trigger LAN
 SET
   search_path = '' AS $$
 DECLARE
-  v_fixed_labels constant text[] := ARRAY['www', 'admin', 'auth', 'api', 'origin', 'mail'];
   v_zone text;
-  v_reserved text[];
   v_label text;
+  v_refusal text;
   v_arrives boolean;
   v_first boolean := false;
 BEGIN
@@ -64,7 +86,7 @@ BEGIN
   IF NEW.kind = 'subdomain'
     AND (TG_OP = 'INSERT' OR NEW.host IS DISTINCT FROM OLD.host OR NEW.kind IS DISTINCT FROM OLD.kind)
   THEN
-    SELECT s.tenant_zone, s.reserved_subdomains INTO v_zone, v_reserved FROM private.deployment_settings s;
+    SELECT s.tenant_zone INTO v_zone FROM private.deployment_settings s;
 
     IF v_zone IS NULL THEN
       RAISE EXCEPTION 'project_domains: a subdomain host is refused while the deployment has no tenant zone'
@@ -78,12 +100,13 @@ BEGIN
 
     v_label := left(NEW.host, length(NEW.host) - length(v_zone) - 1);
 
-    IF v_label !~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$' THEN
+    v_refusal := private.subdomain_label_refusal(v_label);
+    IF v_refusal = 'OV101' THEN
       RAISE EXCEPTION 'project_domains: a subdomain host must be one lower-case DNS label under the tenant zone'
         USING ERRCODE = 'OV101';
     END IF;
 
-    IF v_label = ANY (v_fixed_labels) OR v_label = ANY (COALESCE(v_reserved, '{}')) THEN
+    IF v_refusal = 'OV102' THEN
       RAISE EXCEPTION 'project_domains: the label "%" is reserved', v_label
         USING ERRCODE = 'OV102';
     END IF;

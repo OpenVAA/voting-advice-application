@@ -2,6 +2,7 @@
 --
 -- Functions:
 -- - private.require_project_permission() - refuse a caller without a permission on a project, before saying whether the project exists
+-- - private.require_account_permission() - refuse a caller without a permission on an account
 -- - set_project_status() - change a project's lifecycle status
 -- - private.project_create() - write the rows a usable project needs
 -- - create_project() - create a usable project in an account
@@ -63,9 +64,39 @@ GRANT
 EXECUTE ON FUNCTION private.require_project_permission (text, uuid, public.grant_permission, boolean) TO authenticated;
 
 --------------------------------------------------------------------------------
+-- require_account_permission: refuse, with 42501, a caller without a permission on an account
+--
+-- The refusal is the same whether or not the account exists. p_function is the calling function's name, which begins the message. Only definer functions call it, as the owner.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.require_account_permission (
+  p_function text,
+  p_account_id uuid,
+  p_permission public.grant_permission
+) RETURNS void LANGUAGE plpgsql STABLE
+SET
+  search_path = '' AS $$
+BEGIN
+  IF public.user_can('account', p_account_id, p_permission) IS NOT TRUE THEN
+    RAISE EXCEPTION '%: the caller does not hold % on the account', p_function, p_permission
+      USING ERRCODE = '42501';
+  END IF;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.require_account_permission (text, uuid, public.grant_permission)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
 -- set_project_status: change a project's lifecycle status
 --
 -- The only writer of public.projects.status for an API role: the column is outside every column grant, which is why the function is SECURITY DEFINER. It writes that column and nothing else, so `open_for_voters` keeps whatever the project's admin last chose. Every transition is allowed, `archived` back to `active` included.
+--
+-- The project's account decides what comes of it (enforce_project_account_rules, 308-account-limits.sql): `suspended` records the reason `manual`, beside any other the project is suspended for, and `active` lifts it, so a project suspended for another reason stays `suspended`, and an archived project comes back only while the account may hold one more, else OV108.
 --
 -- The caller must hold `account.manage_projects` on the project's account, which an account admin and a global admin do and a project admin does not; any other caller is refused with 42501. Authority is asked before existence: a project that does not exist is reported, with P0002, only to a caller who holds the permission at global scope, and refused with 42501 to everyone else, so the function tells no one which project ids exist. A NULL argument is refused with 22023.
 --------------------------------------------------------------------------------
@@ -79,6 +110,12 @@ BEGIN
   END IF;
 
   PERFORM private.require_project_permission('set_project_status', p_project_id, 'account.manage_projects', true);
+
+  PERFORM private.lock_account(private.project_account_id(p_project_id));
+
+  IF p_status = 'suspended' THEN
+    INSERT INTO private.suspensions (project_id, reason) VALUES (p_project_id, 'manual') ON CONFLICT DO NOTHING;
+  END IF;
 
   UPDATE public.projects SET status = p_status WHERE id = p_project_id;
 END;
@@ -97,7 +134,7 @@ EXECUTE ON FUNCTION public.set_project_status (uuid, public.project_status) TO a
 --------------------------------------------------------------------------------
 -- project_create: write the rows a usable project needs
 --
--- The one place a project is seeded. It reads no caller identity and checks no authority, and only the owner can execute it. Its two callers are public.create_project, which checks the caller's authority first, and the first-project step of the deployment bootstrap (`infra/scripts/bootstrap-project.sql`), which runs as the owner with no signed-in user.
+-- The one place a project is seeded. It reads no caller identity and checks no authority, and only the owner can execute it. Its callers are public.create_project and public.set_up_account (524-account-rpcs.sql), which check the caller's authority first, and the first-project step of the deployment bootstrap (`infra/scripts/bootstrap-project.sql`), which runs as the owner with no signed-in user.
 --
 -- It writes up to three rows, and leaves a row that already exists exactly as it is:
 --   1. the public.projects row with the given id, account, name, default locale, locale subset and `open_for_voters`; `status` takes its default.
@@ -184,10 +221,7 @@ CREATE OR REPLACE FUNCTION public.create_project (
 SET
   search_path = '' AS $$
 BEGIN
-  IF NOT COALESCE(public.user_can('account', p_account_id, 'account.manage_projects'), false) THEN
-    RAISE EXCEPTION 'create_project: the caller does not hold account.manage_projects on the account'
-      USING ERRCODE = '42501';
-  END IF;
+  PERFORM private.require_account_permission('create_project', p_account_id, 'account.manage_projects');
 
   IF NOT EXISTS (SELECT 1 FROM public.accounts a WHERE a.id = p_account_id) THEN
     RAISE EXCEPTION 'create_project: the account does not exist'

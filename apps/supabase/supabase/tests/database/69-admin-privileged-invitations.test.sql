@@ -210,7 +210,8 @@ SELECT
       'candidate',
       test_id ('candidate_a2'),
       NULL,
-      10
+      10,
+      test_user_id ('admin_a')
     ) -> 'accounts' -> 0 ->> 'privileged',
     'true',
     'ADMIN-PRIVILEGED-INVITATIONS: an account whose address holds another project''s open admin invitation reads privileged'
@@ -263,7 +264,8 @@ SELECT
       'candidate',
       test_id ('candidate_a'),
       NULL,
-      10
+      10,
+      test_user_id ('admin_a')
     ) -> 'accounts' -> 0 ->> 'privileged',
     'false',
     'ADMIN-PRIVILEGED-INVITATIONS: an account whose address holds no such invitation reads not privileged'
@@ -507,7 +509,8 @@ SELECT
       'candidate',
       test_id ('candidate_a2'),
       NULL,
-      10
+      10,
+      test_user_id ('admin_a')
     ) -> 'accounts' -> 0 ->> 'privileged',
     'false',
     'ADMIN-PRIVILEGED-INVITATIONS: once the admin invitation expired the account reads not privileged'

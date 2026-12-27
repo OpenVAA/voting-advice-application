@@ -4,6 +4,7 @@
 -- - private.audit_record(), private.audit_record_as() - write one row of public.admin_audit_log, for the signed-in caller or for a named actor
 -- - private.audit_acting_write() - write one audit row for an entity writer's call, when the caller is an administrator acting as the entity's editor
 -- - private.is_placeholder_email() - whether an address is on the placeholder domain of identity-provider accounts
+-- - private.is_invitable_email() - whether an invitation can go to an address
 -- - private.shown_email() - an account's address as an administrator is shown it: trimmed, null for a blank or placeholder address
 -- - private.mask_identity_value() - an identifier with its middle replaced by a mask, under a display spec
 -- - admin_detach_entity_editor() - remove one user's editor grant on an entity
@@ -156,6 +157,17 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- is_invitable_email: can an invitation go to this address
+--
+-- True for an address, already trimmed and lower-cased, of the form `local@domain.tld` with no white space and one `@` that is not on the placeholder domain (private.is_placeholder_email). NULL is false.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.is_invitable_email (p_email text) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(p_email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' AND NOT private.is_placeholder_email(p_email), false);
+$$;
+
+--------------------------------------------------------------------------------
 -- shown_email: an address as an administrator is shown it
 --
 -- The address trimmed; null for a null or blank address and for one on the placeholder domain (private.is_placeholder_email), which carries an identity provider's identifier.
@@ -208,9 +220,10 @@ SET
   FROM spec, val;
 $$;
 
--- Pure functions. The insert trigger of public.invitations (public.prepare_invitation, 305-invitations.sql) runs with its writer's rights and calls is_placeholder_email, so `authenticated` and `service_role` hold EXECUTE on all three; PostgREST does not serve the private schema.
+-- Pure functions. The insert trigger of public.invitations (public.prepare_invitation, 305-invitations.sql) runs with its writer's rights and calls is_invitable_email, so `authenticated` and `service_role` hold EXECUTE on all four; PostgREST does not serve the private schema.
 REVOKE
 EXECUTE ON FUNCTION private.is_placeholder_email (text),
+private.is_invitable_email (text),
 private.shown_email (text),
 private.mask_identity_value (text, jsonb)
 FROM
@@ -219,6 +232,7 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION private.is_placeholder_email (text),
+private.is_invitable_email (text),
 private.shown_email (text),
 private.mask_identity_value (text, jsonb) TO authenticated,
 service_role;
