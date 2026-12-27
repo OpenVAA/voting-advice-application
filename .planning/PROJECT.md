@@ -8,6 +8,12 @@ OpenVAA is an open-source framework for building Voting Advice Applications (VAA
 
 A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 
+## Current Milestone (workstream `project-setup`): v2.25 Guided Project Creation
+
+**Goal:** an administrator with an empty project answers a few questions, gets the project set up from the answers, fills a workbook made for exactly that project, and can have an agent do the filling.
+
+**Status:** started 2026-12-26. Phases 300-303, 18 requirements. Based on v2.24. Only Phase 300, the wizard, is approved. See `.planning/workstreams/project-setup/ROADMAP.md`.
+
 ## Current Milestone (workstream `admin-content`): v2.24 Admin App — Complete
 
 **Goal:** an administrator sets up and runs a whole election project in the Admin App: editors, import and export for every collection, app and project settings, translation overrides, predefined nominations and invitations, contestant account tools, mass mail, and matching against the official nomination list.
@@ -825,3 +831,5 @@ _Last updated: 2026-12-12 at the start of milestone v2.20 (Voter App — Readine
 _Last updated: 2026-12-18 after the v2.21 milestone (Admin App — Component Harmonisation & Question Editing; workstream `admin-content`) — milestone completed and archived: the Current Milestone section replaced by a Last Shipped section, KIT, MODEL, MANAGE, EDIT, IO and CLOSE requirements moved to Validated, the Active entry and Future Requirements updated, seven v2.21 Key Decisions added. Other workstreams' sections untouched._
 
 _Last updated: 2026-12-23 at the start of milestone v2.24 (Admin App — Complete; workstream `admin-content`) — a Current Milestone section added. Other workstreams' sections untouched._
+
+_Last updated: 2026-12-26 at the start of milestone v2.25 (Guided Project Creation; workstream `project-setup`) — a Current Milestone section added. Other workstreams' sections untouched._
