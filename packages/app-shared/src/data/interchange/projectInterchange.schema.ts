@@ -12,5 +12,8 @@ export const PROJECT_FORMAT = /* @__PURE__ */ (() =>
   defineInterchangeFormat({
     format: 'openvaa-project',
     version: 1,
-    collections: { ...STRUCTURE_FORMAT.collections, ...QUESTION_FORMAT.collections, ...ENTITY_FORMAT.collections }
+    collections: { ...STRUCTURE_FORMAT.collections, ...QUESTION_FORMAT.collections, ...ENTITY_FORMAT.collections },
+    sheetLinks: [
+      { from: 'constituencies', column: 'constituency_groups', to: 'constituency_groups', field: 'constituencies' }
+    ]
   }))();

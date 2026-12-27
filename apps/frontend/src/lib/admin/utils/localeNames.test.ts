@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { localeName, localeNames, projectLocaleNames, projectLocales } from './localeNames';
+import { localeName, localeNames, namedLocales, projectLocaleNames, projectLocales } from './localeNames';
 import type * as AppShared from '@openvaa/app-shared';
 
 vi.mock('#lib/i18n/index.ts', () => ({ getDefaultLocale: () => 'zz', getProjectLocales: () => ['fi', 'zz'] }));
@@ -48,6 +48,15 @@ describe('localeNames', () => {
   it('maps each code to its name', () => {
     expect(localeNames(['fi', 'sv', 'zz'], 'en')).toEqual({ fi: 'Finnish', sv: 'Swedish', zz: 'Zedish' });
     expect(localeNames([], 'en')).toEqual({});
+  });
+});
+
+describe('namedLocales', () => {
+  it('names the codes in the order given', () => {
+    expect(namedLocales(['sv', 'fi'], 'en')).toEqual([
+      { code: 'sv', name: 'Swedish' },
+      { code: 'fi', name: 'Finnish' }
+    ]);
   });
 });
 

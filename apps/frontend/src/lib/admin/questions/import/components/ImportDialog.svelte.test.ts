@@ -170,7 +170,7 @@ describe('ImportDialog: choosing a file', () => {
     const input = byTestId<HTMLInputElement>(target, 'admin-import-file')!;
     expect(input.type).toBe('file');
     expect(input.accept).toBe(
-      '.json,.csv,.xlsx,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.csv,text/csv,.json,application/json'
     );
     expect(input.required).toBe(true);
     expect(dialog.textContent).toContain(`${I}.import.file.hint${JSON.stringify({ maxMb: 5, maxRows: 5000 })}`);

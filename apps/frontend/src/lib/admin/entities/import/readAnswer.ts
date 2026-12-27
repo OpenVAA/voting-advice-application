@@ -1,9 +1,9 @@
-import { isPlainObject } from '@openvaa/app-shared';
+import { decodeTextList, isPlainObject } from '@openvaa/app-shared';
 import { getDefaultSelectionBounds, getEffectiveSelectionBounds, QUESTION_TYPE } from '@openvaa/data';
 import type { ImportQuestion } from './entityImportContext';
 
 /**
- * The value an import gives as the answer to a question. A table cell holds text, so a text is read as the type the question asks for: a number, `TRUE` or `FALSE`, or a JSON list; a value of that type is taken as it is. The database checks the same and decides.
+ * The value an import gives as the answer to a question. A table cell holds text, so a text is read as the type the question asks for: a number, `TRUE` or `FALSE`, or a list of choices, as JSON or separated by commas; a value of that type is taken as it is. The database checks the same and decides.
  * @param question - The question.
  * @param value - The value the file gave.
  * @returns The answer, or `undefined` for a value the question does not take. An image is never taken.
@@ -33,7 +33,7 @@ export function readAnswer({ type, choices, min, max }: ImportQuestion, value: u
     }
     case QUESTION_TYPE.MultipleChoiceCategorical:
     case QUESTION_TYPE.PreferenceOrder: {
-      const ids = listOf(value)?.map(choiceId);
+      const ids = (typeof value === 'string' ? decodeTextList(value) : listOf(value))?.map(choiceId);
       if (!ids || !ids.every((id) => id !== undefined && choices.includes(id)) || new Set(ids).size !== ids.length)
         return undefined;
       const bounds = getEffectiveSelectionBounds(

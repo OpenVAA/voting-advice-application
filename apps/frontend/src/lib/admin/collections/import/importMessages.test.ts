@@ -73,7 +73,7 @@ describe('catalogue coverage', () => {
   });
 
   it.each(OWN_NOTICE_CODES)('words the notice %s with its own key', (code) => {
-    expect(noticeMessage({ code, params: {} }, CTX)).toMatch(new RegExp(`^${N}\\.${code}(\\{|$)`));
+    expect(noticeMessage({ code, params: { sheets: [] } }, CTX)).toMatch(new RegExp(`^${N}\\.${code}(\\{|$)`));
   });
 });
 
@@ -275,6 +275,15 @@ describe('noticeMessage parameters', () => {
     expect(languageList(['fi', 'da'], CTX)).toBe('Suomi and Danish');
   });
 
+  it('names and counts the sheets of skippedSheets', () => {
+    expect(notice({ code: 'skippedSheets', params: { sheets: ['Notes'] } })).toBe(
+      `${N}.skippedSheets{"count":1,"sheets":"Notes"}`
+    );
+    expect(notice({ code: 'skippedSheets', params: { sheets: ['Notes', 'Old'] } })).toBe(
+      `${N}.skippedSheets{"count":2,"sheets":"Notes and Old"}`
+    );
+  });
+
   it('maps the external id of scientificId to id', () => {
     expect(notice({ code: 'scientificId', params: { external_id: '1.2E+15' } })).toBe(
       `${N}.scientificId{"id":"1.2E+15"}`
@@ -306,6 +315,9 @@ describe('noticeMessage parameters', () => {
 describe('sourceLocation', () => {
   it('names a table row by its row, and a JSON item by its 1-based position in its collection', () => {
     expect(sourceLocation({ row: 4, position: 2 }, 'question', CTX)).toBe('adminApp.import.row.locationTable{"row":4}');
+    expect(sourceLocation({ row: 4, position: 2, place: { sheet: 'questions', row: 3 } }, 'question', CTX)).toBe(
+      'adminApp.import.row.locationSheet{"sheet":"questions","row":3}'
+    );
     expect(sourceLocation({ position: 2 }, 'category', CTX)).toBe(
       'adminApp.import.row.locationJson{"position":3,"collection":"adminApp.import.row.collectionCategories"}'
     );

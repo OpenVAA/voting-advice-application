@@ -16,6 +16,6 @@ export type {
   TableRowsOptions,
   TableRowsResult
 } from './columns';
-export { namedColumn } from './columns';
+export { decodeTextList, encodeTextList, namedColumn } from './columns';
 export { flattenTable } from './flattenTable';
 export { readTableRows, unflattenTable } from './unflattenTable';
