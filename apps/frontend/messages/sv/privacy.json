@@ -61,7 +61,7 @@
       },
       "title": "Användningsdata"
     },
-    "visitCount": "Applikationen kan räkna hur många gånger den besöks, oavsett vad du väljer om användningsdata. Endast antalet sparas, ingenting om dig. Den här webbläsarfliken kommer ihåg tills den stängs att dess besök har räknats.",
+    "visitCount": "Applikationen kan räkna hur många gånger den besöks, oavsett vad du väljer om användningsdata. Endast antalet sparas, ingenting om dig. En kaka som inte innehåller någon information om dig kommer ihåg att besöket har räknats, tills webbläsaren stängs.",
     "details": {
       "controllerTitle": "Vem ansvarar för dina uppgifter",
       "controller": "{name} är personuppgiftsansvarig för de personuppgifter som den här applikationen behandlar.",

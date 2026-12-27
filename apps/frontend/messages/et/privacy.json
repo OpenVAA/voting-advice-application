@@ -61,7 +61,7 @@
       },
       "title": "Kasutusandmed"
     },
-    "visitCount": "Rakendus võib loendada, mitu korda seda külastatakse, olenemata sellest, mida sa kasutusandmete kohta valid. Salvestatakse ainult arv, mitte midagi sinu kohta. See brauseri vahekaart mäletab kuni sulgemiseni, et selle külastus on loendatud.",
+    "visitCount": "Rakendus võib loendada, mitu korda seda külastatakse, olenemata sellest, mida sa kasutusandmete kohta valid. Salvestatakse ainult arv, mitte midagi sinu kohta. Küpsis, mis ei sisalda sinu kohta mingit teavet, mäletab kuni brauseri sulgemiseni, et külastus on loendatud.",
     "details": {
       "controllerTitle": "Kes vastutab teie andmete eest",
       "controller": "{name} on selle rakenduse töödeldavate isikuandmete vastutav töötleja.",

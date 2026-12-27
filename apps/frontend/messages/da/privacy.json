@@ -61,7 +61,7 @@
       },
       "title": "Brugsdata"
     },
-    "visitCount": "Applikationen kan tælle, hvor mange gange den besøges, uanset hvad du vælger om brugsdata. Kun antallet gemmes, intet om dig. Denne browserfane husker, indtil den lukkes, at dens besøg er talt.",
+    "visitCount": "Applikationen kan tælle, hvor mange gange den besøges, uanset hvad du vælger om brugsdata. Kun antallet gemmes, intet om dig. En cookie, der ikke indeholder oplysninger om dig, husker, at besøget er talt, indtil browseren lukkes.",
     "details": {
       "controllerTitle": "Hvem er ansvarlig for dine oplysninger",
       "controller": "{name} er dataansvarlig for de personoplysninger, som denne applikation behandler.",

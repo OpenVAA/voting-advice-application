@@ -61,7 +61,7 @@
       },
       "title": "Usage data"
     },
-    "visitCount": "The application may count how many times it is visited, whatever you choose about usage data. Only the number is stored, nothing about you. This browser tab remembers until it is closed that its visit was counted.",
+    "visitCount": "The application may count how many times it is visited, whatever you choose about usage data. Only the number is stored, nothing about you. A cookie that holds no information about you remembers that the visit was counted, until the browser is closed.",
     "details": {
       "controllerTitle": "Who is responsible for your data",
       "controller": "{name} is the controller of the personal data this application processes.",

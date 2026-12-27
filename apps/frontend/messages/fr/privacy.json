@@ -61,7 +61,7 @@
       },
       "title": "Données d’utilisation"
     },
-    "visitCount": "L’application peut compter le nombre de ses visites, quel que soit votre choix concernant les données d’utilisation. Seul le nombre est enregistré, rien à votre sujet. Cet onglet du navigateur retient jusqu’à sa fermeture que sa visite a été comptée.",
+    "visitCount": "L’application peut compter le nombre de ses visites, quel que soit votre choix concernant les données d’utilisation. Seul le nombre est enregistré, rien à votre sujet. Un cookie qui ne contient aucune information à votre sujet retient, jusqu’à la fermeture du navigateur, que la visite a été comptée.",
     "details": {
       "controllerTitle": "Qui est responsable de vos données",
       "controller": "{name} est le responsable du traitement des données personnelles que cette application traite.",
