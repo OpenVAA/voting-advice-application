@@ -3,7 +3,8 @@
 -- - count_program_call() - count a call of the program, and say whether it may be made
 -- - save_program_preview() - try a change, undo it and keep it for an hour
 -- - apply_program_preview() - make a change that was previewed
--- - program_policy_project on public.projects, program_policy_settings on public.app_settings - the settings a program does not change
+-- - enforce_program_project_columns on public.projects, enforce_program_app_settings on public.app_settings - the settings a program does not change
+-- - enforce_program_answers on public.candidates and public.organizations - the answers it does not change
 --
 -- A program has no other way to write content: private.program_request_kind lists these functions and none that writes at once. So the server can show the user what a change does before it is made, and what is made is what was tried.
 --
@@ -285,13 +286,46 @@ BEGIN
 END;
 $$;
 
-CREATE TRIGGER program_policy_project
+--------------------------------------------------------------------------------
+-- program_rule_answers: a program does not change what a candidate or an organization has answered to an opinion question
+--
+-- Neither the value nor the explanation of a stored answer is changed or removed. An answer to an opinion question that has none is added, and answers to the other questions are changed, as the user may. A question's category says whether it is one of opinion, and content_rule_question keeps a program from moving an answered question to another kind.
+--
+-- SECURITY DEFINER, so an answer counts whether or not the program may read its question. SQLSTATE OV024.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.program_rule_answers () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF private.current_program() IS NOT NULL AND EXISTS (
+    SELECT 1
+    FROM jsonb_each(NULLIF(OLD.answers, 'null'::jsonb)) AS a (question_id, answer)
+    JOIN public.questions q ON q.id = a.question_id::uuid
+    JOIN public.question_categories c ON c.id = q.category_id
+    WHERE c.category_type = 'opinion'
+      AND a.answer IS DISTINCT FROM NEW.answers -> a.question_id
+  ) THEN
+    RAISE EXCEPTION 'A connected program does not change stored answers to opinion questions' USING ERRCODE = 'OV024';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER enforce_program_project_columns
 BEFORE UPDATE ON public.projects FOR EACH ROW
 EXECUTE FUNCTION private.program_rule_project ();
 
 CREATE TRIGGER enforce_program_app_settings
 BEFORE INSERT OR UPDATE ON public.app_settings FOR EACH ROW
 EXECUTE FUNCTION private.program_rule_settings ();
+
+CREATE TRIGGER enforce_program_answers
+AFTER UPDATE ON public.candidates FOR EACH ROW WHEN (OLD.answers IS DISTINCT FROM NEW.answers)
+EXECUTE FUNCTION private.program_rule_answers ();
+
+CREATE TRIGGER enforce_program_answers
+AFTER UPDATE ON public.organizations FOR EACH ROW WHEN (OLD.answers IS DISTINCT FROM NEW.answers)
+EXECUTE FUNCTION private.program_rule_answers ();
 
 REVOKE
 EXECUTE ON FUNCTION public.count_program_call (),
@@ -302,8 +336,9 @@ private.purge_program_previews (),
 private.store_program_preview (uuid, text, jsonb),
 private.take_program_preview (uuid, uuid),
 private.program_change_max_bytes (),
-private.program_policy_project (),
-private.program_policy_settings ()
+private.program_rule_project (),
+private.program_rule_settings (),
+private.program_rule_answers ()
 FROM
   PUBLIC,
   anon,

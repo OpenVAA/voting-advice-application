@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- What a connected program may change, and only as it was previewed
 --
--- WHAT IT ADDS. The table private.program_previews and the functions count_program_call, save_program_preview and apply_program_preview, with their helpers; the count of a program's calls on private.program_access; `program_calls_per_minute` and `program_change_max_bytes` on private.deployment_settings; triggers that keep a program from every setting of a project but its languages and from the app settings outside a list; the action `program.change` in the audit log.
+-- WHAT IT ADDS. The table private.program_previews, with an hourly job that deletes the old ones, and the functions count_program_call, save_program_preview and apply_program_preview, with their helpers; `program_calls_per_minute` and `program_change_max_bytes` on private.deployment_settings; triggers that keep a program from every setting of a project but its languages and from the app settings outside a list, and from stored answers to opinion questions; the action `program.change` in the audit log.
 --
 -- WHAT IT CHANGES. A program can no longer call admin_import_project. It previews a change and applies that preview.
 --
@@ -312,13 +312,46 @@ BEGIN
 END;
 $$;
 
-CREATE TRIGGER program_policy_project
+--------------------------------------------------------------------------------
+-- program_rule_answers: a program does not change what a candidate or an organization has answered to an opinion question
+--
+-- Neither the value nor the explanation of a stored answer is changed or removed. An answer to an opinion question that has none is added, and answers to the other questions are changed, as the user may. A question's category says whether it is one of opinion, and content_rule_question keeps a program from moving an answered question to another kind.
+--
+-- SECURITY DEFINER, so an answer counts whether or not the program may read its question. SQLSTATE OV024.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.program_rule_answers () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF private.current_program() IS NOT NULL AND EXISTS (
+    SELECT 1
+    FROM jsonb_each(NULLIF(OLD.answers, 'null'::jsonb)) AS a (question_id, answer)
+    JOIN public.questions q ON q.id = a.question_id::uuid
+    JOIN public.question_categories c ON c.id = q.category_id
+    WHERE c.category_type = 'opinion'
+      AND a.answer IS DISTINCT FROM NEW.answers -> a.question_id
+  ) THEN
+    RAISE EXCEPTION 'A connected program does not change stored answers to opinion questions' USING ERRCODE = 'OV024';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER enforce_program_project_columns
 BEFORE UPDATE ON public.projects FOR EACH ROW
 EXECUTE FUNCTION private.program_rule_project ();
 
 CREATE TRIGGER enforce_program_app_settings
 BEFORE INSERT OR UPDATE ON public.app_settings FOR EACH ROW
 EXECUTE FUNCTION private.program_rule_settings ();
+
+CREATE TRIGGER enforce_program_answers
+AFTER UPDATE ON public.candidates FOR EACH ROW WHEN (OLD.answers IS DISTINCT FROM NEW.answers)
+EXECUTE FUNCTION private.program_rule_answers ();
+
+CREATE TRIGGER enforce_program_answers
+AFTER UPDATE ON public.organizations FOR EACH ROW WHEN (OLD.answers IS DISTINCT FROM NEW.answers)
+EXECUTE FUNCTION private.program_rule_answers ();
 
 REVOKE
 EXECUTE ON FUNCTION public.count_program_call (),
@@ -329,8 +362,9 @@ private.purge_program_previews (),
 private.store_program_preview (uuid, text, jsonb),
 private.take_program_preview (uuid, uuid),
 private.program_change_max_bytes (),
-private.program_policy_project (),
-private.program_policy_settings ()
+private.program_rule_project (),
+private.program_rule_settings (),
+private.program_rule_answers ()
 FROM
   PUBLIC,
   anon,

@@ -390,7 +390,8 @@ What it then reaches is what the user may do at that moment in those of the chos
 
 - Change anything but a project's content, its languages and its settings of the questions, matching, results, entity details, pages and header. Two triggers hold this, `enforce_program_project_columns` and `enforce_program_app_settings`.
 - Open or close the site, delete, invite, send mail, or change texts, images and branding.
-- Change what a question with stored answers asks. An administrator does that in the Admin App, where the change is confirmed.
+- Change or remove a stored answer of a candidate or an organization to an opinion question, or its explanation. The trigger `enforce_program_answers` refuses it with `OV024`. A program may add an answer where there is none, and change the answers to other questions.
+- Change what the stored answers to a question mean, such as its type, choices or scope. An administrator does that in the Admin App, where the change is confirmed. A new wording is possible, after a preview that warns of it.
 
 **Limits.** `private.deployment_settings` holds two: `program_calls_per_minute` (120), for each program and user, past which the server answers 429, and `program_change_max_bytes` (2,000,000), the largest change that can be previewed. The server's own limit of 512 KB on a request comes before the latter.
 

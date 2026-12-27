@@ -55,13 +55,18 @@ describe('previewingClient', () => {
     ]);
   });
 
-  it('answers a refusal as the write would, and records a change that is too large', async () => {
+  it('answers a refusal as the write would, and records what only a program is refused for', async () => {
     const refused = writerWith(clientOf({ error: { code: 'OV007' } }));
     expect(await refused.writer.saveAppSettings([], [])).toEqual({ type: 'changed' });
-    expect(refused.preview).toEqual({ tooLarge: false });
+    expect(refused.preview).toEqual({ latest: undefined });
     const large = writerWith(clientOf({ error: { code: '54000' } }));
     expect(await large.writer.saveAppSettings([], [])).toEqual({ type: 'failure' });
-    expect(large.preview).toEqual({ tooLarge: true });
+    expect(large.preview).toEqual({ latest: { type: 'tooLarge' } });
+    const opinions = writerWith(clientOf({ error: { code: 'OV024' } }));
+    expect(await opinions.writer.importProject({ items: {}, versions: [], confirmed: [] })).toEqual({
+      type: 'failure'
+    });
+    expect(opinions.preview).toEqual({ latest: { type: 'changesOpinions' } });
   });
 
   it('lets every other call go on, for the database to refuse', async () => {
@@ -89,7 +94,11 @@ describe('applyProgramPreview', () => {
 
   it('says that the languages were changed', async () => {
     const client = clientOf({ data: { change: 'admin_save_project_settings', result: null } });
-    expect(await applyProgramPreview(client, PROJECT, 'v-1')).toEqual({ type: 'applied', languages: true, counts: null });
+    expect(await applyProgramPreview(client, PROJECT, 'v-1')).toEqual({
+      type: 'applied',
+      languages: true,
+      counts: null
+    });
   });
 
   it.each([

@@ -29,8 +29,10 @@ const AppliedPreviewSchema = z.object({
   result: z.object({ created: z.number(), updated: z.number() }).nullable()
 });
 
-/** What a client of {@link previewingClient} has previewed. */
-export type PreviewRecord = { id?: string; tooLarge?: boolean };
+/** What a client of {@link previewingClient} has previewed. `latest`: what became of its latest preview, not set when the database refused it as it would the write itself. */
+export type PreviewRecord = {
+  latest?: { type: 'saved'; id: string } | { type: 'tooLarge' } | { type: 'changesOpinions' };
+};
 
 /**
  * What applying a preview did.
@@ -60,7 +62,7 @@ export function previewingClient(client: Client): { client: Client; preview: Pre
       p_arguments: given as Json
     });
     if (error) {
-      preview.tooLarge = error.code === TOO_LARGE;
+      preview.latest = refusedToPrograms(error);
       return { data: null, error };
     }
     const { id, result } = SavedPreviewSchema.parse(data);

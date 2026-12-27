@@ -512,6 +512,296 @@ SELECT
     'CHANGES: the user changes those settings as before'
   );
 
+-- =====================================================================
+-- Section 4: the answers to opinion questions
+-- =====================================================================
+SELECT
+  reset_role ();
+
+INSERT INTO
+  public.question_categories (id, project_id, category_type, name)
+VALUES
+  (
+    'ffffffff-0000-0000-0000-0000000000c1',
+    test_id ('project_a'),
+    'opinion',
+    '{"en": "Opinions"}'
+  ),
+  (
+    'ffffffff-0000-0000-0000-0000000000c2',
+    test_id ('project_a'),
+    'info',
+    '{"en": "Details"}'
+  );
+
+INSERT INTO
+  public.questions (
+    id,
+    project_id,
+    external_id,
+    category_id,
+    type,
+    name,
+    choices
+  )
+VALUES
+  (
+    'ffffffff-0000-0000-0000-0000000000a1',
+    test_id ('project_a'),
+    'q_opinion',
+    'ffffffff-0000-0000-0000-0000000000c1',
+    'singleChoiceCategorical',
+    '{"en": "Which?"}',
+    '[{"id": "1", "label": {"en": "This"}}, {"id": "2", "label": {"en": "That"}}]'
+  ),
+  (
+    'ffffffff-0000-0000-0000-0000000000a2',
+    test_id ('project_a'),
+    'q_open',
+    'ffffffff-0000-0000-0000-0000000000c1',
+    'singleChoiceCategorical',
+    '{"en": "Which other?"}',
+    '[{"id": "1", "label": {"en": "This"}}, {"id": "2", "label": {"en": "That"}}]'
+  ),
+  (
+    'ffffffff-0000-0000-0000-0000000000a3',
+    test_id ('project_a'),
+    'q_info',
+    'ffffffff-0000-0000-0000-0000000000c2',
+    'text',
+    '{"en": "Occupation"}',
+    NULL
+  );
+
+UPDATE public.candidates
+SET
+  answers = '{"ffffffff-0000-0000-0000-0000000000a1": {"value": "1"}, "ffffffff-0000-0000-0000-0000000000a3": {"value": "Old"}}'
+WHERE
+  id = test_id ('candidate_a');
+
+UPDATE public.organizations
+SET
+  answers = '{"ffffffff-0000-0000-0000-0000000000a1": {"value": "1"}}'
+WHERE
+  id = test_id ('org_a');
+
+-- The import that gives one candidate or organization of the project one answer.
+CREATE FUNCTION pg_temp.new_answer (
+  p_collection text,
+  p_entity text,
+  p_question text,
+  p_answer jsonb
+) RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT jsonb_build_object(
+    'p_data', jsonb_build_object(p_collection, jsonb_build_array(
+      jsonb_build_object('external_id', e.external_id, 'answers', jsonb_build_object(p_question, p_answer))
+    )),
+    'p_versions', jsonb_build_array(jsonb_build_object(
+      'kind', left(p_collection, -1), 'external_id', e.external_id, 'updated_at', e.updated_at
+    ))
+  )
+  FROM (
+    SELECT id, external_id, updated_at FROM public.candidates
+    UNION ALL
+    SELECT id, external_id, updated_at FROM public.organizations
+  ) AS e
+  WHERE e.id = test_id(p_entity);
+$fn$;
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  is (
+    pg_temp.preview (
+      'admin_import_project',
+      pg_temp.new_answer (
+        p_collection,
+        p_entity,
+        p_question,
+        p_answer::jsonb
+      )
+    ),
+    p_expected,
+    'CHANGES: ' || p_what
+  )
+FROM
+  (
+    VALUES
+      (
+        'candidates',
+        'candidate_a',
+        'q_opinion',
+        '{"value": "2"}',
+        'OV024',
+        'a candidate''s answer to an opinion question is not changed'
+      ),
+      (
+        'candidates',
+        'candidate_a',
+        'q_opinion',
+        '{"value": "1", "info": {"en": "Mine"}}',
+        'OV024',
+        'nor the explanation of one'
+      ),
+      (
+        'candidates',
+        'candidate_a',
+        'q_opinion',
+        'null',
+        'OV024',
+        'nor is one removed'
+      ),
+      (
+        'organizations',
+        'org_a',
+        'q_opinion',
+        '{"value": "2"}',
+        'OV024',
+        'nor an organization''s'
+      ),
+      (
+        'candidates',
+        'candidate_a',
+        'q_opinion',
+        '{"value": "1"}',
+        'none',
+        'the same answer passes'
+      ),
+      (
+        'candidates',
+        'candidate_a',
+        'q_open',
+        '{"value": "2"}',
+        'none',
+        'an opinion question without an answer is answered'
+      ),
+      (
+        'candidates',
+        'candidate_a',
+        'q_info',
+        '{"value": "New"}',
+        'none',
+        'an answer to another question is changed'
+      )
+  ) AS c (
+    p_collection,
+    p_entity,
+    p_question,
+    p_answer,
+    p_expected,
+    p_what
+  );
+
+SELECT
+  is (
+    pg_temp.preview (
+      'admin_import_project',
+      jsonb_build_object(
+        'p_data',
+        '{"candidates": [{"external_id": "c_new", "first_name": "New", "last_name": "Person", "answers": {"q_opinion": {"value": "2"}}}]}'::jsonb,
+        'p_versions',
+        '[{"kind": "candidate", "external_id": "c_new", "updated_at": null}]'::jsonb
+      )
+    ),
+    'none',
+    'CHANGES: a new candidate is added with answers'
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a', NULL);
+
+SELECT
+  is (
+    pg_temp.refusal (
+      format(
+        'SELECT public.admin_import_project(%L, %L, %L)',
+        test_id ('project_a'),
+        a -> 'p_data',
+        a -> 'p_versions'
+      )
+    ),
+    'none',
+    'CHANGES: the user changes such an answer as before'
+  )
+FROM
+  pg_temp.new_answer (
+    'candidates',
+    'candidate_a',
+    'q_opinion',
+    '{"value": "2"}'
+  ) AS a;
+
+-- The new wording of a question, whose external id is given.
+SELECT
+  reset_role ();
+
+CREATE FUNCTION pg_temp.new_wording (p_external_id text) RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT jsonb_build_object(
+    'p_data', jsonb_build_object('questions', jsonb_build_array(jsonb_build_object('external_id', external_id, 'name', '{"en": "Reworded?"}'::jsonb))),
+    'p_versions', jsonb_build_array(jsonb_build_object('kind', 'question', 'external_id', external_id, 'updated_at', updated_at))
+  )
+  FROM public.questions
+  WHERE external_id = p_external_id;
+$fn$;
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  pg_temp.note_preview (
+    'answered before',
+    'admin_import_project',
+    pg_temp.new_wording ('q_opinion')
+  );
+
+SELECT
+  is (
+    pg_temp.apply ('answered before'),
+    'none',
+    'CHANGES: a question that had answers when the preview was made is reworded'
+  );
+
+SELECT
+  pg_temp.note_preview (
+    'still unanswered',
+    'admin_import_project',
+    pg_temp.new_wording ('q_open')
+  );
+
+SELECT
+  is (
+    pg_temp.apply ('still unanswered'),
+    'none',
+    'CHANGES: so is one that still has none'
+  );
+
+SELECT
+  pg_temp.note_preview (
+    'answered since',
+    'admin_import_project',
+    pg_temp.new_wording ('q_open')
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE public.candidates
+SET
+  answers = answers || '{"ffffffff-0000-0000-0000-0000000000a2": {"value": "1"}}'
+WHERE
+  id = test_id ('candidate_a');
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  is (
+    pg_temp.apply ('answered since'),
+    'OV007',
+    'CHANGES: a preview is refused when a question of it has been answered since'
+  );
+
 SELECT
   reset_role ();
 
@@ -533,7 +823,7 @@ SELECT
   );
 
 -- =====================================================================
--- Section 4: the count of a program's calls
+-- Section 5: the count of a program's calls
 -- =====================================================================
 SELECT
   reset_role ();

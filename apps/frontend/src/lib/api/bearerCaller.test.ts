@@ -204,9 +204,10 @@ describe('a program’s changes', () => {
     expect(await preview({}, {})).toEqual({ type: 'unchanged' });
   });
 
-  it('are refused with the Command’s own reason, or as too large', async () => {
+  it('are refused with the Command’s own reason, as too large, or as a change of opinions', async () => {
     expect(await preview({ error: { code: '42501' } })).toMatchObject({ type: 'refused', result: { status: 403 } });
     expect(await preview({ error: { code: '54000' } })).toEqual({ type: 'tooLarge' });
+    expect(await preview({ error: { code: 'OV024' } })).toEqual({ type: 'changesOpinions' });
   });
 
   it('are not previewed for any other Command', async () => {

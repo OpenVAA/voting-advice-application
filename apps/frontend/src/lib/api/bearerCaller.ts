@@ -26,12 +26,14 @@ export type { ApplyPreviewOutcome };
  * - `previewed`: the change is possible, has been undone, and is kept for an hour under `previewId`. `data` is what the Command answers once it is made.
  * - `unchanged`: there is nothing to change.
  * - `tooLarge`: the change is larger than the deployment lets a program make at once.
+ * - `changesOpinions`: the change would alter or remove a stored answer to an opinion question, which no program may.
  * - `refused`: the change cannot be made, for the reason in `result`.
  */
 export type PreviewOutcome =
   | { type: 'previewed'; previewId: string; data: CommandData }
   | { type: 'unchanged' }
   | { type: 'tooLarge' }
+  | { type: 'changesOpinions' }
   | { type: 'refused'; result: PreviewRefusal };
 
 /** What a Command answers when it did not do what it was asked. */
@@ -85,7 +87,7 @@ export async function readBearerCaller({
   const verified = await verifyAccessToken(token, { programSecret: env.CONNECTED_PROGRAMS_SECRET?.trim() });
   if (!verified) return undefined;
   const { client, userId, clientId } = verified;
-  if (clientId !== null && !isSwitchedOn(env.CONNECTED_PROGRAMS)) return undefined;
+  if (clientId !== null && !programsSwitchedOn()) return undefined;
   if (clientId !== null) {
     const admitted = await countProgramCall(client);
     if (admitted === undefined) return undefined;
@@ -122,8 +124,9 @@ export async function readBearerCaller({
       if (!locales) return { type: 'refused', result: commandError(500) };
       const { client: previewing, preview } = previewingClient(client);
       const writer = createAdminWriter({ fetch, client: previewing, projectId });
-      const result = await previewAgentCommand(name, payload, contextOf(projectId, locales, writer));
-      if (preview.tooLarge) return { type: 'tooLarge' };
+      const result = await previewCommandForProgram(name, payload, contextOf(projectId, locales, writer));
+      const { latest } = preview;
+      if (latest && latest.type !== 'saved') return latest;
       if (result.type !== 'success') return isNothing(result) ? { type: 'unchanged' } : { type: 'refused', result };
       return latest ? { type: 'previewed', previewId: latest.id, data: result.data } : { type: 'unchanged' };
     },
