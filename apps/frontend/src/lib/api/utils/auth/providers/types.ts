@@ -108,6 +108,9 @@ export interface TokenExchangeParams {
 
   /** The redirect URI that was used in the authorization request (must match). */
   redirectUri: string;
+
+  /** The flow's state as the provider returned it; the PKCE code verifier is derived from it. */
+  state: string;
 }
 
 /**
@@ -135,6 +138,8 @@ export type IdTokenClaimsResult =
         identifier: string;
         /** All extracted claims as key-value pairs, as specified by `AuthConfig.extractClaims`. */
         extractedClaims: Record<string, string>;
+        /** The token's `nonce` claim, when it carries one. The callback compares it with the nonce the flow was started with. */
+        nonce?: string;
       };
     }
   | {

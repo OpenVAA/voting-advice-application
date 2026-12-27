@@ -341,7 +341,12 @@ async function verifyJwt(jwt: string): Promise<jose.JWTPayload> {
     Deno.env.get('IDENTITY_PROVIDER_ISSUER')
   );
 
-  const { payload } = await jose.jwtVerify(jwt, jose.createRemoteJWKSet(new URL(jwksUri)), { audience, issuer });
+  const { payload } = await jose.jwtVerify(jwt, jose.createRemoteJWKSet(new URL(jwksUri)), {
+    audience,
+    issuer,
+    // A token signed any other way is refused, whatever the key set offers.
+    algorithms: ['RS256']
+  });
 
   return payload;
 }

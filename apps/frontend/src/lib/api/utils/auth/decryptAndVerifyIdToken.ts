@@ -95,6 +95,9 @@ export const defaultOptions: DecryptAndVerifyOptions = {
   }
 };
 
+/** The signature algorithms an ID token may use. A token signed any other way is refused, whatever the key set offers. */
+const ID_TOKEN_SIGNATURE_ALGORITHMS = ['RS256'];
+
 /**
  * Decrypt a JWE-wrapped OIDC ID token and verify the enclosed JWT.
  *
@@ -160,7 +163,7 @@ export async function decryptAndVerifyIdToken(
     new TextDecoder().decode(plaintext),
     // `[jose.customFetch]` is NOT an optimisation and must not be dropped as one. jose retrieves the key set through this hook, and its own retrieval failures carry `ERR_JOSE_GENERIC` -- the code of its BASE error class, which names no stage, no variable and no remedy. `fetchJwksLeakSafe` classifies the response before jose's two throw sites can, turning the one uncoded stage in this pipeline into `ERR_JWKS_URI_HTTP_STATUS` / `ERR_JWKS_URI_NOT_JSON` / `ERR_JWKS_URI_UNREACHABLE`, each naming `IDENTITY_PROVIDER_JWKS_URI`. Without it, a wrong JWKS URI produces a log line that names nothing; see `fetchJwksLeakSafe.ts`.
     jose.createRemoteJWKSet(new URL(publicSignatureJWKSetUri), { [jose.customFetch]: fetchJwksLeakSafe }),
-    { audience, issuer }
+    { audience, issuer, algorithms: ID_TOKEN_SIGNATURE_ALGORITHMS }
   );
   return payload;
 }
