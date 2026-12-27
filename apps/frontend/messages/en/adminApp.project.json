@@ -46,7 +46,7 @@
         "notOnSheet": "The sheet {sheet} has no row with this external_id. Add the row there first.",
         "referenceList": "One or more external_ids of the sheet {sheet}, separated by commas, such as area-1, area-2.",
         "choiceList": "One or more of these, separated by commas: {values}. Empty means all.",
-        "severalChoices": "Write the ids of the choices, separated by commas:",
+        "severalChoices": "Write the ids of the choices, separated by commas.",
         "choicesOnSheet": "The sheet {sheet} says what each choice means.",
         "choiceValue": "The place of the choice on the scale, such as 1, 2, 3. Leave every value empty to number them in order.",
         "date": "A date, such as 2027-04-18.",

@@ -184,6 +184,9 @@ describe('projectWorkbook', () => {
       expect(promptOf({ choices })).toBe(
         'Lower?\nadminApp.project.workbook.checks.choicesOnSheet{"sheet":"questions"}'
       );
+      expect(promptOf({ choices, type: 'multipleChoiceCategorical' })).toBe(
+        'Lower?\nadminApp.project.workbook.checks.severalChoices\nadminApp.project.workbook.checks.choicesOnSheet{"sheet":"questions"}'
+      );
     });
   });
 

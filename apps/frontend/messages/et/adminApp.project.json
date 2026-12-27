@@ -46,7 +46,7 @@
         "notOnSheet": "Lehel {sheet} ei ole selle external_id-ga rida. Lisa rida kõigepealt sinna.",
         "referenceList": "Üks või mitu lehe {sheet} external_id-d, komadega eraldatud, näiteks area-1, area-2.",
         "choiceList": "Üks või mitu järgmistest, komadega eraldatud: {values}. Tühi tähendab kõiki.",
-        "severalChoices": "Kirjuta valikute tunnused, komadega eraldatud:",
+        "severalChoices": "Kirjuta valikute tunnused, komadega eraldatud.",
         "choicesOnSheet": "Leht {sheet} selgitab, mida iga valik tähendab.",
         "choiceValue": "Valiku koht skaalal, näiteks 1, 2, 3. Jäta kõik väärtused tühjaks, et need järjest nummerdada.",
         "date": "Kuupäev, näiteks 2027-04-18.",

@@ -180,8 +180,16 @@ async function readWorkbook(
   if (places.length > limits.maxRows) return tooManyRows(limits);
   if (!result.success) return fileIssues(result.issues);
   if (places.length === 0) return empty();
-  result.issues.push(...misplacedDates(format, sheets, dateCells, places));
+  const refused = new Set(result.issues.map(cellOf));
+  result.issues.push(
+    ...misplacedDates(format, sheets, dateCells, places).filter((issue) => !refused.has(cellOf(issue)))
+  );
   return { type: 'parsed', fileName, fileFormat: 'xlsx', rows: places.length, places, result };
+}
+
+/** The key of the cell an issue is about. */
+function cellOf({ row, column }: InterchangeIssue): string {
+  return `${row}:${column}`;
 }
 
 /**

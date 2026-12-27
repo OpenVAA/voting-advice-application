@@ -46,7 +46,7 @@
         "notOnSheet": "Arket {sheet} har ingen række med dette external_id. Tilføj først rækken der.",
         "referenceList": "Et eller flere external_id fra arket {sheet}, adskilt med kommaer, for eksempel area-1, area-2.",
         "choiceList": "En eller flere af disse, adskilt med kommaer: {values}. Tomt betyder alle.",
-        "severalChoices": "Skriv svarmulighedernes id, adskilt med kommaer:",
+        "severalChoices": "Skriv svarmulighedernes id, adskilt med kommaer.",
         "choicesOnSheet": "Arket {sheet} forklarer, hvad hver svarmulighed betyder.",
         "choiceValue": "Svarmulighedens plads på skalaen, for eksempel 1, 2, 3. Lad alle værdier være tomme for at nummerere dem i rækkefølge.",
         "date": "En dato, for eksempel 2027-04-18.",

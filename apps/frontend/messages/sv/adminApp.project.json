@@ -46,7 +46,7 @@
         "notOnSheet": "Bladet {sheet} har ingen rad med detta external_id. Lägg till raden där först.",
         "referenceList": "Ett eller flera external_id från bladet {sheet}, åtskilda med kommatecken, till exempel area-1, area-2.",
         "choiceList": "Ett eller flera av dessa, åtskilda med kommatecken: {values}. Tomt betyder alla.",
-        "severalChoices": "Skriv alternativens id, åtskilda med kommatecken:",
+        "severalChoices": "Skriv alternativens id, åtskilda med kommatecken.",
         "choicesOnSheet": "Bladet {sheet} förklarar vad varje alternativ betyder.",
         "choiceValue": "Alternativets plats på skalan, till exempel 1, 2, 3. Lämna alla värden tomma för att numrera dem i ordning.",
         "date": "Ett datum, till exempel 2027-04-18.",

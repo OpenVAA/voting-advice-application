@@ -46,7 +46,7 @@
         "notOnSheet": "D’Blat {sheet} huet keng Zeil mat dëser external_id. Setzt d’Zeil als Éischt do derbäi.",
         "referenceList": "Eng oder méi external_id vum Blat {sheet}, mat Kommae getrennt, zum Beispill area-1, area-2.",
         "choiceList": "Een oder méi vun dësen, mat Kommae getrennt: {values}. Eidel heescht all.",
-        "severalChoices": "Schreift d’IDe vun den Optiounen, mat Kommae getrennt:",
+        "severalChoices": "Schreift d’IDe vun den Optiounen, mat Kommae getrennt.",
         "choicesOnSheet": "D’Blat {sheet} erkläert, wat all Optioun heescht.",
         "choiceValue": "D’Plaz vun der Optioun op der Skala, zum Beispill 1, 2, 3. Loosst all d’Wäerter eidel, fir se der Rei no ze nummeréieren.",
         "date": "En Datum, zum Beispill 2027-04-18.",

@@ -46,7 +46,7 @@
         "notOnSheet": "Välilehdellä {sheet} ei ole riviä, jolla on tämä external_id. Lisää rivi ensin sinne.",
         "referenceList": "Yksi tai useampi välilehden {sheet} external_id pilkuin erotettuna, esimerkiksi area-1, area-2.",
         "choiceList": "Yksi tai useampi näistä pilkuin erotettuna: {values}. Tyhjä tarkoittaa kaikkia.",
-        "severalChoices": "Kirjoita vaihtoehtojen tunnisteet pilkuin erotettuna:",
+        "severalChoices": "Kirjoita vaihtoehtojen tunnisteet pilkuin erotettuna.",
         "choicesOnSheet": "Välilehdellä {sheet} kerrotaan, mitä kukin vaihtoehto tarkoittaa.",
         "choiceValue": "Vaihtoehdon paikka asteikolla, esimerkiksi 1, 2, 3. Jätä kaikki arvot tyhjiksi, niin ne numeroidaan järjestyksessä.",
         "date": "Päivämäärä, esimerkiksi 2027-04-18.",

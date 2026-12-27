@@ -46,7 +46,7 @@
         "notOnSheet": "La feuille {sheet} n’a pas de ligne avec cet external_id. Ajoutez-y d’abord la ligne.",
         "referenceList": "Un ou plusieurs external_id de la feuille {sheet}, séparés par des virgules, par exemple area-1, area-2.",
         "choiceList": "Une ou plusieurs de ces valeurs, séparées par des virgules : {values}. Vide signifie toutes.",
-        "severalChoices": "Écrivez les identifiants des choix, séparés par des virgules :",
+        "severalChoices": "Écrivez les identifiants des choix, séparés par des virgules.",
         "choicesOnSheet": "La feuille {sheet} explique ce que signifie chaque choix.",
         "choiceValue": "La place du choix sur l’échelle, par exemple 1, 2, 3. Laissez toutes les valeurs vides pour les numéroter dans l’ordre.",
         "date": "Une date, par exemple 2027-04-18.",

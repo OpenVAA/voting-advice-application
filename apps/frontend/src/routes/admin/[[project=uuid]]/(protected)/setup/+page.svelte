@@ -26,7 +26,7 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
   // `t`, `getRoute` and `track` are stable references.
   const { t, getRoute, track } = getAdminContext();
 
-  /** Whether the page was loaded anew after a setup, and shows what to do next in place of the wizard. Read from the address, so that the server renders it. */
+  /** Whether the page was loaded anew after a setup, and shows what to do next in place of the wizard. Read from the address at once, so that the wizard is not shown first. */
   let done = $state(page.url.searchParams.has('created'));
   /** Whether the setup is told in the status line, which has to be on the page, empty, before its message. */
   let announced = $state(false);

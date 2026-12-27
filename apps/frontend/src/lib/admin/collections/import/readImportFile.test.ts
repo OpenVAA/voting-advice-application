@@ -296,6 +296,21 @@ describe('readImportFile of a workbook with a sheet per collection', () => {
     expect(read.places![2]).toMatchObject({ sheet: 'constituencies', row: 3 });
   });
 
+  it.each([
+    ['type', 'invalid_value'],
+    ['sort_order', 'invalid_number']
+  ])('answers one issue for a date cell in %s, which the parse refuses itself', async (field, code) => {
+    const read = await readSheets({
+      questions: [
+        ['external_id', 'name.en', field],
+        ['q1', 'Lower?', DATE]
+      ]
+    });
+    if (read.type !== 'parsed') throw new Error(JSON.stringify(read));
+    expect(read.result.issues).toMatchObject([{ code, row: 1, column: field }]);
+    expect(read.result.issues).toHaveLength(1);
+  });
+
   it('reads a date cell of a date field and of an answer', async () => {
     const read = await readSheets({
       elections: [
