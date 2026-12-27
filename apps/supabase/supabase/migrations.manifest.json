@@ -276,6 +276,10 @@
     {
       "file": "00068_drop_resolve_email_variables.sql",
       "sha256": "2edfd3d036862d3784073c28c3a8bd30c7aebc01fd4ca17d56057629e810f82e"
+    },
+    {
+      "file": "00069_anon_execute_administrative_functions.sql",
+      "sha256": "32ed5f8d44495427fe049963c10d212e9592a93288276dd0be758264c7d3bf29"
     }
   ]
 }

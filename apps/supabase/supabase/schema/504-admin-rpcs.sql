@@ -27,6 +27,12 @@ BEGIN
 END;
 $$;
 
+REVOKE
+EXECUTE ON FUNCTION public.merge_question_custom_data (uuid, jsonb)
+FROM
+  PUBLIC,
+  anon;
+
 GRANT
 EXECUTE ON FUNCTION public.merge_question_custom_data (uuid, jsonb) TO authenticated;
 
