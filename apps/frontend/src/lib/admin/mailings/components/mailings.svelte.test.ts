@@ -123,8 +123,8 @@ function previewing(...previews: Array<Partial<MailingPreview>>): void {
   for (const preview of previews)
     mocks.postAction.mockResolvedValueOnce({ type: 'success', data: { preview: { ...PREVIEW, ...preview } } });
 }
-async function renderSend(): Promise<void> {
-  await render(MailingSend, { mailing: DRAFT });
+async function renderSend(inactive?: boolean): Promise<void> {
+  await render(MailingSend, { mailing: DRAFT, inactive });
   await vi.waitFor(() => {
     flushSync();
     expect(byTestId('admin-mailing-count')).not.toBeNull();
@@ -254,7 +254,8 @@ describe('MailingSend', () => {
   it.each([
     ['notReady', { text_problems: [{ code: 'needs-account' as const, locale: 'en', variable: 'account.email' }] }],
     ['empty', { recipients: 0 }],
-    ['limit', { left: 1 }],
+    ['refusals.limit', { left: 1 }],
+    ['refusals.overLimit{"limit":1}', { left: 1, limit: 1 }],
     ['outdated', { updated_at: '2026-01-02T10:00:00Z' }]
   ])('cannot send: %s', async (reason, preview) => {
     previewing(preview);
@@ -263,6 +264,23 @@ describe('MailingSend', () => {
     expect(byTestId('admin-mailing-send')!.getAttribute('aria-disabled')).toBe('true');
     expect(byTestId('admin-mailing-reload') !== null).toBe(reason === 'outdated');
     if (reason === 'notReady') expect(text('admin-mailing-problems')).toContain('account.email');
+  });
+
+  it('cannot send while the project is suspended or archived, whatever else keeps it', async () => {
+    previewing({ recipients: 0 });
+    await renderSend(true);
+    expect(text('admin-mailing-blocked')).toContain('send.inactive');
+    expect(byTestId('admin-mailing-send')!.getAttribute('aria-disabled')).toBe('true');
+    await expectNoAxeViolations(document.body);
+  });
+
+  it.each([
+    ['the project’s own limit', undefined, 'send.limit{'],
+    ['the limit its account shares', true, 'send.limitShared{']
+  ] as const)('says what is left of %s', async (_case, shared, key) => {
+    previewing({ shared });
+    await renderSend();
+    expect(text('admin-mailing-limit')).toContain(key);
   });
 
   it('mails the copy to the administrator, or says why not', async () => {
@@ -313,6 +331,14 @@ describe('MailingProgress', () => {
     await press('admin-mailing-stop');
     await press('admin-mailing-stop-confirm');
     expect(mocks.postAction).toHaveBeenLastCalledWith('stop', {});
+  });
+
+  it('says why it stands still in a suspended project, where it can be stopped and not continued', async () => {
+    await render(MailingProgress, { mailing: { ...SENDING, stalled: true }, paused: true });
+    expect(text('admin-mailing-paused')).toContain('adminApp.mailings.progress.paused');
+    expect(byTestId('admin-mailing-continue')).toBeNull();
+    expect(byTestId('admin-mailing-stop')).not.toBeNull();
+    await expectNoAxeViolations(document.body);
   });
 
   it('moves focus to the page when the Stop button is gone, and leaves it when it is not', async () => {

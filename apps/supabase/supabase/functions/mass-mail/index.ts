@@ -22,6 +22,7 @@ import { serviceRoleKeys } from '../_shared/apiKeys.ts';
 import { secretClient } from '../_shared/clients.ts';
 import { jsonAnswer } from '../_shared/cors.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
+import { mailCounter } from '../_shared/mailCount.ts';
 import { sendMail, verifyTransport } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import { platformRequestOf } from '../_shared/platformCaller.ts';
@@ -51,6 +52,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     reachable: verifyTransport,
     send: sendMail,
     wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+    countMail: (projectId) => mailCounter(secretClient(), projectId),
     log
   });
   return jsonAnswer(answer.body, answer.status);

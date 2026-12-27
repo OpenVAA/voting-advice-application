@@ -252,19 +252,20 @@ describe('bindLog', () => {
 
 describe('sendLogged', () => {
   const LINE = { mail: 'signIn', locale: 'fi' };
+  async function countMail(): Promise<void> {}
 
   it('writes one sent line after the send resolved', async () => {
     const order: Array<unknown> = [];
-    await sendLogged({ log: (...args) => order.push(args) }, LINE, async () => order.push('send'));
+    await sendLogged({ log: (...args) => order.push(args), countMail }, LINE, async () => order.push('send'));
     expect(order).toStrictEqual(['send', ['mail', { event: 'mail', ...LINE, outcome: 'sent' }]]);
   });
 
   it('writes one failed line with the name and the code of the failure, and rejects with it', async () => {
     const lines: Array<unknown> = [];
     const refusal = Object.assign(new Error('refused someone@example.test'), { code: 'EENVELOPE' });
-    await expect(sendLogged({ log: (...args) => lines.push(args) }, LINE, () => Promise.reject(refusal))).rejects.toBe(
-      refusal
-    );
+    await expect(
+      sendLogged({ log: (...args) => lines.push(args), countMail }, LINE, () => Promise.reject(refusal))
+    ).rejects.toBe(refusal);
     expect(lines).toStrictEqual([
       ['mail', { event: 'mail', ...LINE, outcome: 'failed', name: 'Error', code: 'EENVELOPE' }]
     ]);
@@ -273,7 +274,7 @@ describe('sendLogged', () => {
   it('writes a send that throws before it answers as failed', async () => {
     const lines: Array<[string, LogFields | undefined]> = [];
     await expect(
-      sendLogged({ log: (message, fields) => lines.push([message, fields]) }, LINE, () => {
+      sendLogged({ log: (message, fields) => lines.push([message, fields]), countMail }, LINE, () => {
         throw new Error('no transport');
       })
     ).rejects.toThrow('no transport');
@@ -284,8 +285,33 @@ describe('sendLogged', () => {
     const deps = {
       log: () => {
         throw new Error('log down');
-      }
+      },
+      countMail
     };
     await expect(sendLogged(deps, LINE, async () => undefined)).resolves.toBeUndefined();
+  });
+
+  it('counts the mail by its kind, sent or failed', async () => {
+    const counted: Array<unknown> = [];
+    const deps = {
+      log: () => undefined,
+      countMail: async (...args: Array<unknown>) => void counted.push(args)
+    };
+    await sendLogged(deps, LINE, async () => undefined);
+    await expect(sendLogged(deps, LINE, () => Promise.reject(new Error('refused')))).rejects.toThrow('refused');
+    expect(counted).toStrictEqual([
+      ['signIn', 'sent'],
+      ['signIn', 'failed']
+    ]);
+  });
+
+  it('a mail that could not be counted is still sent, and the failure is logged', async () => {
+    const lines: Array<unknown> = [];
+    const deps = {
+      log: (...args: Array<unknown>) => void lines.push(args),
+      countMail: () => Promise.reject(Object.assign(new Error('no such function'), { code: 'PGRST202' }))
+    };
+    await expect(sendLogged(deps, LINE, async () => undefined)).resolves.toBeUndefined();
+    expect(lines.at(-1)).toStrictEqual(['the mail could not be counted', { name: 'Error', code: 'PGRST202' }]);
   });
 });

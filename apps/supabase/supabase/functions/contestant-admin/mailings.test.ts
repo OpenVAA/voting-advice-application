@@ -59,7 +59,7 @@ function run(
 ) {
   const answers: Partial<Record<ContestantAdminRpc, unknown>> = {
     admin_mailing_audience: AUDIENCE,
-    mail_allowance_left: 40,
+    mail_allowance: { left: 40, limit: 45, shared: true },
     mail_allowance_take: true,
     admin_mailing_start: { recipients: 2 },
     ...rpc
@@ -75,6 +75,7 @@ function run(
     sendMail: async (mail: OutgoingMail) => {
       mails.push(mail);
     },
+    countMail: async () => undefined,
     log: () => undefined
   } as unknown as ContestantAdminDeps & { rpc: ReturnType<typeof vi.fn> };
   const parsed = parseContestantAdminRequest({ operation, project_id: PROJECT, mailing_id: MAILING, ...fields });
@@ -95,8 +96,9 @@ describe('mailing-preview', () => {
         incomplete: 1,
         without_account: 1,
         locales: { fi: 1, en: 1 },
-        limit: 50,
+        limit: 45,
         left: 40,
+        shared: true,
         text_problems: [],
         people: [
           { name: 'ada X', email: 'ada@example.test' },
@@ -108,10 +110,22 @@ describe('mailing-preview', () => {
     });
   });
 
-  it('answers in the shape the Admin App reads', async () => {
-    const answer = await run('mailing-preview').answer;
-    expect('ok' in answer && answer.ok && MailingPreviewSchema.safeParse(answer.result).success).toBe(true);
+  it.each([true, false])('answers in the shape the Admin App reads, where the shared limit is %s', async (shared) => {
+    const answer = await run('mailing-preview', {}, { rpc: { mail_allowance: { left: 40, limit: 45, shared } } })
+      .answer;
+    if (!('ok' in answer) || !answer.ok) throw new Error('refused');
+    expect(MailingPreviewSchema.safeParse(answer.result).success).toBe(true);
+    expect('shared' in answer.result).toBe(shared);
   });
+
+  it.each([null, {}, { left: 40 }, { left: '40', limit: 45 }])(
+    'answers the internal error to the mail allowance %j',
+    async (allowance) => {
+      expect(await run('mailing-preview', {}, { rpc: { mail_allowance: allowance } }).answer).toEqual({
+        error: 'internal'
+      });
+    }
+  );
 
   it('names every problem of the texts', async () => {
     const templates = { fi: { subject: 'Hei {{candidate.nick}} {{account.email}}', body: '' } };
@@ -182,7 +196,7 @@ describe('announce', () => {
     expect(mails).toEqual([]);
   });
 
-  it.each(['empty', 'limit', 'changed'])('passes on the refusal %s', async (refused) => {
+  it.each(['empty', 'limit', 'changed', 'inactive'])('passes on the refusal %s', async (refused) => {
     const { answer } = run('announce', fields, { rpc: { admin_announcement_start: { refused } } });
     expect(await answer).toEqual({ ok: false, refused });
   });
@@ -254,7 +268,7 @@ describe('mailing-start', () => {
     expect(deps.rpc).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['changed', 'empty', 'limit'])("passes on the database's refusal %s", async (refused) => {
+  it.each(['changed', 'empty', 'limit', 'inactive'])("passes on the database's refusal %s", async (refused) => {
     expect(await run('mailing-start', confirmed, { rpc: { admin_mailing_start: { refused } } }).answer).toEqual({
       ok: false,
       refused

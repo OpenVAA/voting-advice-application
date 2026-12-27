@@ -18,7 +18,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (47);
+  plan (53);
 
 SELECT
   create_test_data ();
@@ -295,6 +295,7 @@ SELECT
       WHERE
         schemaname = 'storage'
         AND cmd = 'INSERT'
+        AND permissive = 'PERMISSIVE'
         AND COALESCE(with_check, '') LIKE '%public-assets%'
     ),
     'entity_insert_public_assets,project_insert_public_assets',
@@ -637,6 +638,7 @@ SELECT
             pg_policies
           WHERE
             schemaname = 'storage'
+            AND permissive = 'PERMISSIVE'
             AND cmd IN ('INSERT', 'UPDATE', 'DELETE')
         ) s
     )::integer,
@@ -669,7 +671,7 @@ SELECT
     'absence: no storage policy expression carries can_access_project, has_role, an identity comparison, a publication flag or an entity-type literal'
   );
 
--- 25. Every one of the fifteen reaches one of the two helpers.
+-- 25. Every one of the fifteen that grant reaches one of the two helpers. The one restrictive policy, the account's storage limit, grants nothing: 99s-account-usage-limits.test.sql pins it.
 SELECT
   is (
     (
@@ -679,10 +681,11 @@ SELECT
         pg_policies
       WHERE
         schemaname = 'storage'
+        AND permissive = 'PERMISSIVE'
         AND COALESCE(qual, '') || COALESCE(with_check, '') NOT LIKE '%storage_path_%'
     )::integer,
     0,
-    'routing: every storage policy reaches storage_path_can or storage_path_is_public, and none answers the authority question its own way'
+    'routing: every storage policy that grants reaches storage_path_can or storage_path_is_public, and none answers the authority question its own way'
   );
 
 -- 26. The storage-local publication helper is ABSENT from pg_proc, not merely unused, and no storage policy name carries an entity type. Test 11 makes the narrower claim about the public-bucket INSERT pair.
@@ -1311,6 +1314,49 @@ SELECT
 
 SELECT
   reset_role ();
+
+-- =====================================================================
+-- 48-53: a write goes into the project's folder in the canonical form of its id alone
+--
+-- A cast to uuid takes other forms of the id too, but files are counted and cleaned up under the canonical one. The caller may write in the canonical folder at each scope, as the tests above show.
+-- =====================================================================
+SELECT
+  is (
+    test_sqlstate_as (
+      c.name,
+      format(
+        'INSERT INTO storage.objects (id, bucket_id, name) VALUES (gen_random_uuid(), ''public-assets'', %L)',
+        p.folder || '/candidates/' || test_id ('candidate_a')::text || '/t48.jpg'
+      )
+    ),
+    '42501',
+    format(
+      'storage: %s is DENIED a write into the project folder written %s',
+      c.name,
+      p.form
+    )
+  )
+FROM
+  (
+    VALUES
+      ('candidate_a'),
+      ('admin_a')
+  ) AS c (name),
+  (
+    VALUES
+      (
+        'in upper case',
+        upper(test_id ('project_a')::text)
+      ),
+      (
+        'in braces',
+        '{' || test_id ('project_a')::text || '}'
+      ),
+      (
+        'without hyphens',
+        replace(test_id ('project_a')::text, '-', '')
+      )
+  ) AS p (form, folder);
 
 SELECT
   *

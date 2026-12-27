@@ -92,6 +92,7 @@
       "saveFirst": "Spara texterna för att se vem mejlet går till och för att skicka det.",
       "counting": "Räknar mottagarna…",
       "outdated": "Någon annan har ändrat texterna sedan sidan öppnades. Ladda om sidan för att se dem.",
+      "inactive": "Mejlet kan inte skickas medan projektet är pausat eller arkiverat. Utkastet finns kvar.",
       "contestants": {
         "candidate": [
           {
@@ -158,6 +159,7 @@
         }
       ],
       "limit": "Projektet har {left} av {limit} mejl per dygn kvar.",
+      "limitShared": "Kontots alla projekt har tillsammans {left} av {limit} mejl per dygn kvar.",
       "recipient": "Visa exemplaret till",
       "copy": "Mejlet som den här personen får det",
       "noCopy": "Den här personen skulle inte få mejlet: en personlig uppgift som texten använder saknas, eller så är texterna inte klara.",
@@ -194,7 +196,9 @@
       "noAddress": "Ditt eget konto har ingen adress som testet kan skickas till.",
       "empty": "Det finns ingen att skicka mejlet till.",
       "limit": "De mejl som är kvar i dag räcker inte. Välj en mindre grupp eller skicka i morgon.",
+      "overLimit": "Gruppen är större än de {limit} mejl som kan skickas per dygn. Välj en mindre grupp eller be supporten om en högre gräns.",
       "changed": "Inget skickades, eftersom gruppen har ändrats sedan den räknades. Stäng och börja om.",
+      "inactive": "Inget skickades, eftersom projektet är pausat eller arkiverat.",
       "failure": "Något gick fel. Försök igen."
     },
     "progress": {
@@ -222,6 +226,7 @@
         }
       ],
       "stalled": "Utskicket har stått stilla i några minuter. Fortsätt det: ingen får mejlet två gånger.",
+      "paused": "Utskicket står stilla, eftersom projektet är pausat eller arkiverat. Det kan fortsättas när projektet är aktivt igen, och ingen får mejlet två gånger.",
       "continue": "Fortsätt utskicket",
       "stop": "Stoppa utskicket",
       "stopTitle": "Stoppa utskicket av mejlet?",

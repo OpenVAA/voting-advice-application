@@ -1,6 +1,6 @@
 -- 28-storage-table-parity.test.sql: every storage policy decides through exactly one of two mechanisms, and storage agrees with the entity tables per identity, verb and entity type
 --
--- Section 1 asserts the partition: each policy on storage.objects reaches either the authority mechanism (`user_can`) or the visibility mechanism (`storage_path_is_public`), with both counts asserted, the visibility-only member named and the count reaching neither zero. Section 2 asserts that for eight grant-bearing identities, both verbs and all four entity types, the storage layer allows exactly what the entity tables allow. Section 3 asserts that read and write are decided separately, at entity and at project scope.
+-- Section 1 asserts the partition: each policy on storage.objects that grants something (the restrictive one, the account's storage limit, grants nothing) reaches either the authority mechanism (`user_can`) or the visibility mechanism (`storage_path_is_public`), with both counts asserted, the visibility-only member named and the count reaching neither zero. Section 2 asserts that for eight grant-bearing identities, both verbs and all four entity types, the storage layer allows exactly what the entity tables allow. Section 3 asserts that read and write are decided separately, at entity and at project scope.
 --
 -- The anonymous public read is the one policy that cannot route through `user_can`: an anonymous caller carries no `grants` claim, which `user_can` denies, so an authority-routed public read would make every public asset unfetchable.
 --
@@ -78,6 +78,7 @@ WITH RECURSIVE
       pg_policies
     WHERE
       schemaname = 'storage'
+      AND permissive = 'PERMISSIVE'
   )
 SELECT
   p.policyname,
@@ -118,7 +119,7 @@ SELECT
         m17_storage_reach
     ),
     15,
-    'storage partition: the estate carries exactly 15 storage policies'
+    'storage partition: the estate carries exactly 15 storage policies that grant'
   );
 
 SELECT

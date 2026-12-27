@@ -92,6 +92,7 @@
       "saveFirst": "Enregistrez les textes pour voir à qui l’e-mail est destiné et pour l’envoyer.",
       "counting": "Décompte des destinataires…",
       "outdated": "Quelqu’un d’autre a modifié les textes depuis l’ouverture de cette page. Rechargez la page pour les voir.",
+      "inactive": "L’e-mail ne peut pas être envoyé tant que le projet est suspendu ou archivé. Le brouillon est conservé.",
       "contestants": {
         "candidate": [
           {
@@ -158,6 +159,7 @@
         }
       ],
       "limit": "Il reste à ce projet {left} e-mails sur {limit} par jour.",
+      "limitShared": "Il reste {left} e-mails sur {limit} par jour pour l’ensemble des projets de ce compte.",
       "recipient": "Afficher l’exemplaire de",
       "copy": "L’e-mail tel que cette personne le reçoit",
       "noCopy": "Cette personne ne recevrait pas l’e-mail : une information personnelle utilisée dans le texte manque, ou les textes ne sont pas complets.",
@@ -194,7 +196,9 @@
       "noAddress": "Votre propre compte n’a pas d’adresse à laquelle envoyer le test.",
       "empty": "Il n’y a personne à qui envoyer l’e-mail.",
       "limit": "Le nombre d’e-mails restant pour aujourd’hui ne suffit pas. Choisissez un groupe plus petit ou envoyez-le demain.",
+      "overLimit": "Ce groupe dépasse les {limit} e-mails qui peuvent être envoyés par jour. Choisissez un groupe plus petit ou demandez une limite plus élevée à l’assistance.",
       "changed": "Rien n’a été envoyé, car le groupe a changé depuis le décompte. Fermez cette fenêtre et recommencez.",
+      "inactive": "Rien n’a été envoyé, car le projet est suspendu ou archivé.",
       "failure": "Une erreur s’est produite. Veuillez réessayer."
     },
     "progress": {
@@ -222,6 +226,7 @@
         }
       ],
       "stalled": "L’envoi est à l’arrêt depuis quelques minutes. Reprenez-le : personne ne reçoit l’e-mail deux fois.",
+      "paused": "L’envoi est à l’arrêt, car le projet est suspendu ou archivé. Il pourra être repris quand le projet sera de nouveau actif, et personne ne recevra l’e-mail deux fois.",
       "continue": "Reprendre l’envoi",
       "stop": "Arrêter l’envoi",
       "stopTitle": "Arrêter l’envoi de l’e-mail ?",
