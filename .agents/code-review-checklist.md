@@ -69,3 +69,14 @@ _Apply when changes touch `apps/supabase/supabase/functions/`._
 - [ ] Edge Functions decide authority by asking `user_can` through the caller's own token (the shared `callerMayOnProject` helper in `callerAuthority.ts`), never by reading the grants claim in TypeScript, and refuse before any service-role client exists.
 - [ ] Edge Functions create their privileged database client with the project's secret key, read through `apps/supabase/supabase/functions/_shared/apiKeys.ts`, never from a variable of their own.
 - [ ] Error responses include appropriate HTTP status codes and descriptive error messages.
+
+### Security and privacy policy
+
+_Apply to every change. The rules and their sources are in `security/POLICY.md`; this is the short form._
+
+- [ ] Content a user can write is rendered as text or through the strict sanitizer, never through `{@html}` with the loose one (rule 2.3).
+- [ ] A new field a contestant or the public can write has a size limit in the database (rule 2.16).
+- [ ] A new category of personal data, a new recipient of it or a new purpose is entered in `security/SYSTEM.md` with its retention (rules 2.8, 2.9).
+- [ ] Nothing a voter answers leaves the device without consent, and never with an identifier (rule 2.10).
+- [ ] A new use of an AI model is in the inventory of `security/SYSTEM.md`, receives users' text only as delimited data, and its output reaches voters only after a person's review, labelled (rules 3.1, 3.4, 3.8).
+- [ ] A change to sign-in, sessions, access rules or tenancy re-judges the register rows whose evidence it touches (rule 9.4).

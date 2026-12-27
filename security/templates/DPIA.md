@@ -12,7 +12,7 @@ For the controller of a deployment (GDPR Article 35). An assessment is very like
    - personal identity codes exposed (F-032);
    - data kept after the election (F-031);
    - minors' data collected on consent they cannot give (F-035).
-   For each: likelihood, severity, existing measures, residual risk.
+     For each: likelihood, severity, existing measures, residual risk.
 5. **Measures.** The settings chosen, the findings fixed or accepted (with the exception record of `security/POLICY.md` § 8), the processors' agreements, the retention schedule, the breach procedure.
 6. **Outcome.** Residual risk accepted by _name, role, date_; prior consultation of the authority (Article 36) needed: _yes / no, why_.
 7. **Review.** Before each election and when an optional part is switched on.

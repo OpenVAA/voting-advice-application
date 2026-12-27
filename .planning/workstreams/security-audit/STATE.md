@@ -2,18 +2,18 @@
 gsd_state_version: 1.0
 milestone: v2.26
 milestone_name: Security Audit and Policy
-current_phase: 319
-current_plan: 319-01
+current_phase: 320
+current_plan: 320-01
 status: in_progress
-stopped_at: ASVS register complete (253 judged), findings F-001 to F-040
+stopped_at: Phases 310 to 319 complete; 40 findings; policy 1.0 proposed; the SaaS phase (320) is left
 last_updated: "2026-12-27T09:30:00.000Z"
 last_activity: 2026-12-27 — milestone defined; standards register, system description and policy 0.1 written
 progress:
   total_phases: 11
-  completed_phases: 8
+  completed_phases: 10
   total_plans: 1
   completed_plans: 0
-  percent: 30
+  percent: 90
 ---
 
 # Project State
@@ -27,7 +27,7 @@ See `REQUIREMENTS.md` (rulings R1–R3, defaults A1–A6) and `ROADMAP.md` besid
 
 ## Current Position
 
-Phase: 319 of 310–320 (ordered findings, fix plan, policy 1.0). Phases 311–318 are complete (`security/OTHER-STANDARDS.md`) (AI Act: `security/AI-ACT.md`, from secondary sources) (GDPR: `security/GDPR.md`, templates in `security/templates/`): `security/registers/aisvs-1.01.csv` has a verdict on all 167 rows (128 not applicable, 26 fail, 8 pass, 4 partial, 1 deployment); `security/registers/asvs-5.0.0.csv` has a verdict on all 253 rows (131 pass, 38 partial, 36 fail, 35 not applicable, 13 deployment), `security/FINDINGS.md` holds F-001 to F-040.
+Phase: 320 of 310–320 (the vaa-saas repository). Phases 310–319 are complete for this repository: both registers fully judged, `security/FINDINGS.md` with F-001 to F-040 (4 high, 21 medium, 15 low), `GDPR.md`, `AI-ACT.md`, `OTHER-STANDARDS.md`, `REMEDIATION.md` (three waves), `POLICY.md` 1.0 proposed with a status per rule, a section in `.agents/code-review-checklist.md`. No application code was changed (default A1); every fix waits for the operator.
 Branch: `claude/project-thread-coim79`, cut from `claude/project-thread-c82y0e` at `6be8b3771`. No pull request.
 
 ## Evidence runs (2026-12-27, local stack at 6be8b3771)

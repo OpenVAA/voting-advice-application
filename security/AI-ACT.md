@@ -6,21 +6,21 @@ Version 0.1 (2026-12-27), judged at `6be8b3771`. An engineer's classification un
 
 ## Dates that matter
 
-| Date | What applies |
-| --- | --- |
-| 2025-02-02 | Prohibited practices (Article 5); AI literacy (Article 4) |
+| Date       | What applies                                                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 2025-02-02 | Prohibited practices (Article 5); AI literacy (Article 4)                                                                          |
 | 2026-08-02 | Transparency duties (Article 50). Systems already on the market are reported to have until 2026-12-02 (Article 111(4) as inserted) |
-| 2027-12-02 | High-risk rules for Annex III systems (moved from 2026-08-02 by the Omnibus) |
+| 2027-12-02 | High-risk rules for Annex III systems (moved from 2026-08-02 by the Omnibus)                                                       |
 
 ## The parts of the software, one by one
 
-| Part | What it does | AI system (Article 3(1))? | Class |
-| --- | --- | --- | --- |
-| Matching (`@openvaa/matching`) | Computes a distance between the voter's answers and each candidate's, by fixed formulas (Manhattan, Euclidean, directional), in the browser | Most likely **no**. It runs rules written entirely by people, learns nothing and infers nothing beyond the arithmetic; the Commission's guidelines on the definition (February 2025) leave such systems out. **Legal.** | Outside the Act if so |
-| Filters, sorting, results lists | Deterministic | No | Outside |
-| Argument condensation (`packages/argument-condensation`, OpenAI model) | A language model summarises candidates' comments into "for" and "against" arguments shown to voters on the question page | **Yes** | Article 50 applies now. High-risk question below |
-| Question information (`packages/question-info`) | A language model writes background text and term explanations shown to voters | **Yes** | The same |
-| Connected programs (`/admin/programs`) | Lets an administrator's own AI agent act through the API | The agent is the administrator's system, not this software's | The deployer's and the agent provider's duties |
+| Part                                                                   | What it does                                                                                                                                | AI system (Article 3(1))?                                                                                                                                                                                               | Class                                            |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Matching (`@openvaa/matching`)                                         | Computes a distance between the voter's answers and each candidate's, by fixed formulas (Manhattan, Euclidean, directional), in the browser | Most likely **no**. It runs rules written entirely by people, learns nothing and infers nothing beyond the arithmetic; the Commission's guidelines on the definition (February 2025) leave such systems out. **Legal.** | Outside the Act if so                            |
+| Filters, sorting, results lists                                        | Deterministic                                                                                                                               | No                                                                                                                                                                                                                      | Outside                                          |
+| Argument condensation (`packages/argument-condensation`, OpenAI model) | A language model summarises candidates' comments into "for" and "against" arguments shown to voters on the question page                    | **Yes**                                                                                                                                                                                                                 | Article 50 applies now. High-risk question below |
+| Question information (`packages/question-info`)                        | A language model writes background text and term explanations shown to voters                                                               | **Yes**                                                                                                                                                                                                                 | The same                                         |
+| Connected programs (`/admin/programs`)                                 | Lets an administrator's own AI agent act through the API                                                                                    | The agent is the administrator's system, not this software's                                                                                                                                                            | The deployer's and the agent provider's duties   |
 
 ## Is a deployment high-risk? (Annex III, point 8(b))
 
@@ -43,12 +43,12 @@ If a deployment is high-risk from 2027-12-02, the provider (whoever places the s
 
 ## Verdict
 
-| Question | Answer |
-| --- | --- |
-| Is the core application, with matching only, regulated by the Act? | Most likely not; write the assessment down. **Legal.** |
-| Do the language-model features bring Article 50 duties now? | Yes: disclosure and marking are missing. F-036. |
-| Do they make a deployment high-risk from 2027-12-02? | Plausibly, as built. With review by a person before publication and a documented Article 6(3) assessment, plausibly not. **Legal.** |
-| What should a deployer do before the final guidelines arrive? | Keep the `llm` feature off for an election deployment, or use it only with a person's review of every text and a visible label. |
+| Question                                                           | Answer                                                                                                                              |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Is the core application, with matching only, regulated by the Act? | Most likely not; write the assessment down. **Legal.**                                                                              |
+| Do the language-model features bring Article 50 duties now?        | Yes: disclosure and marking are missing. F-036.                                                                                     |
+| Do they make a deployment high-risk from 2027-12-02?               | Plausibly, as built. With review by a person before publication and a documented Article 6(3) assessment, plausibly not. **Legal.** |
+| What should a deployer do before the final guidelines arrive?      | Keep the `llm` feature off for an election deployment, or use it only with a person's review of every text and a visible label.     |
 
 ## Actions
 

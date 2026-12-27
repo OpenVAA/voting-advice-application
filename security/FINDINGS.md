@@ -4,7 +4,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Severity.** _High_: a person with ordinary access, or none, can harm other users or their data. _Medium_: a missing layer of defence, or harm limited to availability or cost. _Low_: a gap in documentation or hygiene.
 
-**Status of this file:** in progress. Phases 311 to 318 contributed so far (GDPR in `GDPR.md`, the AI Act in `AI-ACT.md`, SOC 2, ISO 27001, supply chain, the Cyber Resilience Act and AWS in `OTHER-STANDARDS.md`). ASVS 5.0.0 Level 2: 253 requirements judged at `6be8b3771`, 131 pass, 38 partial, 36 fail, 35 not applicable, 13 the deployment's to meet. AISVS 1.01 Level 2: 167 requirements, 128 not applicable (no training, no model hosting, no agents, no vector store, no MCP server here), 8 pass, 4 partial, 26 fail, 1 the deployment's. Findings are numbered in the order found; Phase 319 orders them.
+**Status of this file:** complete for the open source repository at `6be8b3771` (Phases 311 to 318): 40 findings, 4 high, 21 medium, 15 low, numbered in the order found. `REMEDIATION.md` gives the order to fix them. ASVS 5.0.0 Level 2: 253 requirements, 132 pass, 38 partial, 35 fail, 35 not applicable, 13 the deployment's to meet. AISVS 1.01 Level 2: 167 requirements, 128 not applicable (no training, no model hosting, no agents, no vector store, no MCP server here), 8 pass, 4 partial, 26 fail, 1 the deployment's. GDPR is in `GDPR.md`, the AI Act in `AI-ACT.md`, the other standards in `OTHER-STANDARDS.md`. No finding lets an outsider read or change another person's stored data today.
 
 ## F-001 No security response headers — High
 
@@ -230,13 +230,13 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small to medium).** A visible "clear my answers" action and an expiry by time (for example 24 hours, a project setting), `sessionStorage` as a selectable mode for shared-device deployments, `no-store` on every response to a signed-in user, and `Clear-Site-Data` on sign-out.
 
-## F-025 No rules for fixing vulnerable dependencies, and no bill of materials — Low
+## F-025 No written time frames for vulnerable dependencies, and no bill of materials — Low
 
-**Fails:** ASVS V15.1.1; partial V15.1.2, V15.2.1.
+**Fails:** ASVS V15.1.1 (partial), V15.1.2 (partial).
 
-**What.** Dependabot opens security updates only, monthly, and no document says how fast a vulnerable component must be fixed. The image is built with the SBOM and provenance attestations turned off. No audit runs in CI. A `yarn npm audit` on 2026-12-27 found no high or critical advisories, 10 moderate and 4 low.
+**What.** CI runs a dependency audit that fails the build at high severity, with accepted advisories kept in `security/audit-baseline.json` (`yarn audit:deps`). That is a good gate. What is missing is a written rule for the rest: how fast a moderate advisory is fixed and how often libraries are updated in general (Dependabot opens security updates only, monthly). The image is built with the SBOM and provenance attestations turned off. On 2026-12-27 there were no high or critical advisories, 10 moderate and 4 low.
 
-**Fix (small).** Adopt the time frames in `security/POLICY.md` § 6, run `yarn npm audit` in CI failing on high, and publish an SBOM with each release.
+**Fix (small).** Adopt the time frames in `security/POLICY.md` § 6, and publish an SBOM with each release.
 
 ## F-026 Security events are not logged in one place or watched — Medium
 
@@ -338,11 +338,11 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fails:** OpenSSF Scorecard (branch protection, pinned dependencies, SAST, security policy); SOC 2 CC8; ISO 27001 A.8.8, A.8.28.
 
-**What.** On `main`: no required status checks, administrators are exempt from the rules, and code-owner review is required while no CODEOWNERS file exists, so that rule does nothing. GitHub secret scanning and push protection are off on a public repository. 41 workflow steps use actions by tag, among them third-party ones (`trufflesecurity/trufflehog`, `changesets/action`, `supabase/setup-cli`) in workflows that hold publish or deploy rights. There is no static analysis (CodeQL) and no dependency audit in CI. The container image is built without provenance or SBOM.
+**What.** On `main`: no required status checks, administrators are exempt from the rules, and code-owner review is required while no CODEOWNERS file exists, so that rule does nothing. GitHub secret scanning and push protection are off on a public repository. 41 workflow steps use actions by tag, among them third-party ones (`trufflesecurity/trufflehog`, `changesets/action`, `supabase/setup-cli`) in workflows that hold publish or deploy rights. There is no static analysis (CodeQL). The container image is built without provenance or SBOM.
 
 **Why it matters.** The repository publishes npm packages and deploys production. A stolen maintainer token or a retagged third-party action would reach both.
 
-**Fix (small).** Turn on secret scanning with push protection; require the CI checks and apply the rules to administrators; add CODEOWNERS for `apps/supabase`, `infra`, `.github` and `security`; pin every action by commit (Dependabot already updates them); add CodeQL and the audit step; publish image provenance.
+**Fix (small).** Turn on secret scanning with push protection; require the CI checks and apply the rules to administrators; add CODEOWNERS for `apps/supabase`, `infra`, `.github` and `security`; pin every action by commit (Dependabot already updates them); add CodeQL; publish image provenance.
 
 ## F-038 The AWS reference deployment lacks audit logging and container hardening — Medium
 
