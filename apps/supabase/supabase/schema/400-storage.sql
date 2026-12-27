@@ -357,7 +357,7 @@ FROM
 --
 -- One file per field. A slot issued earlier for the same entity and field is removed, and the object stored under it is deleted unless the entity's row names it, so an editor who uploads again and again keeps one stored file per field beside the one the row names.
 --
--- The caller must hold the entity-scope write that storage_path_can answers, so a locked project, a project that is not active and an entity of another editor are refused. An administrator needs no slot: the project-scope storage policies admit their uploads.
+-- The caller must hold the entity-scope or the project-scope write that storage_path_can answers. An entity's editor is so refused in a locked project, in a project that is not active and for an entity of another editor. An administrator needs no slot, since the project-scope storage policies admit their uploads, but is issued one when acting through the entity's own editor, and is then held to the field's limit.
 --
 -- Raises 42501 when the caller is anonymous or may not write the entity's files, and 22023 for an extension outside the image set or a field that is neither `image` nor an image question of the project.
 --------------------------------------------------------------------------------
@@ -401,7 +401,10 @@ BEGIN
   v_project := (v_row ->> 'project_id')::uuid;
 
   IF v_project IS NULL
-    OR NOT public.storage_path_can('entity', v_project::text, v_table, p_entity_id::text, 'write')
+    OR NOT (
+      public.storage_path_can('entity', v_project::text, v_table, p_entity_id::text, 'write')
+      OR public.storage_path_can('project', v_project::text, v_table, p_entity_id::text, 'write')
+    )
   THEN
     RAISE EXCEPTION 'The caller may not store files for this entity' USING ERRCODE = '42501';
   END IF;
