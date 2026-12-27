@@ -4,7 +4,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Severity.** _High_: a person with ordinary access, or none, can harm other users or their data. _Medium_: a missing layer of defence, or harm limited to availability or cost. _Low_: a gap in documentation or hygiene.
 
-**Status of this file:** in progress. Phases 311 (ASVS V1 to V5) contributed so far.
+**Status of this file:** in progress. Phases 311 to 313 (all of ASVS 5.0.0 Level 2) contributed so far: 253 requirements judged at `6be8b3771`, 131 pass, 38 partial, 36 fail, 35 not applicable, 13 the deployment's to meet. Findings are numbered in the order found; Phase 319 orders them.
 
 ## F-001 No security response headers — High
 
@@ -177,3 +177,73 @@ Open findings of the security audit, most severe first within each phase's batch
 **What.** SvelteKit answers pages with `content-type: text/html`, without `charset=utf-8`. The document itself declares UTF-8 in a meta tag.
 
 **Fix (small).** Set the header in `hooks.server.ts` for HTML answers, or in the CloudFront response headers policy that F-001 adds.
+
+## F-019 No key management policy or inventory of keys and algorithms — Medium
+
+**Fails:** ASVS V11.1.1, V11.1.2; partial V11.4.1.
+
+**What.** Nothing states which keys exist (the identity-callback secret, the bank sign-in's signing and encryption keys, the CloudFront origin secret, Supabase's API and JWT keys, SMTP credentials), who holds them, how long they live or how they are rotated. The provider keys' size is the operator's choice; 2048-bit RSA is below the 128-bit level the standard asks. The ID token's decryption takes the key-wrap algorithm from the token's own header and falls back to `RSA-OAEP` (`identity-callback/index.ts:319`).
+
+**Fix (small to medium).** A key table in `security/` (key, purpose, algorithm, where stored, owner, rotation interval, how to rotate), a rotation runbook in the deployment guide, 3072-bit RSA required for new provider keys, and the decryption pinned to `RSA-OAEP-256`.
+
+## F-020 Plain HTTP between the load balancer and the container — Low
+
+**Fails:** ASVS V12.3.1, V12.3.3 (partial).
+
+**What.** CloudFront reaches the load balancer over TLS, but the target group speaks HTTP to the container (`infra/modules/frontend-service/origin.tf:64-65`). The traffic stays inside the deployment's own VPC and security groups.
+
+**Fix.** Accept and record as an exception (usual for ECS behind a load balancer), or terminate TLS in the container with a certificate the load balancer trusts (medium).
+
+## F-021 The server may call any outside host — Low
+
+**Fails:** ASVS V13.2.4, V13.2.5, V15.3.2 (partial).
+
+**What.** The container's security group allows outbound traffic to any address on port 443, and there is no list of the outside systems the server is meant to reach (Supabase, the identity provider, PostHog, the LLM provider, SES). Two server fetches refuse redirects; the others follow them.
+
+**Fix (small).** List the permitted hosts in `security/SYSTEM.md`, set `redirect: 'error'` or `'manual'` on the remaining server-side fetches, and consider a network firewall or proxy allowlist for deployments that need it.
+
+## F-022 Personal data is not classified and has no protection rules — Medium
+
+**Fails:** ASVS V14.1.2, V14.2.4; partial V14.1.1.
+
+**What.** `security/SYSTEM.md` now lists the personal data the system holds, but no protection level is assigned and no rule says how each level is encrypted, retained, logged and accessed.
+
+**Fix.** Phase 315 (GDPR) writes the classification and the retention rules; the policy then carries them.
+
+## F-023 Voters' answers can be sent to an analytics provider — Medium
+
+**Fails:** ASVS V14.2.3 (partial).
+
+**What.** With the analytics provider set to `posthog`, each answer event carries the question id and the chosen value, optionally with a visit id and a research tracking id. Answers to political questions are special-category data under GDPR Article 9. A consent-gated mode exists.
+
+**Why it matters.** Depending on the mode, a third party receives data that can show a visitor's political opinions.
+
+**Fix.** Judged fully in Phase 315. Likely: answer values never leave the deployment unless the visitor gave explicit consent, and the "free" mode cannot be combined with answer events.
+
+## F-024 Voters' answers and signed-in pages stay in the browser — Medium
+
+**Fails:** ASVS V14.3.3; partial V14.3.1, V14.3.2.
+
+**What.** The voter's answers are kept in `localStorage` until the stored version changes, with no time limit and nothing to clear them at the end of a visit. Signed-in pages are sent without `Cache-Control: no-store` except when a response writes session cookies, and sign-out sends no `Clear-Site-Data`.
+
+**Why it matters.** On a shared computer, in a school or a library, the next person can open the application and see the previous voter's opinions and results. For a youth voting advice application used in classrooms this is the common case.
+
+**Fix (small to medium).** A visible "clear my answers" action and an expiry by time (for example 24 hours, a project setting), `sessionStorage` as a selectable mode for shared-device deployments, `no-store` on every response to a signed-in user, and `Clear-Site-Data` on sign-out.
+
+## F-025 No rules for fixing vulnerable dependencies, and no bill of materials — Low
+
+**Fails:** ASVS V15.1.1; partial V15.1.2, V15.2.1.
+
+**What.** Dependabot opens security updates only, monthly, and no document says how fast a vulnerable component must be fixed. The image is built with the SBOM and provenance attestations turned off. No audit runs in CI. A `yarn npm audit` on 2026-12-27 found no high or critical advisories, 10 moderate and 4 low.
+
+**Fix (small).** Adopt the time frames in `security/POLICY.md` § 6, run `yarn npm audit` in CI failing on high, and publish an SBOM with each release.
+
+## F-026 Security events are not logged in one place or watched — Medium
+
+**Fails:** ASVS V16.3.2; partial V16.1.1, V16.2.3, V16.3.1, V16.3.3, V16.4.3.
+
+**What.** The Edge Functions write careful structured lines, and the container's logs go to CloudWatch. But sign-ins and their failures are recorded only inside Supabase Auth, refused database requests leave no line anywhere the operator reads, there is no inventory of what is logged where and for how long, and the alarms cover availability only.
+
+**Why it matters.** An attack in progress, such as password guessing against an administrator or probing of the API, would not be noticed, and could not be reconstructed after the provider's short retention.
+
+**Fix (medium).** A log inventory in `security/`, a log drain from Supabase to the deployment's CloudWatch (or the platform's export), a short list of security events with alarms (repeated failed sign-ins, throttle hits, grant changes, administrator sign-in from a new place), and retention set on purpose.
