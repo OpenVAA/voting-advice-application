@@ -93,7 +93,7 @@ const AUDIT_ATTEMPTS = 3;
  * Run one parsed request for the verified caller.
  *
  * @param request - The parsed request
- * @param actorId - The id of the caller the handler verified, recorded as the actor of every audited call
+ * @param actorId - The id of the caller the handler verified, recorded as the actor of every audited call, and whose own rights decide which addresses an account summary shows
  * @param deps - Every effect, injected
  * @returns The operation's answer. Never rejects: an unexpected failure is logged by its name and code and answered as the internal error.
  */
@@ -109,7 +109,7 @@ export async function runContestantAdminOperation(
       case 'matches':
         return await matches(request, deps);
       case 'account':
-        return await account(request, deps);
+        return await account(request, actorId, deps);
       case 'reveal':
         return await reveal(request, actorId, deps);
       case 'change-address':
@@ -161,13 +161,18 @@ async function matches(request: MatchesRequest, deps: ContestantAdminDeps): Prom
   return { ok: true, result: { ids } };
 }
 
-async function account(request: AccountRequest, deps: ContestantAdminDeps): Promise<ContestantAdminOutcome> {
+async function account(
+  request: AccountRequest,
+  actorId: string,
+  deps: ContestantAdminDeps
+): Promise<ContestantAdminOutcome> {
   const summary = await deps.rpc('admin_contestant_account', {
     p_project_id: request.projectId,
     p_entity_type: request.entityType,
     p_entity_id: request.entityId,
     p_mask: deps.mask,
-    p_history_limit: HISTORY_LIMIT
+    p_history_limit: HISTORY_LIMIT,
+    p_actor: actorId
   });
   if (summary === null || summary === undefined) return { ok: false, refused: 'not-found' };
   if (!isPlainObject(summary)) return unexpectedAnswer(deps, 'account');

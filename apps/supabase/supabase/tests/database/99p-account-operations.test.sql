@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (144);
+  plan (147);
 
 SELECT
   create_test_data ();
@@ -963,6 +963,19 @@ SELECT
 
 SELECT
   is (
+    test_sqlstate_as (
+      'super_admin',
+      format(
+        'SELECT public.suspend_account(%L, ''billing'', NULL)',
+        test_id ('account_a')
+      )
+    ),
+    '22023',
+    'ACCOUNT-OPS: whether to spare it must be stated'
+  );
+
+SELECT
+  is (
     pg_temp.status_of ('project_a') || ':' || pg_temp.reasons_of ('project_a'),
     'active:',
     'ACCOUNT-OPS: and nothing is suspended'
@@ -1467,12 +1480,12 @@ FROM
 SELECT
   reset_role ();
 
--- Who acted for more than project A in its history, as a user is shown it.
+-- Who acted for more than project A in its history, as a user is shown it. The empty array keeps `set_test_user` from putting the fixture's grants back: the token carries what the table holds.
 CREATE FUNCTION pg_temp.actors_as (p_user text) RETURNS text LANGUAGE plpgsql AS $fn$
 DECLARE
   v_rows jsonb;
 BEGIN
-  PERFORM set_test_user('authenticated', test_user_id(p_user), test_user_grants(p_user));
+  PERFORM set_test_user('authenticated', test_user_id(p_user), '[]');
   v_rows := public.admin_project_history(test_id('project_a'), 0, 100) -> 'rows';
   PERFORM reset_role();
   RETURN (
@@ -1505,6 +1518,51 @@ FROM
         'account account_admin_a@test.com, deployment super_admin@test.com'
       )
   ) AS u (name, expected);
+
+-- The same history once those who acted hold no grant any more.
+CREATE TEMP TABLE ended_grants AS
+SELECT
+  *
+FROM
+  public.grants
+WHERE
+  (
+    user_id = test_user_id ('super_admin')
+    AND scope = 'global'
+  )
+  OR (
+    user_id = test_user_id ('account_admin_a')
+    AND scope = 'account'
+  );
+
+DELETE FROM public.grants g USING ended_grants e
+WHERE
+  g.id = e.id;
+
+SELECT
+  is (
+    pg_temp.actors_as ('admin_a'),
+    'account -, deployment -',
+    'ACCOUNT-OPS: a project admin is not told who acted for the account or the deployment once their grants have ended'
+  );
+
+INSERT INTO
+  public.grants
+SELECT
+  *
+FROM
+  ended_grants;
+
+SELECT
+  results_eq (
+    format(
+      $$SELECT DISTINCT actor_id IS NULL, actor_scope FROM public.admin_audit_log WHERE project_id = %L AND (actor_id IS NULL OR actor_id = %L) ORDER BY 1$$,
+      test_id ('project_a'),
+      test_user_id ('super_admin')
+    ),
+    $$VALUES (false, 'deployment'), (true, NULL)$$,
+    'ACCOUNT-OPS: a row says for whom its actor acted, and nothing without an actor'
+  );
 
 SELECT
   set_test_user (

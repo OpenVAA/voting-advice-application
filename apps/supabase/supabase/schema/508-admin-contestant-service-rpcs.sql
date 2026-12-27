@@ -588,12 +588,12 @@ $$;
 --------------------------------------------------------------------------------
 -- admin_contestant_account: the support summary of one candidate or organization
 --
--- Arguments: the project, the entity type and id, the identifier mask spec and the number of history rows, clamped to 1..50.
+-- Arguments: the project, the entity type and id, the identifier mask spec, the number of history rows, clamped to 1..50, and the administrator who reads it.
 --
 -- Returns null when the entity is not a candidate or an organization of p_project_id, and otherwise `{ "accounts", "invitations", "history" }`:
 -- - `accounts`: every editor account of the entity in grant order, each with `user_id`, `email` (null for a placeholder address), `email_confirmed` (false for a placeholder address), `password_set` (private.user_password_set), `sign_in_method` (`identity-provider` for an account an identity provider made, else `email`), `last_sign_in_at`, `preferred_locale`, `masked_identifier` (null when there is none) and `privileged` (private.admin_account_privileged).
 -- - `invitations`: the entity's editor invitations, newest first, each with `id`, `kind` (`email` or `code`), `email` (null for a code), `state` (`claimed`, `expired`, `suspended` or `open`), `created_at` and `expires_at`. An open invitation (private.invitation_is_open) is `suspended` while it is not honoured (private.invitation_mode_allowed): the project does not allow its way of registering for its entity type, or the Contestant App is closed. It is honoured again, and `open`, once both allow it.
--- - `history`: the entity's newest audit rows, each with `action`, `fields`, `details`, `created_at` and `actor_email`, the acting administrator's address as private.shown_actor_email (524-account-rpcs.sql) shows it, null when the user is gone, the address is a placeholder or the caller may not be shown it. The service role holds no grant, so it is shown no address of an account's or a global admin.
+-- - `history`: the entity's newest audit rows, each with `action`, `fields`, `details`, `created_at` and `actor_email`, the acting administrator's address as private.shown_actor_email (524-account-rpcs.sql) shows it, null when the user is gone, the address is a placeholder or p_actor may not be shown it.
 --
 -- It writes nothing.
 --------------------------------------------------------------------------------
@@ -602,7 +602,8 @@ CREATE OR REPLACE FUNCTION public.admin_contestant_account (
   p_entity_type public.entity_type,
   p_entity_id uuid,
   p_mask jsonb,
-  p_history_limit integer
+  p_history_limit integer,
+  p_actor uuid
 ) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
@@ -683,7 +684,7 @@ BEGIN
           l.fields,
           l.details,
           l.created_at,
-          private.shown_actor_email(l.actor_id, private.project_account_id(p_project_id)) AS actor_email
+          private.shown_actor_email(l.actor_id, l.actor_scope, private.project_account_id(p_project_id), p_actor) AS actor_email
         FROM public.admin_audit_log l
         WHERE l.project_id = p_project_id
           AND l.entity_type = p_entity_type
@@ -1098,7 +1099,14 @@ EXECUTE ON FUNCTION public.admin_contestant_page (
   text
 ),
 public.admin_contestant_ids (uuid, public.entity_type, text, jsonb, jsonb),
-public.admin_contestant_account (uuid, public.entity_type, uuid, jsonb, integer),
+public.admin_contestant_account (
+  uuid,
+  public.entity_type,
+  uuid,
+  jsonb,
+  integer,
+  uuid
+),
 public.admin_identifier_reveal (uuid, public.entity_type, uuid, uuid, uuid),
 public.admin_link_request (uuid, public.entity_type, uuid, uuid, uuid, text),
 public.admin_address_change_check (uuid, public.entity_type, uuid, uuid, text),
@@ -1129,7 +1137,14 @@ EXECUTE ON FUNCTION public.admin_contestant_page (
   text
 ),
 public.admin_contestant_ids (uuid, public.entity_type, text, jsonb, jsonb),
-public.admin_contestant_account (uuid, public.entity_type, uuid, jsonb, integer),
+public.admin_contestant_account (
+  uuid,
+  public.entity_type,
+  uuid,
+  jsonb,
+  integer,
+  uuid
+),
 public.admin_identifier_reveal (uuid, public.entity_type, uuid, uuid, uuid),
 public.admin_link_request (uuid, public.entity_type, uuid, uuid, uuid, text),
 public.admin_address_change_check (uuid, public.entity_type, uuid, uuid, text),

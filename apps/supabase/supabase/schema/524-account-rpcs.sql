@@ -12,7 +12,7 @@
 -- - set_up_account() - create an account with its first project and the first admins' invitations, once per key
 -- - add_project_subdomain() - give a project one more host under the tenant zone
 -- - subdomain_availability() - whether a project of an account could take a label under the tenant zone
--- - private.actor_scope(), private.shown_actor_email() - what a list says of who acted, and what it keeps from a caller who may not know them
+-- - private.actor_scope(), record_actor_scope(), private.shown_actor_email() - for whom a user acts, its record on each audit row, and whose address a list keeps from a caller who may not know them
 -- - admin_accounts() - one page of the accounts the caller manages
 -- - admin_project_news() - the newest projects and first openings to voters the caller may manage
 -- - admin_projects() - one page of the projects the caller administers, with their hosts, features and suspension reasons
@@ -218,7 +218,7 @@ FROM
 --
 -- A reason is a keyword of the operator's own, such as the name of the process that suspends, so each process lifts only what it added. The caller must operate the deployment, else 42501; private.change_suspension states the rest.
 --
--- With `p_spare_protected`, suspend_account refuses with OV114, and changes nothing, while the voter app of any project of the account that is not archived is protected for an election (private.voter_app_protected).
+-- With `p_spare_protected`, which is refused with 22023 when it is NULL, suspend_account refuses with OV114, and changes nothing, while the voter app of any project of the account that is not archived is protected for an election (private.voter_app_protected).
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.suspend_account (
   p_account_id uuid,
@@ -229,6 +229,14 @@ SET
   search_path = '' AS $$
 BEGIN
   PERFORM private.require_operator('suspend_account');
+
+  IF p_spare_protected IS NULL THEN
+    RAISE EXCEPTION 'suspend_account: p_spare_protected must be stated'
+      USING ERRCODE = '22023';
+  END IF;
+
+  -- Locked before the check, so that no project comes into the account between the two.
+  PERFORM private.require_account('suspend_account', p_account_id);
 
   IF p_spare_protected AND EXISTS (
     SELECT 1 FROM public.projects p
@@ -560,7 +568,7 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- private.actor_scope: whether a user acts for the whole deployment or for an account, rather than for one project
+-- private.actor_scope: whether a user acts for the whole deployment or for an account now, rather than for one project
 --
 -- `deployment` for a global admin, `account` for an admin of p_account_id, NULL for anyone else.
 --------------------------------------------------------------------------------
@@ -578,26 +586,55 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- private.shown_actor_email: a user's address, as private.shown_email shows it, for a list of what was done to a project of an account
+-- record_actor_scope: write on a new audit row for whom its actor acts
 --
--- NULL also for a global admin unless the caller is one, and for an admin of the account unless the caller holds `account.manage_admins` on it.
+-- Kept on the row, so that whose address a list shows does not change when the actor's grant ends or the project moves to another account.
+--
+-- SECURITY DEFINER because no API role executes private.actor_scope.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.shown_actor_email (p_user_id uuid, p_account_id uuid) RETURNS text LANGUAGE sql STABLE
+CREATE OR REPLACE FUNCTION public.record_actor_scope () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  NEW.actor_scope := COALESCE(
+    private.actor_scope(NEW.actor_id, COALESCE(NEW.account_id, private.project_account_id(NEW.project_id))),
+    'project'
+  );
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER record_actor_scope
+BEFORE INSERT ON public.admin_audit_log FOR EACH ROW WHEN (NEW.actor_id IS NOT NULL)
+EXECUTE FUNCTION public.record_actor_scope ();
+
+--------------------------------------------------------------------------------
+-- private.shown_actor_email: the address of a user who acted in a scope, as private.shown_email shows it to a viewer, for a list of what was done to a project of an account
+--
+-- An address of the scope `project` is shown to whoever reads the list, one of `account` to the account's admins and global admins, and one of `deployment` or of no known scope to global admins alone. NULL for everyone else.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.shown_actor_email (
+  p_user_id uuid,
+  p_scope text,
+  p_account_id uuid,
+  p_viewer uuid
+) RETURNS text LANGUAGE sql STABLE
 SET
   search_path = '' AS $$
   SELECT private.shown_email(u.email)
   FROM auth.users u
   WHERE u.id = p_user_id
-    AND CASE private.actor_scope(p_user_id, p_account_id)
-      WHEN 'deployment' THEN public.user_can('global', NULL, 'account.edit_settings')
-      WHEN 'account' THEN public.user_can('account', p_account_id, 'account.manage_admins')
-      ELSE true
+    AND CASE p_scope
+      WHEN 'project' THEN true
+      WHEN 'account' THEN private.actor_scope(p_viewer, p_account_id) IS NOT NULL
+      ELSE private.actor_scope(p_viewer, p_account_id) = 'deployment'
     END;
 $$;
 
 REVOKE
 EXECUTE ON FUNCTION private.actor_scope (uuid, uuid),
-private.shown_actor_email (uuid, uuid)
+public.record_actor_scope (),
+private.shown_actor_email (uuid, text, uuid, uuid)
 FROM
   PUBLIC,
   anon,
@@ -628,7 +665,8 @@ SET
         l.id,
         CASE l.action WHEN 'project.create' THEN 'created' ELSE 'opened' END AS kind,
         l.created_at,
-        l.actor_id
+        l.actor_id,
+        l.actor_scope
       FROM public.admin_audit_log l
       WHERE l.project_id = p.id
         AND l.entity_id IS NULL
@@ -649,8 +687,8 @@ SET
         jsonb_build_object(
           'kind', p.kind,
           'created_at', p.created_at,
-          'actor_email', private.shown_actor_email(p.actor_id, p.account_id),
-          'actor_scope', private.actor_scope(p.actor_id, p.account_id),
+          'actor_email', private.shown_actor_email(p.actor_id, p.actor_scope, p.account_id, (SELECT auth.uid())),
+          'actor_scope', NULLIF(p.actor_scope, 'project'),
           'project_id', p.project_id,
           'name', p.name,
           'status', p.status,
@@ -746,7 +784,7 @@ $$;
 --
 -- Reads the project's rows of public.admin_audit_log that name no entity, for a caller who holds `project.manage_editors` on the project, as the log's read policy asks; anyone else is refused with 42501, and P0002 says to a global admin alone that the project does not exist.
 --
--- Answers `{ total, rows }`; each row has the entry's `id`, `action`, `fields`, `details` and `created_at`, and the addresses of who acted (`actor_email`) and of whom it concerned (`subject_email`), each NULL when there is no such user, the user is gone, the address is a placeholder or the caller may not be shown it (private.shown_actor_email). `actor_scope` is `deployment` when a global admin acted, `account` when an admin of the project's account did, else NULL.
+-- Answers `{ total, rows }`; each row has the entry's `id`, `action`, `fields`, `details` and `created_at`, and the addresses of who acted (`actor_email`) and of whom it concerned (`subject_email`), each NULL when there is no such user, the user is gone, the address is a placeholder or the caller may not be shown it (private.shown_actor_email). `actor_scope` is `deployment` when a global admin acted, `account` when an admin of the project's account at the time did, else NULL.
 --
 -- SECURITY DEFINER because no API role reads auth.users.
 --------------------------------------------------------------------------------
@@ -784,9 +822,14 @@ BEGIN
             'fields', p.fields,
             'details', p.details,
             'created_at', p.created_at,
-            'actor_email', private.shown_actor_email(p.actor_id, v_account_id),
-            'actor_scope', private.actor_scope(p.actor_id, v_account_id),
-            'subject_email', private.shown_actor_email(p.subject_user_id, v_account_id)
+            'actor_email', private.shown_actor_email(p.actor_id, p.actor_scope, v_account_id, (SELECT auth.uid())),
+            'actor_scope', NULLIF(p.actor_scope, 'project'),
+            'subject_email', private.shown_actor_email(
+              p.subject_user_id,
+              COALESCE(private.actor_scope(p.subject_user_id, v_account_id), 'project'),
+              v_account_id,
+              (SELECT auth.uid())
+            )
           )
           ORDER BY p.created_at DESC, p.id DESC
         )

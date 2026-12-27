@@ -2,16 +2,16 @@
 -- Extras by key, contestants counted as served, and the feature `identity_provider`
 --
 -- WHAT IT CHANGES.
--- - What a project has on top of its plan is rows of private.project_extras, one for each key, in place of two columns of private.project_entitlements. The present extras move to the key `staff`. set_project_extras takes the key as `p_key` and replaces that row alone. private.project_limit and private.plan_features add the rows up, a feature that comes from several places being answered once, and project_entitlements lists the rows as `extras`.
+-- - What a project has on top of its plan is rows of private.project_extras, one for each key, in place of two columns of private.project_entitlements. The present extras move to the key `staff`. set_project_extras takes the key as `p_key` and replaces that row alone. private.project_limit and private.plan_features add the rows up, a feature that comes from several places being answered once, and project_entitlements lists the rows as `extras` to whoever manages the account. A `project.extras` row of the log names the key on the account's row alone.
 -- - The feature `bank_auth` is `identity_provider`, as the registration mode it allows, in every plan, project, extra and account that names it.
 -- - The contestant limit counts the entity types that the Contestant App serves, candidates included: private.is_contestant_type takes the place of private.organizations_are_contestants. admin_nomination_actions answers `contestant-limit` for an action the limit refuses.
 -- - start_voter_session judges and counts a visit in one statement, so visits that arrive together cannot pass the limit.
--- - project_entitlements says how many `daily_mails` a project has used.
+-- - project_entitlements says how many `daily_mails` a project has used, and a project's editors may read it.
 -- - get_public_app_settings answers `footer.showCredit` too.
 -- - A project template keeps the project's name as it was when published; those published already get the present one. The refusal of its readers says what they lack.
 --
 -- WHAT IT ADDS.
--- - The trigger enforce_served_contestant_limit on public.app_settings refuses, with OV112, settings that serve an entity type anew when that takes the project past its limit.
+-- - The trigger enforce_served_contestant_limit on public.app_settings refuses, with OV112, settings that serve an entity type anew, and their deletion, when that takes the project past its limit.
 -- - Private helpers that hold one rule each: is_contestant_type_in, check_contestant_limit and project_daily_mails.
 --
 -- WHAT IT LEAVES. Every plan, limit, use and date of a project, and a project that is past its contestant limit already.
@@ -148,6 +148,7 @@ SET
   search_path = '' AS $$
 DECLARE
   v_old private.project_extras%ROWTYPE;
+  v_details jsonb;
 BEGIN
   PERFORM private.require_operated_project('set_project_extras', p_project_id);
 
@@ -163,17 +164,18 @@ BEGIN
   WHERE x.project_id = p_project_id AND x.key = p_key AND x.limits = '{}' AND x.features = '{}';
   PERFORM private.set_closing_times(p_project_id);
 
+  v_details := jsonb_build_object(
+    'from', jsonb_build_object('limits', COALESCE(v_old.limits, '{}'), 'features', COALESCE(v_old.features, '{}')),
+    'to', jsonb_build_object('limits', p_limits, 'features', p_features)
+  );
+  PERFORM private.audit_append((SELECT auth.uid()), p_project_id, NULL, 'project.extras', '{}', v_details, NULL);
   PERFORM private.audit_append(
     (SELECT auth.uid()),
-    p_project_id,
     NULL,
+    private.project_account_id(p_project_id),
     'project.extras',
     '{}',
-    jsonb_build_object(
-      'key', p_key,
-      'from', jsonb_build_object('limits', COALESCE(v_old.limits, '{}'), 'features', COALESCE(v_old.features, '{}')),
-      'to', jsonb_build_object('limits', p_limits, 'features', p_features)
-    ),
+    v_details || jsonb_build_object('project_id', p_project_id, 'key', p_key),
     NULL
   );
 END;
@@ -194,7 +196,7 @@ CREATE OR REPLACE FUNCTION public.project_entitlements (p_project_id uuid) RETUR
 SET
   search_path = '' AS $$
 BEGIN
-  PERFORM private.require_project_permission('project_entitlements', p_project_id, 'project.edit_project_settings');
+  PERFORM private.require_project_permission('project_entitlements', p_project_id, 'project.edit_app_settings');
 
   RETURN (
     SELECT jsonb_build_object(
@@ -228,14 +230,16 @@ BEGIN
         WHERE x.project_id = p_project_id
         ORDER BY f.keyword
       )),
-      'extras', (
-        SELECT COALESCE(
-          jsonb_agg(jsonb_build_object('key', x.key, 'limits', x.limits, 'features', x.features) ORDER BY x.key),
-          '[]'::jsonb
+      'extras', CASE
+        WHEN public.user_can('account', private.project_account_id(p_project_id), 'account.manage_projects') THEN (
+          SELECT COALESCE(
+            jsonb_agg(jsonb_build_object('key', x.key, 'limits', x.limits, 'features', x.features) ORDER BY x.key),
+            '[]'::jsonb
+          )
+          FROM private.project_extras x
+          WHERE x.project_id = p_project_id
         )
-        FROM private.project_extras x
-        WHERE x.project_id = p_project_id
-      ),
+      END,
       'voters_close_at', e.voters_close_at,
       'contestants_close_at', e.contestants_close_at,
       'protected', private.voter_app_protected(p_project_id)
@@ -253,7 +257,8 @@ CREATE OR REPLACE FUNCTION private.is_contestant_type_in (p_settings jsonb, p_en
 SET
   search_path = '' AS $$
   SELECT CASE
-    WHEN jsonb_typeof(p_settings #> '{contestantApp,servedEntityTypes}') = 'object'
+    WHEN private.contestant_app_served_entity_types_valid(p_settings)
+      AND jsonb_typeof(p_settings #> '{contestantApp,servedEntityTypes}') = 'object'
       THEN (p_settings #> '{contestantApp,servedEntityTypes}') ? p_entity_type
     ELSE p_entity_type = 'candidate'
   END;
@@ -332,10 +337,23 @@ DECLARE
   v_entity_type text;
 BEGIN
   FOREACH v_entity_type IN ARRAY ARRAY['candidate', 'organization'] LOOP
-    IF private.is_contestant_type_in(NEW.settings, v_entity_type)
-      AND NOT private.is_contestant_type_in(OLD.settings, v_entity_type)
+    IF TG_OP <> 'DELETE'
+      AND private.is_contestant_type_in(NEW.settings, v_entity_type)
+      AND (
+        TG_OP = 'INSERT'
+        OR NEW.project_id <> OLD.project_id
+        OR NOT private.is_contestant_type_in(OLD.settings, v_entity_type)
+      )
     THEN
       PERFORM private.check_contestant_limit(NEW.project_id, v_entity_type);
+    END IF;
+
+    IF (TG_OP = 'DELETE' OR (TG_OP = 'UPDATE' AND NEW.project_id <> OLD.project_id))
+      AND private.is_contestant_type_in(NULL, v_entity_type)
+      AND NOT private.is_contestant_type_in(OLD.settings, v_entity_type)
+      AND EXISTS (SELECT 1 FROM public.projects p WHERE p.id = OLD.project_id)
+    THEN
+      PERFORM private.check_contestant_limit(OLD.project_id, v_entity_type);
     END IF;
   END LOOP;
   RETURN NULL;
@@ -351,7 +369,8 @@ FROM
   service_role;
 
 CREATE TRIGGER enforce_served_contestant_limit
-AFTER INSERT OR UPDATE OF settings ON public.app_settings FOR EACH ROW
+AFTER INSERT OR DELETE OR UPDATE OF settings,
+project_id ON public.app_settings FOR EACH ROW
 EXECUTE FUNCTION public.enforce_served_contestant_limit ();
 
 DROP FUNCTION private.organizations_are_contestants (uuid);

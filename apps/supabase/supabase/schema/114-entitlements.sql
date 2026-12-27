@@ -222,13 +222,14 @@ $$;
 --------------------------------------------------------------------------------
 -- private.is_contestant_type_in: does the Contestant App serve an entity type under these settings?
 --
--- True for a key of the stored `contestantApp.servedEntityTypes`, and for `candidate` when no object is stored there.
+-- True for a key of the stored `contestantApp.servedEntityTypes`, and for `candidate` when nothing is stored there or what is stored is not valid (private.contestant_app_served_entity_types_valid), which the app reads as unset.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.is_contestant_type_in (p_settings jsonb, p_entity_type text) RETURNS boolean LANGUAGE sql IMMUTABLE
 SET
   search_path = '' AS $$
   SELECT CASE
-    WHEN jsonb_typeof(p_settings #> '{contestantApp,servedEntityTypes}') = 'object'
+    WHEN private.contestant_app_served_entity_types_valid(p_settings)
+      AND jsonb_typeof(p_settings #> '{contestantApp,servedEntityTypes}') = 'object'
       THEN (p_settings #> '{contestantApp,servedEntityTypes}') ? p_entity_type
     ELSE p_entity_type = 'candidate'
   END;
@@ -462,7 +463,7 @@ $$;
 --------------------------------------------------------------------------------
 -- enforce_served_contestant_limit: refuse settings that serve an entity type anew when its contestants take the project past its limit, with OV112
 --
--- Settings that serve no further type are not checked, so a project past its limit can still save its others.
+-- A new row is checked for every type it serves, and a deleted one for what the app serves without it. A changed row is checked only for a type it did not serve, so a project past its limit can still save its other settings. A project's own deletion is never refused.
 --
 -- SECURITY DEFINER because no API role reads the entitlements, and the caller may not read every contestant.
 --------------------------------------------------------------------------------
@@ -473,10 +474,23 @@ DECLARE
   v_entity_type text;
 BEGIN
   FOREACH v_entity_type IN ARRAY ARRAY['candidate', 'organization'] LOOP
-    IF private.is_contestant_type_in(NEW.settings, v_entity_type)
-      AND NOT private.is_contestant_type_in(OLD.settings, v_entity_type)
+    IF TG_OP <> 'DELETE'
+      AND private.is_contestant_type_in(NEW.settings, v_entity_type)
+      AND (
+        TG_OP = 'INSERT'
+        OR NEW.project_id <> OLD.project_id
+        OR NOT private.is_contestant_type_in(OLD.settings, v_entity_type)
+      )
     THEN
       PERFORM private.check_contestant_limit(NEW.project_id, v_entity_type);
+    END IF;
+
+    IF (TG_OP = 'DELETE' OR (TG_OP = 'UPDATE' AND NEW.project_id <> OLD.project_id))
+      AND private.is_contestant_type_in(NULL, v_entity_type)
+      AND NOT private.is_contestant_type_in(OLD.settings, v_entity_type)
+      AND EXISTS (SELECT 1 FROM public.projects p WHERE p.id = OLD.project_id)
+    THEN
+      PERFORM private.check_contestant_limit(OLD.project_id, v_entity_type);
     END IF;
   END LOOP;
   RETURN NULL;
@@ -512,5 +526,6 @@ AFTER INSERT ON public.organizations REFERENCING NEW TABLE AS new_rows FOR EACH 
 EXECUTE FUNCTION public.enforce_contestant_limit ();
 
 CREATE TRIGGER enforce_served_contestant_limit
-AFTER INSERT OR UPDATE OF settings ON public.app_settings FOR EACH ROW
+AFTER INSERT OR DELETE OR UPDATE OF settings,
+project_id ON public.app_settings FOR EACH ROW
 EXECUTE FUNCTION public.enforce_served_contestant_limit ();

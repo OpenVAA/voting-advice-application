@@ -303,10 +303,10 @@ SELECT
         'SELECT public.admin_invitation_mail_request(%L)',
         u.id
       )
-    ),
-    NULL,
+    )::jsonb,
+    '{"refused": "inactive"}'::jsonb,
     format(
-      'INVITATION-MAIL: while the account is suspended, %s has none mailed',
+      'INVITATION-MAIL: while the account is suspended, %s has none mailed, and is told so',
       u.name
     )
   )

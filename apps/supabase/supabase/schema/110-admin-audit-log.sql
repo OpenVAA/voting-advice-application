@@ -25,6 +25,8 @@ CREATE TABLE public.admin_audit_log (
   subject_user_id uuid REFERENCES auth.users (id) ON DELETE SET NULL,
   -- What the action concerned, built from named columns and never holding an address.
   details jsonb NOT NULL DEFAULT '{}',
+  -- For whom the actor acted when the row was written: `deployment` for a global admin, `account` for an admin of the account of the project or the row, else `project`. NULL when it is not known or nobody signed in acted. Set by the trigger record_actor_scope (524-account-rpcs.sql).
+  actor_scope text,
   -- An entity row takes only the contestant actions.
   CONSTRAINT admin_audit_log_action_check CHECK (
     action IN (
@@ -103,6 +105,9 @@ CREATE TABLE public.admin_audit_log (
       OR project_id IS NOT NULL
     )
     AND jsonb_typeof(details) = 'object'
+  ),
+  CONSTRAINT admin_audit_log_actor_scope_check CHECK (
+    actor_scope IN ('deployment', 'account', 'project')
   )
 );
 

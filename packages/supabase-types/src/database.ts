@@ -47,6 +47,7 @@ export type Database = {
           account_id: string | null;
           action: string;
           actor_id: string | null;
+          actor_scope: string | null;
           created_at: string;
           details: NonNullable<Json>;
           entity_id: string | null;
@@ -61,6 +62,7 @@ export type Database = {
           account_id?: string | null;
           action: string;
           actor_id?: string | null;
+          actor_scope?: string | null;
           created_at?: string;
           details?: NonNullable<Json>;
           entity_id?: string | null;
@@ -74,6 +76,7 @@ export type Database = {
           account_id?: string | null;
           action?: string;
           actor_id?: string | null;
+          actor_scope?: string | null;
           created_at?: string;
           details?: NonNullable<Json>;
           entity_id?: string | null;
@@ -1566,6 +1569,7 @@ export type Database = {
       };
       admin_contestant_account: {
         Args: {
+          p_actor: string;
           p_entity_id: string;
           p_entity_type: Database['public']['Enums']['entity_type'];
           p_history_limit: number;

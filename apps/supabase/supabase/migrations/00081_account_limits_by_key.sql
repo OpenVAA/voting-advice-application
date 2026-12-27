@@ -8,13 +8,15 @@
 -- - storage_path_can accepts a write only under a project's folder in the form its files are counted and cleaned up under, and storage_has_room answers only whoever may read the project.
 -- - Mails to many are counted against the account, so they still count once their project is deleted, and a mailing continued after a day is counted again. mailing_begin refuses `inactive` instead of `closed`.
 -- - set_project_status records a suspension by hand beside other reasons. suspend_account can spare an account with a protected election (OV114).
--- - admin_project_history, admin_project_news and the contestant history keep the addresses of account and global admins from a caller who may not manage them, and admin_projects lists the account's suspension reasons only to whoever manages the account.
--- - An invitation to an archived project is not mailed, none is while the account is suspended, and an account has a hundred mailed in a day.
+-- - admin_contestant_account takes the administrator who reads it as `p_actor` and shows them the addresses they may see.
+-- - admin_project_history, admin_project_news and the contestant history keep the addresses of account and global admins from a caller who may not manage them, by the scope each row keeps of its actor, and admin_projects lists the account's suspension reasons only to whoever manages the account.
+-- - An invitation to an archived project is not mailed, none is while the account is suspended, which admin_invitation_mail_request answers as `inactive`, and an account has a hundred mailed in a day.
 -- - subdomain_availability answers in the words of the other subdomain refusals, add_project_subdomain has no `p_is_primary`, and withdraw_account_invitation is delete_account_invitation.
 -- - private.account_removals is private.user_removals, with its trigger, functions and daily job.
 --
 -- WHAT IT ADDS.
 -- - create_account creates an account with its limits in one transaction.
+-- - public.admin_audit_log says in `actor_scope` for whom the actor of a row acted. The trigger record_actor_scope sets it; the stored rows get what their actors' grants say now, or none where those no longer reach the project.
 -- - Private helpers that hold one rule each: plan_features, account_limit, require_account_permission, is_invitable_email, storage_object_delete, actor_scope and shown_actor_email.
 --
 -- WHAT IT LEAVES. Every account, project, plan, file, invitation, suspension and stored limit but the one named above, and the rows noted for the clean-up.
@@ -961,6 +963,14 @@ SET
 BEGIN
   PERFORM private.require_operator('suspend_account');
 
+  IF p_spare_protected IS NULL THEN
+    RAISE EXCEPTION 'suspend_account: p_spare_protected must be stated'
+      USING ERRCODE = '22023';
+  END IF;
+
+  -- Locked before the check, so that no project comes into the account between the two.
+  PERFORM private.require_account('suspend_account', p_account_id);
+
   IF p_spare_protected AND EXISTS (
     SELECT 1 FROM public.projects p
     WHERE p.account_id = p_account_id AND p.status <> 'archived' AND private.voter_app_protected(p.id)
@@ -1204,22 +1214,74 @@ SET
     AND (g.scope = 'global' OR (g.scope = 'account' AND g.target_id = p_account_id));
 $$;
 
-CREATE OR REPLACE FUNCTION private.shown_actor_email (p_user_id uuid, p_account_id uuid) RETURNS text LANGUAGE sql STABLE
+ALTER TABLE public.admin_audit_log
+ADD COLUMN actor_scope text CONSTRAINT admin_audit_log_actor_scope_check CHECK (actor_scope IN ('deployment', 'account', 'project'));
+
+-- A stored row takes what its actor's grants say now, and no scope when they reach the project no more.
+UPDATE public.admin_audit_log l
+SET
+  actor_scope = COALESCE(
+    private.actor_scope (
+      l.actor_id,
+      COALESCE(
+        l.account_id,
+        private.project_account_id (l.project_id)
+      )
+    ),
+    CASE
+      WHEN EXISTS (
+        SELECT
+          1
+        FROM
+          public.grants g
+        WHERE
+          g.user_id = l.actor_id
+          AND g.scope IN ('project', 'entity')
+          AND private.grant_reaches_project (g.scope, g.target_type, g.target_id, l.project_id)
+      ) THEN 'project'
+    END
+  )
+WHERE
+  l.actor_id IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION public.record_actor_scope () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  NEW.actor_scope := COALESCE(
+    private.actor_scope(NEW.actor_id, COALESCE(NEW.account_id, private.project_account_id(NEW.project_id))),
+    'project'
+  );
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER record_actor_scope
+BEFORE INSERT ON public.admin_audit_log FOR EACH ROW WHEN (NEW.actor_id IS NOT NULL)
+EXECUTE FUNCTION public.record_actor_scope ();
+
+CREATE OR REPLACE FUNCTION private.shown_actor_email (
+  p_user_id uuid,
+  p_scope text,
+  p_account_id uuid,
+  p_viewer uuid
+) RETURNS text LANGUAGE sql STABLE
 SET
   search_path = '' AS $$
   SELECT private.shown_email(u.email)
   FROM auth.users u
   WHERE u.id = p_user_id
-    AND CASE private.actor_scope(p_user_id, p_account_id)
-      WHEN 'deployment' THEN public.user_can('global', NULL, 'account.edit_settings')
-      WHEN 'account' THEN public.user_can('account', p_account_id, 'account.manage_admins')
-      ELSE true
+    AND CASE p_scope
+      WHEN 'project' THEN true
+      WHEN 'account' THEN private.actor_scope(p_viewer, p_account_id) IS NOT NULL
+      ELSE private.actor_scope(p_viewer, p_account_id) = 'deployment'
     END;
 $$;
 
 REVOKE
 EXECUTE ON FUNCTION private.actor_scope (uuid, uuid),
-private.shown_actor_email (uuid, uuid)
+public.record_actor_scope (),
+private.shown_actor_email (uuid, text, uuid, uuid)
 FROM
   PUBLIC,
   anon,
@@ -1301,7 +1363,8 @@ SET
         l.id,
         CASE l.action WHEN 'project.create' THEN 'created' ELSE 'opened' END AS kind,
         l.created_at,
-        l.actor_id
+        l.actor_id,
+        l.actor_scope
       FROM public.admin_audit_log l
       WHERE l.project_id = p.id
         AND l.entity_id IS NULL
@@ -1322,8 +1385,8 @@ SET
         jsonb_build_object(
           'kind', p.kind,
           'created_at', p.created_at,
-          'actor_email', private.shown_actor_email(p.actor_id, p.account_id),
-          'actor_scope', private.actor_scope(p.actor_id, p.account_id),
+          'actor_email', private.shown_actor_email(p.actor_id, p.actor_scope, p.account_id, (SELECT auth.uid())),
+          'actor_scope', NULLIF(p.actor_scope, 'project'),
           'project_id', p.project_id,
           'name', p.name,
           'status', p.status,
@@ -1441,9 +1504,14 @@ BEGIN
             'fields', p.fields,
             'details', p.details,
             'created_at', p.created_at,
-            'actor_email', private.shown_actor_email(p.actor_id, v_account_id),
-            'actor_scope', private.actor_scope(p.actor_id, v_account_id),
-            'subject_email', private.shown_actor_email(p.subject_user_id, v_account_id)
+            'actor_email', private.shown_actor_email(p.actor_id, p.actor_scope, v_account_id, (SELECT auth.uid())),
+            'actor_scope', NULLIF(p.actor_scope, 'project'),
+            'subject_email', private.shown_actor_email(
+              p.subject_user_id,
+              COALESCE(private.actor_scope(p.subject_user_id, v_account_id), 'project'),
+              v_account_id,
+              (SELECT auth.uid())
+            )
           )
           ORDER BY p.created_at DESC, p.id DESC
         )
@@ -1454,12 +1522,15 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION public.admin_contestant_account (uuid, public.entity_type, uuid, jsonb, integer);
+
 CREATE OR REPLACE FUNCTION public.admin_contestant_account (
   p_project_id uuid,
   p_entity_type public.entity_type,
   p_entity_id uuid,
   p_mask jsonb,
-  p_history_limit integer
+  p_history_limit integer,
+  p_actor uuid
 ) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
@@ -1540,7 +1611,7 @@ BEGIN
           l.fields,
           l.details,
           l.created_at,
-          private.shown_actor_email(l.actor_id, private.project_account_id(p_project_id)) AS actor_email
+          private.shown_actor_email(l.actor_id, l.actor_scope, private.project_account_id(p_project_id), p_actor) AS actor_email
         FROM public.admin_audit_log l
         WHERE l.project_id = p_project_id
           AND l.entity_type = p_entity_type
@@ -1554,6 +1625,30 @@ BEGIN
   RETURN v_result;
 END;
 $$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_contestant_account (
+  uuid,
+  public.entity_type,
+  uuid,
+  jsonb,
+  integer,
+  uuid
+)
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_contestant_account (
+  uuid,
+  public.entity_type,
+  uuid,
+  jsonb,
+  integer,
+  uuid
+) TO service_role;
 
 --------------------------------------------------------------------------------
 -- Who administers an account, and the mail of an invitation
@@ -1751,7 +1846,7 @@ BEGIN
 
   IF cardinality(private.suspension_reasons(v_account_id, NULL)) > 0
      AND public.user_can('global', NULL, 'account.edit_settings') IS NOT TRUE THEN
-    RETURN NULL;
+    RETURN jsonb_build_object('refused', 'inactive');
   END IF;
 
   IF NOT private.access_throttle_take('invitation-mail:' || p_invitation_id, 1, interval '60 seconds')

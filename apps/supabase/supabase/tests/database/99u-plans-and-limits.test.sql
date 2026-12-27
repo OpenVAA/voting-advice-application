@@ -15,7 +15,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (88);
+  plan (102);
 
 SELECT
   create_test_data ();
@@ -64,6 +64,18 @@ BEGIN
   v_admitted := public.start_voter_session(test_id(p_project));
   PERFORM reset_role();
   RETURN v_admitted;
+END;
+$fn$;
+
+-- What `project_entitlements` answers a user about project A, their token carrying the grants the table holds.
+CREATE FUNCTION pg_temp.entitlements_as (p_user text) RETURNS jsonb LANGUAGE plpgsql AS $fn$
+DECLARE
+  v_answer jsonb;
+BEGIN
+  PERFORM set_test_user('authenticated', test_user_id(p_user), '[]');
+  v_answer := public.project_entitlements(test_id('project_a'));
+  PERFORM reset_role();
+  RETURN v_answer;
 END;
 $fn$;
 
@@ -300,8 +312,8 @@ SELECT
 SELECT
   set_test_user (
     'authenticated',
-    test_user_id ('admin_a'),
-    test_user_grants ('admin_a')
+    test_user_id ('account_admin_a'),
+    test_user_grants ('account_admin_a')
   );
 
 SELECT
@@ -327,7 +339,61 @@ SELECT
         {"key": "staff", "limits": {"contestants": 5}, "features": ["identity_provider"]}
       ]
     }'::jsonb,
-    'PLANS: the other key keeps its own, and the project reads the sums and each key'
+    'PLANS: the other key keeps its own, and the account''s admin reads the sums and each key'
+  );
+
+SELECT
+  reset_role ();
+
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    test_user_id ('candidate_a2'),
+    'project',
+    NULL,
+    test_id ('project_a'),
+    'editor'
+  );
+
+SELECT
+  is (
+    pg_temp.entitlements_as (u.name) - 'plan' - 'limits' - 'features',
+    '{"extras": null, "voters_close_at": null, "contestants_close_at": null, "protected": false}'::jsonb,
+    format(
+      'PLANS: the project''s %s reads the closing times, and not under which keys the extras were given',
+      u.role
+    )
+  )
+FROM
+  (
+    VALUES
+      ('admin_a', 'admin'),
+      ('candidate_a2', 'editor')
+  ) u (name, role);
+
+DELETE FROM public.grants
+WHERE
+  user_id = test_user_id ('candidate_a2')
+  AND scope = 'project';
+
+SELECT
+  is_empty (
+    format(
+      $$SELECT 1 FROM public.admin_audit_log WHERE project_id = %L AND action = 'project.extras' AND details ? 'key'$$,
+      test_id ('project_a')
+    ),
+    'PLANS: the project''s log names no key'
+  );
+
+SELECT
+  isnt_empty (
+    format(
+      $$SELECT 1 FROM public.admin_audit_log WHERE account_id = %L AND project_id IS NULL AND action = 'project.extras' AND details ->> 'key' = 'order 1' AND details ->> 'project_id' = %L$$,
+      test_id ('account_a'),
+      test_id ('project_a')
+    ),
+    'PLANS: the account''s does, with the project'
   );
 
 SELECT
@@ -578,6 +644,63 @@ SELECT
   );
 
 SELECT
+  throws_ok (
+    pg_temp.serve (v.types),
+    'OV112',
+    NULL,
+    format(
+      'PLANS: nor through the served types %s, which the app reads as unset',
+      v.types
+    )
+  )
+FROM
+  (
+    VALUES
+      ('{}'),
+      ('{"faction": {"registrationModes": []}}')
+  ) v (types);
+
+SELECT
+  throws_ok (
+    format(
+      'UPDATE public.app_settings SET settings = jsonb_set(settings, ''{contestantApp,entityTypes}'', ''[]'') WHERE project_id = %L',
+      test_id ('project_a')
+    ),
+    'OV112',
+    NULL,
+    'PLANS: nor through a member of contestantApp that the app does not know'
+  );
+
+SELECT
+  is (
+    private.is_contestant_type_in (s.settings::jsonb, 'candidate')
+    AND NOT private.is_contestant_type_in (s.settings::jsonb, 'organization'),
+    TRUE,
+    'PLANS: the app serves candidates under ' || s.settings
+  )
+FROM
+  (
+    VALUES
+      ('{}'),
+      ('{"contestantApp": {"servedEntityTypes": null}}'),
+      ('{"contestantApp": {"servedEntityTypes": {}}}'),
+      (
+        '{"contestantApp": {"entityTypes": [], "servedEntityTypes": {"organization": {"registrationModes": []}}}}'
+      )
+  ) s (settings);
+
+SELECT
+  throws_ok (
+    format(
+      'DELETE FROM public.app_settings WHERE project_id = %L',
+      test_id ('project_a')
+    ),
+    'OV112',
+    NULL,
+    'PLANS: nor by deleting the settings, without which the app serves candidates'
+  );
+
+SELECT
   pg_temp.give_a ('{}');
 
 SELECT
@@ -587,6 +710,45 @@ SELECT
     ),
     'PLANS: without a limit both are served'
   );
+
+-- The settings row made anew under a limit the project is past.
+CREATE TEMP TABLE kept_settings AS
+SELECT
+  *
+FROM
+  public.app_settings
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  lives_ok (
+    format(
+      'DELETE FROM public.app_settings WHERE project_id = %L',
+      test_id ('project_a')
+    ),
+    'PLANS: settings that serve candidates are deleted'
+  );
+
+SELECT
+  pg_temp.give_a ('{"contestants": 1}');
+
+SELECT
+  throws_ok (
+    'INSERT INTO public.app_settings SELECT * FROM kept_settings',
+    'OV112',
+    NULL,
+    'PLANS: and not made anew past the limit'
+  );
+
+SELECT
+  pg_temp.give_a ('{}');
+
+INSERT INTO
+  public.app_settings
+SELECT
+  *
+FROM
+  kept_settings;
 
 SELECT
   pg_temp.give_a ('{"contestants": 1}');

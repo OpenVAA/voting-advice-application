@@ -327,11 +327,11 @@
     },
     {
       "file": "00081_account_limits_by_key.sql",
-      "sha256": "eda5a615ed9c2117ba4e929ec649d47d5b347b4ad6ec559a450e8c782e01d8ed"
+      "sha256": "d5b486a7b1150f539f176ad63dac4acf9aedfdbe76a043c7419f09678d2ac970"
     },
     {
       "file": "00082_extras_by_key.sql",
-      "sha256": "74e9abd069c5697e93871f17ec0c70b1b44428ce562fb1801a5ca3e24ccaf6e3"
+      "sha256": "6fbdfe6059aa0e7c5d2df7b732e24b63354d447c51e56344003fdb0b206295bd"
     }
   ]
 }

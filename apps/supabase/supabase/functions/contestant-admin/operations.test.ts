@@ -300,7 +300,7 @@ describe('account', () => {
     entityId: ENTITY
   };
 
-  it('returns the summary, read with the mask', async () => {
+  it('returns the summary, read with the mask for the caller', async () => {
     const summary = { accounts: [], invitations: [], history: [] };
     const { deps, calls } = fake({ rpc: { admin_contestant_account: summary } });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ ok: true, result: summary });
@@ -308,7 +308,8 @@ describe('account', () => {
       p_project_id: PROJECT,
       p_entity_type: 'candidate',
       p_entity_id: ENTITY,
-      p_mask: MASK
+      p_mask: MASK,
+      p_actor: ACTOR
     });
   });
 

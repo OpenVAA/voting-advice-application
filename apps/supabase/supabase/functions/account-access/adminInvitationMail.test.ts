@@ -47,6 +47,13 @@ describe('mailAdminInvitation', () => {
     expect(deps.log).toHaveBeenCalledExactlyOnceWith('an invitation was not mailed: a limit held it back');
   });
 
+  it('mails nothing while the account is suspended, and says so', async () => {
+    const deps = harness({ invitation: async () => ({ refused: 'inactive' }) });
+    await expect(mailAdminInvitation(REQUEST, deps)).resolves.toBe('inactive');
+    expect(deps.sendMail).not.toHaveBeenCalled();
+    expect(deps.log).toHaveBeenCalledExactlyOnceWith('an invitation was not mailed: the account is suspended');
+  });
+
   it('answers the refusal to an invitation of another shape', async () => {
     const deps = harness({ invitation: async () => ({ email: 'invited@example.org' }) });
     await expect(mailAdminInvitation(REQUEST, deps)).resolves.toBe('refused');

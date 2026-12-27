@@ -439,7 +439,7 @@ SELECT
   is (
     get_public_app_settings (test_id ('project_a')),
     '{"access": {"contestantApp": true, "contestantEditing": null}, "analytics": {"trackEvents": false, "enabled": null, "consentMode": null, "visitIdMode": null}, "contestantApp": {"servedEntityTypes": {"candidate": {"registrationModes": ["email"]}}}, "footer": {"showCredit": null}, "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": {"path": "a/poster.png"}, "publisherLogo": null, "publisherName": {"en": "Project A"}, "shareImage": null, "theme": null}}'::jsonb,
-    'anon reads the seven values and the branding of the open project A, and they are A''s own and not B''s'
+    'anon reads the eight values and the branding of the open project A, and they are A''s own and not B''s'
   );
 
 -- Project A stores no `access.contestantEditing`. The member is still there, holding a JSON null.
@@ -776,7 +776,7 @@ SELECT
 -- =====================================================================
 -- Section 6: one all-null answer when there is nothing to tell
 -- =====================================================================
--- A project that declares none of the seven values and none of the ten branding members, a project with no settings row and an id that names no project answer the same object, so the function is no existence oracle.
+-- A project that declares none of the eight values and none of the ten branding members, a project with no settings row and an id that names no project answer the same object, so the function is no existence oracle.
 SELECT
   reset_role ();
 
@@ -794,7 +794,7 @@ SELECT
   is (
     get_public_app_settings (test_id ('project_b')),
     '{"access": {"contestantApp": null, "contestantEditing": null}, "analytics": {"trackEvents": null, "enabled": null, "consentMode": null, "visitIdMode": null}, "contestantApp": {"servedEntityTypes": null}, "footer": {"showCredit": null}, "customization": {"adminPoster": null, "contestantPoster": null, "favicon": null, "font": null, "partnerLogos": null, "poster": null, "publisherLogo": null, "publisherName": null, "shareImage": null, "theme": null}}'::jsonb,
-    'a project that declares none of the seven values and none of the ten branding members answers the all-null object'
+    'a project that declares none of the eight values and none of the ten branding members answers the all-null object'
   );
 
 SELECT

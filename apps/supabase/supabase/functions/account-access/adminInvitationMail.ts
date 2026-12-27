@@ -17,7 +17,7 @@ import type { AdminInvitationMailOutcome, MailAdminInvitationRequest } from './c
 export interface AdminInvitationMailDeps extends MailEffects {
   /** The origin the Admin App is served on, where the link starts. */
   adminOrigin: string;
-  /** The answer of `admin_invitation_mail_request` to the caller, whose token it is asked with. Null when a limit keeps the mail back for now. Rejects for an invitation the caller may not have mailed. */
+  /** The answer of `admin_invitation_mail_request` to the caller, whose token it is asked with. Null when a limit keeps the mail back for now, and `{ refused: 'inactive' }` while the account is suspended. Rejects for an invitation the caller may not have mailed. */
   invitation(invitationId: string): Promise<unknown>;
 }
 
@@ -26,7 +26,7 @@ export interface AdminInvitationMailDeps extends MailEffects {
  *
  * @param request - The parsed `mail-admin-invitation` body
  * @param deps - Every effect, injected
- * @returns `'sent'` when the mail was handed to the transport, `'limited'` when a limit held it back, `'refused'` otherwise. Never rejects: a failure is logged by its name and code and is an outcome.
+ * @returns `'sent'` when the mail was handed to the transport, `'limited'` when a limit held it back, `'inactive'` when the account is suspended, `'refused'` otherwise. Never rejects: a failure is logged by its name and code and is an outcome.
  */
 export async function mailAdminInvitation(
   { invitationId, locale: requested }: MailAdminInvitationRequest,
@@ -37,6 +37,10 @@ export async function mailAdminInvitation(
     if (invitation === null) {
       say(deps, 'an invitation was not mailed: a limit held it back');
       return 'limited';
+    }
+    if (isPlainObject(invitation) && invitation.refused === 'inactive') {
+      say(deps, 'an invitation was not mailed: the account is suspended');
+      return 'inactive';
     }
     if (!isPlainObject(invitation) || typeof invitation.email !== 'string' || typeof invitation.name !== 'string') {
       return 'refused';
