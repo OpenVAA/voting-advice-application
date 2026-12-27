@@ -4,7 +4,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Severity.** _High_: a person with ordinary access, or none, can harm other users or their data. _Medium_: a missing layer of defence, or harm limited to availability or cost. _Low_: a gap in documentation or hygiene.
 
-**Status of this file:** in progress. Phases 311 to 314 contributed so far. ASVS 5.0.0 Level 2: 253 requirements judged at `6be8b3771`, 131 pass, 38 partial, 36 fail, 35 not applicable, 13 the deployment's to meet. AISVS 1.01 Level 2: 167 requirements, 128 not applicable (no training, no model hosting, no agents, no vector store, no MCP server here), 8 pass, 4 partial, 26 fail, 1 the deployment's. Findings are numbered in the order found; Phase 319 orders them.
+**Status of this file:** in progress. Phases 311 to 315 contributed so far (GDPR in `GDPR.md`). ASVS 5.0.0 Level 2: 253 requirements judged at `6be8b3771`, 131 pass, 38 partial, 36 fail, 35 not applicable, 13 the deployment's to meet. AISVS 1.01 Level 2: 167 requirements, 128 not applicable (no training, no model hosting, no agents, no vector store, no MCP server here), 8 pass, 4 partial, 26 fail, 1 the deployment's. Findings are numbered in the order found; Phase 319 orders them.
 
 ## F-001 No security response headers — High
 
@@ -210,15 +210,15 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix.** Phase 315 (GDPR) writes the classification and the retention rules; the policy then carries them.
 
-## F-023 Voters' answers can be sent to an analytics provider — Medium
+## F-023 Voters' answers can leave the device without consent in one mode, and can be tied to a research respondent — Medium
 
-**Fails:** ASVS V14.2.3 (partial).
+**Fails:** ASVS V14.2.3 (partial); GDPR Articles 6 and 9 (to be read by a lawyer).
 
-**What.** With the analytics provider set to `posthog`, each answer event carries the question id and the chosen value, optionally with a visit id and a research tracking id. Answers to political questions are special-category data under GDPR Article 9. A consent-gated mode exists.
+**What.** Analytics is off by default, goes through the site's own server, carries no network address, user agent or cookie, honours Global Privacy Control, and in the default `gated` mode sends answer events only after consent. Two configurations remain open. In `free` mode, answer events (question and chosen value) are sent without asking; they carry no identifier, but each carries its time, so one visitor's events can be grouped again by their timing on a quiet site. And a research `trackingId` from the link goes with every event, the answers included, in `free` mode too, which ties a named study respondent to their political answers with no consent asked in the application.
 
-**Why it matters.** Depending on the mode, a third party receives data that can show a visitor's political opinions.
+**Why it matters.** Answers to political questions are special-category data. The default is sound; the risk is a deployer choosing `free` mode or research links without seeing this.
 
-**Fix.** Judged fully in Phase 315. Likely: answer values never leave the deployment unless the visitor gave explicit consent, and the "free" mode cannot be combined with answer events.
+**Fix (small).** Never send `trackingId` unless the consent prompt was accepted, also in `free` mode; coarsen or drop the event time on sensitive events in `free` mode; and make the Admin App's setting text say plainly what `free` sends. Lawyer's reading of the basis for `free` mode.
 
 ## F-024 Voters' answers and signed-in pages stay in the browser — Medium
 
@@ -281,3 +281,45 @@ Open findings of the security audit, most severe first within each phase's batch
 **What.** A job's cost is calculated after it ran. Nothing stops a job, or an administrator's repeated jobs, at a budget. Each job's row keeps its input, output and messages, but model, token counts and cost are not kept per project over time.
 
 **Fix (small).** A per-job and per-project token budget checked before each call, and one structured log line per model call (project, job, model, tokens in and out, latency, outcome), without the text.
+
+## F-031 Most personal data has no retention rule, and an account cannot be erased — Medium
+
+**Fails:** GDPR Articles 5(1)(e) and 17.
+
+**What.** Support tickets are erased 180 days after resolution, and throttle rows after their window. Everything else is kept without limit: feedback (with page address and user agent, and it outlives its project), the audit log, invitations with e-mail addresses, mailing records, contestants' sign-in accounts and their stored bank identifiers. Nothing runs on a schedule; even the ticket purge runs only when the next ticket is filed. An administrator can delete a candidate's row, but nothing in the application deletes the sign-in account behind it, and no user can delete their own.
+
+**Fix (medium).** A retention table in `security/` with a default per store and a project setting where it varies; a scheduled clean-up; deletion of the account together with its last entity; "delete my account" in the Contestant App; and an end-of-election action that removes accounts, invitations and identifiers of a project.
+
+## F-032 Personal identity codes are kept readable for every bank sign-in — Medium
+
+**Fails:** GDPR Articles 5(1)(c), 32 and 87; Finnish Data Protection Act § 29 (to be read by a lawyer).
+
+**What.** At each bank sign-in the function stores the personal identity code or birth date in `private.identity_identifiers.value` as plain text (`506-invitation-rpcs.sql:1601`), for matching the official nomination list. It does so in every project, whether or not the project uses that list, and the value stays until the account is deleted, which the application never does (F-031). The table is closed to every API role and only definer functions read it.
+
+**Why it matters.** The identity code is the one identifier Finnish law singles out. A database leak or an over-broad backup would expose it for every candidate who signed in.
+
+**Fix (small to medium).** Store it only when the project has the official list turned on, delete it when the list has been matched or the election ends, encrypt the column with a key outside the database, and say so in the terms the candidate accepts.
+
+## F-033 A deployer gets no help with the controller's documents, and the privacy page lacks the controller's own facts — Medium
+
+**Fails:** GDPR Articles 13, 28, 30, 33 and 35 (the deployer's duties, which the software does not support).
+
+**What.** The built-in privacy pages describe precisely what the software does, but have no place for who the controller is, its contact, the legal bases, the processors, retention times, the rights and the supervisory authority. No record of processing, impact assessment, processor list or breach procedure came with the software.
+
+**Fix (small to medium).** This audit adds `security/GDPR.md`, `security/templates/ROPA.md` and `DPIA.md`. Still to build: a "publisher's privacy details" section in the settings that the set-up wizard asks for and the privacy page shows, and a deployment-guide page that walks through the templates.
+
+## F-034 Candidates are not told that their texts go to an AI provider in the United States — Low
+
+**Fails:** GDPR Articles 13, 28 and 44.
+
+**What.** Argument condensation sends candidates' free-text answers to OpenAI. No user-facing text, terms template or processor list mentions it, and nothing asks the deployer about the transfer basis or the provider's retention.
+
+**Fix (small).** A sentence in the terms template and the privacy page when the `llm` feature is on, the provider in the processor list, and a note in the guide to use an arrangement with no retention and no training on the data.
+
+## F-035 No guidance for deployments aimed at minors — Low
+
+**Fails:** GDPR Article 8 (the deployer's duty).
+
+**What.** A voting advice application for young people will be used by children under 13 in class. Consent-based usage events cannot lawfully rest on their own consent in Finland, and the software has no age question and no preset for this case.
+
+**Fix (small).** A documented "youth" preset: usage events off, page-view count only, `sessionStorage` for answers (F-024), and the reasons in the deployment guide.
