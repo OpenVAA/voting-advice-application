@@ -20,6 +20,8 @@ terraform {
 #
 # An entry with a `project_resolution` belongs to one way of choosing a request's project: "host" is part of the task only when tenant_zone is set, and its value comes from host_mode_entries below, never from the root; "single" is part of the task only when tenant_zone is null, and a value the root still gives it with a tenant zone is ignored. An entry without the field is part of the task either way.
 #
+# An entry with a `switched_on_by` is part of the task only while the root's value of the entry it names is "true", so a deployment that leaves the switch off needs no parameter for it.
+#
 # The lists are filtered entry by entry with `for` expressions, never with a conditional whose other branch is empty, so that every element keeps the same object type.
 locals {
   task_environment = jsondecode(file("${path.module}/task-environment.json")).variables
@@ -38,7 +40,14 @@ locals {
     for v in local.task_environment : v
     if try(v.identity_providers, null) == null || contains(try(v.identity_providers, []), coalesce(var.identity_provider_type, "none"))
   ]
-  active = [for v in local.provider_active : v if var.tenant_zone != null || !contains(local.host_mode_names, v.name)]
+  switched_off = [
+    for v in local.task_environment : v.name
+    if try(v.switched_on_by, null) != null && lower(trimspace(lookup(local.environment_values, try(v.switched_on_by, ""), ""))) != "true"
+  ]
+  active = [
+    for v in local.provider_active : v
+    if(var.tenant_zone != null || !contains(local.host_mode_names, v.name)) && !contains(local.switched_off, v.name)
+  ]
 
   derived_values = merge(
     { for t in [var.identity_provider_type] : "PUBLIC_IDENTITY_PROVIDER_TYPE" => t if t != null },

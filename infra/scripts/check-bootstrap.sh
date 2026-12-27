@@ -9,7 +9,7 @@
 #   2. A run whose PUBLIC_PROJECT_ID is not a uuid, which the project step refuses after the deployment step has written, exits 3 and leaves every row as the fresh database had it.
 #   3. A first run with BOOTSTRAP_ACCESS_CALLER_MAX not set exits 0 and writes the account, the project and its settings row, both storage_config rows with the given values, and the deployment settings with the given `behind_cloudflare` and `access_caller_max` left at 30. The project is `active` with no locale subset and no host, and its settings hold only `contestantApp.servedEntityTypes.candidate.registrationModes`, empty.
 #   4. After an administrator's change (`open_for_voters` set to true), a second run with a changed BOOTSTRAP_STORAGE_URL exits 0, adds no row, keeps the account, project and settings rows exactly as they were and writes the new address.
-#   5. A run with BOOTSTRAP_ACCESS_CALLER_MAX=45 exits 0 and writes 45.
+#   5. A run with BOOTSTRAP_ACCESS_CALLER_MAX=45 exits 0 and writes 45. One with a CONNECTED_PROGRAMS_SECRET of 31 characters exits 3 and stores no hash, one with a longer secret exits 0 and stores its hash, and a run without it keeps the hash.
 # Each step by itself:
 #   6. The deployment step with PUBLIC_PROJECT_ID not set exits 0, adds no row and keeps the account, project, settings and host rows exactly as they were.
 #   7. The project step with a second project id exits 0, adds one project row and one settings row and keeps the first project's rows exactly as they were; a second identical run adds nothing; and a run with PUBLIC_PROJECT_ID not set exits 3 and writes nothing.
@@ -67,7 +67,7 @@ DB_NAME="postgres"
 # The account every project of a deployment belongs to; bootstrap.sql writes it under this id.
 ACCOUNT_ID="00000000-0000-0000-0000-000000000001"
 # The variables the scripts read that this check sets, passed by name to each run that sets them.
-PASSED_VARIABLES="PUBLIC_PROJECT_ID BOOTSTRAP_STORAGE_URL SUPABASE_SECRET_KEY BOOTSTRAP_BEHIND_CLOUDFLARE BOOTSTRAP_ACCESS_CALLER_MAX BOOTSTRAP_CANDIDATE_REGISTRATION_MODES BOOTSTRAP_TENANT_ZONE BOOTSTRAP_RESERVED_SUBDOMAINS BOOTSTRAP_PROJECT_LOCALES BOOTSTRAP_PROJECT_SUBDOMAIN BOOTSTRAP_PROJECT_DOMAIN EXPECTED_HOST ADMIN_EMAIL"
+PASSED_VARIABLES="PUBLIC_PROJECT_ID BOOTSTRAP_STORAGE_URL SUPABASE_SECRET_KEY BOOTSTRAP_BEHIND_CLOUDFLARE BOOTSTRAP_ACCESS_CALLER_MAX BOOTSTRAP_CANDIDATE_REGISTRATION_MODES BOOTSTRAP_TENANT_ZONE BOOTSTRAP_RESERVED_SUBDOMAINS CONNECTED_PROGRAMS_SECRET BOOTSTRAP_PROJECT_LOCALES BOOTSTRAP_PROJECT_SUBDOMAIN BOOTSTRAP_PROJECT_DOMAIN EXPECTED_HOST ADMIN_EMAIL"
 # The two steps the one command includes, by the names it includes them under.
 DEPLOYMENT_STEP="bootstrap-deployment.sql"
 PROJECT_STEP="bootstrap-project.sql"
@@ -87,7 +87,7 @@ RUN_EXIT=0
 
 main() {
   local name
-  for name in $(compgen -v PG || true) $(compgen -v BOOTSTRAP_ || true) PUBLIC_PROJECT_ID SUPABASE_SECRET_KEY SUPABASE_SERVICE_ROLE_KEY EXPECTED_HOST; do
+  for name in $(compgen -v PG || true) $(compgen -v BOOTSTRAP_ || true) PUBLIC_PROJECT_ID SUPABASE_SECRET_KEY SUPABASE_SERVICE_ROLE_KEY CONNECTED_PROGRAMS_SECRET EXPECTED_HOST; do
     unset "$name"
   done
 
@@ -280,7 +280,7 @@ value_of() {
 }
 
 check_runs() {
-  local project_id second_project_id third_project_id fourth_project_id secret_digest first_url second_url counts_before
+  local project_id second_project_id third_project_id fourth_project_id secret_digest program_digest first_url second_url counts_before
   local admin_email admin_id run project_admin_email project_admin_id global_user_id project_user_id
   local unconfirmed_email unconfirmed_error="the address of the user ADMIN_EMAIL names is not confirmed"
   local unaudited_warning="private.audit_append does not exist yet, so a new grant is not recorded in public.admin_audit_log"
@@ -374,6 +374,19 @@ check_runs() {
   value_of 'SELECT access_caller_max FROM private.deployment_settings;'
   expect 5 access_caller_max_after_caller_max_run "$VALUE" 45
   unset BOOTSTRAP_ACCESS_CALLER_MAX
+  export CONNECTED_PROGRAMS_SECRET=0123456789012345678901234567890
+  run_bootstrap short-program-secret
+  expect 5 short_program_secret_run_exit "$RUN_EXIT" 3
+  value_of 'SELECT program_secret_hash IS NULL FROM private.deployment_settings;'
+  expect 5 short_program_secret_not_stored "$VALUE" t
+  CONNECTED_PROGRAMS_SECRET="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+  program_digest="$(printf '%s' "$CONNECTED_PROGRAMS_SECRET" | sha256_hex)"
+  run_bootstrap program-secret
+  expect 5 program_secret_run_exit "$RUN_EXIT" 0
+  unset CONNECTED_PROGRAMS_SECRET
+  run_bootstrap program-secret-kept
+  value_of "SELECT program_secret_hash = '$program_digest' FROM private.deployment_settings;"
+  expect 5 program_secret_hash_matches "$VALUE" t
 
   # 6. The deployment step by itself needs no project id and writes no project.
   unset PUBLIC_PROJECT_ID

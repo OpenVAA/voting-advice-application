@@ -3,7 +3,7 @@
 -- A migration is the same text for every deployment, and these rows hold a deployment's own address, key and settings. This script writes them in one transaction:
 --   - the account `00000000-0000-0000-0000-000000000001`. A row that already exists is left exactly as it is.
 --   - the two rows of public.storage_config, `supabase_url` and `secret_key`, and `behind_cloudflare` in the row of private.deployment_settings. These are overwritten on every run, so a rotated key or a corrected address is applied by running the script again.
---   - four more columns of private.deployment_settings, each written only when its variable is set and otherwise left at its current value: `access_caller_max` (30 on a new database), `tenant_zone` (none), `reserved_subdomains` (empty) and the `candidate` member of `default_served_entity_types` (candidates with no registration mode).
+--   - five more columns of private.deployment_settings, each written only when its variable is set and otherwise left at its current value: `access_caller_max` (30 on a new database), `tenant_zone` (none), `reserved_subdomains` (empty), `program_secret_hash` (none, so every connected program is refused) and the `candidate` member of `default_served_entity_types` (candidates with no registration mode).
 --
 -- It writes no project: that is infra/scripts/bootstrap-project.sql. infra/scripts/bootstrap.sql runs this step and that one in one transaction.
 --
@@ -31,11 +31,13 @@
 --                                  The host under which each project of a multi-project deployment gets a subdomain: lower-case DNS labels joined by dots, with no trailing dot. A deployment with one project needs none.
 --     BOOTSTRAP_RESERVED_SUBDOMAINS:  the current value of `reserved_subdomains`
 --                                  A comma-separated list of the labels under the tenant zone that no project may take, each kept once in the order given. It must name the label of every deployment host inside the tenant zone unless that label is one of `www`, `admin`, `auth`, `api`, `origin` and `mail`, which are reserved in every deployment.
+--     CONNECTED_PROGRAMS_SECRET:   the current value of `program_secret_hash`
+--                                  The secret with which the frontend server proves that a connected program's request comes through it, at least 32 characters. Only its SHA-256 is stored. A new secret takes effect at once, so programs are refused until the frontend server runs with it too.
 --
 -- Exit status, which is psql's own:
 --   0:  every row is in place. With a tenant zone stored, a warning on standard error counts the projects' subdomain hosts that are not one label under the zone or whose label is in `reserved_subdomains`: they stay in place, break the stored settings and must be replaced.
 --   2:  the connection was refused or lost
---   3:  a required variable is not set, SUPABASE_SECRET_KEY is neither a secret key nor a service-role JWT, BOOTSTRAP_CANDIDATE_REGISTRATION_MODES names an unknown mode, BOOTSTRAP_ACCESS_CALLER_MAX is not a whole number from 1 to 999999999, BOOTSTRAP_TENANT_ZONE is not a host name or BOOTSTRAP_RESERVED_SUBDOMAINS holds an entry that is not one DNS label, each named on standard error, or another value is malformed. Nothing has been written.
+--   3:  a required variable is not set, SUPABASE_SECRET_KEY is neither a secret key nor a service-role JWT, BOOTSTRAP_CANDIDATE_REGISTRATION_MODES names an unknown mode, BOOTSTRAP_ACCESS_CALLER_MAX is not a whole number from 1 to 999999999, BOOTSTRAP_TENANT_ZONE is not a host name, BOOTSTRAP_RESERVED_SUBDOMAINS holds an entry that is not one DNS label or CONNECTED_PROGRAMS_SECRET is shorter than 32 characters, each named on standard error, or another value is malformed. Nothing has been written.
 --
 -- The script holds no secret and prints no value it was given, except that psql quotes a malformed boolean in its error. The key travels as a bound parameter and is in no statement's text. A server that is set to log the parameters of statements that succeed, or of slow ones, logs it all the same; those settings are the server's and this script cannot change them.
 \set ON_ERROR_STOP on
@@ -62,8 +64,10 @@ SET log_parameter_max_length_on_error = 0;
 \getenv tenant_zone BOOTSTRAP_TENANT_ZONE
 \set reserved_subdomains ''
 \getenv reserved_subdomains BOOTSTRAP_RESERVED_SUBDOMAINS
+\set program_secret ''
+\getenv program_secret CONNECTED_PROGRAMS_SECRET
 
--- Statements that write nothing to the database: they say which required values are not set or malformed, which optional settings were given, and give the account name its default. The key is tested by itself, as a bound parameter, so that it is in no statement's text.
+-- Statements that write nothing to the database: they say which required values are not set or malformed, which optional settings were given, and give the account name its default. The key and the secret are tested by themselves, as bound parameters, so that neither is in a statement's text.
 SELECT
   btrim(:'storage_url') = '' AS storage_url_missing,
   btrim(:'behind_cloudflare') = '' AS behind_cloudflare_missing,
@@ -111,6 +115,11 @@ SELECT
   btrim($1) <> '' AND NOT pg_temp.bootstrap_is_secret_key(btrim($1)) AS secret_key_not_secret
 \bind :secret_key \gset
 
+SELECT
+  btrim($1) <> '' AS program_secret_given,
+  btrim($1) <> '' AND length(btrim($1)) < 32 AS program_secret_short
+\bind :program_secret \gset
+
 \if :storage_url_missing
   \warn 'bootstrap-deployment: BOOTSTRAP_STORAGE_URL is not set'
   \set missing true
@@ -141,6 +150,10 @@ SELECT
 \endif
 \if :reserved_subdomains_malformed
   \warn 'bootstrap-deployment: BOOTSTRAP_RESERVED_SUBDOMAINS holds an entry that is not one lower-case DNS label'
+  \set missing true
+\endif
+\if :program_secret_short
+  \warn 'bootstrap-deployment: CONNECTED_PROGRAMS_SECRET is shorter than 32 characters'
   \set missing true
 \endif
 \if :{?missing}
@@ -177,6 +190,12 @@ WHERE btrim(:'access_caller_max') <> '';
 
 \if :tenant_zone_given
   UPDATE private.deployment_settings SET tenant_zone = btrim(:'tenant_zone');
+\endif
+
+-- The server trims the secret it sends, so the hash is of the trimmed value.
+\if :program_secret_given
+  UPDATE private.deployment_settings
+  SET program_secret_hash = encode(sha256(convert_to(btrim($1), 'UTF8')), 'hex') \bind :program_secret \g
 \endif
 
 -- Each label is kept once, in the order given.
