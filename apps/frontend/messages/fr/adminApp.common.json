@@ -9,6 +9,7 @@
     },
     "storageFull": "Rien n’a été enregistré, car il n’y a plus de place pour les fichiers. Supprimez les images devenues inutiles ou demandez plus d’espace.",
     "contestantLimit": "Rien n’a été ajouté, car le projet compterait plus de candidats ou de partis appelés à répondre que son offre ne le permet. Supprimez ceux qui sont inutiles ou demandez-en davantage.",
+    "invitationMailInactive": "L’e-mail n’a pas été envoyé, car le compte est suspendu. L’invitation reste valable, et l’e-mail pourra être envoyé à la fin de la suspension.",
     "suspended": {
       "message": "Cette application est suspendue. Les électeurs ne peuvent pas l’ouvrir, et les candidats et les partis ne peuvent rien modifier, quels que soient les paramètres.",
       "contact": "Contactez l’assistance pour en savoir plus :"

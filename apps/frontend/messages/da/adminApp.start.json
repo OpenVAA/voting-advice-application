@@ -17,7 +17,8 @@
     },
     "refusals": {
       "blank-name": "Angiv et navn.",
-      "forbidden": "Du må ikke oprette et projekt på denne konto."
+      "forbidden": "Du må ikke oprette et projekt på denne konto.",
+      "project-limit": "Denne konto har ikke plads til et projekt lige nu."
     }
   }
 }

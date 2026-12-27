@@ -9,6 +9,7 @@
     },
     "storageFull": "Midagi ei salvestatud, sest failide jaoks ei ole enam ruumi. Eemalda pildid, mida enam vaja ei ole, või küsi ruumi juurde.",
     "contestantLimit": "Midagi ei lisatud, sest projektis oleks rohkem vastavaid kandidaate või erakondi, kui selle pakett lubab. Eemalda need, mida vaja ei ole, või küsi juurde.",
+    "invitationMailInactive": "E-kirja ei saadetud, sest konto on peatatud. Kutse kehtib edasi ja e-kirja saab saata, kui peatamine lõpeb.",
     "suspended": {
       "message": "See rakendus on peatatud. Valijad ei saa seda avada ning kandidaadid ja erakonnad ei saa midagi muuta, olenemata seadetest.",
       "contact": "Lisateabe saamiseks võta ühendust kasutajatoega:"

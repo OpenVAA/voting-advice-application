@@ -355,7 +355,7 @@ export class SupabaseAccountAdminWriter extends supabaseAdapterMixin(UniversalAd
       });
       return { type: 'not-sent' };
     }
-    if (data?.result === 'limited') return { type: 'limited' };
+    if (data?.result === 'limited' || data?.result === 'inactive') return { type: data.result };
     return { type: data?.result === 'sent' ? 'success' : 'not-sent' };
   }
 

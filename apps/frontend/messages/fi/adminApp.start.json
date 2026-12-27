@@ -17,7 +17,8 @@
     },
     "refusals": {
       "blank-name": "Anna nimi.",
-      "forbidden": "Et voi luoda projektia tälle asiakkuudelle."
+      "forbidden": "Et voi luoda projektia tälle asiakkuudelle.",
+      "project-limit": "Tällä asiakkuudella ei ole juuri nyt tilaa projektille."
     }
   }
 }

@@ -362,14 +362,14 @@
       "fewNowhere": "Piir on määratud, kuid hoiatust ei näidata kusagil."
     },
     "timeOver": {
-      "voters": "Teie paketis valijate rakendusele antud aeg on lõppenud. Valijad ei saa seda avada, olenemata seadetest.",
-      "contestants": "Teie paketis kandidaatidele ja erakondadele antud aeg on lõppenud. Nad ei saa midagi muuta, olenemata seadetest."
+      "voters": "Sinu paketis valijate rakendusele antud aeg on lõppenud. Valijad ei saa seda avada, olenemata seadetest.",
+      "contestants": "Sinu paketis kandidaatidele ja erakondadele antud aeg on lõppenud. Nad ei saa midagi muuta, olenemata seadetest."
     },
     "effects": {
       "title": "Kas salvestada need muudatused?",
       "open": "Nüüdsest saavad kõik rakendust kasutada ning näevad kinnitatud kandidaate ja erakondi ning avaldatud küsimusi.",
       "openSuspended": "Valijad saavad rakendust kasutada, kui peatamine on lõppenud. Seni jääb see suletuks.",
-      "openTimeOver": "Valijad saavad rakendust kasutada, kui sellel on rohkem aega. Teie paketi aeg on lõppenud ja seni jääb rakendus suletuks.",
+      "openTimeOver": "Valijad saavad rakendust kasutada, kui sellel on rohkem aega. Sinu paketi aeg on lõppenud ja seni jääb rakendus suletuks.",
       "close": "Valijad ei saa enam rakendust kasutada: nad näevad lehte, et see ei ole saadaval.",
       "localeRemoved": "Rakendusi ei pakuta enam selles keeles: {language}. Tekstid jäetakse alles ja tulevad tagasi, kui keele uuesti lisad.",
       "localeAdded": "Rakendusi pakutakse ka selles keeles: {language}. Tekste, mida selles keeles veel ei ole, näidatakse teises keeles.",

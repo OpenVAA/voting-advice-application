@@ -47,13 +47,16 @@ Where an administrator of an account that has no project creates the first one, 
     'invalid-label': { key: 'adminApp.common.subdomain.invalid-label', field: 'subdomain' },
     'reserved-label': { key: 'adminApp.common.subdomain.reserved-label', field: 'subdomain' },
     'host-taken': { key: 'adminApp.common.subdomain.host-taken', field: 'subdomain' },
-    forbidden: { key: 'adminApp.start.refusals.forbidden' }
+    forbidden: { key: 'adminApp.start.refusals.forbidden' },
+    'project-limit': { key: 'adminApp.start.refusals.project-limit' }
   };
 
   const contact = staticSettings.admin.email;
 
   let submitting = $state(false);
-  let accountId = $state(untrack(() => form?.values?.accountId ?? data.accounts[0]?.id ?? ''));
+  let accountId = $state(
+    untrack(() => (data.accounts.find(({ id }) => id === form?.values?.accountId) ?? data.accounts[0])?.id ?? '')
+  );
   let name = $state(untrack(() => form?.values?.name ?? ''));
   let subdomain = $state(untrack(() => form?.values?.subdomain ?? ''));
 
@@ -132,6 +135,7 @@ Where an administrator of an account that has no project creates the first one, 
           suggestFrom={name}
           bind:value={subdomain}
           error={errorOf('subdomain')}
+          refusedValue={form?.values?.subdomain}
           data-testid="admin-start-subdomain" />
       {/if}
       <FormField

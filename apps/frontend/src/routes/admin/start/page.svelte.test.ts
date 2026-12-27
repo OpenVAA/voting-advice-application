@@ -88,8 +88,19 @@ describe('a refused creation', () => {
     expect(target.querySelector('[data-testid="admin-start-error"]')?.textContent?.trim() ?? '').toBe('');
   });
 
+  it('for a second subdomain with the same text marks the field and moves focus to it again', async () => {
+    const { target, refuse } = render();
+    await refuse('invalid-label', 'a_b');
+    const control = target.querySelector<HTMLInputElement>('[name="subdomain"]')!;
+    control.blur();
+    await refuse('invalid-label', 'c_d');
+    expect(control.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(control);
+  });
+
   it.each([
     ['forbidden', 'adminApp.start.refusals.forbidden'],
+    ['project-limit', 'adminApp.start.refusals.project-limit'],
     [undefined, 'error.general']
   ] as const)('for %s is explained in the banner and marks no field', async (reason, text) => {
     const { target, refuse } = render();

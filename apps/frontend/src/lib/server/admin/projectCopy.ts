@@ -355,7 +355,7 @@ async function copySettings(
   return outcome.type === 'saved' ? { type: 'copied', ...report } : saveFailureOf(outcome);
 }
 
-/** The settings that are not copied: who may use the app now, the project's own contact and sender name, its consent to analytics, its notifications, survey and test conditions, and the downstream's own member. `headerStyle` is a retired member that older rows may still hold and the app ignores. */
+/** The settings that are not copied: who may use the app now, the project's own contact and sender name, its consent to analytics, its notifications, survey and test conditions, and the downstream's own member. `headerStyle` is ignored by the app; a stored row can hold it. */
 export const OWN_SETTINGS: ReadonlyArray<string> = [
   'access',
   'admin',

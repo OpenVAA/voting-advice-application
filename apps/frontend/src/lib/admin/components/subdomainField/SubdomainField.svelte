@@ -16,12 +16,13 @@ The field for a project's subdomain, named `subdomain`: the zone is shown greyed
 - `label`: The label of the field. Default: `t('adminApp.common.subdomain.label')`
 - `value`: What is typed. Bindable.
 - `error`: Why the subdomain was refused when the form was sent.
+- `refusedValue`: The subdomain `error` is about, as the form was sent with it. Give it, so that a second refusal with the same text for another subdomain is shown too. Default: what the field held when `error` last changed
 - `data-testid`: The test id of the control; the status has it with `-status` after it.
 
 ### Usage
 
 ```tsx
-<SubdomainField zone={data.tenantZone} checkAction="checkSubdomain" suggestFrom={name} error={errorOf('subdomain')} />
+<SubdomainField zone={data.tenantZone} checkAction="checkSubdomain" suggestFrom={name} error={errorOf('subdomain')} refusedValue={form?.values?.subdomain} />
 ```
 -->
 
@@ -42,6 +43,7 @@ The field for a project's subdomain, named `subdomain`: the zone is shown greyed
     label,
     value = $bindable(''),
     error,
+    refusedValue,
     'data-testid': testId
   }: SubdomainFieldProps = $props();
 
@@ -58,17 +60,19 @@ The field for a project's subdomain, named `subdomain`: the zone is shown greyed
   let answer = $state<Answer | null>(null);
   /** What the field was last filled with here, and not by the reader. */
   let suggested = '';
-  /** The subdomain the refusal in `error` is about. */
-  let refusedValue = $state(untrack(() => value));
+  /** What the field held when `error` last changed. */
+  let valueAtError = $state(untrack(() => value));
   let latestCheck = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   $effect(() => {
     void error;
-    refusedValue = untrack(() => value);
+    valueAtError = untrack(() => value);
   });
 
-  const shownError = $derived(error && value === refusedValue ? error : undefined);
+  const shownError = $derived(
+    error && normalized(value) === normalized(refusedValue ?? valueAtError) ? error : undefined
+  );
 
   $effect(() => {
     const base = subdomainLabelOf(suggestFrom);
@@ -81,6 +85,11 @@ The field for a project's subdomain, named `subdomain`: the zone is shown greyed
   });
 
   onDestroy(cancelCheck);
+
+  /** The subdomain as it is checked and stored. */
+  function normalized(subdomain: string): string {
+    return subdomain.trim().toLowerCase();
+  }
 
   function cancelCheck(): void {
     clearTimeout(timer);
@@ -96,7 +105,7 @@ The field for a project's subdomain, named `subdomain`: the zone is shown greyed
 
   async function check(base?: string, number = 1): Promise<void> {
     const run = ++latestCheck;
-    const subdomain = value.trim().toLowerCase();
+    const subdomain = normalized(value);
     const result = await postAction(checkAction, { ...checkFields, subdomain });
     if (run !== latestCheck || result?.type !== 'success') return;
     const availability = result.data?.availability as SubdomainAvailability;

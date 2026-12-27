@@ -310,7 +310,7 @@ async function readProjectSettings(writer: SettingsWriter): Promise<ProjectSetti
 
 const NO_TIME_OVER: TimeOver = { voters: false, contestants: false };
 
-/** Whether the days of the plan have run out; neither when that cannot be read, which includes a user who may not edit the project's own settings. */
+/** Whether the days of the plan have run out; neither when that cannot be read. */
 async function readTimeOver(writer: SettingsWriter): Promise<TimeOver> {
   const read = await writer.getProjectEntitlements(writer.projectId);
   if (read.type !== 'success') return NO_TIME_OVER;

@@ -15,6 +15,12 @@ const { actions, load } = await import('./+page.server');
 
 const PROJECT = '00000000-0000-4000-8000-000000000001';
 const CLIENT = { id: 'request-client' };
+const REACHED: Partial<UserProject> = {
+  project_id: PROJECT,
+  name: 'P',
+  status: 'active',
+  role: { scope: 'project', role: 'editor' }
+};
 
 type Event = Parameters<typeof load>[0];
 
@@ -119,13 +125,7 @@ describe('the load of the start page', () => {
 
   it('sends a caller whose request names a project, or who reaches one, to the Admin home', async () => {
     await expect(redirectOf(load(makeEvent({ projectId: PROJECT })))).resolves.toBe('/admin');
-    const reached: Partial<UserProject> = {
-      project_id: PROJECT,
-      name: 'P',
-      status: 'active',
-      role: { scope: 'project', role: 'editor' }
-    };
-    listCallerProjects.mockResolvedValue({ type: 'success', projects: [reached] });
+    listCallerProjects.mockResolvedValue({ type: 'success', projects: [REACHED] });
     await expect(redirectOf(load(makeEvent()))).resolves.toBe('/admin');
   });
 
@@ -158,8 +158,20 @@ describe('the action that creates the project', () => {
     });
   });
 
-  it('leads to the Admin home when the account has reached its limit', async () => {
+  it('refuses with what was typed when the account has no room and the caller still reaches no project', async () => {
     createProject.mockResolvedValue({ type: 'project-limit' });
+    await expect(actions.create(makeEvent({ form: FORM }))).resolves.toMatchObject({
+      status: 400,
+      data: {
+        reason: 'project-limit',
+        values: { accountId: 'a', name: 'First', subdomain: 'First', defaultLocale: 'fi' }
+      }
+    });
+  });
+
+  it('leads to the Admin home when the account has no room and the caller reaches a project by now', async () => {
+    createProject.mockResolvedValue({ type: 'project-limit' });
+    listCallerProjects.mockResolvedValue({ type: 'success', projects: [REACHED] });
     await expect(redirectOf(actions.create(makeEvent({ form: FORM })))).resolves.toBe('/admin');
   });
 

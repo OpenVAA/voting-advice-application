@@ -27,5 +27,9 @@ export type SubdomainFieldProps = {
    * Why the subdomain was refused when the form was sent, shown while the field holds that subdomain.
    */
   error?: string;
+  /**
+   * The subdomain `error` is about, as the form was sent with it. Without it, a second refusal with the same text for another subdomain is not shown. @default what the field held when `error` last changed
+   */
+  refusedValue?: string;
   'data-testid'?: string;
 };

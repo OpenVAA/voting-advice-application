@@ -17,7 +17,8 @@
     },
     "refusals": {
       "blank-name": "Sisesta nimi.",
-      "forbidden": "Sul ei ole õigust sellel kontol projekti luua."
+      "forbidden": "Sul ei ole õigust sellel kontol projekti luua.",
+      "project-limit": "Sellel kontol ei ole praegu projekti jaoks ruumi."
     }
   }
 }

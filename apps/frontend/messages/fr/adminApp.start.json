@@ -17,7 +17,8 @@
     },
     "refusals": {
       "blank-name": "Saisissez un nom.",
-      "forbidden": "Vous ne pouvez pas créer de projet dans ce compte."
+      "forbidden": "Vous ne pouvez pas créer de projet dans ce compte.",
+      "project-limit": "Ce compte n’a pas de place pour un projet en ce moment."
     }
   }
 }

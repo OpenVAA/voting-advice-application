@@ -29,6 +29,7 @@ function render(over: Record<string, unknown> = {}) {
     checkAction: 'check',
     suggestFrom: '',
     error: undefined as string | undefined,
+    refusedValue: undefined as string | undefined,
     ...over
   });
   const component = mount(SubdomainField, { target, props });
@@ -129,6 +130,23 @@ describe('SubdomainField', () => {
     expect(field.target.textContent).toContain('Refused');
     field.type('fool');
     expect(field.target.textContent).not.toContain('Refused');
+  });
+
+  it('shows a refusal with the same text for another subdomain, given the one it is about', () => {
+    const field = render({ value: 'a_b', error: 'Refused', refusedValue: 'a_b' });
+    expect(field.input.getAttribute('aria-invalid')).toBe('true');
+    field.type('c_d');
+    expect(field.input.getAttribute('aria-invalid')).not.toBe('true');
+    field.props.refusedValue = 'c_d';
+    flushSync();
+    expect(field.input.getAttribute('aria-invalid')).toBe('true');
+    expect(field.target.textContent).toContain('Refused');
+  });
+
+  it('keeps the refusal of a subdomain typed in other letter case or with spaces around it', () => {
+    const field = render({ value: 'foo', error: 'Refused', refusedValue: 'foo' });
+    field.type('Foo ');
+    expect(field.target.textContent).toContain('Refused');
   });
 
   it('drops the refusal when a new suggestion replaces the refused subdomain, and shows the status in its place', async () => {

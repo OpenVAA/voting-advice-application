@@ -237,7 +237,7 @@ On staging, on 2026-12-11, `underMaintenance=true` was set with the command, and
 Its limits:
 
 - It needs the frontend and the database to answer, because the page is drawn from the settings the frontend reads.
-- An anonymous visitor of a project closed to voters reads only seven settings values, and `underMaintenance` is not one of them, so the Contestant App's sign-in and registration pages do not show the maintenance page while `open_for_voters` is false. During candidate registration, set `contestantEditing=locked` beside it as well, which the database enforces on every contestant write at once, and back to `open` afterwards.
+- An anonymous visitor of a project closed to voters reads only eight settings values, and `underMaintenance` is not one of them, so the Contestant App's sign-in and registration pages do not show the maintenance page while `open_for_voters` is false. During candidate registration, set `contestantEditing=locked` beside it as well, which the database enforces on every contestant write at once, and back to `open` afterwards.
 - It hides the interface and refuses no write. When writes must stop, lock editing too.
 - When the frontend itself is down, the page cannot be drawn. The ECS circuit breaker keeps the old task serving while a release fails to start, and when no task answers, the CDN passes its own error answer through.
 - The page does not reload itself when maintenance ends, so support asks visitors to reload.

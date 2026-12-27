@@ -9,6 +9,7 @@
     },
     "storageFull": "Inget sparades, eftersom det inte finns plats för fler filer. Ta bort bilder som inte längre behövs eller be om mer plats.",
     "contestantLimit": "Inget lades till, eftersom projektet skulle få fler svarande kandidater eller partier än paketet tillåter. Ta bort sådana som inte behövs eller be om fler.",
+    "invitationMailInactive": "E-postmeddelandet skickades inte, eftersom kontot är pausat. Inbjudan gäller fortfarande, och meddelandet kan skickas när pausen är slut.",
     "suspended": {
       "message": "Den här applikationen är pausad. Väljare kan inte öppna den, och kandidater och partier kan inte ändra något, oavsett vad inställningarna säger.",
       "contact": "Kontakta supporten för mer information:"

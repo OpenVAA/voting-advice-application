@@ -17,7 +17,8 @@
     },
     "refusals": {
       "blank-name": "Ange ett namn.",
-      "forbidden": "Du får inte skapa ett projekt i det här kontot."
+      "forbidden": "Du får inte skapa ett projekt i det här kontot.",
+      "project-limit": "Det här kontot har inte plats för något projekt just nu."
     }
   }
 }

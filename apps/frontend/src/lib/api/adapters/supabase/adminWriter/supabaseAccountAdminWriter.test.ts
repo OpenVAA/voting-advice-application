@@ -515,6 +515,7 @@ describe('SupabaseAccountAdminWriter', () => {
     it.each([
       ['the function mailed it', { data: { result: 'sent' }, error: null }, 'success'],
       ['a limit held it back', { data: { result: 'limited' }, error: null }, 'limited'],
+      ['the account is suspended', { data: { result: 'inactive' }, error: null }, 'inactive'],
       ['the function refused', { data: { result: 'refused' }, error: null }, 'not-sent'],
       ['the function failed', { data: null, error: new Error('down') }, 'not-sent']
     ])('mails an invitation, and says so when %s', async (_case, answer, type) => {

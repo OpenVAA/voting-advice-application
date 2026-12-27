@@ -189,8 +189,9 @@ export type AddProjectSubdomainOutcome = { type: 'success'; host: string } | { t
 export type SubdomainAvailabilityOutcome =
   { type: 'success'; availability: SubdomainAvailability } | { type: 'forbidden' } | { type: 'failure' };
 
-/** The outcome of having an invitation to the Admin App mailed. `limited`: a limit on how often mails are sent, or the account's suspension, held it back, so it can be asked for again later. `not-sent`: the caller may not have it mailed, or the mail could not be sent. */
-export type MailAdminInvitationOutcome = { type: 'success' } | { type: 'limited' } | { type: 'not-sent' };
+/** The outcome of having an invitation to the Admin App mailed. `limited`: a limit on how often mails are sent held it back, so it can be asked for again later. `inactive`: the account is suspended, and none is mailed until it no longer is. `not-sent`: the caller may not have it mailed, or the mail could not be sent. */
+export type MailAdminInvitationOutcome =
+  { type: 'success' } | { type: 'limited' } | { type: 'inactive' } | { type: 'not-sent' };
 
 /** The outcome of making a host the primary one or removing it. `not-changed`: the project has no such host, or the caller may not change it. `primary-host`: the primary host is removed only after another is made primary, or as the project's last. */
 export type ProjectHostOutcome =

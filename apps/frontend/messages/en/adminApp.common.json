@@ -9,6 +9,7 @@
     },
     "storageFull": "Nothing was saved, because there is no room left for files. Remove images that are no longer needed, or ask for more room.",
     "contestantLimit": "Nothing was added, because the project would have more candidates or parties to answer than its plan allows. Remove some that are not needed, or ask for more.",
+    "invitationMailInactive": "The email was not sent, because the account is suspended. The invitation stands, and the email can be sent when the suspension ends.",
     "suspended": {
       "message": "This application is suspended. Voters cannot open it, and candidates and parties cannot change anything, whatever the settings say.",
       "contact": "Contact support for more information:"

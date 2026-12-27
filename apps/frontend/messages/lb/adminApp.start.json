@@ -17,7 +17,8 @@
     },
     "refusals": {
       "blank-name": "Gitt en Numm an.",
-      "forbidden": "Dir däerft an dësem Kont kee Projet erstellen."
+      "forbidden": "Dir däerft an dësem Kont kee Projet erstellen.",
+      "project-limit": "Dëse Kont huet de Moment keng Plaz fir e Projet."
     }
   }
 }

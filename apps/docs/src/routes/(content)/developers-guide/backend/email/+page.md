@@ -106,7 +106,7 @@ An invitation to administer an account, or to work on a project as its editor or
 
 - **Text.** The mail names the account or the project and links to the Admin App's page where a sign-in link is asked for. The link carries no token, so the mail works for as long as the invitation does. It is written in the same seven locales and the same five parts as the sign-in mail; it is the deployment's mail, so no project overrides it, and it is sent from `SMTP_FROM` with `MAIL_REPLY_TO` as its Reply-To.
 - **Locale.** The one the request names, when it is one of the seven; else `en`.
-- **Limits.** The database function `admin_invitation_mail_request`, called with the caller's own token, admits whoever may make the invitation: one mail a minute per invitation, a hundred a day per caller, a hundred a day for the invitations of one account and its projects together, and the twenty a day an address gets of all link mails. While the account is suspended no mail goes, unless the caller operates the deployment. A mail held back by a limit is reported as such, and the invitation stands.
+- **Limits.** The database function `admin_invitation_mail_request`, called with the caller's own token, admits whoever may make the invitation: one mail a minute per invitation, a hundred a day per caller, a hundred a day for the invitations of one account and its projects together, and the twenty a day an address gets of all link mails. While the account is suspended no mail goes, unless the caller operates the deployment. A mail held back by a limit or by the suspension is reported as such, and the invitation stands.
 
 ## The announcement
 

@@ -9,6 +9,7 @@
     },
     "storageFull": "Mitään ei tallennettu, koska tiedostoille ei ole enää tilaa. Poista kuvia, joita ei enää tarvita, tai pyydä lisää tilaa.",
     "contestantLimit": "Mitään ei lisätty, koska projektissa olisi enemmän vastaavia ehdokkaita tai puolueita kuin sen paketti sallii. Poista tarpeettomia tai pyydä lisää.",
+    "invitationMailInactive": "Sähköpostia ei lähetetty, koska asiakkuus on keskeytetty. Kutsu on yhä voimassa, ja sähköpostin voi lähettää, kun keskeytys päättyy.",
     "suspended": {
       "message": "Tämä sovellus on keskeytetty. Äänestäjät eivät voi avata sitä, eivätkä ehdokkaat ja puolueet voi muuttaa mitään, vaikka asetuksissa lukisi muuta.",
       "contact": "Kysy lisätietoja tuesta:"

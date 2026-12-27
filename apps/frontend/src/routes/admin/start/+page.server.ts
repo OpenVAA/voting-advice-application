@@ -22,7 +22,7 @@ export type StartRefusal =
   | 'blank-name'
   | Exclude<
       CreateProjectOutcome['type'],
-      'success' | 'failure' | 'invalid' | 'invalid-locales' | 'not-found' | 'no-tenant-zone' | 'project-limit'
+      'success' | 'failure' | 'invalid' | 'invalid-locales' | 'not-found' | 'no-tenant-zone'
     >;
 
 /** An account the caller may create a project in now. */
@@ -80,7 +80,7 @@ export const actions = {
     return fail(outcome.type === 'forbidden' ? 403 : 500);
   },
 
-  /** Creates a project, closed to voters, in the posted `account` from the posted `name`, `subdomain` and `defaultLocale`, and opens it. An account that has reached its limit has a project by now, or no room for one: the Admin home opens the project, or leads back to the load, which says why there is no room. */
+  /** Creates a project, closed to voters, in the posted `account` from the posted `name`, `subdomain` and `defaultLocale`, and opens it. When the account has reached its limit, a caller who reaches a project by now is sent to the Admin home, which opens it, and any other is refused. */
   create: async ({ fetch, locals, request }: RequestEvent) => {
     const { session } = await locals.safeGetSession();
     const locale = getLocale();
@@ -99,7 +99,12 @@ export const actions = {
     });
     if (outcome.type === 'success')
       redirect(303, buildRoute({ route: 'AdminAppHome', project: outcome.projectId, locale }));
-    if (outcome.type === 'project-limit') redirect(303, buildRoute({ route: 'AdminAppHome', locale }));
+    if (outcome.type === 'project-limit') {
+      const projects = await listCallerProjects({ locals });
+      if (projects.type === 'success' && acceptedProjects(projects.projects, ADMIN_GRANTS).length > 0)
+        redirect(303, buildRoute({ route: 'AdminAppHome', locale }));
+      return refused(outcome.type, values);
+    }
     switch (outcome.type) {
       case 'invalid-label':
       case 'reserved-label':

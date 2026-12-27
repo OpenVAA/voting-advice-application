@@ -510,6 +510,7 @@ outcome InviteProjectMemberOutcome: { type: "failure"; }
 outcome InviteProjectMemberOutcome: { type: "forbidden"; }
 outcome InviteProjectMemberOutcome: { type: "invalid"; }
 outcome InviteProjectMemberOutcome: { type: "success"; invitationId: string; }
+outcome MailAdminInvitationOutcome: { type: "inactive"; }
 outcome MailAdminInvitationOutcome: { type: "limited"; }
 outcome MailAdminInvitationOutcome: { type: "not-sent"; }
 outcome MailAdminInvitationOutcome: { type: "success"; }
@@ -852,6 +853,7 @@ props SubdomainFieldProps.checkFields?: Record<string, string> | undefined
 props SubdomainFieldProps.data-testid?: string | undefined
 props SubdomainFieldProps.error?: string | undefined
 props SubdomainFieldProps.label?: string | undefined
+props SubdomainFieldProps.refusedValue?: string | undefined
 props SubdomainFieldProps.suggestFrom?: string | undefined
 props SubdomainFieldProps.value?: string | undefined
 props SubdomainFieldProps.zone: null | string
