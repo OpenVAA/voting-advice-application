@@ -188,6 +188,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (medium).** A database rule keyed on the token's `client_id`: what each registered program may do, checked in `user_can`, and a removed program refused at once. Until then the consent page's caution text and the policy should say plainly that access is total. Phase 314 looks at this again under AISVS.
 
+**Status (2026-12-27).** Not built here. It is left to the plan of the hosted service's program interface, which proposes the same shape (refused by default, listed functions, the projects chosen when connecting, a secret only the server holds, the same refusal for Storage and the Edge Functions), so that it is built once. It stays open until then; connected programs are off by default.
+
 ## F-018 Pages are sent without a character set in the Content-Type header — Low
 
 **Status: fixed at `11f3ddf80`.**
