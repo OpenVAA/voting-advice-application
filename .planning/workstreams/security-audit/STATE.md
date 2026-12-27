@@ -4,16 +4,16 @@ milestone: v2.26
 milestone_name: Security Audit and Policy
 current_phase: 320
 current_plan: 320-01
-status: in_progress
-stopped_at: Phases 310 to 319 complete; 40 findings; policy 1.0 proposed; the SaaS phase (320) is left
+status: complete_awaiting_operator
+stopped_at: All phases complete; fixes wait for the operator
 last_updated: "2026-12-27T09:30:00.000Z"
 last_activity: 2026-12-27 — milestone defined; standards register, system description and policy 0.1 written
 progress:
   total_phases: 11
-  completed_phases: 10
+  completed_phases: 11
   total_plans: 1
   completed_plans: 0
-  percent: 90
+  percent: 100
 ---
 
 # Project State
@@ -27,7 +27,7 @@ See `REQUIREMENTS.md` (rulings R1–R3, defaults A1–A6) and `ROADMAP.md` besid
 
 ## Current Position
 
-Phase: 320 of 310–320 (the vaa-saas repository). Phases 310–319 are complete for this repository: both registers fully judged, `security/FINDINGS.md` with F-001 to F-040 (4 high, 21 medium, 15 low), `GDPR.md`, `AI-ACT.md`, `OTHER-STANDARDS.md`, `REMEDIATION.md` (three waves), `POLICY.md` 1.0 proposed with a status per rule, a section in `.agents/code-review-checklist.md`. No application code was changed (default A1); every fix waits for the operator.
+All phases 310–320 are complete. Phase 320 (the hosted service) is recorded in the private repository only: `infra/envs/saas/SECURITY-AUDIT.md` on vaa-saas branch `claude/project-thread-coim79` (from `claude/project-thread-h0zeo4` at `17a5d5b51`), 7 findings of its own. For this repository: both registers fully judged, `security/FINDINGS.md` with F-001 to F-040 (4 high, 21 medium, 15 low), `GDPR.md`, `AI-ACT.md`, `OTHER-STANDARDS.md`, `REMEDIATION.md` (three waves), `POLICY.md` 1.0 proposed with a status per rule, a section in `.agents/code-review-checklist.md`. No application code was changed (default A1); every fix waits for the operator.
 Branch: `claude/project-thread-coim79`, cut from `claude/project-thread-c82y0e` at `6be8b3771`. No pull request.
 
 ## Evidence runs (2026-12-27, local stack at 6be8b3771)
