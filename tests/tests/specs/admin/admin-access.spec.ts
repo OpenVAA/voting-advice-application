@@ -191,19 +191,19 @@ test.describe('admin-access (D10-C11 / D10-C08 / D10-C12)', () => {
     const submission = await page.request.post('/api/admin/commands/condenseArguments', {
       data: { electionId, questionIds: [UNRESOLVABLE_QUESTION_ID], language: 'en' }
     });
-    const result = (await submission.json()) as { type?: string; status?: number; data?: { error?: string } };
+    const result = (await submission.json()) as { type?: string; status?: number; error?: { message?: string } };
     expect(
       {
         transport: submission.status(),
         type: result.type,
         status: result.status,
-        generic: result.data?.error === 'Internal server error'
+        generic: result.error?.message === '500'
       },
       'the failure-path submission must be REFUSED by the Command, not succeed — a success here means the ' +
         'unresolvable question id resolved and the write below would be measuring something else. ' +
-        'A Command carries its status both on the transport and in its result, and the result alone says it ' +
-        'failed rather than errored, so both are asserted.'
-    ).toEqual({ transport: 500, type: 'failure', status: 500, generic: true });
+        'A Command carries its status both on the transport and in its result, and the result alone says that the ' +
+        'handler threw rather than answered, so both are asserted.'
+    ).toEqual({ transport: 500, type: 'error', status: 500, generic: true });
 
     // Read the row back. The response alone proves nothing: the row records how the job ended.
     const { data: jobRows, error: jobError } = await client
