@@ -146,6 +146,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small).** Lengthen the code to 112 bits or more for links (keep a short typed form only if needed), require an expiry on code invitations, and decide the mailed link's lifetime on purpose: 10 to 15 minutes, or a documented exception since people open mail late.
 
+**Decision (operator, 2026-12-27): a mailed link lives 60 minutes.** The lifetime of mailed sign-in and recovery links stays at 3600 seconds. This sets the 10-minute ceiling of ASVS V6.5.5 aside, as an exception under `POLICY.md` § 8. _Reason:_ candidates and administrators often open their mail well after asking for a link, and a link that has run out sends them back to ask again. _What limits the risk:_ a link works once; it is verified only when the reader presses Continue on the confirm page, so a mail scanner that opens it does not use it up; a new request replaces the earlier link. _Accepted by:_ the operator. _Review by:_ 2027-06-27. The code's length and the expiry of code invitations are not decided and stay open.
+
 ## F-014 Anonymous callers may call administrative functions and read the API's index — Low
 
 **Status: mostly fixed at `11f3ddf80`.** Migration 00069 revokes the administrative functions from anonymous callers and a database test fixes the list they may call. The API's index is still readable with the publishable key (V13.4.5 stays partial).
