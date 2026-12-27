@@ -216,7 +216,7 @@
         "trackEvents": "Tæl også, hvad de besøgende gør",
         "trackEventsHint": "Uden dette tælles kun sidevisninger.",
         "consentMode": "Samtykke",
-        "consentModeHint": "Afklar retsgrundlaget, før du tæller uden samtykke.",
+        "consentModeHint": "Tælling uden at spørge sender også vælgerens svar, uden kobling til hinanden og med tidspunktet afrundet til hele timer. En forskningsidentifikator sendes stadig først, når vælgeren har givet samtykke. Afklar retsgrundlaget, før du vælger dette.",
         "visitIdMode": "Besøgs-id"
       },
       "frontPage": {

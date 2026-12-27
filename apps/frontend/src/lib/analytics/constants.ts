@@ -28,5 +28,8 @@ export const MAX_PAGEVIEW_DURATION_MS = 6 * 60 * 60 * 1000;
 /** The step a pageview duration is rounded to, so the recorded value is coarser than the clock. */
 export const PAGEVIEW_DURATION_ROUNDING_MS = 100;
 
+/** The step the time of a sensitive event is rounded down to in consent-free mode, so that one visitor's events cannot be put together again by their timing. */
+export const SENSITIVE_EVENT_TIME_ROUNDING_MS = 3600000;
+
 /** The form an identifier attribute must have: one to 64 letters, digits, underscores or hyphens. It admits a uuid and the first-question placeholder, and no free text. */
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;

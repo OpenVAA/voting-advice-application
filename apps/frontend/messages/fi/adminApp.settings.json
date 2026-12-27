@@ -216,7 +216,7 @@
         "trackEvents": "Tilastoi myös kävijöiden toiminnot",
         "trackEventsHint": "Muuten tilastoidaan vain sivujen katselut.",
         "consentMode": "Suostumus",
-        "consentModeHint": "Selvitä oikeusperuste ennen kuin tilastoit ilman suostumusta.",
+        "consentModeHint": "Ilman suostumusta tilastoitaessa lähetetään myös äänestäjän vastaukset, toisiinsa yhdistämättä ja kellonaika tunnin tarkkuudella. Tutkimustunniste lähetetään silti vasta, kun äänestäjä on suostunut. Selvitä oikeusperuste ennen kuin valitset tämän.",
         "visitIdMode": "Käynnin tunniste"
       },
       "frontPage": {

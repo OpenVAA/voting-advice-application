@@ -216,7 +216,7 @@
         "trackEvents": "Also count what visitors do",
         "trackEventsHint": "Without this, only page views are counted.",
         "consentMode": "Consent",
-        "consentModeHint": "Before you count without consent, settle the legal basis for it.",
+        "consentModeHint": "Counting without asking also sends each voter's answers, unlinked and with the time rounded to the hour. A research identifier is still sent only after the voter agrees. Settle the legal basis before you choose it.",
         "visitIdMode": "Visit id"
       },
       "frontPage": {

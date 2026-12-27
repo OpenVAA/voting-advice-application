@@ -216,7 +216,7 @@
         "trackEvents": "Loenda ka külastajate tegevusi",
         "trackEventsHint": "Ilma selleta loendatakse ainult lehevaatamisi.",
         "consentMode": "Nõusolek",
-        "consentModeHint": "Enne nõusolekuta loendamist tee selgeks selle õiguslik alus.",
+        "consentModeHint": "Küsimata loendamisel saadetakse ka valija vastused, omavahel sidumata ja täistunnini ümardatud ajaga. Uuringutunnus saadetakse siiski alles pärast valija nõusolekut. Tee õiguslik alus selgeks enne selle valimist.",
         "visitIdMode": "Külastuse tunnus"
       },
       "frontPage": {

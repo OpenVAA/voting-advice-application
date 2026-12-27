@@ -17,6 +17,8 @@ export type AnalyticsProjection = {
   consentMode: ConsentMode;
   /** The visit-id mode: the deployment's, or the project's own once its settings are applied. */
   visitIdMode: VisitIdMode;
+  /** Present and `true` when the deployment declares that everyone who arrives with a research tracking id has already consented to the collection (`ANALYTICS_RESEARCH_PRIOR_CONSENT`). */
+  researchPriorConsent?: true;
 };
 
 /** The projection where nothing is sent: no provider, a host of the deployment itself, or a page whose data holds no projection. The modes hold their defaults. */

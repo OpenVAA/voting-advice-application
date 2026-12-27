@@ -49,6 +49,6 @@ It is worth keeping these properties under test, since each is easy to lose: the
 1. Retention and erasure (F-031): a retention table in `security/`, scheduled clean-up (pg_cron or a called function), deletion of an account with its entity, and an end-of-election clean-up action for a project.
 2. Bank identifiers (F-032): keep them only in projects that use the official list, delete them when matching is done or the election ends, and encrypt the column. Lawyer's reading of § 29.
 3. Controller's documents (F-033): ship `ROPA.md` and `DPIA.md`, a privacy-notice section for the controller's own facts that the Admin App asks for at set-up, and the breach procedure.
-4. Analytics in `free` mode and research links (F-023): lawyer's reading; technically, coarsen event times and do not send `trackingId` in `free` mode without the prompt.
+4. Analytics in `free` mode and research links (F-023): the technical part is built (no `trackingId` without consent, sensitive event times rounded to the hour); the lawful basis of `free` mode, and the recorded prior consent behind `ANALYTICS_RESEARCH_PRIOR_CONSENT`, stay with the deployer.
 5. AI features (F-034): name the provider and the transfer in the terms candidates accept and in the processor list; use a zero-retention arrangement.
 6. Deployments for minors (F-035): documented recommendation and a setting preset.

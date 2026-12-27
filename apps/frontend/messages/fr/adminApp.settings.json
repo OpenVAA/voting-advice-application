@@ -216,7 +216,7 @@
         "trackEvents": "Mesurer aussi les actions des visiteurs",
         "trackEventsHint": "Sans cette option, seules les pages vues sont comptées.",
         "consentMode": "Consentement",
-        "consentModeHint": "Établissez la base légale avant de mesurer sans consentement.",
+        "consentModeHint": "Mesurer sans demander envoie aussi les réponses de l'électeur, sans lien entre elles et avec l'heure arrondie à l'heure entière. Un identifiant de recherche n'est toutefois envoyé qu'après l'accord de l'électeur. Établissez la base légale avant de choisir cette option.",
         "visitIdMode": "Identifiant de visite"
       },
       "frontPage": {

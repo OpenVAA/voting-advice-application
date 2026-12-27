@@ -268,11 +268,31 @@ describe('trackingService (pure-rune producer)', () => {
       expect(Object.hasOwn(body, 'trackingId')).toBe(false);
     });
 
-    it('go on the batch in consent-free mode', async () => {
+    it('consent-free mode sends the events and the test condition without consent, never the tracking id', async () => {
       await flushOnce({ projection: activeProjection('free') });
       const [body] = bodies();
+      expect(body.events.map(({ name }: { name: string }) => name)).toContain('menu_open');
       expect(body.testCondition).toBe('B');
-      expect(body.trackingId).toBe('r_1');
+      expect(Object.hasOwn(body, 'trackingId')).toBe(false);
+    });
+
+    it('consent-free mode sends the tracking id under a consent that covers it', async () => {
+      await flushOnce({ consent: 'granted', coversTrackingId: true, projection: activeProjection('free') });
+      expect(bodies()[0].trackingId).toBe('r_1');
+    });
+
+    it('a declared prior consent sends the tracking id without a stored choice, and a refusal still stands', async () => {
+      const prior = handle<AnalyticsProjection>({
+        active: true,
+        consentMode: 'gated',
+        visitIdMode: 'memory',
+        researchPriorConsent: true
+      });
+      await flushOnce({ projection: prior });
+      expect(bodies()[0].trackingId).toBe('r_1');
+      sentBodies = [];
+      await flushOnce({ consent: 'denied', projection: prior });
+      expect(namesPerBody()).toEqual([['pageview']]);
     });
 
     it('go on the batch in visit-id mode none, which carries no visit id', async () => {

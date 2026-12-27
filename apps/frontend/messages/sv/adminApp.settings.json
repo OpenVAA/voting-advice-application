@@ -216,7 +216,7 @@
         "trackEvents": "Räkna även vad besökarna gör",
         "trackEventsHint": "Utan detta räknas bara sidvisningar.",
         "consentMode": "Samtycke",
-        "consentModeHint": "Klarlägg den rättsliga grunden innan du räknar utan samtycke.",
+        "consentModeHint": "Räkning utan att fråga skickar också väljarens svar, utan koppling till varandra och med tiden avrundad till hel timme. En forskningsidentifierare skickas ändå först när väljaren har samtyckt. Klarlägg den rättsliga grunden innan du väljer detta.",
         "visitIdMode": "Besöks-id"
       },
       "frontPage": {
