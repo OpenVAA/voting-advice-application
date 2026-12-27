@@ -1332,9 +1332,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      client, `secretClient()` from `functions/_shared/clients.ts`, for privileged operations. The
      module lives in `functions/_shared/`, so every function that gates on the caller imports the one
      copy.
-   - `account-access`: ANONYMOUS by design for four of its five operations (called with the anon
-     key and no user token); the fifth, `confirm-address`, takes the caller's OWN access token and
-     acts for that account alone. It decides no authority in TypeScript either: it asks the
+   - `account-access`: ANONYMOUS by design for four of its six operations (called with the anon
+     key and no user token); `confirm-address` takes the caller's OWN access token and
+     acts for that account alone, and `mail-admin-invitation` takes it too, names an `invitation_id` and
+     no project, and mails that invitation when `admin_invitation_mail_request` admits the caller. It decides no authority in TypeScript either: it asks the
      database. One `POST` endpoint, every body carrying `operation` and `project_id`, but one: a
      `request-recovery` with `app: 'admin'` may omit `project_id`, and in host mode alone is then
      served as the deployment (`account-access/centralRecovery.ts`: the `access_caller_take_central`

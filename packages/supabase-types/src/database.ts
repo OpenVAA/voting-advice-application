@@ -1676,6 +1676,7 @@ export type Database = {
         Args: { p_entity_type: Database['public']['Enums']['entity_type']; p_ids: Array<string>; p_project_id: string };
         Returns: Json;
       };
+      admin_invitation_mail_request: { Args: { p_invitation_id: string }; Returns: Json };
       admin_link_request: {
         Args: {
           p_entity_id: string;
@@ -2152,6 +2153,7 @@ export type Database = {
         Returns: boolean;
       };
       storage_path_is_public: { Args: { p_id: string; p_project: string; p_type: string }; Returns: boolean };
+      subdomain_availability: { Args: { p_account_id: string; p_subdomain: string }; Returns: string };
       support_ticket_claim_notification: { Args: { p_ticket_id: string }; Returns: Json };
       support_ticket_notification_failed: { Args: { p_ticket_id: string }; Returns: undefined };
       support_ticket_notification_sent: { Args: { p_ticket_id: string }; Returns: undefined };

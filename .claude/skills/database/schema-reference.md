@@ -543,7 +543,7 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 **access_throttle** (506-invitation-rpcs.sql)
 
 - Schema `private`
-- key: text PK -- one of thirteen forms: `link:<project id>:<sha256 hex of the address>` (sign-in and
+- key: text PK -- one of fifteen forms: `invitation-mail:<invitation id>` (mails of one Admin App invitation, one a minute) and `invitation-mailer:<user id>` (such mails one caller asks for, a hundred a day), both taken by `admin_invitation_mail_request`, `link:<project id>:<sha256 hex of the address>` (sign-in and
   recovery mails to one address in one project, one a minute), `link-address:<sha256 hex of the
   address>` (the same mails to one address in every project, twenty a day), `code-bind:<invitation
   id>` (the addresses one open code row is bound to, five a day), `code:<project id>:<code hash>`
@@ -940,6 +940,8 @@ How an operator (the service role or a global admin) sets up and manages the dep
 | plans, save_plan, delete_plan, set_project_plan, set_project_extras, project_entitlements | Plans and what a project was given (`528-plan-rpcs.sql`); the last asks `project.edit_project_settings`, the others an operator. `99u` |
 | suspend_account, resume_account, suspend_project, resume_project | Add or remove one reason; the status returns to active only when no reason is left |
 | add_project_subdomain | Adds a subdomain host under the tenant zone to a project. Asks `account.manage_projects` on the project's account through `private.require_project_permission` |
+| subdomain_availability | Tells whether a label is `available`, `taken`, `reserved` or `invalid` as a subdomain, or that there is `no-zone`. Asks `account.manage_projects` on the account; reserves nothing |
+| admin_invitation_mail_request | The address and the account or project name of an open Admin App invitation, for its mail, or NULL when a throttle refuses. Asks what making the invitation asks; called by `account-access` with the caller's own token |
 | admin_project_news | Each project's creation and first opening to voters, newest first, of the accounts whose projects the caller manages |
 | publish_project_template, withdraw_project_template | (file 527) Store, in place of an earlier one, or delete the set-up of a project that any administrator can copy from: a row of `private.project_templates` (project_id PK, description, version, content jsonb, published_at; RLS on, no policy, no API privileges), at most 10 MB, for an operator alone. Audited as `template.publish` and `template.withdraw`. The content's shape is `projectTemplate.ts`'s in the frontend, not the database's |
 | project_templates, project_template | (file 527) The published templates without their content, and one with it, for whoever holds `project.edit_app_settings` on some project, else `42501`. Reads the stored snapshot alone, so a template opens nothing of its project |

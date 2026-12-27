@@ -29,14 +29,7 @@ export async function servedProject(
   projectId: unknown,
   client: Pick<SupabaseClient, 'rpc'>
 ): Promise<ServedProjectDecision> {
-  const mode = projectResolution();
-  if (mode.mode === 'unusable') {
-    // The message names the variable and nothing else, no value.
-    throw Object.assign(new Error(`The function's project mode is unusable: ${mode.variable}.`), {
-      code: 'ERR_ENV_UNCONFIGURED',
-      variable: mode.variable
-    });
-  }
+  const mode = usableProjectResolution();
   const siteUrl = requireEnv('SITE_URL', Deno.env.get('SITE_URL'));
   return resolveServedProject(projectId, {
     mode,
@@ -60,6 +53,26 @@ export function projectResolution(): ProjectResolution {
     projectResolution: Deno.env.get('PROJECT_RESOLUTION'),
     publicProjectId: Deno.env.get('PUBLIC_PROJECT_ID'),
     adminOrigin: Deno.env.get('ADMIN_ORIGIN')
+  });
+}
+
+/**
+ * The origin the Admin App is served on, for a link of the deployment's own: `ADMIN_ORIGIN` in host mode, `SITE_URL` in single mode.
+ *
+ * @throws {Error & { code: string; variable: string }} `ERR_ENV_UNCONFIGURED` naming the variable of an unusable mode, or `SITE_URL` when it is unset in single mode
+ */
+export function adminOrigin(): string {
+  const mode = usableProjectResolution();
+  return mode.mode === 'host' ? mode.adminOrigin : requireEnv('SITE_URL', Deno.env.get('SITE_URL'));
+}
+
+/** The function's mode. Throws `ERR_ENV_UNCONFIGURED` naming the variable of an unusable one, and no value. */
+function usableProjectResolution(): Exclude<ProjectResolution, { mode: 'unusable' }> {
+  const mode = projectResolution();
+  if (mode.mode !== 'unusable') return mode;
+  throw Object.assign(new Error(`The function's project mode is unusable: ${mode.variable}.`), {
+    code: 'ERR_ENV_UNCONFIGURED',
+    variable: mode.variable
   });
 }
 

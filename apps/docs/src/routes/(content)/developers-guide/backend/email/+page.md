@@ -11,6 +11,7 @@ Four Edge Functions send email, and Supabase Auth sends none:
 | The address-change notice                         | the `contestant-admin` Edge Function's `change-address` operation, over SMTP; see [The address-change notice](#the-address-change-notice)                                                                                       |
 | The decision notice                               | the `contestant-admin` Edge Function's `notify` operation, over SMTP; see [The decision notice](#the-decision-notice)                                                                                                           |
 | The announcement                                  | the `mass-mail` Edge Function, after the `contestant-admin` Edge Function's `announce` operation starts it, over SMTP; see [The announcement](#the-announcement)                                                                |
+| The Admin App invitation | the `account-access` Edge Function's `mail-admin-invitation` operation, over SMTP; see [The Admin App invitation](#the-admin-app-invitation) |
 | A mass mail                                       | the `mass-mail` Edge Function, which the database calls for each batch, over SMTP; see [Mass mail](#mass-mail)                                                                                                                  |
 | The support notice                                | the `support-notify` Edge Function, which the database calls for each new support ticket, over SMTP; see [The support notice](#the-support-notice)                                                                              |
 
@@ -98,6 +99,14 @@ When an administrator resolves a contestant's requests in the Admin App's [pendi
 - **Locale.** Each editor's preferred locale, the language their mail is sent in, when it is one of the seven and the project offers it; else the project's default locale; else `en`. The whole notice is in one language: when a party it names has no name in that locale, the notice is written in the project's default locale instead, if that is one of the seven and every party named has a name in it. If neither fits, it keeps the editor's locale.
 - **Which decisions.** Only those the calling administrator made in that batch, and only those no mail has carried: the database function `admin_request_notice_claim`, which only the service role may call, marks them mailed as it hands them over. One call claims at most 25 contestants and answers `{ mailed, failed, more }`; the Admin App calls again while `more` is true.
 - **Failure.** A notice that cannot be sent is counted in `failed` and not retried: its decisions stay marked as mailed, the resolution stands, and the contestant still sees each decision in the Contestant App. The Admin App reports that some mails were not sent.
+
+## The Admin App invitation
+
+An invitation to administer an account, or to work on a project as its editor or admin, is mailed when whoever made it asks for that, through the admin writer's `mailAdminInvitation`.
+
+- **Text.** The mail names the account or the project and links to the Admin App's page where a sign-in link is asked for. The link carries no token, so the mail works for as long as the invitation does. It is written in the same seven locales and the same five parts as the sign-in mail; it is the deployment's mail, so no project overrides it, and it is sent from `SMTP_FROM` with `MAIL_REPLY_TO` as its Reply-To.
+- **Locale.** The one the request names, when it is one of the seven; else `en`.
+- **Limits.** The database function `admin_invitation_mail_request`, called with the caller's own token, admits whoever may make the invitation: one mail a minute per invitation, a hundred a day per caller, and the twenty a day an address gets of all link mails.
 
 ## The announcement
 

@@ -8,6 +8,7 @@
 -- - suspend_project(), resume_project() - add or lift one reason a project is suspended
 -- - set_up_account() - create an account with its first project and that project's first admin invitation, once per key
 -- - add_project_subdomain() - give a project one more host under the tenant zone
+-- - subdomain_availability() - whether a project of an account could take a label under the tenant zone
 -- - admin_accounts() - one page of the accounts the caller manages
 -- - admin_project_news() - the newest projects and first openings to voters the caller may manage
 -- - admin_projects() - one page of the projects the caller administers, with their hosts, features and suspension reasons
@@ -17,7 +18,7 @@
 --
 -- Depends on:
 -- - 109-deployment-settings.sql (tenant_zone, default_features)
--- - 306-project-domains.sql (public.project_domains)
+-- - 306-project-domains.sql (public.project_domains, private.subdomain_label_refusal)
 -- - 307-audit-triggers.sql (private.audit_append)
 -- - 308-account-limits.sql (private.account_limits, private.suspensions, private.lock_account, private.suspension_reasons)
 -- - 506-invitation-rpcs.sql (create_invitations)
@@ -409,6 +410,48 @@ BEGIN
   RETURN v_host;
 END;
 $$;
+
+--------------------------------------------------------------------------------
+-- subdomain_availability: whether a project of an account could take a label under the tenant zone
+--
+-- Answers `available`, `taken`, `reserved`, `invalid` or `no-zone`, the last on a deployment without a tenant zone. It holds nothing: create_project and add_project_subdomain decide when they write. The caller must hold `account.manage_projects` on the account, else 42501.
+--
+-- SECURITY DEFINER because it reads every project's hosts and the deployment settings.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.subdomain_availability (p_account_id uuid, p_subdomain text) RETURNS text LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_zone text;
+  v_refusal text;
+BEGIN
+  IF public.user_can('account', p_account_id, 'account.manage_projects') IS NOT TRUE THEN
+    RAISE EXCEPTION 'subdomain_availability: the caller may not manage the projects of the account'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.tenant_zone INTO v_zone FROM private.deployment_settings s;
+  v_refusal := private.subdomain_label_refusal(p_subdomain);
+
+  RETURN CASE
+    WHEN v_zone IS NULL THEN 'no-zone'
+    WHEN v_refusal = 'OV101' THEN 'invalid'
+    WHEN v_refusal = 'OV102' THEN 'reserved'
+    WHEN EXISTS (SELECT 1 FROM public.project_domains d WHERE d.host = p_subdomain || '.' || v_zone) THEN 'taken'
+    ELSE 'available'
+  END;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.subdomain_availability (uuid, text)
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.subdomain_availability (uuid, text) TO authenticated;
 
 --------------------------------------------------------------------------------
 -- admin_accounts: one page of the accounts the caller manages, by name

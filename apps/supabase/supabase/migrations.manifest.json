@@ -320,6 +320,10 @@
     {
       "file": "00079_one_feature_rule.sql",
       "sha256": "a21c2a36abfb5820c847f5b39c0ba18cc5b9b627aaa73dfc3420bf06f7998356"
+    },
+    {
+      "file": "00080_subdomain_check_and_invitation_mail.sql",
+      "sha256": "1fb2200aab64d50c643c653d09e1934b84ec1a7bb13bb1719d078cfd0b8f2c29"
     }
   ]
 }

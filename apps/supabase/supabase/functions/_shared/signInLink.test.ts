@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAIL_LOCALES } from './mailTemplates.ts';
 import {
+  adminSignInLinkPageUrl,
   APP_NEXT,
   appPageUrl,
   buildSignInLink,
@@ -71,6 +72,14 @@ describe('confirmPageUrl', () => {
       expect(() => confirmPageUrl({ origin: ORIGIN, locale: locale as MailLocale })).toThrow();
     }
   );
+});
+
+describe('adminSignInLinkPageUrl', () => {
+  it('is the Admin App’s forgotten-password page under the locale', () => {
+    expect(adminSignInLinkPageUrl({ origin: 'https://admin.example.org/', locale: 'fi' })).toBe(
+      'https://admin.example.org/fi/admin/forgot-password'
+    );
+  });
 });
 
 describe('appPageUrl', () => {

@@ -12,6 +12,7 @@ import {
   ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES,
   ADDRESS_CHANGE_NOTICE_PARTS,
   ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
+  ADMIN_INVITATION_MAIL_TEMPLATES,
   ADMIN_RECOVERY_MAIL_TEMPLATES,
   ADMIN_SIGN_IN_MAIL_TEMPLATES,
   ANNOUNCEMENT_MAIL_TEMPLATES,
@@ -25,6 +26,7 @@ import {
   RECOVERY_MAIL_TEMPLATES,
   renderAddressChangeNotice,
   renderAddressConfirmationMail,
+  renderAdminInvitationMail,
   renderAdminRecoveryMail,
   renderAdminSignInMail,
   renderAnnouncementMail,
@@ -204,6 +206,36 @@ describe.each(RENDERED)('%s in %s, with no settings', (_mail, locale, mail, sent
     expect(lines).toHaveLength(4);
     expect(lines[1]).toBe(LINK);
     expect(mail.html).not.toContain('<p></p>');
+  });
+});
+
+describe('the mail of an invitation to the Admin App', () => {
+  it.each(MAIL_LOCALES.map((locale) => [locale]))(
+    'in %s names what the invitation is to in its subject and its text, and holds the link once',
+    (locale) => {
+      const mail = renderAdminInvitationMail(locale, LINK, 'City <of> Exampleton');
+      expect(mail.locale).toBe(locale);
+      expect(startsWithName(mail.subject, 'City <of> Exampleton')).toBe(true);
+      expect(mail.text).toContain('City <of> Exampleton');
+      expect(mail.html).toContain('City &lt;of&gt; Exampleton');
+      expect(count(mail.text, LINK)).toBe(1);
+      expect(mail.html).toContain(`<a href="${ESCAPED_LINK}">`);
+      expect(`${mail.subject}${mail.text}`).not.toContain('{appName}');
+      for (const part of MAIL_OVERRIDE_PARTS) {
+        expect(ADMIN_INVITATION_MAIL_TEMPLATES[locale][part].trim()).not.toBe('');
+        expect(ADMIN_INVITATION_MAIL_TEMPLATES[locale][part]).not.toMatch(/[<>&]/);
+      }
+    }
+  );
+
+  it('states a name on one line and no longer than a hundred characters, and the default name for a blank one', () => {
+    expect(renderAdminInvitationMail('en', LINK, 'A\r\nBcc: b').subject).toBe(
+      'A Bcc: b: You are invited as an administrator'
+    );
+    expect(renderAdminInvitationMail('en', LINK, 'x'.repeat(200)).subject).toBe(
+      `${'x'.repeat(100)}: You are invited as an administrator`
+    );
+    expect(startsWithName(renderAdminInvitationMail('en', LINK, ' ').subject, DEFAULT_APP_NAMES.en)).toBe(true);
   });
 });
 

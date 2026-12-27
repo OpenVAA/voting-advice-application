@@ -87,12 +87,21 @@ export interface ConfirmAddressRequest {
   locale: string | undefined;
 }
 
+/** A parsed `mail-admin-invitation` request. It names no project: the invitation is to an account or a project, and the mail is the deployment's. The caller is named by the access token of the request's `Authorization` header, never by the body. */
+export interface MailAdminInvitationRequest {
+  operation: 'mail-admin-invitation';
+  /** The invitation, lower-cased. */
+  invitationId: string;
+  /** The locale as sent. It is resolved against the supported set where the mail is rendered. */
+  locale: string | undefined;
+}
+
 /** Any well-formed request that names a project. */
 export type AccountAccessRequest =
   CheckCodeRequest | RequestLinkRequest | RequestRecoveryRequest | CodeSignInRequest | ConfirmAddressRequest;
 
-/** Any well-formed request: one that names a project, or the Admin App recovery that names none. */
-export type ParsedRequest = AccountAccessRequest | CentralRecoveryRequest;
+/** Any well-formed request: one that names a project, the Admin App recovery that names none, or the mail of an invitation to the Admin App. */
+export type ParsedRequest = AccountAccessRequest | CentralRecoveryRequest | MailAdminInvitationRequest;
 
 /**
  * Whether a parsed request is the Admin App recovery that names no project.
@@ -106,6 +115,9 @@ export function isCentralRecovery(request: ParsedRequest): request is CentralRec
 
 /** The five outcomes of an address confirmation. */
 export type AddressConfirmationOutcome = 'sent' | 'in-use' | 'invited' | 'refused' | 'unauthenticated';
+
+/** The two outcomes of a request to mail an invitation to the Admin App. */
+export type AdminInvitationMailOutcome = 'sent' | 'refused';
 
 /** The two tokens of a session, as the auth service names them. */
 export interface SessionTokens {
@@ -198,19 +210,19 @@ export function signedInBody(tokens: SessionTokens): { result: 'signed-in' } & S
 }
 
 /**
- * Parse a request body into one of the five operations.
+ * Parse a request body into one of the six operations.
  *
  * Unknown keys are ignored, and so is a key another operation reads: a recovery request's `code` and a link request's `app` are not looked at. A `witness` that is not a uuid is dropped and the request still parses, because the field changes no answer. An optional field that is present with the wrong type or length makes the whole body malformed.
  *
- * A body without a `project_id` key is a request only when it is a `request-recovery` naming `app: 'admin'`: the {@link CentralRecoveryRequest}. A `project_id` that is present is a uuid, whatever the operation.
+ * A body without a `project_id` key is a request only when it is a `request-recovery` naming `app: 'admin'`: the {@link CentralRecoveryRequest}, or a `mail-admin-invitation`. A `project_id` that is present is a uuid, whatever the operation.
  *
  * @param body - The decoded JSON body, of any shape
- * @returns The parsed request, or null when the body is not an object, names no known operation, carries no uuid as `project_id` (or no `project_id` outside the Admin App recovery), lacks a field its operation requires or exceeds a length bound
+ * @returns The parsed request, or null when the body is not an object, names no known operation, carries no uuid as `project_id` (or no `project_id` outside the two operations that name none), lacks a field its operation requires or exceeds a length bound
  */
 export function parseAccountAccessRequest(body: unknown): ParsedRequest | null {
   if (!isPlainObject(body)) return null;
   const { operation, project_id: project } = body;
-  if (!Object.hasOwn(body, 'project_id')) return parseCentralRecovery(body);
+  if (!Object.hasOwn(body, 'project_id')) return parseMailAdminInvitation(body) ?? parseCentralRecovery(body);
   if (!isUuid(project)) return null;
   const projectId = project.toLowerCase();
 
@@ -250,6 +262,14 @@ export function parseAccountAccessRequest(body: unknown): ParsedRequest | null {
   }
 
   return null;
+}
+
+/** A body without a `project_id`: the mail of an invitation to the Admin App, or null for anything else. */
+function parseMailAdminInvitation(body: Record<string, unknown>): MailAdminInvitationRequest | null {
+  const { operation, invitation_id: invitationId } = body;
+  const locale = optional(body.locale, isString);
+  if (operation !== 'mail-admin-invitation' || !isUuid(invitationId) || locale === MALFORMED) return null;
+  return { operation, invitationId: invitationId.toLowerCase(), locale: locale ?? undefined };
 }
 
 /** A body without a `project_id`: the Admin App recovery, or null for anything else. */

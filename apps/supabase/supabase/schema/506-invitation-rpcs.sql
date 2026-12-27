@@ -627,7 +627,7 @@ service_role;
 --------------------------------------------------------------------------------
 -- access_throttle: the windowed counters of the invitation, recovery and address-confirmation helpers, the account-access caller limit, the feedback rate limit and the support ticket limits
 --
--- One row per key, in one of thirteen forms:
+-- One row per key, in one of fifteen forms:
 -- - `link:<project id>:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in one project, one a minute.
 -- - `link-address:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in every project together, the deployment-scope Admin App recoveries included, twenty a day.
 -- - `link-central:<sha256 hex of the address>` counts the deployment-scope Admin App recovery mails to one address, one a minute, taken by `admin_recovery_link_request`.
@@ -641,10 +641,12 @@ service_role;
 -- - `support:<project id>:<address>` counts the support tickets filed from one client address in one project, three per ten minutes, taken by `file_support_ticket` (513-support-ticket-rpcs.sql) from the address private.feedback_client_ip derives from the request headers, or `unknown`.
 -- - `support-project:<project id>` counts the support tickets filed in one project, thirty per hour, taken by `file_support_ticket`.
 -- - `support-mail:<project id>` counts the notifications of new support tickets sent for one project, ten per hour, taken by the notification claim in 513-support-ticket-rpcs.sql.
+-- - `invitation-mail:<invitation id>` counts the mails of one invitation to the Admin App, one a minute, taken by `admin_invitation_mail_request` (529-admin-invitation-mail.sql), which also counts in `link-address:`.
+-- - `invitation-mailer:<user id>` counts the invitation mails one signed-in user has sent, a hundred a day, taken by the same function.
 --
 -- Only a `caller:`, a `feedback:` or a `support:` key holds an address in clear, and each only until the next take of its form after its window has ended: each take of `access_caller_take` or `access_caller_take_central` deletes the `caller:` rows whose window has ended, each feedback insert the `feedback:` rows and each ticket filing the `support:` rows whose window has ended. Every other address is hashed by private.email_hash. A `link:`, `link-address:` or `link-central:` key is taken only for an address a mail would go to, a `code-bind:` key only for an open code row, which also bounds how many addresses a code holder can make a mail go to, a `code:` key only for a code that names a claimed row, and a `confirm:` key only for an account the service role read from a signed-in caller's own token that registered in the project the request names, whose count also bounds the `confirm-address:` keys that account's requests can take; so a caller cannot fill the table with keys of its own making. A `caller:`, a `feedback:` and a `support:` key are the three keys derived from a request header. A `caller:` key is taken only from an address Cloudflare names, which a caller cannot choose, and, unless it is a `caller:central:` key, only for a project that exists. A `feedback:` or a `support:` key is taken from that address behind Cloudflare and otherwise from the `x-forwarded-for` hop the gateway appends, which a caller cannot choose either; a `support:` key only for a project that exists and is not archived.
 --
--- Only the SECURITY DEFINER functions of this file, check_feedback_rate_limit and those of 513-support-ticket-rpcs.sql read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
+-- Only the SECURITY DEFINER functions of this file, check_feedback_rate_limit, those of 513-support-ticket-rpcs.sql and admin_invitation_mail_request read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
 --------------------------------------------------------------------------------
 CREATE TABLE private.access_throttle (
   key text PRIMARY KEY,

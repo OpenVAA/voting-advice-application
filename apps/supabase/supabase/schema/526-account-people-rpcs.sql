@@ -115,7 +115,7 @@ $$;
 --------------------------------------------------------------------------------
 -- invite_account_admin: invite an address to administer an account, and answer the invitation's id
 --
--- Nothing is mailed. The refusals of the address are those of private.account_invitation_create.
+-- Nothing is mailed; admin_invitation_mail_request (529-admin-invitation-mail.sql) lets the invitation be mailed. The refusals of the address are those of private.account_invitation_create.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.invite_account_admin (p_account_id uuid, p_email text) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER
 SET

@@ -82,6 +82,20 @@ export function appPageUrl({
   return `${assertOrigin(origin)}/${locale}${APP_PAGE_PATHS[page]}`;
 }
 
+/** The Admin App's page where a sign-in link is asked for: the frontend's `AdminAppForgotPassword`. */
+const ADMIN_SIGN_IN_LINK_PATH = '/admin/forgot-password';
+
+/**
+ * The URL of the Admin App's page where a sign-in link is asked for. It carries no token.
+ *
+ * @param origin - The origin the Admin App is served on
+ * @param locale - One of the locales the mail exists in
+ * @throws {Error} When `origin` is not a bare `http:` or `https:` origin
+ */
+export function adminSignInLinkPageUrl({ origin, locale }: { origin: string; locale: MailLocale }): string {
+  return `${assertOrigin(origin)}/${locale}${ADMIN_SIGN_IN_LINK_PATH}`;
+}
+
 /**
  * The link that is mailed.
  *

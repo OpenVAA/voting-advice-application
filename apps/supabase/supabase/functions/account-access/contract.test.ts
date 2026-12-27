@@ -685,3 +685,22 @@ describe('parseAccountAccessRequest: an Admin App recovery that names no project
     expect(admitWitness(request, null, () => 'sb_secret_key')).toEqual({ ...request, witness: null });
   });
 });
+
+describe('mail-admin-invitation', () => {
+  const INVITATION = 'AAAAAAAA-0000-4000-8000-000000000001';
+
+  it('names an invitation and no project', () => {
+    expect(
+      parseAccountAccessRequest({ operation: 'mail-admin-invitation', invitation_id: INVITATION, locale: 'fi' })
+    ).toEqual({ operation: 'mail-admin-invitation', invitationId: INVITATION.toLowerCase(), locale: 'fi' });
+  });
+
+  it.each([
+    ['no invitation', {}],
+    ['an invitation that is no uuid', { invitation_id: 'x' }],
+    ['a locale that is no text', { invitation_id: INVITATION, locale: 1 }],
+    ['a project', { invitation_id: INVITATION, project_id: INVITATION }]
+  ])('is refused with %s', (_case, fields) => {
+    expect(parseAccountAccessRequest({ operation: 'mail-admin-invitation', ...fields })).toBeNull();
+  });
+});

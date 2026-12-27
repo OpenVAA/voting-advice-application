@@ -1,0 +1,61 @@
+/**
+ * The mail of an invitation to the Admin App: whom it goes to, where its link points, and what is refused.
+ */
+
+import { describe, expect, it, vi } from 'vitest';
+import { mailAdminInvitation } from './adminInvitationMail.ts';
+import type { AdminInvitationMailDeps } from './adminInvitationMail.ts';
+
+const REQUEST = {
+  operation: 'mail-admin-invitation',
+  invitationId: 'aaaaaaaa-0000-4000-8000-000000000001',
+  locale: 'fi'
+} as const;
+
+function harness(overrides: Partial<AdminInvitationMailDeps> = {}) {
+  return {
+    adminOrigin: 'https://admin.example.org',
+    invitation: vi.fn(async (): Promise<unknown> => ({ email: 'invited@example.org', name: 'Exampleton' })),
+    sendMail: vi.fn(async () => {}),
+    countMail: vi.fn(async () => {}),
+    log: vi.fn(),
+    ...overrides
+  };
+}
+
+describe('mailAdminInvitation', () => {
+  it('mails the invited address the page where a sign-in link is asked for, in the locale asked for', async () => {
+    const deps = harness();
+    await expect(mailAdminInvitation(REQUEST, deps)).resolves.toBe('sent');
+    expect(deps.invitation).toHaveBeenCalledWith(REQUEST.invitationId);
+    expect(deps.sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'invited@example.org',
+        locale: 'fi',
+        subject: 'Exampleton: Sinut on kutsuttu ylläpitäjäksi',
+        text: expect.stringContaining('https://admin.example.org/fi/admin/forgot-password\n')
+      }),
+      expect.objectContaining({ senderName: null })
+    );
+    expect(deps.countMail).toHaveBeenCalledWith('adminInvitation', 'sent');
+  });
+
+  it('mails nothing when the database says no mail may go now', async () => {
+    const deps = harness({ invitation: async () => null });
+    await expect(mailAdminInvitation(REQUEST, deps)).resolves.toBe('refused');
+    expect(deps.sendMail).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the database refuses the caller', 'invitation'],
+    ['the transport fails', 'sendMail']
+  ] as const)('answers the refusal when %s, and logs neither the address nor the name', async (_case, effect) => {
+    const deps = harness({
+      [effect]: async () => {
+        throw new Error('failed for invited@example.org');
+      }
+    });
+    await expect(mailAdminInvitation(REQUEST, deps)).resolves.toBe('refused');
+    expect(JSON.stringify(deps.log.mock.calls)).not.toMatch(/invited@|Exampleton/);
+  });
+});
