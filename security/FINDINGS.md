@@ -56,15 +56,15 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small to medium).** Check constraints or a trigger: byte limits on each text column and on the whole of `answers` and `custom_data`, an allowlist of `custom_data` keys a contestant may write, and a per-text-answer limit taken from the question's settings with a default.
 
-## F-006 An unused GraphQL interface is exposed — Low
+## F-006 An unused GraphQL interface is listed as exposed — Low
 
-**Fails:** ASVS V4.3.2.
+**Fails:** ASVS V4.3.2 (partial).
 
-**What.** `graphql_public` is among the schemas the API exposes (`apps/supabase/supabase/config.toml:16`, `infra/modules/supabase/hosted-settings.json` `db_schema`). The application never calls GraphQL. On a Supabase project the `pg_graphql` extension answers at `/graphql/v1` with introspection on, for anyone holding the publishable key, which is public. To be confirmed against a running stack in the runtime pass.
+**What.** `graphql_public` is among the schemas the API exposes (`apps/supabase/supabase/config.toml:16`, `infra/modules/supabase/hosted-settings.json` `db_schema`). The application never calls GraphQL. On the local stack the endpoint answers every query with "pg_graphql extension is not enabled", so nothing is reachable there. Whether a hosted project has the extension on depends on how the project was created, and could not be read from this session.
 
-**Why it matters.** Row-level security still applies, so no data beyond the REST interface's is reachable; but it is a second query language over the same tables, with nested queries, that nobody tests or watches.
+**Why it matters.** Where the extension is on, it is a second query language over the same tables, with introspection, that nobody tests or watches. Row-level security still applies.
 
-**Fix (small).** Remove `graphql_public` from the exposed schemas in both files and drop the extension in a migration.
+**Fix (small).** Remove `graphql_public` from the exposed schemas in both files, and add a check to the deployment guide that `pg_graphql` is off in the hosted project.
 
 ## F-007 The Edge Functions answer any origin — Low
 
@@ -91,3 +91,89 @@ Open findings of the security audit, most severe first within each phase's batch
 **What.** Both CloudFront behaviours use `viewer_protocol_policy = "redirect-to-https"` (`infra/modules/frontend-service/edge.tf:116,126`), `/api/*` included. A client that sends a bearer token or form over plain HTTP gets a redirect after the data has already crossed the network in clear.
 
 **Fix (small).** A behaviour for `/api/*` with `https-only`. With HSTS (F-001) browsers stop making the plain request at all.
+
+## F-010 A password can be changed without the current one — Medium
+
+**Fails:** ASVS V6.2.3, V7.5.1.
+
+**What.** The password form sends only the new password (`supabaseDataWriter.ts:265`), and the hosted setting `security_update_password_require_reauthentication` is `false`. The authentication guide lists this as an accepted residual.
+
+**Why it matters.** Anyone holding a live session, on a shared computer or through a stolen session cookie (F-004 makes the cookie readable by script), can take the account over for good.
+
+**Fix (small to medium).** Ask for the current password on the change form when the account has one, or turn on the auth service's reauthentication. The set-password gate after a mailed link stays as it is, since the link is the proof there.
+
+## F-011 No second factor, not even for administrators — High
+
+**Fails:** ASVS V6.3.3.
+
+**What.** MFA is off in the hosted settings (`mfa_totp_enroll_enabled`, `mfa_totp_verify_enabled` false) and no page enrols a factor. An administrator signs in with a password or a mailed link alone.
+
+**Why it matters.** An administrator can change questions, candidates' data and what voters see during an election. One phished or reused password is enough. For Level 2 this is a plain requirement.
+
+**Fix (medium).** TOTP through Supabase Auth for the Admin App: enrolment page, a challenge at sign-in, a database rule that Admin grants count only in a session of assurance level 2, and recovery through another administrator. Contestants can stay single-factor by a documented decision, or use the bank sign-in.
+
+## F-012 The bank sign-in skips three standard token checks — Medium
+
+**Fails:** ASVS V10.5.1; partial V9.1.2, V6.8.4.
+
+**What.** (1) The authorize endpoint creates a `nonce`, sends it and stores it in a cookie, but the callback clears the cookie without comparing it with the ID token's `nonce`. (2) `jose.jwtVerify` in `identity-callback/index.ts:344` binds audience and issuer but names no allowed algorithms. (3) No `acr_values` is requested and no `acr` claim is checked, so the strength of the identification is whatever the provider's application settings allow. PKCE is not used either; the signed `state` and the confidential client (private key JWT) cover what ASVS asks of the code flow.
+
+**Why it matters.** The nonce is what ties an ID token to the browser session that asked for it. Without the comparison, a token obtained in one session could be replayed in another if an attacker can inject an authorization code. The other two are defence in depth.
+
+**Fix (small).** Pass the nonce to `identity-callback` and compare it; add `algorithms: ['RS256']` (or the provider's set); add PKCE (`S256`); request and check `acr` if the deployment needs strong identification only.
+
+## F-013 Invitation codes and mailed links: weak storage hash and long lifetimes — Low
+
+**Fails:** ASVS V6.5.2, V6.5.5; partial V6.4.1.
+
+**What.** An invitation code has 60 bits of randomness and is stored as an unsalted SHA-256 (`305-invitations.sql:25-40`); the standard asks for a password-storage hash below 112 bits. An invitation may have no expiry (`expires_at` null). Mailed sign-in and recovery links live 3600 seconds (`mailer_otp_exp`), where the standard's ceiling for out-of-band codes is 10 minutes.
+
+**Why it matters.** A leaked database would let an attacker test code guesses offline, though 2^60 guesses is still far out of practical reach. A mailed link that lives an hour gives a longer window to anyone reading the mailbox.
+
+**Fix (small).** Lengthen the code to 112 bits or more for links (keep a short typed form only if needed), require an expiry on code invitations, and decide the mailed link's lifetime on purpose: 10 to 15 minutes, or a documented exception since people open mail late.
+
+## F-014 Anonymous callers may call administrative functions and read the API's index — Low
+
+**Fails:** ASVS V8.2.1 (partial); also V13.4.
+
+**What.** The `anon` role holds EXECUTE on `bulk_import`, `bulk_delete` and their helpers, and the REST root lists 17 tables and 31 functions to anyone with the public key. Tested on a local stack: an anonymous `bulk_delete` deleted nothing, anonymous PATCH and DELETE changed nothing, because the functions run with the caller's rights under row-level security.
+
+**Why it matters.** Nothing is gained today. It leaves the whole protection to row-level security alone, and it gives a map of the interface to anyone.
+
+**Fix (small).** Revoke EXECUTE from `anon` on every function a voter never calls, keep it for `authenticated`, and add a pgTAP test listing the functions `anon` may call.
+
+## F-015 No list of words a password must not contain — Low
+
+**Fails:** ASVS V6.1.2, V6.2.11.
+
+**What.** The password rule checks length (8) and that the password is not the user name. The breached-password check is on in the hosted settings. There is no documented list of context words (the organisation's, the product's, the election's name) and no check against one.
+
+**Fix (small).** A short list in the settings (product name, deployment name, project name) checked by `passwordValidation.ts`, and its mention in the policy.
+
+## F-016 Sessions have no time limits and cannot be ended from elsewhere — Medium
+
+**Fails:** ASVS V7.1.1, V7.1.2, V7.3.1, V7.3.2, V7.4.3, V7.4.5, V7.5.2; partial V7.4.1, V7.4.2.
+
+**What.** No inactivity timeout and no maximum session lifetime is configured, so a refresh token keeps a session alive without end. Every sign-out uses `scope: 'local'`: there is no "sign out everywhere", a password change keeps the other sessions, a user cannot see their sessions, and an administrator cannot end another user's. After a sign-out or an account's removal, an access token already issued works for up to an hour. The documentation does not state lifetimes or how many parallel sessions are allowed.
+
+**Why it matters.** A session left on a shared or lost device stays usable indefinitely, and there is no in-app way to cut off a compromised account at once.
+
+**Fix (medium).** Set a timebox and an inactivity timeout in the hosted settings (for example 12 hours and 1 hour for the Admin App's deployment; these are Supabase Pro settings), sign out other sessions on a password change, add "sign out everywhere" to both apps and an admin action that ends a user's sessions, shorten `jwt_exp` if the hour is too long, and document the choices.
+
+## F-017 A connected program gets the administrator's whole access — Medium
+
+**Fails:** ASVS V10.3.2 (partial).
+
+**What.** With `CONNECTED_PROGRAMS=true`, a program the administrator allows receives a token that the database treats exactly as the administrator. The token's `client_id` is read by the frontend (`verifiedToken.ts`) but no database rule uses it, and OAuth scopes do not narrow access. A removed program's token works until it expires, up to an hour. The feature is off by default.
+
+**Why it matters.** The consent page is the only limit. A program meant to import candidates can equally delete a project or read support tickets.
+
+**Fix (medium).** A database rule keyed on the token's `client_id`: what each registered program may do, checked in `user_can`, and a removed program refused at once. Until then the consent page's caution text and the policy should say plainly that access is total. Phase 314 looks at this again under AISVS.
+
+## F-018 Pages are sent without a character set in the Content-Type header — Low
+
+**Fails:** ASVS V4.1.1.
+
+**What.** SvelteKit answers pages with `content-type: text/html`, without `charset=utf-8`. The document itself declares UTF-8 in a meta tag.
+
+**Fix (small).** Set the header in `hooks.server.ts` for HTML answers, or in the CloudFront response headers policy that F-001 adds.
