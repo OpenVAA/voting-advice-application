@@ -194,7 +194,7 @@ The frontend server reads these when it starts; none is `PUBLIC_`, so none reach
 
 | Variable | What it does | Read by | When unset | Set in a deployment |
 | --- | --- | --- | --- | --- |
-| `CONNECTED_PROGRAMS` | When `true`, serves the Admin App's [connected programs](/developers-guide/admin-app#connected-programs) page, on which an administrator allows another program to act for them. | The frontend server, at each request | The page answers 404 and the menu does not link to it | Task environment, `value`, only with Supabase Auth's OAuth server on |
+| `CONNECTED_PROGRAMS` | When `true`, serves the Admin App's [connected programs](/developers-guide/admin-app#connected-programs) page, on which an administrator allows another program to act for them, and lets the `/api/ext` endpoints accept such a program's token. It does not govern Supabase's own API: [remove the programs](/developers-guide/admin-app#connected-programs) before switching it off. | The frontend server, at each request | The page answers 404, the menu does not link to it, and the endpoints refuse a program's token | Task environment, `value`, only with Supabase Auth's OAuth server on |
 
 ## Identity provider
 
