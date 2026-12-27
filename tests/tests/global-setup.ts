@@ -3,7 +3,7 @@ import path from 'path';
 import { buildRoute } from './utils/buildRoute';
 import { TESTS_DIR } from './utils/testsDir';
 import { TRANSLATIONS as T } from './utils/translations';
-import mockUsers from '../../backend/vaa-strapi/src/functions/mockData/mockUsers.json' assert { type: 'json' };
+import mockUsers from '../../backend/vaa-strapi/src/functions/mockData/mockUsers.json' with { type: 'json' };
 import { STORAGE_STATE } from '../playwright.config';
 import type { FullConfig } from '@playwright/test';
 
