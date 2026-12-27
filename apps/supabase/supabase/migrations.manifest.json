@@ -356,6 +356,10 @@
     {
       "file": "00088_connected_program_reading.sql",
       "sha256": "cc2a6226ad6ec3b306e2e5a5c08951070db50b7a7eb1c197f12533ad76d0fec0"
+    },
+    {
+      "file": "00089_program_changes.sql",
+      "sha256": "7e975919f18d9b9f8f84c5dab264988b9ebef3175373260624dfbb1a00c38398"
     }
   ]
 }

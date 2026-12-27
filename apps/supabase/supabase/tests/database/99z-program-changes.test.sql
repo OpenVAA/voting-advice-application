@@ -1,0 +1,609 @@
+-- 99z-program-changes.test.sql: what a connected program may change, and only as it was previewed
+--
+-- `account_admin_a` allows a program to change project_a. The file asks that a preview changes nothing and that applying it does, once; what is refused; and how the program's calls are counted. Every assertion's description begins with `CHANGES: `.
+--
+-- Depends on:
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 115-connected-programs.sql, 531-connected-program-rpcs.sql, 533-program-changes.sql
+BEGIN;
+
+SET
+  search_path = public,
+  extensions;
+
+SELECT
+  no_plan ();
+
+SELECT
+  create_test_data ();
+
+SELECT
+  test_seed_fixture_grants ();
+
+INSERT INTO
+  auth.oauth_clients (
+    id,
+    registration_type,
+    redirect_uris,
+    grant_types,
+    client_name,
+    token_endpoint_auth_method
+  )
+SELECT
+  id,
+  'dynamic',
+  'https://program.example.com',
+  'authorization_code',
+  'Helper',
+  'none'
+FROM
+  unnest(
+    ARRAY[
+      'ffffffff-0000-0000-0000-0000000000f1',
+      'ffffffff-0000-0000-0000-0000000000f2'
+    ]::uuid[]
+  ) AS c (id);
+
+CREATE TEMP TABLE noted (what text PRIMARY KEY, value text);
+
+GRANT ALL ON noted TO authenticated;
+
+-- Goes on as a user, or as a program of theirs, whose requests run with the role `authenticated` once they are admitted.
+CREATE FUNCTION pg_temp.act_as (
+  p_user text,
+  p_program uuid DEFAULT 'ffffffff-0000-0000-0000-0000000000f1'
+) RETURNS void LANGUAGE plpgsql AS $fn$
+BEGIN
+  PERFORM reset_role();
+  PERFORM set_test_user('authenticated', test_user_id(p_user));
+  IF p_program IS NOT NULL THEN
+    PERFORM set_config(
+      'request.jwt.claims',
+      (current_setting('request.jwt.claims')::jsonb || jsonb_build_object('client_id', p_program))::text,
+      true
+    );
+  END IF;
+END;
+$fn$;
+
+-- The import of one new election, whose external id is given.
+CREATE FUNCTION pg_temp.new_election (p_external_id text) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT jsonb_build_object(
+    'p_data', jsonb_build_object('elections', jsonb_build_array(jsonb_build_object('external_id', p_external_id, 'name', '{"en": "New"}'::jsonb))),
+    'p_versions', jsonb_build_array(jsonb_build_object('kind', 'election', 'external_id', p_external_id, 'updated_at', NULL))
+  );
+$fn$;
+
+CREATE FUNCTION pg_temp.elections (p_external_id text) RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT count(*) FROM public.elections WHERE external_id = p_external_id;
+$fn$;
+
+-- The SQLSTATE of a call as the current user, or `none`.
+CREATE FUNCTION pg_temp.refusal (p_sql text) RETURNS text LANGUAGE plpgsql AS $fn$
+BEGIN
+  EXECUTE p_sql;
+  RETURN 'none';
+EXCEPTION WHEN OTHERS THEN RETURN SQLSTATE;
+END;
+$fn$;
+
+CREATE FUNCTION pg_temp.preview (
+  p_change text,
+  p_arguments jsonb,
+  p_project text DEFAULT 'project_a'
+) RETURNS text LANGUAGE sql AS $fn$
+  SELECT pg_temp.refusal(format('SELECT public.save_program_preview(%L, %L, %L)', test_id(p_project), p_change, p_arguments));
+$fn$;
+
+CREATE FUNCTION pg_temp.apply (p_what text) RETURNS text LANGUAGE sql AS $fn$
+  SELECT pg_temp.refusal(format('SELECT public.apply_program_preview(%L, %L)', test_id('project_a'), (SELECT value FROM noted WHERE what = p_what)));
+$fn$;
+
+-- Previews a change and notes the preview's id.
+CREATE FUNCTION pg_temp.note_preview (p_what text, p_change text, p_arguments jsonb) RETURNS void LANGUAGE sql AS $fn$
+  INSERT INTO noted SELECT p_what, public.save_program_preview(test_id('project_a'), p_change, p_arguments) ->> 'id';
+$fn$;
+
+SELECT
+  pg_temp.act_as ('account_admin_a', NULL);
+
+SELECT
+  public.allow_program (id, ARRAY[test_id ('project_a')], true)
+FROM
+  unnest(
+    ARRAY[
+      'ffffffff-0000-0000-0000-0000000000f1',
+      'ffffffff-0000-0000-0000-0000000000f2'
+    ]::uuid[]
+  ) AS c (id);
+
+-- =====================================================================
+-- Section 1: a preview changes nothing, and applying it makes the change once
+-- =====================================================================
+SELECT
+  is (
+    pg_temp.preview (
+      'admin_import_project',
+      pg_temp.new_election ('e_new')
+    ),
+    '42501',
+    'CHANGES: the user themselves have no use for a preview'
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+INSERT INTO
+  noted
+SELECT
+  'answer',
+  public.save_program_preview (
+    test_id ('project_a'),
+    'admin_import_project',
+    pg_temp.new_election ('e_new')
+  )::text;
+
+INSERT INTO
+  noted
+SELECT
+  'e_new',
+  value::jsonb ->> 'id'
+FROM
+  noted
+WHERE
+  what = 'answer';
+
+SELECT
+  is (
+    (
+      SELECT
+        value::jsonb -> 'result' ->> 'created'
+      FROM
+        noted
+      WHERE
+        what = 'answer'
+    ),
+    '1',
+    'CHANGES: a preview answers what the change would do'
+  );
+
+SELECT
+  is (
+    pg_temp.elections ('e_new'),
+    0::bigint,
+    'CHANGES: and has changed nothing'
+  );
+
+SELECT
+  pg_temp.act_as (
+    'account_admin_a',
+    'ffffffff-0000-0000-0000-0000000000f2'
+  );
+
+SELECT
+  is (
+    pg_temp.apply ('e_new'),
+    'P0002',
+    'CHANGES: another program of the user cannot apply it'
+  );
+
+SELECT
+  pg_temp.act_as ('admin_a');
+
+SELECT
+  is (
+    pg_temp.apply ('e_new'),
+    'P0002',
+    'CHANGES: nor can the same program for another user'
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  is (
+    pg_temp.refusal (
+      format(
+        'SELECT public.apply_program_preview(%L, %L)',
+        test_id ('project_b'),
+        (
+          SELECT
+            value
+          FROM
+            noted
+          WHERE
+            what = 'e_new'
+        )
+      )
+    ),
+    'P0002',
+    'CHANGES: nor can it be applied in another project'
+  );
+
+SELECT
+  is (
+    pg_temp.apply ('e_new'),
+    'none',
+    'CHANGES: the program applies its preview'
+  );
+
+SELECT
+  is (
+    pg_temp.elections ('e_new'),
+    1::bigint,
+    'CHANGES: and the change is made'
+  );
+
+SELECT
+  is (
+    pg_temp.apply ('e_new'),
+    'P0002',
+    'CHANGES: a preview is used once'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  results_eq (
+    $$SELECT actor_id, program_name, details ->> 'change' FROM public.admin_audit_log WHERE action = 'program.change'$$,
+    $$SELECT test_user_id('account_admin_a'), 'Helper'::text, 'admin_import_project'::text$$,
+    'CHANGES: the log names the user and the program once, for the change that was made'
+  );
+
+-- =====================================================================
+-- Section 2: what becomes of a preview
+-- =====================================================================
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  pg_temp.note_preview (
+    'first',
+    'admin_import_project',
+    pg_temp.new_election ('e_first')
+  );
+
+SELECT
+  pg_temp.note_preview (
+    'second',
+    'admin_import_project',
+    pg_temp.new_election ('e_second')
+  );
+
+SELECT
+  is (
+    pg_temp.apply ('first'),
+    'P0002',
+    'CHANGES: a newer preview replaces the one before it'
+  );
+
+SELECT
+  reset_role ();
+
+INSERT INTO
+  public.elections (project_id, external_id, name)
+VALUES
+  (
+    test_id ('project_a'),
+    'e_second',
+    '{"en": "Somebody else''s"}'
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  is (
+    pg_temp.apply ('second'),
+    'OV007',
+    'CHANGES: a preview is refused when what it touches has changed since'
+  );
+
+SELECT
+  pg_temp.note_preview (
+    'old',
+    'admin_import_project',
+    pg_temp.new_election ('e_old')
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE private.program_previews
+SET
+  created_at = now() - interval '61 minutes';
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  is (
+    pg_temp.apply ('old'),
+    'P0002',
+    'CHANGES: a preview is good for an hour'
+  );
+
+SELECT
+  pg_temp.act_as (
+    'account_admin_a',
+    'ffffffff-0000-0000-0000-0000000000f2'
+  );
+
+SELECT
+  pg_temp.note_preview (
+    'other',
+    'admin_import_project',
+    pg_temp.new_election ('e_other')
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        private.program_previews
+    ),
+    1::bigint,
+    'CHANGES: a preview that is too old is deleted when any program stores one'
+  );
+
+INSERT INTO
+  private.program_previews (
+    user_id,
+    client_id,
+    project_id,
+    change,
+    arguments,
+    created_at
+  )
+VALUES
+  (
+    test_user_id ('account_admin_a'),
+    'ffffffff-0000-0000-0000-0000000000f1',
+    test_id ('project_a'),
+    'admin_import_project',
+    '{}',
+    now() - interval '1 hour'
+  );
+
+SELECT
+  private.purge_program_previews ();
+
+SELECT
+  is (
+    (
+      SELECT
+        array_agg(client_id)
+      FROM
+        private.program_previews
+    ),
+    ARRAY['ffffffff-0000-0000-0000-0000000000f2'::uuid],
+    'CHANGES: the hourly job deletes one that is too old and keeps a fresh one'
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a', NULL);
+
+SELECT
+  public.remove_allowed_program ('ffffffff-0000-0000-0000-0000000000f2');
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        private.program_previews
+    ),
+    0::bigint,
+    'CHANGES: and a removed program''s with its access'
+  );
+
+-- =====================================================================
+-- Section 3: what a program cannot change
+-- =====================================================================
+UPDATE public.app_settings
+SET
+  settings = '{"access": {"contestantApp": true}, "matching": {"minimumAnswers": 5}}'
+WHERE
+  project_id = test_id ('project_a');
+
+UPDATE public.projects
+SET
+  open_for_voters = false,
+  locales = '{en,fi}',
+  default_locale = 'en'
+WHERE
+  id = test_id ('project_a');
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  is (
+    pg_temp.preview (p_change, p_arguments::jsonb, p_project),
+    p_expected,
+    'CHANGES: ' || p_what
+  )
+FROM
+  (
+    VALUES
+      (
+        'admin_save_app_settings',
+        '{"p_expected": [{"path": ["matching", "minimumAnswers"], "value": 5}], "p_changes": [{"path": ["matching", "minimumAnswers"], "value": 7}]}',
+        'project_a',
+        'none',
+        'a setting of the matching can be changed'
+      ),
+      (
+        'admin_save_app_settings',
+        '{"p_expected": [{"path": ["access", "contestantApp"], "value": true}], "p_changes": [{"path": ["access", "contestantApp"], "value": false}]}',
+        'project_a',
+        '42501',
+        'the access settings cannot'
+      ),
+      (
+        'admin_save_app_settings',
+        '{"p_expected": [{"path": ["survey", "linkTemplate"]}], "p_changes": [{"path": ["survey", "linkTemplate"], "value": "https://example.com"}]}',
+        'project_a',
+        '42501',
+        'nor a link the voters are sent to'
+      ),
+      (
+        'admin_save_project_settings',
+        '{"p_expected": {"locales": ["en", "fi"], "default_locale": "en"}, "p_changes": {"default_locale": "fi"}}',
+        'project_a',
+        'none',
+        'the languages can be changed'
+      ),
+      (
+        'admin_save_project_settings',
+        '{"p_expected": {"open_for_voters": false}, "p_changes": {"open_for_voters": true}}',
+        'project_a',
+        '42501',
+        'the site is not opened by a program'
+      ),
+      (
+        'admin_save_project_settings',
+        '{"p_expected": {"name": "Project A"}, "p_changes": {"name": "Renamed"}}',
+        'project_a',
+        '42501',
+        'nor is the project renamed'
+      ),
+      (
+        'set_project_status',
+        '{}',
+        'project_a',
+        '22023',
+        'no other function can be previewed'
+      ),
+      (
+        'admin_save_app_settings',
+        '{"p_expected": [], "p_changes": []}',
+        'project_b',
+        '42501',
+        'a project that was not chosen is out of reach'
+      )
+  ) AS c (
+    p_change,
+    p_arguments,
+    p_project,
+    p_expected,
+    p_what
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a', NULL);
+
+SELECT
+  lives_ok (
+    format(
+      $$SELECT public.admin_save_app_settings(%L, '[{"path": ["access", "contestantApp"], "value": true}]', '[{"path": ["access", "contestantApp"], "value": false}]')$$,
+      test_id ('project_a')
+    ),
+    'CHANGES: the user changes those settings as before'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE private.deployment_settings
+SET
+  program_change_max_bytes = 100;
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  is (
+    pg_temp.preview (
+      'admin_import_project',
+      pg_temp.new_election ('e_large')
+    ),
+    '54000',
+    'CHANGES: a change larger than the limit is refused'
+  );
+
+-- =====================================================================
+-- Section 4: the count of a program's calls
+-- =====================================================================
+SELECT
+  reset_role ();
+
+UPDATE private.deployment_settings
+SET
+  program_calls_per_minute = 2;
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  is (
+    ARRAY[
+      public.count_program_call (),
+      public.count_program_call (),
+      public.count_program_call ()
+    ],
+    ARRAY[true, true, false],
+    'CHANGES: calls past the limit of a minute are not admitted'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        array_agg(key)
+      FROM
+        private.access_throttle
+      WHERE
+        key LIKE 'program-call:%'
+    ),
+    ARRAY[
+      'program-call:' || test_user_id ('account_admin_a') || ':ffffffff-0000-0000-0000-0000000000f1'
+    ],
+    'CHANGES: they are counted for the user and the program together'
+  );
+
+UPDATE private.access_throttle
+SET
+  window_start = now() - interval '1 minute'
+WHERE
+  key LIKE 'program-call:%';
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  ok (
+    public.count_program_call (),
+    'CHANGES: the next minute admits them again'
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a', NULL);
+
+SELECT
+  ok (
+    public.count_program_call ()
+    AND public.count_program_call ()
+    AND public.count_program_call (),
+    'CHANGES: the user''s own calls are not counted'
+  );
+
+SELECT
+  *
+FROM
+  finish ();
+
+ROLLBACK;

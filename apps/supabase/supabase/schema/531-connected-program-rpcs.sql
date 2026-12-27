@@ -318,7 +318,7 @@ SELECT
 --------------------------------------------------------------------------------
 -- program_request_kind: is this a request a program's token may make?
 --
--- `read` for one that only reads, `change` for one that changes content, and NULL for every other request, which is refused. It is the whole list of what a program can reach in the API: the tables that make up a project's content, and the functions that export and import it. A new function is out of a program's reach until it is listed here.
+-- `read` for one that only reads, `count` for the one that counts the program's calls, `change` for one that previews or makes a change of content, and NULL for every other request, which is refused. It is the whole list of what a program can reach in the API: the tables that make up a project's content, and the functions that export and change it. A new function is out of a program's reach until it is listed here.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.program_request_kind (p_method text, p_path text) RETURNS text LANGUAGE sql IMMUTABLE
 SET
@@ -346,7 +346,8 @@ SET
       '/rpc/list_program_projects',
       '/rpc/user_can'
     ) THEN 'read'
-    WHEN p_method = 'POST' AND p_path = '/rpc/admin_import_project' THEN 'change'
+    WHEN p_method = 'POST' AND p_path = '/rpc/count_program_call' THEN 'count'
+    WHEN p_method = 'POST' AND p_path IN ('/rpc/apply_program_preview', '/rpc/save_program_preview') THEN 'change'
   END;
 $$;
 
@@ -383,7 +384,7 @@ BEGIN
        SELECT 1 FROM private.program_access a
        WHERE a.user_id = (SELECT auth.uid())
          AND a.client_id = private.current_program()
-         AND (a.can_change OR v_kind = 'read')
+         AND (a.can_change OR v_kind <> 'change')
      ) THEN
     RAISE EXCEPTION 'A connected program may not make this request' USING ERRCODE = '42501';
   END IF;
@@ -394,7 +395,7 @@ $$;
 --------------------------------------------------------------------------------
 -- pre_request: what PostgREST runs before every request, in its transaction and with the role the token names
 --
--- It does nothing for a request without a program's token. For a program's it asks private.admit_program_request, makes the transaction read only unless the request changes content, and then gives the request the rights of `authenticated`, which row-level security and the functions narrow to the user's own rights in the chosen projects.
+-- It does nothing for a request without a program's token. For a program's it asks private.admit_program_request, makes the transaction read only when the request only reads, and then gives the request the rights of `authenticated`, which row-level security and the functions narrow to the user's own rights in the chosen projects.
 --
 -- SECURITY INVOKER because a definer function may not change the role. Every role a token can name must hold EXECUTE, or each of its requests fails.
 --------------------------------------------------------------------------------

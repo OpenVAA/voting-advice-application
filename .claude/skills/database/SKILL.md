@@ -480,7 +480,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `user_has_account_grant`); for `authenticated`, the same twelve plus `admin_delete_support_tickets`, `admin_detach_entity_editor`,
      `admin_get_nomination_panel`, `admin_pending_tasks`, `admin_pending_tasks_across`, `admin_project_host`,
      `admin_project_people`, `admin_resolve_support_tickets`, `admin_revoke_grant`, `admin_support_tickets`,
-     `admin_support_tickets_across`, `allow_program`, `claim_admin_invitations`, `claim_invitations`, `create_project`, `dismiss_contestant_notice`,
+     `admin_support_tickets_across`, `allow_program`, `claim_admin_invitations`, `claim_invitations`, `count_program_call`, `create_project`, `dismiss_contestant_notice`,
      `get_entity_basic_data`, `get_entity_nominations`, `get_nomination_parent_options`,
      `get_user_project_grants`, `get_user_projects`, `list_allowed_programs`, `list_program_projects`, `project_features`, `remove_allowed_program`, `request_entity_name_change`,
      `set_admin_contact_opt_in`, `set_project_features`, `set_project_locales` and `set_project_status`; and thirty-eight that `service_role` can
@@ -2597,6 +2597,8 @@ three Edge Function directories are `account-access`, `identity-callback` and
 | pgTAP run | `Files=132, Tests=6132`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
 | lines of the pgTAP files | 117,728 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 
-**Updated 2026-12-27** (content policies): `00087_content_policies.sql` and `532-content-policies.sql` move four rules only the app checked into the database (`OV020` to `OV023`). pgTAP: 125 files, 5737 tests, PASS. No other count was re-measured.
+**Updated 2026-12-27** (content rules): `00087_content_rules.sql` and `532-content-rules.sql` move four rules only the app checked into the database (`OV020` to `OV023`). pgTAP: 125 files, 5737 tests, PASS. No other count was re-measured.
 
 **Updated 2026-12-27** (reading for programs): `00088_connected_program_reading.sql` adds the feature `connected_programs`, without which a program reaches nothing of a project, and `list_program_projects`. pgTAP: 125 files, 5745 tests, PASS. No other count was re-measured.
+
+**Updated 2026-12-27** (changes by programs): `00089_program_changes.sql` and `533-program-changes.sql` add `count_program_call`, `save_program_preview` and `apply_program_preview`; a connected program no longer calls `admin_import_project`. pgTAP: 126 files, 5775 tests, PASS. No other count was re-measured.

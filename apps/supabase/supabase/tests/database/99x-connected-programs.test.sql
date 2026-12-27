@@ -470,10 +470,19 @@ FROM
         'account_admin_a',
         pg_temp.program (),
         'POST',
-        '/rpc/admin_import_project',
+        '/rpc/save_program_preview',
         'the-secret',
         '42501',
-        'a program allowed only to read cannot import'
+        'a program allowed only to read cannot preview a change'
+      ),
+      (
+        'account_admin_a',
+        pg_temp.program (),
+        'POST',
+        '/rpc/count_program_call',
+        'the-secret',
+        'authenticated off',
+        'the count of its calls is written, whatever it may do'
       ),
       (
         'admin_a',
@@ -515,10 +524,22 @@ SELECT
       'account_admin_a',
       pg_temp.program (),
       'POST',
-      '/rpc/admin_import_project'
+      '/rpc/save_program_preview'
     ),
     'authenticated off',
-    'PROGRAMS: it can then import'
+    'PROGRAMS: it can then preview a change'
+  );
+
+SELECT
+  is (
+    pg_temp.request (
+      'account_admin_a',
+      pg_temp.program (),
+      'POST',
+      '/rpc/admin_import_project'
+    ),
+    '42501',
+    'PROGRAMS: but not import at once'
   );
 
 SELECT
@@ -887,7 +908,7 @@ SELECT
 
 UPDATE public.projects
 SET
-  open_for_voters = NOT open_for_voters
+  default_locale = 'fi'
 WHERE
   id = pg_temp.project_c ();
 
@@ -896,7 +917,7 @@ SELECT
 
 UPDATE public.projects
 SET
-  open_for_voters = NOT open_for_voters
+  default_locale = 'en'
 WHERE
   id = pg_temp.project_c ();
 
@@ -905,8 +926,8 @@ SELECT
 
 SELECT
   results_eq (
-    $$SELECT actor_id, program_id, program_name FROM public.admin_audit_log
-      WHERE project_id = pg_temp.project_c () AND action = 'project.open' ORDER BY id$$,
+    $$SELECT actor_id, program_client_id, program_name FROM public.admin_audit_log
+      WHERE project_id = pg_temp.project_c () AND action = 'project.locales' ORDER BY id$$,
     $$VALUES (test_user_id('account_admin_a'), pg_temp.program (), 'Helper'),
              (test_user_id('account_admin_a'), NULL, NULL)$$,
     'PROGRAMS: a change names the program that made it, and the user''s own change names none'
@@ -959,6 +980,9 @@ SELECT
     ),
     'PROGRAMS: a program is told its chosen projects'
   );
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
 
 SELECT
   reset_role ();
@@ -1052,6 +1076,9 @@ SELECT
     '[]'::jsonb,
     'PROGRAMS: an entity''s editor is told none'
   );
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
 
 SELECT
   reset_role ();
