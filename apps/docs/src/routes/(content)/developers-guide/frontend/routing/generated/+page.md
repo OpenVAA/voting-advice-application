@@ -60,6 +60,7 @@ This is an automatically generated map of the route directories under `apps/fron
     │           │   └── [id=uuid]/
     │           ├── official-list/
     │           ├── pending-tasks/
+    │           ├── programs/
     │           ├── project-file/
     │           ├── question-info/
     │           ├── questions/
@@ -70,6 +71,7 @@ This is an automatically generated map of the route directories under `apps/fron
     │           │   └── [questionId=uuid]/
     │           ├── settings/
     │           │   └── [group]/
+    │           ├── setup/
     │           ├── support/
     │           └── texts/
     │               └── [textKey]/
@@ -91,6 +93,9 @@ This is an automatically generated map of the route directories under `apps/fron
     │   ├── contestant/
     │   │   └── identity-provider/
     │   ├── diagnostics/
+    │   ├── ext/
+    │   │   └── [extEndpoint=extPage]/
+    │   │       └── [...extRest]/
     │   ├── health/
     │   ├── oidc/
     │   │   ├── authorize/

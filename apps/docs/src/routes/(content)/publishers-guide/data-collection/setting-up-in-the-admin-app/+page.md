@@ -97,7 +97,7 @@ Filter the Contestants list, for example by unanswered questions, choose all tha
 When the election authority has published the candidates, open **Official nomination list** and choose its file, CSV or XLSX, as you received it. Its first row must hold the names of the columns.
 
 1. **Check the columns.** The Admin App suggests which column holds what. Correct the ones it got wrong.
-2. **Choose what to match by.** If the list has personal identity codes or birth dates, they are compared with what candidates' bank sign-ins gave. Otherwise the candidates are found by name, constituency and party. Capitals, accents, the order of the names and the way dates are written make no difference.
+2. **Choose what to match by.** If the list has birth dates, they are compared with what candidates' bank sign-ins gave. Personal identity codes are not stored, so a column of them is left out; you can remove it from the file before uploading. Otherwise the candidates are found by name, constituency and party. Capitals, accents, the order of the names and the way dates are written make no difference.
 3. **Compare.** The rows are listed in groups: those that can be confirmed, those that differ and in what, those where you have to choose the candidate, and those not here at all.
 4. **Go through the groups.** Confirm or correct a whole group at once, or select rows. A match by name alone always waits for you to say that it is the right person.
 
@@ -135,10 +135,10 @@ The end of its days does not close the voter app on an election day or the day a
 Instead of going through the steps page by page, you can write everything into one Excel workbook. It suits long lists and work shared with colleagues.
 
 1. Set the project up first, so that the workbook has the right languages, elections and columns.
-2. Open **Whole project** and choose **Export the whole project** with the format Excel. The workbook has a sheet for each kind of content, holding what the project already has, and a first sheet, `guide`, that explains the rest.
-3. Fill in the sheets. Cells with a fixed set of values, and cells that refer to a row of another sheet, have a drop-down list. A value that does not fit is refused or warned of at once, and a cell that is still missing something is coloured. Values that are pasted in are not checked until the import. On the sheet `constituencies`, choose the group of each constituency; for several groups, write their ids separated by commas.
+2. Open **Whole project** and choose **Export** with the format Excel. The workbook has a sheet for each kind of content, holding what the project already has, and a first sheet, `guide`, that explains the rest.
+3. Fill in the sheets. Cells with a fixed set of values, and cells that refer to a row of another sheet, have a drop-down list. A value that does not fit is refused or warned of at once, and a cell that is still missing something is coloured. Values that are pasted in are not checked until the import. On the sheet `constituencies`, choose the group of each constituency; for several groups, write their ids separated by commas. If parties or candidates can stand in several elections, their sheets have a numbered set of nomination columns for each, `nominations.1`, `nominations.2` and so on. Leave the sets a row does not need empty.
 4. Import the file on the same page. You see every change first. An error names its sheet, row and column, and nothing is saved until all of them are fixed.
-5. Once the questions are published, export the workbook again to get a column for each question on the sheets of candidates and parties, and fill in or correct their answers there.
+5. Once the questions are published, export the workbook again to get columns for the answers on the sheets of candidates and parties, and fill in or correct the answers there. Each sheet has the questions that its candidates or parties can answer, except those answered with an image.
 
 A new question or category stays a draft unless its `draft` cell says `FALSE`. Under **Columns** you can take all sheets and columns, also those that are rarely used.
 

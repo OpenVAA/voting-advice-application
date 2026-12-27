@@ -4,18 +4,20 @@
  * `saveProjectSetup` writes the languages, then the app settings, then the structure in one transaction, and last removes the wizard's earlier rows that the answers no longer make. So nothing is removed before what replaces it is stored. Every part can be written again, so a save that failed half-way is repeated as it is.
  */
 
-import { getPath, log, supportedLocaleCodes } from '@openvaa/app-shared';
+import { getPath, log } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { APP_SETTING_FIELDS, groupOf, keyOf } from '#lib/admin/settings/settingsFields.ts';
 import { effectiveValue, settingChanges, storedMembersOf, valuesByKey } from '#lib/admin/settings/settingsForm.ts';
 import {
   initialAnswers,
   isSetupOnly,
+  offeredEntityTypes,
   SetupAnswersSchema,
   setupDocument,
   setupErrors,
   setupLocales,
   setupSettings,
+  shapeOf,
   WHOLE_AREA_ID
 } from '#lib/admin/setup/projectSetup.ts';
 import { t } from '#lib/i18n/index.ts';
@@ -119,16 +121,15 @@ export async function loadProjectSetup(
  * Set the project up from the answers.
  * @param writer - The admin's writer.
  * @param form - `answers`, as JSON.
- * @param options - `modes`: the deployment's ways of registering; `onLocalesSaved`: called once the project's languages are stored, also when a later part fails.
+ * @param options - See {@link SetupOptions}; `onLocalesSaved`: called once the project's languages are stored, also when a later part fails.
  */
 export async function saveProjectSetup(
   writer: AdminWriter,
   form: FormData,
-  { modes, onLocalesSaved }: Pick<SetupOptions, 'modes'> & { onLocalesSaved?: () => void }
+  { pool, modes, onLocalesSaved }: SetupOptions & { onLocalesSaved?: () => void }
 ) {
   const answers = jsonFieldOf(form.get('answers'), SetupAnswersSchema, MAX_FORM_LENGTH);
   if (!answers) return badInput();
-  const pool = supportedLocaleCodes();
   const errors = setupErrors(answers, { pool, modes });
   if (errors.length > 0) return fail(422, { type: 'invalid' as const, errors });
 
@@ -140,10 +141,12 @@ export async function saveProjectSetup(
   if (!read || project.type !== 'success' || settings.type !== 'success') return internalError(LOG_PREFIX, 'read');
   if (read.state === 'closed') return fail(409, { type: 'closed' as const });
 
-  const languages = changesOf('languages', project.project, {
-    locales: answers.locales,
-    default_locale: answers.defaultLocale
-  });
+  const languages = changesOf(
+    'languages',
+    project.project,
+    { locales: answers.locales, default_locale: answers.defaultLocale },
+    pool
+  );
   if (languages.changes.length > 0) {
     const outcome = await writer.saveProjectSettings(valuesByKey(languages.expected), valuesByKey(languages.changes));
     if (outcome.type !== 'saved') return refused(outcome, 'saveProjectSettings');
@@ -151,7 +154,9 @@ export async function saveProjectSetup(
   }
 
   const values = setupSettings(answers, modes);
-  const parts = SETUP_SETTINGS_GROUPS.map((id) => changesOf(id, settings.settings, values));
+  // What the results list may have been chosen in the settings since, so it is written only when who is nominated changes.
+  if (nominatesSameTypes(read.elections, answers)) delete values['results.sections'];
+  const parts = SETUP_SETTINGS_GROUPS.map((id) => changesOf(id, settings.settings, values, pool));
   const changes = parts.flatMap((part) => part.changes);
   if (changes.length > 0) {
     const outcome = await writer.saveAppSettings(
@@ -206,18 +211,25 @@ async function readState(writer: SetupStateWriter): Promise<SetupRead | null> {
   return { state: elections.rows.length + groups.rows.length > 0 ? 'again' : 'new', ...rows };
 }
 
+/** Whether the project has elections that nominate the same entity types as those of the answers. */
+function nominatesSameTypes(stored: ReadonlyArray<SetupRow>, { elections }: SetupAnswers): boolean {
+  const types = offeredEntityTypes(stored.map((row) => ({ shape: shapeOf(row) })));
+  return stored.length > 0 && types.join() === offeredEntityTypes(elections).join();
+}
+
 /** The stored members of a settings group and the changes that give them the values of the group's fields. */
 function changesOf(
   id: string,
   stored: unknown,
-  values: SettingValues
+  values: SettingValues,
+  pool: ReadonlyArray<string>
 ): { expected: Array<StoredMember>; changes: Array<StoredMember> } {
   const group = groupOf(id)!;
   const expected = storedMembersOf(group, stored);
   const none: ReadonlySet<string> = new Set();
   const result = settingChanges(group, valuesByKey(expected), values, {
     locales: [],
-    pool: supportedLocaleCodes(),
+    pool,
     constituencyGroups: none,
     elections: none,
     questions: none
@@ -236,9 +248,9 @@ function settingOf(settings: unknown, key: string): unknown {
  * Delete the elections and constituency groups of an earlier setup that the document does not name, and the one constituency of a whole area that is no longer one. Other constituencies are kept.
  * @returns Whether all of them are gone.
  */
-async function removeLeftovers(writer: AdminWriter, stored: SetupRead, document: Record<string, unknown>) {
-  function isLeftover(name: string): (row: SetupRow) => boolean {
-    const kept = (document[name] as ReadonlyArray<{ external_id: string }>).map(({ external_id }) => external_id);
+async function removeLeftovers(writer: AdminWriter, stored: SetupRead, document: ReturnType<typeof setupDocument>) {
+  function isLeftover(name: 'elections' | 'constituency_groups' | 'constituencies'): (row: SetupRow) => boolean {
+    const kept = document[name].map(({ external_id }) => external_id);
     return ({ external_id }) => !kept.includes(external_id ?? '');
   }
 

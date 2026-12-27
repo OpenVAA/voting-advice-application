@@ -4,16 +4,20 @@ import { fail } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { getProjectLocales } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
+import { aiDraftDecisionOf, readAiDrafts, resolveAiDrafts } from '#lib/server/admin/features/aiDrafts.ts';
 import { condenseArguments } from '#lib/server/admin/features/condenseArguments.ts';
 import { requireAdminFeatureAction, requireFeaturePage } from '#lib/server/admin/requireFeature.ts';
 import type { Actions } from '@sveltejs/kit';
 
 /**
- * Answer 404 when the project's enabled features lack `llm`, so the page is not offered; otherwise answer the languages condensation is offered in, none for a caller the layout does not admit.
+ * Answer 404 when the project's enabled features lack `llm`, so the page is not offered; otherwise answer the languages condensation is offered in and the drafts waiting for review, none for a caller the layout does not admit.
  */
 export async function load({ fetch, locals, parent }) {
   const admitted = await requireFeaturePage({ fetch, locals, parent }, 'llm');
-  return { languages: admitted ? condensationLanguages() : [] };
+  return {
+    languages: admitted ? condensationLanguages() : [],
+    drafts: admitted ? await readAiDrafts(createAdminWriter({ fetch, locals }), getLocale(), ['arguments']) : []
+  };
 }
 
 /**
@@ -27,6 +31,16 @@ export const actions = {
       if (denied) return denied;
 
       const formData = await request.formData();
+
+      // A review of drafts is this page's other submission: the same gate, then the decision alone.
+      const decision = aiDraftDecisionOf(formData);
+      if (decision === 'invalid') return fail(400, { type: 'error', error: 'Invalid review' });
+      if (decision) {
+        const outcome = await resolveAiDrafts(createAdminWriter({ fetch, locals }), decision);
+        return outcome === 'failed'
+          ? fail(500, { type: 'error', error: 'Internal server error' })
+          : { type: 'success' };
+      }
       const language = formData.get('language')?.toString() || getLocale();
       if (!condensationLanguages().includes(language))
         return fail(400, { type: 'error', error: 'Unsupported language' });

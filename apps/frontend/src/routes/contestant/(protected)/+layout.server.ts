@@ -141,7 +141,8 @@ export async function load(event) {
     const adminContestantPage = { route: 'AdminAppContestant', locale: lang, entityType: type, entityId: id } as const;
     const admin = await readUser();
     if (!admin) return await signOutToLogin(event, lang, 'loginFailed');
-    if (firstNeededGate({ user: admin }, ADMIN_GATES) !== null)
+    const secondFactor = await dataWriter.getSecondFactor().catch(() => ({ enrolled: true, owed: true }));
+    if (firstNeededGate({ user: admin, secondFactor }, ADMIN_GATES) !== null)
       return redirectToAdminApp(303, adminApp, adminContestantPage);
     const appSettings = await readAppSettings();
     if (!getServedEntityTypes(appSettings).includes(type as ServedEntityType))

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { match } from './extPage';
 
 /**
- * Unit test for the `extPage` SvelteKit param matcher, the page segment of the Admin App's downstream pages.
+ * Unit test for the `extPage` SvelteKit param matcher, the name segment of a downstream's Admin App pages and API endpoints.
  *
- * Accept-set: a name matching the contract's page-name pattern and not reserved. A prototype name such as `constructor` matches the pattern and is accepted here; the page registry, which has no prototype, refuses it.
+ * Accept-set: a name matching the contract's name pattern and not reserved. A prototype name such as `constructor` matches the pattern and is accepted here; the page and endpoint registries, which have no prototype, refuse it.
  */
 describe('extPage matcher', () => {
   it.each([

@@ -253,6 +253,7 @@ beforeEach(() => {
     getBasicUserData,
     getEntityUserData,
     getProjectGrants,
+    getSecondFactor: async () => ({ enrolled: false, owed: false }),
     getUserEntities,
     updateUserSettings
   });

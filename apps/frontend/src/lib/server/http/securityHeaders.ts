@@ -1,0 +1,110 @@
+import type { Handle } from '@sveltejs/kit/hooks';
+
+/** The path prefixes of the apps people sign in to and of the API. No other site may frame them. The Voter App stays frameable, so that a publisher can embed it. */
+const UNFRAMEABLE_PATH = /^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?(?:admin|contestant|api|auth)(?:\/|$)/;
+
+/** The policy's directives that must name the Supabase origin: the browser reads data, images, media and uploaded fonts and stylesheets from it. */
+const SUPABASE_DIRECTIVES = ['connect-src', 'img-src', 'media-src', 'font-src', 'style-src'];
+
+/** One year, in seconds. */
+const HSTS_MAX_AGE = 31536000;
+
+export type SecurityHeadersInput = {
+  /** The request's URL. */
+  url: URL;
+  /** The response's headers, as the application produced them. */
+  headers: Headers;
+  /** `PUBLIC_SUPABASE_URL`. */
+  supabaseUrl: string;
+};
+
+/**
+ * The security headers of one response, as header name and value pairs to set on it.
+ *
+ * - `x-content-type-options: nosniff` and `referrer-policy: strict-origin-when-cross-origin` on every response.
+ * - `strict-transport-security` for a year on every response to an `https:` request. Subdomains are not included: the site's name may be a domain whose other subdomains this deployment does not serve.
+ * - A `content-type` of `text/html` gets `charset=utf-8`.
+ * - A response that carries the `content-security-policy` SvelteKit builds from `kit.csp` gets the Supabase origin added to the directives that load from it, and its WebSocket form to `connect-src`, since that origin is known only at run time.
+ * - A path of the Admin App, the Contestant App, the confirm page or the API gets `frame-ancestors 'none'`, in the policy or as a policy of its own, and `x-frame-options: DENY`.
+ */
+export function securityHeaders({ url, headers, supabaseUrl }: SecurityHeadersInput): Array<[string, string]> {
+  const out: Array<[string, string]> = [
+    ['x-content-type-options', 'nosniff'],
+    ['referrer-policy', 'strict-origin-when-cross-origin']
+  ];
+  if (url.protocol === 'https:') out.push(['strict-transport-security', `max-age=${HSTS_MAX_AGE}`]);
+
+  const contentType = headers.get('content-type');
+  if (contentType && /^text\/html\s*$/i.test(contentType)) out.push(['content-type', 'text/html; charset=utf-8']);
+
+  const unframeable = UNFRAMEABLE_PATH.test(url.pathname);
+  let policy = headers.get('content-security-policy');
+  if (policy) {
+    const origin = supabaseOrigin(supabaseUrl);
+    if (origin) {
+      policy = withSources(policy, SUPABASE_DIRECTIVES, [origin]);
+      policy = withSources(policy, ['connect-src'], [origin.replace(/^http/, 'ws')]);
+    }
+  }
+  if (unframeable) {
+    policy = withFrameAncestorsNone(policy);
+    out.push(['x-frame-options', 'DENY']);
+  }
+  if (policy) out.push(['content-security-policy', policy]);
+  return out;
+}
+
+/**
+ * The origin of the Supabase API, or nothing when the address is not an `http(s)` URL.
+ */
+function supabaseOrigin(supabaseUrl: string): string | undefined {
+  try {
+    const { origin, protocol } = new URL(supabaseUrl);
+    return protocol === 'http:' || protocol === 'https:' ? origin : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Add sources to the named directives of a policy. A directive the policy does not hold is left out, so the policy's own fallback keeps deciding it.
+ */
+function withSources(policy: string, directives: Array<string>, sources: Array<string>): string {
+  return policy
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const [name, ...values] = part.split(/\s+/);
+      if (!directives.includes(name)) return part;
+      return [name, ...values, ...sources.filter((s) => !values.includes(s))].join(' ');
+    })
+    .join('; ');
+}
+
+function withFrameAncestorsNone(policy: string | null): string {
+  const kept = (policy ?? '')
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => part && !/^frame-ancestors(\s|$)/i.test(part));
+  return [...kept, "frame-ancestors 'none'"].join('; ');
+}
+
+/**
+ * Set {@link securityHeaders} on every response the server gives. A response whose headers cannot be changed is answered as a copy that carries them.
+ * @param supabaseUrl - Reads `PUBLIC_SUPABASE_URL` at request time.
+ */
+export function securityHeadersHandle(supabaseUrl: () => string): Handle {
+  return async ({ event, resolve }) => {
+    const response = await resolve(event);
+    const pairs = securityHeaders({ url: event.url, headers: response.headers, supabaseUrl: supabaseUrl() });
+    try {
+      for (const [name, value] of pairs) response.headers.set(name, value);
+      return response;
+    } catch {
+      const headers = new Headers(response.headers);
+      for (const [name, value] of pairs) headers.set(name, value);
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    }
+  };
+}

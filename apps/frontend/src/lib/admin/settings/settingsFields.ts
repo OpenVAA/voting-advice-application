@@ -259,6 +259,31 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
     ]
   },
   {
+    id: 'privacy',
+    ...APP_GROUP,
+    title: 'adminApp.settings.groups.privacy.title',
+    intro: 'adminApp.settings.groups.privacy.intro',
+    fields: [
+      appField('privacy.controllerName', 'text', {
+        hint: 'adminApp.settings.fields.privacy.controllerNameHint',
+        maxLength: 200
+      }),
+      appField('privacy.contactEmail', 'email', { hint: 'adminApp.settings.fields.privacy.contactEmailHint' }),
+      appField('privacy.dataProtectionOfficer', 'text', { maxLength: 200 }),
+      appField('privacy.supervisoryAuthority', 'text', {
+        hint: 'adminApp.settings.fields.privacy.supervisoryAuthorityHint',
+        maxLength: 200
+      }),
+      appField('privacy.supervisoryAuthorityUrl', 'url', { maxLength: 2000 }),
+      appField('privacy.processors', 'localized', {
+        hint: 'adminApp.settings.fields.privacy.processorsHint',
+        multiline: true,
+        maxLength: 5000
+      }),
+      appField('privacy.aiProcessing', 'boolean', { hint: 'adminApp.settings.fields.privacy.aiProcessingHint' })
+    ]
+  },
+  {
     id: 'access',
     ...APP_GROUP,
     title: 'adminApp.settings.groups.access.title',

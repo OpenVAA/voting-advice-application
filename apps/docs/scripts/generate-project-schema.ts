@@ -8,11 +8,6 @@ import * as path from 'path';
 import { PROJECT_SCHEMA_FILE } from './docs-scripts.config';
 import { isMainModule } from './utils/cli';
 
-/** The published schema. */
-export function projectSchema() {
-  return { title: 'OpenVAA project file', ...interchangeJsonSchema(PROJECT_FORMAT) };
-}
-
 /**
  * Write the schema.
  */
@@ -20,6 +15,11 @@ export async function generateProjectSchema(): Promise<void> {
   await fs.mkdir(path.dirname(PROJECT_SCHEMA_FILE), { recursive: true });
   await fs.writeFile(PROJECT_SCHEMA_FILE, `${JSON.stringify(projectSchema(), null, 2)}\n`, 'utf-8');
   console.info(`✓ Project file schema generated: ${PROJECT_SCHEMA_FILE}`);
+}
+
+/** The published schema. */
+export function projectSchema() {
+  return { title: 'OpenVAA project file', ...interchangeJsonSchema(PROJECT_FORMAT) };
 }
 
 if (isMainModule(import.meta.url)) {

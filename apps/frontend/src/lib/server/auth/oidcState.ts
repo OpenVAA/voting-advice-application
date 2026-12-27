@@ -4,7 +4,7 @@
  * The browser and the identity provider carry it, so it is attacker-controlled input until verified. It is signed with HS256 under a key derived from `IDENTITY_CALLBACK_SERVER_SECRET`, which every server that starts or relays a flow holds. This module reads no environment: callers pass the secret.
  */
 
-import { hkdfSync, randomBytes } from 'node:crypto';
+import { createHash, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 import * as jose from 'jose';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 
@@ -75,6 +75,23 @@ export async function verifyOidcState(
  * @param secret - The configured secret.
  * @returns `false` for a non-string, an empty string or whitespace only.
  */
+/**
+ * The PKCE code verifier (RFC 7636) of the flow a state belongs to, and its `S256` challenge.
+ *
+ * The verifier is derived from the state with a key of the server's secret, so the server keeps nothing between the two requests and nobody who sees the state, which travels through the browser's address, can compute it.
+ * @param secret - `IDENTITY_CALLBACK_SERVER_SECRET`.
+ * @param state - The flow's signed state.
+ * @throws If the secret is unset or the state is empty.
+ */
+export function oidcPkcePair(secret: string, state: string): { codeVerifier: string; codeChallenge: string } {
+  if (!isUsableSecret(secret))
+    throw new Error('IDENTITY_CALLBACK_SERVER_SECRET is not set: a bank-ID flow cannot be started without it.');
+  if (typeof state !== 'string' || state === '') throw new Error('A PKCE verifier needs the flow’s state.');
+  const key = hkdfSync('sha256', secret, KEY_SALT, PKCE_KEY_INFO, 32);
+  const codeVerifier = createHmac('sha256', new Uint8Array(key)).update(state).digest('base64url');
+  return { codeVerifier, codeChallenge: createHash('sha256').update(codeVerifier).digest('base64url') };
+}
+
 function isUsableSecret(secret: unknown): secret is string {
   return typeof secret === 'string' && secret.trim() !== '';
 }
@@ -112,6 +129,7 @@ function stateKey(secret: string): Uint8Array {
 /** The HKDF salt and info that separate the state's key from every other use of the secret. */
 const KEY_SALT = 'openvaa';
 const KEY_INFO = 'oidc-state/v1';
+const PKCE_KEY_INFO = 'oidc-pkce/v1';
 
 const REQUIRED_CLAIMS = ['v', 'o', 'p', 'f', 'iat', 'exp'];
 

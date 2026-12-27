@@ -283,7 +283,16 @@
       ],
       "linksKept": "{field}: the file leaves out {ids}. The stored links are kept.",
       "linksRemoved": "{field}: the file leaves out {ids}, so the links are removed.",
-      "skippedSheets": "The file has sheets this import does not know: {sheets}. They are not imported."
+      "skippedSheets": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "The file has a sheet this import does not know: {sheets}. It is not imported.",
+            "count=*": "The file has sheets this import does not know: {sheets}. They are not imported."
+          }
+        }
+      ]
     },
     "links": {
       "remove": [

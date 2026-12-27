@@ -1,0 +1,32 @@
+{
+  "adminApp.secondFactor": {
+    "form": {
+      "checking": "Kontrollerar…",
+      "codeLabel": "Sexsiffrig kod",
+      "confirm": "Fortsätt",
+      "failed": "Koden kunde inte kontrolleras. Försök igen.",
+      "qrAlt": "QR-kod för autentiseringsappen",
+      "secretLabel": "Om du inte kan skanna koden, skriv in den här nyckeln i appen:",
+      "setUpFailed": "Inställningen kunde inte påbörjas. Försök igen.",
+      "stepApp": "Öppna en autentiseringsapp i din telefon, till exempel Google Authenticator, Microsoft Authenticator eller 1Password.",
+      "stepCode": "Ange den sexsiffriga koden som appen visar.",
+      "stepScan": "Lägg till ett konto i appen genom att skanna den här QR-koden.",
+      "tryAgain": "Försök igen",
+      "wrongCode": "Koden är fel eller för gammal. Ange koden som appen visar nu."
+    },
+    "gate": {
+      "title": "Tvåstegsinloggning",
+      "whySetUp": "Ditt konto behöver ett andra steg vid inloggning: en kod från en autentiseringsapp i din telefon. Ställ in det nu för att fortsätta.",
+      "whyVerify": "Ange koden som din autentiseringsapp visar för det här kontot."
+    },
+    "page": {
+      "intro": "Med tvåstegsinloggning loggar du in i administrationsappen med ditt lösenord och en kod från en autentiseringsapp i din telefon.",
+      "lost": "Om du tappar bort din telefon, be dem som driver tjänsten att återställa tvåstegsinloggningen för ditt konto.",
+      "off": "Tvåstegsinloggning är av för ditt konto. Ställ in den här:",
+      "on": "Tvåstegsinloggning är på för ditt konto.",
+      "remove": "Stäng av tvåstegsinloggning",
+      "removeFailed": "Tvåstegsinloggningen kunde inte stängas av. Försök igen.",
+      "title": "Tvåstegsinloggning"
+    }
+  }
+}

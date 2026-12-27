@@ -102,6 +102,9 @@ write page code only for what is particular to it.
    It sends `adminRows_exported` and `adminRows_imported` with the `fileSlug` as `transfer`, and the pages of step 4 send
    `adminRow_saved` with the collection's name, so page code sends neither. A new transfer or collection is first added to
    those events' enums in `lib/analytics/events.schema.ts`; without it the code does not typecheck.
+   `apps/docs/static/agents/openvaa-project.instructions.md` restates the project import's rules for AI agents, and no test
+   compares the rules. Change it with them; after a change to a format's fields, also run
+   `yarn workspace @openvaa/docs generate:project-schema`.
 4. The routes render `CollectionPage` and `CollectionEditor` (`collections/components/index.ts`). Each `+page.server.ts`
    exports the `load` and `actions` of `collectionListRoute`, `collectionNewRoute` or `collectionRowRoute`
    (`#lib/server/admin/collectionRoutes.ts`; `collectionListLoad` alone for a list without a transfer, and

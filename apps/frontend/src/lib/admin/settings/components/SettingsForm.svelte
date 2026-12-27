@@ -24,7 +24,7 @@ The form of one group of settings: an `EditorForm` with the control of every set
   import { EditorForm } from '#lib/admin/components/editorForm/index.ts';
   import { sortedOptions } from '#lib/admin/components/picker/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { localeName, localeNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
+  import { localeName, namedLocales, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
@@ -72,8 +72,8 @@ The form of one group of settings: an `EditorForm` with the control of every set
   const warnings = $derived(group.store === 'app' ? settingWarnings({ ...data.values, ...values }, data.facts) : []);
 
   const choices = $derived<SettingChoices>({
-    locales: languages(LOCALE_CODES),
-    pool: languages(POOL),
+    locales: namedLocales(LOCALE_CODES, ctx.locale),
+    pool: namedLocales(POOL, ctx.locale),
     offered: (values.locales ?? []) as Array<string>,
     constituencyGroups: rowOptions(data.facts.constituencyGroups),
     elections: rowOptions(data.facts.elections),
@@ -99,11 +99,6 @@ The form of one group of settings: an `EditorForm` with the control of every set
   /** The values in effect of a version of the group's stored members. */
   function valuesOf(version: string): SettingValues {
     return initialValues(group, valuesByKey(JSON.parse(version) as Array<StoredMember>), POOL);
-  }
-
-  function languages(codes: ReadonlyArray<string>): Array<{ code: string; name: string }> {
-    const names = localeNames(codes, ctx.locale);
-    return codes.map((code) => ({ code, name: names[code] }));
   }
 
   function rowOptions(rows: Readonly<Record<string, LocalizedString | null>>): Array<PickerOption> {

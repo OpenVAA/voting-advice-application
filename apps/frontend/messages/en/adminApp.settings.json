@@ -67,6 +67,10 @@
       "analytics": {
         "title": "Analytics",
         "intro": "What is counted of the use of the apps."
+      },
+      "privacy": {
+        "title": "Privacy details",
+        "intro": "Who is responsible for the personal data. The privacy pages show these beside what the apps work out from the other settings."
       }
     },
     "fields": {
@@ -219,7 +223,7 @@
         "trackEvents": "Also count what visitors do",
         "trackEventsHint": "Without this, only page views are counted.",
         "consentMode": "Consent",
-        "consentModeHint": "Before you count without consent, settle the legal basis for it.",
+        "consentModeHint": "Counting without asking also sends each voter's answers, unlinked and with the time rounded to the hour. A research identifier is still sent only after the voter agrees. Settle the legal basis before you choose it.",
         "visitIdMode": "Visit id"
       },
       "frontPage": {
@@ -239,6 +243,20 @@
       "video": {
         "waitingLoop": "Play a video’s waiting loop until the voter presses play",
         "startMode": "How a video without a waiting loop starts"
+      },
+      "privacy": {
+        "controllerName": "Controller",
+        "controllerNameHint": "The organisation responsible for the personal data.",
+        "contactEmail": "Address for privacy questions",
+        "contactEmailHint": "When it is empty, the contact address is shown.",
+        "dataProtectionOfficer": "Data protection officer",
+        "supervisoryAuthority": "Data protection authority",
+        "supervisoryAuthorityHint": "The authority a person can complain to.",
+        "supervisoryAuthorityUrl": "The authority’s web address",
+        "processors": "Other processors",
+        "processorsHint": "The companies that handle the data for you, such as hosting, email and analytics, and where they do it.",
+        "aiProcessing": "AI tools process candidates’ texts",
+        "aiProcessingHint": "Turn this on before you use the AI tools. The Contestant App’s privacy page then says so."
       }
     },
     "options": {

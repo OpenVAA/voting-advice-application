@@ -145,6 +145,33 @@ export interface DataWriter {
   setPassword: (opts: { password: string }) => DWReturnType<DataApiActionResult>;
 
   ////////////////////////////////////////////////////////////////////
+  // Second factor
+  ////////////////////////////////////////////////////////////////////
+
+  /**
+   * Whether the signed-in account has a second factor and whether this session owes one.
+   * @returns The state, as the database answers it for the caller alone.
+   */
+  getSecondFactor: () => DWReturnType<SecondFactorState>;
+  /**
+   * Start setting up an authenticator app for the signed-in account. A set-up that was started and never confirmed is discarded first.
+   * @returns What the app is given: a QR code and the same secret as text.
+   */
+  enrollSecondFactor: () => DWReturnType<SecondFactorEnrollment>;
+  /**
+   * Confirm a code of the account's authenticator app. A right code makes the session one that gave a second factor.
+   * @param code - The code the app shows.
+   * @param factorId - The factor a set-up started; the account's verified factor when left out.
+   * @returns `success`, or `failure` for a code that is wrong or too old.
+   */
+  verifySecondFactor: (opts: { code: string; factorId?: string }) => DWReturnType<DataApiActionResult>;
+  /**
+   * Remove the account's second factor. Only a session that gave it may.
+   * @returns A `Promise` resolving to an `DataApiActionResult` object.
+   */
+  removeSecondFactor: () => DWReturnType<DataApiActionResult>;
+
+  ////////////////////////////////////////////////////////////////////
   // Terms of use
   ////////////////////////////////////////////////////////////////////
 
@@ -1006,3 +1033,20 @@ export type AbortJobOptions = JobProjectOption & {
 };
 
 export type AbortAllJobsOptions = JobProjectOption;
+
+/** The signed-in account's second factor. */
+export type SecondFactorState = {
+  /** Whether the account has a verified factor. */
+  enrolled: boolean;
+  /** Whether this session must give a second factor before its administrative access counts. */
+  owed: boolean;
+};
+
+/** What an authenticator app is given when a second factor is set up. */
+export type SecondFactorEnrollment = {
+  factorId: string;
+  /** The QR code as an image address. */
+  qrCode: string;
+  /** The secret the QR code holds, for typing it in. */
+  secret: string;
+};

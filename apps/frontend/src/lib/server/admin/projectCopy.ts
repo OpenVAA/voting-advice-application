@@ -9,7 +9,7 @@ import {
 } from '@openvaa/app-shared';
 import { ENTITY_PLANNER_KEYS } from '#lib/admin/entities/import/entityRules.ts';
 import { storedTextsOf } from '#lib/admin/texts/storedTexts.ts';
-import { defaultFirst } from '#lib/i18n/projectLocales.ts';
+import { defaultLocaleFirst } from '#lib/i18n/projectLocales.ts';
 import { externalIdLookup } from './collectionImport';
 import { importProject } from './projectContent';
 import { questionReader } from './questionReader';
@@ -158,7 +158,7 @@ async function copyLocales(source: ProjectCopySource, target: AdminWriter): Prom
 /** The locales a project offers, the default first, or null when they could not be read. */
 async function localesOf(writer: Pick<ProjectCopySource, 'getProjectSettings'>): Promise<Array<string> | null> {
   const read = await writer.getProjectSettings();
-  return read.type === 'success' ? defaultFirst(storedLocalesOf(read.project)) : null;
+  return read.type === 'success' ? defaultLocaleFirst(storedLocalesOf(read.project)) : null;
 }
 
 async function copyStructure(source: ProjectCopySource, target: AdminWriter, { locales }: CopyLocales) {

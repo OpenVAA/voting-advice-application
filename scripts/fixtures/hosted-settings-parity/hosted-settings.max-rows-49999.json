@@ -1,6 +1,6 @@
 {
   "api": {
-    "db_schema": "public,graphql_public",
+    "db_schema": "public",
     "db_extra_search_path": "public, extensions",
     "max_rows": 49999
   },
@@ -22,8 +22,8 @@
     "mailer_otp_length": 10,
     "mailer_otp_exp": 3600,
     "smtp_max_frequency": 60,
-    "mfa_totp_enroll_enabled": false,
-    "mfa_totp_verify_enabled": false,
+    "mfa_totp_enroll_enabled": true,
+    "mfa_totp_verify_enabled": true,
     "mfa_phone_enroll_enabled": false,
     "mfa_phone_verify_enabled": false,
     "external_apple_enabled": false,

@@ -52,7 +52,8 @@ const ANALYTICS_NAMES: ReadonlyArray<string> = [
   'ANALYTICS_VISIT_ID_MODE',
   'ANALYTICS_POSTHOG_KEY',
   'ANALYTICS_POSTHOG_HOST',
-  'ANALYTICS_FLUSH_INTERVAL_MS'
+  'ANALYTICS_FLUSH_INTERVAL_MS',
+  'ANALYTICS_RESEARCH_PRIOR_CONSENT'
 ];
 
 /** The variable file of every AWS root, each of which sets every `value` entry of the list, relative to the repository root. */
@@ -431,7 +432,8 @@ const SOUND_ENTRIES: ReadonlyArray<FixtureEntry> = [
   entry('ANALYTICS_VISIT_ID_MODE', 'value', false),
   entry('ANALYTICS_POSTHOG_KEY', 'parameter', false),
   entry('ANALYTICS_POSTHOG_HOST', 'value', false),
-  entry('ANALYTICS_FLUSH_INTERVAL_MS', 'value', false)
+  entry('ANALYTICS_FLUSH_INTERVAL_MS', 'value', false),
+  entry('ANALYTICS_RESEARCH_PRIOR_CONSENT', 'value', false)
 ];
 
 /** A fixture env example listing every sound entry, alternating live and commented lines. */

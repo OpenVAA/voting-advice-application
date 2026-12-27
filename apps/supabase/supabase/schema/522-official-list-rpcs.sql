@@ -5,7 +5,7 @@
 -- - private.nomination_lines() - nominations and those above each
 -- - private.require_official_list() - refuse a caller who may not confirm the project's nominations
 -- - admin_official_list_data() - the candidates, nominations, constituencies and parties of one election
--- - admin_match_identifiers() - the candidates that identity codes, birth dates or other identifiers name
+-- - admin_match_identifiers() - the candidates that birth dates or other identifiers name
 -- - private.nomination_publish() - confirm a nomination, its entity and everything they stand under
 -- - admin_apply_official_list() - confirm, correct, add and unconfirm nominations, all or nothing
 --
@@ -177,7 +177,7 @@ $$;
 --------------------------------------------------------------------------------
 -- admin_match_identifiers: the project's candidates whom a list's personal identifiers name
 --
--- p_kind is a kind of private.identity_identifiers and p_values the list's values, at most 5000, compared by private.identifier_key. A birth date is given as year, month and day.
+-- p_kind is a kind private.identity_identifiers keeps, `birth_date` or `other`, and p_values the list's values, at most 5000, compared by private.identifier_key. A birth date is given as year, month and day.
 --
 -- Returns `{ "matches": [{ "index", "ids" }], "unidentified": [<candidate id>] }`: for each value that names anybody, its place in p_values from 0 and the candidates; and the candidates none of whose accounts has an identifier of the kind. An account stands for the candidate its identity registered in the project while it still edits it, and otherwise for every candidate it edits. A match confirms the value asked, so the audit row names the candidates matched.
 --
@@ -197,7 +197,7 @@ DECLARE
   v_unidentified jsonb;
 BEGIN
   PERFORM private.require_official_list(p_project_id);
-  IF p_kind IS NULL OR p_kind <> ALL (enum_range(NULL::public.identity_identifier_kind)::text[]) OR p_values IS NULL OR cardinality(p_values) > 5000 THEN
+  IF p_kind IS NULL OR p_kind NOT IN ('birth_date', 'other') OR p_values IS NULL OR cardinality(p_values) > 5000 THEN
     RAISE EXCEPTION 'admin_match_identifiers: a kind of identifier and at most 5000 values are needed' USING ERRCODE = '22023';
   END IF;
 

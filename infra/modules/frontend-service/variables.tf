@@ -216,6 +216,12 @@ variable "vpc_cidr" {
   }
 }
 
+variable "hsts_include_subdomains" {
+  description = "Whether the Strict-Transport-Security header also binds every subdomain of the site's name to HTTPS for a year. Set it only when every subdomain is served over HTTPS and will stay so: a browser that has seen the header refuses plain HTTP there until the year has passed."
+  type        = bool
+  default     = false
+}
+
 variable "price_class" {
   description = "The CDN's price class, which sets the edge locations it serves from."
   type        = string

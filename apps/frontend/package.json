@@ -33,6 +33,7 @@
     "daisyui": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-svelte": "catalog:",
+    "fflate": "^0.8.4",
     "globals": "catalog:",
     "prettier": "catalog:",
     "prettier-plugin-svelte": "catalog:",

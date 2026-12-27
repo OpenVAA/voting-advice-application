@@ -1,6 +1,6 @@
 # Downstream contract
 
-A downstream repository is a deployment's own repository kept on top of this one. It customises its instance and adds its own Admin App pages **by adding files only**. It never edits, deletes or renames an upstream file, so merging a new upstream release never conflicts with its work. This page lists every place a downstream may add to, the upstream code it may import, and the rules each place is held to. The block at the end of the page describes those surfaces as the code defines them. A guard holds the block to the code, so a change to a surface is always a documented change.
+A downstream repository is a deployment's own repository kept on top of this one. It customises its instance and adds its own Admin App pages and API endpoints **by adding files only**. It never edits, deletes or renames an upstream file, so merging a new upstream release never conflicts with its work. This page lists every place a downstream may add to, the upstream code it may import, and the rules each place is held to. The block at the end of the page describes those surfaces as the code defines them. A guard holds the block to the code, so a change to a surface is always a documented change.
 
 A downstream runs upstream's `yarn lint:check` unchanged. The guard's upstream-only half, the reserved names below, is skipped in a checkout that tracks `.github/upstream.conf`, which is a downstream's own marker. That half prints `downstream_contract: reservations skipped (downstream checkout)`. In such a checkout the guard instead checks what the overlay's `admin/` files import, as [The public modules](#the-public-modules) says.
 
@@ -11,7 +11,7 @@ Every downstream file lives under the overlay directory. By default this is `ins
 - The directory must lie inside the repository, and it cannot be the repository root itself.
 - `staticSettings.json` is read only from the repository's own `instance/`. A non-default overlay directory that holds one is refused when the Vite configuration loads.
 - Turborepo hashes `instance/` and the in-repository fixture `tests/downstream-fixture/instance/`. For any other overlay directory the cache key holds only its name, not its files, so an edit inside it can be answered from the cache: build it directly (`yarn workspace @openvaa/frontend build`) or with `yarn build --force`.
-- `yarn dev` scans the overlay when it starts. Restart it after adding or removing a page, `lib/` module or `ProjectSelection.svelte`, or after editing `nav.json` or a messages file. Edits to an existing page or module hot-reload as usual.
+- `yarn dev` scans the overlay when it starts. Restart it after adding or removing a page, an endpoint, a `lib/` module or `ProjectSelection.svelte`, or after editing `nav.json` or a messages file. Edits to an existing page or module hot-reload as usual.
 
 The settings, static files and message overrides of the overlay are described in [Static settings](/developers-guide/configuration/static-settings#instance-overlay) and in [`instance/README.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/instance/README.md). The surfaces below are the ones a downstream adds to.
 
@@ -40,6 +40,26 @@ instance/admin/
 - **Unknown names.** An unknown page answers 404, and so does a name such as `constructor`. An action the current page lacks answers `fail(404)` in the Admin App's refusal shape.
 - **Styling.** The whole `admin/` tree is a Tailwind source, so the classes of every page and shared module compile.
 - **The central host.** In host mode, a signed-in request on the [central host](/developers-guide/configuration/environmental-variables#project-resolution) that names no project, such as `/admin/ext/overview?x=1`, lands on the same page of the caller's first admin project: `/admin/<project>/ext/overview?x=1`. A project that is not archived is chosen first. The rest of the path and the search string are kept only when they are plain: no `.` in a segment, and no query characters other than letters, digits, `-`, `_`, `~`, `.`, `=`, `&`, `%`, `[` and `]`. Otherwise the request lands on the project's home.
+
+## API endpoints
+
+Each endpoint is one directory under `api/`, for programs that call the server rather than people who open a page:
+
+```text
+instance/api/
+├── preview/
+│   ├── server.ts     # required: one function per HTTP method
+│   └── tools.ts      # any further module of the endpoint's own
+└── lib/              # modules the endpoints share, at any depth
+```
+
+- **The URL.** An endpoint is served at `/api/ext/<endpoint>`, on the [central host](/developers-guide/configuration/environmental-variables#project-resolution) alone in host mode. Any further segments are in `params.extRest`, so `/api/ext/preview/a/b` calls `preview` with `'a/b'`. The segment `ext` is reserved for downstream endpoints.
+- **`server.ts`.** It exports functions named `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` or `OPTIONS`, and nothing else. Each takes SvelteKit's `RequestEvent` and answers a `Response`. A method it does not export answers 405, except that `GET` also answers `HEAD`. An unknown endpoint answers 404.
+- **The names and files.** An endpoint's name follows the same rule as a page's, and `lib` is not one. `api/` holds `.ts` and `.json` modules only, all of them server-only: one that reaches the client build is refused, naming its importer. A symbolic link is refused.
+- **Access.** No upstream gate stands before an endpoint: it must decide itself who may call it. Read the caller of a request with an `Authorization: Bearer` header with `readBearerCaller` of `$extension-server`, and answer 401 when there is none. It verifies the token with Supabase Auth and ignores the request's cookies. The caller's `createWriter(projectId)` and `listProjects()` act as that user, so the database applies the user's own permissions.
+- **Size.** A request body is limited to 512 KB, whatever `BODY_SIZE_LIMIT` allows the Admin App, and must declare its length in `Content-Length`.
+
+A program gets its token when an administrator allows it on the [connected programs](/developers-guide/admin-app#connected-programs) page. Such a token names the program, and `readBearerCaller` answers it as `clientId`. An endpoint that serves chosen programs only must compare it: the token of any other program the user has allowed is just as valid.
 
 ## Navigation entries
 
@@ -94,7 +114,7 @@ New files go under `instance/static/ext/` and are served at `/ext/…`, beside e
 A downstream imports upstream code from two modules only:
 
 - **`$extension`** (client-safe): `t`; `getLocale`, the locale the page is shown in; `pickLocalized`, which picks a text stored by locale as the rest of the app does; `contactEmail`, the deployment's contact address, from the static settings; the lists `supportedLocales`, `FEATURE_KEYWORDS`, `PROJECT_STATUSES`, `PROJECT_AUDIT_ACTIONS` (the actions `listProjectHistory` can answer), `PLAN_LIMITS` and `PLAN_FEATURES`; `pageParam` and `searchParam`, which read a list's page and search text from its address, and `pageCount`, the number of its pages; `isCanonicalUuid`, whether a value is a uuid as the database writes it; `pendingTasksHref` and `supportTicketHref`, the addresses of a project's pending tasks and of one of its support tickets; the types `AdminExtensionPageProps`, `ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry`, `ExtensionMessageKey`, `AdminColumn` and `IconName`; and the components `AdminPage`, `AdminTable`, `CollectionList` (a filter bar, the table, its total and its pages in one), `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `CheckboxGroup` (which posts one `name` with a value for each box ticked), `SubdomainField` (which suggests a subdomain and says while typing whether it is free), `AdminDialog`, `ConfirmDialog`, `Button`, `Input`, `Select`, `Icon` and `Loading`, each with its `*Props` type. `Input` passes `maxlength` and `readonly` to its control, as it does `autocomplete` and `name`. The two addresses carry no locale prefix, for the reason given of `hrefFor` above: a link drawn with one must carry `data-sveltekit-reload`.
-- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `exportProject`, `importProject` and `copyProject`, `PROJECT_COPY_PARTS`, `publishProjectTemplate` and `projectTemplateSource`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, `adminSignInLinkUrl` (the page where a person invited to the Admin App asks for a sign-in link, for an origin and a locale), `setupOffer` with its answer `SetupState` (whether the caller can set the project up with the setup wizard), the page sizes `ACCOUNTS_PAGE_SIZE`, `PENDING_TASKS_PAGE_SIZE`, `PROJECT_HISTORY_PAGE_SIZE`, `PROJECT_NEWS_PAGE_SIZE`, `PROJECT_PEOPLE_PAGE_SIZE` and `SUPPORT_TICKETS_PAGE_SIZE`, `AdminActionFailure`, the types `ProjectExportOptions`, `ProjectExportOutcome`, `ProjectImportNotice`, `ProjectImportOptions`, `ProjectImportOutcome`, `ProjectCopyFailure`, `ProjectCopyOptions`, `ProjectCopyPart`, `ProjectCopyPartOutcome`, `ProjectCopyResult`, `ProjectCopySource`, `PublishProjectTemplateOutcome` and `ProjectTemplateSourceOutcome`, and the argument and outcome types of the writer methods named below, which the block at the end lists. `exportProject` and `importProject` move the [content of a project](/developers-guide/admin-app#project-file) as one document. They take an admin writer and act on its project, so a writer made with `createAdminWriter({ fetch, client, projectId, … })` for each of two projects copies one into the other, under the caller's own permissions in both. An export counts the images, nominations and answers it leaves out. An import that is made, or that would write nothing, answers `notices`, each with its `code` and, for a notice of one row, the row's `kind` and `external_id`, and `leftOutLinks`, the number of stored links that the file's lists leave out. They are kept unless `removeLinks` is true. `copyProject` copies the [set-up of a project](/developers-guide/admin-app#copying-a-project) in parts, from the project of one writer into that of another, and answers what became of each part.
+- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `exportProject`, `importProject`, `previewProjectImport` and `copyProject`, `readBearerCaller`, `readProjectLocales`, `PROJECT_COPY_PARTS`, `publishProjectTemplate` and `projectTemplateSource`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, `adminSignInLinkUrl` (the page where a person invited to the Admin App asks for a sign-in link, for an origin and a locale), `setupOffer` with its answer `SetupState` (whether the caller can set the project up with the setup wizard), the page sizes `ACCOUNTS_PAGE_SIZE`, `PENDING_TASKS_PAGE_SIZE`, `PROJECT_HISTORY_PAGE_SIZE`, `PROJECT_NEWS_PAGE_SIZE`, `PROJECT_PEOPLE_PAGE_SIZE` and `SUPPORT_TICKETS_PAGE_SIZE`, `AdminActionFailure`, the types `ProjectExportOptions`, `ProjectExportOutcome`, `ProjectImportNotice`, `ProjectImportOptions`, `ProjectImportOutcome`, `ProjectImportPreviewOutcome`, `ProjectImportPreviewRow`, `BearerCaller`, `ProjectCopyFailure`, `ProjectCopyOptions`, `ProjectCopyPart`, `ProjectCopyPartOutcome`, `ProjectCopyResult`, `ProjectCopySource`, `PublishProjectTemplateOutcome` and `ProjectTemplateSourceOutcome`, and the argument and outcome types of the writer methods named below, which the block at the end lists. `exportProject` and `importProject` move the [content of a project](/developers-guide/admin-app#project-file) as one document. They take an admin writer and act on its project, so a writer made with `createAdminWriter({ fetch, client, projectId, … })` for each of two projects copies one into the other, under the caller's own permissions in both. An export counts the images, nominations and answers it leaves out. An import that is made, or that would write nothing, answers `notices`, each with its `code` and, for a notice of one row, the row's `kind` and `external_id`, and `leftOutLinks`, the number of stored links that the file's lists leave out. They are kept unless `removeLinks` is true. `previewProjectImport` takes the same document and writes nothing: it answers what would become of each row, with the changed values, the questions whose change must be confirmed, and the same notices, or the same refusal as the import. The locales of the project it needs come from `readProjectLocales(projectId)`. `copyProject` copies the [set-up of a project](/developers-guide/admin-app#copying-a-project) in parts, from the project of one writer into that of another, and answers what became of each part.
 
 Besides those two, a downstream file may import only the framework: `svelte`, `svelte/*`, `$app/*` and `@sveltejs/kit`. No other upstream module is a supported import. In a downstream checkout, `yarn assert:downstream-contract` reads every tracked `.ts` and `.svelte` file under `instance/admin/` and fails, naming the file and the import, on any import but these and a relative path inside `instance/`. It does not read the overlay's unit tests and end-to-end specs, which import test tools too. A downstream cannot add a package, because it cannot edit `package.json`.
 
@@ -156,7 +176,7 @@ Upstream adds none of the paths a downstream keeps for its own files:
 - `scripts/sync-upstream.sh` and `scripts/check-downstream-paths.sh`;
 - `scripts/tests/downstream*.ts`.
 
-Nor does it use the reserved names: no Admin route segment `ext` other than the dispatcher's, no other route directory named `ext`, no message namespace beginning `ext.`, and no `apps/frontend/static/ext/`. In upstream, the guard fails when any of these is present. `infra/envs/<name>/**` and `.planning/workstreams/<name>/**` are also per-downstream names; upstream does not guard them, so choose a name upstream does not use.
+Nor does it use the reserved names: no route directory named `ext` other than the two dispatchers', of the Admin pages and of the endpoints, no message namespace beginning `ext.`, and no `apps/frontend/static/ext/`. In upstream, the guard fails when any of these is present. `infra/envs/<name>/**` and `.planning/workstreams/<name>/**` are also per-downstream names; upstream does not guard them, so choose a name upstream does not use.
 
 ## A worked example
 
@@ -174,6 +194,9 @@ tests/downstream-fixture/instance/
 │   │   └── queue.server.ts          # a shared server-only helper
 │   ├── nav.json                     # one navigation entry
 │   └── ProjectSelection.svelte      # the project selection
+├── api/
+│   ├── preview/server.ts        # served at /api/ext/preview
+│   └── lib/answers.ts           # a module the endpoints share
 ├── messages/<locale>.json           # the namespace ext.fixture, in every compiled locale
 └── static/ext/fixture-mark.svg      # served at /ext/fixture-mark.svg
 ```
@@ -220,6 +243,17 @@ export const actions = {
 </AdminPage>
 ```
 
+The endpoint `preview` says what an import of a project file would do, as the user of the bearer token:
+
+```ts
+export async function POST({ request, params, url, fetch }: RequestEvent): Promise<Response> {
+  const caller = await readBearerCaller({ request, fetch });
+  if (!caller) return unauthorized(url.origin);
+  // … finds the project among the caller's own and reads its locales
+  return json(await previewProjectImport(caller.createWriter(project.project_id), document, { locales }));
+}
+```
+
 `ProjectSelection.svelte` draws each project as a link to `hrefFor(project.id)` carrying `data-sveltekit-reload`, the current one marked with `aria-current`. The message files spell their keys nested, dotted and under an `ext.fixture` key, because the three spellings are the same messages.
 
 To check the fixture and build the frontend with it as the overlay, directly rather than through Turborepo:
@@ -254,13 +288,18 @@ constant ADMIN_FILE_EXTENSIONS = [".svelte",".ts",".json"]
 constant ADMIN_NAV_FILE = "nav.json"
 constant ADMIN_PAGES_DIR = "pages"
 constant ADMIN_PAGE_COMPONENT = "Page.svelte"
-constant ADMIN_PAGE_NAME_PATTERN = "^[a-z][a-z0-9-]{0,39}$"
 constant ADMIN_PAGE_SERVER = "page.server.ts"
 constant ADMIN_PROJECT_SELECTION = "ProjectSelection.svelte"
-constant ADMIN_RESERVED_PAGE_NAMES = ["build","node_modules"]
 constant ADMIN_SERVER_ONLY_PATTERNS = ["[/.]server\\.[^/]+$","/server/"]
 constant ADMIN_SHARED_DIR = "lib"
 constant ALLOWED_FRAMEWORK_IMPORTS = ["svelte","svelte/*","$app/*","@sveltejs/kit"]
+constant API_ENDPOINT_MODULE = "server.ts"
+constant API_EXTENSION_DIR = "api"
+constant API_FILE_EXTENSIONS = [".ts",".json"]
+constant API_METHODS = ["GET","HEAD","POST","PUT","PATCH","DELETE","OPTIONS"]
+constant API_SHARED_DIR = "lib"
+constant EXTENSION_NAME_PATTERN = "^[a-z][a-z0-9-]{0,39}$"
+constant EXTENSION_RESERVED_NAMES = ["build","node_modules"]
 constant EXTENSION_ROUTE_SEGMENT = "ext"
 constant EXTENSION_SETTINGS_MEMBER = "ext"
 constant EXTENSION_STATIC_DIR = "ext"
@@ -270,7 +309,7 @@ constant NAV_ENTRY_LIMIT = 12
 constant OVERLAY_DIR_VARIABLE = "OPENVAA_INSTANCE_DIR"
 constant PUBLIC_MODULES = {"client":"$extension","server":"$extension-server"}
 constant PUBLIC_MODULE_FILES = {"client":"src/lib/extension/index.ts","server":"src/lib/server/extension/index.ts"}
-constant VIRTUAL_MODULES = {"nav":"virtual:openvaa/admin-extension-nav","pages":"virtual:openvaa/admin-extension","server":"virtual:openvaa/admin-extension-server"}
+constant VIRTUAL_MODULES = {"nav":"virtual:openvaa/admin-extension-nav","pages":"virtual:openvaa/admin-extension","server":"virtual:openvaa/admin-extension-server","endpoints":"virtual:openvaa/api-extension"}
 method SupabaseAdminWriter.addProjectSubdomain: (projectId: string, subdomain: string) => Promise<AddProjectSubdomainOutcome>
 method SupabaseAdminWriter.createAccount: (name: string, limits?: AccountLimits) => Promise<CreateAccountOutcome>
 method SupabaseAdminWriter.createProject: ({ accountId, name, defaultLocale, locales, subdomain }: CreateProjectOptions) => Promise<CreateProjectOutcome>
@@ -388,8 +427,11 @@ module $extension-server export forbidden: () => ActionFailure<{ type: "error"; 
 module $extension-server export importProject: (writer: ProjectWriter, document: unknown, { locales, confirmed, removeLinks }: ProjectImportOptions) => Promise<ProjectImportOutcome>
 module $extension-server export internalError: (logPrefix: string, call: string) => ActionFailure<{ type: "error"; error: string; }>
 module $extension-server export listCallerProjects: (source: { locals: { supabase: SupabaseClient<SupabaseDatabase>; }; }) => Promise<UserProjectsOutcome>
+module $extension-server export previewProjectImport: (writer: ProjectReadWriter, document: unknown, { locales, removeLinks }: Omit<ProjectImportOptions, "confirmed">) => Promise<ProjectImportPreviewOutcome>
 module $extension-server export projectTemplateSource: (writer: Pick<AdminWriter, "getProjectTemplate">, projectId: string) => Promise<ProjectTemplateSourceOutcome>
 module $extension-server export publishProjectTemplate: (writer: AdminWriter, description: string) => Promise<PublishProjectTemplateOutcome>
+module $extension-server export readBearerCaller: ({ request, fetch }: { request: Request; fetch: typeof globalThis.fetch; }) => Promise<BearerCaller | undefined>
+module $extension-server export readProjectLocales: (projectId: string) => Promise<Array<string> | undefined>
 module $extension-server export setProjectLocalesAndRefresh: (writer: Pick<ReturnType<typeof createAdminWriter>, "setProjectLocales">, projectId: string, locales: ReadonlyArray<string> | null, defaultLocale: string, source?: Pick<ProjectLocalesSource, "forget">) => Promise<SetProjectLocalesOutcome>
 module $extension-server export setupOffer: (writer: SetupStateWriter, access: PageAccess) => Promise<SetupState>
 module $extension-server export type AccountLimits: AccountLimits
@@ -400,6 +442,7 @@ module $extension-server export type AddProjectSubdomainOutcome: AddProjectSubdo
 module $extension-server export type AdminActionFailure: AdminActionFailure
 module $extension-server export type AdminWriter: SupabaseAdminWriter
 module $extension-server export type AnswerCountsOutcome: AnswerCountsOutcome
+module $extension-server export type BearerCaller: BearerCaller
 module $extension-server export type CollectionRowsOutcome: CollectionRowsOutcome
 module $extension-server export type CreateAccountOutcome: CreateAccountOutcome
 module $extension-server export type CreateProjectOptions: CreateProjectOptions
@@ -429,6 +472,8 @@ module $extension-server export type ProjectHostOutcome: ProjectHostOutcome
 module $extension-server export type ProjectImportNotice: ProjectImportNotice
 module $extension-server export type ProjectImportOptions: ProjectImportOptions
 module $extension-server export type ProjectImportOutcome: ProjectImportOutcome
+module $extension-server export type ProjectImportPreviewOutcome: ProjectImportPreviewOutcome
+module $extension-server export type ProjectImportPreviewRow: ProjectImportPreviewRow
 module $extension-server export type ProjectNewsOutcome: ProjectNewsOutcome
 module $extension-server export type ProjectPeopleOutcome: ProjectPeopleOutcome
 module $extension-server export type ProjectPeopleQuery: ProjectPeopleQuery
@@ -551,6 +596,10 @@ outcome ProjectImportOutcome: { type: "refused"; reason: Exclude<ImportEntitiesO
 outcome ProjectImportOutcome: { type: "refusedRows"; items: Array<RefusedRow>; }
 outcome ProjectImportOutcome: { type: "unchanged"; } & ProjectImportReport
 outcome ProjectImportOutcome: { type: "unconfirmed"; questions: Array<string>; }
+outcome ProjectImportPreviewOutcome: { type: "failure"; }
+outcome ProjectImportPreviewOutcome: { type: "invalid"; issues: Array<ImportIssue>; }
+outcome ProjectImportPreviewOutcome: { type: "preview"; rows: Array<ProjectImportPreviewRow>; questionsToConfirm: Array<string>; } & ProjectImportReport
+outcome ProjectImportPreviewOutcome: { type: "refusedRows"; items: Array<RefusedRow>; }
 outcome ProjectNewsOutcome: { type: "failure"; }
 outcome ProjectNewsOutcome: { type: "success"; page: ProjectNewsPage; }
 outcome ProjectPeopleOutcome: { type: "failure"; }

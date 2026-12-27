@@ -1,4 +1,5 @@
 import { INTERCHANGE_CLEAR_TOKEN, namedColumn } from '@openvaa/app-shared';
+import { joinWords } from '#lib/admin/utils/joinWords.ts';
 import { localeName } from '#lib/admin/utils/localeNames.ts';
 import type { ImportSource, InterchangeCollection, InterchangeErrorCode } from '@openvaa/app-shared';
 import type { TranslationKey } from '#types/index.ts';
@@ -127,7 +128,7 @@ export function fileLine(
  */
 export function languageList(codes: unknown, ctx: Pick<ImportMessageContext, 'locale' | 'localeNames'>): string {
   const list = Array.isArray(codes) ? codes.map((code) => languageName(String(code), ctx)) : [];
-  return new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(list);
+  return joinWords(list, ctx.locale);
 }
 
 /**
@@ -174,7 +175,7 @@ export function refusedRowsMessage(
         : issueMessage({ code: code as InterchangeErrorCode, path: [] }, ctx)
   );
   return t('adminApp.import.export.refusedRows', {
-    items: new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(groups),
+    items: joinWords(groups, ctx.locale),
     reason: reasons.join(' ')
   });
 }
@@ -246,7 +247,8 @@ const NOTICE_PARAMS: Readonly<Record<SharedNoticeCode, ParamsOf<ImportNotice>>> 
   decimalComma: (notice) => ({ value: notice.params.value, number: notice.params.number }),
   scientificId: (notice) => ({ id: notice.params.external_id }),
   skippedSheets: (notice, ctx) => ({
-    sheets: new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(notice.params.sheets as Array<string>)
+    count: (notice.params.sheets as Array<string>).length,
+    sheets: joinWords(notice.params.sheets as Array<string>, ctx.locale)
   }),
   clearOnEmptyStored: (notice, ctx) => ({
     field: noticeFieldLabel(notice, ctx),
@@ -260,7 +262,7 @@ const NOTICE_PARAMS: Readonly<Record<SharedNoticeCode, ParamsOf<ImportNotice>>> 
 function linksParams(notice: ImportNotice, ctx: ImportMessageContext): Record<string, unknown> {
   return {
     field: noticeFieldLabel(notice, ctx),
-    ids: new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(notice.params.ids as Array<string>)
+    ids: joinWords(notice.params.ids as Array<string>, ctx.locale)
   };
 }
 

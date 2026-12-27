@@ -8,10 +8,13 @@ describe('guessMapping', () => {
       symbol: 0,
       last_name: 1,
       first_name: 2,
-      identity_code: 3,
       constituency: 4,
       party: 5
     });
+  });
+
+  it('gives a column of personal identity codes to no field', () => {
+    expect(guessMapping(['Name', 'Personal ID', 'Hetu'])).toEqual({ name: 0 });
   });
 
   it('reads the headers of an English list with whole names', () => {

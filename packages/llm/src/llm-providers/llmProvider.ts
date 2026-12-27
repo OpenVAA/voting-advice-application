@@ -1,5 +1,7 @@
+import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
+import { fromNodeProviderChain } from '@aws-sdk/credential-providers';
 import { generateObject, NoObjectGeneratedError, streamText } from 'ai';
 import { getFallbackModel } from '../fallbackModels';
 import { calculateLLMCost, getModelPricing } from '../utils/costCalculation';
@@ -36,9 +38,11 @@ export class LLMProvider {
         return createOpenAI({ apiKey: config.apiKey });
       case 'google':
         return createGoogle({ apiKey: config.apiKey });
+      case 'bedrock':
+        return createAmazonBedrock({ region: config.region, credentialProvider: fromNodeProviderChain() });
       // Add other providers as needed and update the provider config to support them
       default:
-        throw new Error(`Unsupported provider: ${config.provider}`);
+        throw new Error(`Unsupported provider: ${(config as { provider: string }).provider}`);
     }
   }
 
@@ -77,7 +81,7 @@ export class LLMProvider {
           ...(options.prompt !== undefined ? { prompt: options.prompt } : { messages: options.messages ?? [] }),
           // The SDK rejects `role: 'system'` entries in `messages` unless this is set. Keep that safe default and let each caller opt in explicitly, so a caller that forwards a client-supplied message array never inherits the opt-in.
           allowSystemInMessages: options.allowSystemInMessages ?? false,
-          temperature: options.temperature,
+          temperature: this.temperatureFor(options.temperature),
           maxRetries: options.maxRetries ?? 3 // Retries for network errors
         });
 
@@ -192,7 +196,7 @@ export class LLMProvider {
       instructions: options.instructions ?? options.system,
       model: this.provider.languageModel(model),
       messages: options.messages ?? [],
-      temperature: options.temperature,
+      temperature: this.temperatureFor(options.temperature),
       tools: options.tools,
       stopWhen: options.stopWhen
     });
@@ -209,6 +213,11 @@ export class LLMProvider {
     });
 
     return enhancedResult as unknown as LLMStreamResult<TOOLS>; // it is this type, even if TS doesn't believe
+  }
+
+  /** The temperature sent with a call. The Claude models served through Amazon Bedrock refuse a request that sets a sampling parameter, so none is sent there. */
+  private temperatureFor(temperature: number | undefined): number | undefined {
+    return this.config.provider === 'bedrock' ? undefined : temperature;
   }
 
   private calculateCosts(model: string, usage: TokenUsage) {

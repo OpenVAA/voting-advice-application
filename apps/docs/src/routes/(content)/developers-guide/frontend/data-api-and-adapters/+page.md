@@ -89,6 +89,7 @@ The signed-in candidate's own data is not in the `DataRoot`. It is in the `userD
 
 - [`src/lib/api/`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api)
   - `dataProvider.ts`, `dataWriter.ts`, `adminWriter.ts`, `feedbackWriter.ts`, `supportWriter.ts`: the five factories. `dataProvider.ts` also defines `AdapterSource` and re-exports the client factories that routes may use.
+  - `bearerCaller.ts`: `readBearerCaller`, the user that a request with a bearer token acts for, with a writer of any of their projects. `connectedPrograms.ts`: the programs that may act for the signed-in user.
   - `base/`: the interfaces (`DataProvider`, `DataWriter`, `FeedbackWriter`), `UniversalAdapter`, `UniversalDataWriter` and `UNIVERSAL_API_ROUTES`.
   - `adapters/supabase/`: the Supabase adapters and `supabaseAdapterMixin`.
   - `utils/`: helpers for parsing and translating data and for the OIDC exchange.

@@ -81,6 +81,19 @@ export function parseCallerAccountState(raw: unknown): CallerAccountState {
   return { passwordSet: password_set, pendingEmailTaken: pending_email_taken };
 }
 
+/** The answer of the `get_caller_second_factor` RPC. */
+const SecondFactorStateSchema = z.object({ enrolled: z.boolean(), owed: z.boolean() });
+
+/**
+ * Narrow the answer of the `get_caller_second_factor` RPC.
+ * @param raw - The unvalidated value the RPC returned.
+ * @returns Whether the account has a verified factor and whether the session owes one.
+ * @throws Error when either fact is not a boolean.
+ */
+export function parseSecondFactorState(raw: unknown): { enrolled: boolean; owed: boolean } {
+  return parseRpcAnswer(SecondFactorStateSchema, raw, 'get_caller_second_factor');
+}
+
 /** The member of the `get_user_entities` answer that names the organization the caller's identity registered. */
 const RegisteredOrganizationSchema = z.object({ organization: z.guid().optional() });
 

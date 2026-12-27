@@ -183,8 +183,8 @@ export const ContestantAccountSummarySchema = z.strictObject({
   history: z.array(ContestantHistoryEntrySchema)
 });
 
-/** The kinds of personal identifier an identity provider gives and the project keeps: the database's `identity_identifier_kind`, which the frontend's unit tests hold this list equal to. */
-export const PERSONAL_IDENTIFIER_KINDS = ['identity_code', 'birth_date', 'other'] as const;
+/** The kinds of personal identifier an identity provider gives and the project keeps: the database's `identity_identifier_kind` without `identity_code`, which is never kept. The frontend's unit tests hold this list to that. */
+export const PERSONAL_IDENTIFIER_KINDS = ['birth_date', 'other'] as const;
 /** One of {@link PERSONAL_IDENTIFIER_KINDS}. */
 export type PersonalIdentifierKind = (typeof PERSONAL_IDENTIFIER_KINDS)[number];
 

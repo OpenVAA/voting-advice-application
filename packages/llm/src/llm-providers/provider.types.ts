@@ -28,12 +28,23 @@ export interface LLMModelConfig {
   useCachedInput?: boolean;
 }
 
-/** An LLM provider orchestrates LLM calls. This configures how the LLM provider will be used. */
-export interface ProviderConfig {
-  provider: 'openai' | 'google'; // add others as needed
-  apiKey: string; // Make optional if .env var is modified to OPENAI_API_KEY & Vercel AI SDK can automatically find it. Otherwise, keep it as required.
+/** A provider called with an API key of the deployment's own account with it. */
+export interface KeyedProviderConfig {
+  provider: 'openai' | 'google';
+  apiKey: string;
   modelConfig: LLMModelConfig;
 }
+
+/** Amazon Bedrock, called with the AWS credentials of the environment (a task role, a profile or the standard variables) and never with a key held here. */
+export interface BedrockProviderConfig {
+  provider: 'bedrock';
+  /** The AWS Region the requests are sent to. With a geographic inference profile as the model, such as `eu.anthropic.claude-haiku-5-5`, the request is processed in a Region of that geography. */
+  region: string;
+  modelConfig: LLMModelConfig;
+}
+
+/** An LLM provider orchestrates LLM calls. This configures how the LLM provider will be used. */
+export type ProviderConfig = KeyedProviderConfig | BedrockProviderConfig;
 
 export interface LLMCallMetadata {
   latencyMs: number;

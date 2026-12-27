@@ -1,0 +1,32 @@
+{
+  "adminApp.secondFactor": {
+    "form": {
+      "checking": "Kontrollerer…",
+      "codeLabel": "Sekscifret kode",
+      "confirm": "Fortsæt",
+      "failed": "Koden kunne ikke kontrolleres. Prøv igen.",
+      "qrAlt": "QR-kode til godkendelsesappen",
+      "secretLabel": "Hvis du ikke kan scanne koden, så skriv denne nøgle i appen:",
+      "setUpFailed": "Opsætningen kunne ikke startes. Prøv igen.",
+      "stepApp": "Åbn en godkendelsesapp på din telefon, for eksempel Google Authenticator, Microsoft Authenticator eller 1Password.",
+      "stepCode": "Indtast den sekscifrede kode, som appen viser.",
+      "stepScan": "Tilføj en konto i appen ved at scanne denne QR-kode.",
+      "tryAgain": "Prøv igen",
+      "wrongCode": "Koden er forkert eller for gammel. Indtast den kode, som appen viser nu."
+    },
+    "gate": {
+      "title": "Totrinslogin",
+      "whySetUp": "Din konto kræver et ekstra trin ved login: en kode fra en godkendelsesapp på din telefon. Sæt det op nu for at fortsætte.",
+      "whyVerify": "Indtast den kode, som din godkendelsesapp viser for denne konto."
+    },
+    "page": {
+      "intro": "Med totrinslogin logger du ind i administrationsappen med din adgangskode og en kode fra en godkendelsesapp på din telefon.",
+      "lost": "Hvis du mister din telefon, så bed dem, der driver tjenesten, om at nulstille totrinslogin for din konto.",
+      "off": "Totrinslogin er slået fra for din konto. Sæt det op her:",
+      "on": "Totrinslogin er slået til for din konto.",
+      "remove": "Slå totrinslogin fra",
+      "removeFailed": "Totrinslogin kunne ikke slås fra. Prøv igen.",
+      "title": "Totrinslogin"
+    }
+  }
+}

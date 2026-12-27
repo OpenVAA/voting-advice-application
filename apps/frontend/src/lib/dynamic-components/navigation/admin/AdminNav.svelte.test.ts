@@ -83,7 +83,8 @@ const { default: ProjectSelectionProbe } = await import('./__tests__/ProjectSele
 /** The upstream items of the signed-in group, as `[href, text]`, in their order. */
 const UPSTREAM_ITEMS: Array<[string, string]> = [
   ['/admin', 'adminApp.common.home'],
-  ...ADMIN_FEATURE_PAGES.map(({ route, titleKey }): [string, string] => [buildRoute(route), titleKey])
+  ...ADMIN_FEATURE_PAGES.map(({ route, titleKey }): [string, string] => [buildRoute(route), titleKey]),
+  ['/admin/second-factor', 'adminApp.secondFactor.page.title']
 ];
 
 const ENTRIES: Array<AdminNavEntry> = [
@@ -170,6 +171,21 @@ describe('AdminNav: a feature the project has disabled', () => {
     fake.data = { disabledFeatures: [] };
     render();
     expect(items()).toEqual(UPSTREAM_ITEMS);
+  });
+});
+
+describe('AdminNav: the programs that may act for the admin', () => {
+  it('are linked to, after every other page, when the deployment allows them', () => {
+    fake.data = { connectedProgramsEnabled: true };
+    render();
+    expect(items()).toEqual([...UPSTREAM_ITEMS, ['/admin/programs', 'adminApp.programs.list.title']]);
+  });
+
+  it('are linked to inside the project the address names', () => {
+    fake.data = { connectedProgramsEnabled: true };
+    fake.params = { project: PROJECT };
+    render();
+    expect(items().at(-1)).toEqual([`/admin/${PROJECT}/programs`, 'adminApp.programs.list.title']);
   });
 });
 

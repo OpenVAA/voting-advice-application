@@ -64,6 +64,12 @@ $$;
 GRANT
 EXECUTE ON FUNCTION public.jsonb_recursive_merge (jsonb, jsonb) TO service_role;
 
+REVOKE
+EXECUTE ON FUNCTION public.merge_jsonb_column (text, text, uuid, jsonb)
+FROM
+  PUBLIC,
+  anon;
+
 GRANT
 EXECUTE ON FUNCTION public.merge_jsonb_column (text, text, uuid, jsonb) TO service_role;
 

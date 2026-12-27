@@ -35,6 +35,25 @@ const config = {
   //
   // With no instance assets the key is not set, and the default `static` directory is used unchanged.
   ...(assetsDir === 'static' ? {} : { files: { assets: assetsDir } }),
+  // The Content-Security-Policy of every page. Scripts run only from this origin or with the page's nonce, which SvelteKit puts on its own inline scripts. Styles keep `'unsafe-inline'` because components and a project's theme set `style` attributes. Images, media, fonts and font stylesheets load from any `https:` address, since a project names its own. `connect-src` names this origin only; `securityHeadersHandle` adds the Supabase origin, which is known at run time, and forbids framing the signed-in apps.
+  csp: {
+    mode: 'auto',
+    directives: {
+      'default-src': ['self'],
+      // The hash is the confirm page's inline guard (`earlySubmitGuard.ts`), which must run before any module loads and so cannot carry the nonce's script.
+      'script-src': ['self', 'sha256-lmdU7koXU6xA9Lg6zZ0mSJ0Ca4oYmzwTegiu6DCs8Nw='],
+      // The one inline handler allowed is the text Svelte renders on an element with a `load` or `error` listener, `this.__e=event`, which keeps an event that fires before hydration.
+      'script-src-attr': ['unsafe-hashes', 'sha256-7dQwUgLau1NFCCGjfn9FsYptB6ZtWxJin6VohGIu20I='],
+      'style-src': ['self', 'unsafe-inline', 'https:'],
+      'img-src': ['self', 'data:', 'blob:', 'https:'],
+      'media-src': ['self', 'blob:', 'https:'],
+      'font-src': ['self', 'data:', 'https:'],
+      'connect-src': ['self'],
+      'worker-src': ['self', 'blob:'],
+      'object-src': ['none'],
+      'base-uri': ['none']
+    }
+  },
   version: {
     // The build id. `BUILD_SHA` names the commit the build is made from, and the name reaches the client as `/_app/version.json` and as the `version` export of `$app/env`.
     //

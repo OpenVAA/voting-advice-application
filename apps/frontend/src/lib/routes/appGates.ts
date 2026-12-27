@@ -16,14 +16,9 @@ import type { Route } from './route';
  *
  * An application's entry routes are the screens a visitor signs in or registers through. A caller who already has a session is sent away from every one of them, to the application's home, with no parameter, on every request of theirs the server handles: a document request, a form post, and the data request of a client-side navigation. Every entry route's page has a server load for that reason, because a client-side navigation to a page with none sends no request at all, and a production client reads that from the build's metadata where a dev server treats any `+page.server` as having one. `routeConsistency.test.ts` asserts it. A Back the gate redirects writes no history entry, so the address bar keeps the entry route's address until the next navigation. The reason for the redirect: a second sign-in or a second registration over a live session would act on the account that is signed in, which on a shared computer may be another person's. The Contestant App lists its login screen, its sign-in screen, its registration page, the two screens a registration code leads to and its identity provider's error screen. Its forgot-password and password-reset pages are deliberately absent: a mailed recovery link signs the user in before the password-reset page is shown. Its "email sent" screen is absent too: it offers no sign-in and no registration, only the link already asked for in this tab, and the forgot-password page, which a signed-in user may use, ends on it; so a signed-in user may stand on it, and with no link held it leads to the login screen, which sends them to the home. The Admin App lists its login page alone. Its forgot-password, password-reset and "email sent" pages are absent for the Contestant App's reasons: a mailed recovery link signs the user in before the password-reset page is shown, a signed-in user may ask for a recovery mail, and with no link held the "email sent" page leads to the login page, which sends a signed-in user to the home.
  *
- * ## Why the two rows are not symmetrical, and why that is carried as data
+ * ## Where an unauthenticated caller is sent
  *
- * The two applications bounce an unauthenticated caller differently:
- *
- * - The **candidate** row bounces with **303** to the candidate login page, carrying the path and query the visitor was trying to reach as `redirectTo`, which is validated through `safeRedirectTarget` where it is consumed.
- * - The **admin** row bounces with **307** to the admin login page, carrying the requested path and query as `redirectTo`, as the candidate row does, and no error message, as the admin protected layout sends none for a request without a session, so the login page shows no error.
- *
- * The status code therefore lives in the row rather than in the handler, so the difference is declared rather than branched on.
+ * Each row bounces to its application's login page, carrying the path and query the visitor was trying to reach as `redirectTo`, which is validated through `safeRedirectTarget` where it is consumed, and no error message, since nobody has tried to sign in. The status is 303, so that a browser asks for the login page with GET also when the visitor posted a form; a 307 would post that form to the sign-in.
  *
  * ## What this module deliberately does NOT decide
  *
@@ -46,8 +41,8 @@ export type GateRedirectContext = {
  * The parameters are a function rather than a record so a row can carry a per-request value without the handler knowing which rows do. A row that needs none returns an empty record.
  */
 export type GateRedirect = {
-  /** The HTTP status. Declared per row because the two applications' bounces differ. */
-  readonly status: 303 | 307;
+  /** The HTTP status, which turns a posted form into a GET of the target. */
+  readonly status: 303;
   /** The target, as a key of the `ROUTE` map. Never a path: `buildRoute` is the only producer of route strings. */
   readonly route: Route;
   /**
@@ -124,9 +119,9 @@ const CONTESTANT_GATE: AppGate = Object.freeze({
 });
 
 /**
- * The Admin App's gate, whose status and route are those of the admin protected layout's own unauthenticated bounce.
+ * The Admin App's gate.
  *
- * The layout's bounce is `redirect(307, buildRoute({ route: 'AdminAppLogin', locale }))`. This row adds the requested path to it, so an unauthenticated admin request stops at the hook and lands on the login page, which shows no error, as nobody has tried to sign in, and a sign-in there returns the admin to the page they asked for.
+ * Its login page is the one the admin protected layout redirects to, with the requested path added, so that a sign-in there returns the admin to the page they asked for.
  */
 const ADMIN_GATE: AppGate = Object.freeze({
   name: 'Admin App',
@@ -138,7 +133,7 @@ const ADMIN_GATE: AppGate = Object.freeze({
     params: () => ({})
   }),
   whenUnauthenticatedInProtectedGroup: Object.freeze({
-    status: 307,
+    status: 303,
     route: 'AdminAppLogin',
     params: ({ redirectTo }: GateRedirectContext) => ({ redirectTo })
   })

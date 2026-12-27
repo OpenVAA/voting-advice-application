@@ -12,33 +12,30 @@ The questions that set an empty project up, one step at a time, posted together 
 ### Properties
 
 See `SetupWizardProps`.
-
-### Callbacks
-
-- `onCreated`: called with the answers and the address the action answered once the project is set up.
 -->
 
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { pickLocalizedKey } from '@openvaa/core';
+  import { onMount, tick, untrack } from 'svelte';
   import { LeaveDialog } from '#lib/admin/components/dialog/index.ts';
   import { ErrorSummary } from '#lib/admin/components/errorSummary/index.ts';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { MAX_NAME_LENGTH } from '#lib/admin/questions/formInputs.ts';
   import { RegistrationControl, SettingControl, settingId } from '#lib/admin/settings/components/index.ts';
   import { ELECTIONS } from '#lib/admin/structure/structure.ts';
-  import { localeName, localeNames } from '#lib/admin/utils/localeNames.ts';
+  import { localeName, namedLocales } from '#lib/admin/utils/localeNames.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { translate } from '#lib/i18n/index.ts';
+  import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
   import { enhance } from '$app/forms';
   import { goto } from '$app/navigation';
-  import AreasStep from './AreasStep.svelte';
+  import ConstituenciesStep from './ConstituenciesStep.svelte';
   import ElectionsStep from './ElectionsStep.svelte';
   import { DEFAULT_LOCALE_FIELD, LOCALES_FIELD, setupControlId, setupId } from './setupControlId';
   import SetupSummary from './SetupSummary.svelte';
   import {
     effectiveRegistration,
-    MAX_SETUP_NAME_LENGTH,
     offeredEntityTypes,
     SETUP_STEPS,
     setupErrors,
@@ -50,6 +47,7 @@ See `SetupWizardProps`.
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { SetupAnswers, SetupError } from '../projectSetup';
+  import type { ShownName } from './SetupSummary.type';
   import type { SetupWizardProps } from './SetupWizard.type';
 
   let {
@@ -59,8 +57,9 @@ See `SetupWizardProps`.
     openForVoters,
     reply,
     cancelHref,
-    onCreated
-  }: SetupWizardProps & { onCreated: (answers: SetupAnswers, href: string) => void } = $props();
+    onCreated,
+    focusOnMount = false
+  }: SetupWizardProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -88,11 +87,11 @@ See `SetupWizardProps`.
 
   let heading = $state<HTMLHeadingElement | undefined>();
 
-  const locales = $derived(languages(answers.defaultLocale ? setupLocales(answers) : answers.locales));
+  const locales = $derived(namedLocales(answers.defaultLocale ? setupLocales(answers) : answers.locales, ctx.locale));
   const registration = $derived(effectiveRegistration(answers, options.modes));
   const choices = $derived<SettingChoices>({
     locales,
-    pool: languages(options.pool),
+    pool: namedLocales(options.pool, ctx.locale),
     offered: answers.locales,
     constituencyGroups: [],
     elections: [],
@@ -102,10 +101,9 @@ See `SetupWizardProps`.
   const wrong = $derived(new Set(setupErrors(answers, options).map(({ field }) => field)));
   const shownErrors = $derived(errors.filter(({ field }) => wrong.has(field)));
 
-  function languages(codes: ReadonlyArray<string>): Array<{ code: string; name: string }> {
-    const names = localeNames(codes, ctx.locale);
-    return codes.map((code) => ({ code, name: names[code] }));
-  }
+  onMount(() => {
+    if (focusOnMount) heading?.focus();
+  });
 
   function messageOf({ field, code }: SetupError): string {
     switch (code) {
@@ -114,7 +112,7 @@ See `SetupWizardProps`.
           language: localeName(answers.defaultLocale, ctx.locale)
         });
       case 'tooLong':
-        return t('adminApp.collections.errors.tooLong', { max: MAX_SETUP_NAME_LENGTH });
+        return t('adminApp.collections.errors.tooLong', { max: MAX_NAME_LENGTH });
       case 'invalid':
         return t('adminApp.collections.errors.invalid');
       case 'missing':
@@ -125,8 +123,8 @@ See `SetupWizardProps`.
             return t('adminApp.settings.errors.defaultLocale');
           case setupField.elections:
             return t('adminApp.setup.errors.elections');
-          case setupField.area:
-            return t('adminApp.setup.errors.area');
+          case setupField.arrangement:
+            return t('adminApp.setup.errors.arrangement');
           default:
             return t('adminApp.setup.errors.modes');
         }
@@ -138,13 +136,18 @@ See `SetupWizardProps`.
     return error && messageOf(error);
   }
 
-  /** An election's name as the page shows it: the one for the UI's language, else the default's. */
-  function electionName(i: number): string {
-    return shownName(answers.elections[i].name) || t('adminApp.setup.elections.number', { number: i + 1 });
+  /** An election's name, or its place in the list for one without a name. */
+  function electionName(i: number): ShownName {
+    const name = shownName(answers.elections[i].name);
+    return name.text ? name : { text: t('adminApp.setup.elections.number', { number: i + 1 }) };
   }
 
-  function shownName(name: Record<string, string> | undefined): string {
-    return name?.[ctx.locale]?.trim() || name?.[answers.defaultLocale]?.trim() || translate(name ?? null, ctx.locale);
+  /** A name as it will be saved, in the UI's language, else in the project's default, among the chosen languages. */
+  function shownName(name: Record<string, string> | undefined): ShownName {
+    const { defaultLocale, locales } = answers;
+    const names = normalizeLocalizedName(name) ?? {};
+    const lang = pickLocalizedKey(names, { locale: ctx.locale, defaultLocale, locales });
+    return lang === undefined ? { text: '' } : { text: names[lang] ?? '', lang };
   }
 
   function nextNumber(): number {
@@ -232,16 +235,19 @@ See `SetupWizardProps`.
   {:else if step === 'types'}
     <p>{t('adminApp.setup.types.hint')}</p>
     {#each answers.elections as election, i (election)}
+      {@const { text, lang } = electionName(i)}
       <RadioGroup
-        legend={electionName(i)}
+        legend={text}
+        legendProps={{ lang }}
         name="shape-{i}"
         options={SHAPES.map(([shape, label]) => ({ value: shape as NominationShape, label: t(label) }))}
         bind:selected={election.shape}
         radioProps={(shape) => ({ 'data-testid': `admin-setup-shape-${i}-${shape}` })} />
     {/each}
-  {:else if step === 'areas'}
-    <AreasStep bind:answers {locales} {errorOn} {electionName} />
+  {:else if step === 'constituencies'}
+    <ConstituenciesStep bind:answers {locales} {errorOn} electionName={(i) => electionName(i).text} />
   {:else if step === 'registration'}
+    {@const noBankIdId = options.modes.includes('identity_provider') ? undefined : setupId('registration-no-bank-id')}
     <RegistrationControl
       id={setupId('registration')}
       legend={t('adminApp.settings.fields.contestantApp.servedEntityTypes')}
@@ -254,9 +260,10 @@ See `SetupWizardProps`.
         candidate: errorOn(setupField.modes('candidate')),
         organization: errorOn(setupField.modes('organization'))
       }}
+      aria-describedby={noBankIdId}
       testId="admin-setup-registration" />
-    {#if !options.modes.includes('identity_provider')}
-      <p class="small-info">{t('adminApp.setup.registration.noBankId')}</p>
+    {#if noBankIdId}
+      <p id={noBankIdId} class="small-info">{t('adminApp.setup.registration.noBankId')}</p>
     {/if}
   {:else}
     <SetupSummary

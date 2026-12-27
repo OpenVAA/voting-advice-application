@@ -336,3 +336,34 @@ describe('analyticsStartupProblems', () => {
     for (const line of lines) expect(line).not.toContain(PLANTED_KEY);
   });
 });
+
+describe('ANALYTICS_RESEARCH_PRIOR_CONSENT', () => {
+  it('is absent from the configuration and the projection unless it is true', () => {
+    for (const value of [undefined, '', 'false', ' FALSE ']) {
+      const { config, problems } = resolveAnalyticsConfig({ ANALYTICS_RESEARCH_PRIOR_CONSENT: value });
+      expect(problems).toEqual([]);
+      expect(config).not.toHaveProperty('researchPriorConsent');
+      expect(toProjection(config)).not.toHaveProperty('researchPriorConsent');
+    }
+  });
+
+  it('reaches the projection when it is true', () => {
+    const { config, problems } = resolveAnalyticsConfig({
+      ANALYTICS_PROVIDER: 'log',
+      ANALYTICS_RESEARCH_PRIOR_CONSENT: 'true'
+    });
+    expect(problems).toEqual([]);
+    expect(toProjection(config)).toEqual({
+      active: true,
+      consentMode: 'gated',
+      visitIdMode: 'memory',
+      researchPriorConsent: true
+    });
+  });
+
+  it('is a start-up problem when it is neither', () => {
+    expect(analyticsStartupProblems({ ANALYTICS_RESEARCH_PRIOR_CONSENT: 'yes' })).toEqual([
+      'ANALYTICS_RESEARCH_PRIOR_CONSENT'
+    ]);
+  });
+});

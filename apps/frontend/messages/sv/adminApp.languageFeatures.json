@@ -12,6 +12,23 @@
         "noElection": "Välj ett val först.",
         "noQuestions": "Välj minst en fråga."
       }
+    },
+    "review": {
+      "title": "Utkast som väntar på granskning",
+      "description": "De här texterna har skrivits av en språkmodell. Väljarna ser ingen av dem förrän du godkänner dem. Läs först varje text mot kandidaternas svar: en modell kan utelämna eller förvränga en åsikt. Godkända texter visas för väljarna med en notis om att de skrivits med hjälp av AI.",
+      "none": "Inga utkast väntar på granskning.",
+      "loadingFailed": "Utkasten kunde inte laddas. Ladda om sidan för att försöka igen.",
+      "approve": "Godkänn",
+      "discard": "Förkasta",
+      "approved": "Texterna godkändes och är nu publicerade.",
+      "discarded": "Utkasten förkastades.",
+      "failed": "Ändringen kunde inte sparas. Försök igen.",
+      "generated": "Skapad {time} med {model}",
+      "kind": {
+        "arguments": "Argument",
+        "infoSections": "Informationsavsnitt",
+        "terms": "Termdefinitioner"
+      }
     }
   }
 }

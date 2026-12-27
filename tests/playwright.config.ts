@@ -1080,7 +1080,7 @@ const BASE_PROJECTS: Array<Project> = [
   //
   // WHY IT JOINS THE TAIL OF THE PERM SERIAL CHAIN. `data-setup-admin-auth` takes the SAME dependency edge `data-setup-identity-provider` takes — `['voter-research-hooks']`, the chain's last project — for the same reason: the `app_settings` row is a singleton that several projects replace, and only the serial chain keeps two of them from overlapping, so a fast isolated gate standing alone would not be safe. The concrete hazard for THIS spec is `perm-access-disable`, which re-seeds the singleton per sub-test through `access.underMaintenance: true` — under which `routes/admin/+layout.svelte` renders `MaintenancePage` instead of the admin shell and every assertion below would be about a maintenance page. The accepted cost is that an isolated `--project=admin-access` run pulls the whole chain and takes full-suite time rather than seconds. The measurement behind this is in the planning record (see phase 158).
   //
-  // THE EXPLICIT `testMatch` IS NOT BOOKKEEPING — it is the same invariant spelled out on `a11y-smoke` above. `admin-access` declares `testDir: './tests/specs/admin'` and would otherwise collect any sibling spec added to that directory later and run it under the ADMIN storageState; and, symmetrically, a project without the stored session would run the admin spec unauthenticated, every admin route would 307 to the login form, and the run would report a confident clean nothing about a login page. That is the one direction in which this wiring can be silently wrong AND green.
+  // THE EXPLICIT `testMatch` IS NOT BOOKKEEPING — it is the same invariant spelled out on `a11y-smoke` above. `admin-access` declares `testDir: './tests/specs/admin'` and would otherwise collect any sibling spec added to that directory later and run it under the ADMIN storageState; and, symmetrically, a project without the stored session would run the admin spec unauthenticated, every admin route would redirect to the login form, and the run would report a confident clean nothing about a login page. That is the one direction in which this wiring can be silently wrong AND green.
   // =========================================================================
   {
     name: 'data-setup-admin-auth',
@@ -1210,15 +1210,25 @@ const LOCALE_SUBSET_PROJECT: Project = {
   use: { ...devices['Desktop Chrome'] }
 };
 
-// admin-project-setup — LAST.
+// admin-project-setup, then admin-setup-wizard — LAST.
 //
-// It empties the E2E project and sets it up again through the Admin App alone, so no other spec may need a row of the project after it starts. It seeds nothing and depends on no row, so a `--project admin-project-setup --no-deps` run (iteration only, never evidence of the whole suite) needs no other project.
+// The first empties the E2E project and sets it up again through the Admin App alone, so no other spec may need a row of the project after it starts. It seeds nothing and depends on no row, so a `--project admin-project-setup --no-deps` run (iteration only, never evidence of the whole suite) needs no other project.
 const PROJECT_SETUP_PROJECT: Project = {
   name: 'admin-project-setup',
   testDir: './tests/specs/admin',
   testMatch: fileMatch('admin-project-setup.spec.ts'),
   fullyParallel: false,
   dependencies: ['perm-locale-subset'],
+  use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } }
+};
+
+// It empties the E2E project too, answers the setup wizard and moves the project through its workbook. `--no-deps` runs it alone in the same way.
+const SETUP_WIZARD_PROJECT: Project = {
+  name: 'admin-setup-wizard',
+  testDir: './tests/specs/admin',
+  testMatch: fileMatch('admin-setup-wizard.spec.ts'),
+  fullyParallel: false,
+  dependencies: ['admin-project-setup'],
   use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } }
 };
 
@@ -1636,6 +1646,7 @@ export default defineConfig({
     ...CLOSED_PROJECT_TRIO,
     LOCALE_SUBSET_PROJECT,
     PROJECT_SETUP_PROJECT,
+    SETUP_WIZARD_PROJECT,
     ...ANALYTICS_STANDALONE_PROJECTS,
     ...MODE_PROJECTS,
     ...VOICEOVER_PROJECTS,

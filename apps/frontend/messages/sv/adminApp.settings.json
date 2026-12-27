@@ -67,6 +67,10 @@
       "analytics": {
         "title": "Statistik",
         "intro": "Vad som räknas om användningen av apparna."
+      },
+      "privacy": {
+        "title": "Dataskyddsuppgifter",
+        "intro": "Vem som ansvarar för personuppgifterna. Integritetssidorna visar dessa vid sidan av det som apparna härleder ur de övriga inställningarna."
       }
     },
     "fields": {
@@ -219,7 +223,7 @@
         "trackEvents": "Räkna även vad besökarna gör",
         "trackEventsHint": "Utan detta räknas bara sidvisningar.",
         "consentMode": "Samtycke",
-        "consentModeHint": "Klarlägg den rättsliga grunden innan du räknar utan samtycke.",
+        "consentModeHint": "Räkning utan att fråga skickar också väljarens svar, utan koppling till varandra och med tiden avrundad till hel timme. En forskningsidentifierare skickas ändå först när väljaren har samtyckt. Klarlägg den rättsliga grunden innan du väljer detta.",
         "visitIdMode": "Besöks-id"
       },
       "frontPage": {
@@ -239,6 +243,20 @@
       "video": {
         "waitingLoop": "Spela videons vänteslinga tills väljaren trycker på spela",
         "startMode": "Hur en video utan vänteslinga startar"
+      },
+      "privacy": {
+        "controllerName": "Personuppgiftsansvarig",
+        "controllerNameHint": "Organisationen som ansvarar för personuppgifterna.",
+        "contactEmail": "Adress för dataskyddsfrågor",
+        "contactEmailHint": "Om fältet är tomt visas kontaktadressen.",
+        "dataProtectionOfficer": "Dataskyddsombud",
+        "supervisoryAuthority": "Dataskyddsmyndighet",
+        "supervisoryAuthorityHint": "Myndigheten som en person kan klaga hos.",
+        "supervisoryAuthorityUrl": "Myndighetens webbadress",
+        "processors": "Övriga personuppgiftsbiträden",
+        "processorsHint": "Företagen som behandlar uppgifterna åt dig, till exempel för drift, e-post och analys, och var de gör det.",
+        "aiProcessing": "AI-verktyg behandlar kandidaternas texter",
+        "aiProcessingHint": "Slå på detta innan du använder AI-verktygen. Kandidatappens integritetssida berättar då om det."
       }
     },
     "options": {

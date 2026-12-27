@@ -47,7 +47,10 @@ vi.mock('#layouts/main/index.ts', () => ({
 }));
 vi.mock('#lib/admin/components/jobs/index.ts', () => ({ FeatureJobs: () => undefined }));
 const languageSelector = vi.hoisted(() => vi.fn());
-vi.mock('#lib/admin/components/languageFeatures/index.ts', () => ({ LanguageSelector: languageSelector }));
+vi.mock('#lib/admin/components/languageFeatures/index.ts', () => ({
+  AiDraftReview: () => undefined,
+  LanguageSelector: languageSelector
+}));
 type Submit = (input: { cancel: () => void }) => Promise<((opts: { result: unknown }) => Promise<void>) | void>;
 let submit: Submit | undefined;
 vi.mock('$app/forms', () => ({

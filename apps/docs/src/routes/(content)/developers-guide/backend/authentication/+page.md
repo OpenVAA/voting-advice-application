@@ -124,6 +124,12 @@ Whatever its role, a grant on another project, on one of its entities or on anot
 
 `public.user_can(p_scope, p_target_id, p_permission, p_target_type)` answers "may the caller apply this permission to this object". It reads the caller's rows of `public.grants`, found by `auth.uid()`, and never the token's `grants` claim, so a grant deleted while the user is signed in denies their next read and their next write. A grant answers yes when its role has the permission in `grant_role_permissions` and its target is, or contains, the object: an account grant reaches the account's projects, a project grant reaches the project's entities, and an entity grant reaches that entity. Two narrow exceptions let an entity grant reach further: `project.read_structure` on the entity's own project, and `nomination.read` on entities nominated under the entity's own nominations. At entity scope the object is the pair of `p_target_type` and `p_target_id`.
 
+### The second factor
+
+`private.second_factor_owed()` is true for a signed-in caller whose token is not at assurance level `aal2` and who must give a second factor: an account with a verified factor, a holder of a global grant, or, when `private.deployment_settings.admin_second_factor` is `all` (the default), anyone. A token with no `aal` claim counts as one factor. While it is true, `user_can` and `user_has_account_grant` count none of the caller's global, account and project grants. Entity grants still count, so a contestant signs in with one factor, and so does an administrator who also edits an entity, for that entity alone.
+
+`public.get_caller_second_factor()` answers `{ enrolled, owed }` for the signed-in caller, which the Admin App's [second-factor view](/developers-guide/admin-app#second-factor) is decided on. Enrolment, the challenge and removal are Supabase Auth's own MFA endpoints; TOTP is turned on in `config.toml` and in the [hosted settings](/developers-guide/deployment/hosted-settings).
+
 The RLS policies delegate their authority decisions to `user_can`; the one exception is reading an account, which asks `user_has_account_grant`. The two policies on `terms_of_use_acceptances` ask no grant at all (see [Terms-of-use acceptances](#terms-of-use-acceptances)). The storage policies ask it through `storage_path_can()`, and the Edge Functions over RPC with the caller's own token (see [Edge Functions](/developers-guide/backend/edge-functions)).
 
 ## Invitations

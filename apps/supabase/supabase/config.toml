@@ -12,8 +12,8 @@ enabled = true
 # Port to use for the API URL.
 port = 54321
 # Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
-# endpoints. `public` and `graphql_public` schemas are included by default.
-schemas = ["public", "graphql_public"]
+# endpoints. Only `public` is exposed: the application calls no GraphQL.
+schemas = ["public"]
 # Extra schemas to add to the search_path of every request.
 extra_search_path = ["public", "extensions"]
 # The maximum number of rows returns from a view, table, or stored procedure. Limits payload size
@@ -345,8 +345,8 @@ max_enrolled_factors = 10
 
 # Control MFA via App Authenticator (TOTP)
 [auth.mfa.totp]
-enroll_enabled = false
-verify_enabled = false
+enroll_enabled = true
+verify_enabled = true
 
 # Configure MFA via Phone Messaging
 [auth.mfa.phone]
@@ -411,8 +411,9 @@ enabled = false
 [auth.oauth_server]
 # Enable OAuth server functionality
 enabled = false
-# Path for OAuth consent flow UI
-authorization_url_path = "/oauth/consent"
+# The Admin App's page that asks for the user's consent, which the frontend serves only while
+# `CONNECTED_PROGRAMS` is true
+authorization_url_path = "/admin/programs"
 # Allow dynamic client registration
 allow_dynamic_registration = false
 

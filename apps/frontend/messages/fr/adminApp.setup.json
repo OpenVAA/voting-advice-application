@@ -7,7 +7,7 @@
       "languages": "Langues",
       "elections": "Élections",
       "types": "Qui se présente",
-      "areas": "Circonscriptions",
+      "constituencies": "Circonscriptions",
       "registration": "Qui répond aux questions",
       "summary": "Vérifiez les réponses"
     },
@@ -24,7 +24,7 @@
     "types": {
       "hint": "Cela détermine qui vous ajoutez au projet, et si les électeurs voient les partis, les candidats ou les deux."
     },
-    "areas": {
+    "constituencies": {
       "legend": "Comment les circonscriptions sont-elles organisées ?",
       "single": "Tout le territoire forme une seule circonscription",
       "sharedOne": "Il y a plusieurs circonscriptions",
@@ -61,7 +61,7 @@
     "errors": {
       "locales": "Choisissez au moins une langue.",
       "elections": "Ajoutez au moins une élection.",
-      "area": "Choisissez comment les circonscriptions sont organisées.",
+      "arrangement": "Choisissez comment les circonscriptions sont organisées.",
       "modes": "Choisissez au moins un mode d’inscription.",
       "failed": "Le projet n’a pas pu être mis en place entièrement. Réessayez : rien n’est ajouté deux fois."
     },

@@ -16,7 +16,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('#lib/api/adminWriter.ts', () => ({
-  createAdminWriter: vi.fn(() => ({ getEnabledFeatures: mocks.getEnabledFeatures }))
+  createAdminWriter: vi.fn(() => ({
+    getEnabledFeatures: mocks.getEnabledFeatures,
+    listQuestionInterchangeRows: async () => ({ type: 'success', categories: [], questions: [], imageCount: 0 })
+  }))
 }));
 vi.mock('#lib/server/admin/features/generateQuestionInfo.ts', () => ({ generateQuestionInfo: vi.fn() }));
 
@@ -45,12 +48,12 @@ describe('the question info load', () => {
     ['has a list that cannot be read', { type: 'forbidden' }]
   ])('answers when the project %s', async (_label, outcome) => {
     mocks.getEnabledFeatures.mockResolvedValue(outcome);
-    await expect(run()).resolves.toEqual({});
+    await expect(run()).resolves.toEqual({ drafts: [] });
     expect(mocks.getEnabledFeatures).toHaveBeenCalledTimes(1);
   });
 
   it('answers and reads no features for a caller the layout does not admit', async () => {
-    await expect(run(async () => ({ admitted: false }))).resolves.toEqual({});
+    await expect(run(async () => ({ admitted: false }))).resolves.toEqual({ drafts: [] });
     expect(mocks.getEnabledFeatures).not.toHaveBeenCalled();
   });
 

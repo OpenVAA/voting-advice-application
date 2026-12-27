@@ -53,7 +53,7 @@ import {
   resultStatus
 } from './requestContract.ts';
 import { signInExistingAccount } from './signIn.ts';
-import { requireVerifyClaimBinding } from './verifyConfig.ts';
+import { ID_TOKEN_KEY_WRAP_ALGORITHMS, requireVerifyClaimBinding } from './verifyConfig.ts';
 import { actionLinkToken } from '../_shared/actionLink.ts';
 import { secretClient } from '../_shared/clients.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
@@ -318,7 +318,11 @@ async function decryptJweToken(jweToken: string): Promise<string> {
     throw new Error(`No matching decryption key found for kid=${header.kid}`);
   }
 
-  const { plaintext } = await jose.compactDecrypt(jweToken, await jose.importJWK(privateKey, header.alg || 'RSA-OAEP'));
+  const { plaintext } = await jose.compactDecrypt(
+    jweToken,
+    await jose.importJWK(privateKey, ID_TOKEN_KEY_WRAP_ALGORITHMS[0]),
+    { keyManagementAlgorithms: ID_TOKEN_KEY_WRAP_ALGORITHMS }
+  );
 
   return new TextDecoder().decode(plaintext);
 }
@@ -343,7 +347,12 @@ async function verifyJwt(jwt: string): Promise<jose.JWTPayload> {
     Deno.env.get('IDENTITY_PROVIDER_ISSUER')
   );
 
-  const { payload } = await jose.jwtVerify(jwt, jose.createRemoteJWKSet(new URL(jwksUri)), { audience, issuer });
+  const { payload } = await jose.jwtVerify(jwt, jose.createRemoteJWKSet(new URL(jwksUri)), {
+    audience,
+    issuer,
+    // A token signed any other way is refused, whatever the key set offers.
+    algorithms: ['RS256']
+  });
 
   return payload;
 }

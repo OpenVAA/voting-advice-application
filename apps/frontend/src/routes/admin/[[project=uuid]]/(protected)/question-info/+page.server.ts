@@ -3,16 +3,21 @@ import { QUESTION_INFO_OPERATION } from '@openvaa/question-info';
 import { fail } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
+import { aiDraftDecisionOf, readAiDrafts, resolveAiDrafts } from '#lib/server/admin/features/aiDrafts.ts';
 import { generateQuestionInfo } from '#lib/server/admin/features/generateQuestionInfo.ts';
 import { requireAdminFeatureAction, requireFeaturePage } from '#lib/server/admin/requireFeature.ts';
 import type { Actions } from '@sveltejs/kit';
 
 /**
- * Answer 404 when the project's enabled features lack `llm`, so the page is not offered.
+ * Answer 404 when the project's enabled features lack `llm`, so the page is not offered; otherwise answer the drafts waiting for review, none for a caller the layout does not admit.
  */
 export async function load({ fetch, locals, parent }) {
-  await requireFeaturePage({ fetch, locals, parent }, 'llm');
-  return {};
+  const admitted = await requireFeaturePage({ fetch, locals, parent }, 'llm');
+  return {
+    drafts: admitted
+      ? await readAiDrafts(createAdminWriter({ fetch, locals }), getLocale(), ['infoSections', 'terms'])
+      : []
+  };
 }
 
 /**
@@ -26,6 +31,16 @@ export const actions: Actions = {
       if (denied) return denied;
 
       const formData = await request.formData();
+
+      // A review of drafts is this page's other submission: the same gate, then the decision alone.
+      const decision = aiDraftDecisionOf(formData);
+      if (decision === 'invalid') return fail(400, { type: 'error', error: 'Invalid review' });
+      if (decision) {
+        const outcome = await resolveAiDrafts(createAdminWriter({ fetch, locals }), decision);
+        return outcome === 'failed'
+          ? fail(500, { type: 'error', error: 'Internal server error' })
+          : { type: 'success' };
+      }
       const electionId = formData.get('electionId')?.toString();
       const questionIds = formData.getAll('questionIds').map((id) => id.toString());
       const language = formData.get('language')?.toString() || getLocale();

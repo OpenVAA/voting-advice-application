@@ -113,7 +113,7 @@ export type InterchangeFormatInput<TCollections extends InterchangeCollections, 
   version: TVersion;
   /** The collections, in the order a document writes them. */
   collections: TCollections;
-  /** The order of the table's columns around the localized ones. @defaultValue the text, number and boolean columns before them, the JSON columns after them */
+  /** The order of the table's columns around the localized ones. @defaultValue the text, number and boolean columns before them, the list and JSON columns after them */
   columns?: { leading: ReadonlyArray<string>; trailing: ReadonlyArray<string> };
   /** The links its workbook writes on the rows they name. @defaultValue none */
   sheetLinks?: ReadonlyArray<SheetLink>;

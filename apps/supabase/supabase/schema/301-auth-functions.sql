@@ -18,6 +18,8 @@
 -- - private.question_hidden_as_draft(boolean, uuid) - the draft rule: whether a question is hidden as a draft, itself or through its category; called by the two question SELECT policies, get_questions, private.question_is_draft and storage_path_is_public
 -- - private.question_is_draft(uuid, uuid) - whether a question of a project is a draft or in a draft category; called by validate_answers_jsonb
 -- - private.grant_reaches_project(grant_scope_type, entity_type, uuid, uuid) - whether one grant reaches a project; executable by no API role
+-- - private.second_factor_owed() - whether the caller's session lacks a second factor it must give; user_can and user_has_account_grant then count no administrative grant
+-- - get_caller_second_factor() - whether the caller has a verified factor and whether the session owes one, for the Admin App's gate
 -- - user_can(grant_scope_type, uuid, grant_permission, entity_type) - may the caller do this verb to this object; the one predicate the RLS policies delegate their authority decision to
 -- - user_has_account_grant(uuid) - whether the caller holds any role on an account or on one of its projects
 -- - private.project_contestant_editing(uuid) - how far an entity's own editor may edit the entity in a project: open, nominationsLocked or locked
@@ -596,6 +598,52 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- second_factor_owed: does the caller's session lack a second factor it must give?
+--
+-- True for a signed-in caller whose token is not at assurance level `aal2` and who must give a second factor: an account with a verified factor, a holder of a global grant, or anyone when the deployment's `admin_second_factor` is `all`. A token without the `aal` claim counts as one factor.
+--
+-- While it is true, user_can and user_has_account_grant count none of the caller's global, account and project grants; an entity grant, a contestant's, still counts. get_caller_second_factor below answers it to the Admin App, whose gate asks for the factor.
+--
+-- SECURITY DEFINER because it reads auth.mfa_factors, public.grants and private.deployment_settings, none of which an API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.second_factor_owed () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT (SELECT auth.uid()) IS NOT NULL
+    AND COALESCE((SELECT auth.jwt()) ->> 'aal', 'aal1') <> 'aal2'
+    AND (
+      EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified')
+      OR EXISTS (SELECT 1 FROM public.grants g WHERE g.user_id = (SELECT auth.uid()) AND g.scope = 'global')
+      OR COALESCE((SELECT d.admin_second_factor FROM private.deployment_settings d) = 'all', false)
+    );
+$$;
+
+--------------------------------------------------------------------------------
+-- get_caller_second_factor: what the Admin App asks the caller's second factor by
+--
+-- Returns one jsonb object of two keys: `enrolled`, whether the caller's account has a verified factor, and `owed`, as private.second_factor_owed answers it. It answers for `auth.uid()` alone.
+--
+-- SECURITY DEFINER because it reads auth.mfa_factors. `authenticated` alone holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.get_caller_second_factor () RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object(
+    'enrolled', EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified'),
+    'owed', private.second_factor_owed()
+  );
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.get_caller_second_factor ()
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.get_caller_second_factor () TO authenticated;
+
+--------------------------------------------------------------------------------
 -- user_can: may the caller do this verb to this object?
 --
 -- The predicate the RLS policies delegate their authority decision to. It checks one grant at a time, and a grant says yes only when both halves say yes:
@@ -626,6 +674,7 @@ DECLARE
   g_permissions public.grant_permission[];
   v_project_id uuid;
   v_account_id uuid;
+  v_second_factor_owed boolean := private.second_factor_owed();
 BEGIN
   IF p_scope IS NULL OR p_permission IS NULL THEN RETURN false; END IF;
 
@@ -641,6 +690,9 @@ BEGIN
     FROM public.grants gr
     WHERE gr.user_id = (SELECT auth.uid())
   LOOP
+    -- An administrative grant does not count in a session that owes a second factor.
+    CONTINUE WHEN v_second_factor_owed AND g.scope <> 'entity';
+
     -- Half 1: the verb. This is the only place user_can consults the matrix.
     g_permissions := public.grant_role_permissions(g.scope, g.role, g.target_type);
     CONTINUE WHEN g_permissions IS NULL OR NOT (p_permission = ANY (g_permissions));
@@ -720,6 +772,7 @@ SET
     SELECT 1
     FROM public.grants g
     WHERE g.user_id = (SELECT auth.uid())
+      AND NOT private.second_factor_owed()
       AND (
         (g.scope = 'global' AND g.role = 'admin')
         OR (g.scope = 'account' AND g.target_id = p_account_id)

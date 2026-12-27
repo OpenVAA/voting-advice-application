@@ -79,4 +79,27 @@ describe('localizeCustomDataLists', () => {
       maxlength: 100
     });
   });
+
+  it('leaves out a language model’s items until an administrator has approved them', () => {
+    const ai = { model: 'm', generatedAt: '2026-01-01T00:00:00.000Z' };
+    const written = { title: 'By a person', content: 'a' };
+    const draft = { title: 'Draft', content: 'b', ai: { ...ai, approved: false } };
+    const unmarked = { title: 'No approval recorded', content: 'c', ai };
+    const malformed = { title: 'Malformed mark', content: 'd', ai: 'yes' };
+    const approved = { title: 'Approved', content: 'e', ai: { ...ai, approved: true } };
+    expect(
+      localizeCustomDataLists(
+        {
+          infoSections: { fi: [written, draft, unmarked, malformed, approved] },
+          arguments: { fi: [{ ...FI[0], ai: { ...ai, approved: false } }] },
+          terms: { fi: [{ triggers: ['x'], content: 'y', ai: { ...ai, approved: true } }] }
+        },
+        localeOptions('fi')
+      )
+    ).toEqual({
+      infoSections: [written, approved],
+      arguments: [],
+      terms: [{ triggers: ['x'], content: 'y', ai: { ...ai, approved: true } }]
+    });
+  });
 });

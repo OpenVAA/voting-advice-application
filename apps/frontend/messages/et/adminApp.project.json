@@ -19,10 +19,11 @@
       "fileHint": "Sellelt lehelt eksporditud Exceli töövihik või JSON-fail. Kokku kõige rohkem {maxMb} MB ja {maxRows} rida.",
       "guide": {
         "title": "Kuidas seda töövihikut täita",
-        "order": "Täida lehed vasakult paremale, üks rida iga kirje kohta. Ära muuda esimest rida ega lehtede nimesid.",
+        "order": "Täida lehed vasakult paremale, üks rida iga kirje kohta. Ära muuda olemasolevate veergude ega lehtede nimesid.",
         "ids": "Anna igale reale oma external_id, näiteks party-1. Teised lehed viitavad reale selle kaudu.",
         "help": "Vali lahter, et näha, mida sinna kirjutada. Paljudes lahtrites on loend, millest valida.",
-        "marked": "Värvilisest lahtrist on veel puudu midagi, mida rida vajab.",
+        "more": "Kui vajad rohkem valikuid või kandideerimisi, kui veerge on, lisa järgmise numbriga veerud, näiteks choices.6.label.{locale} või nominations.2.election.",
+        "marked": "Värvilisest lahtrist on veel puudu midagi, mida rida vajab. Ka valitud lahtri kõrval olev teade ütleb, millal see on vajalik.",
         "answers": "Kandidaatide ja erakondade vastuste veerud ilmuvad, kui küsimused on projektis avaldatud ja töövihik uuesti eksporditud.",
         "import": "Impordi fail lehel Kogu projekt. Näed kõiki muudatusi ja vigu enne, kui midagi salvestatakse.",
         "sheet": "Leht",
@@ -32,6 +33,9 @@
         "meaning": "Mida see tähendab"
       },
       "checks": {
+        "neededRow": "Vajalik igal real, mille täidad.",
+        "neededGroup": "Vajalik, kui täidad mõne muu rühma {group} veeru.",
+        "neededChoices": "Vajalik valikutega küsimuse puhul.",
         "externalId": "Rea oma tunnus, näiteks party-1. Igal real peab olema erinev tunnus ja see ei tohi hiljem muutuda.",
         "repeatedId": "Teisel selle lehe real on sama tunnus. Anna igale reale oma.",
         "choice": "Vali loendist. Leht {sheet} selgitab, mida iga väärtus tähendab.",
@@ -42,7 +46,8 @@
         "notOnSheet": "Lehel {sheet} ei ole selle external_id-ga rida. Lisa rida kõigepealt sinna.",
         "referenceList": "Üks või mitu lehe {sheet} external_id-d, komadega eraldatud, näiteks area-1, area-2.",
         "choiceList": "Üks või mitu järgmistest, komadega eraldatud: {values}. Tühi tähendab kõiki.",
-        "severalChoices": "Kirjuta valikute tunnused, komadega eraldatud:",
+        "severalChoices": "Kirjuta valikute tunnused, komadega eraldatud.",
+        "choicesOnSheet": "Leht {sheet} selgitab, mida iga valik tähendab.",
         "choiceValue": "Valiku koht skaalal, näiteks 1, 2, 3. Jäta kõik väärtused tühjaks, et need järjest nummerdada.",
         "date": "Kuupäev, näiteks 2027-04-18.",
         "notDate": "Kirjuta kuupäev, näiteks 2027-04-18.",

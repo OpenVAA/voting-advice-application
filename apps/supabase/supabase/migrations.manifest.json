@@ -344,6 +344,22 @@
     {
       "file": "00085_project_entitlements_for_service.sql",
       "sha256": "2569a13e35722df0e401bebf7c5231799cf3cc8d13cab18e4dda94d14701f94b"
+    },
+    {
+      "file": "00086_anon_execute_administrative_functions.sql",
+      "sha256": "32ed5f8d44495427fe049963c10d212e9592a93288276dd0be758264c7d3bf29"
+    },
+    {
+      "file": "00087_admin_second_factor.sql",
+      "sha256": "e541d6c937ad50a9d37ef13e29b13fb206625548da0076af2d911f6fe5d658ac"
+    },
+    {
+      "file": "00088_no_identity_codes.sql",
+      "sha256": "c181648dcae85ea7e19ac9873d1fd388706656214f8e0280d1d51e6b34a1e794"
+    },
+    {
+      "file": "00089_templates_after_second_factor.sql",
+      "sha256": "a50efcb27db46f2ae8fefed93d0661984199be6bce90c2fdc1eac8e684c646ce"
     }
   ]
 }

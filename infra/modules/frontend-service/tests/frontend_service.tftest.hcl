@@ -158,6 +158,7 @@ variables {
     ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
     ANALYTICS_FLUSH_INTERVAL_MS = "2000"
     DEPLOYMENT_DIAGNOSTICS      = "false"
+    CONNECTED_PROGRAMS          = "false"
   }
 }
 
@@ -410,6 +411,7 @@ run "omitted_value_needs_no_value" {
       ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
       ANALYTICS_FLUSH_INTERVAL_MS = "2000"
       DEPLOYMENT_DIAGNOSTICS      = "false"
+      CONNECTED_PROGRAMS          = "false"
     }
   }
 
@@ -459,6 +461,7 @@ run "host_mode_from_the_tenant_zone" {
       ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
       ANALYTICS_FLUSH_INTERVAL_MS = "2000"
       DEPLOYMENT_DIAGNOSTICS      = "false"
+      CONNECTED_PROGRAMS          = "false"
     }
   }
 
@@ -512,6 +515,7 @@ run "host_mode_value_given_by_the_root_fails" {
       ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
       ANALYTICS_FLUSH_INTERVAL_MS = "2000"
       DEPLOYMENT_DIAGNOSTICS      = "false"
+      CONNECTED_PROGRAMS          = "false"
     }
   }
 
@@ -925,13 +929,36 @@ run "cdn" {
 
   assert {
     condition = (
-      length(aws_cloudfront_distribution.this.ordered_cache_behavior) == 1
-      && aws_cloudfront_distribution.this.ordered_cache_behavior[0].path_pattern == "/_app/immutable/*"
+      aws_cloudfront_distribution.this.ordered_cache_behavior[0].path_pattern == "/_app/immutable/*"
       && aws_cloudfront_distribution.this.ordered_cache_behavior[0].cache_policy_id == data.aws_cloudfront_cache_policy.optimized.id
       && aws_cloudfront_distribution.this.ordered_cache_behavior[0].viewer_protocol_policy == "redirect-to-https"
       && data.aws_cloudfront_cache_policy.optimized.name == "Managed-CachingOptimized"
     )
     error_message = "Only /_app/immutable/* may be cached, with the managed CachingOptimized policy."
+  }
+
+  assert {
+    condition = (
+      length(aws_cloudfront_distribution.this.ordered_cache_behavior) == 2
+      && aws_cloudfront_distribution.this.ordered_cache_behavior[1].path_pattern == "/api/*"
+      && aws_cloudfront_distribution.this.ordered_cache_behavior[1].viewer_protocol_policy == "https-only"
+      && aws_cloudfront_distribution.this.ordered_cache_behavior[1].cache_policy_id == data.aws_cloudfront_cache_policy.disabled.id
+      && aws_cloudfront_distribution.this.ordered_cache_behavior[1].origin_request_policy_id == data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+      && aws_cloudfront_distribution.this.ordered_cache_behavior[1].allowed_methods == toset(["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"])
+    )
+    error_message = "The API must be the default behaviour over HTTPS only: nothing cached, everything but the viewer's Host forwarded, all seven methods."
+  }
+
+  assert {
+    condition = (
+      aws_cloudfront_distribution.this.default_cache_behavior[0].response_headers_policy_id == aws_cloudfront_response_headers_policy.security.id
+      && alltrue([for b in aws_cloudfront_distribution.this.ordered_cache_behavior : b.response_headers_policy_id == aws_cloudfront_response_headers_policy.security.id])
+      && aws_cloudfront_response_headers_policy.security.security_headers_config[0].strict_transport_security[0].access_control_max_age_sec == 31536000
+      && aws_cloudfront_response_headers_policy.security.security_headers_config[0].strict_transport_security[0].include_subdomains == false
+      && aws_cloudfront_response_headers_policy.security.security_headers_config[0].content_type_options[0].override == true
+      && aws_cloudfront_response_headers_policy.security.security_headers_config[0].referrer_policy[0].referrer_policy == "strict-origin-when-cross-origin"
+    )
+    error_message = "Every behaviour must carry the security headers policy: a year of HSTS without subdomains by default, nosniff and the referrer policy."
   }
 
   assert {

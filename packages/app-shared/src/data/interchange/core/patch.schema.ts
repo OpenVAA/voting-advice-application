@@ -26,6 +26,7 @@ export const IMPORT_NOTICE_CODES = ['decimalComma', 'unservedLocales', 'scientif
  * - `position`: the 0-based index of the item among the file's items of its kind.
  * - `columns`: in a table file, the header text of the column of each key and localized key (`name.fi`) the row set.
  * - `empty`: the present values the file left empty: in a table, the row's empty cells as item keys, `<field>.<locale>` or dotted column text; in JSON, the empty-string locale values as `<field>.<locale>` or `choices.<id>.label.<locale>`.
+ * - `declared`: in a workbook, the item keys that the sheet's columns state in full, so an empty list of links stands for no links and the choice columns alone may make new choices.
  * - `namedOnly`: set when no row of the file is the item's own and another row links to it, whose place this is. Such an item must already be stored.
  */
 export const ImportSourceSchema = /* @__PURE__ */ z.strictObject({
@@ -36,6 +37,7 @@ export const ImportSourceSchema = /* @__PURE__ */ z.strictObject({
   position: /* @__PURE__ */ z.number().int().min(0),
   columns: /* @__PURE__ */ z.record(/* @__PURE__ */ z.string(), /* @__PURE__ */ z.string()),
   empty: /* @__PURE__ */ z.array(/* @__PURE__ */ z.string()),
+  declared: /* @__PURE__ */ z.array(/* @__PURE__ */ z.string()).optional(),
   namedOnly: /* @__PURE__ */ z.literal(true).optional()
 });
 

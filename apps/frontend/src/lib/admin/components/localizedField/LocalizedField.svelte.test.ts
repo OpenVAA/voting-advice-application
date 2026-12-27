@@ -78,6 +78,21 @@ describe('LocalizedField', () => {
     await expectNoAxeViolations(target);
   });
 
+  it("tells every text on each input, the changed one's by its locale", () => {
+    const onChange = vi.fn();
+    const target = render({
+      label: 'Name',
+      name: 'name',
+      locales: LOCALES,
+      values: { en: 'Alpha', sv: 'Alfa', da: 'Alfa' },
+      onChange
+    });
+    const input = target.querySelector<HTMLInputElement>('input[name="name.fi"]')!;
+    input.value = 'Alfa';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(onChange.mock.calls).toEqual([[{ en: 'Alpha', fi: 'Alfa', sv: 'Alfa', da: 'Alfa' }]]);
+  });
+
   it('gives no input a test id without a prefix', async () => {
     const target = render({ label: 'Name', name: 'name', locales: LOCALES });
     expect(target.querySelectorAll('[data-testid]')).toHaveLength(0);

@@ -10,6 +10,7 @@
         "$TURBO_ROOT$/instance/static/**",
         "$TURBO_ROOT$/instance/messages/**",
         "$TURBO_ROOT$/instance/admin/**",
+        "$TURBO_ROOT$/instance/api/**",
         "$TURBO_ROOT$/tests/downstream-fixture/instance/**",
         "$TURBO_ROOT$/apps/supabase/supabase/functions/_shared/mailTemplates.ts"
       ],

@@ -1,0 +1,32 @@
+{
+  "adminApp.secondFactor": {
+    "form": {
+      "checking": "Tarkistetaan…",
+      "codeLabel": "Kuusinumeroinen koodi",
+      "confirm": "Jatka",
+      "failed": "Koodia ei voitu tarkistaa. Yritä uudelleen.",
+      "qrAlt": "QR-koodi todennussovellusta varten",
+      "secretLabel": "Jos et voi skannata koodia, kirjoita tämä avain sovellukseen:",
+      "setUpFailed": "Käyttöönottoa ei voitu aloittaa. Yritä uudelleen.",
+      "stepApp": "Avaa puhelimessasi todennussovellus, esimerkiksi Google Authenticator, Microsoft Authenticator tai 1Password.",
+      "stepCode": "Anna sovelluksen näyttämä kuusinumeroinen koodi.",
+      "stepScan": "Lisää sovellukseen tili skannaamalla tämä QR-koodi.",
+      "tryAgain": "Yritä uudelleen",
+      "wrongCode": "Koodi ei ole oikea tai se on vanhentunut. Anna koodi, jonka sovellus näyttää nyt."
+    },
+    "gate": {
+      "title": "Kaksivaiheinen kirjautuminen",
+      "whySetUp": "Tilisi tarvitsee kirjautumiseen toisen vaiheen: koodin puhelimesi todennussovelluksesta. Ota se käyttöön nyt, niin pääset jatkamaan.",
+      "whyVerify": "Anna koodi, jonka todennussovelluksesi näyttää tälle tilille."
+    },
+    "page": {
+      "intro": "Kun kaksivaiheinen kirjautuminen on käytössä, ylläpitosovellukseen kirjaudutaan salasanalla ja puhelimen todennussovelluksen koodilla.",
+      "lost": "Jos kadotat puhelimesi, pyydä palvelun ylläpitäjiä nollaamaan tilisi kaksivaiheinen kirjautuminen.",
+      "off": "Kaksivaiheinen kirjautuminen ei ole käytössä tililläsi. Ota se käyttöön tässä:",
+      "on": "Kaksivaiheinen kirjautuminen on käytössä tililläsi.",
+      "remove": "Poista kaksivaiheinen kirjautuminen käytöstä",
+      "removeFailed": "Kaksivaiheista kirjautumista ei voitu poistaa käytöstä. Yritä uudelleen.",
+      "title": "Kaksivaiheinen kirjautuminen"
+    }
+  }
+}

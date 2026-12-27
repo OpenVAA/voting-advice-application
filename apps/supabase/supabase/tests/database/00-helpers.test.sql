@@ -321,6 +321,7 @@ BEGIN
   claims := json_build_object(
     'sub', p_user_id::text,
     'role', 'authenticated',
+    'aal', 'aal2',
     'grants', v_claims_grants
   )::text;
 
@@ -342,6 +343,7 @@ BEGIN
   claims := json_build_object(
     'sub', p_user_id::text,
     'role', 'authenticated',
+    'aal', 'aal2',
     'user_roles', p_user_roles
   )::text;
 
@@ -461,6 +463,23 @@ BEGIN
   END IF;
 
   claims := jsonb_set(claims, '{grants}', test_grants_claim(p_user_id));
+  PERFORM set_config('request.jwt.claims', claims::text, true);
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- test_set_aal: set the assurance level of the current session's JWT claims
+--
+-- Called AFTER set_test_user, which signs every user in at `aal2`. A NULL level removes the claim.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION test_set_aal (p_aal text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  claims jsonb := NULLIF(current_setting('request.jwt.claims', true), '')::jsonb;
+BEGIN
+  IF claims IS NULL THEN
+    RAISE EXCEPTION 'test_set_aal(%) called with no JWT claims set; call set_test_user first', p_aal;
+  END IF;
+  claims := CASE WHEN p_aal IS NULL THEN claims - 'aal' ELSE jsonb_set(claims, '{aal}', to_jsonb(p_aal)) END;
   PERFORM set_config('request.jwt.claims', claims::text, true);
 END;
 $$;

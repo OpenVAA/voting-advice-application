@@ -8,6 +8,9 @@
  * The throw messages are opaque by design: they name the failure class and never the configured audience or issuer, because the caller who triggers them is unauthenticated.
  */
 
+/** The key-wrap algorithms an encrypted ID token may name. `jose.compactDecrypt` refuses any other, so the token's own header cannot choose a weaker one. */
+export const ID_TOKEN_KEY_WRAP_ALGORITHMS = ['RSA-OAEP-256'];
+
 /** The two claim bindings `jose.jwtVerify` must always receive. Both are non-optional on purpose. */
 export interface VerifyClaimBinding {
   audience: string;

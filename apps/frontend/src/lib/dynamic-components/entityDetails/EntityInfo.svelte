@@ -33,7 +33,7 @@ This is a dynamic component, because it accesses `appSettings` and `dataRoot` fr
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { SurveyBanner } from '#lib/dynamic-components/survey/banner/index.ts';
   import { unwrapEntity } from '#lib/utils/entities.ts';
-  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
+  import { sanitizeContentHtml } from '#lib/utils/sanitize.ts';
   import InfoItem from './InfoItem.svelte';
   import type { AnyEntityVariant, AnyNominationVariant, EntityType } from '@openvaa/data';
   import type { EntityInfoProps } from './EntityInfo.type';
@@ -59,7 +59,7 @@ This is a dynamic component, because it accesses `appSettings` and `dataRoot` fr
 <div class="p-lg pb-safelgb grid">
   {#if nakedEntity.info}
     <div class={INFO_GROUP} role="group">
-      <div>{@html sanitizeHtml(nakedEntity.info)}</div>
+      <div>{@html sanitizeContentHtml(nakedEntity.info)}</div>
     </div>
   {/if}
 

@@ -18,7 +18,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('#lib/api/adminWriter.ts', () => ({
-  createAdminWriter: vi.fn(() => ({ getEnabledFeatures: mocks.getEnabledFeatures }))
+  createAdminWriter: vi.fn(() => ({
+    getEnabledFeatures: mocks.getEnabledFeatures,
+    listQuestionInterchangeRows: async () => ({ type: 'success', categories: [], questions: [], imageCount: 0 })
+  }))
 }));
 vi.mock('#lib/server/admin/features/condenseArguments.ts', () => ({ condenseArguments: vi.fn() }));
 
@@ -56,12 +59,12 @@ describe('the argument condensation load', () => {
     ['has a list that cannot be read', { type: 'forbidden' }]
   ])("answers the project's condensation languages when the project %s", async (_label, outcome) => {
     mocks.getEnabledFeatures.mockResolvedValue(outcome);
-    await expect(run()).resolves.toEqual({ languages: LANGUAGES });
+    await expect(run()).resolves.toEqual({ languages: LANGUAGES, drafts: [] });
     expect(mocks.getEnabledFeatures).toHaveBeenCalledTimes(1);
   });
 
   it('answers no languages and reads no features for a caller the layout does not admit', async () => {
-    await expect(run(async () => ({ admitted: false }))).resolves.toEqual({ languages: [] });
+    await expect(run(async () => ({ admitted: false }))).resolves.toEqual({ languages: [], drafts: [] });
     expect(mocks.getEnabledFeatures).not.toHaveBeenCalled();
   });
 

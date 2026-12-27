@@ -4,7 +4,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { QUESTION_FORMAT } from '@openvaa/app-shared';
+import { PROJECT_FORMAT, QUESTION_FORMAT } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { IMPORT_LIMITS, readImportFile as readFile } from './readImportFile';
 import { writeXlsxBlob, XLSX_MIME_TYPE } from './xlsx';
@@ -252,5 +252,94 @@ describe('readImportFile XLSX', () => {
       type: 'fileIssues',
       issues: [{ code: 'unsupported_format', path: [] }]
     });
+  });
+});
+
+describe('readImportFile of a workbook with a sheet per collection', () => {
+  const DATE = new Date(Date.UTC(2026, 1, 1));
+
+  /** Read a workbook of sheets whose cells are texts or dates. */
+  async function readSheets(sheets: Record<string, Array<Array<string | Date>>>): Promise<ImportFileRead> {
+    const { default: writeExcelFile } = await import('write-excel-file/browser');
+    const blob = await writeExcelFile(
+      Object.entries(sheets).map(([sheet, rows]) => ({
+        sheet,
+        data: rows.map((row) =>
+          row.map((value) =>
+            value instanceof Date ? { value, type: Date, format: 'yyyy-mm-dd' } : { value, type: String }
+          )
+        )
+      })),
+      { worker: false }
+    ).toBlob();
+    return readFile(file(await blob.arrayBuffer(), 'project.xlsx'), {
+      format: PROJECT_FORMAT,
+      locales: LOCALES,
+      isWorkbook: true
+    });
+  }
+
+  it('answers invalid_value for a date cell in an id, with the row that its place names', async () => {
+    const read = await readSheets({
+      constituency_groups: [
+        ['external_id', 'name.en'],
+        ['g1', 'Area']
+      ],
+      constituencies: [
+        ['external_id', 'name.en', 'constituency_groups'],
+        ['a1', 'Town', 'g1'],
+        [DATE, 'Village', 'g1']
+      ]
+    });
+    if (read.type !== 'parsed') throw new Error(JSON.stringify(read));
+    expect(read.result.issues).toEqual([{ code: 'invalid_value', path: [], row: 3, column: 'external_id' }]);
+    expect(read.places![2]).toMatchObject({ sheet: 'constituencies', row: 3 });
+  });
+
+  it.each([
+    ['type', 'invalid_value'],
+    ['sort_order', 'invalid_number']
+  ])('answers one issue for a date cell in %s, which the parse refuses itself', async (field, code) => {
+    const read = await readSheets({
+      questions: [
+        ['external_id', 'name.en', field],
+        ['q1', 'Lower?', DATE]
+      ]
+    });
+    if (read.type !== 'parsed') throw new Error(JSON.stringify(read));
+    expect(read.result.issues).toMatchObject([{ code, row: 1, column: field }]);
+    expect(read.result.issues).toHaveLength(1);
+  });
+
+  it('reads a date cell of a date field and of an answer', async () => {
+    const read = await readSheets({
+      elections: [
+        ['external_id', 'name.en', 'election_date'],
+        ['e1', 'Council', DATE]
+      ],
+      candidates: [
+        ['external_id', 'first_name', 'last_name', 'answers.born'],
+        ['c1', 'Ada', 'Otso', DATE]
+      ]
+    });
+    if (read.type !== 'parsed') throw new Error(JSON.stringify(read));
+    expect(read.result.issues).toEqual([]);
+    expect(read.result.patch).toMatchObject({ elections: [{ item: { election_date: '2026-02-01' } }] });
+  });
+
+  it('passes over a date cell on a sheet that holds no collection', async () => {
+    const read = await readSheets({
+      elections: [
+        ['external_id', 'name.en'],
+        ['e1', 'Council']
+      ],
+      Notes: [
+        ['external_id', 'when'],
+        [DATE, DATE]
+      ]
+    });
+    if (read.type !== 'parsed') throw new Error(JSON.stringify(read));
+    expect(read.result.issues).toEqual([]);
+    expect(read.result.patch.notices).toEqual([{ code: 'skippedSheets', params: { sheets: ['Notes'] } }]);
   });
 });

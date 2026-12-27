@@ -13,7 +13,7 @@ describe('the published schema of the project file', () => {
 
 describe('the guide for AI agents', () => {
   it('explains every collection, question type, category type and nomination shape', async () => {
-    const guide = await readFile(join(AGENTS_DIR, 'project-file.md'), 'utf-8');
+    const guide = await readFile(join(AGENTS_DIR, 'openvaa-project.instructions.md'), 'utf-8');
     const { elections, question_categories, questions } = PROJECT_FORMAT.collections;
     const terms = [
       ...Object.keys(PROJECT_FORMAT.collections),

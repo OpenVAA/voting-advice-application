@@ -2,7 +2,7 @@ import { handleQuestion } from '@openvaa/argument-condensation';
 import { ENTITY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { loadElectionData } from '#lib/admin/utils/loadElectionData.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { getLLMProvider } from '../../llm/llmProvider';
+import { getLLMProvider, newAiProvenance } from '../../llm/llmProvider';
 import { createJobRecorder } from '../jobs/jobRecord';
 import { createJobSource } from '../jobs/jobSource';
 import { LiveJob } from '../jobs/liveJob';
@@ -148,7 +148,7 @@ export async function condenseArguments({
         question,
         entities,
         options: {
-          llmProvider: llm, // Model configured in llmProvider (currently gpt-4o-mini)
+          llmProvider: llm,
           language: locale,
           runId,
           maxCommentsPerGroup: 1000,
@@ -169,9 +169,12 @@ export async function condenseArguments({
         continue;
       }
 
+      // Saved as drafts: no voter gets them until an administrator approves them.
+      const ai = newAiProvenance();
       const condensedArguments: Array<QuestionArguments> = condensationResults.map(({ condensationType, data }) => ({
         type: condensationType,
-        arguments: data.arguments.map(({ id, text }) => ({ id, content: text }))
+        arguments: data.arguments.map(({ id, text }) => ({ id, content: text })),
+        ai
       }));
 
       // Save the condensation results to the question's customData

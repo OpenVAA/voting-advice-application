@@ -20,6 +20,7 @@ const { mockConstants, localJwksState } = vi.hoisted(() => ({
     IDURA_SIGNING_JWKS: '[]',
     IDURA_SIGNING_KEY_KID: 'test-idura-signing-kid',
     IDURA_DOMAIN: 'test.idura.broker',
+    IDENTITY_CALLBACK_SERVER_SECRET: 'test-server-secret',
     IDENTITY_PROVIDER_DECRYPTION_JWKS: '[]',
     IDENTITY_PROVIDER_JWKS_URI: 'https://test.idura.broker/.well-known/jwks',
     IDENTITY_PROVIDER_ISSUER: 'https://test.idura.broker',
@@ -128,7 +129,7 @@ describe('Idura provider', () => {
     it('has authConfig with Idura claim mappings', () => {
       expect(iduraProvider.authConfig).toEqual({
         identityMatchProp: 'sub',
-        extractClaims: ['birthdate', 'hetu', 'country'],
+        extractClaims: ['birthdate', 'country'],
         firstNameProp: 'given_name',
         lastNameProp: 'family_name'
       });
@@ -251,6 +252,31 @@ describe('Idura provider', () => {
       expect(payload.nonce).toBe(result.nonce);
     });
 
+    it('sends an S256 PKCE challenge whose verifier the token request carries, and neither is the state', async () => {
+      const result = await iduraProvider.getAuthorizeUrl({
+        redirectUri: 'http://localhost:5173/callback',
+        state: STATE
+      });
+      const payload = jose.decodeJwt(new URL(result.authorizeUrl).searchParams.get('request')!);
+      expect(payload.code_challenge_method).toBe('S256');
+
+      let body: URLSearchParams | null = null;
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+        body = new URLSearchParams(String(init?.body));
+        return new Response(JSON.stringify({ id_token: 'test.id.token' }), { status: 200 });
+      });
+      await iduraProvider.exchangeCodeForToken({
+        authorizationCode: 'c',
+        redirectUri: 'http://localhost:5173/callback',
+        state: STATE
+      });
+      const verifier = body!.get('code_verifier')!;
+      expect(verifier).toMatch(/^[\w-]{43}$/);
+      expect(verifier).not.toBe(STATE);
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+      expect(jose.base64url.encode(new Uint8Array(digest))).toBe(payload.code_challenge);
+    });
+
     it('asks the provider for the given locale as ui_locales in the signed request object', async () => {
       const result = await iduraProvider.getAuthorizeUrl({
         redirectUri: 'http://localhost:5173/callback',
@@ -299,7 +325,7 @@ describe('Idura provider', () => {
           firstName: 'Pekka',
           lastName: 'Lahtinen',
           identifier: 'idura-subject-123',
-          extractedClaims: { birthdate: '1978-11-30', hetu: '301178-123X', country: 'FI' }
+          extractedClaims: { birthdate: '1978-11-30', country: 'FI' }
         }
       });
     });
@@ -361,7 +387,8 @@ describe('Idura provider', () => {
     it('posts grant_type, code, redirect_uri and a private_key_jwt client_assertion', async () => {
       const result = await iduraProvider.exchangeCodeForToken({
         authorizationCode: 'test-auth-code',
-        redirectUri: 'http://localhost:5173/callback'
+        redirectUri: 'http://localhost:5173/callback',
+        state: 'test-state'
       });
 
       // Guard the dereference first: without this, an exchange that never issued the request fails with a TypeError on `capturedBody!.get(...)` -- a red on the wrong axis, which is not evidence about the request body's shape.
@@ -397,7 +424,8 @@ describe('Idura provider', () => {
       await expect(
         iduraProvider.exchangeCodeForToken({
           authorizationCode: 'test-auth-code',
-          redirectUri: 'http://localhost:5173/callback'
+          redirectUri: 'http://localhost:5173/callback',
+          state: 'test-state'
         })
       ).rejects.toThrow('Idura token exchange failed: 400');
     });

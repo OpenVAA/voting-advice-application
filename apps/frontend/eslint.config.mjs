@@ -27,6 +27,9 @@ const ADAPTER_BOUNDARY_ALLOWLIST = [
   'src/lib/api/adminWriter.ts',
   'src/lib/api/feedbackWriter.ts',
   'src/lib/api/supportWriter.ts',
+  // The two other seams that turn a client into something named for its caller: the user a bearer token stands for, and the OAuth server's calls for the programs a user allows.
+  'src/lib/api/bearerCaller.ts',
+  'src/lib/api/connectedPrograms.ts',
 
   // GROUP 2 of 3, the six grandfathered sites, each annotated with its disposition (see phase 158). None of them can be taken off the list by an edit of its file alone: the shared password sign-in action is the heart of the login collapse, the mailed-link module needs adapter methods that do not exist, the logout handler would create a route cycle, and the remaining three either hand the cookie-capable client to the adapter or declare and populate it. The six below are a worklist, not an oversight.
   // The verification of a mailed link, which the confirm page's action calls: `auth.verifyOtp`, the refresh after the claim and the local sign-out after a failed one, all needing adapter methods that do not exist on `DataWriter` today.

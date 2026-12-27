@@ -54,6 +54,7 @@ describe('routeHosts', () => {
     ['/admin/[[project=uuid]]/(protected)', 'deployment'],
     ['/admin/[[project=uuid]]/(protected)/questions', 'deployment'],
     ['/api/admin/[[project=uuid]]/jobs/active', 'deployment'],
+    ['/api/ext/[extEndpoint=extPage]/[...extRest]', 'deployment'],
     ['/auth/confirm', 'any'],
     ['/api/auth/callback', 'any'],
     ['/api/client-error', 'any'],

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { isServerOnlyOverlayPath, scanAdminExtension } from './adminExtension';
+import { scanApiExtension } from './apiExtension';
 import { importSpecifiers, refusedImports, resolveRelative } from '../../../../scripts/lib/overlayImports.mjs';
 import { ALLOWED_FRAMEWORK_IMPORTS, OVERLAY_DIR_VARIABLE, PUBLIC_MODULES } from '../../extensionContract.js';
 import { ICONS } from '../../src/lib/components/icon/icons';
@@ -85,6 +86,13 @@ describe('the downstream fixture', () => {
     expect(scan.projectSelection).toBe(path.join(adminDir, 'ProjectSelection.svelte'));
     expect(fs.existsSync(path.join(adminDir, 'lib/ProjectsTable.svelte'))).toBe(true);
     expect(fs.existsSync(path.join(adminDir, 'lib/queue.server.ts'))).toBe(true);
+  });
+
+  test('the scanner accepts its endpoint', () => {
+    expect(scanApiExtension({ overlayDir })).toEqual({
+      dir: path.join(overlayDir, 'api'),
+      endpoints: [{ name: 'preview', module: path.join(overlayDir, 'api/preview/server.ts') }]
+    });
   });
 
   test('the message validator accepts one file per compiled locale, each opening ext.fixture with the same keys and overriding nothing', () => {

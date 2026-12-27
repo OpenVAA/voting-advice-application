@@ -1,5 +1,6 @@
 import { CODE_INVITATION, ENTITY_FORMAT } from '@openvaa/app-shared';
 import { defineCollectionTransfer } from '#lib/admin/collections/collectionTransfer.ts';
+import { joinWords } from '#lib/admin/utils/joinWords.ts';
 import { ALLIANCES, CANDIDATES, FACTIONS, ORGANIZATIONS } from './entities';
 import { entityRules } from './import/entityRules';
 import type { ExportOption, OwnMessage, TransferTexts } from '#lib/admin/collections/import/importDescription.type.ts';
@@ -87,7 +88,7 @@ export const ENTITY_TRANSFER_TEXTS = {
       key: 'adminApp.import.notices.parentsCreated',
       params: ({ params }, { locale }) => ({
         count: params.count,
-        ids: new Intl.ListFormat(locale, { type: 'conjunction' }).format(params.ids as Array<string>)
+        ids: joinWords(params.ids as Array<string>, locale)
       })
     }
   } satisfies Record<EntityNoticeCode, OwnMessage<ImportNotice>>,

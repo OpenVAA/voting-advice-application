@@ -29,6 +29,7 @@
 --     BOOTSTRAP_ACCESS_CALLER_MAX:  the current value of `access_caller_max`, 30 on a new database
 --     BOOTSTRAP_CANDIDATE_REGISTRATION_MODES:  the current value of `default_served_entity_types`, candidates with no mode on a new database
 --                                  A comma-separated list of the modes by which a candidate may claim an invitation in a project created from now on: any of `identity_provider`, `email` and `code`. A project that exists keeps its own settings.
+--     BOOTSTRAP_ADMIN_SECOND_FACTOR:  the current value of `admin_second_factor`, `all` on a new database
 --     BOOTSTRAP_TENANT_ZONE:       the current value of `tenant_zone`, none on a new database
 --     BOOTSTRAP_RESERVED_SUBDOMAINS:  the current value of `reserved_subdomains`, empty on a new database
 --   Optional, by the project step, with the value used when not set:

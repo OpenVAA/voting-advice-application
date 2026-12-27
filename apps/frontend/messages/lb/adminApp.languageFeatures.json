@@ -12,6 +12,23 @@
         "noElection": "Wielt fir d’éischt eng Wal.",
         "noQuestions": "Wielt mindestens eng Fro."
       }
+    },
+    "review": {
+      "title": "Entwërf, déi op eng Iwwerpréiwung waarden",
+      "description": "Dës Texter goufe vun engem Sproochmodell geschriwwen. D’Wieler gesi kee vun hinnen, bis Dir se guttheescht. Liest all Text fir d’éischt niewent den Äntwerte vun de Kandidaten: e Modell kann eng Meenung ewechloossen oder verdréinen. Guttgeheescht Texter ginn de Wieler mat engem Hiweis gewisen, datt se mat Hëllef vun KI geschriwwe goufen.",
+      "none": "Keng Entwërf waarden op eng Iwwerpréiwung.",
+      "loadingFailed": "D’Entwërf konnten net geluede ginn. Luet d’Säit nei, fir et nach eng Kéier ze probéieren.",
+      "approve": "Guttheeschen",
+      "discard": "Verwerfen",
+      "approved": "D’Texter goufe guttgeheescht a si elo publizéiert.",
+      "discarded": "D’Entwërf goufe verworf.",
+      "failed": "D’Ännerung konnt net gespäichert ginn. Probéiert nach eng Kéier.",
+      "generated": "Generéiert {time} mam {model}",
+      "kind": {
+        "arguments": "Argumenter",
+        "infoSections": "Informatiounsofschnëtter",
+        "terms": "Begrëffsdefinitiounen"
+      }
     }
   }
 }

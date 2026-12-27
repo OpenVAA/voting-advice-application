@@ -316,6 +316,19 @@ Support requests that voters, candidates and administrators send with the apps' 
 
 Each recipient gets a notice of their own, in the project's default language, with a link to the request. A reply to the notice goes to the sender only when the sender was signed in and gave their own account address; otherwise the notice shows the address the sender typed, marked as not verified, and a reply must be written to it by hand. See [User support](/publishers-guide/after-publishing-the-vaa/user-support) for what a support request stores.
 
+### `privacy`
+
+The publisher's own facts for the privacy pages of the Voter App and the Contestant App. The pages generate three sections from them and from the other settings: who is responsible for the data, who processes it for the publisher, and the reader's rights. Every member is optional and public, like the rest of the settings.
+
+- `controllerName`: The organisation responsible for the personal data. Without it the sentence naming the controller is left out, so set it before the project opens.
+- `contactEmail`: The address for questions about personal data. Without it `admin.email` is shown.
+- `dataProtectionOfficer`: The data protection officer, as a name, an address or both.
+- `supervisoryAuthority` and `supervisoryAuthorityUrl`: The data protection authority a person can complain to and its web address. Without a name the page says only that a complaint can be made to the reader's authority.
+- `processors`: The companies that process the data for you, in your own words and in each language, shown below the generated list.
+- `aiProcessing`: Turn this on before the Admin App's AI tools are used. The Contestant App's privacy page then tells candidates and parties that a language model processes the comments they write.
+
+The generated processor list names hosting always, the email service in the Contestant App, the analytics service when one is active, and the identification service when a registration mode is `identity_provider`. It names kinds of service, not companies: which companies they are, and where they process the data, depends on the deployment, so write them in `processors` and keep that text in step with the deployment. The legal bases and retention times stay in your own privacy text (`dynamic.privacy.content`).
+
 ### `testConditions`
 
 Test conditions for a research study in which groups of visitors see the app with different settings. Not defined by default, and no condition applies then.

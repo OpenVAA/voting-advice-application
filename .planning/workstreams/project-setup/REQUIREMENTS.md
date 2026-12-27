@@ -10,7 +10,7 @@
 **Operator rulings, 2026-12-26:**
 
 - **R1 A milestone of its own:** the wizard, the workbook and the agent work are one new milestone.
-- **R2 The wizard first:** Phase 300 was shown to the operator before Phase 301 started. The operator approved Phase 301 on 2026-12-26. The operator approved Phase 302 on the same day, after the review of 301. Phase 303 is not approved.
+- **R2 The wizard first:** Phase 300 was shown to the operator before Phase 301 started. The operator approved Phase 301 on 2026-12-26. The operator approved Phase 302 on the same day, after the review of 301. The operator approved Phase 303 on the same day.
 - **R4 The workbook checks itself (2026-12-26):** the file validates what is filled in as far as a spreadsheet can. It uses the formats of the other Admin imports, and the existing machinery wherever possible, the validation and the way errors show included.
 - **R5 Groups on the constituencies (2026-12-26):** in the workbook a constituency names its group in a column of its own, as a question names its category. JSON and CSV keep the group's list.
 - **R3 The split:** what a single deployment can use is built here. What needs several customers in one installation, a hosted MCP server first of all, is a downstream's own work; Phase 303 gives it the seams it needs.
@@ -50,9 +50,9 @@
 
 ### Seams for a hosted MCP server (SEAM)
 
-- [ ] **SEAM-01**: A downstream can add a web endpoint of its own without editing an upstream file.
-- [ ] **SEAM-02**: Server code can ask what an import would do, without doing it.
-- [ ] **SEAM-03**: The application has a page on which a signed-in user allows another program to act for them, off unless a deployment turns it on.
+- [x] **SEAM-01**: A downstream can add a web endpoint of its own without editing an upstream file.
+- [x] **SEAM-02**: Server code can ask what an import would do, without doing it.
+- [x] **SEAM-03**: The application has a page on which a signed-in user allows another program to act for them, off unless a deployment turns it on.
 
 ## Out of scope
 
@@ -66,4 +66,4 @@
 | WIZ-01 to WIZ-08 | 300 | Built, awaits review |
 | BOOK-01 to BOOK-05 | 301 | Built, reviewed |
 | AGENT-01, AGENT-02 | 302 | Built, awaits review |
-| SEAM-01 to SEAM-03 | 303 | Not approved |
+| SEAM-01 to SEAM-03 | 303 | Built |

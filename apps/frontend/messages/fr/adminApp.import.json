@@ -283,7 +283,16 @@
       ],
       "linksKept": "{field} : le fichier ne contient pas {ids}. Les liens enregistrés sont conservés.",
       "linksRemoved": "{field} : le fichier ne contient pas {ids}, donc ces liens sont supprimés.",
-      "skippedSheets": "Le fichier a des feuilles que cette importation ne connaît pas : {sheets}. Elles ne sont pas importées."
+      "skippedSheets": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Le fichier a une feuille que cette importation ne connaît pas : {sheets}. Elle n’est pas importée.",
+            "count=*": "Le fichier a des feuilles que cette importation ne connaît pas : {sheets}. Elles ne sont pas importées."
+          }
+        }
+      ]
     },
     "links": {
       "remove": [

@@ -322,6 +322,10 @@ const NON_PROJECT_SCOPED_TABLES = {
  * account's. It reads no row of any project and takes no argument, so it is dispositioned by
  * identity.
  *
+ * `get_caller_second_factor` returns, to the signed-in caller alone, whether the caller's account has
+ * a second factor and whether the session owes one. It takes no argument and reads no project row, so
+ * it is dispositioned by identity.
+ *
  * `set_entity_nominations` writes the nominations of the one entity named by its type and id, and the
  * nominations it creates for the entities named as their parents. It takes no project: it runs with
  * the caller's own rights, refuses a caller who does not hold `nomination.edit` on the named entity,
@@ -440,6 +444,7 @@ const PROJECT_SCOPED_RPCS = {
   get_questions: 'requires p_project_id',
   get_user_entities: 'requires p_project_id',
   get_caller_account_state: 'scoped-by-identity: auth.uid() alone, takes no argument and reads no project row',
+  get_caller_second_factor: 'scoped-by-identity: auth.uid() alone, takes no argument and reads no project row',
   get_entity_user_data: 'requires p_project_id',
   get_entity_nominations: 'requires p_project_id',
   get_nomination_parent_options: 'requires p_project_id',

@@ -283,7 +283,16 @@
       ],
       "linksKept": "{field}: failist puudub {ids}. Salvestatud seosed jäävad alles.",
       "linksRemoved": "{field}: failist puudub {ids}, seega need seosed eemaldatakse.",
-      "skippedSheets": "Failis on lehti, mida see import ei tunne: {sheets}. Neid ei impordita."
+      "skippedSheets": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Failis on leht, mida see import ei tunne: {sheets}. Seda ei impordita.",
+            "count=*": "Failis on lehti, mida see import ei tunne: {sheets}. Neid ei impordita."
+          }
+        }
+      ]
     },
     "links": {
       "remove": [

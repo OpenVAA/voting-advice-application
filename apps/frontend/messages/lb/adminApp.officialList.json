@@ -29,7 +29,6 @@
       }
     },
     "fields": {
-      "identity_code": "Matricule",
       "birth_date": "Gebuertsdatum",
       "other": "En aneren Identifiant vum Bank-Login",
       "external_id": "Extern ID",
@@ -190,16 +189,6 @@
       }
     ],
     "unidentified": {
-      "identity_code": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 Kandidat hei huet nach keng Matricule",
-            "count=*": "{count} Kandidaten hei hunn nach keng Matricule"
-          }
-        }
-      ],
       "birth_date": [
         {
           "declarations": ["input count"],

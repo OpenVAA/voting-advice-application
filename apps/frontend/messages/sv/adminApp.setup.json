@@ -7,7 +7,7 @@
       "languages": "Språk",
       "elections": "Val",
       "types": "Vilka som nomineras",
-      "areas": "Valkretsar",
+      "constituencies": "Valkretsar",
       "registration": "Vilka som svarar på frågorna",
       "summary": "Kontrollera svaren"
     },
@@ -24,7 +24,7 @@
     "types": {
       "hint": "Det här avgör vilka du lägger till i projektet och om väljarna ser partier, kandidater eller båda."
     },
-    "areas": {
+    "constituencies": {
       "legend": "Hur är valkretsarna indelade?",
       "single": "Hela området är en enda valkrets",
       "sharedOne": "Det finns flera valkretsar",
@@ -61,7 +61,7 @@
     "errors": {
       "locales": "Välj minst ett språk.",
       "elections": "Lägg till minst ett val.",
-      "area": "Välj hur valkretsarna är indelade.",
+      "arrangement": "Välj hur valkretsarna är indelade.",
       "modes": "Välj minst ett sätt att registrera sig.",
       "failed": "Projektet kunde inte skapas helt. Försök igen: inget läggs till två gånger."
     },

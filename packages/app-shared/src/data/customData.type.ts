@@ -185,6 +185,30 @@ export type QuestionArguments = {
    * Possible reference to a specific choice in case of categorical arguments.
    */
   choiceId?: Id;
+  /**
+   * Set when a language model wrote the arguments.
+   */
+  ai?: AiProvenance;
+};
+
+/**
+ * Where a text a language model wrote came from, and whether a person has approved it.
+ *
+ * A text that carries this and is not approved is a draft: it is stored, an administrator sees it for review, and no reader of the published data gets it. An approved text is shown as plain text with a statement that AI wrote it.
+ */
+export type AiProvenance = {
+  /**
+   * The model that wrote the text, as its provider names it.
+   */
+  model: string;
+  /**
+   * When the text was generated, as an ISO 8601 time.
+   */
+  generatedAt: string;
+  /**
+   * Whether an administrator has approved the text for publication.
+   */
+  approved?: boolean;
 };
 
 /**
@@ -210,9 +234,13 @@ export type QuestionInfoSection = {
    */
   title: string;
   /**
-   * The (html) content of the section.
+   * The (html) content of the section. Plain text when {@link QuestionInfoSection.ai} is set.
    */
   content: string;
+  /**
+   * Set when a language model wrote the section.
+   */
+  ai?: AiProvenance;
 };
 
 /**
@@ -228,7 +256,11 @@ export type TermDefinition = {
    */
   title?: string;
   /**
-   * Term explanation
+   * Term explanation. Plain text when {@link TermDefinition.ai} is set.
    */
   content: string;
+  /**
+   * Set when a language model wrote the explanation.
+   */
+  ai?: AiProvenance;
 };

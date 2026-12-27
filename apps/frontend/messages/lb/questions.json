@@ -1,6 +1,7 @@
 {
   "questions": {
     "additionalActions": "Weider Aktiounen zu dëser Fro",
+    "aiGenerated": "Mat Hëllef vun KI geschriwwen a vun der Redaktioun iwwerpréift.",
     "answers": {
       "bothHaventAnswered": "Weder Dir nach {entity} hutt dës Fro beäntwert",
       "entityHasntAnswered": "{entity} huet dës Fro net beäntwert",

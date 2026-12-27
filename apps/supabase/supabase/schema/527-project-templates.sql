@@ -36,13 +36,13 @@ FROM
 --------------------------------------------------------------------------------
 -- private.require_template_reader: refuse, with 42501, a caller who may set up no project
 --
--- That is one without a grant that holds `project.edit_app_settings` somewhere, which copying a set-up asks for in the project copied into.
+-- That is one without a grant that holds `project.edit_app_settings` somewhere, which copying a set-up asks for in the project copied into. A session that owes a second factor (private.second_factor_owed) is refused too.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.require_template_reader (p_function text) RETURNS void LANGUAGE plpgsql STABLE
 SET
   search_path = '' AS $$
 BEGIN
-  IF NOT EXISTS (
+  IF private.second_factor_owed() OR NOT EXISTS (
     SELECT 1
     FROM public.grants g
     WHERE g.user_id = (SELECT auth.uid())

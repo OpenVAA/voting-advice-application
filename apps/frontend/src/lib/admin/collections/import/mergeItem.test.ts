@@ -340,14 +340,14 @@ describe('mergeCategory', () => {
 });
 
 describe('mergeItem: choices declared by the columns of a workbook sheet', () => {
-  const source = { columns: {}, place: { sheet: 'questions', row: 2 } };
+  const source = { columns: {}, declared: ['choices'] };
   const paths = [labelPath('1', 'fi', 'Ei'), labelPath('1', 'en', 'No'), labelPath('2', 'fi', 'Kyllä')];
   const options = { ...OPTIONS, plannerKeys: QUESTION_PLANNER_KEYS };
 
   function choicesOf(
     stored: InterchangeQuestion | undefined,
     item: QuestionPatch,
-    from: { columns: Record<string, string>; place?: typeof source.place } = source
+    from: { columns: Record<string, string>; declared?: Array<string> } = source
   ) {
     return mergeItem(QUESTION_COLLECTION, stored, { item, paths, source: from }, options);
   }

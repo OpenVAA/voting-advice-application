@@ -1,7 +1,7 @@
 import { staticSettings } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { isPoolLocale } from './init';
-import { defaultFirst, effectiveProjectLocales } from './projectLocales';
+import { defaultLocaleFirst, effectiveProjectLocales } from './projectLocales';
 import type { StoredProjectLocales } from './projectLocales';
 
 const POOL = ['en', 'fi', 'sv'];
@@ -76,8 +76,8 @@ describe('effectiveProjectLocales', () => {
   });
 });
 
-describe('defaultFirst', () => {
+describe('defaultLocaleFirst', () => {
   it('puts the default before the others, which keep their order', () => {
-    expect(defaultFirst({ defaultLocale: 'fi', locales: ['en', 'fi', 'sv'] })).toEqual(['fi', 'en', 'sv']);
+    expect(defaultLocaleFirst({ defaultLocale: 'fi', locales: ['en', 'fi', 'sv'] })).toEqual(['fi', 'en', 'sv']);
   });
 });

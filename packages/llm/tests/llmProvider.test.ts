@@ -1,4 +1,5 @@
 // Import mocked functions
+import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { generateObject, NoObjectGeneratedError as MockNoObjectGeneratedError, streamText } from 'ai';
@@ -7,7 +8,7 @@ import { z } from 'zod';
 import { LLMProvider } from '../src/llm-providers/llmProvider';
 import { calculateLLMCost, getModelPricing } from '../src/utils/costCalculation';
 import type { AsyncIterableStream, LanguageModelUsage, StreamTextResult, ToolSet } from 'ai';
-import type { ProviderConfig } from '../src/llm-providers/provider.types';
+import type { KeyedProviderConfig } from '../src/llm-providers/provider.types';
 
 // Mock the AI SDK
 vi.mock('ai', async () => {
@@ -33,6 +34,19 @@ vi.mock('@ai-sdk/openai', () => ({
       provider: 'openai'
     }))
   }))
+}));
+
+// Mock the Amazon Bedrock provider and the AWS credential chain
+vi.mock('@ai-sdk/amazon-bedrock', () => ({
+  createAmazonBedrock: vi.fn(() => ({
+    languageModel: vi.fn((modelName: string) => ({
+      modelName,
+      provider: 'bedrock'
+    }))
+  }))
+}));
+vi.mock('@aws-sdk/credential-providers', () => ({
+  fromNodeProviderChain: vi.fn(() => 'credential-chain')
 }));
 
 // Mock the Google provider
@@ -94,7 +108,7 @@ function createMockTextStream(chunks: Array<string>): AsyncIterableStream<string
 
 describe('LLMProvider', () => {
   let provider: LLMProvider;
-  let mockProviderConfig: ProviderConfig;
+  let mockProviderConfig: KeyedProviderConfig;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -139,6 +153,35 @@ describe('LLMProvider', () => {
       expect(mockCreateOpenAI).toHaveBeenCalledWith({
         apiKey: 'test-api-key'
       });
+    });
+
+    it('builds Amazon Bedrock with the Region and the credential chain, and no key', () => {
+      provider = new LLMProvider({
+        provider: 'bedrock',
+        region: 'eu-north-1',
+        modelConfig: { primary: 'eu.anthropic.claude-haiku-5-5' }
+      });
+
+      expect(vi.mocked(createAmazonBedrock)).toHaveBeenCalledWith({
+        region: 'eu-north-1',
+        credentialProvider: 'credential-chain'
+      });
+      expect(mockCreateOpenAI).not.toHaveBeenCalled();
+    });
+
+    it('sends no temperature to Amazon Bedrock and the given one elsewhere', async () => {
+      const call = { schema: z.object({ a: z.string() }), messages: [], temperature: 0.7 };
+      mockGenerateObject.mockResolvedValue({ object: { a: 'b' }, usage: {} } as never);
+
+      await new LLMProvider({
+        provider: 'bedrock',
+        region: 'eu-north-1',
+        modelConfig: { primary: 'eu.anthropic.claude-haiku-5-5' }
+      }).generateObject(call);
+      expect(mockGenerateObject.mock.calls.at(-1)?.[0].temperature).toBeUndefined();
+
+      await new LLMProvider(mockProviderConfig).generateObject(call);
+      expect(mockGenerateObject.mock.calls.at(-1)?.[0].temperature).toBe(0.7);
     });
 
     it('should create an instance with valid Google config', () => {

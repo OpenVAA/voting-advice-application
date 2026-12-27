@@ -19,10 +19,11 @@
       "fileHint": "En Excel-Workbook oder eng JSON-Datei, déi vun dëser Säit exportéiert gouf. Héchstens {maxMb} MB a {maxRows} Zeilen am Ganzen.",
       "guide": {
         "title": "Esou fëllt Dir dëst Workbook aus",
-        "order": "Fëllt d’Blieder vu lénks no riets aus, eng Zeil fir all Element. Loosst déi éischt Zeil an d’Nimm vun de Blieder, wéi se sinn.",
+        "order": "Fëllt d’Blieder vu lénks no riets aus, eng Zeil fir all Element. Loosst d’Nimm vun de Kolonnen, déi scho do sinn, a vun de Blieder, wéi se sinn.",
         "ids": "Gitt all Zeil hir eege external_id, zum Beispill party-1. Déi aner Blieder bezéie sech domat op d’Zeil.",
         "help": "Wielt eng Zell, fir ze gesinn, wat dra kënnt. Vill Zellen hunn eng Lëscht fir ze wielen.",
-        "marked": "Enger faarweger Zell feelt nach eppes, wat d’Zeil brauch.",
+        "more": "Wann Dir méi Optiounen oder Nominatioune braucht, wéi et Kolonne gëtt, setzt Kolonne mat der nächster Nummer derbäi, zum Beispill choices.6.label.{locale} oder nominations.2.election.",
+        "marked": "Enger faarweger Zell feelt nach eppes, wat d’Zeil brauch. De Message nieft enger gewielter Zell seet och, wéini se gebraucht gëtt.",
         "answers": "D’Kolonne fir d’Äntwerte vun de Kandidaten a Parteien erschéngen, wann d’Froen am Projet verëffentlecht sinn an de Workbook nei exportéiert gëtt.",
         "import": "Importéiert d’Datei op der Säit Ganze Projet. Dir gesitt all Ännerung an all Feeler, ier eppes gespäichert gëtt.",
         "sheet": "Blat",
@@ -32,6 +33,9 @@
         "meaning": "Wat et heescht"
       },
       "checks": {
+        "neededRow": "Gëtt an all Zeil gebraucht, déi Dir ausfëllt.",
+        "neededGroup": "Gëtt gebraucht, wann Dir eng aner Kolonn vum Grupp {group} ausfëllt.",
+        "neededChoices": "Gëtt fir eng Fro mat Optioune gebraucht.",
         "externalId": "Eng eegen ID fir d’Zeil, zum Beispill party-1. All Zeil brauch hir eege, a se dierf sech duerno net änneren.",
         "repeatedId": "Eng aner Zeil op dësem Blat huet déiselwecht ID. Gitt all Zeil hir eegen.",
         "choice": "Wielt aus der Lëscht. D’Blat {sheet} erkläert, wat all Wäert heescht.",
@@ -42,7 +46,8 @@
         "notOnSheet": "D’Blat {sheet} huet keng Zeil mat dëser external_id. Setzt d’Zeil als Éischt do derbäi.",
         "referenceList": "Eng oder méi external_id vum Blat {sheet}, mat Kommae getrennt, zum Beispill area-1, area-2.",
         "choiceList": "Een oder méi vun dësen, mat Kommae getrennt: {values}. Eidel heescht all.",
-        "severalChoices": "Schreift d’IDe vun den Optiounen, mat Kommae getrennt:",
+        "severalChoices": "Schreift d’IDe vun den Optiounen, mat Kommae getrennt.",
+        "choicesOnSheet": "D’Blat {sheet} erkläert, wat all Optioun heescht.",
         "choiceValue": "D’Plaz vun der Optioun op der Skala, zum Beispill 1, 2, 3. Loosst all d’Wäerter eidel, fir se der Rei no ze nummeréieren.",
         "date": "En Datum, zum Beispill 2027-04-18.",
         "notDate": "Schreift en Datum, zum Beispill 2027-04-18.",

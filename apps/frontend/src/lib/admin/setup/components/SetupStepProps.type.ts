@@ -1,3 +1,4 @@
+import type { LocalizedFieldLocale } from '#lib/admin/components/localizedField/index.ts';
 import type { SetupAnswers } from '../projectSetup';
 
 /** What a step of the wizard is given. */
@@ -9,7 +10,7 @@ export type SetupStepProps = {
   /**
    * The project's languages by the answers, the default first.
    */
-  locales: ReadonlyArray<{ code: string; name: string }>;
+  locales: ReadonlyArray<LocalizedFieldLocale>;
   /**
    * The error of a field, named by `setupField`, in words.
    */

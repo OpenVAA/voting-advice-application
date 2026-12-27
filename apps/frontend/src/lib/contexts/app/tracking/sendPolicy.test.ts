@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applicableConsent,
   isGlobalPrivacyControlSet,
+  mayAttachTrackingId,
   mayAttachVisitId,
   mayFillVisitId,
   maySendEvents,
@@ -199,6 +200,31 @@ describe('the send-policy truth table, over every combination of inputs', () => 
   });
 });
 
+describe('the research tracking id', () => {
+  const FREE: SendPolicyInput = {
+    projection: { active: true, consentMode: 'free', visitIdMode: 'memory' },
+    globalPrivacyControl: false,
+    trackEvents: true,
+    consent: undefined
+  };
+
+  it('needs a granted consent in consent-free mode too', () => {
+    expect(maySendEvents(FREE)).toBe(true);
+    expect(mayAttachTrackingId(FREE)).toBe(false);
+    expect(mayAttachTrackingId({ ...FREE, consent: 'denied' })).toBe(false);
+    expect(mayAttachTrackingId({ ...FREE, consent: 'granted' })).toBe(true);
+    expect(mayAttachTrackingId({ ...FREE, consent: 'granted', globalPrivacyControl: true })).toBe(false);
+  });
+
+  it('brings the consent prompt to consent-free mode while one is held and no choice is made', () => {
+    const open = { ...FREE, voterAppAccessible: true };
+    expect(shouldShowVoterPrompt(open)).toBe(false);
+    expect(shouldShowVoterPrompt({ ...open, holdsTrackingId: true })).toBe(true);
+    expect(shouldShowVoterPrompt({ ...open, holdsTrackingId: true, consent: 'granted' })).toBe(false);
+    expect(shouldShowVoterPrompt({ ...open, holdsTrackingId: true, consent: 'denied' })).toBe(false);
+  });
+});
+
 describe('applicableConsent', () => {
   const DATE = '2026-10-19';
   const GRANTED: ConsentChoice = { consent: 'granted', date: DATE };
@@ -229,6 +255,15 @@ describe('applicableConsent', () => {
 
   it('lets a refusal stand whether or not it was made while a tracking id was held', () => {
     expect(applicableConsent({ key: 'dataCollection', choice: DENIED, holdsTrackingId: true })).toBe('denied');
+  });
+
+  it('reads a held tracking id as a grant under a declared prior consent, unless the voter refused', () => {
+    const prior = { key: 'dataCollection', holdsTrackingId: true, priorConsent: true } as const;
+    expect(applicableConsent({ ...prior, choice: undefined })).toBe('granted');
+    expect(applicableConsent({ ...prior, choice: GRANTED })).toBe('granted');
+    expect(applicableConsent({ ...prior, choice: DENIED })).toBe('denied');
+    expect(applicableConsent({ ...prior, holdsTrackingId: false, choice: undefined })).toBeUndefined();
+    expect(applicableConsent({ ...prior, key: 'contestantDataConsent', choice: undefined })).toBeUndefined();
   });
 
   it("leaves the Contestant App's own choice as it is stored", () => {

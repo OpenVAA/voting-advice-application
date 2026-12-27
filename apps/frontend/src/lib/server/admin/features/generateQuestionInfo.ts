@@ -1,7 +1,7 @@
 import { generateQuestionInfo as generateQuestionInfoAPI } from '@openvaa/question-info';
 import { loadElectionData } from '#lib/admin/utils/loadElectionData.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { getLLMProvider } from '../../llm/llmProvider';
+import { getLLMProvider, newAiProvenance } from '../../llm/llmProvider';
 import { createJobRecorder } from '../jobs/jobRecord';
 import { createJobSource } from '../jobs/jobSource';
 import { LiveJob } from '../jobs/liveJob';
@@ -124,7 +124,7 @@ export async function generateQuestionInfo({
       runId: jobId,
       operations,
       language: locale,
-      llmProvider: llm, // Model configured in llmProvider (currently gpt-4o-mini)
+      llmProvider: llm,
       controller,
       ...(sectionTopics && sectionTopics.length > 0 && { sectionTopics }),
       ...(customInstructions && { customInstructions }),
@@ -152,19 +152,21 @@ export async function generateQuestionInfo({
         continue;
       }
 
-      // Transform result to localized format
+      // Transform the result to the stored format. It is saved as drafts: no voter gets them until an administrator approves them.
       const customData: QuestionLocaleCustomData = {};
+      const ai = newAiProvenance();
 
       if (result.data.terms && result.data.terms.length > 0) {
         customData.terms = result.data.terms.map(({ triggers, title, content }) => ({
           triggers,
           ...(title ? { title } : {}),
-          content
+          content,
+          ai
         }));
       }
 
       if (result.data.infoSections && result.data.infoSections.length > 0) {
-        customData.infoSections = result.data.infoSections.map(({ title, content }) => ({ title, content }));
+        customData.infoSections = result.data.infoSections.map(({ title, content }) => ({ title, content, ai }));
       }
 
       controller.report('info', 'adminApp.jobs.log.savingQuestionInfo', { name: question.name });

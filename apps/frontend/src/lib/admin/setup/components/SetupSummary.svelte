@@ -6,78 +6,55 @@ The last step of the setup wizard: the answers in words, and what setting the pr
 
 ### Properties
 
-- `answers`, `registration`: the answers, and who uses the Contestant App by them.
-- `locales`: the project's languages by the answers, the default first.
-- `electionName`, `groupName`: the names of an election, by its index, and of a constituency group, by its external id, as they are shown.
-- `again`: whether the answers replace those of an earlier setup.
-- `openForVoters`: whether voters can open the application.
+See `SetupSummaryProps`.
 -->
 
 <script lang="ts">
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { servedTypesOf } from '#lib/admin/settings/settingsForm.ts';
   import { ELECTIONS } from '#lib/admin/structure/structure.ts';
+  import { formatDay } from '#lib/admin/utils/formatDay.ts';
+  import { joinWords } from '#lib/admin/utils/joinWords.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { electionGroupId } from '../projectSetup';
-  import type { RegistrationValue } from '#lib/admin/settings/settingsForm.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { SetupAnswers } from '../projectSetup';
+  import type { SetupSummaryProps } from './SetupSummary.type';
 
-  let {
-    answers,
-    registration,
-    locales,
-    electionName,
-    groupName,
-    again,
-    openForVoters
-  }: {
-    answers: SetupAnswers;
-    registration: RegistrationValue;
-    locales: ReadonlyArray<{ code: string; name: string }>;
-    electionName: (index: number) => string;
-    groupName: (id: string) => string;
-    again: boolean;
-    openForVoters: boolean;
-  } = $props();
+  let { answers, registration, locales, electionName, groupName, again, openForVoters }: SetupSummaryProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
   const { t } = ctx;
 
   const SHAPE_LABELS = ELECTIONS.fields.nomination_shape.options as Record<string, TranslationKey>;
-
-  function listOf(words: Array<string>): string {
-    return new Intl.ListFormat(ctx.locale, { style: 'long', type: 'conjunction' }).format(words);
-  }
-
-  /** A calendar day in words. It has no time zone, so it is written as it is stored. */
-  function dayOf(date: string): string {
-    return new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date));
-  }
 </script>
 
 <div class="gap-lg flex flex-col" data-testid="admin-setup-summary">
   <section class="gap-sm flex flex-col">
     <h3 class="font-bold">{t('adminApp.setup.steps.languages')}</h3>
     <p>
-      {listOf(
+      {joinWords(
         locales.map(({ name }, i) =>
           i === 0 && locales.length > 1 ? t('adminApp.setup.summary.defaultLanguage', { language: name }) : name
-        )
+        ),
+        ctx.locale
       )}
     </p>
   </section>
   {#each answers.elections as election, index (election)}
+    {@const name = electionName(index)}
+    {@const group = groupName(electionGroupId(answers, index))}
     <section class="gap-sm flex flex-col">
-      <h3 class="font-bold">{electionName(index)}</h3>
+      <h3 class="font-bold" lang={name.lang}>{name.text}</h3>
       <dl class="gap-x-md grid grid-cols-[auto_1fr]">
         <dt>{t('adminApp.structure.fields.date')}</dt>
-        <dd>{election.date ? dayOf(election.date) : t('adminApp.collections.editor.notSet')}</dd>
+        <dd>
+          {election.date ? formatDay(election.date, ctx.locale, 'long') : t('adminApp.collections.editor.notSet')}
+        </dd>
         <dt>{t('adminApp.structure.fields.shape')}</dt>
         <dd>{t(SHAPE_LABELS[election.shape])}</dd>
         <dt>{t('adminApp.setup.summary.heldIn')}</dt>
-        <dd>{groupName(electionGroupId(answers, index))}</dd>
+        <dd lang={group.lang}>{group.text}</dd>
       </dl>
     </section>
   {/each}
@@ -87,8 +64,9 @@ The last step of the setup wizard: the answers in words, and what setting the pr
       <p>
         {t('adminApp.settings.registration.summary', {
           type: t(`adminApp.settings.registration.${type}`),
-          modes: listOf(
-            registration[type]!.registrationModes.map((mode) => t(`adminApp.settings.options.registration.${mode}`))
+          modes: joinWords(
+            registration[type]!.registrationModes.map((mode) => t(`adminApp.settings.options.registration.${mode}`)),
+            ctx.locale
           )
         })}
       </p>

@@ -18,7 +18,6 @@
       "privileged": "Det här kontot har, eller är inbjudet till, mer åtkomst än en kandidat och kan därför inte ändras här.",
       "signInMethod": "Loggar in med",
       "identifiers": {
-        "identity_code": "Personbeteckning",
         "birth_date": "Födelsedatum",
         "other": "En annan identifierare"
       }

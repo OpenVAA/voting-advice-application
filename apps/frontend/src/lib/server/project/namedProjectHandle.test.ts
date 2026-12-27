@@ -7,6 +7,7 @@
 import { isRedirect } from '@sveltejs/kit';
 import { describe, expect, it, vi } from 'vitest';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/index.ts';
+import { ROUTE } from '#lib/routes/index.ts';
 import { createNamedProjectHandle, landingPath } from './namedProjectHandle';
 import type { UserProject } from '@openvaa/app-shared';
 import type { Redirect, RequestEvent } from '@sveltejs/kit';
@@ -175,6 +176,19 @@ describe('the named-project handle in host mode', () => {
     const projects = [project(PROJECT_A, 'Alpha', 'project', 'admin')];
     const { redirected } = await run({ projects, pathname: '/admin/ext/overview', search: '?x=1' });
     expect(redirected?.location).toBe(`/admin/${PROJECT_A}/ext/overview?x=1`);
+  });
+
+  it("lands a program's request, which names no project, on a project with the request kept", async () => {
+    const { redirected } = await run({
+      projects: [project(PROJECT_A, 'Alpha', 'project', 'admin')],
+      routeId: ROUTE.AdminAppPrograms,
+      pathname: '/admin/programs',
+      search: '?authorization_id=aB3_-9'
+    });
+    expect(redirected).toMatchObject({
+      status: 303,
+      location: `/admin/${PROJECT_A}/programs?authorization_id=aB3_-9`
+    });
   });
 
   it('prefers a project that is not archived', async () => {

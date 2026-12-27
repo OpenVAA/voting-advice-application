@@ -40,7 +40,7 @@ The generated pages are committed, and the workflow regenerates them before ever
 
 Because the pages are rendered in the browser, an agent that fetches one gets no text. What an agent needs to fill a project is therefore served as plain files from `static/agents/`:
 
-- `project-file.md`: the instructions, written by hand.
+- `openvaa-project.instructions.md`: the instructions, written by hand.
 - `openvaa-project.schema.json`: the JSON Schema of the project file, generated from the format in `@openvaa/app-shared`. After a change to the format, run `yarn workspace @openvaa/docs generate:project-schema`.
 - `openvaa-project.example.json`: an example project, written by hand.
 

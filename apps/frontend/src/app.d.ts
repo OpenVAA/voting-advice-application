@@ -71,6 +71,8 @@ declare global {
       permissions?: ReadonlyArray<GrantPermission> | null;
       /** The open project's status, from the protected load, or `null` when it could not be read. */
       projectStatus?: UserProject['status'] | null;
+      /** Whether the deployment lets programs act for administrators, from the protected load; the Admin App links to the page of their programs only then. */
+      connectedProgramsEnabled?: boolean;
       /** The projects the Admin App's project selection offers, from the protected load while a selection is registered, or `null` when they could not be read. */
       projectChoices?: ReadonlyArray<ProjectChoice> | null;
     }

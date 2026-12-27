@@ -7,7 +7,7 @@
       "languages": "Keeled",
       "elections": "Valimised",
       "types": "Kes kandideerivad",
-      "areas": "Valimisringkonnad",
+      "constituencies": "Valimisringkonnad",
       "registration": "Kes vastavad küsimustele",
       "summary": "Kontrolli vastuseid"
     },
@@ -24,7 +24,7 @@
     "types": {
       "hint": "See määrab, kelle projekti lisad ning kas valijatele näidatakse erakondi, kandidaate või mõlemaid."
     },
-    "areas": {
+    "constituencies": {
       "legend": "Kuidas on valimisringkonnad korraldatud?",
       "single": "Kogu ala on üks valimisringkond",
       "sharedOne": "Valimisringkondi on mitu",
@@ -61,7 +61,7 @@
     "errors": {
       "locales": "Vali vähemalt üks keel.",
       "elections": "Lisa vähemalt ühed valimised.",
-      "area": "Vali, kuidas valimisringkonnad on korraldatud.",
+      "arrangement": "Vali, kuidas valimisringkonnad on korraldatud.",
       "modes": "Vali vähemalt üks registreerimisviis.",
       "failed": "Projekti ei saanud lõpuni seadistada. Proovi uuesti: midagi ei lisata kaks korda."
     },
