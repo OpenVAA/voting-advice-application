@@ -25,6 +25,7 @@ function callerOf(authorization?: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   env.CONNECTED_PROGRAMS = 'true';
+  env.CONNECTED_PROGRAMS_SECRET = 'the-secret';
   getUser.mockResolvedValue({ data: { user: { id: 'u-1' } }, error: null });
 });
 
@@ -33,11 +34,16 @@ describe('readBearerCaller', () => {
     const value = token({ client_id: 'program-1' });
     expect(await callerOf(`Bearer ${value}`)).toMatchObject({ userId: 'u-1', clientId: 'program-1' });
     expect(getUser).toHaveBeenCalledWith(value);
-    expect(createSupabaseJobClient).toHaveBeenCalledWith({ accessToken: value });
+    expect(createSupabaseJobClient).toHaveBeenCalledWith({
+      accessToken: value,
+      headers: { 'x-openvaa-program-secret': 'the-secret' }
+    });
   });
 
-  it('names no program for a token of the user’s own sign-in', async () => {
-    expect(await callerOf(`bearer ${token({})}`)).toMatchObject({ clientId: null });
+  it('names no program for a token of the user’s own sign-in, and sends no secret with it', async () => {
+    const value = token({});
+    expect(await callerOf(`bearer ${value}`)).toMatchObject({ clientId: null });
+    expect(createSupabaseJobClient).toHaveBeenCalledWith({ accessToken: value });
   });
 
   it('refuses a program while programs are switched off, and not the user’s own sign-in', async () => {

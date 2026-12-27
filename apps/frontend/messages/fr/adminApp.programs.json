@@ -1,25 +1,35 @@
 {
   "adminApp.programs": {
     "list": {
+      "canChange": "Peut lire et modifier : {projects}",
+      "canRead": "Peut lire : {projects}",
       "empty": "Aucun programme ne peut agir en votre nom.",
       "failed": "Les programmes n’ont pas pu être lus. Réessayez plus tard.",
-      "intro": "Ces programmes peuvent agir en votre nom. Chacun d’eux peut voir et modifier tout ce que vous pouvez voir et modifier dans l’administration, dans tous les projets.",
+      "intro": "Ces programmes peuvent agir en votre nom, chacun dans les projets que vous avez choisis pour lui. Pour changer ce qu’un programme peut faire, retirez-le et connectez-le à nouveau.",
+      "noAccess": "N’a accès à aucun projet. Pour l’utiliser à nouveau, retirez-le et reconnectez-le.",
       "remove": "Retirer {name}",
       "removeConfirm": "Retirer {name} de vos programmes connectés ?",
       "removeConfirmLabel": "Retirer",
       "removeFailed": "Le programme n’a pas pu être retiré. Réessayez.",
-      "removed": "Le programme a été retiré. L’accès dont il dispose déjà peut durer jusqu’à une heure.",
+      "removed": "Le programme a été retiré. Il n’a plus accès à vos projets.",
       "title": "Programmes connectés"
     },
     "request": {
-      "access": "Il pourra voir et modifier tout ce que vous pouvez voir et modifier dans l’administration, dans tous les projets, jusqu’à ce que vous le retiriez de vos programmes connectés. L’accès dont il disposera alors déjà pourra durer encore jusqu’à une heure.",
+      "access": "Ce que le programme lit est transmis au service qui le fait fonctionner, y compris les noms et les réponses des candidats. S’il peut modifier des projets, il peut ajouter et modifier des élections, des questions, des candidats et des candidatures comme vous. Vous pouvez à tout moment le retirer de vos programmes connectés.",
       "allow": "Autoriser",
       "caution": "N’acceptez que si vous avez vous-même lancé cette demande dans un programme de confiance. Le programme a choisi lui-même son nom.",
+      "change": "Lire et modifier",
       "deny": "Ne pas autoriser",
       "failed": "Votre réponse n’a pas pu être envoyée. Réessayez.",
       "gone": "Cette demande a expiré ou a déjà reçu une réponse. Recommencez dans le programme que vous voulez connecter.",
+      "mode": "Ce qu’il peut faire",
+      "noProjects": "Vous n’avez aucun projet dont un programme pourrait utiliser le contenu.",
+      "projects": "Projets qu’il peut utiliser",
+      "projectsMissing": "Choisissez au moins un projet.",
+      "read": "Lire seulement",
       "returnsTo": "Votre réponse est envoyée à {address}.",
       "title": "Autoriser {name} à agir en votre nom ?",
+      "tooWide": "Vous avez accès à tous les projets de ce service et ne pouvez donc pas connecter de programme. Connectez-vous avec un compte qui administre uniquement les projets dont le programme a besoin.",
       "unreadable": "La demande n’a pas pu être lue. Rechargez la page pour réessayer."
     }
   }

@@ -1,25 +1,35 @@
 {
   "adminApp.programs": {
     "list": {
+      "canChange": "Må læse og ændre: {projects}",
+      "canRead": "Må læse: {projects}",
       "empty": "Ingen programmer må handle for dig.",
       "failed": "Programmerne kunne ikke læses. Prøv igen senere.",
-      "intro": "Disse programmer må handle for dig. Hvert af dem kan se og ændre alt, hvad du kan i admin-appen, i alle projekter.",
+      "intro": "Disse programmer må handle for dig, hvert i de projekter, du har valgt til det. Hvis du vil ændre, hvad et program må, skal du fjerne det og tilslutte det igen.",
+      "noAccess": "Har ikke adgang til noget projekt. Fjern programmet, og tilslut det igen, hvis du vil bruge det.",
       "remove": "Fjern {name}",
       "removeConfirm": "Vil du fjerne {name} fra dine tilsluttede programmer?",
       "removeConfirmLabel": "Fjern",
       "removeFailed": "Programmet kunne ikke fjernes. Prøv igen.",
-      "removed": "Programmet blev fjernet. Den adgang, det allerede har, kan vare i op til en time.",
+      "removed": "Programmet blev fjernet. Det har ikke længere adgang til dine projekter.",
       "title": "Tilsluttede programmer"
     },
     "request": {
-      "access": "Det vil kunne se og ændre alt, hvad du kan i admin-appen, i alle projekter, indtil du fjerner det fra dine tilsluttede programmer. Den adgang, det da allerede har, kan vare i op til en time mere.",
+      "access": "Det, programmet læser, sendes til tjenesten bag programmet. Det gælder også kandidaternes navne og svar. Hvis det må ændre projekter, kan det tilføje og ændre valg, spørgsmål, kandidater og opstillinger ligesom dig. Du kan altid fjerne det fra dine tilsluttede programmer.",
       "allow": "Tillad",
       "caution": "Tillad det kun, hvis du selv har startet dette i et program, du har tillid til. Programmet har selv valgt sit navn.",
+      "change": "Læse og ændre",
       "deny": "Tillad ikke",
       "failed": "Dit svar kunne ikke sendes. Prøv igen.",
       "gone": "Anmodningen er udløbet eller er allerede besvaret. Begynd forfra i det program, du vil tilslutte.",
+      "mode": "Hvad det må",
+      "noProjects": "Du har intet projekt, hvis indhold et program kan bruge.",
+      "projects": "Projekter, det må bruge",
+      "projectsMissing": "Vælg mindst ét projekt.",
+      "read": "Kun læse",
       "returnsTo": "Dit svar sendes til {address}.",
       "title": "Må {name} handle for dig?",
+      "tooWide": "Du har adgang til alle projekter i tjenesten og kan derfor ikke tilslutte et program. Log ind med en konto, der kun administrerer de projekter, programmet har brug for.",
       "unreadable": "Anmodningen kunne ikke læses. Genindlæs siden for at prøve igen."
     }
   }

@@ -37,9 +37,12 @@ const REQUEST = {
   program: { id: 'c-1', name: 'Helper' },
   returnsTo: 'program.example.com'
 };
+const FIRST = { id: 'p-1', name: 'First' };
+const SECOND = { id: 'p-2', name: 'Second' };
+const ASKED = { request: REQUEST, choice: { type: 'projects', projects: [FIRST, SECOND] } };
 const PROGRAMS = [
-  { id: 'c-1', name: 'Helper' },
-  { id: 'c-2', name: 'Other' }
+  { id: 'c-1', name: 'Helper', access: { projects: [FIRST, SECOND], canChange: true } },
+  { id: 'c-2', name: 'Other', access: null }
 ];
 
 type Props = { data: Record<string, unknown>; form: Record<string, unknown> | null };
@@ -55,7 +58,7 @@ afterEach(() => {
 
 /** Mount the page with one state's data and answer its reactive props. */
 function render(data: Record<string, unknown>, form: Props['form'] = null): Props {
-  const props: Props = $state({ data: { request: null, programs: null, ...data }, form });
+  const props: Props = $state({ data: { request: null, choice: null, programs: null, ...data }, form });
   component = mount(Page as Component<never>, { target: document.body, props: props as never });
   flushSync();
   return props;
@@ -67,8 +70,10 @@ function byTestId(testId: string): HTMLElement | null {
 
 describe('accessibility', () => {
   it.each<[string, Record<string, unknown>, Props['form']]>([
-    ['a request', { request: REQUEST }, null],
-    ['a request whose answer failed', { request: REQUEST }, { answered: false }],
+    ['a request', ASKED, null],
+    ['a request whose answer failed', ASKED, { answered: false }],
+    ['a request allowed with no project', ASKED, { noProjects: true, canChange: true }],
+    ['a request the user cannot allow', { request: REQUEST, choice: { type: 'tooWide' } }, null],
     ['a request that is gone', { request: { type: 'gone' } }, null],
     ['a request that could not be read', { request: { type: 'failed' } }, null],
     ['a list', { programs: PROGRAMS }, null],
@@ -84,16 +89,51 @@ describe('accessibility', () => {
 
 describe('a program’s request', () => {
   it('posts each answer with the id of the request', () => {
-    render({ request: REQUEST });
+    render(ASKED);
     expect(byTestId('programs-allow')?.getAttribute('formaction')).toBe('/admin/programs?/allow&authorization_id=abc');
     expect(byTestId('programs-deny')?.getAttribute('formaction')).toBe('/admin/programs?/deny&authorization_id=abc');
     expect(byTestId('programs-answer-failed')).toBeNull();
   });
 
   it('says that the answer failed, and still asks', () => {
-    render({ request: REQUEST }, { answered: false });
+    render(ASKED, { answered: false });
     expect(byTestId('programs-answer-failed')?.textContent).toContain('adminApp.programs.request.failed');
     expect(byTestId('programs-allow')).not.toBeNull();
+  });
+
+  /** What the form would post for an answer. */
+  function choices() {
+    const posted = new FormData((byTestId('programs-allow') as HTMLButtonElement).form!);
+    return { projects: posted.getAll('projectId'), mode: posted.get('mode') };
+  }
+
+  it('starts from reading only and no project, or the only one there is', () => {
+    const props = render(ASKED);
+    expect(choices()).toEqual({ projects: [], mode: 'read' });
+    props.data = { ...props.data, choice: { type: 'projects', projects: [FIRST] } };
+    flushSync();
+    expect(choices()).toEqual({ projects: ['p-1'], mode: 'read' });
+  });
+
+  it('asks for a project, keeping the mode, until one is chosen', () => {
+    render(ASKED, { noProjects: true, canChange: true });
+    expect(choices()).toEqual({ projects: [], mode: 'change' });
+    const group = byTestId('programs-projects')!;
+    expect(group.textContent).toContain('adminApp.programs.request.projectsMissing');
+    group.querySelector<HTMLInputElement>('input[value="p-2"]')!.click();
+    flushSync();
+    expect(group.textContent).not.toContain('adminApp.programs.request.projectsMissing');
+    expect(choices()).toEqual({ projects: ['p-2'], mode: 'change' });
+  });
+
+  it.each([
+    ['whose access is to the whole deployment', { type: 'tooWide' }, 'tooWide'],
+    ['with no project', { type: 'projects', projects: [] }, 'noProjects']
+  ])('can only be refused by a user %s, who is told why', (_who, choice, key) => {
+    render({ request: REQUEST, choice });
+    expect(byTestId('programs-not-allowed')?.textContent).toContain(`adminApp.programs.request.${key}`);
+    expect(byTestId('programs-allow')).toBeNull();
+    expect(byTestId('programs-deny')).not.toBeNull();
   });
 
   it('tells a request that could not be read from one that is gone', () => {
@@ -109,7 +149,7 @@ describe('a program’s request', () => {
 
 describe('the analytics event', () => {
   it.each(['allow', 'deny'] as const)('names the answer %s as it is posted', (action) => {
-    render({ request: REQUEST });
+    render(ASKED);
     const button = byTestId(`programs-${action}`) as HTMLButtonElement;
     expect(button.name).toBe('');
     const submitted = new SubmitEvent('submit', { submitter: button, cancelable: true });
@@ -124,6 +164,15 @@ describe('the analytics event', () => {
       flushSync();
     }
     expect(mocks.track.mock.calls).toEqual(Array(2).fill(['adminProgram_answered', { action: 'remove' }]));
+  });
+});
+
+describe('the list', () => {
+  it('says what each program may do, and that one without a choice reaches nothing', () => {
+    render({ programs: PROGRAMS });
+    const [first, second] = byTestId('programs-list')!.querySelectorAll('li');
+    expect(first.textContent).toContain('adminApp.programs.list.canChange{"projects":"First and Second"}');
+    expect(second.textContent).toContain('adminApp.programs.list.noAccess');
   });
 });
 
@@ -164,3 +213,17 @@ describe('a removal', () => {
     expect(document.activeElement).toBe(buttons[1]);
   });
 });
+
+  it('claims no access in a project that has connected programs switched off', () => {
+    const props = render({ programs: [allowed([FIRST, CLOSED])] });
+    function text(): string {
+      return byTestId('programs-list')!.textContent;
+    }
+    expect(text()).toContain('adminApp.programs.list.canChange{"projects":"First"}');
+    expect(text()).toContain('adminApp.programs.request.closed{"projects":"Third"}');
+    props.data = { ...props.data, programs: [allowed([CLOSED])] };
+    flushSync();
+    expect(text()).not.toContain('adminApp.programs.list.canChange');
+    expect(text()).toContain('adminApp.programs.request.closed{"projects":"Third"}');
+    expect(text()).not.toContain('adminApp.programs.list.noAccess');
+  });

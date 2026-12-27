@@ -1,7 +1,9 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import {
-  answerProgramRequest,
+  allowProgram,
+  denyProgram,
   listConnectedPrograms,
+  listProgramProjects,
   readProgramRequest,
   removeConnectedProgram
 } from '#lib/api/connectedPrograms.ts';
@@ -10,12 +12,14 @@ import { t } from '#lib/i18n/index.ts';
 import { isSwitchedOn } from '#lib/server/envSwitch.ts';
 import { env } from '#lib/server/privateEnv.ts';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { ProgramRequest } from '#lib/api/connectedPrograms.ts';
+import type { ProgramAnswer, ProgramProject, ProgramRequest } from '#lib/api/connectedPrograms.ts';
 
 /**
  * # The programs that may act for an administrator
  *
- * With `authorization_id` in the address, as Supabase Auth's OAuth server opens it, the page asks whether the program that made the request may act for the signed-in user. Without it, the page lists the programs the user has allowed. Both concern the user and no project.
+ * With `authorization_id` in the address, as Supabase Auth's OAuth server opens it, the page asks whether the program that made the request may act for the signed-in user, in which projects, and whether it may change their content. Without it, the page lists the programs the user has allowed. Both concern the user, and not the open project.
+ *
+ * A user whose access is to the whole deployment can allow no program, since such a user's projects are everyone's. The database refuses it too.
  *
  * The page answers 404 unless `CONNECTED_PROGRAMS` is `true`, its actions included. The protected layout decides who sees it, and Auth is asked nothing for a user it does not admit or who must pass a gate first. An action runs without the layout's load, so each checks for an administrator itself.
  */
@@ -25,20 +29,51 @@ export async function load({ locals, parent, setHeaders, url }) {
   forbidFraming({ setHeaders });
   requireSwitchedOn();
   const layout = await parent();
-  if (!layout.admitted || layout.gate) return { request: null, programs: null };
+  if (!layout.admitted || layout.gate) return NOTHING;
 
   const authorizationId = authorizationIdOf(url);
-  if (authorizationId === undefined) return { request: null, programs: (await listConnectedPrograms(locals)) ?? null };
+  if (authorizationId === undefined) return { ...NOTHING, programs: (await listConnectedPrograms(locals)) ?? null };
   const request: ProgramRequest = authorizationId
     ? await readProgramRequest(locals, authorizationId)
     : { type: 'gone' };
   if (request.type === 'answered') redirect(303, request.redirectUrl, { external: true });
-  return { request, programs: null };
+  if (request.type !== 'request') return { ...NOTHING, request };
+
+  const { session } = await locals.safeGetSession();
+  if (session && readSessionGrants(session).some(({ scope }) => scope === 'global'))
+    return { ...NOTHING, request, choice: { type: 'tooWide' as const } };
+  const projects = await listProgramProjects(locals);
+  if (!projects) return { ...NOTHING, request: { type: 'failed' as const } };
+  return { ...NOTHING, request, choice: { type: 'projects' as const, projects } };
 }
 
+/** What the page shows a user it has nothing for. */
+const NOTHING: {
+  request: ProgramRequest | null;
+  /** What the user can choose for the program of a `request`: some of the `projects`, or nothing for a user whose access is `tooWide`. */
+  choice: { type: 'projects'; projects: Array<ProgramProject> } | { type: 'tooWide' } | null;
+  programs: Awaited<ReturnType<typeof listConnectedPrograms>> | null;
+} = { request: null, choice: null, programs: null };
+
 export const actions = {
-  allow: (event: RequestEvent) => asAdministrator(event, () => answer(event, true)),
-  deny: (event: RequestEvent) => asAdministrator(event, () => answer(event, false)),
+  allow: (event: RequestEvent) =>
+    asAdministrator(event, async () => {
+      const authorizationId = authorizationIdOf(event.url);
+      if (!authorizationId) return follow({ type: 'gone' });
+      const form = await event.request.formData();
+      const projectIds = form.getAll('projectId').filter((id) => typeof id === 'string');
+      const canChange = form.get('mode') === 'change';
+      if (projectIds.length === 0) return fail(400, { noProjects: true, canChange });
+      const request = await readProgramRequest(event.locals, authorizationId);
+      return follow(
+        request.type === 'request' ? await allowProgram(event.locals, request, { projectIds, canChange }) : request
+      );
+    }),
+  deny: (event: RequestEvent) =>
+    asAdministrator(event, async () => {
+      const authorizationId = authorizationIdOf(event.url);
+      return follow(authorizationId ? await denyProgram(event.locals, authorizationId) : { type: 'gone' });
+    }),
   remove: (event: RequestEvent) =>
     asAdministrator(event, async () => {
       const id = (await event.request.formData()).get('id');
@@ -47,12 +82,8 @@ export const actions = {
     })
 };
 
-/** Take the user's answer to the request the address names back to its program. */
-async function answer({ locals, url }: RequestEvent, allow: boolean) {
-  const authorizationId = authorizationIdOf(url);
-  // After a 410 the load finds the request gone, and the page says so.
-  if (!authorizationId) return fail(410);
-  const outcome = await answerProgramRequest(locals, authorizationId, allow);
+/** Take the user's answer back to the program, or say what became of it. After a 410 the load finds the request gone, and the page says so. */
+function follow(outcome: ProgramAnswer) {
   if (outcome.type === 'gone') return fail(410);
   if (outcome.type === 'failed') return fail(503, { answered: false });
   redirect(303, outcome.redirectUrl, { external: true });

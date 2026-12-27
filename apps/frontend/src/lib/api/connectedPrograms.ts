@@ -1,9 +1,15 @@
 import { log } from '@openvaa/app-shared';
+import {
+  readAllowedPrograms,
+  removeAllowedProgram,
+  storeAllowedProgram
+} from './adapters/supabase/utils/allowedPrograms';
+import { listCallerProjects } from './adminWriter';
 import type { AuthError, SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseDatabase } from './adapters/supabase/supabaseAdapter.type';
 
 /**
- * The programs a user allows to act for them, over Supabase Auth's OAuth server: a program's request to be allowed, the user's answer to it, and the programs allowed so far. Every call runs as the request's signed-in user.
+ * The programs a user allows to act for them, over Supabase Auth's OAuth server: a program's request to be allowed, the user's answer to it, and the programs allowed so far. What a program can reach is the database's to hold: a program Auth lets in reaches nothing until `allow_program` has stored the projects the user chose. Every call runs as the request's signed-in user.
  */
 
 /** The request's `locals`, whose client holds the user's session. */
@@ -15,6 +21,15 @@ export type ConnectedProgram = {
   /** The name the program registered with; whoever made it chose it. */
   name: string;
 };
+
+/** A project a program may be let into. */
+export type ProgramProject = { id: string; name: string };
+
+/** What the user lets a program do: in which projects, and whether it may change content there or only read it. */
+export type ProgramAccess = { projects: Array<ProgramProject>; canChange: boolean };
+
+/** A program allowed so far. `access` is `null` for one with no stored choice, which reaches nothing. */
+export type AllowedProgram = ConnectedProgram & { access: ProgramAccess | null };
 
 /**
  * What a program's request comes to.
@@ -51,25 +66,52 @@ export async function readProgramRequest(locals: Locals, authorizationId: string
 }
 
 /**
- * Give the user's answer to a program's request.
+ * The projects the user can let a program into: those whose content the user may read.
  * @param locals - The request's `locals`.
- * @param authorizationId - The request's id.
- * @param allow - Whether the program may act for the user.
+ * @returns The projects by name, or `undefined` when they could not be read.
+ */
+export async function listProgramProjects(locals: Locals): Promise<Array<ProgramProject> | undefined> {
+  const outcome = await listCallerProjects({ locals });
+  if (outcome.type !== 'success') return undefined;
+  return outcome.projects
+    .filter(({ permissions }) => permissions.includes('project.read_entities'))
+    .map(({ project_id: id, name }) => ({ id, name }));
+}
+
+/**
+ * Let a program act for the user in the chosen projects: store the choice, and then answer the program's request. When the answer cannot be given, the choice is removed again.
+ * @param locals - The request's `locals`.
+ * @param request - The program's request, as {@link readProgramRequest} read it.
+ * @param access - The ids of the chosen projects, and whether the program may change their content.
  * @returns What came of it; `redirectUrl` takes the answer to the program.
  */
-export async function answerProgramRequest(
+export async function allowProgram(
   locals: Locals,
-  authorizationId: string,
-  allow: boolean
+  { authorizationId, program }: Extract<ProgramRequest, { type: 'request' }>,
+  { projectIds, canChange }: { projectIds: Array<string>; canChange: boolean }
 ): Promise<ProgramAnswer> {
-  const { oauth } = locals.supabase.auth;
-  const options = { skipBrowserRedirect: true };
-  const { data, error } = allow
-    ? await oauth.approveAuthorization(authorizationId, options)
-    : await oauth.denyAuthorization(authorizationId, options);
-  if (error || !data) return unansweredOutcome(error, 'The answer to a program’s request could not be given.');
+  const stored = await storeAllowedProgram(locals.supabase, { programId: program.id, projectIds, canChange });
+  if (!stored) return { type: 'failed' };
+  const { data, error } = await locals.supabase.auth.oauth.approveAuthorization(authorizationId, ANSWER_OPTIONS);
+  if (!error && data) return { type: 'answered', redirectUrl: data.redirect_url };
+  await removeAllowedProgram(locals.supabase, program.id);
+  return unansweredOutcome(error, 'A program could not be allowed.');
+}
+
+/**
+ * Refuse a program's request.
+ * @param locals - The request's `locals`.
+ * @param authorizationId - The request's id.
+ * @returns What came of it; `redirectUrl` takes the answer to the program.
+ */
+export async function denyProgram(locals: Locals, authorizationId: string): Promise<ProgramAnswer> {
+  const { data, error } = await locals.supabase.auth.oauth.denyAuthorization(authorizationId, ANSWER_OPTIONS);
+  if (error || !data) return unansweredOutcome(error, 'A program could not be refused.');
   return { type: 'answered', redirectUrl: data.redirect_url };
 }
+
+/** The caller sends the user back to the program, not Auth's client. */
+const ANSWER_OPTIONS = { skipBrowserRedirect: true };
 
 /** Tell a request Auth does not know, or no longer takes, from a call that failed, which is logged. */
 function unansweredOutcome(error: AuthError | null, message: string): { type: 'gone' } | { type: 'failed' } {
@@ -79,24 +121,35 @@ function unansweredOutcome(error: AuthError | null, message: string): { type: 'g
 }
 
 /**
- * The programs the user allows to act for them.
+ * The programs the user allows to act for them, each with what it may do.
  * @param locals - The request's `locals`.
  * @returns The programs, or `undefined` when they could not be read.
  */
-export async function listConnectedPrograms(locals: Locals): Promise<Array<ConnectedProgram> | undefined> {
-  const { data, error } = await locals.supabase.auth.oauth.listGrants();
-  if (!error && data) return data.map(({ client }) => ({ id: client.id, name: client.name }));
-  log.error('The connected programs could not be read.', { err: error });
-  return undefined;
+export async function listConnectedPrograms(locals: Locals): Promise<Array<AllowedProgram> | undefined> {
+  const [grants, stored] = await Promise.all([
+    locals.supabase.auth.oauth.listGrants(),
+    readAllowedPrograms(locals.supabase)
+  ]);
+  if (stored.type !== 'success') return undefined;
+  if (grants.error || !grants.data) {
+    log.error('The connected programs could not be read.', { err: grants.error });
+    return undefined;
+  }
+  return grants.data.map(({ client }) => {
+    const choice = stored.programs.find(({ client_id: id }) => id === client.id);
+    const access = choice ? { projects: choice.projects, canChange: choice.can_change } : null;
+    return { id: client.id, name: client.name, access };
+  });
 }
 
 /**
- * Stop allowing a program: its sessions end with it.
+ * Stop allowing a program. Its access ends first, with its next request, and then its sessions.
  * @param locals - The request's `locals`.
  * @param programId - The program.
- * @returns Whether it was done.
+ * @returns Whether both were done.
  */
 export async function removeConnectedProgram(locals: Locals, programId: string): Promise<boolean> {
+  if (!(await removeAllowedProgram(locals.supabase, programId))) return false;
   const { error } = await locals.supabase.auth.oauth.revokeGrant({ clientId: programId });
   if (error) log.error('A connected program could not be removed.', { err: error });
   return !error;

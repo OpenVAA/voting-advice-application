@@ -62,6 +62,8 @@ export {
 } from '#lib/api/adminWriter.ts';
 /** Whom a request with a bearer token acts for: the caller of an endpoint that another program calls. */
 export { type BearerCaller, readBearerCaller } from '#lib/api/bearerCaller.ts';
+/** The answer to a caller {@link readBearerCaller} does not accept, which tells a program where to learn how to sign in. */
+export { unauthorized } from './unauthorized';
 /** The locales of a project other than the request's. */
 export { readProjectLocales } from '#lib/server/i18n/readProjectLocales.ts';
 /** The write of a project's offered locales that this server's next request already reads. */
