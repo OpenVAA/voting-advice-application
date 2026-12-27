@@ -87,11 +87,15 @@ async function expectAdvancing(video: Locator, after: number): Promise<void> {
   await expect.poll(() => currentTimeOf(video), { timeout: TIMEOUTS.slowPage }).toBeGreaterThan(after);
 }
 
-/** The vertical distance in px from the bottom of `above` to the top of `below`. */
+/** The vertical distance in px from the bottom of `above` to the top of `below`, both read in one call, so that a layout still moving as the video loads cannot change between the two reads. */
 async function gapBetween(above: Locator, below: Locator): Promise<number> {
-  const [aboveBox, belowBox] = [await above.boundingBox(), await below.boundingBox()];
-  if (!aboveBox || !belowBox) throw new Error('gapBetween: an element has no box');
-  return belowBox.y - (aboveBox.y + aboveBox.height);
+  return above.evaluate(
+    (aboveElement, belowElement) => {
+      if (!belowElement) throw new Error('gapBetween: the lower element is not in the page');
+      return belowElement.getBoundingClientRect().top - aboveElement.getBoundingClientRect().bottom;
+    },
+    await below.elementHandle()
+  );
 }
 
 test.describe('perm-content-pages: page heroes and trimmed sections', () => {
