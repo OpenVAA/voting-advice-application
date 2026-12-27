@@ -1353,40 +1353,6 @@ describe('SupabaseDataProvider', () => {
     });
   });
 
-  describe('startVoterSession', () => {
-    it.each([
-      [{ data: true, error: null }, true],
-      [{ data: false, error: null }, false],
-      [{ data: null, error: { message: 'boom' } }, true]
-    ])('answers %j with %s', async (response, admitted) => {
-      mockSupabase._mockRpcResponses['start_voter_session'] = response;
-
-      await expect(provider.startVoterSession()).resolves.toBe(admitted);
-    });
-
-    it('lets the visit in when the call takes too long', async () => {
-      const deadline = new AbortController();
-      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal);
-      mockSupabase.rpc.mockReturnValueOnce({
-        abortSignal: (signal: AbortSignal) =>
-          new Promise((resolve) => {
-            signal.addEventListener('abort', () =>
-              resolve({ data: null, error: { message: 'TimeoutError: signal timed out' } })
-            );
-          })
-      } as never);
-      const { result, records } = await withCapturedLogs(() => {
-        const answer = provider.startVoterSession();
-        deadline.abort();
-        return answer;
-      });
-      expect(result).toBe(true);
-      expect(records).toHaveLength(1);
-      expect(timeout).toHaveBeenCalledExactlyOnceWith(3000);
-      timeout.mockRestore();
-    });
-  });
-
   describe('getAppCustomization', () => {
     it('returns AppCustomization with localized publisherName string', async () => {
       mockSupabase._mockResponses['app_settings'] = {

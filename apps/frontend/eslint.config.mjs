@@ -48,7 +48,9 @@ const ADAPTER_BOUNDARY_ALLOWLIST = [
   // OIDC token verification: the identity provider's callback verifies the token `identity-callback` answers with.
   'src/routes/api/oidc/callback/+server.ts',
   // The callback's call to `identity-callback`, sent with the server secret.
-  'src/lib/server/auth/identityCallback.ts'
+  'src/lib/server/auth/identityCallback.ts',
+  // The visit count's call to `voter-session`, sent with the server secret.
+  'src/lib/server/voterSession.ts'
 ];
 
 /**

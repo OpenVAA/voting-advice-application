@@ -123,12 +123,12 @@ When all is ready, open **Settings**, choose **Project** and tick **Open to vote
 Whoever runs the service can give a project a plan, which sets limits and names the features it may use. A project without a plan has no limits and every feature. The Admin App tells you when a setting or a limit concerns you.
 
 - **Candidates and parties.** When their number is reached, no more can be added, and none can register. Those already there stay and can be edited. Parties count only when they use the Contestant App.
-- **Visits.** When the voters' visits are used up, new visitors see a page saying that the application is full instead of the questions and results. A visitor who was let in can go on.
+- **Visits.** One browser that opens the questions or results is one visit, until it is closed. The visits never close the application before your elections are over: visits past the number are counted and let in. After the elections, once the number is used up, new visitors see a page saying that the application is full instead of the questions and results.
 - **The days of the voter app** are counted from the first time you open it to voters. When they are over, voters see the page of a closed application.
 - **The days of candidates and parties** are counted from the first one who gets access. When they are over, they can read what they have written but not change it.
 - **Emails to many people.** An email that does not fit in what is left of the day's number is not sent. Sign-in links and other single emails always are.
 
-No limit closes the voter app on an election day or the day after it, and a plan can keep it open for a number of days before the election too. A setting that belongs to a feature outside the plan is kept but has no effect.
+The end of its days does not close the voter app on an election day or the day after it, and a plan can keep it open for a number of days before the election too. A setting that belongs to a feature outside the plan is kept but has no effect.
 
 ## Fill the project in with Excel
 

@@ -52,7 +52,7 @@ import {
   resultBody,
   resultStatus
 } from './requestContract.ts';
-import { presentsServerCredential, SERVER_CREDENTIAL_HEADER } from './serverCredential.ts';
+import { presentsServerCredential, SERVER_CREDENTIAL_HEADER } from '../_shared/serverCredential.ts';
 import { signInExistingAccount } from './signIn.ts';
 import { requireVerifyClaimBinding } from './verifyConfig.ts';
 import { actionLinkToken } from '../_shared/actionLink.ts';

@@ -41,6 +41,7 @@ const HOST_ROUTES: ReadonlyArray<HostRouteEntry> = Object.freeze([
   { routeId: ROUTE.ContestantAppIdentityProviderCentralCallback, below: false, servedOn: 'deployment' },
   { routeId: `${API_ROOT}/oidc`, below: true, servedOn: 'tenant' },
   { routeId: `${API_ROOT}/usage`, below: false, servedOn: 'tenant' },
+  { routeId: `${API_ROOT}/voter-session`, below: false, servedOn: 'tenant' },
   { routeId: ADMIN, below: true, servedOn: 'deployment' },
   { routeId: `${API_ROOT}/admin`, below: true, servedOn: 'deployment' },
   { routeId: ROUTE.AuthConfirm, below: false, servedOn: 'any' },

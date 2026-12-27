@@ -81,9 +81,6 @@ import type {
   QuestionRow
 } from './supabaseDataProvider.type';
 
-/** How long a voter waits for the visit to be counted, in milliseconds. */
-const VOTER_SESSION_TIMEOUT_MS = 3000;
-
 /** The answer of `project_locale_settings` for a project that has a row. */
 const ProjectLocaleSettingsSchema = z.object({
   defaultLocale: z.string().nullable(),
@@ -460,25 +457,6 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         return null;
       }
     })());
-  }
-
-  /**
-   * Count a visit to the project's questions and results through `start_voter_session`, and ask whether it may go on.
-   *
-   * Never rejects: a failed call, or one that takes longer than {@link VOTER_SESSION_TIMEOUT_MS}, is logged and lets the visit in.
-   * @returns `false` when the project has had all the visits it may have.
-   */
-  async startVoterSession(): Promise<boolean> {
-    try {
-      const { data, error } = await this.supabase
-        .rpc('start_voter_session', { p_project_id: this.projectId })
-        .abortSignal(AbortSignal.timeout(VOTER_SESSION_TIMEOUT_MS));
-      if (error) throw new Error(error.message);
-      return data !== false;
-    } catch (e) {
-      log.error('The visit could not be counted', { reason: e instanceof Error ? e.message : String(e) });
-      return true;
-    }
   }
 
   /**

@@ -203,7 +203,7 @@ const AXE_ROUTES: ReadonlyArray<AxeRoute> = [
     routeId: 'Elections',
     contentTestId: testIds.voter.full,
     settle: async (page) => {
-      await page.route('**/rest/v1/rpc/start_voter_session', (route) => route.fulfill({ json: false }));
+      await page.route('**/api/voter-session', (route) => route.fulfill({ json: { admitted: false } }));
       await walkVoterStages(page, ['constituencies']);
       const selectors = page.getByTestId(testIds.voter.constituencies.list).getByRole('combobox');
       const count = await selectors.count();

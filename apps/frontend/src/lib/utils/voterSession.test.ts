@@ -1,34 +1,40 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { configureLogger } from '@openvaa/app-shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { admitVoterSession } from './voterSession';
+import type { LogRecord } from '@openvaa/app-shared';
 
-const { startVoterSession, page } = vi.hoisted(() => ({
-  startVoterSession: vi.fn(),
-  page: { data: { projectId: 'A' } }
-}));
-vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider: () => ({ startVoterSession }) }));
-vi.mock('$app/state', () => ({ page }));
+const fetchMock = vi.fn<typeof fetch>();
+vi.stubGlobal('fetch', fetchMock);
+afterEach(() => fetchMock.mockReset());
 
-beforeEach(() => {
-  sessionStorage.clear();
-  startVoterSession.mockReset();
-  page.data.projectId = 'A';
-});
+/** Run `call` with the logger capturing, and answer its result with the records it wrote. */
+async function withCapturedLogs<TResult>(call: () => Promise<TResult>) {
+  const records: Array<LogRecord> = [];
+  configureLogger({ level: 'warn', sink: (record) => records.push(record) });
+  try {
+    return { result: await call(), records };
+  } finally {
+    configureLogger({ level: 'silent', sink: undefined });
+  }
+}
 
 describe('admitVoterSession', () => {
-  it('counts a visit once in a tab, for each project', async () => {
-    startVoterSession.mockResolvedValue(true);
-    await expect(admitVoterSession()).resolves.toBe(true);
-    await expect(admitVoterSession()).resolves.toBe(true);
-    expect(startVoterSession).toHaveBeenCalledTimes(1);
-
-    page.data.projectId = 'B';
-    await admitVoterSession();
-    expect(startVoterSession).toHaveBeenCalledTimes(2);
+  it.each([true, false])('answers what the server says: %s', async (admitted) => {
+    fetchMock.mockResolvedValue(Response.json({ admitted }));
+    await expect(admitVoterSession()).resolves.toBe(admitted);
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      '/api/voter-session',
+      expect.objectContaining({ method: 'POST', signal: expect.any(AbortSignal) })
+    );
   });
 
-  it('asks again after a visit that was not let in', async () => {
-    startVoterSession.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-    await expect(admitVoterSession()).resolves.toBe(false);
-    await expect(admitVoterSession()).resolves.toBe(true);
+  it.each([
+    ['refused', () => Promise.resolve(new Response(null, { status: 500 }))],
+    ['abandoned', () => Promise.reject(new DOMException('signal timed out', 'TimeoutError'))]
+  ])('lets the visit in when the call is %s, and logs it', async (_, answer) => {
+    fetchMock.mockImplementation(answer);
+    const { result, records } = await withCapturedLogs(admitVoterSession);
+    expect(result).toBe(true);
+    expect(records).toHaveLength(1);
   });
 });

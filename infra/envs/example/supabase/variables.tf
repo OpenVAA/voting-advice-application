@@ -132,7 +132,7 @@ variable "identity_provider_decryption_jwks" {
 }
 
 variable "identity_callback_server_secret" {
-  description = "The secret the frontend server sends to identity-callback, from TF_VAR_identity_callback_server_secret. Never written to terraform.tfvars. Used only when identity_provider is set, and then required, at least 32 characters. Sent to the function as IDENTITY_CALLBACK_SERVER_SECRET; the same value is the frontend task's parameter of that name, which the operator stores once and gives to both roots."
+  description = "The secret the frontend server sends to identity-callback and voter-session, from TF_VAR_identity_callback_server_secret. Never written to terraform.tfvars. Used only when identity_provider is set, and then required, at least 32 characters. Sent to the function as IDENTITY_CALLBACK_SERVER_SECRET; the same value is the frontend task's parameter of that name, which the operator stores once and gives to both roots."
   type        = string
   sensitive   = true
   default     = null

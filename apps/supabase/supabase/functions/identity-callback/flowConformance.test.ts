@@ -8,7 +8,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SERVER_CREDENTIAL_HEADER } from './serverCredential.ts';
+import { SERVER_CREDENTIAL_HEADER } from '../_shared/serverCredential.ts';
 import { BASE_CORS_HEADERS } from '../_shared/cors.ts';
 
 const RAW_INDEX_SOURCE = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');

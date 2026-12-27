@@ -465,6 +465,12 @@ verify_jwt = false
 # `supabase functions deploy` reads this setting, so a deploy needs no flag for it.
 verify_jwt = false
 
+[functions.voter-session]
+# The gateway does not verify a JWT for this function. The function refuses every caller that
+# does not send the frontend server's secret.
+# `supabase functions deploy` reads this setting, so a deploy needs no flag for it.
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

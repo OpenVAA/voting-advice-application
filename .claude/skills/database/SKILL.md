@@ -32,7 +32,7 @@ each. A count is a snapshot: re-run its command before relying on it.
   whether each invited entity is confirmed and which nominations it holds, `claim_invitations`
   fulfils, and an open candidate or organization invitation is honoured only under a registration mode
   its project allows for that type (RLS and Auth Patterns § 10)
-- 5 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `support-notify`
+- 6 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `support-notify`, `voter-session`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
 - 132 pgTAP files: 131 declare plans summing to 6123, and `00-helpers.test.sql` runs its 9 smoke tests
   under `no_plan()` (117,728 lines in all; a run on a freshly reset database reads `Files=132, Tests=6132`)
@@ -1332,7 +1332,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
 ## Service Patterns
 
 1. **Edge Function pattern**: 5 Edge Functions in `apps/supabase/supabase/functions/`:
-   `account-access`, `contestant-admin`, `identity-callback`, `mass-mail` and `support-notify`. No function decides authority in
+   `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `support-notify` and `voter-session`. No function decides authority in
    TypeScript and none reads the token's `grants` claim.
    - **A function that acts for a signed-in caller asks `public.user_can` through the caller's OWN
      token**, via `apps/supabase/supabase/functions/_shared/callerAuthority.ts`
@@ -1414,9 +1414,13 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      another account holds (422 `email_exists`), outside these slots; that oracle is ACCEPTED as a
      residual (no auth hook runs before a user's own email change; a hosted project's per-IP limit
      on `/auth/v1/user` applies).
+   - `voter-session`: answers the FRONTEND SERVER ALONE, by the same header and secret as
+     `identity-callback`. Body `{ project_id }`; it calls the service-role-only
+     `start_voter_session` (114) and answers `{ admitted }`. The server calls it once per browser
+     session (`/api/voter-session`); the count refuses nobody before `private.elections_over`.
    - `identity-callback`: answers the FRONTEND SERVER ALONE. A request without the
      `x-identity-callback-secret` header, or with a value other than
-     `IDENTITY_CALLBACK_SERVER_SECRET` (constant-time compare, `serverCredential.ts`), is answered
+     `IDENTITY_CALLBACK_SERVER_SECRET` (constant-time compare, `_shared/serverCredential.ts`), is answered
      401 `refused` before the body, the configuration or the token is read. Body:
      `{ id_token, project_id (uuid, required), intent?, entity_type? }`; the project comes from the REQUEST
      and the function reads none from its environment. It verifies the JWE/JWT and, BEFORE any
@@ -2275,7 +2279,7 @@ migrations and `seed.sql`:
 | planned pgTAP assertions | 5147 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
 | pgTAP run | `Files=108, Tests=5156`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
 | lines of the pgTAP files | 102,432 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
-| Edge Function directories | 5: `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `support-notify` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
+| Edge Function directories | 6: `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `support-notify`, `voter-session` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
 
 The dated entries below keep the counts of their own dates. No other count was re-measured.
 

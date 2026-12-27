@@ -397,6 +397,11 @@ The functions under `supabase/functions/`:
   Reply-To only when it is verified; `support_ticket_notification_sent` or
   `support_ticket_notification_failed` records the outcome. Reads the mode variables, `SITE_URL`,
   `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`.
+- **`voter-session`** — **server-only**. Counts one visit to a project's questions and results through
+  the service-role-only `start_voter_session` and answers `{ admitted }`. The frontend server calls
+  it once for each browser session, with the same `x-identity-callback-secret` as
+  `identity-callback`, and every other caller is refused with 401. Reads
+  `IDENTITY_CALLBACK_SERVER_SECRET` alone.
 
 **`support-notify` and `verify_jwt`.** `config.toml` sets `[functions.support-notify] verify_jwt =
 false`, as for `identity-callback`: the key the trigger presents is whatever `storage_config` holds,
@@ -425,7 +430,7 @@ for a project is one JSON object carrying that `project`; the docs site's Edge F
 
 `contestant-admin` verifies the caller before creating a `service_role`
 client: first `auth.getUser()` against the caller's token, then `public.user_can` asked through
-the caller's own token (`callerAuthority.ts`). `identity-callback` checks the server's credential;
+the caller's own token (`callerAuthority.ts`). `identity-callback` and `voter-session` check the server's credential;
 `support-notify` and `mass-mail` check that the caller presents a service-role key, before they read the body;
 `account-access` has no caller check by design except for `confirm-address`.
 `identity-callback` is reached only through the frontend server, and its trust anchor is the

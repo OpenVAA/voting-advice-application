@@ -4,7 +4,7 @@
 
 Provides the data used by the located – i.e. those requiring the elections and constituencies to be selected – parts of voter app to the `dataRoot`, which are loaded by `+layout.ts`.
 
-Counts the visit once in a browser tab. When the project has had all the visits it may have, shows a page saying so in place of the content.
+Asks the server to count the visit, which it does once for a browser. When the project has had all the visits it may have, shows a page saying so in place of the content.
 
 Displays a warning if the selected constituency does not have nominations in all of the selected elections.
 
