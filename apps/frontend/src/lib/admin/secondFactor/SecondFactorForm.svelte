@@ -103,7 +103,7 @@ Accesses the component context for its translations, and the account's second fa
         <li>
           {t('adminApp.secondFactor.form.stepScan')}
           <img
-            class="my-md p-md mx-auto bg-white"
+            class="qr my-md p-md mx-auto"
             src={enrollment.qrCode}
             width="200"
             height="200"
@@ -153,3 +153,10 @@ Accesses the component context for its translations, and the account's second fa
       data-testid="second-factor-submit" />
   {/if}
 </form>
+
+<style>
+  /* A QR code is scanned dark on light, whatever the theme. */
+  .qr {
+    background: #fff;
+  }
+</style>

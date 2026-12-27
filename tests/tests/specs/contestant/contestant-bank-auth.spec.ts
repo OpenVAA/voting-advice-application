@@ -316,9 +316,8 @@ test.describe('candidate bank authentication', { tag: ['@bank-auth'] }, () => {
       p_actor: userId
     });
     expect(revealError).toBeNull();
-    expect(revealed).toMatchObject({
-      personal_identifiers: { identity_code: TEST_IDENTITY.hetu, birth_date: TEST_IDENTITY.birthdate }
-    });
+    expect(revealed).toMatchObject({ personal_identifiers: { birth_date: TEST_IDENTITY.birthdate } });
+    expect(JSON.stringify(revealed), 'the identity code is kept nowhere').not.toContain(TEST_IDENTITY.hetu);
     expect(await registeredOrganizationOf(answer.body.token, OPEN_PROJECT_ID)).toBeUndefined();
   });
 

@@ -29,7 +29,6 @@
       }
     },
     "fields": {
-      "identity_code": "Personbeteckning",
       "birth_date": "Födelsedatum",
       "other": "En annan identifierare från bankinloggningen",
       "external_id": "Externt id",
@@ -190,16 +189,6 @@
       }
     ],
     "unidentified": {
-      "identity_code": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 kandidat här har ingen personbeteckning ännu",
-            "count=*": "{count} kandidater här har ingen personbeteckning ännu"
-          }
-        }
-      ],
       "birth_date": [
         {
           "declarations": ["input count"],

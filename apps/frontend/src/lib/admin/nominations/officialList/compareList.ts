@@ -31,7 +31,7 @@ import type {
 const MAX_SUGGESTIONS = 5;
 
 /** The identifiers that name a person by themselves. */
-const UNIQUE_KINDS = ['identity_code', 'other'] as const;
+const UNIQUE_KINDS = ['other'] as const;
 
 export type CompareInput = {
   rows: ReadonlyArray<ListRow>;

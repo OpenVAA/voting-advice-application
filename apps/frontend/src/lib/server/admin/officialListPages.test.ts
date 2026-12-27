@@ -66,7 +66,7 @@ describe('matchListIdentifiers', () => {
   it('logs no identifier when the look-up fails', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const writer = writerWith({ matchIdentifiers: vi.fn().mockResolvedValue({ type: 'failure', code: 'XX000' }) });
-    const reply = await matchListIdentifiers(writer, formOf({ kind: 'identity_code', values: '["010190-999X"]' }));
+    const reply = await matchListIdentifiers(writer, formOf({ kind: 'other', values: '["010190-999X"]' }));
     expect(reply).toMatchObject({ status: 500 });
     expect(JSON.stringify([logged.mock.calls, reply])).not.toContain('999X');
   });

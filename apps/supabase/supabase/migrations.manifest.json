@@ -284,6 +284,10 @@
     {
       "file": "00070_admin_second_factor.sql",
       "sha256": "e541d6c937ad50a9d37ef13e29b13fb206625548da0076af2d911f6fe5d658ac"
+    },
+    {
+      "file": "00071_no_identity_codes.sql",
+      "sha256": "c181648dcae85ea7e19ac9873d1fd388706656214f8e0280d1d51e6b34a1e794"
     }
   ]
 }

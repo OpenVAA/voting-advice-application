@@ -29,7 +29,6 @@
       }
     },
     "fields": {
-      "identity_code": "Personal identity code",
       "birth_date": "Birth date",
       "other": "Another identifier of the bank sign-in",
       "external_id": "External id",
@@ -190,16 +189,6 @@
       }
     ],
     "unidentified": {
-      "identity_code": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 candidate here has no personal identity code yet",
-            "count=*": "{count} candidates here have no personal identity code yet"
-          }
-        }
-      ],
       "birth_date": [
         {
           "declarations": ["input count"],

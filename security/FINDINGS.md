@@ -326,6 +326,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-032 Personal identity codes are kept readable for every bank sign-in — Medium
 
+**Status: fixed on the audit branch (migration `00071_no_identity_codes.sql`), by the operator's decision of 2026-12-27.** The bank sign-in reads and stores the birth date alone. The storing function drops an identity code it is given, the table refuses the kind, the official list is no longer matched by identity codes, and a column of them in an uploaded list is suggested for nothing. The migration deletes the codes already stored, at each deployment's next update, and they cannot be restored. _Left open:_ the provider's token still carries the code in transit, and whether Idura can be set not to send it has to be asked of Idura; the birth date is still stored readable in every project, whether or not it uses the official list; Finnish lists give the age on election day, which the comparison does not use yet.
+
 **Fails:** GDPR Articles 5(1)(c), 32 and 87; Finnish Data Protection Act § 29 (to be read by a lawyer).
 
 **What.** At each bank sign-in the function stores the personal identity code or birth date in `private.identity_identifiers.value` as plain text (`506-invitation-rpcs.sql:1601`), for matching the official nomination list. It does so in every project, whether or not the project uses that list, and the value stays until the account is deleted, which the application never does (F-031). The table is closed to every API role and only definer functions read it.

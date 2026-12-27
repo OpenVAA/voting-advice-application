@@ -129,7 +129,7 @@ describe('Idura provider', () => {
     it('has authConfig with Idura claim mappings', () => {
       expect(iduraProvider.authConfig).toEqual({
         identityMatchProp: 'sub',
-        extractClaims: ['birthdate', 'hetu', 'country'],
+        extractClaims: ['birthdate', 'country'],
         firstNameProp: 'given_name',
         lastNameProp: 'family_name'
       });
@@ -325,7 +325,7 @@ describe('Idura provider', () => {
           firstName: 'Pekka',
           lastName: 'Lahtinen',
           identifier: 'idura-subject-123',
-          extractedClaims: { birthdate: '1978-11-30', hetu: '301178-123X', country: 'FI' }
+          extractedClaims: { birthdate: '1978-11-30', country: 'FI' }
         }
       });
     });

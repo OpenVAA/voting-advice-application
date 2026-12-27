@@ -29,7 +29,6 @@
       }
     },
     "fields": {
-      "identity_code": "Personnummer",
       "birth_date": "Fødselsdato",
       "other": "En anden identifikator fra banklogin",
       "external_id": "Eksternt id",
@@ -190,16 +189,6 @@
       }
     ],
     "unidentified": {
-      "identity_code": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 kandidat her har endnu ikke noget personnummer",
-            "count=*": "{count} kandidater her har endnu ikke noget personnummer"
-          }
-        }
-      ],
       "birth_date": [
         {
           "declarations": ["input count"],

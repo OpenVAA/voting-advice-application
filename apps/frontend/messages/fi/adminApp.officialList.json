@@ -29,7 +29,6 @@
       }
     },
     "fields": {
-      "identity_code": "Henkilötunnus",
       "birth_date": "Syntymäaika",
       "other": "Muu pankkitunnistautumisen tunniste",
       "external_id": "Ulkoinen tunniste",
@@ -190,16 +189,6 @@
       }
     ],
     "unidentified": {
-      "identity_code": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 ehdokkaalla ei ole täällä vielä henkilötunnusta",
-            "count=*": "{count} ehdokkaalla ei ole täällä vielä henkilötunnusta"
-          }
-        }
-      ],
       "birth_date": [
         {
           "declarations": ["input count"],

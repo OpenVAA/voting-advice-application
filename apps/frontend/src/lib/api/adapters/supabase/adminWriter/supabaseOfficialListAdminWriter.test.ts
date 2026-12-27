@@ -65,17 +65,17 @@ describe('matchIdentifiers', () => {
   it('answers whom the values name', async () => {
     const match = { matches: [{ index: 0, ids: ['c'] }], unidentified: ['d'] };
     answer(match);
-    expect(await writer.matchIdentifiers('identity_code', [CODE])).toEqual({ type: 'success', ...match });
+    expect(await writer.matchIdentifiers('other', [CODE])).toEqual({ type: 'success', ...match });
     expect(rpc).toHaveBeenCalledWith('admin_match_identifiers', {
       p_project_id: TEST_PROJECT_ID,
-      p_kind: 'identity_code',
+      p_kind: 'other',
       p_values: [CODE]
     });
   });
 
   it('logs a failure without a value', async () => {
     answer(null, '57014');
-    expect(await writer.matchIdentifiers('identity_code', [CODE])).toEqual({ type: 'failure' });
+    expect(await writer.matchIdentifiers('other', [CODE])).toEqual({ type: 'failure' });
     expect(warn).toHaveBeenCalled();
     expect(JSON.stringify(warn.mock.calls)).not.toContain(CODE);
   });

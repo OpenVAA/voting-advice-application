@@ -1587,7 +1587,7 @@ FROM
 --------------------------------------------------------------------------------
 -- identity_identifiers: what an identity provider said of an account's holder that an official nomination list can name
 --
--- One row per account and kind: `identity_code`, the personal identity code; `birth_date`; `other`, any other identifier a provider's configuration names. `value` is as the provider sent it. `match_key` is what a list's value is compared with, so that notations of one identifier are equal. An account that signed in before the provider's identifiers were kept has no row until its next sign-in. The rows go with the account.
+-- One row per account and kind: `birth_date`; `other`, any other identifier a provider's configuration names. A personal identity code is never kept: the kind `identity_code` of the enum is refused by the table. `value` is as the provider sent it. `match_key` is what a list's value is compared with, so that notations of one identifier are equal. An account that signed in before the provider's identifiers were kept has no row until its next sign-in. The rows go with the account.
 --
 -- Personal data. Only identity_identifiers_store below, admin_identifier_reveal (508-admin-contestant-service-rpcs.sql) and admin_match_identifiers (522-official-list-rpcs.sql) touch it: row-level security is enabled with no policy and every API role's privileges are revoked. The reveal alone answers a value; a match of admin_match_identifiers confirms the value asked, and each of the two records whose identifiers it told.
 --------------------------------------------------------------------------------
@@ -1604,7 +1604,8 @@ CREATE TABLE private.identity_identifiers (
   value text NOT NULL,
   match_key text GENERATED ALWAYS AS (private.identifier_key (value)) STORED,
   updated_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (user_id, kind)
+  PRIMARY KEY (user_id, kind),
+  CONSTRAINT identity_identifiers_no_identity_code CHECK (kind <> 'identity_code')
 );
 
 CREATE INDEX idx_identity_identifiers_match_key ON private.identity_identifiers (kind, match_key);
@@ -1621,7 +1622,7 @@ FROM
 --------------------------------------------------------------------------------
 -- identity_identifiers_store: keep the identifiers an identity provider's sign-in gave
 --
--- p_identifiers is `{ "<kind>": <text> }`, each text of 1 to 64 characters. A given kind replaces the stored one, and a kind left out keeps it. p_match_value is the identity's match value, which the account must hold.
+-- p_identifiers is `{ "<kind>": <text> }`, each text of 1 to 64 characters. A given kind replaces the stored one, and a kind left out keeps it. An `identity_code` is accepted and not kept. p_match_value is the identity's match value, which the account must hold.
 --
 -- Refusals, each with nothing written and no value in the message: 22023 for another shape, 42501 for an account that does not hold the match value.
 --
@@ -1652,6 +1653,7 @@ BEGIN
 
   INSERT INTO private.identity_identifiers AS i (user_id, kind, value)
   SELECT p_user_id, g.kind::public.identity_identifier_kind, g.value FROM jsonb_each_text(p_identifiers) AS g (kind, value)
+  WHERE g.kind <> 'identity_code'
   ON CONFLICT (user_id, kind) DO UPDATE
   SET value = EXCLUDED.value, updated_at = now()
   WHERE i.value <> EXCLUDED.value;

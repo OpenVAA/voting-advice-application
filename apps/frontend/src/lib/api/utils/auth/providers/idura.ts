@@ -7,7 +7,7 @@
  * - **Token exchange:** `private_key_jwt` client assertion (RFC 7523) with RS256-signed JWT
  *   containing `iss`, `sub`, `aud` (token endpoint), `exp` (5min), and unique `jti`, with the PKCE code verifier.
  * - **Claims extraction:** JWE decrypt (RSA-OAEP-256) + JWT verify with the Finnish Trust Network
- *   claim mapping in `IDURA_FTN_AUTH_CONFIG` (`sub` for identity, plus `hetu` and `country`).
+ *   claim mapping in `IDURA_FTN_AUTH_CONFIG` (`sub` for identity, plus `birthdate` and `country`).
  */
 
 import * as jose from 'jose';
@@ -30,15 +30,15 @@ import type {
 /**
  * Idura claim mapping for Finnish Trust Network authentication.
  *
- * Idura Finnish Trust Network authentication returns a stable `sub` claim as the primary identifier. Additional Finnish-specific claims (`birthdate`, `hetu`, `country`) are extracted and returned to the caller, and stored nowhere. `identityMatchProp` names the claim used to match a returning user to their existing account and MUST be unique per person -- see `AuthConfig.identityMatchProp` in `types.ts` for what goes wrong when it is not.
+ * Idura Finnish Trust Network authentication returns a stable `sub` claim as the primary identifier. Two further claims (`birthdate`, `country`) are extracted and returned to the caller, and stored nowhere. The personal identity code the provider sends (`hetu`) is not read. `identityMatchProp` names the claim used to match a returning user to their existing account and MUST be unique per person -- see `AuthConfig.identityMatchProp` in `types.ts` for what goes wrong when it is not.
  *
  * - Identity matching: `sub` (stable OIDC subject identifier)
  * - Name claims: Standard OIDC `given_name` and `family_name`
- * - Extra claims: `birthdate`, `hetu` (Finnish personal identity code), `country`
+ * - Extra claims: `birthdate`, `country`
  */
 export const IDURA_FTN_AUTH_CONFIG: AuthConfig = {
   identityMatchProp: 'sub',
-  extractClaims: ['birthdate', 'hetu', 'country'],
+  extractClaims: ['birthdate', 'country'],
   firstNameProp: 'given_name',
   lastNameProp: 'family_name'
 };

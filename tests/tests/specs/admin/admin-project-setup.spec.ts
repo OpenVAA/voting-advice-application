@@ -140,13 +140,13 @@ const OFFICIAL_LIST = csv(
   ';'
 );
 
-/** An official list with identity codes, which no candidate has, and a party that is not in the project. */
+/** An official list with identifiers, which no candidate has, and a party that is not in the project. */
 const LIST_WITH_UNKNOWNS = csv(
   'official-with-unknowns.csv',
   [
-    ['Nimi', 'Henkilötunnus', 'Vaalipiiri', 'Puolue', 'Ehdokasnumero'],
-    ['Saarinen Aino', '010190-900X', 'North district', 'Harbour Party', '12'],
-    ['Holm Bertil', '020285-901Y', 'North district', 'Quayside League', '13']
+    ['Nimi', 'Tunniste', 'Vaalipiiri', 'Puolue', 'Ehdokasnumero'],
+    ['Saarinen Aino', 'REG-900X', 'North district', 'Harbour Party', '12'],
+    ['Holm Bertil', 'REG-901Y', 'North district', 'Quayside League', '13']
   ],
   ';'
 );
@@ -159,10 +159,10 @@ async function compareOfficialList(page: Page, file: ImportFile): Promise<void> 
   await list.compare();
 }
 
-/** Compare the list with unknowns and open the candidates it could not compare by identity code. */
+/** Compare the list with unknowns and open the candidates it could not compare by identifier. */
 async function openListDetails(page: Page): Promise<void> {
   await compareOfficialList(page, LIST_WITH_UNKNOWNS);
-  await createAdminOfficialList(page).openWithoutIdentityCode();
+  await createAdminOfficialList(page).openWithoutIdentifier();
 }
 
 /** The import dialog of the contestants list. */

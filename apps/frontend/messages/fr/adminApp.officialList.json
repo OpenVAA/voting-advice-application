@@ -29,7 +29,6 @@
       }
     },
     "fields": {
-      "identity_code": "Numéro d’identification personnel",
       "birth_date": "Date de naissance",
       "other": "Autre identifiant de la connexion bancaire",
       "external_id": "Identifiant externe",
@@ -190,16 +189,6 @@
       }
     ],
     "unidentified": {
-      "identity_code": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=1": "1 candidat ici n’a pas encore de numéro d’identification personnel",
-            "count=*": "{count} candidats ici n’ont pas encore de numéro d’identification personnel"
-          }
-        }
-      ],
       "birth_date": [
         {
           "declarations": ["input count"],

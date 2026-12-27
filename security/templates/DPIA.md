@@ -9,7 +9,6 @@ For the controller of a deployment (GDPR Article 35). An assessment is very like
    - a voter's political opinions revealed through usage events, a shared device (F-024) or a third party (F-023);
    - a candidate's account taken over and their published opinions changed (F-010, F-011, F-016);
    - voters misled by content a contestant or a model placed in the application (F-002, F-027);
-   - personal identity codes exposed (F-032);
    - data kept after the election (F-031);
    - minors' data collected on consent they cannot give (F-035).
      For each: likelihood, severity, existing measures, residual risk.

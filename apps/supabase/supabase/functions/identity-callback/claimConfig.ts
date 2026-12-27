@@ -26,7 +26,7 @@ export interface ProviderClaimConfig {
 }
 
 /** The kinds of personal identifier `public.identity_identifiers_store` keeps. */
-export const IDENTIFIER_KINDS = ['identity_code', 'birth_date', 'other'] as const;
+export const IDENTIFIER_KINDS = ['birth_date', 'other'] as const;
 export type PersonalIdentifierKind = (typeof IDENTIFIER_KINDS)[number];
 
 /** The longest identifier `public.identity_identifiers_store` takes. */
@@ -53,7 +53,7 @@ export const PROVIDER_CONFIGS = {
     identityMatchProp: 'sub',
     firstNameProp: 'given_name',
     lastNameProp: 'family_name',
-    identifierProps: { identity_code: 'hetu', birth_date: 'birthdate' }
+    identifierProps: { birth_date: 'birthdate' }
   }
 } satisfies Record<ProviderKeyword, ProviderClaimConfig>;
 
