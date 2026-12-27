@@ -696,8 +696,8 @@ without changing an upstream file. The three workflows, and the local action
 
 A deployment serves one domain. `tenant_zone` is one optional input that makes the same service
 answer for every subdomain of a zone as well, so that one deployment can serve one host per
-project. It is unset in every tracked variable file, and a deployment that leaves it unset is
-unchanged in every root.
+project. Of the tracked variable files only the bootstrap root's map sets it, for one entry. A
+deployment that leaves it unset is unchanged in every root.
 
 The value is a bare lower-case DNS name: the deployment's `domain` itself or a name under it, such as
 `vaa.<domain>`, and so a name in the hosted zone the dns-mail root already created. It needs no

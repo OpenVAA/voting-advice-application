@@ -5,7 +5,8 @@
  * in an export, a component's props, a writer method, a reserved name or the contract page without copying the tree.
  * The reservation half is checked against temporary git checkouts holding only the paths it reads: one shaped like
  * upstream with each reserved name planted, and one shaped like a downstream, which must pass with the reservations
- * skipped and fail on every reserved path once its marker is gone.
+ * skipped and fail on every reserved path once its marker is gone. The downstream-shaped one also fails on an import of
+ * its `instance/admin/` that the contract does not allow.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -223,7 +224,7 @@ describe('the surface comparison', () => {
   it(
     'finds an outcome a writer method newly answers',
     async () => {
-      const file = join(FRONTEND, 'src/lib/api/adapters/supabase/adminWriter/supabaseAccountAdminWriter.ts');
+      const file = join(FRONTEND, 'src/lib/api/adapters/supabase/adminWriter/accountAdminOutcomes.ts');
       const findings = await findingsWith({
         [file]: planted(
           file,
@@ -355,6 +356,35 @@ describe('the reservations', () => {
     const { code, out } = await reservationsWith(DOWNSTREAM_FILES);
     expect(code, out.join('\n')).toBe(0);
     expect(out).toContain(RESERVATIONS_SKIPPED);
+  });
+
+  it('accepts the public modules, the framework and relative paths inside the overlay in a downstream', async () => {
+    const { code, out } = await reservationsWith({
+      ...DOWNSTREAM_FILES,
+      'instance/admin/pages/x/Page.svelte':
+        "<script lang=\"ts\">\n  import { t } from '$extension';\n  import { onMount } from 'svelte';\n  import { page } from '$app/state';\n  import { rows } from '../../lib/rows';\n</script>\n",
+      'instance/admin/pages/x/page.server.ts':
+        "import { createAdminWriter } from '$extension-server';\nimport { fail } from '@sveltejs/kit';\n",
+      'instance/admin/lib/rows.ts': 'export const rows = [];\n'
+    });
+    expect(code, out.join('\n')).toBe(0);
+  });
+
+  it('names each import of a downstream overlay the contract does not allow, and reads no file outside admin/', async () => {
+    const { code, out } = await reservationsWith({
+      ...DOWNSTREAM_FILES,
+      'instance/admin/pages/x/Page.svelte':
+        '<script lang="ts">\n  import Button from \'#lib/components/button/Button.svelte\';\n</script>\n',
+      'instance/admin/lib/a.ts': "export { b } from '../../../apps/frontend/src/lib/b';\n",
+      'instance/admin/lib/c.ts': "const d = await import('zod');\n",
+      'instance/tests/e.test.ts': "import { test } from 'vitest';\n"
+    });
+    expect(code).toBe(1);
+    expect(out.filter((line) => line.startsWith('downstream_contract: imports: ')).sort()).toEqual([
+      "downstream_contract: imports: instance/admin/lib/a.ts imports '../../../apps/frontend/src/lib/b', which the contract does not allow",
+      "downstream_contract: imports: instance/admin/lib/c.ts imports 'zod', which the contract does not allow",
+      "downstream_contract: imports: instance/admin/pages/x/Page.svelte imports '#lib/components/button/Button.svelte', which the contract does not allow"
+    ]);
   });
 
   it('names every reserved path of the same checkout once its marker is gone', async () => {

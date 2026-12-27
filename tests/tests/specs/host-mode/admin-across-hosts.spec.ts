@@ -20,7 +20,7 @@ import {
   SIGN_IN_LINK_EMAIL_SUBJECT
 } from '../../utils/invitationConstants';
 import { openMailedLink } from '../../utils/mailedLink';
-import { messageOf } from '../../utils/messages';
+import { fillMessage, messageOf } from '../../utils/messages';
 import { centralOriginFromEnv, runOriginFromEnv } from '../../utils/runOrigin';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
@@ -341,13 +341,18 @@ test('admin across hosts: a person invited to an account with no project creates
   await page.getByTestId(start.name).fill('First project');
   await expect(page.getByTestId(start.subdomain), 'a subdomain suggested from the name').toHaveValue('first-project');
   const subdomainStatus = page.getByTestId(`${start.subdomain}-status`);
-  await expect(subdomainStatus).toContainText('first-project.localhost');
-  await page.getByTestId(start.subdomain).fill('admin');
-  await expect(subdomainStatus, 'a reserved one, before the form is sent').toContainText('admin.localhost');
-  await page.getByTestId(start.create).click();
-  await expect(page.getByTestId(start.page)).toContainText(
-    messageOf('adminApp.start', 'refusals.reserved-label', LOCALE)
+  await expect(subdomainStatus).toHaveText(
+    fillMessage(messageOf('adminApp.common', 'subdomain.available', LOCALE), { host: 'first-project.localhost' })
   );
+  await page.getByTestId(start.subdomain).fill('admin');
+  const reserved = fillMessage(messageOf('adminApp.common', 'subdomain.reserved-label', LOCALE), {
+    host: 'admin.localhost'
+  });
+  await expect(subdomainStatus, 'a reserved one, before the form is sent').toHaveText(reserved);
+  await page.getByTestId(start.create).click();
+  await expect(page.getByTestId(start.subdomain), 'the refused subdomain').toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByTestId(start.page)).toContainText(reserved);
+  await expect(page.getByTestId(start.subdomain), 'a refusal moves focus to its field').toBeFocused();
   await expect(page.getByTestId(start.name), 'a refusal keeps what was typed').toHaveValue('First project');
   await page.getByTestId(start.subdomain).fill(START_LABEL);
   await page.getByTestId(start.create).click();

@@ -5,23 +5,26 @@
 /** The per-request admin writer factory, the writer it returns, the read of the caller's projects, and the page sizes, arguments and outcomes of the writer methods the contract names. */
 export {
   type AccountLimits,
-  type AccountOperationOutcome,
   type AccountPeopleOutcome,
   ACCOUNTS_PAGE_SIZE,
   type AccountsOutcome,
   type AccountsQuery,
   type AddProjectSubdomainOutcome,
   type AdminWriter,
+  type AnswerCountsOutcome,
+  type CollectionRowsOutcome,
   type CreateAccountOutcome,
   createAdminWriter,
   type CreateProjectOptions,
   type CreateProjectOutcome,
+  type DeleteAccountInvitationOutcome,
   type DeleteInvitationOutcome,
   type DeleteProjectOutcome,
   type InviteAccountAdminOutcome,
   type InviteProjectMemberOutcome,
   listCallerProjects,
   type MailAdminInvitationOutcome,
+  type OperatorWriteOutcome,
   PENDING_TASKS_PAGE_SIZE,
   type PendingTasksAcrossOutcome,
   type PendingTasksAcrossQuery,
@@ -39,9 +42,11 @@ export {
   type ProjectsOverviewOutcome,
   type ProjectsOverviewQuery,
   type ProjectTemplatesOutcome,
+  type QuestionsAndCategoriesOutcome,
   type RenameOutcome,
   type RevokeAccountAdminOutcome,
   type RevokeGrantOutcome,
+  type SetProjectExtrasOutcome,
   type SetProjectFeaturesOutcome,
   type SetProjectLocalesOutcome,
   type SetProjectStatusOutcome,
@@ -52,13 +57,17 @@ export {
   SUPPORT_TICKETS_PAGE_SIZE,
   type SupportTicketsAcrossOutcome,
   type SupportTicketsAcrossQuery,
-  type UserProjectsOutcome,
-  type WithdrawAccountInvitationOutcome
+  type SuspendAccountOutcome,
+  type UserProjectsOutcome
 } from '#lib/api/adminWriter.ts';
 /** The write of a project's offered locales that this server's next request already reads. */
 export { setProjectLocalesAndRefresh } from '#lib/server/i18n/setProjectLocales.ts';
 /** The gated Admin App form action and its refusal body. */
 export { type AdminActionFailure, adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
+/** The address where a person invited to the Admin App asks for a sign-in link. */
+export { adminSignInLinkUrl } from '#lib/server/admin/adminSignInLinkUrl.ts';
+/** Whether a project can be set up with the setup wizard by the caller. */
+export { setupOffer, type SetupState } from '#lib/server/admin/projectSetup.ts';
 /** The failures an Admin App form action answers. */
 export { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 /** The export and import of a project's content by a writer of that project. */
@@ -87,5 +96,5 @@ export {
   projectTemplateSource,
   type ProjectTemplateSourceOutcome,
   publishProjectTemplate,
-  type PublishTemplateOutcome
+  type PublishProjectTemplateOutcome
 } from '#lib/server/admin/projectTemplate.ts';

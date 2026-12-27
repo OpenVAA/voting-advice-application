@@ -11,23 +11,45 @@ export { t } from './translate';
 export { locales as supportedLocales } from '#lib/i18n/index.ts';
 /** The locale the page is shown in, to format a date or a number with. */
 export { getLocale } from '#lib/i18n/index.ts';
+/** The value of a text stored by locale, picked for a locale as the rest of the app picks it. */
+export { pickLocalized } from '@openvaa/core';
+/** The deployment's contact address. */
+export { contactEmail } from './contactEmail';
 /** The feature keywords a project may have. */
 export { FEATURE_KEYWORDS } from '@openvaa/app-shared';
+/** The statuses a project can have. */
+export { PROJECT_STATUSES } from '@openvaa/app-shared';
+/** The actions a project's history can hold. */
+export { PROJECT_AUDIT_ACTIONS } from '@openvaa/app-shared';
 /** The numbers a plan can limit and the features it can leave out. */
 export { PLAN_FEATURES, PLAN_LIMITS } from '@openvaa/app-shared';
+
+/** The page and the search text a list's address carries, and the number of pages of a list. */
+export { pageCount, pageParam, searchParam } from '#lib/admin/utils/urlList.ts';
+/** Whether a value is a uuid in the lower-case form the database writes. */
+export { isCanonicalUuid } from '#lib/utils/uuid.ts';
+/** The addresses of a project's pending tasks and of one of its support tickets. */
+export { pendingTasksHref, supportTicketHref } from './queueHrefs';
 
 /** The Admin App page frame: a `<main>` with the page's heading and content. */
 export { AdminPage, type AdminPageProps } from '#lib/admin/components/page/index.ts';
 /** The Admin App table and its column definition. */
 export { type AdminColumn, AdminTable, type AdminTableProps } from '#lib/admin/components/table/index.ts';
+/** The Admin App list: a filter bar, the table, its total and its pages. */
+export { CollectionList, type CollectionListProps } from '#lib/admin/components/collectionList/index.ts';
 /** The Admin App table's pagination control. */
 export { Pagination, type PaginationProps } from '#lib/admin/components/table/index.ts';
 /** The Admin App status banner. */
 export { StatusBanner, type StatusBannerProps } from '#lib/admin/components/statusBanner/index.ts';
 /** The Admin App empty-state message. */
 export { EmptyState, type EmptyStateProps } from '#lib/admin/components/emptyState/index.ts';
-/** The Admin App labelled form field. */
-export { FormField, type FormFieldProps } from '#lib/admin/components/formField/index.ts';
+/** The Admin App labelled form field and group of checkboxes. */
+export {
+  CheckboxGroup,
+  type CheckboxGroupProps,
+  FormField,
+  type FormFieldProps
+} from '#lib/admin/components/formField/index.ts';
 /** The Admin App field for a project's subdomain, which suggests one and says while typing whether it is free. */
 export { SubdomainField, type SubdomainFieldProps } from '#lib/admin/components/subdomainField/index.ts';
 /** The Admin App dialog and its confirmation variant. */

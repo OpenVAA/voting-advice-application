@@ -256,6 +256,15 @@ export class ViolationFixture {
     );
   }
 
+  /** REPORTED by check 7: an invocation without a project term whose `operation` is not listed in `PROJECTLESS_OPERATIONS`. */
+  unlistedOperationMissingProjectTerm(): Promise<unknown> {
+    return invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('account-access', {
+        body: { operation: 'probe_unlisted', invitationId: 'i' }
+      })
+    );
+  }
+
   /** REPORTED by check 7: an Edge Function that keeps its disposition's promise but is invoked without `invokeWithEdgeRuntimeRetry`. */
   unwrappedInvocation(): Promise<unknown> {
     return this.supabase.functions.invoke('account-access', { body: { project_id: 'p' } });

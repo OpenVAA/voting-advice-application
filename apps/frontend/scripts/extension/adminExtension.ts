@@ -37,6 +37,8 @@ export interface AdminNavEntryScan {
   page: string;
   label: string;
   icon: string;
+  /** Whether the entry is drawn only for a caller with more than one project to choose from. */
+  severalProjects?: true;
 }
 
 /**
@@ -299,7 +301,10 @@ function readNav(
   const listed = new Set<string>();
   return parsed.map((entry: unknown, i) => {
     const at = `${file}: entry ${i + 1}`;
-    if (!isNavEntry(entry)) throw new Error(`${at} must be an object of exactly ${describeFields()}, each a string.`);
+    if (!isNavEntry(entry))
+      throw new Error(
+        `${at} must be an object of exactly ${describeFields()}, each a string, and optionally severalProjects, which is true.`
+      );
     if (!pageNames.has(entry.page))
       throw new Error(`${at} names the page '${entry.page}', which is not a directory under ${ADMIN_PAGES_DIR}/.`);
     if (listed.has(entry.page))
@@ -312,18 +317,22 @@ function readNav(
         `${at}'s label '${entry.label}' is not a message of the overlay's ${MESSAGE_NAMESPACE_PREFIX} namespaces; add it to the default locale's messages file.`
       );
     if (!iconNames.has(entry.icon)) throw new Error(`${at}'s icon '${entry.icon}' is not an icon name.`);
-    return { page: entry.page, label: entry.label, icon: entry.icon };
+    return {
+      page: entry.page,
+      label: entry.label,
+      icon: entry.icon,
+      ...(entry.severalProjects ? { severalProjects: true } : {})
+    };
   });
 }
 
 function isNavEntry(value: unknown): value is AdminNavEntryScan {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const keys = Object.keys(value);
+  const { severalProjects, ...fields } = value as Record<string, unknown>;
   return (
-    keys.length === NAV_ENTRY_FIELDS.length &&
-    NAV_ENTRY_FIELDS.every(
-      (field) => Object.hasOwn(value, field) && typeof (value as Record<string, unknown>)[field] === 'string'
-    )
+    (severalProjects === true || !Object.hasOwn(value, 'severalProjects')) &&
+    Object.keys(fields).length === NAV_ENTRY_FIELDS.length &&
+    NAV_ENTRY_FIELDS.every((field) => Object.hasOwn(fields, field) && typeof fields[field] === 'string')
   );
 }
 

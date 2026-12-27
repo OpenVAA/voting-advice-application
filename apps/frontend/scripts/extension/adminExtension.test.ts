@@ -94,7 +94,7 @@ describe('scanAdminExtension: what it accepts', () => {
     const selection = write('ProjectSelection.svelte');
     const nav = [
       { page: 'overview', label: 'ext.fixture.nav.overview', icon: 'home' },
-      { page: 'queue', label: 'ext.fixture.nav.queue', icon: 'list' }
+      { page: 'queue', label: 'ext.fixture.nav.queue', icon: 'list', severalProjects: true }
     ];
     write('nav.json', nav);
     const result = scan();
@@ -255,6 +255,12 @@ describe('scanAdminExtension: what it refuses', () => {
     write('pages/overview/Page.svelte');
     write('nav.json', [{ page: 'overview', label: 'ext.a.b', icon: 'home', extra: 1 }]);
     expectRefusal('admin/nav.json', /entry 1 must be an object of exactly page, label and icon/);
+  });
+
+  test('a nav entry whose severalProjects is not true', () => {
+    write('pages/overview/Page.svelte');
+    write('nav.json', [{ page: 'overview', label: 'ext.a.b', icon: 'home', severalProjects: false }]);
+    expectRefusal('admin/nav.json', /optionally severalProjects, which is true/);
   });
 
   test('a nav entry field that is not a string', () => {

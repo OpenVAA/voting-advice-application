@@ -1,10 +1,6 @@
 import { createAdminWriter, listCallerProjects } from '$extension-server';
-// reason: an overlay module has no #lib alias; the shared directory admin/lib/ is reached by a relative path, which the rule mistakes for the frontend's src/lib/.
-// eslint-disable-next-line no-restricted-imports
 import { readQueueSummary } from '../../lib/queue.server';
 import type { RequestEvent } from '@sveltejs/kit';
-// reason: an overlay module has no #lib alias; the shared directory admin/lib/ is reached by a relative path, which the rule mistakes for the frontend's src/lib/.
-// eslint-disable-next-line no-restricted-imports
 import type { QueueSummary } from '../../lib/queue.server';
 
 /** One project of the caller's, as the overview lists it. */

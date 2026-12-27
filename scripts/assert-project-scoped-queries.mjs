@@ -426,12 +426,8 @@ const NON_PROJECT_SCOPED_TABLES = {
  * only those where `user_can` grants the caller `feedback.read`, so it is dispositioned by identity,
  * as `admin_pending_tasks_across` is.
  *
- * The account functions act on the account or the project the caller names, never the adapter's. `admin_accounts` and
- * `admin_projects` and `admin_project_news` list only what `user_can` grants the caller, `admin_project_history` asks
- * `project.manage_editors` on the project, `add_project_subdomain` asks `account.manage_projects`
- * on the project's account, the four functions for an account's admins ask `account.manage_admins`
- * on the account, and the others refuse every caller but a global admin and the service role, so each is
- * dispositioned by identity.
+ * The account, plan and template functions act on what the caller names, or on every row the caller may see, never on the
+ * adapter's own project, so each is dispositioned by identity. Its entry below says who may call it.
  *
  * `admin_project_host` answers the verified primary host of one project to a caller whose Admin App
  * grant reaches it. It takes the project as a required argument, and the admin writer passes its
@@ -496,7 +492,7 @@ const PROJECT_SCOPED_RPCS = {
   admin_accounts: 'scoped-by-identity: each account kept only where user_can grants account.manage_projects',
   admin_account_people: 'scoped-by-identity: an account id, authorised in the body by user_can (account.manage_admins)',
   invite_account_admin: 'scoped-by-identity: an account id, authorised in the body by user_can (account.manage_admins)',
-  withdraw_account_invitation:
+  delete_account_invitation:
     'scoped-by-identity: an account id, authorised in the body by user_can (account.manage_admins)',
   revoke_account_admin: 'scoped-by-identity: an account id, authorised in the body by user_can (account.manage_admins)',
   admin_project_history:
@@ -508,6 +504,7 @@ const PROJECT_SCOPED_RPCS = {
     "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
   subdomain_availability:
     'scoped-by-identity: an account id argument, authorised in the body by user_can (account.manage_projects) on it',
+  create_account: 'scoped-by-identity: creates its own account, for a global admin or the service role alone',
   set_up_account: 'scoped-by-identity: creates its own account, for a global admin or the service role alone',
   set_account_limits: 'scoped-by-identity: an account id, for a global admin or the service role alone',
   plans: 'scoped-by-identity: every plan of the deployment, for a global admin or the service role alone',
@@ -521,8 +518,10 @@ const PROJECT_SCOPED_RPCS = {
   resume_account: 'scoped-by-identity: an account id, for a global admin or the service role alone',
   suspend_project: 'scoped-by-identity: a project id argument, for a global admin or the service role alone',
   resume_project: 'scoped-by-identity: a project id argument, for a global admin or the service role alone',
-  project_templates: 'scoped-by-identity: the published snapshots, for whoever administers some project or account',
-  project_template: 'scoped-by-identity: one published snapshot, for whoever administers some project or account',
+  project_templates:
+    "scoped-by-identity: the published snapshots, for whoever holds project.edit_app_settings in some grant, a project's editor included",
+  project_template:
+    "scoped-by-identity: one published snapshot, for whoever holds project.edit_app_settings in some grant, a project's editor included",
   publish_project_template: 'scoped-by-identity: a project id argument, for a global admin alone',
   withdraw_project_template: 'scoped-by-identity: a project id argument, for a global admin alone',
   admin_project_host: 'requires p_project_id',
@@ -616,7 +615,9 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/supabaseAdapter.ts`,
   `${ADAPTER_DIR}/dataProvider/supabaseDataProvider.ts`,
   `${ADAPTER_DIR}/dataWriter/supabaseDataWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/accountAdminOutcomes.ts`,
   `${ADAPTER_DIR}/adminWriter/adminRpcOutcome.ts`,
+  `${ADAPTER_DIR}/adminWriter/adminWriteChecks.ts`,
   `${ADAPTER_DIR}/adminWriter/contestantAdminFunction.ts`,
   `${ADAPTER_DIR}/adminWriter/contestantFilters.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseAccountAdminWriter.ts`,
@@ -1498,8 +1499,8 @@ function selfTest() {
   // produce both messages. Each is asserted below by its own exact count, so a change that merged
   // the two rules fails by name rather than by a quieter total.
   expect(
-    violationCount === 42,
-    `${VIOLATION_FIXTURE} yielded ${violationCount} site(s), expected exactly 42 (the bucket accesses must be excluded)`
+    violationCount === 43,
+    `${VIOLATION_FIXTURE} yielded ${violationCount} site(s), expected exactly 43 (the bucket accesses must be excluded)`
   );
   expect(
     violationTally.accesses === 9,
@@ -1510,16 +1511,16 @@ function selfTest() {
     `${VIOLATION_FIXTURE} yielded ${violationTally.escapeHatches} escape-hatch site(s), expected exactly 20`
   );
   expect(
-    violationTally.invocations === 7,
-    `${VIOLATION_FIXTURE} yielded ${violationTally.invocations} Edge Function invocation site(s), expected exactly 7`
+    violationTally.invocations === 8,
+    `${VIOLATION_FIXTURE} yielded ${violationTally.invocations} Edge Function invocation site(s), expected exactly 8`
   );
   expect(
     violationTally.schemaHops === 6,
     `${VIOLATION_FIXTURE} yielded ${violationTally.schemaHops} schema-hop site(s), expected exactly 6`
   );
   expect(
-    cleanCount === 8,
-    `${CLEAN_FIXTURE} yielded ${cleanCount} site(s), expected exactly 8 (the bucket access must be excluded)`
+    cleanCount === 9,
+    `${CLEAN_FIXTURE} yielded ${cleanCount} site(s), expected exactly 9 (the bucket access must be excluded)`
   );
   expect(
     violationMessages.some((m) => m.includes("bare `this.supabase.from('elections')`")),
@@ -1646,8 +1647,8 @@ function selfTest() {
     `${VIOLATION_FIXTURE} did not produce the check-7 undispositioned-invocation violation`
   );
   expect(
-    violationMessages.some((m) => m.includes('is invoked without a project term')),
-    `${VIOLATION_FIXTURE} did not produce the check-7 missing-project-term violation`
+    countIn(violationMessages, 'is invoked without a project term') === 2,
+    `${VIOLATION_FIXTURE} did not produce exactly 2 check-7 missing-project-term violations`
   );
   expect(
     violationMessages.some((m) => m.includes("Edge Function 'also_not_dispositioned_anywhere'")),

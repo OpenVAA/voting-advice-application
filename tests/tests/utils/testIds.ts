@@ -743,6 +743,8 @@ export const testIds = {
       testCondition: 'voter-privacy-test-condition',
       trackingId: 'voter-privacy-tracking-id'
     },
+    // The text of the page shown in place of the questions and results once the project has had all the visits it may have.
+    full: 'voter-app-full',
     nominations: {
       list: 'voter-nominations-list',
       controls: 'voter-nominations-controls'

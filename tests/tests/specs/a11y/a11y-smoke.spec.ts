@@ -1,7 +1,7 @@
 /**
  * axe accessibility smoke — the VOTER half of the two-file WCAG 2.1 AA gate.
  *
- * Asserts the 0-violation state across 11 voter-app scan entries (22 surfaces, both themes) AND a per-rule regression gate (aria-required-parent, list, button-name) so future reintroductions are caught.
+ * Asserts the 0-violation state across 12 voter-app scan entries (24 surfaces, both themes) AND a per-rule regression gate (aria-required-parent, list, button-name) so future reintroductions are caught.
  *
  * ## This file is one half of a family
  *
@@ -20,7 +20,7 @@
  *   - `answered` — `answeredVoterPage` fixture (full walk to /results landing).
  * The fixtures walk the real voter flow and let the voter context populate electionId/constituencyId via the live UI path, avoiding bypass-of-UI-flow data setup and tightening the trust boundary.
  *
- * Routes (11 distinct entries, all voter-app — note Paraglide's `url` locale strategy means there is NO locale route segment; the paths really are `/`, `/elections`, …):
+ * Routes (12 distinct entries, all voter-app — note Paraglide's `url` locale strategy means there is NO locale route segment; the paths really are `/`, `/elections`, …):
  *   1. home                             (/)              [raw]
  *   2. elections-selector               (/elections)     [raw]
  *   3. elections-selector-unselected    (/elections)     [raw + settle: unticks every election, so Continue is disabled and described by the sentence that says why]
@@ -32,6 +32,7 @@
  *   9. voter-detail-drawer  (opened from Results)        [answered + settle]
  *  10. voter-detail-drawer-opinions (the drawer's opinions tab) [answered + settle: the first candidate's drawer, where the ranking question is the comparison table]
  *  11. results-filter-drawer (filter dialog on Results)  [answered + settle: opens the dialog through the entityFilters fixture and expands EVERY filter row, because the filter bodies are lazily imported]
+ *  12. voter-app-full                   (/questions)     [raw + settle: answers the visit count with a refusal, then walks the election and constituency selection to the page shown in place of the questions]
  *
  * Each scan: (navigate) → optional reach-the-target `settle` → REQUIRED `contentTestId` wait (the LAST gate; NEVER a network-idle settle) → `awaitAnimationsSettled` → COLLECT the raw-i18n-key verdict (`collectRawI18nKeyFindings`, F2) → run AxeBuilder.withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze() → judge the text contrast in a second pass (`axeContrast.ts`) → report EVERY verdict: the raw-key one and the contrast one softly, then the per-rule 0-violation gate + global 0-violation gate.
  *
@@ -56,6 +57,7 @@ import { advancePastCategoryIntro, skipToBaseRankingQuestion } from '../../utils
 import { buildRoute } from '../../utils/buildRoute';
 import { rankedLabels, rankingPoolButtons } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
+import { walkVoterStages } from '../../utils/voterNavigation';
 import type { Page } from '@playwright/test';
 import type { AxeRoute, FixtureAxeRoute, RawAxeRoute } from '../../utils/axeScan';
 
@@ -192,6 +194,25 @@ const AXE_ROUTES: ReadonlyArray<AxeRoute> = [
       for (let index = 0; index < rowCount; index++) {
         await dialog.getFilter(() => index);
       }
+    }
+  },
+  {
+    // The page shown in place of the questions once the project has had all the visits it may have. The count's answer is replaced in the browser, so no project's limit is touched.
+    name: 'voter-app-full',
+    fixture: 'raw',
+    routeId: 'Elections',
+    contentTestId: testIds.voter.full,
+    settle: async (page) => {
+      await page.route('**/rest/v1/rpc/start_voter_session', (route) => route.fulfill({ json: false }));
+      await walkVoterStages(page, ['constituencies']);
+      const selectors = page.getByTestId(testIds.voter.constituencies.list).getByRole('combobox');
+      const count = await selectors.count();
+      for (let index = 0; index < count; index++) {
+        await selectors.nth(index).click();
+        await page.getByRole('listbox').getByRole('option').first().click();
+      }
+      await page.getByTestId(testIds.voter.constituencies.continue).click();
+      await page.waitForURL(/\/questions/, { timeout: TIMEOUTS.slowPage });
     }
   }
 ];

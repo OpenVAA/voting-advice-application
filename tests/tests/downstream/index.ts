@@ -18,6 +18,8 @@ export { assertAxeScan } from '../utils/axeScan';
 export { freshPassword, SIGN_IN_LINK_EMAIL_SUBJECT } from '../utils/invitationConstants';
 /** Opens a mailed link and presses Continue. */
 export { openMailedLink } from '../utils/mailedLink';
+/** The mail catcher: a search, one message read whole, and the deletion of messages. */
+export { deleteMessages, readMessage, searchMessages } from '../utils/mailpit';
 /** The origins of the central host and of a project's host. */
 export { centralOriginFromEnv, tenantOrigin } from '../utils/runOrigin';
 /** The service-role client of one project: its rows, its users and their grants, and the removal of both. */
