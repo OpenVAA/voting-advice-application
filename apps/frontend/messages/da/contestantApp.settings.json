@@ -5,6 +5,10 @@
     "ingress": "Disse indstillinger påvirker kun, hvordan du bruger denne app. Oplysninger du angiver her, vises ikke offentligt.",
     "mailLanguage": "E-mails til dig sendes på det sprog, du sidst brugte denne app på.",
     "password": {
+      "current": "Nuværende adgangskode",
+      "currentInfo": "Ikke nødvendig, hvis du loggede ind med et link, vi sendte dig på e-mail.",
+      "currentRequired": "Indtast din nuværende adgangskode for at ændre den.",
+      "currentWrong": "Den nuværende adgangskode er ikke rigtig.",
       "update": "Opdater adgangskode",
       "updated": "Adgangskoden er opdateret!"
     },

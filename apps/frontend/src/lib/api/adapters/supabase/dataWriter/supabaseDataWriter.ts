@@ -101,6 +101,8 @@ import type {
   SetAnswersResult,
   SetEntityNominationsOptions,
   SetEntityNominationsResult,
+  SetPasswordOptions,
+  SetPasswordResult,
   SetPropertiesOptions,
   SignOutOrigin,
   UpdateEntityPropertiesResult,
@@ -268,12 +270,24 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return this._logout();
   }
 
-  protected async _setPassword({ password }: { password: string }) {
-    const { error } = await this.supabase.auth.updateUser({ password });
+  protected async _setPassword({ password, currentPassword }: SetPasswordOptions): DWReturnType<SetPasswordResult> {
+    const { error } = await this.supabase.auth.updateUser({
+      password,
+      ...(currentPassword ? { current_password: currentPassword } : {})
+    });
+    if (error?.code === 'current_password_required') return { type: 'failure', reason: 'current-password-required' };
+    if (error?.code === 'current_password_invalid') return { type: 'failure', reason: 'current-password-wrong' };
     if (error) throw new Error(error.message);
+    // Whoever else holds a session of this account loses it with the old password. A failure here leaves the new password in place.
+    try {
+      const { error: signOutError } = await this.supabase.auth.signOut({ scope: 'others' });
+      if (signOutError) log.warn(`[setPassword] other sessions not ended: ${signOutError.name}`);
+    } catch (e) {
+      log.warn(`[setPassword] other sessions not ended: ${e instanceof Error ? e.name : 'error'}`);
+    }
     // `auth.updateUser({ password })` leaves the session's access token as it is: the auth service answers with the user and issues no new token, and a read made with the same token straight afterwards sees the account's password as set.
     // No `refreshSession()` follows for that reason. It would cost a network round-trip on every password set, and an expired refresh token would turn a working password set into a thrown error.
-    return { type: 'success' as const };
+    return { type: 'success' };
   }
 
   protected async _getSecondFactor(): DWReturnType<SecondFactorState> {

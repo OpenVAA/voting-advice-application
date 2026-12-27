@@ -64,6 +64,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small to medium).** Check constraints or a trigger: byte limits on each text column and on the whole of `answers` and `custom_data`, an allowlist of `custom_data` keys a contestant may write, and a per-text-answer limit taken from the question's settings with a default.
 
+**Status (2026-12-27): size limits fixed on the audit branch (migration `00073_entity_size_limits.sql`); the shape of `custom_data` is open.** A trigger on the four entity tables refuses, for every writer, a first or last name over 400 bytes, a name, short name, colour or image over 4 KiB, `info` or `custom_data` over 64 KiB, one answer over 64 KiB and all answers over 1 MiB. A column is judged only when a write changes it. Not built: an allowlist of the `custom_data` keys a contestant may write, and a per-question limit on a text answer.
+
 ## F-006 An unused GraphQL interface is listed as exposed — Low
 
 **Status: fixed at `11f3ddf80`.** The API serves the `public` schema only. A hosted project has it after its next Terraform apply.
@@ -113,6 +115,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Why it matters.** Anyone holding a live session, on a shared computer or through a stolen session cookie (F-004 makes the cookie readable by script), can take the account over for good.
 
 **Fix (small to medium).** Ask for the current password on the change form when the account has one, or turn on the auth service's reauthentication. The set-password gate after a mailed link stays as it is, since the link is the proof there.
+
+**Status (2026-12-27): fixed on the audit branch.** The auth service asks for the current password when a session that began with a password changes it (`require_current_password` locally, `security_update_password_require_current_password` hosted, applied by Terraform), and the Contestant App's settings page has the field. A session a mailed link began needs none, so the reset page and the set-password gate work as before (measured against the local auth service). The hosted setting's name is taken from the Supabase CLI and has not been applied to a hosted project.
 
 ## F-011 No second factor, not even for administrators — High
 
@@ -181,6 +185,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Why it matters.** A session left on a shared or lost device stays usable indefinitely, and there is no in-app way to cut off a compromised account at once.
 
 **Fix (medium).** Set a timebox and an inactivity timeout in the hosted settings (for example 12 hours and 1 hour for the Admin App's deployment; these are Supabase Pro settings), sign out other sessions on a password change, add "sign out everywhere" to both apps and an admin action that ends a user's sessions, shorten `jwt_exp` if the hour is too long, and document the choices.
+
+**Status (2026-12-27): one part fixed, the rest open.** A password change now ends the account's other sessions. Open: the session time limits (a timebox and an inactivity timeout are Supabase Pro settings, and the values are the operator's to choose), "sign out everywhere" in both apps, an administrator ending another user's sessions, and the documented lifetimes.
 
 ## F-017 A connected program gets the administrator's whole access — Medium
 
@@ -265,6 +271,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Decision (operator, 2026-12-27).** The voter's saved answers are planned separately and are not part of wave 2. Continuing from earlier answers and coming back to one's results are requirements of that plan, so a fix may not simply stop saving. Options the operator raised, to be weighed there: recognising a shared computer, encrypting the stored answers, and asking the voter before the session starts whether the device is shared or whether to save answers. Nothing of it is built. The signed-in part of this finding (`no-store` and `Clear-Site-Data`) is unaffected and stays in wave 2.
 
 **State of that plan (2026-12-27, branch `claude/project-thread-jtrctn` at `2254aab31`, not merged).** The voter is asked on a page before the questions. Until they choose, and after "Don't save", answers and question weights are kept in `sessionStorage`. Saved ones are in `localStorage` and are removed when the application is opened 30 days or more after the last change (`answerSaving.expireAfterDays`, `0` for never; the 30 days await the operator's confirmation). The menu and the results page can clear them, and the privacy page says so. Two limits remain: a browser that restores a closed tab restores its `sessionStorage` too, and a tab left open shows the answers. Nothing is encrypted.
+
+**Status of the signed-in part (2026-12-27): fixed on the audit branch.** Every response under the Admin App, the Contestant App, the confirm page and the API carries `Cache-Control: no-store` unless it states its own caching, and a successful sign-out answers `Clear-Site-Data: "cache"`. Storage and cookies are not cleared at sign-out, because the same origin may hold a voter's saved answers and consent.
 
 ## F-025 No written time frames for vulnerable dependencies, and no bill of materials — Low
 

@@ -138,11 +138,12 @@ export interface DataWriter {
   ////////////////////////////////////////////////////////////////////
 
   /**
-   * Change a user’s password. Authorisation comes from the caller’s active session, not from a supplied current password.
+   * Change a user’s password. A session that began with a password must give the current one; a session a mailed link began needs none.
    * @param password - The new password.
-   * @returns A `Promise` resolving to an `DataApiActionResult` object.
+   * @param currentPassword - The password the account has now.
+   * @returns A `Promise` resolving to a {@link SetPasswordResult}.
    */
-  setPassword: (opts: { password: string }) => DWReturnType<DataApiActionResult>;
+  setPassword: (opts: SetPasswordOptions) => DWReturnType<SetPasswordResult>;
 
   ////////////////////////////////////////////////////////////////////
   // Second factor
@@ -1049,4 +1050,13 @@ export type SecondFactorEnrollment = {
   qrCode: string;
   /** The secret the QR code holds, for typing it in. */
   secret: string;
+};
+
+export type SetPasswordOptions = { password: string; currentPassword?: string };
+
+/**
+ * The outcome of a password change. A failure the user can mend names its `reason`: the current password was not given though the session needs it, or it is not the account's.
+ */
+export type SetPasswordResult = DataApiActionResult & {
+  reason?: 'current-password-required' | 'current-password-wrong';
 };

@@ -5,6 +5,10 @@
     "ingress": "Dës Astellungen beaflossen nëmmen, wéi Dir d’Applikatioun benotzt. D’Informatiounen, déi Dir hei agitt, ginn net ëffentlech gewisen.",
     "mailLanguage": "E-Mailen un Iech ginn an der Sprooch geschéckt, an där Dir dës Applikatioun fir d’lescht benotzt hutt.",
     "password": {
+      "current": "Aktuellt Passwuert",
+      "currentInfo": "Net néideg, wann Dir Iech mat engem Link ageloggt hutt, dee mir Iech per E-Mail geschéckt hunn.",
+      "currentRequired": "Gitt Äert aktuellt Passwuert an, fir et z’änneren.",
+      "currentWrong": "Dat aktuellt Passwuert ass net richteg.",
       "update": "Passwuert aktualiséieren",
       "updated": "Passwuert gouf aktualiséiert!"
     },

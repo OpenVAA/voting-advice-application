@@ -3,7 +3,7 @@ import { withdrawAnyCount } from '#lib/auth/logoutDeadline.ts';
 import { page } from '$app/state';
 import { defineContext } from '../utils/defineContext';
 import { prepareDataWriter } from '../utils/prepareDataWriter';
-import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { SetPasswordOptions, SetPasswordResult } from '#lib/api/base/dataWriter.type.ts';
 import type { AuthContext } from './authContext.type';
 
 const context = defineContext<AuthContext>('Auth');
@@ -79,9 +79,9 @@ export class AuthContextProvider implements AuthContext {
     this.#logoutFailed = false;
   };
 
-  setPassword = async (opts: { password: string }): Promise<DataApiActionResult> => {
+  setPassword = async (opts: SetPasswordOptions): Promise<SetPasswordResult> => {
     const dw = prepareDataWriter();
-    return dw.setPassword({ password: opts.password });
+    return dw.setPassword({ password: opts.password, currentPassword: opts.currentPassword });
   };
 }
 

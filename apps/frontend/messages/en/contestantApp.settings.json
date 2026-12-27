@@ -5,6 +5,10 @@
     "ingress": "These settings only affect the way you use this app. Any information you enter here will not be shown to the public.",
     "mailLanguage": "Emails to you are sent in the language you last used this app in.",
     "password": {
+      "current": "Current password",
+      "currentInfo": "Not needed if you signed in with a link we emailed you.",
+      "currentRequired": "Enter your current password to change it.",
+      "currentWrong": "The current password is not right.",
       "update": "Update Password",
       "updated": "The password has been updated!"
     },

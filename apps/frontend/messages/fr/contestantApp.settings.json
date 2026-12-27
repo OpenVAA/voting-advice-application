@@ -5,6 +5,10 @@
     "ingress": "Ces paramètres affectent uniquement la façon dont vous utilisez cette application. Les informations saisies ici ne seront pas rendues publiques.",
     "mailLanguage": "Les e-mails qui vous sont adressés sont envoyés dans la langue dans laquelle vous avez utilisé cette application pour la dernière fois.",
     "password": {
+      "current": "Mot de passe actuel",
+      "currentInfo": "Inutile si vous vous êtes connecté avec un lien que nous vous avons envoyé par e-mail.",
+      "currentRequired": "Saisissez votre mot de passe actuel pour le modifier.",
+      "currentWrong": "Le mot de passe actuel n’est pas correct.",
       "update": "Mettre à jour le mot de passe",
       "updated": "Le mot de passe a été mis à jour !"
     },

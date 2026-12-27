@@ -1,4 +1,4 @@
-import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { SetPasswordOptions, SetPasswordResult } from '#lib/api/base/dataWriter.type.ts';
 
 export type AuthContext = {
   /**
@@ -30,5 +30,5 @@ export type AuthContext = {
    * The one argument is the new password: authorisation comes from the active Supabase session (verified via cookies), so no current password is collected or forwarded. The wrapper serves three callers that all supply only a new password: the settings page's change-password form, the set-password view a user with no password is shown, and the password-reset page.
    * @param password - The new password.
    */
-  setPassword: (opts: { password: string }) => Promise<DataApiActionResult>;
+  setPassword: (opts: SetPasswordOptions) => Promise<SetPasswordResult>;
 };
