@@ -1,33 +1,38 @@
 /**
- * The page of the programs that may act for an administrator, mounted in each of its states: every one passes axe, a removal asks first and leaves the focus on the page's heading, and an answer that failed is said above the question.
+ * The page of the programs that may act for an administrator, mounted in each of its states: every one passes axe, a removal asks first and leaves the focus on the page's heading, an answer that is being sent, failed or was given is said beside the buttons, and one that was given is taken to the program.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { Component } from 'svelte';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
-type Submit = () => (options: { update: () => Promise<void> }) => Promise<void>;
-
-const mocks = vi.hoisted(() => ({ submits: new Map<HTMLFormElement, unknown>(), track: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  runCommand: vi.fn(),
+  refreshAll: vi.fn(async (): Promise<void> => undefined),
+  track: vi.fn()
+}));
 
 vi.mock('#lib/contexts/admin/index.ts', () => ({
-  getAdminContext: () => ({ t, track: mocks.track, getRoute: { current: () => '/admin/programs' } })
+  getAdminContext: () => ({
+    t,
+    locale: 'en',
+    track: mocks.track,
+    getRoute: { current: () => '/admin/programs' },
+    commands: fakeAdminCommands(mocks.runCommand)
+  })
 }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t }) }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t }) }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ video: { hasContent: false }, setRouteTitle: () => undefined })
 }));
-vi.mock('$app/forms', () => ({
-  enhance: (form: HTMLFormElement, submit: unknown) => {
-    mocks.submits.set(form, submit);
-  }
-}));
+vi.mock('$app/navigation', () => ({ refreshAll: mocks.refreshAll }));
 
 const Page = (await import('./+page.svelte')).default;
 
@@ -45,20 +50,26 @@ const PROGRAMS = [
   { id: 'c-2', name: 'Other', access: null }
 ];
 
-type Props = { data: Record<string, unknown>; form: Record<string, unknown> | null };
+/** An allowed program with some projects chosen for it. */
+function allowed(projects: Array<typeof FIRST>): object {
+  return { id: 'c-1', name: 'Helper', access: { projects, canChange: true } };
+}
+
+type Props = { data: Record<string, unknown> };
 
 let component: ReturnType<typeof mount> | undefined;
 afterEach(() => {
   if (component) unmount(component);
   component = undefined;
   document.body.replaceChildren();
-  mocks.submits.clear();
+  mocks.runCommand.mockReset();
+  mocks.refreshAll.mockReset();
   mocks.track.mockClear();
 });
 
 /** Mount the page with one state's data and answer its reactive props. */
-function render(data: Record<string, unknown>, form: Props['form'] = null): Props {
-  const props: Props = $state({ data: { request: null, choice: null, programs: null, ...data }, form });
+function render(data: Record<string, unknown>): Props {
+  const props: Props = $state({ data: { request: null, choice: null, programs: null, ...data } });
   component = mount(Page as Component<never>, { target: document.body, props: props as never });
   flushSync();
   return props;
@@ -68,62 +79,171 @@ function byTestId(testId: string): HTMLElement | null {
   return document.querySelector(`[data-testid="${testId}"]`);
 }
 
+/** Press a button and wait until what follows is on the page. */
+async function press(testId: string): Promise<void> {
+  byTestId(testId)!.click();
+  await settle();
+}
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 10; i++) await tick();
+  flushSync();
+}
+
+/** Tick a project or a mode of the form. */
+function choose(value: string): void {
+  document.querySelector<HTMLInputElement>(`input[value="${value}"]`)!.click();
+  flushSync();
+}
+
+/** Remove the first program of the list. */
+async function removeFirst(): Promise<void> {
+  await press('programs-remove');
+  await press('programs-remove-confirm');
+}
+
+function answeredWith(redirectUrl: string): object {
+  return { type: 'success', status: 200, data: { redirectUrl } };
+}
+
+const REFUSED = { type: 'failure', status: 500, data: { type: 'error' } };
+const REMOVED = { type: 'success', status: 200, data: { type: 'removed' } };
+
 describe('accessibility', () => {
-  it.each<[string, Record<string, unknown>, Props['form']]>([
-    ['a request', ASKED, null],
-    ['a request whose answer failed', ASKED, { answered: false }],
-    ['a request allowed with no project', ASKED, { noProjects: true, canChange: true }],
-    ['a request the user cannot allow', { request: REQUEST, choice: { type: 'tooWide' } }, null],
-    ['a request that is gone', { request: { type: 'gone' } }, null],
-    ['a request that could not be read', { request: { type: 'failed' } }, null],
-    ['a list', { programs: PROGRAMS }, null],
-    ['an empty list', { programs: [] }, null],
-    ['a list that could not be read', {}, null],
-    ['a removal', { programs: PROGRAMS }, { removed: true }],
-    ['a removal that failed', { programs: PROGRAMS }, { removed: false }]
-  ])('%s has no axe violation', async (_state, data, form) => {
-    render(data, form);
+  it.each<[string, Record<string, unknown>]>([
+    ['a request', ASKED],
+    ['a request the user cannot allow', { request: REQUEST, choice: { type: 'tooWide' } }],
+    ['a request that is gone', { request: { type: 'gone' } }],
+    ['a request that could not be read', { request: { type: 'failed' } }],
+    ['a list', { programs: PROGRAMS }],
+    ['a list with a closed project', { programs: [allowed([FIRST, CLOSED])] }],
+    ['an empty list', { programs: [] }],
+    ['a list that could not be read', {}]
+  ])('%s has no axe violation', async (_state, data) => {
+    render(data);
+    await expectNoAxeViolations(document.body);
+  });
+
+  it.each([
+    ['a request allowed with no project', ASKED, () => press('programs-allow')],
+    ['a request whose answer failed', ASKED, () => press('programs-deny')],
+    ['a removal that failed', { programs: PROGRAMS }, removeFirst]
+  ])('%s has no axe violation', async (_state, data, act) => {
+    mocks.runCommand.mockResolvedValue(REFUSED);
+    render(data);
+    await act();
+    await expectNoAxeViolations(document.body);
+  });
+
+  it('a request that was answered has no axe violation', async () => {
+    mocks.runCommand.mockResolvedValue(answeredWith('#answered'));
+    render(ASKED);
+    await press('programs-deny');
+    await expectNoAxeViolations(document.body);
+  });
+
+  it('a removal has no axe violation', async () => {
+    mocks.runCommand.mockResolvedValue(REMOVED);
+    render({ programs: PROGRAMS });
+    await removeFirst();
     await expectNoAxeViolations(document.body);
   });
 });
 
 describe('a program’s request', () => {
-  it('posts each answer with the id of the request', () => {
+  it('is allowed with the projects and the mode chosen, and the answer is taken to the program', async () => {
     render(ASKED);
-    expect(byTestId('programs-allow')?.getAttribute('formaction')).toBe('/admin/programs?/allow&authorization_id=abc');
-    expect(byTestId('programs-deny')?.getAttribute('formaction')).toBe('/admin/programs?/deny&authorization_id=abc');
-    expect(byTestId('programs-answer-failed')).toBeNull();
+    choose('p-2');
+    choose('change');
+    mocks.runCommand.mockResolvedValueOnce(answeredWith('#allowed'));
+    await press('programs-allow');
+    expect(mocks.runCommand.mock.calls).toEqual([
+      ['allowProgram', { authorizationId: 'abc', projectIds: ['p-2'], canChange: true }]
+    ]);
+    expect(window.location.hash).toBe('#allowed');
   });
 
-  it('says that the answer failed, and still asks', () => {
-    render(ASKED, { answered: false });
+  it('is denied, and the answer is taken to the program', async () => {
+    render(ASKED);
+    mocks.runCommand.mockResolvedValueOnce(answeredWith('#denied'));
+    await press('programs-deny');
+    expect(mocks.runCommand.mock.calls).toEqual([['denyProgram', { authorizationId: 'abc' }]]);
+    expect(window.location.hash).toBe('#denied');
+  });
+
+  it('is still asked when the answer failed, which is said', async () => {
+    render(ASKED);
+    expect(byTestId('programs-answer-failed')).toBeNull();
+    mocks.runCommand.mockResolvedValue(REFUSED);
+    await press('programs-deny');
     expect(byTestId('programs-answer-failed')?.textContent).toContain('adminApp.programs.request.failed');
     expect(byTestId('programs-allow')).not.toBeNull();
   });
 
-  /** What the form would post for an answer. */
-  function choices() {
-    const posted = new FormData((byTestId('programs-allow') as HTMLButtonElement).form!);
-    return { projects: posted.getAll('projectId'), mode: posted.get('mode') };
+  it('says that the answer is being sent, keeping the focus and taking no second one', async () => {
+    render(ASKED);
+    const status = byTestId('programs-answer-status')!;
+    expect(status.textContent?.trim()).toBe('');
+    mocks.runCommand.mockReturnValue(new Promise(() => undefined));
+    byTestId('programs-deny')!.focus();
+    await press('programs-deny');
+    expect(status.textContent).toContain('common.loading');
+    expect(document.activeElement).toBe(byTestId('programs-deny'));
+    await press('programs-deny');
+    expect(mocks.runCommand).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that the answer was given in place of the buttons, with the focus on the heading', async () => {
+    render(ASKED);
+    const status = byTestId('programs-answer-status')!;
+    mocks.runCommand.mockResolvedValueOnce(answeredWith('#given'));
+    byTestId('programs-deny')!.focus();
+    await press('programs-deny');
+    expect(status.isConnected).toBe(true);
+    expect(status.textContent).toContain('adminApp.programs.request.answered');
+    expect(byTestId('programs-allow')).toBeNull();
+    expect(byTestId('programs-deny')).toBeNull();
+    expect(document.activeElement).toBe(document.querySelector('h1'));
+  });
+
+  it('is read again when it is gone by the time it is answered', async () => {
+    const props = render(ASKED);
+    mocks.runCommand.mockResolvedValue({ type: 'failure', status: 410, data: { type: 'gone' } });
+    mocks.refreshAll.mockImplementationOnce(async () => {
+      props.data = { ...props.data, request: { type: 'gone' } };
+    });
+    byTestId('programs-deny')!.focus();
+    await press('programs-deny');
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
+    expect(byTestId('programs-answer-failed')).toBeNull();
+    expect(byTestId('programs-deny')).toBeNull();
+    expect(document.activeElement).toBe(document.querySelector('h1'));
+  });
+
+  /** The values ticked in the form. */
+  function choices(): Array<string> {
+    return [...document.querySelectorAll<HTMLInputElement>('input:checked')].map(({ value }) => value);
   }
 
   it('starts from reading only and no project, or the only one there is', () => {
     const props = render(ASKED);
-    expect(choices()).toEqual({ projects: [], mode: 'read' });
+    expect(choices()).toEqual(['read']);
     props.data = { ...props.data, choice: { type: 'projects', projects: [FIRST] } };
     flushSync();
-    expect(choices()).toEqual({ projects: ['p-1'], mode: 'read' });
+    expect(choices()).toEqual(['p-1', 'read']);
   });
 
-  it('asks for a project, keeping the mode, until one is chosen', () => {
-    render(ASKED, { noProjects: true, canChange: true });
-    expect(choices()).toEqual({ projects: [], mode: 'change' });
+  it('asks for a project, keeping the mode, until one is chosen', async () => {
+    render(ASKED);
+    choose('change');
+    await press('programs-allow');
+    expect(mocks.runCommand).not.toHaveBeenCalled();
     const group = byTestId('programs-projects')!;
     expect(group.textContent).toContain('adminApp.programs.request.projectsMissing');
-    group.querySelector<HTMLInputElement>('input[value="p-2"]')!.click();
-    flushSync();
+    expect(document.activeElement).toBe(group.querySelector('input[value="p-1"]'));
+    choose('p-2');
     expect(group.textContent).not.toContain('adminApp.programs.request.projectsMissing');
-    expect(choices()).toEqual({ projects: ['p-2'], mode: 'change' });
+    expect(choices()).toEqual(['p-2', 'change']);
   });
 
   it.each([
@@ -148,20 +268,22 @@ describe('a program’s request', () => {
 });
 
 describe('the analytics event', () => {
-  it.each(['allow', 'deny'] as const)('names the answer %s as it is posted', (action) => {
-    render(ASKED);
-    const button = byTestId(`programs-${action}`) as HTMLButtonElement;
-    expect(button.name).toBe('');
-    const submitted = new SubmitEvent('submit', { submitter: button, cancelable: true });
-    button.form!.dispatchEvent(submitted);
+  it.each([
+    ['allow', 'read', { action: 'allow', access: 'read' }],
+    ['allow', 'change', { action: 'allow', access: 'change' }],
+    ['deny', 'change', { action: 'deny' }]
+  ])('names the answer %s as it is sent, with the mode %s only when allowed', async (action, mode, attributes) => {
+    render({ ...ASKED, choice: { type: 'projects', projects: [FIRST] } });
+    await press(`programs-${action}`);
     expect(mocks.track.mock.calls).toEqual([['adminProgram_answered', { action }]]);
   });
+    choose(mode);
 
-  it('counts every removal that landed, and none that failed', () => {
-    const props = render({ programs: PROGRAMS }, { removed: true });
-    for (const removed of [false, true]) {
-      props.form = { removed };
-      flushSync();
+  it('counts every removal that landed, and none that failed', async () => {
+    render({ programs: PROGRAMS });
+    for (const answer of [REMOVED, REFUSED, REMOVED]) {
+      mocks.runCommand.mockResolvedValueOnce(answer);
+      await removeFirst();
     }
     expect(mocks.track.mock.calls).toEqual(Array(2).fill(['adminProgram_answered', { action: 'remove' }]));
   });
@@ -174,45 +296,6 @@ describe('the list', () => {
     expect(first.textContent).toContain('adminApp.programs.list.canChange{"projects":"First and Second"}');
     expect(second.textContent).toContain('adminApp.programs.list.noAccess');
   });
-});
-
-describe('a removal', () => {
-  it('asks first, posts the program’s own form and leaves the focus on the heading', async () => {
-    const props = render({ programs: PROGRAMS });
-    const requestSubmit = vi.spyOn(HTMLFormElement.prototype, 'requestSubmit').mockImplementation(() => undefined);
-    const trigger = byTestId('programs-remove')!;
-    trigger.focus();
-    trigger.click();
-    await tick();
-    await tick();
-    expect(requestSubmit).not.toHaveBeenCalled();
-    expect(byTestId('programs-remove-prompt')?.textContent).toContain('adminApp.programs.list.removeConfirm');
-    byTestId('programs-remove-confirm')!.click();
-    expect(requestSubmit).toHaveBeenCalledTimes(1);
-    const form = requestSubmit.mock.contexts[0] as HTMLFormElement;
-    expect(new FormData(form).get('id')).toBe('c-1');
-    requestSubmit.mockRestore();
-
-    const settle = (mocks.submits.get(form) as Submit)();
-    await settle({
-      update: async () => {
-        props.data = { request: null, programs: PROGRAMS.slice(1) };
-        props.form = { removed: true };
-      }
-    });
-    expect(document.activeElement).toBe(document.querySelector('h1'));
-    expect(byTestId('programs-status')?.textContent).toContain('adminApp.programs.list.removed');
-    expect(byTestId('programs-list')?.querySelectorAll('li')).toHaveLength(1);
-  });
-
-  it('leaves the focus where the user has moved it', async () => {
-    render({ programs: PROGRAMS });
-    const buttons = document.querySelectorAll<HTMLElement>('[data-testid="programs-remove"]');
-    buttons[1].focus();
-    await ([...mocks.submits.values()][0] as Submit)()({ update: async () => undefined });
-    expect(document.activeElement).toBe(buttons[1]);
-  });
-});
 
   it('claims no access in a project that has connected programs switched off', () => {
     const props = render({ programs: [allowed([FIRST, CLOSED])] });
@@ -227,3 +310,32 @@ describe('a removal', () => {
     expect(text()).toContain('adminApp.programs.request.closed{"projects":"Third"}');
     expect(text()).not.toContain('adminApp.programs.list.noAccess');
   });
+});
+
+describe('a removal', () => {
+  it('asks first, removes the program and leaves the focus on the heading', async () => {
+    const props = render({ programs: PROGRAMS });
+    byTestId('programs-remove')!.focus();
+    await press('programs-remove');
+    expect(mocks.runCommand).not.toHaveBeenCalled();
+    expect(byTestId('programs-remove-prompt')?.textContent).toContain('adminApp.programs.list.removeConfirm');
+    mocks.runCommand.mockResolvedValueOnce(REMOVED);
+    mocks.refreshAll.mockImplementationOnce(async () => {
+      props.data = { request: null, programs: PROGRAMS.slice(1) };
+    });
+    await press('programs-remove-confirm');
+    expect(mocks.runCommand.mock.calls).toEqual([['removeProgram', { id: 'c-1' }]]);
+    expect(document.activeElement).toBe(document.querySelector('h1'));
+    expect(byTestId('programs-status')?.textContent).toContain('adminApp.programs.list.removed');
+    expect(byTestId('programs-list')?.querySelectorAll('li')).toHaveLength(1);
+  });
+
+  it('leaves the focus where the user has moved it', async () => {
+    render({ programs: PROGRAMS });
+    const other = document.querySelectorAll<HTMLElement>('[data-testid="programs-remove"]')[1];
+    mocks.runCommand.mockResolvedValueOnce(REMOVED);
+    mocks.refreshAll.mockImplementationOnce(async () => other.focus());
+    await removeFirst();
+    expect(document.activeElement).toBe(other);
+  });
+});

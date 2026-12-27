@@ -1,5 +1,5 @@
 import { QUESTION_FORMAT } from '@openvaa/app-shared';
-import { TRANSFER_ACTIONS, TRANSFER_SENTENCES } from '#lib/admin/collections/collectionTransfer.ts';
+import { TRANSFER_SENTENCES } from '#lib/admin/collections/collectionTransfer.ts';
 import { planQuestionImport } from '#lib/admin/questions/import/planQuestionImport.ts';
 import { questionPlanInput } from '#lib/admin/questions/import/questionContext.ts';
 import { readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
@@ -7,6 +7,8 @@ import QuestionImportRowDetails from './components/QuestionImportRowDetails.svel
 import type { LocalizedString } from '@openvaa/app-shared';
 import type { CollectionTransfer } from '#lib/admin/collections/collectionTransfer.ts';
 import type { TransferTexts } from '#lib/admin/collections/import/importDescription.type.ts';
+import type { ImportMessageContext } from '#lib/admin/collections/import/importMessages.ts';
+import type { ImportIssue } from '#lib/admin/collections/import/importPlan.type.ts';
 import type {
   ImportPlanIssueCode,
   QUESTION_NOTICE_CODES,
@@ -16,7 +18,7 @@ import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
- * The description of the question export and import: the format, the page's form actions, the planner and the words that name categories and questions.
+ * The description of the question export and import: the format, the planner and the words that name categories and questions.
  */
 
 /** The label of each item key, apart from `name`, whose label depends on the kind of item. */
@@ -42,26 +44,29 @@ const FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
   draft: 'adminApp.import.changes.fields.draft'
 };
 
+type IssueText = NonNullable<TransferTexts['issues']>[string];
+
+/** The `reasons` of an issue that names what a row lacks, as one list. */
+function reasonsParam({ params }: ImportIssue, { t, locale, localeNames }: ImportMessageContext) {
+  const reasons = (params as Record<string, unknown> | undefined)?.reasons;
+  return {
+    reasons: readinessReasonList(Array.isArray(reasons) ? (reasons as Array<ReadinessReason>) : [], {
+      t,
+      locale,
+      localeNames,
+      questionName: (id) => id
+    })
+  };
+}
+
 /** The messages of the question planner's own issues. Every code is listed, so a new code fails to compile until it is mapped. */
 const ISSUES = {
-  not_ready: {
-    key: 'adminApp.import.issues.not_ready',
-    params: ({ params }, { t, locale, localeNames }) => {
-      const reasons = (params as Record<string, unknown> | undefined)?.reasons;
-      return {
-        reasons: readinessReasonList(Array.isArray(reasons) ? (reasons as Array<ReadinessReason>) : [], {
-          t,
-          locale,
-          localeNames,
-          questionName: (id) => id
-        })
-      };
-    }
-  },
+  not_ready: { key: 'adminApp.import.issues.not_ready', params: reasonsParam },
+  published_incomplete: { key: 'adminApp.import.issues.published_incomplete', params: reasonsParam },
   refused_answers: { key: 'adminApp.import.issues.refused_answers' },
   min_above_max: { key: 'adminApp.import.issues.min_above_max' },
   ranking_ids_not_text: { key: 'adminApp.import.issues.ranking_ids_not_text' }
-} satisfies Record<ImportPlanIssueCode, NonNullable<TransferTexts['issues']>[string]>;
+} satisfies Record<ImportPlanIssueCode, IssueText>;
 
 /** The messages of the question planner's own notices. Every code is listed, so a new code fails to compile until it is mapped. */
 const NOTICES = {
@@ -159,7 +164,6 @@ export const QUESTION_TRANSFER_TEXTS: TransferTexts = {
 /** The question export and import. */
 export const QUESTION_TRANSFER: CollectionTransfer = {
   format: QUESTION_FORMAT,
-  actions: TRANSFER_ACTIONS,
   fileSlug: 'questions',
   plan: (input) => planQuestionImport(questionPlanInput(input, input.checked.stored.context as QuestionImportContext)),
   rowReference: {

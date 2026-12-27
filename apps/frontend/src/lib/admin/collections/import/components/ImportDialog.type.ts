@@ -1,6 +1,6 @@
 import type { AdminDialogProps } from '#lib/admin/components/dialog/index.ts';
 import type { TransferDescription } from '../importDescription.type';
-import type { ImportPostAction, ImportResult } from '../importSession.svelte';
+import type { ImportResult } from '../importSession.svelte';
 
 export type ImportDialogProps = Omit<
   AdminDialogProps,
@@ -22,10 +22,6 @@ export type ImportDialogProps = Omit<
    * The import.
    */
   description: TransferDescription;
-  /**
-   * Posts a form action of the page: the check and commit actions the description names.
-   */
-  postAction: ImportPostAction;
   /**
    * The project's locales, default first.
    */

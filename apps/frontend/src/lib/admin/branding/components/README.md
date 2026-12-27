@@ -1,6 +1,6 @@
 # Branding editor components
 
-The components of the Admin App's branding page (`routes/admin/[[project=uuid]]/(protected)/branding`). Each posts to the page's form actions through the page's one enhance callback, and the server checks every value and file again.
+The components of the Admin App's branding page (`routes/admin/[[project=uuid]]/(protected)/branding`). Each form calls a Command through the `send` the page gives it, and the server checks every value and file again.
 
 | Component              | Purpose                                                                                                                                                                                                                                                             |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

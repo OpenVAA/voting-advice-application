@@ -5,29 +5,26 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import { APP_SETTING_FIELDS, groupOf, keyOf, SETTINGS_GROUPS } from '../settingsFields';
 import { effectiveValue, storedMembersOf } from '../settingsForm';
-import type { SettingsReply } from '#lib/server/admin/settingsPages.ts';
-import type { SubmitFunction } from '$app/forms';
+import type { SettingsReply } from './SettingsForm.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const runCommand = vi.hoisted(() => vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en', track: vi.fn() }) }));
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({ t, locale: 'en', track: vi.fn(), commands: fakeAdminCommands(runCommand) })
+}));
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t, darkMode: false, locale: 'en', locales: ['en'] })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({ getLayoutContext: () => ({}) }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/settings'), state: {} } }));
 vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: vi.fn(), refreshAll: vi.fn() }));
-const submission = vi.hoisted(() => ({ submit: undefined as SubmitFunction | undefined }));
-vi.mock('$app/forms', () => ({
-  enhance: (_form: HTMLFormElement, submit: SubmitFunction) => {
-    submission.submit = submit;
-    return { destroy: () => undefined };
-  }
-}));
 
 const { SettingsForm } = await import('./index');
 
@@ -86,16 +83,22 @@ function byTestId<TElement extends HTMLElement = HTMLElement>(testId: string): T
   return document.querySelector<TElement>(`[data-testid="${testId}"]`);
 }
 
-function posted(): Record<string, unknown> {
-  return JSON.parse(document.querySelector<HTMLInputElement>('input[name="values"]')!.value);
+function form(): HTMLFormElement {
+  return byTestId<HTMLFormElement>('admin-settings-form')!;
 }
 
-/** Save the form up to its check, and tell whether the check stopped the save. */
-function save(): boolean {
-  const cancel = vi.fn();
-  submission.submit!({ cancel } as unknown as Parameters<SubmitFunction>[0]);
+/** Submit the form, and tell what the Command was given, or nothing when the check stopped the save. */
+async function save(): Promise<Record<string, unknown> | undefined> {
+  runCommand.mockClear();
+  form().dispatchEvent(new SubmitEvent('submit', { cancelable: true, bubbles: true }));
+  await tick();
   flushSync();
-  return cancel.mock.calls.length > 0;
+  return runCommand.mock.calls[0]?.[1] as Record<string, unknown> | undefined;
+}
+
+/** The values a save sends. */
+async function sent(): Promise<unknown> {
+  return (await save())?.values;
 }
 
 async function toggle(testId: string): Promise<void> {
@@ -130,7 +133,7 @@ describe('SettingsForm', () => {
     await render('matching');
     expect(byTestId('admin-setting-matching.minimumAnswers-default')).toBeNull();
     await type('admin-setting-matching.minimumAnswers', '8');
-    expect(posted()['matching.minimumAnswers']).toBe(8);
+    expect(await sent()).toEqual({ 'matching.minimumAnswers': 8 });
     expect(byTestId('admin-setting-matching.minimumAnswers-default')?.textContent).toContain('"value":"5"');
     // More answers than there are questions to answer.
     expect(byTestId('admin-setting-matching.minimumAnswers-warning')?.textContent).toContain('minimumAnswers');
@@ -143,7 +146,7 @@ describe('SettingsForm', () => {
     flushSync();
     await tick();
     await tick();
-    expect(posted()).toEqual({});
+    expect(await sent()).toEqual({});
     expect(byTestId('admin-setting-matching.minimumAnswers-default')).toBeNull();
     expect(document.activeElement).toBe(byTestId('admin-setting-matching.minimumAnswers'));
   });
@@ -153,14 +156,14 @@ describe('SettingsForm', () => {
       notifications: { voterApp: { show: true, title: { en: 'Hello' }, content: { en: 'Text' } } }
     });
     await type('admin-setting-notifications.voterApp.title-en', 'Hi');
-    expect(posted()['notifications.voterApp.title']).toEqual({ en: 'Hi' });
+    expect(await sent()).toMatchObject({ 'notifications.voterApp.title': { en: 'Hi' } });
   });
 
   it('asks before a save that opens the project to voters', async () => {
     await render('project');
     await toggle('admin-setting-open_for_voters');
     expect(effectsDialog().hasAttribute('open')).toBe(false);
-    expect(save()).toBe(true);
+    expect(await save()).toBeUndefined();
     expect(effectsDialog().hasAttribute('open')).toBe(true);
     expect(byTestId('admin-settings-effects')?.textContent).toContain('adminApp.settings.effects.open');
     await expectNoAxeViolations(document.body);
@@ -170,7 +173,7 @@ describe('SettingsForm', () => {
     const newer = JSON.stringify([{ path: ['matching', 'minimumAnswers'], value: 6 }]);
     await render('matching', {}, { type: 'changed', version: newer });
     expect(byTestId('admin-settings-conflict')?.textContent).toContain('editorForm.conflictEditsOnly');
-    expect(document.querySelector<HTMLInputElement>('input[name="expectedVersion"]')!.value).toBe(newer);
+    expect(await save()).toMatchObject({ expectedVersion: newer });
   });
 
   describe('over a newer version', () => {
@@ -181,16 +184,14 @@ describe('SettingsForm', () => {
     it('posts only what the admin edited, so that another setting stays as somebody else left it', async () => {
       await render('project', {}, changedTo({ ...PROJECT, open_for_voters: true }));
       await type('admin-setting-name', 'Vote 2027');
-      expect(posted()).toEqual({ name: 'Vote 2027' });
-      expect(save()).toBe(false);
+      expect(await sent()).toEqual({ name: 'Vote 2027' });
     });
 
     it('asks before it closes the project to voters', async () => {
       const open = { ...PROJECT, open_for_voters: true };
       await render('project', {}, changedTo({ ...open, name: 'Renamed' }), open);
       await toggle('admin-setting-open_for_voters');
-      expect(posted()).toEqual({ open_for_voters: false });
-      expect(save()).toBe(true);
+      expect(await save()).toBeUndefined();
       expect(effectsDialog().hasAttribute('open')).toBe(true);
       expect(byTestId('admin-settings-effects')?.textContent).toContain('adminApp.settings.effects.close');
     });
@@ -211,9 +212,11 @@ describe('SettingsForm', () => {
   it('keeps the modes of the entity types that stay, and gives a new one none', async () => {
     await render('access', { contestantApp: { servedEntityTypes: { candidate: { registrationModes: ['code'] } } } });
     await toggle('admin-setting-contestantApp.servedEntityTypes-organization');
-    expect(posted()['contestantApp.servedEntityTypes']).toEqual({
-      candidate: { registrationModes: ['code'] },
-      organization: { registrationModes: [] }
+    expect(await sent()).toEqual({
+      'contestantApp.servedEntityTypes': {
+        candidate: { registrationModes: ['code'] },
+        organization: { registrationModes: [] }
+      }
     });
     expect(byTestId('admin-setting-contestantApp.servedEntityTypes-organization-email')).not.toBeNull();
   });

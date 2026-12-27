@@ -1,14 +1,9 @@
-import type { createAdminWriter } from '#lib/api/adminWriter.ts';
-import type { BasicUserData, DataWriter } from '#lib/api/base/dataWriter.type.ts';
+import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
 import type { EntryFlow, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
+import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
 import type { AppContext } from '../app';
 import type { AuthContext } from '../auth';
 import type { JobStates } from './jobStates.type';
-
-/**
- * The admin writer these wrappers forward to, named by the factory that builds one per call rather than by any instance.
- */
-type AdminWriter = ReturnType<typeof createAdminWriter>;
 
 export type AdminContext = AppContext &
   AuthContext & {
@@ -47,17 +42,11 @@ export type AdminContext = AppContext &
      */
     clearEntryFlow: () => void;
     /**
+     * Everything an admin can do to the project, by name: every change a page makes goes through one of these. Each takes its payload and answers a `CommandResult`, never rejecting. The project is that of the page shown, read at the call.
+     */
+    commands: AdminCommands;
+    /**
      * Stores and utilities for handling admin jobs.
      */
     jobs: JobStates;
-
-    ////////////////////////////////////////////////////////////////////
-    // Wrappers for writer methods. `updateQuestion` is an admin-writer method; the rest are DataWriter methods.
-    ////////////////////////////////////////////////////////////////////
-
-    updateQuestion(opts: Parameters<AdminWriter['updateQuestion']>[0]): ReturnType<AdminWriter['updateQuestion']>;
-
-    abortJob(opts: Parameters<DataWriter['abortJob']>[0]): ReturnType<DataWriter['abortJob']>;
-
-    abortAllJobs(): ReturnType<DataWriter['abortAllJobs']>;
   };

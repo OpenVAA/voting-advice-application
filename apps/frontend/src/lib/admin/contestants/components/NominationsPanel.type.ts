@@ -2,7 +2,7 @@ import type { NominationPanelElement } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { NominationChoices } from '#lib/admin/nominations/nominationDraft.ts';
-import type { SubmitFunction } from '$app/forms';
+import type { ContestantFormSend } from '../contestantWrite.type';
 
 export type NominationsPanelProps = SvelteHTMLElements['section'] & {
   /** The contestant's nominations with their parents' status, or null when they could not be read. */
@@ -11,6 +11,8 @@ export type NominationsPanelProps = SvelteHTMLElements['section'] & {
   entityConfirmed: boolean;
   /** Whether the caller holds `nomination.confirm`. Without it the panel confirms nothing. */
   mayConfirm: boolean;
+  /** The entity. */
+  entityId: string;
   /** The entity's type, which decides what a parent is called and whether there is one. */
   entityType: EntityType;
   /** The contestant's name, which the confirmations name. */
@@ -19,8 +21,8 @@ export type NominationsPanelProps = SvelteHTMLElements['section'] & {
   choices?: NominationChoices | null;
   /** The forms on each row, which only a contestant's page has. Without them a nomination is confirmed and given its symbol in the dialog alone. */
   rowForms?: {
-    /** The enhance callback of every form of the panel. */
-    submit: SubmitFunction;
+    /** Gives each form its Command, and the page the outcome. */
+    send: ContestantFormSend;
     /** The address of the Pending tasks queue narrowed to a nomination's requested parent, where the request is resolved. */
     pendingTasksHref: (nomination: NominationPanelElement) => string;
     /** Whether the last write by one of the forms was refused because a nomination had changed. The page then passes the nominations as they now are. */

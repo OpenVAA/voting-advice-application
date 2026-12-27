@@ -2,7 +2,7 @@
 
 # Entity answers
 
-The info questions that apply to an entity's type, by category, each with the control the Contestant App gives it. The changed answers are posted as the JSON of `answers`, an emptied one as null, and an image as a file of its own. A question that is locked for the contestants can be answered here.
+The info questions that apply to an entity's type, by category, each with the control the Contestant App gives it. The changed answers are the JSON of the hidden input `answers`, an emptied one as null, and an image is a file input of its own. A question that is locked for the contestants can be answered here.
 
 ### Properties
 
@@ -55,7 +55,7 @@ The info questions that apply to an entity's type, by category, each with the co
   let changed = $state.raw<Readonly<Record<string, unknown>>>({});
   let refused = $state<Record<string, string | undefined>>({});
 
-  const posted = $derived(
+  const sent = $derived(
     Object.fromEntries(
       Object.entries(changed).flatMap(([questionId, value]): Array<[string, unknown]> => {
         const stored = answers[questionId];
@@ -68,7 +68,7 @@ The info questions that apply to an entity's type, by category, each with the co
   );
 
   /**
-   * The entries the controls refuse. They are not among what is posted, so a save would leave them out unsaid.
+   * The entries the controls refuse. They are not among what is sent, so a save would leave them out unsaid.
    */
   export function refusedEntries(): Array<ErrorSummaryItem> {
     return categories
@@ -129,8 +129,8 @@ The info questions that apply to an entity's type, by category, each with the co
         {/each}
       </div>
     {/each}
-    {#if Object.keys(posted).length > 0}
-      <input type="hidden" name="answers" value={JSON.stringify(posted)} />
+    {#if Object.keys(sent).length > 0}
+      <input type="hidden" name="answers" value={JSON.stringify(sent)} />
     {/if}
   </section>
 {/if}

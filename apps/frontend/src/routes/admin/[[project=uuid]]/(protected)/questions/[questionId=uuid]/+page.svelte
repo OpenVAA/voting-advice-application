@@ -18,9 +18,14 @@ One question's editor: its texts in every project locale, its type, choices and 
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { QuestionFormActionResult } from '#lib/admin/questions/components/index.ts';
-  import type { ActionData, PageData } from './$types';
+  import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
+  import type { CommandReply } from '#lib/commands/index.ts';
+  import type { PageData } from './$types';
 
-  let { data, form }: { data: PageData; form: ActionData } = $props();
+  /** What the last save answered. */
+  type Reply = CommandReply<AdminCommands['saveQuestion']> | null;
+
+  let { data, form }: { data: PageData; form: Reply } = $props();
 
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
@@ -30,7 +35,7 @@ One question's editor: its texts in every project locale, its type, choices and 
   const scopeChoices = $derived(scopeChoicesOf(data.electionData, data.constituencyData));
 
   /** The reply Reload question was pressed under; the reload is announced until another reply replaces it. */
-  let reloadedUnder = $state.raw<{ reply: ActionData } | null>(null);
+  let reloadedUnder = $state.raw<{ reply: Reply } | null>(null);
 
   /** The question version the page held when the current reply arrived: recomputed when a new reply arrives, never when only the version changes. */
   const replyArrival = $derived({ reply: form, version: untrack(() => data.question?.updated_at) });
@@ -54,11 +59,11 @@ One question's editor: its texts in every project locale, its type, choices and 
   );
 
   /**
-   * The reply as the form takes it. A refusal by the admin gate reads as a lost permission. A `changed` reply speaks of the version the page held when it arrived: a save that lands refreshes the page's data before its own reply replaces the `changed` one, and the form remounted on the saved version must not take the older refusal for a new conflict.
+   * The reply as the form takes it. A refusal by the admin gate reads as a lost permission, and one of the payload as a form that could not be read. A `changed` reply speaks of the version the page held when it arrived: a save that lands refreshes the page's data before its own reply replaces the `changed` one, and the form remounted on the saved version must not take the older refusal for a new conflict.
    */
   const editorForm = $derived.by<QuestionFormActionResult | null | undefined>(() => {
     const version = data.question?.updated_at;
-    if (form?.type === 'error') return { type: 'refused', reason: 'forbidden' };
+    if (form?.type === 'error') return form.issues ? { type: 'malformed' } : { type: 'refused', reason: 'forbidden' };
     if (form?.type === 'changed' && replyArrival.version !== version) return null;
     return form;
   });

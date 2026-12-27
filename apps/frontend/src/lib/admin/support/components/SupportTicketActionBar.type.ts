@@ -1,8 +1,10 @@
-import type { SupportResolveResult, SupportTicketRow } from '@openvaa/app-shared';
-import type { SvelteHTMLElements } from 'svelte/elements';
-import type { SubmitFunction } from '$app/forms';
+import type { SupportTicketRow, SupportTicketStatus } from '@openvaa/app-shared';
+import type { SelectionBarProps } from '#lib/admin/components/selection/index.ts';
 
-export type SupportTicketActionBarProps = SvelteHTMLElements['form'] & {
+export type SupportTicketActionBarProps = Omit<
+  SelectionBarProps,
+  'label' | 'count' | 'countId' | 'testId' | 'children'
+> & {
   /**
    * The selected tickets, which the actions apply to.
    */
@@ -16,9 +18,9 @@ export type SupportTicketActionBarProps = SvelteHTMLElements['form'] & {
    */
   note: string;
   /**
-   * The submit callback of the form that resolves, reopens or marks as spam. It cancels a submission made while an action runs.
+   * Called with the status an admin gives the selected tickets.
    */
-  enhanceResolve: SubmitFunction<{ type: 'done'; results: Array<SupportResolveResult> }>;
+  onResolve: (status: SupportTicketStatus) => void;
   /**
    * Called when the admin has confirmed the deletion of the selected tickets.
    */

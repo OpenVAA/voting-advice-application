@@ -10,7 +10,7 @@ One candidate or party, where an admin resolves a support case. Back returns to 
 - **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address or by a registration code, where the project lets the contestant register that way. A registration code that is made is kept above the list until the admin dismisses it, whatever else is done on the page, and focus moves to it when it is made.
 - **History**: the administrator actions recorded on the contestant, with the acting admin's address.
 
-Every form is enhanced: a write that landed reloads the page's data, and its result is announced once the reload is done.
+Every form calls a Command: a write that landed reloads the page's data, and its result is announced once the reload is done.
 
 **Messages.** Every outcome is announced from one always-mounted live region at the top of the content, outside every keyed block, so a reload that remounts a form never drops or repeats an announcement. What is shown follows the action: the outcome of a fields save appears above the fields' Save, in their save row, and a fields save refused over a newer row only in that row's static message; the outcome of every other action appears in the banner at the top of the page. Both visible copies are static, so nothing is announced twice, and both can be dismissed.
 
@@ -35,51 +35,50 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   } from '#lib/admin/contestants/components/index.ts';
   import { contestantDisplayName } from '#lib/admin/contestants/contestantDisplayName.ts';
   import { invitationModes } from '#lib/admin/contestants/invitationModes.ts';
-  import { LINK_KEYS, refusalKey } from '#lib/admin/contestants/labels.ts';
+  import { refusalKey } from '#lib/admin/contestants/labels.ts';
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
+  import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
   import { ACCEPTED_IMAGE_TYPES } from '#lib/admin/imageUpload.ts';
   import { confirmedUnderAll } from '#lib/admin/nominations/labels.ts';
   import { PENDING_TASKS_QUERY } from '#lib/admin/pendingTasks/listQuery.ts';
-  import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
+  import { actionRefusal, refusalReason } from '#lib/admin/utils/actionRefusal.ts';
+  import { commandForm } from '#lib/commands/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { ROUTE } from '#lib/routes/index.ts';
-  import { applyAction, enhance } from '$app/forms';
   import { afterNavigate, refreshAll } from '$app/navigation';
   import type { NominationPanelElement } from '@openvaa/app-shared';
   import type { AccountSummaryProps } from '#lib/admin/contestants/components/index.ts';
+  import type {
+    ContestantAnnouncement,
+    ContestantWrite,
+    ContestantWriteFailure
+  } from '#lib/admin/contestants/contestantWrite.type.ts';
   import type { ActionRefusal } from '#lib/admin/utils/actionRefusal.ts';
+  import type { CommandFormOptions } from '#lib/commands/index.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 
-  // `t`, `getRoute` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t`, `getRoute` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, getRoute, track } = ctx;
+  const { t, getRoute, commands } = ctx;
 
   const uid = $props.id();
   const inviteInputId = `${uid}-invite`;
   const issuedCodeInputId = `${uid}-issued-code`;
 
-  const NOTICE_KEYS = {
-    detached: 'adminApp.contestants.notices.detached',
-    invitationCreated: 'adminApp.contestants.notices.invitationCreated',
-    invitationReplaced: 'adminApp.contestants.notices.invitationReplaced',
-    codeCreated: 'adminApp.invitations.codeCreated',
-    addressChanged: 'adminApp.contestants.notices.addressChanged',
-    addressChangedNoticeFailed: 'adminApp.contestants.notices.addressChangedNoticeFailed',
-    addressChangedAuditFailed: 'adminApp.contestants.notices.addressChangedAuditFailed',
-    linkSent: LINK_KEYS['sign-in'].sent,
-    resetSent: LINK_KEYS.recovery.sent,
-    nominationConfirmed: 'adminApp.contestants.nominations.notices.nominationConfirmed',
-    nominationUnconfirmed: 'adminApp.contestants.nominations.notices.nominationUnconfirmed',
-    symbolSaved: 'adminApp.contestants.nominations.notices.symbolSaved',
-    nominationsConfirmed: 'adminApp.contestants.nominations.notices.nominationsConfirmed'
-  } as const satisfies Record<string, TranslationKey>;
+  /** What is said once each write has landed, for those whose form gives no announcement. */
+  const NOTICE_KEYS: Readonly<Partial<Record<ContestantWrite, TranslationKey>>> = {
+    saveNames: 'adminApp.contestants.notices.saved',
+    uploadImage: 'adminApp.contestants.notices.saved',
+    setConfirmed: 'adminApp.contestants.notices.saved',
+    detach: 'adminApp.contestants.notices.detached',
+    invite: 'adminApp.contestants.notices.invitationCreated'
+  };
 
-  /** The message of each way an action is refused with no reason of its own. */
+  /** The message of each way a write is refused with no reason of its own. */
   const REFUSAL_KEYS = {
     forbidden: 'adminApp.contestants.refusals.forbidden',
     invalid: 'adminApp.contestants.refusals.invalid',
@@ -93,12 +92,12 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
     return contestantDisplayName(entity.entityType, entity, ctx.locale, t('adminApp.contestants.noName'));
   });
 
-  /** The latest result: its text, whether it is an error, the action it answers, and whether it is a refusal over a newer row. */
+  /** The latest result: its text, whether it is an error, the write it answers, and whether it is a refusal over a newer row. */
   let status = $state<{ text: string; error: boolean; source: string; conflict?: boolean } | null>(null);
   /** The latest result when a fields save made it and the fields' save row shows it, not the page-top banner; a refusal over a newer row is shown by the row's own static message instead. */
-  const fieldsStatus = $derived(status?.source === 'saveFields' && !status.conflict ? status : null);
-  /** The latest result when another action made it, shown at the top of the page. */
-  const pageStatus = $derived(status?.source === 'saveFields' ? null : status);
+  const fieldsStatus = $derived(status?.source === 'saveNames' && !status.conflict ? status : null);
+  /** The latest result when another write made it, shown at the top of the page. */
+  const pageStatus = $derived(status?.source === 'saveNames' ? null : status);
   /** The registration code last made, kept until it is dismissed. */
   let issuedCode = $state<string | null>(null);
   /** The full identifiers revealed, by account. */
@@ -108,11 +107,15 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   /** Whether the last nomination write was refused because a nomination had changed. */
   let nominationsChanged = $state(false);
 
-  /** The actions of the nominations panel. */
-  const NOMINATION_ACTIONS: ReadonlySet<string> = new Set([
-    'setNominationConfirmed',
-    'saveNominationSymbol',
-    'confirmAllNominations'
+  /** The writes of the contestant's own fields. */
+  const ENTITY_WRITES: ReadonlySet<ContestantWrite> = new Set(['saveNames', 'uploadImage', 'setConfirmed']);
+
+  /** The writes of the nominations panel's rows. */
+  const NOMINATION_WRITES: ReadonlySet<ContestantWrite> = new Set([
+    'confirmNomination',
+    'unconfirmNomination',
+    'confirmAllNominations',
+    'saveSymbol'
   ]);
 
   /** How many nominations lose their confirmation when the contestant loses its. */
@@ -137,108 +140,92 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
     });
   }
 
-  function announce(
-    source: string,
-    key: TranslationKey,
-    error = false,
-    params?: Record<string, string>,
-    conflict = false
-  ): void {
+  function announce(source: string, { key, params, error = false }: ContestantAnnouncement, conflict = false): void {
     status = { text: t(key, params), error, source, conflict };
   }
 
-  /** Send the usage event of an action that landed, if it has one. */
-  function trackDone(name: string, notice: unknown): void {
-    if (!contestant) return;
-    const { type: entityType } = contestant;
-    if (name === 'sendLink')
-      track('adminContestants_linkMade', {
-        entityType,
-        mail: notice === 'resetSent' ? 'recovery' : 'sign-in',
-        action: 'send'
-      });
-    else if (name === 'createCode') track('adminContestants_codesCreated', { entityType, created: 1 });
+  /** What a write that landed is announced as, when its form gives no announcement of its own. */
+  function noticeOf(write: ContestantWrite): ContestantAnnouncement | undefined {
+    const key = NOTICE_KEYS[write];
+    return key && { key };
   }
 
-  /** The enhance callback of every form on the page. */
-  function submit({ action }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
-    status = null;
-    const name = action.search.replace(/^\?\//, '');
-    function say(key: TranslationKey, error = false, params?: Record<string, string>): void {
-      announce(name, key, error, params);
-    }
-    return async ({ result, update }) => {
-      if (result.type === 'redirect' || result.type === 'error') {
-        if (result.type === 'redirect') return applyAction(result);
-        say('adminApp.contestants.refusals.failure', true);
-        return;
-      }
-      const body = result.data;
-      if (result.type === 'success') {
-        // The result is announced once the page's data has reloaded, so the status line never reports a write the page does not show yet.
-        const announcements: Array<Parameters<typeof say>> = [];
-        if (NOMINATION_ACTIONS.has(name)) nominationsChanged = false;
-        if (body?.type === 'saved') {
-          fieldsChanged = false;
-          announcements.push(['adminApp.contestants.notices.saved']);
-        } else if (body?.type === 'revealed' && typeof body.userId === 'string') {
-          revealed[body.userId] = { value: body.value, personal_identifiers: body.personal_identifiers };
-        } else if (body?.type === 'done') {
-          trackDone(name, body.notice);
-          const notice =
-            typeof body.notice === 'string' && Object.hasOwn(NOTICE_KEYS, body.notice) ? body.notice : null;
-          if (notice) announcements.push([NOTICE_KEYS[notice as keyof typeof NOTICE_KEYS]]);
-          if (typeof body.code === 'string') issuedCode = body.code;
-        } else if (body?.type === 'partial' && Array.isArray(body.results)) {
-          const results: Array<{ outcome?: unknown }> = body.results;
-          announcements.push([
-            'adminApp.contestants.nominations.partial',
-            true,
-            {
-              done: String(results.filter(({ outcome }) => outcome === 'done').length),
-              total: String(results.length)
+  /** Gives a form its Command, and does what follows the write. See `ContestantFormSend`. */
+  function send<TSuccess, TFailure extends ContestantWriteFailure>(
+    write: ContestantWrite,
+    run: CommandFormOptions<TSuccess, TFailure>['run'],
+    onDone?: (data: TSuccess) => ContestantAnnouncement | undefined
+  ): CommandFormOptions<TSuccess, TFailure> {
+    return {
+      run,
+      submit: () => {
+        status = null;
+        function refuse(key: TranslationKey): void {
+          announce(write, { key, error: true });
+        }
+        return async ({ result, update }) => {
+          if (result.type === 'success') {
+            // The result is announced once the page's data has reloaded, so the status line never reports a write the page does not show yet.
+            const codeBefore = issuedCode;
+            const announcement = onDone ? onDone(result.data) : noticeOf(write);
+            if (announcement?.reload === false) return announce(write, announcement);
+            if (NOMINATION_WRITES.has(write)) nominationsChanged = false;
+            if (ENTITY_WRITES.has(write)) fieldsChanged = false;
+            try {
+              await update({ reset: write !== 'saveNames' && write !== 'saveSymbol' });
+            } finally {
+              if (announcement) announce(write, announcement);
             }
-          ]);
-        }
-        try {
-          await update({ reset: name !== 'saveFields' && name !== 'saveNominationSymbol' });
-        } finally {
-          for (const args of announcements) say(...args);
-        }
-        if (body?.type === 'done' && body.notice === 'detached') document.getElementById(inviteInputId)?.focus();
-        if (body?.type === 'done' && typeof body.code === 'string') document.getElementById(issuedCodeInputId)?.focus();
-        return;
-      }
-      // A refusal over a newer row reloads the page's data and is announced only then, so by the time the refusal is shown every form shows the current row and carries its version. Any other failure leaves the forms and the data as they are.
-      if (body?.type === 'changed') {
-        try {
-          await refreshAll();
-        } finally {
-          fieldsChanged = name === 'saveFields';
-          nominationsChanged = NOMINATION_ACTIONS.has(name);
-          announce(
-            name,
-            nominationsChanged ? 'adminApp.contestants.nominations.changed' : 'adminApp.contestants.changed',
-            true,
-            undefined,
-            fieldsChanged
-          );
-        }
-      } else if (body?.type === 'nominationRefused') {
-        say(
-          body.outcome === 'parent-unconfirmed'
-            ? 'adminApp.nominations.refusals.parentUnconfirmed'
-            : contestant?.entity.entityType === 'organization'
-              ? 'adminApp.contestants.nominations.refused.organization'
-              : 'adminApp.contestants.nominations.refused.candidate',
-          true
-        );
-      } else if (body?.type === 'refused') {
-        say(refusalKey(body.reason), true);
-      } else {
-        say(REFUSAL_KEYS[actionRefusal(result)], true);
+            if (write === 'detach') document.getElementById(inviteInputId)?.focus();
+            if (issuedCode !== codeBefore) document.getElementById(issuedCodeInputId)?.focus();
+            return;
+          }
+          if (result.type !== 'failure') return refuse(REFUSAL_KEYS.failed);
+          const { type, outcome, errors } = result.data;
+          // A refusal over a newer row reloads the page's data and is announced only then, so by the time the refusal is shown every form shows the current row and carries its version. Any other failure leaves the forms and the data as they are.
+          if (type === 'changed') {
+            try {
+              await refreshAll();
+            } finally {
+              fieldsChanged = write === 'saveNames';
+              nominationsChanged = NOMINATION_WRITES.has(write);
+              const key = nominationsChanged
+                ? 'adminApp.contestants.nominations.changed'
+                : 'adminApp.contestants.changed';
+              announce(write, { key, error: true }, fieldsChanged);
+            }
+          } else if (type === 'nominationRefused') {
+            refuse(
+              outcome === 'parent-unconfirmed'
+                ? 'adminApp.nominations.refusals.parentUnconfirmed'
+                : contestant?.entity.entityType === 'organization'
+                  ? 'adminApp.contestants.nominations.refused.organization'
+                  : 'adminApp.contestants.nominations.refused.candidate'
+            );
+          } else if (type === 'refused') {
+            refuse(refusalKey(refusalReason(result)));
+          } else if (type === 'invalid') {
+            const missing = errors?.some(({ code }) => code.startsWith('missing'));
+            refuse(refusalKey(missing ? 'name-missing' : 'invalid'));
+          } else {
+            refuse(REFUSAL_KEYS[actionRefusal(result)]);
+          }
+        };
       }
     };
+  }
+
+  /** Save fields of the contestant over the version the page shows. */
+  function saveRow(
+    fields: Pick<Parameters<typeof commands.saveRow>[0], 'values' | 'image'>
+  ): ReturnType<typeof commands.saveRow> {
+    const { type, entity } = contestant!;
+    return commands.saveRow({
+      collection: CONTESTANTS[type].name,
+      id: entity.id,
+      expectedVersion: entity.version,
+      ...fields
+    });
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -332,7 +319,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           <EntityFieldsForm
             {entity}
             changed={fieldsChanged}
-            {submit}
+            {send}
             status={fieldsStatus
               ? { message: fieldsStatus.text, tone: fieldsStatus.error ? 'error' : 'success', key: fieldsStatus }
               : undefined} />
@@ -340,12 +327,9 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
 
         <form
           method="POST"
-          action="?/uploadImage"
-          enctype="multipart/form-data"
-          use:enhance={submit}
+          use:commandForm={send('uploadImage', (fields) => saveRow({ values: {}, image: fields.get('image') as File }))}
           class="gap-sm flex flex-col"
           data-testid="admin-contestant-image-form">
-          <input type="hidden" name="expectedVersion" value={entity.version} />
           <span class="font-bold">{t(`common.entityImage.${entity.entityType}`)}</span>
           {#if entity.imageUrl}
             <img
@@ -377,9 +361,11 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           <span data-testid="admin-contestant-confirmed"
             >{t(entity.confirmed ? 'adminApp.contestants.confirmed.yes' : 'adminApp.contestants.confirmed.no')}</span>
           <!-- The form holds no button: the confirmation outside it submits it, so no button of the dialog can. -->
-          <form method="POST" action="?/setConfirmed" use:enhance={submit} bind:this={confirmForm} class="hidden">
-            <input type="hidden" name="expectedVersion" value={entity.version} />
-            <input type="hidden" name="confirmed" value={entity.confirmed ? 'false' : 'true'} />
+          <form
+            method="POST"
+            use:commandForm={send('setConfirmed', () => saveRow({ values: { confirmed: !entity.confirmed } }))}
+            bind:this={confirmForm}
+            class="hidden">
           </form>
           <Button
             type="button"
@@ -433,10 +419,11 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
         nominations={data.nominations ?? null}
         entityConfirmed={entity.confirmed}
         mayConfirm={data.mayConfirm ?? false}
+        entityId={entity.id}
         entityType={entity.entityType}
         {contestantName}
         choices={data.mayEdit ? data.choices : null}
-        rowForms={{ submit, pendingTasksHref, changed: nominationsChanged }}
+        rowForms={{ send, pendingTasksHref, changed: nominationsChanged }}
         onSaved={(text) => {
           nominationsChanged = false;
           status = { text, error: false, source: 'nominations' };
@@ -456,12 +443,12 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
         {:else}
           {#each contestant.summary.accounts as account (account.user_id)}
             <AccountSummary
-              entityType={contestant.type}
+              contestant={{ type: contestant.type, id: entity.id }}
               {account}
               {contestantName}
-              revealed={revealed[account.user_id]}
+              bind:revealed={revealed[account.user_id]}
               noLinkReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
-              {submit}
+              {send}
               data-testid="admin-contestant-account" />
           {/each}
         {/if}
@@ -473,7 +460,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
         data-testid="admin-contestant-invitations">
         <h2 id="{uid}-invitations">{t('adminApp.contestants.summary.invitations')}</h2>
         <InvitationList
-          entityType={contestant.type}
+          contestant={{ type: contestant.type, id: entity.id }}
           invitations={contestant.summary.invitations}
           bind:issuedCode
           {contestantName}
@@ -481,7 +468,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           {inviteInputId}
           {issuedCodeInputId}
           noLinkReasonId={noContestantApp ? NO_CONTESTANT_APP_ID : undefined}
-          {submit} />
+          {send} />
       </section>
 
       <section aria-labelledby="{uid}-history" class="gap-md flex flex-col" data-testid="admin-contestant-history">

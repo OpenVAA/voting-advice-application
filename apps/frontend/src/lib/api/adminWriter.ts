@@ -55,9 +55,6 @@ export {
 } from './adapters/supabase/adminWriter/supabaseAccountAdminWriter';
 export type {
   AdminContestantEntity,
-  AdminEntityChanges,
-  AdminEntityUpdateOutcome,
-  AdminEntityUploadOutcome,
   AdminReorderOutcome,
   AnswerCounts,
   AnswerCountsOutcome,
@@ -107,6 +104,7 @@ export type {
 export type { MailingWriteOutcome } from './adapters/supabase/adminWriter/supabaseMailingAdminWriter';
 export { MAILINGS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseMailingAdminWriter';
 export type { CreateContestantOutcome } from './adapters/supabase/adminWriter/supabaseNominationAdminWriter';
+export type { OfficialListRefusal } from './adapters/supabase/adminWriter/supabaseOfficialListAdminWriter';
 export type {
   DeleteInvitationOutcome,
   DeleteSupportTicketsOutcome,

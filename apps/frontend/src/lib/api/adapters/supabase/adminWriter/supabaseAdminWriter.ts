@@ -5,7 +5,6 @@ import {
   ADMIN_QUESTION_EDITOR_COLUMNS,
   ADMIN_QUESTION_INTERCHANGE_COLUMNS,
   AdminCandidateRowSchema,
-  AdminEntityUpdateReplySchema,
   AdminInvitationReplySchema,
   AdminOrganizationRowSchema,
   AdminQuestionCategoryInterchangeRowSchema,
@@ -37,7 +36,6 @@ import {
 } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
-import { StorageFullError } from '#lib/api/base/storageFullError.ts';
 import { constants } from '#lib/utils/constants.ts';
 import {
   contentPolicyRefusalOf,
@@ -54,12 +52,7 @@ import { contestantFilterFields } from './contestantFilters';
 import { SupabaseOfficialListAdminWriter } from './supabaseOfficialListAdminWriter';
 import { PENDING_TASKS_PAGE_SIZE } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
-import {
-  removePublicAssets,
-  removeUploadedEntityImages,
-  uploadEntityImage as uploadEntityImageFile
-} from '../utils/entityImageUpload';
-import { mapRowToDb } from '../utils/mapRow';
+import { removePublicAssets } from '../utils/entityImageUpload';
 import { CONFIRM_ANSWER_CHANGE, isRefusal } from '../utils/refusalCodes';
 import { storageIsFull } from '../utils/storageIsFull';
 import { parseStoredImage } from '../utils/storageUrl';
@@ -100,7 +93,7 @@ import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   ListJobRecordsOptions,
   SetQuestionLocaleOptions,
-  SetQuestionOptions,
+  StartJobOutcome,
   StartJobRecordOptions,
   UpdateJobRecordOptions
 } from '#lib/api/base/dataWriter.type.ts';
@@ -150,22 +143,6 @@ export interface ListContestantsOptions extends ContestantSearch {
 
 /** What a link is made for: an account, with the kind of link it gets, or an open invitation, which only gets a sign-in link. */
 export type ContestantLinkTarget = { userId: string; mail: ContestantLinkMail } | { invitationId: string };
-
-/** The properties an administrator sets on an entity through `update_entity_properties`, the one writer of an entity's properties, mapped to their columns on the way. A candidate takes the person names, an organization `name`; both take the rest. */
-export type AdminEntityChanges = {
-  firstName?: string;
-  lastName?: string;
-  name?: LocalizedString;
-  shortName?: LocalizedString | null;
-  image?: StoredImage | null;
-  confirmed?: boolean;
-};
-
-/** The outcome of an admin entity write, a {@link VersionedWriteOutcome}. */
-export type AdminEntityUpdateOutcome = VersionedWriteOutcome;
-
-/** The outcome of an admin write that uploads a file first. `storage-full`: the project's account has no room for the file, and nothing was written. */
-export type AdminEntityUploadOutcome = AdminEntityUpdateOutcome | { type: 'storage-full' };
 
 /**
  * The outcome of reading the project's stored customization: the column as it is, unvalidated, so the editor can show a member that no longer passes, with the row's `updated_at` as the version a save carries. `version` is null when the project has no settings row yet.
@@ -419,7 +396,7 @@ const ProjectNameRowSchema = z.strictObject({ name: z.string() });
  * Supabase implementation of admin-specific write operations.
  *
  * It provides the access point for:
- * - Question custom data operations (the merge_question_custom_data and merge_question_custom_data_locale RPCs)
+ * - A question's custom data in one locale (the merge_question_custom_data_locale RPC)
  * - The admin job store (admin_jobs table)
  * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
  * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel and the parent list
@@ -464,22 +441,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
   }
 
   /**
-   * Update a question's custom data by merging new data into the existing JSONB.
-   * Uses the `merge_question_custom_data` RPC function.
-   */
-  async updateQuestion({ id, data: { customData } }: SetQuestionOptions): Promise<DataApiActionResult> {
-    if (!customData || typeof customData !== 'object')
-      throw new Error(`Expected a customData object but got type: ${typeof customData}`);
-
-    const { error } = await this.supabase.rpc('merge_question_custom_data', {
-      p_question_id: id,
-      p_patch: customData
-    });
-    if (error) throw new Error(`updateQuestion: ${error.message}`);
-    return { type: 'success' as const };
-  }
-
-  /**
    * Write one locale's lists of a question's locale-keyed custom data (`arguments`, `infoSections`, `terms`), keeping the other locales' lists.
    * Uses the `merge_question_custom_data_locale` RPC function.
    */
@@ -503,11 +464,12 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
   /**
    * Start an admin job: insert its `admin_jobs` row as `running`.
    *
-   * The database admits one live job per project and feature, so a start while the feature has a live job is refused by the unique index and answers `undefined`. A live job whose task has stopped writing is set to `failed` before the row is inserted, so it does not hold the feature.
+   * The database admits one live job per project and feature, and none for a project without the feature. A live job whose task has stopped writing is set to `failed` before the row is inserted, so it does not hold the feature.
    * @param options - The feature, the admin starting it and the election it is scoped to.
-   * @returns The new job, or `undefined` when a job of the feature is already live.
+   * @returns The new job, or which of the two kept it from starting.
+   * @throws For any other refusal or failure.
    */
-  async startJobRecord({ jobType, author, electionId }: StartJobRecordOptions): Promise<JobInfo | undefined> {
+  async startJobRecord({ jobType, author, electionId }: StartJobRecordOptions): Promise<StartJobOutcome> {
     const { data, error } = await this.scopedFrom('admin_jobs')
       .insert({
         job_id: crypto.randomUUID(),
@@ -519,9 +481,10 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
       })
       .select(JOB_RECORD_COLUMNS)
       .single();
-    if (error && isRefusal(error, 'duplicate')) return undefined;
+    if (error && isRefusal(error, 'duplicate')) return { type: 'running' };
+    if (error && isRefusal(error, 'featureOff')) return { type: 'featureOff' };
     if (error) throw new Error(`startJobRecord: ${error.message}`);
-    return jobInfoFromRow(data);
+    return { type: 'success', job: jobInfoFromRow(data) };
   }
 
   /**
@@ -801,72 +764,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
       const parsed = AdminOrganizationRowSchema.safeParse(row);
       return parsed.success ? organizationEntity(parsed.data) : undefined;
     });
-  }
-
-  /**
-   * Set columns of an entity as an administrator, while the row still holds the version the edit was made on.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @param changes - The columns to set; a column left out keeps its value.
-   * @param expectedVersion - The `updated_at` the entity was read with.
-   * @returns `saved` with the new version, `changed` when the row was written since it was read, `forbidden`, or a failure.
-   */
-  async updateEntity(
-    type: ServedEntityType,
-    id: string,
-    changes: AdminEntityChanges,
-    expectedVersion: string
-  ): Promise<AdminEntityUpdateOutcome> {
-    const { data, error } = await this.supabase.rpc('update_entity_properties', {
-      p_entity_type: type,
-      p_entity_id: id,
-      p_properties: mapRowToDb(changes) as Json,
-      p_expected_version: expectedVersion
-    });
-    if (error) {
-      if (isRefusal(error, 'rowChanged')) return { type: 'changed' };
-      reportRpcFailure('update_entity_properties', error.code);
-      if (isRefusal(error, 'forbidden')) return { type: 'forbidden' };
-      return { type: 'failure' };
-    }
-    const reply = AdminEntityUpdateReplySchema.safeParse(data);
-    if (!reply.success) return reportAnswerFailure('update_entity_properties', reply.error);
-    return { type: 'saved', version: reply.data.updated_at };
-  }
-
-  /**
-   * Upload a new image for an entity and set it, while the row still holds the version the edit was made on.
-   *
-   * The file goes through the shared upload helper, so its path is `<project>/<table>/<id>/<uuid>.<known-ext>`. When the write does not land, `changed` included, the uploaded file is removed, best effort, so no file is left that no row names.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @param file - The image file.
-   * @param expectedVersion - The `updated_at` the entity was read with. Never null: the database refuses a write without a version.
-   * @returns The {@link updateEntity} outcome, `storage-full` when the project's account has no room for the file, or a failure when the upload is refused for another reason.
-   */
-  async uploadEntityImage(
-    type: ServedEntityType,
-    id: string,
-    file: File,
-    expectedVersion: string
-  ): Promise<AdminEntityUploadOutcome> {
-    let path: string;
-    try {
-      path = await uploadEntityImageFile({
-        client: this.supabase,
-        projectId: this.projectId,
-        table: ADMIN_ENTITY_TABLES[type],
-        id,
-        file
-      });
-    } catch (e) {
-      if (e instanceof StorageFullError) return { type: 'storage-full' };
-      reportRpcFailure('storage.upload', undefined);
-      return { type: 'failure' };
-    }
-    const outcome = await this.updateEntity(type, id, { image: { path } }, expectedVersion);
-    if (outcome.type !== 'saved') await removeUploadedEntityImages(this.supabase, [path]);
-    return outcome;
   }
 
   /**

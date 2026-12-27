@@ -1,17 +1,14 @@
 import { log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { actions, load } from './+page.server';
+import { load } from './+page.server';
 
 const { env, oauth, rpc } = vi.hoisted(() => ({
   rpc: vi.fn(),
   env: {} as Record<string, string | undefined>,
   oauth: {
     getAuthorizationDetails: vi.fn(),
-    approveAuthorization: vi.fn(),
-    denyAuthorization: vi.fn(),
-    listGrants: vi.fn(),
-    revokeGrant: vi.fn()
+    listGrants: vi.fn()
   }
 }));
 vi.mock('#lib/server/privateEnv.ts', () => ({ env }));
@@ -31,8 +28,6 @@ const PROJECTS = [
   default_locale: 'en',
   role: { scope: 'project', role: 'admin' }
 }));
-/** What the user picks when the test is about something else. */
-const CHOICE = { projectId: 'p-1', mode: 'read' };
 const BACK = 'https://program.example.com/callback?code=1';
 
 /** What the protected layout's load answers an administrator who must pass no gate. */
@@ -40,11 +35,9 @@ const ADMITTED = { admitted: true, gate: null } as object;
 
 function event(
   url = REQUEST_URL,
-  { grants = [ADMIN_GRANT] as Array<object> | null, form = {}, parent = async () => ADMITTED } = {}
+  { grants = [ADMIN_GRANT] as Array<object> | null, parent = async () => ADMITTED } = {}
 ) {
   const payload = Buffer.from(JSON.stringify({ grants })).toString('base64url');
-  const body = new FormData();
-  for (const [name, value] of Object.entries(form)) for (const one of [value].flat()) body.append(name, one as string);
   return {
     url: new URL(url),
     locals: {
@@ -53,7 +46,6 @@ function event(
       safeGetSession: async () => ({ session: grants && { access_token: `h.${payload}.s` } })
     },
     parent,
-    request: { formData: async () => body },
     setHeaders: vi.fn()
   } as never;
 }
@@ -96,13 +88,11 @@ beforeEach(() => {
 });
 
 describe('who may open the page', () => {
-  it.each([undefined, '', 'false', '1'])('is absent, its actions included, with the switch at %s', async (value) => {
+  it.each([undefined, '', 'false', '1'])('is absent with the switch at %s', async (value) => {
     env.CONNECTED_PROGRAMS = value;
-    for (const run of [load, ...Object.values(actions)]) {
-      const opened = event();
-      await expect(run(opened)).rejects.toMatchObject({ status: 404 });
-      expect(framingOf(opened)).toBe('DENY');
-    }
+    const opened = event();
+    await expect(load(opened)).rejects.toMatchObject({ status: 404 });
+    expect(framingOf(opened)).toBe('DENY');
     expectAuthNotAsked();
   });
 
@@ -125,29 +115,10 @@ describe('who may open the page', () => {
       expect(await load(event(url, { parent: async () => layout }))).toEqual(NOTHING);
     expectAuthNotAsked();
   });
-
-  it('takes no action from a visitor with no session', async () => {
-    for (const action of Object.values(actions)) {
-      const opened = event(REQUEST_URL, { grants: null });
-      await expect(action(opened)).rejects.toMatchObject({ status: 403 });
-      expect(framingOf(opened)).toBe('DENY');
-    }
-    expectAuthNotAsked();
-  });
-
-  it('takes no action from a user with no administrator grant', async () => {
-    const grants = [{ scope: 'candidate', role: 'editor', scope_id: 'x' }];
-    for (const action of Object.values(actions)) {
-      const opened = event(REQUEST_URL, { grants, form: { id: 'c-1' } });
-      await expect(action(opened)).rejects.toMatchObject({ status: 403 });
-      expect(framingOf(opened)).toBe('DENY');
-    }
-    expectAuthNotAsked();
-  });
 });
 
 describe('a program’s request', () => {
-  it('is shown and not answered by opening the page, which no other site may frame', async () => {
+  it('is shown by opening the page, which no other site may frame', async () => {
     const opened = event();
     expect(await load(opened)).toMatchObject({
       request: { type: 'request', program: { name: 'Helper' }, returnsTo: 'program.example.com' },
@@ -157,7 +128,6 @@ describe('a program’s request', () => {
       'content-security-policy': "frame-ancestors 'none'",
       'x-frame-options': 'DENY'
     });
-    expect(oauth.approveAuthorization).not.toHaveBeenCalled();
   });
 
   it('offers no project to a user whose access is to the whole deployment', async () => {
@@ -172,54 +142,6 @@ describe('a program’s request', () => {
     expect(await load(event())).toMatchObject({ request: { type: 'failed' }, choice: null });
   });
 
-  it.each([
-    ['read', false],
-    ['change', true],
-    ['anything', false]
-  ])('stores the chosen projects before it is allowed, with the mode %s', async (mode, canChange) => {
-    oauth.approveAuthorization.mockImplementation(async () => {
-      expect(rpc.mock.calls).toEqual([
-        ['allow_program', { p_client_id: 'c-1', p_project_ids: ['p-1', 'p-3'], p_can_change: canChange }]
-      ]);
-      return { data: { redirect_url: BACK }, error: null };
-    });
-    const opened = event(REQUEST_URL, { form: { projectId: ['p-1', 'p-3'], mode } });
-    await expect(actions.allow(opened)).rejects.toMatchObject({ status: 303, location: BACK });
-    expect(framingOf(opened)).toBe('DENY');
-    expect(oauth.approveAuthorization).toHaveBeenCalledWith('abc', { skipBrowserRedirect: true });
-    expect(rpc).toHaveBeenCalledTimes(1);
-  });
-
-  it('is not allowed with no project chosen, and the chosen mode is kept', async () => {
-    expect(await actions.allow(event(REQUEST_URL, { form: { mode: 'change' } }))).toMatchObject({
-      status: 400,
-      data: { noProjects: true, canChange: true }
-    });
-    expectAuthNotAsked();
-  });
-
-  it('is not allowed when the choice cannot be stored', async () => {
-    answerRpcs({ allow_program: { data: null, error: { code: '42501' } } });
-    expect(await actions.allow(event(REQUEST_URL, { form: CHOICE }))).toMatchObject({ status: 503 });
-    expect(oauth.approveAuthorization).not.toHaveBeenCalled();
-  });
-
-  it('leaves no stored choice behind when Auth does not take the answer', async () => {
-    oauth.approveAuthorization.mockResolvedValue({ data: null, error: authError(500) });
-    expect(await actions.allow(event(REQUEST_URL, { form: CHOICE }))).toMatchObject({ status: 503 });
-    expect(rpc).toHaveBeenLastCalledWith('remove_allowed_program', { p_client_id: 'c-1' });
-  });
-
-  it('takes a refusal back to the program and stores nothing', async () => {
-    oauth.denyAuthorization.mockResolvedValue({ data: { redirect_url: BACK }, error: null });
-    const opened = event();
-    await expect(actions.deny(opened)).rejects.toMatchObject({ status: 303, location: BACK });
-    expect(framingOf(opened)).toBe('DENY');
-    expect(oauth.denyAuthorization).toHaveBeenCalledWith('abc', { skipBrowserRedirect: true });
-    expect(oauth.approveAuthorization).not.toHaveBeenCalled();
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
   it('leads straight back when the user allowed the program earlier', async () => {
     oauth.getAuthorizationDetails.mockResolvedValue({ data: { redirect_url: BACK }, error: null });
     const opened = event();
@@ -230,29 +152,18 @@ describe('a program’s request', () => {
   it.each([400, 404])('is gone when Auth answers %s', async (status) => {
     oauth.getAuthorizationDetails.mockResolvedValue({ data: null, error: authError(status) });
     expect(await load(event())).toMatchObject({ request: { type: 'gone' } });
-    const form = CHOICE;
-    expect(await actions.allow(event(REQUEST_URL, { form }))).toMatchObject({ status: 410 });
-    oauth.denyAuthorization.mockResolvedValue({ data: null, error: authError(status) });
-    expect(await actions.deny(event())).toMatchObject({ status: 410 });
     expect(log.error).not.toHaveBeenCalled();
   });
 
   it('is said to have failed, and the failure logged, when Auth answers anything else', async () => {
     oauth.getAuthorizationDetails.mockResolvedValue({ data: null, error: authError(503) });
     expect(await load(event())).toMatchObject({ request: { type: 'failed' } });
-    oauth.denyAuthorization.mockResolvedValue({ data: null, error: authError(500) });
-    const opened = event();
-    expect(await actions.deny(opened)).toMatchObject({ status: 503, data: { answered: false } });
-    // The load that follows the answer sets the headers.
-    expect(framingOf(opened)).toBeUndefined();
-    expect(log.error).toHaveBeenCalledTimes(2);
+    expect(log.error).toHaveBeenCalledTimes(1);
   });
 
   it('is gone, and Auth is asked nothing, when its id could change the path of the call', async () => {
     const url = `${LIST_URL}?authorization_id=../../user`;
     expect(await load(event(url))).toEqual({ ...NOTHING, request: { type: 'gone' } });
-    expect(await actions.allow(event(url))).toMatchObject({ status: 410 });
-    expect(await actions.deny(event(url))).toMatchObject({ status: 410 });
     expectAuthNotAsked();
   });
 });
@@ -279,27 +190,5 @@ describe('the programs allowed so far', () => {
     answerRpcs({ list_allowed_programs: { data: [], error: null } });
     oauth.listGrants.mockResolvedValue({ data: null, error: new Error('down') });
     expect(await load(event(LIST_URL))).toMatchObject({ programs: null });
-  });
-
-  it('are removed one at a time, their access first', async () => {
-    oauth.revokeGrant.mockImplementation(async () => {
-      expect(rpc).toHaveBeenCalledWith('remove_allowed_program', { p_client_id: 'c-1' });
-      return { data: {}, error: null };
-    });
-    expect(await actions.remove(event(LIST_URL, { form: { id: 'c-1' } }))).toEqual({ removed: true });
-    expect(oauth.revokeGrant).toHaveBeenCalledWith({ clientId: 'c-1' });
-    expect(await actions.remove(event(LIST_URL))).toMatchObject({ status: 400 });
-  });
-
-  it('are said not to be removed when either half of the removal fails', async () => {
-    function remove() {
-      return actions.remove(event(LIST_URL, { form: { id: 'c-1' } }));
-    }
-    oauth.revokeGrant.mockResolvedValue({ data: null, error: authError(500) });
-    expect(await remove()).toMatchObject({ status: 500, data: { removed: false } });
-    oauth.revokeGrant.mockClear();
-    answerRpcs({ remove_allowed_program: { data: null, error: { code: 'XX000' } } });
-    expect(await remove()).toMatchObject({ status: 500, data: { removed: false } });
-    expect(oauth.revokeGrant).not.toHaveBeenCalled();
   });
 });

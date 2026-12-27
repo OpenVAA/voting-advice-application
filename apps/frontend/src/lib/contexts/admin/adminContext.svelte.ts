@@ -1,7 +1,11 @@
 import { onMount } from 'svelte';
+import { UNIVERSAL_API_ROUTES } from '#lib/api/base/universalApiRoutes.ts';
 import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
 import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
+import { createCommandCallers, serverTransport } from '#lib/commands/index.ts';
 import { dropLinksOfPageLeft, leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
+import { localizeHref } from '#lib/i18n/routing.ts';
+import { resolve } from '$app/paths';
 import { page } from '$app/state';
 import { adminContext } from './getAdminContext';
 import { jobStates } from './jobStates.svelte';
@@ -9,11 +13,11 @@ import { getAppContext } from '../app';
 import { getAuthContext } from '../auth';
 import { discardContestantDrafts } from '../contestant/contestantDrafts';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
-import { prepareAdminWriter } from '../utils/prepareAdminWriter';
 import { prepareDataWriter } from '../utils/prepareDataWriter';
 import type { LoginError } from '#lib/admin/utils/loginError.ts';
 import type { BasicUserData, DataWriter } from '#lib/api/base/dataWriter.type.ts';
 import type { EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
+import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
 import type { AppContext } from '../app';
 import type { AdminContext } from './adminContext.type';
 
@@ -152,25 +156,12 @@ export class AdminContextProvider implements AdminContext {
 
   jobs = jobStates();
 
-  ////////////////////////////////////////////////////////////////////
-  // Wrappers for writer methods NB. Authentication is carried by the Supabase session cookie, not by these wrappers. They are arrow fields so they survive detach from the instance.
-  // `updateQuestion` builds an admin writer for the single call it makes; the rest build a DataWriter the same way, and neither kind outlives the call it was built for.
-  // `abortJob` and `abortAllJobs` address the job endpoints under the page's `project` route param, read at the call, so in `single` mode, where the URL names no project, their URLs carry none.
-  ////////////////////////////////////////////////////////////////////
-
-  updateQuestion = (
-    opts: Parameters<AdminContext['updateQuestion']>[0]
-  ): ReturnType<AdminContext['updateQuestion']> => {
-    return prepareAdminWriter().updateQuestion(opts);
-  };
-
-  abortJob = (opts: Parameters<DataWriter['abortJob']>[0]): ReturnType<DataWriter['abortJob']> => {
-    return prepareDataWriter().abortJob({ ...opts, project: page.params.project });
-  };
-
-  abortAllJobs = (): ReturnType<DataWriter['abortAllJobs']> => {
-    return prepareDataWriter().abortAllJobs({ project: page.params.project });
-  };
+  // The address is built at the call: it names the page's project, and the page's locale, which the server words its replies in.
+  commands = createCommandCallers<AdminCommands>(
+    serverTransport((command) =>
+      localizeHref(resolve(UNIVERSAL_API_ROUTES.adminCommand, { project: page.params.project, command }))
+    )
+  );
 
   constructor() {
     ////////////////////////////////////////////////////////////

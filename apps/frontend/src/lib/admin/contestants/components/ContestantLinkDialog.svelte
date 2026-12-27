@@ -35,7 +35,7 @@ The dialog in which an admin sends or copies a password reset link or a sign-in 
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import CopyableValue from './CopyableValue.svelte';
   import { linkMailOf } from '../contestantLinks';
   import { LINK_KEYS } from '../labels';
@@ -46,7 +46,8 @@ The dialog in which an admin sends or copies a password reset link or a sign-in 
 
   let { type, onSent }: ContestantLinkDialogProps = $props();
 
-  const { t, track } = getAppContext();
+  // `t`, `track` and `commands` are stable references.
+  const { t, track, commands } = getAdminContext();
 
   const uid = $props.id();
   const closeId = `${uid}-close`;
@@ -95,22 +96,20 @@ The dialog in which an admin sends or copies a password reset link or a sign-in 
     contestant = { id, name };
     choices = null;
     dialog?.openModal();
-    const { result, stale } = await post('getLinkChoices');
-    if (stale || result?.type !== 'success') return;
-    choices = result.data?.choices as ContestantLinkChoices;
+    const { result, stale } = await request.follow(commands.getLinkChoices({ contestant: { type, id } }));
+    if (stale || result.type !== 'success') return;
+    choices = result.data.choices;
     await tick();
     if (document.activeElement?.id === closeId) document.getElementById(recipientsId)?.querySelector('button')?.focus();
-  }
-
-  function post(action: string, target?: ContestantLinkTarget): ReturnType<typeof request.post> {
-    return request.post(action, { entityType: type, entityId: contestant.id, ...target });
   }
 
   async function send(target: ContestantLinkTarget): Promise<void> {
     if (request.pending) return;
     copying = null;
-    const { result, stale } = await post('sendLink', target);
-    if (stale || result?.type !== 'success') return;
+    const { result, stale } = await request.follow(
+      commands.sendLink({ contestant: { type, id: contestant.id }, target })
+    );
+    if (stale || result.type !== 'success') return;
     track('adminContestants_linkMade', { entityType: type, mail: linkMailOf(target), action: 'send' });
     dialog?.closeModal();
     onSent(t(LINK_KEYS[linkMailOf(target)].sentTo, { name: contestant.name }));
@@ -127,7 +126,7 @@ The dialog in which an admin sends or copies a password reset link or a sign-in 
 
   async function showLink(): Promise<void> {
     if (!copying || request.pending) return;
-    await post('copyLink', copying);
+    await request.follow(commands.copyLink({ contestant: { type, id: contestant.id }, target: copying }));
     if (request.link === null) return;
     track('adminContestants_linkMade', { entityType: type, mail: linkMailOf(copying), action: 'copy' });
     await tick();

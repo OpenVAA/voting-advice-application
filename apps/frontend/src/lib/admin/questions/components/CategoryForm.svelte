@@ -2,13 +2,13 @@
 
 # Category form
 
-A question category as an admin creates or edits it, posted to the page's `save` action.
+A question category as an admin creates or edits it, saved by the Commands `createQuestionCategory` and `saveQuestionCategory`.
 
-- **Names:** the name, short name and description, one input per project locale, the default locale first. The name is required in the default locale. Saving keeps every stored locale the form does not show: the action merges what was submitted over what is stored.
+- **Names:** the name, short name and description, one input per project locale, the default locale first. The name is required in the default locale. Saving keeps every stored locale the form does not show: the Command merges what was submitted over what is stored.
 - **Type and scope:** the category type, Opinion or Information, Opinion for a new category; the elections it applies to, shown only when the project has more than one; the constituencies, shown only when the project has any; and who answers its questions. Nothing checked in a group means all of them. On a stored category, its external id is shown read-only.
 - It is an `EditorForm`, which gives it the save row, the error summary, the conflict and the question asked before unsaved changes are left. The form is checked on the server.
 - A save of a published category that would leave it, or a published question in it, lacking what its publish required is refused, naming what is missing.
-- Editing a category whose questions have answers, or whose answers could not be counted, a save that changes its type first asks in a dialog that names the answer total. The server checks the total again: when answers arrived after the page loaded, or the form was posted without JavaScript, it asks for the confirmation itself and the dialog opens with the total it read.
+- Editing a category whose questions have answers, or whose answers could not be counted, a save that changes its type first asks in a dialog that names the answer total. The server checks the total again: when answers arrived after the page loaded, it asks for the confirmation itself and the dialog opens with the total it read.
 
 ### Properties
 
@@ -17,7 +17,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
 - `answerTotal`: how many candidate and party answers the category's questions have, or null when unknown. Default: `null`
 - `elections`: the project's elections.
 - `constituencies`: the project's constituencies.
-- `form`: what the page's `save` action last answered.
+- `form`: what the last save answered.
 - `status`: the page's outcome, shown above Save category, as `FormActions` takes it.
 - Any valid attributes of a `<form>` element.
 
@@ -35,16 +35,19 @@ A question category as an admin creates or edits it, posted to the page's `save`
   import { EditorForm } from '#lib/admin/components/editorForm/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
+  import { readCategoryForm } from '#lib/admin/questions/categoryForm.ts';
   import { MAX_INFO_LENGTH, MAX_NAME_LENGTH } from '#lib/admin/questions/formInputs.ts';
   import { categoryTitle, questionTitle } from '#lib/admin/questions/labels.ts';
   import { readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
   import { FORM_ENTITY_TYPES, scopeErrorGroup, scopeGroupIds } from '#lib/admin/questions/scopeFields.ts';
   import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
+  import { redirectOnSuccess } from '#lib/commands/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import ScopeFields from './ScopeFields.svelte';
   import type { LocalizedString } from '@openvaa/app-shared';
   import type { QuestionCategoryType } from '@openvaa/data';
+  import type { EditorSave } from '#lib/admin/components/editorForm/index.ts';
   import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
   import type { CategoryFormError, CategoryFormField } from '#lib/admin/questions/categoryForm.ts';
   import type { TranslationKey } from '#types/index.ts';
@@ -61,9 +64,9 @@ A question category as an admin creates or edits it, posted to the page's `save`
     ...restProps
   }: CategoryFormProps = $props();
 
-  // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t, getRoute } = ctx;
+  // `t`, `getRoute` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, getRoute, commands } = ctx;
 
   const uid = $props.id();
 
@@ -211,6 +214,22 @@ A question category as an admin creates or edits it, posted to the page's `save`
     return 'ask';
   }
 
+  /** Save the category, or create it and return to the list, which names it. */
+  async function save(fields: FormData, { confirmed, version }: Parameters<EditorSave>[1]): ReturnType<EditorSave> {
+    const contents = readCategoryForm(fields, LOCALE_CODES);
+    if (category)
+      return commands.saveQuestionCategory({
+        id: category.id,
+        expectedVersion: version,
+        confirmed,
+        category: contents
+      });
+    return redirectOnSuccess(
+      await commands.createQuestionCategory({ category: contents }),
+      ({ id }) => `${getRoute.current('AdminAppQuestions')}?created=${encodeURIComponent(id)}`
+    );
+  }
+
   function textsOf(value: LocalizedString | null | undefined): Record<string, string> {
     return value ? { ...value } : {};
   }
@@ -219,6 +238,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
 <!-- bind: keep — editor is a $state single ref; submitted again once a type change is confirmed -->
 <EditorForm
   {...restProps}
+  {save}
   bind:this={editor}
   testIdPrefix="admin-question-category"
   submitLabel={t(conflict ? 'adminApp.questions.category.saveAgain' : 'adminApp.questions.category.save')}

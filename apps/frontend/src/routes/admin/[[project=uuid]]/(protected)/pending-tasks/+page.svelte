@@ -33,11 +33,9 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   import { PENDING_TASKS_QUERY, pendingTasksPageCount } from '#lib/admin/pendingTasks/listQuery.ts';
   import { mayResolveAny, mayResolveRow } from '#lib/admin/pendingTasks/resolveRights.ts';
   import { namesText, nameText, rowSubject } from '#lib/admin/pendingTasks/subject.ts';
-  import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
+  import { actionRefusal, refusalReason } from '#lib/admin/utils/actionRefusal.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
-  import { applyAction, enhance } from '$app/forms';
   import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import type {
@@ -54,16 +52,15 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   import type { ActionRefusal } from '#lib/admin/utils/actionRefusal.ts';
   import type { PendingTasksQuery } from '#lib/api/adminWriter.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 
-  // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t`, `commands` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, getRoute } = ctx;
+  const { t, commands, getRoute } = ctx;
 
-  /** The message of each way the apply action is refused. */
+  /** The message of each way settling tasks is refused. */
   const REFUSAL_KEYS = {
     forbidden: 'adminApp.pendingTasks.result.forbidden',
     invalid: 'adminApp.pendingTasks.result.invalid',
@@ -161,20 +158,6 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     isSelectable: (row) => mayResolveRow(row, data.mayResolve)
   });
 
-  /** The answer of the `apply` action this page reads. */
-  type ApplyDone = { type: 'done'; results: Array<NominationActionResult>; noticeFailed: boolean };
-
-  let applyForm = $state<HTMLFormElement | undefined>();
-  /** The `actions` field of the next post. */
-  let applyField = $state('');
-  /** A plan being applied, the rows it was made from, which name the rows of its report, and who waits for its results. */
-  type Sending = {
-    plan: BulkPlan;
-    rows: ReadonlyArray<PendingTask>;
-    settle: (results: Array<NominationActionResult> | undefined) => void;
-  };
-  /** The plan being applied. */
-  let sending: Sending | null = null;
   let applying = $state(false);
   /** The latest report; `key` remounts it, so each new one takes focus. */
   let report = $state<{
@@ -189,31 +172,33 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   let status = $state<TranslationKey | null>(null);
 
   /**
-   * Post a plan through the apply form. Answers its results, or `undefined` when the call as a whole did not land.
+   * Send a plan and report what became of each of its actions.
    *
-   * One plan is sent at a time: `sending` is claimed synchronously, before the post, so a plan applied while another is still being sent posts nothing and is answered `undefined` at once.
+   * One plan is sent at a time: one applied while another is being sent is not sent.
+   * @returns The results, or `undefined` when nothing was sent or the call as a whole was refused.
    */
   async function apply(plan: BulkPlan): Promise<Array<NominationActionResult> | undefined> {
-    if (applying || sending || !applyForm) return undefined;
-    const form = applyForm;
-    let resolveResults: Sending['settle'] | undefined;
-    const results = new Promise<Array<NominationActionResult> | undefined>((resolve) => {
-      resolveResults = resolve;
-    });
-    const claim: Sending = { plan, rows: queuePage?.rows ?? [], settle: (answer) => resolveResults?.(answer) };
-    sending = claim;
+    if (applying) return undefined;
+    applying = true;
+    status = null;
+    const rows = queuePage?.rows ?? [];
     try {
-      applyField = JSON.stringify(plan.actions);
-      await tick();
-      form.requestSubmit();
-    } catch {
-      if (sending === claim) sending = null;
-      claim.settle(undefined);
+      const result = await commands.resolvePendingTasks({ actions: plan.actions });
+      if (result.type !== 'success') {
+        status = REFUSAL_KEYS[actionRefusal(result)];
+        return undefined;
+      }
+      const { results, noticeFailed } = result.data;
+      report = { key: (report?.key ?? 0) + 1, plan, rows, results, noticeFailed };
+      selection.clear();
+      await refreshAll();
+      return results;
+    } finally {
+      applying = false;
     }
-    return results;
   }
 
-  /** Send one action for one row, through the same form and report as a bulk plan. */
+  /** Send one action for one row, with the same report as a bulk plan. */
   async function applyOne(row: PendingTask, action: NominationAction): Promise<NominationActionResult | undefined> {
     const results = await apply({
       actions: [action],
@@ -247,9 +232,15 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     version: string,
     file: File
   ): Promise<'saved' | 'storage-full' | 'failed'> {
-    const result = await postAction('uploadPartyImage', { id, expectedVersion: version, image: file });
-    if (result?.type === 'success' && result.data?.type === 'saved') return 'saved';
-    return result?.type === 'failure' && result.data?.reason === 'storage-full' ? 'storage-full' : 'failed';
+    const result = await commands.saveRow({
+      collection: 'organizations',
+      id,
+      expectedVersion: version,
+      values: {},
+      image: file
+    });
+    if (result.type === 'success') return 'saved';
+    return refusalReason(result) === 'storage-full' ? 'storage-full' : 'failed';
   }
 
   /** Remove the report and move focus to the queue's table, or to the page's heading when the queue shows no table. */
@@ -261,37 +252,6 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     const heading = document.querySelector<HTMLElement>('h1');
     if (heading && !heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
     heading?.focus();
-  }
-
-  /** The enhance callback of the apply form. */
-  function submit(): ReturnType<SubmitFunction<ApplyDone>> {
-    const sent = sending;
-    sending = null;
-    status = null;
-    applying = true;
-    return async ({ result }) => {
-      let results: Array<NominationActionResult> | undefined;
-      try {
-        if (result.type === 'redirect') return applyAction(result);
-        if (result.type === 'success' && result.data?.type === 'done' && sent) {
-          results = result.data.results;
-          report = {
-            key: (report?.key ?? 0) + 1,
-            plan: sent.plan,
-            rows: sent.rows,
-            results: result.data.results,
-            noticeFailed: result.data.noticeFailed
-          };
-          selection.clear();
-          await refreshAll();
-        } else {
-          status = REFUSAL_KEYS[actionRefusal(result)];
-        }
-      } finally {
-        applying = false;
-        sent?.settle(results);
-      }
-    };
   }
 
   /** The Admin App page of an entity, for the entity types it serves. */
@@ -465,10 +425,6 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     {/if}
 
     {#if mayResolveSome}
-      <!-- bind: keep — applyForm is a $state single ref; submitted from the bar's callback -->
-      <form method="POST" action="?/apply" hidden bind:this={applyForm} use:enhance={submit}>
-        <input type="hidden" name="actions" value={applyField} />
-      </form>
       <!-- bind: keep — resolveDialog is a $state single ref; opened from a row's Resolve -->
       <ResolveRequestDialog
         bind:this={resolveDialog}

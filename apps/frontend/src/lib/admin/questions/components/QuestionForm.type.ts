@@ -6,7 +6,7 @@ import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 import type { CategoryFormConstituency, CategoryFormElection } from './CategoryForm.type';
 
 /**
- * What the editor page's `save` action last answered, as the page's `form` prop holds it.
+ * What the last save answered, as the page's `form` prop holds it.
  */
 export type QuestionFormActionResult = QuestionEditorReplyBody;
 
@@ -40,7 +40,7 @@ export type QuestionFormProps = Omit<SvelteHTMLElements['form'], 'children'> & {
    */
   constituencies: ReadonlyArray<CategoryFormConstituency>;
   /**
-   * What the page's `save` action last answered.
+   * What the last save answered.
    */
   form: QuestionFormActionResult | null | undefined;
   /**

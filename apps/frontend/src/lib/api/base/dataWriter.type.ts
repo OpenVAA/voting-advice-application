@@ -6,7 +6,6 @@ import type {
   QuestionArguments,
   QuestionInfoSection,
   ServedEntityType,
-  StoredVideoField,
   TermDefinition
 } from '@openvaa/app-shared';
 import type { Id, Serializable } from '@openvaa/core';
@@ -273,11 +272,6 @@ export interface DataWriter {
 
   ////////////////////////////////////////////////////////////////////
   // Methods for the Admin App
-  ////////////////////////////////////////////////////////////////////
-
-  // Job management methods for the Admin App. A job is started by the feature's form action, not through this interface.
-  abortJob: (opts: AbortJobOptions) => DWReturnType<DataApiActionResult>;
-  abortAllJobs: (opts?: AbortAllJobsOptions) => DWReturnType<DataApiActionResult>;
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -722,6 +716,9 @@ export type StartJobRecordOptions = {
   electionId?: Id;
 };
 
+/** What starting a job comes to: `running` when the project has a live job of the feature already, and `featureOff` when it does not have the feature. */
+export type StartJobOutcome = { type: 'success'; job: JobInfo } | { type: 'running' } | { type: 'featureOff' };
+
 /**
  * One write of a live job's `admin_jobs` row by the task running the job. Every write moves the row's heartbeat; one carrying `endStatus` ends the job and sets its end time.
  */
@@ -825,8 +822,6 @@ export type GetNoticesOptions = {
 
 /** The outcome of dismissing a notice. */
 export type DismissNoticeResult = { type: 'success' } | { type: 'failure' };
-
-export type SetQuestionOptions = WithTargetId & { data: TemporarySetQuestionData };
 
 export type SetQuestionLocaleOptions = WithTargetId & {
   /** The locale whose lists are written. */
@@ -977,15 +972,6 @@ export type WithUserSettings = {
 };
 
 /**
- * A temporary type for setting `Question` data, which will be updated later to allow for setting all properties. It currently supports only `customData` properties.
- */
-export type TemporarySetQuestionData = {
-  customData: {
-    video?: StoredVideoField;
-  };
-};
-
-/**
  * One locale's lists of the question `customData` keys stored for each locale. Each list given replaces that locale's list and leaves the other locales' lists as they are.
  */
 export type QuestionLocaleCustomData = {
@@ -993,16 +979,3 @@ export type QuestionLocaleCustomData = {
   infoSections?: Array<QuestionInfoSection>;
   terms?: Array<TermDefinition>;
 };
-
-/**
- * The project a job endpoint is addressed under: the `project` route param of the Admin App page making the call. Absent in `single` mode, where the URL names no project.
- */
-export type JobProjectOption = {
-  project?: string;
-};
-
-export type AbortJobOptions = JobProjectOption & {
-  jobId: string;
-};
-
-export type AbortAllJobsOptions = JobProjectOption;

@@ -5,17 +5,17 @@
 The branding editor's partner logos, in their order: each entry with its light and dark preview, its alt text in the current locale (or a note that it has none) and its link, and Edit, Move up, Move down and Remove. Add a partner logo opens an empty form after the list.
 
 - Edit swaps the entry for its `PartnerLogoForm`; only one form is open at a time, and Cancel closes it and returns focus to the button that opened it.
-- Move up is absent on the first entry and Move down on the last. Each move posts its own form to `movePartnerLogo`; each Remove asks first, inline, and posts its own form to `removePartnerLogo`.
+- Move up is absent on the first entry and Move down on the last. Each move is a form of its own, which calls the Command `movePartnerLogo`; each Remove asks first, inline, and its form calls `removePartnerLogo`.
 - Add is disabled at `max` entries, described by a visible note saying so.
 - While `blockedReasonId` is given, every control that writes stays in the Tab order, blocked and described by that box.
 
 ### Properties
 
 - `entries`: the stored partner logos, in their order.
-- `version`: the settings row's version, posted as `expectedVersion`.
+- `version`: the settings row's version, sent as `expectedVersion`.
 - `submitting`: the form being submitted, as the page names it.
 - `blockedReasonId`: the id of the box saying why the partner logos cannot be saved.
-- `submit`: the enhance callback of every form.
+- `send`: how every form calls its Command.
 - `statusOf`: the outcome of the latest save or action of a partner logo, by its id or `new`, shown in its open form or under its buttons. The caller announces it.
 - `issuesOf`: the validation issues of the latest refused save of a partner logo, by its id or `new`, shown in its open form.
 - `formAttachment`: an attachment of the open form's `<fieldset>`.
@@ -25,18 +25,18 @@ The branding editor's partner logos, in their order: each entry with its light a
 ### Usage
 
 ```tsx
-<PartnerLogoList entries={data.partnerLogos} version={data.version} {submitting} {submit} max={PARTNER_LOGOS_MAX} />
+<PartnerLogoList entries={data.partnerLogos} version={data.version} {submitting} {send} max={PARTNER_LOGOS_MAX} />
 ```
 -->
 
 <script lang="ts">
   import { tick } from 'svelte';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { commandForm } from '#lib/commands/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { enhance } from '$app/forms';
   import PartnerLogoForm from './PartnerLogoForm.svelte';
   import type { PartnerLogoListProps } from './PartnerLogoList.type';
 
@@ -48,7 +48,7 @@ The branding editor's partner logos, in their order: each entry with its light a
     version,
     submitting,
     blockedReasonId,
-    submit,
+    send,
     statusOf,
     issuesOf,
     formAttachment,
@@ -100,12 +100,8 @@ The branding editor's partner logos, in their order: each entry with its light a
 {#snippet moveForm(id: string, direction: 'up' | 'down', position: number)}
   <form
     method="POST"
-    action="?/movePartnerLogo"
-    use:enhance={submit}
+    use:commandForm={send('movePartnerLogo', () => ({ id, direction, expectedVersion: version }))}
     aria-busy={submitting === `movePartnerLogo:${id}` || undefined}>
-    <input type="hidden" name="id" value={id} />
-    <input type="hidden" name="direction" value={direction} />
-    <input type="hidden" name="expectedVersion" value={version ?? ''} />
     <Button
       type="submit"
       variant="secondary"
@@ -141,7 +137,7 @@ The branding editor's partner logos, in their order: each entry with its light a
               {version}
               pending={submitting === `savePartnerLogo:${entry.id}`}
               {blockedReasonId}
-              {submit}
+              {send}
               {status}
               issues={issuesOf?.(entry.id)}
               onCancel={close}
@@ -197,12 +193,10 @@ The branding editor's partner logos, in their order: each entry with its light a
               <!-- The form holds no button: the confirmation outside it submits it. -->
               <form
                 method="POST"
-                action="?/removePartnerLogo"
-                use:enhance={submit}
+                use:commandForm={send('removePartnerLogo', () => ({ id: entry.id, expectedVersion: version }))}
                 bind:this={removeForms[entry.id]}
-                class="hidden">
-                <input type="hidden" name="id" value={entry.id} />
-                <input type="hidden" name="expectedVersion" value={version ?? ''} />
+                class="hidden"
+                data-testid="branding-partner-logo-remove-form">
               </form>
             </div>
             {#if status}
@@ -230,7 +224,7 @@ The branding editor's partner logos, in their order: each entry with its light a
       {version}
       pending={submitting === `savePartnerLogo:${NEW}`}
       {blockedReasonId}
-      {submit}
+      {send}
       status={statusOf?.(NEW)}
       issues={issuesOf?.(NEW)}
       onCancel={close}

@@ -1,5 +1,10 @@
-import type { SettingsGroupData, SettingsReply } from '#lib/server/admin/settingsPages.ts';
+import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
+import type { CommandReply } from '#lib/commands/index.ts';
+import type { SettingsGroupData } from '#lib/server/admin/settingsPages.ts';
 import type { SettingsGroup } from '../settingsFields';
+
+/** What the last save of a group answered. */
+export type SettingsReply = CommandReply<AdminCommands['saveSettings']>;
 
 export type SettingsFormProps = {
   /**
@@ -11,7 +16,7 @@ export type SettingsFormProps = {
    */
   data: SettingsGroupData;
   /**
-   * What the page's `save` action last answered.
+   * What the last save answered.
    */
   form: SettingsReply | null;
   /**

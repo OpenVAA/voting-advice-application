@@ -1,7 +1,7 @@
 /**
  * The list page and the editor page of the sample collection, mounted from its description alone: the table, its sorted headers and links, the toolbar and the outcomes in the address; a control for every field with the stored or the refused values, the errors, the conflict, and the delete; and no axe violation in each state.
  */
-import { flushSync, mount, tick, unmount } from 'svelte';
+import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { press } from '#lib/admin/components/popup/popup.testUtils.ts';
 import { ALLIANCES, CANDIDATES } from '#lib/admin/entities/entities.ts';
@@ -9,6 +9,7 @@ import { CONSTITUENCIES, ELECTIONS } from '#lib/admin/structure/structure.ts';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands, UNANSWERED } from '#lib/testing/fakeCommands.testUtils.ts';
 import { collectionListPage } from '../collectionListPage';
 import {
   NORTH,
@@ -32,19 +33,20 @@ function t(key: string, params?: Record<string, unknown>): string {
 const mocks = vi.hoisted(() => ({
   track: vi.fn(),
   goto: vi.fn(async (_url: unknown, _options?: unknown) => undefined),
-  postAction: vi.fn(),
+  runCommand: vi.fn(),
   page: { url: new URL('http://localhost/admin/samples'), state: {} }
 }));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en', track: mocks.track }) }));
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({ commands: fakeAdminCommands(mocks.runCommand), t, locale: 'en', track: mocks.track })
+}));
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t, darkMode: false, locale: 'en', locales: ['en'] })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({ getLayoutContext: () => ({}) }));
-vi.mock('#lib/admin/utils/postAction.ts', () => ({ postAction: mocks.postAction }));
 vi.mock('$app/state', () => ({ page: mocks.page }));
 vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: mocks.goto, refreshAll: vi.fn() }));
-vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
 vi.mock('#lib/admin/components/page/index.ts', async () => ({
   AdminPage: (await import('../fixtures/PageStub.svelte')).default
 }));
@@ -68,7 +70,7 @@ afterEach(() => {
   document.body.replaceChildren();
   mocks.goto.mockClear();
   mocks.track.mockClear();
-  mocks.postAction.mockReset();
+  mocks.runCommand.mockReset();
   mocks.page.url = new URL('http://localhost/admin/samples');
 });
 
@@ -135,12 +137,12 @@ describe('CollectionPage', () => {
   });
 
   it('opens the shared dialogs with the generic words', async () => {
-    mocks.postAction.mockResolvedValue(null);
+    mocks.runCommand.mockResolvedValue(UNANSWERED);
     renderList({ page: 1 });
     byTestId('admin-samples-export')?.click();
     await tick();
     expect(byTestId('admin-samples-export-dialog')?.textContent).toContain('adminApp.collections.transfer.exportScope');
-    expect(mocks.postAction).toHaveBeenCalledWith('exportRows', {});
+    expect(mocks.runCommand).toHaveBeenCalledWith('exportRows', { transfer: SAMPLE_TRANSFER.fileSlug, options: [] });
     byTestId('admin-samples-import')?.click();
     await tick();
     expect(byTestId('admin-samples-import-dialog')?.textContent).toContain('adminApp.collections.transfer.importIntro');
@@ -195,7 +197,6 @@ describe('CollectionEditor', () => {
     await renderEditor({ data: { row: null, references: names, entity: null } });
     expect(postedOf('name.en')).toEqual(['']);
     expect(postedOf('status')).toEqual(['']);
-    expect(postedOf('expectedVersion')).toEqual([]);
     expect(byTestId<HTMLInputElement>('admin-samples-field-external_id')?.readOnly).toBe(false);
     expect(byTestId('admin-samples-delete')).toBeNull();
     await expectNoAxeViolations(document.body);
@@ -227,8 +228,17 @@ describe('CollectionEditor', () => {
   it('saves again over a newer version', async () => {
     await renderEditor({ form: { type: 'changed', current: { ...sampleRows()[0], updated_at: VERSION_2 } } });
     expect(byTestId('admin-samples-conflict')).not.toBeNull();
-    expect(postedOf('expectedVersion')).toEqual([VERSION_2]);
     expect(byTestId('admin-samples-save')?.textContent).toContain('adminApp.collections.editor.saveAgain');
+    mocks.runCommand.mockResolvedValueOnce({
+      type: 'success',
+      status: 200,
+      data: { type: 'saved', version: VERSION_2 }
+    });
+    byTestId<HTMLFormElement>('admin-samples-form')!.requestSubmit();
+    expect(mocks.runCommand).toHaveBeenCalledExactlyOnceWith(
+      'saveRow',
+      expect.objectContaining({ collection: SAMPLES.name, id: ROW_1, expectedVersion: VERSION_2 })
+    );
   });
 
   it('sends the event of a create when it opens after one', async () => {
@@ -270,13 +280,24 @@ describe('CollectionEditor', () => {
     await vi.waitFor(() => expect(save.getAttribute('aria-disabled')).not.toBe('true'));
   });
 
+  it('enables Save once what the page holds outside the fields changes', async () => {
+    const fields = createRawSnippet(() => ({ render: () => '<p>Own fields</p>' }));
+    const extra = { fields, edits: undefined as unknown, create: vi.fn() };
+    await renderEditor({ data: { row: null, references: names, entity: null }, extra });
+    expect(document.body.textContent).toContain('Own fields');
+    expect(byTestId('admin-samples-save')?.getAttribute('aria-disabled')).toBe('true');
+    editorProps.extra = { ...extra, edits: { election: 'e1' } };
+    flushSync();
+    expect(byTestId('admin-samples-save')?.getAttribute('aria-disabled')).not.toBe('true');
+  });
+
   it('keeps the delete dialog open with the reason a row cannot go, and leaves once it is deleted', async () => {
     await renderEditor();
     const deletion = { ...SAMPLE_DELETION, nominations: 0 };
-    mocks.postAction.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'deletion', deletion } });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'deletion', deletion } });
     byTestId('admin-samples-delete')?.click();
     await vi.waitFor(() => expect(byTestId('admin-samples-deletion')).not.toBeNull());
-    mocks.postAction.mockResolvedValueOnce({
+    mocks.runCommand.mockResolvedValueOnce({
       type: 'failure',
       status: 422,
       data: { type: 'deleteRefused', reason: 'inUse' }
@@ -285,7 +306,7 @@ describe('CollectionEditor', () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain('adminApp.collections.editor.inUse'));
     expect(mocks.goto).not.toHaveBeenCalled();
     expect(mocks.track).not.toHaveBeenCalled();
-    mocks.postAction.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'deleted' } });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'deleted' } });
     byTestId('admin-samples-delete-confirm')?.click();
     await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalled());
     expect(String(mocks.goto.mock.calls[0][0])).toContain('/admin/samples?deleted');
@@ -297,7 +318,7 @@ describe('CollectionEditor of the electoral structure', () => {
   const NOTHING = { ...SAMPLE_DELETION, nominations: 0, links: 0 };
 
   function answer(type: 'success' | 'failure', data: object): void {
-    mocks.postAction.mockResolvedValueOnce({ type, status: type === 'success' ? 200 : 409, data });
+    mocks.runCommand.mockResolvedValueOnce({ type, status: type === 'success' ? 200 : 409, data });
   }
 
   async function renderConstituency(form?: CollectionEditorProps['form']): Promise<void> {
@@ -357,7 +378,11 @@ describe('CollectionEditor of the electoral structure', () => {
     answer('success', { type: 'deletion', deletion: { ...NOTHING, links: 3 } });
     byTestId('admin-constituencies-delete-confirm')?.click();
     await vi.waitFor(() => expect(document.body.textContent).toContain('adminApp.collections.editor.deleteChanged'));
-    expect(mocks.postAction).toHaveBeenCalledWith('delete', { expected: JSON.stringify(NOTHING) });
+    expect(mocks.runCommand).toHaveBeenCalledWith('deleteRow', {
+      collection: CONSTITUENCIES.name,
+      id: NORTH,
+      expected: NOTHING
+    });
     expect(byTestId('admin-constituencies-deletion')?.textContent).toContain('constituencyLinks{"count":3}');
   });
 

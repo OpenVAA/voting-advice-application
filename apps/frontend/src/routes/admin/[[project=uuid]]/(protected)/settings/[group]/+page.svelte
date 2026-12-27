@@ -19,11 +19,12 @@ The form of one group of the project's settings. The page of the project's own s
   import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { servedHref } from '#lib/i18n/routing.ts';
   import { page } from '$app/state';
-  import type { SettingsReply } from '#lib/server/admin/settingsPages.ts';
-  import type { ActionData, PageData } from './$types';
+  import type { SettingsReply } from '#lib/admin/settings/components/index.ts';
+  import type { PageData } from './$types';
 
-  let { data, form }: { data: PageData; form: ActionData } = $props();
+  let { data, form }: { data: PageData; form: SettingsReply | null } = $props();
 
   // `t`, `getRoute` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
@@ -31,7 +32,6 @@ The form of one group of the project's settings. The page of the project's own s
 
   const announcer = createLiveAnnouncer();
 
-  const reply = $derived(form as (SettingsReply & { href?: string }) | null);
   const group = $derived(groupOf(page.params.group ?? '')!);
   const listHref = $derived(getRoute.current('AdminAppSettings'));
 
@@ -42,10 +42,11 @@ The form of one group of the project's settings. The page of the project's own s
   }
 
   $effect(() => {
-    if (reply?.type !== 'saved') return;
+    if (form?.type !== 'saved') return;
     untrack(() => track('adminSettings_saved', { group: group.id }));
-    const { href } = reply;
-    if (href) window.location.assign(withOutcome(href, 'saved'));
+    // The page's address may be in a language that the project no longer has.
+    if ('routing' in form && form.routing)
+      window.location.assign(withOutcome(servedHref(page.url.pathname, form.routing), 'saved'));
     else untrack(() => announcer.announce(t('adminApp.collections.editor.saved')));
   });
 
@@ -74,7 +75,7 @@ The form of one group of the project's settings. The page of the project's own s
     </div>
     <StatusBanner
       tone="success"
-      message={saved && !reply ? t('adminApp.collections.editor.saved') : ''}
+      message={saved && !form ? t('adminApp.collections.editor.saved') : ''}
       data-testid="admin-settings-saved" />
     <SuspendedNotice />
     {#each ['voters', 'contestants'] as const as app}
@@ -89,7 +90,7 @@ The form of one group of the project's settings. The page of the project's own s
     <PlanNotice features={featuresOfGroup(group)} />
     {#if data.settings}
       {#key data.settings.version}
-        <SettingsForm {group} data={data.settings} form={reply} cancelHref={listHref} />
+        <SettingsForm {group} data={data.settings} {form} cancelHref={listHref} />
       {/key}
       {#if data.settings.account}
         {@const { status, features, host } = data.settings.account}

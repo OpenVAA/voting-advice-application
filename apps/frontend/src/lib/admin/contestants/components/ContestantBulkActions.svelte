@@ -26,18 +26,18 @@ The selection bar of the contestant list: write a mail to the selected contestan
 
 <script lang="ts">
   import { SelectionBar } from '#lib/admin/components/selection/index.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
+  import { refusalReason } from '#lib/admin/utils/actionRefusal.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { goto } from '$app/navigation';
   import AnnounceDialog from './AnnounceDialog.svelte';
   import CodesDialog from './CodesDialog.svelte';
-  import { actionProblem } from '../labels';
+  import { commandProblem } from '../labels';
   import type { ContestantBulkActionsProps } from './ContestantBulkActions.type';
 
   let { type, selection, query, total, modes, onDone }: ContestantBulkActionsProps = $props();
 
-  const { t, getRoute } = getAdminContext();
+  const { t, getRoute, commands } = getAdminContext();
 
   const TEST_ID = 'admin-contestants-bulk';
   const COUNT_ID = `${TEST_ID}-count-text`;
@@ -61,16 +61,16 @@ The selection bar of the contestant list: write a mail to the selected contestan
     collecting = true;
     problem = '';
     const asked = { query, ticked };
-    const result = await postAction('collectContestants', { query });
+    const result = await commands.findContestants({ query });
     collecting = false;
-    if (result?.type === 'success' && result.data) {
+    if (result.type === 'success') {
       if (query !== asked.query || ticked !== asked.ticked) return;
       selection.selectPage();
-      matched = { query, ticked, ids: result.data.ids as Array<string> };
-    } else if (result?.type === 'failure' && result.data?.reason === 'too-many') {
+      matched = { query, ticked, ids: result.data.ids };
+    } else if (refusalReason(result) === 'too-many') {
       selection.selectPage();
       matched = { query, ticked, ids: 'too-many' };
-    } else problem = t(actionProblem(result));
+    } else problem = t(commandProblem(result));
   }
 
   /** Start a mail to the selection and open it. */
@@ -78,11 +78,10 @@ The selection bar of the contestant list: write a mail to the selected contestan
     if (writing) return;
     writing = true;
     problem = '';
-    const result = await postAction('writeMail', all ? { query } : { entityType: type, ids: JSON.stringify(ids) });
+    const result = await commands.createMailing({ recipients: all ? { query } : { entityType: type, ids: [...ids] } });
     writing = false;
-    if (result?.type === 'success')
-      return goto(getRoute.current({ route: 'AdminAppMailing', id: String(result.data?.id) }));
-    problem = t(actionProblem(result));
+    if (result.type === 'success') return goto(getRoute.current({ route: 'AdminAppMailing', id: result.data.id }));
+    problem = t(commandProblem(result));
   }
 
   function clear(): void {

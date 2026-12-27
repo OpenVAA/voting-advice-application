@@ -3,15 +3,12 @@ import type { QuestionInterchange } from '@openvaa/app-shared';
 import type { CheckedReply } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { QuestionImportContext } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { AnswerTotal } from '#lib/api/adminWriter.ts';
-import type { ActionResult } from '$app/forms';
+import type { CommandResult } from '#lib/commands/index.ts';
 import type { StoredSnapshotFixture, StoredSnapshotOptions } from './storedSnapshot';
 
 /**
- * Test data for the import dialog: the fixture document stored and exported, import files written from it with edits, and the replies of the check and commit actions.
+ * Test data for the import dialog: the fixture document stored and exported, import files written from it with edits, and the replies of the check and commit Commands.
  */
-
-/** The page the fixtures' action replies answer from. */
-const ACTION_LOCATION = '/admin/questions';
 
 /** The locales of the import fixtures, default first. */
 export const IMPORT_LOCALES: ReadonlyArray<string> = ['en', 'fi', 'sv'];
@@ -92,16 +89,15 @@ export function unknownType(doc: EditableDocument): void {
  * The reply of `checkImport` for a snapshot.
  * @param fixture - The stored snapshot.
  * @param counts - The answer counts by question external id.
- * @returns The action result.
+ * @returns The Command's result.
  */
 export function checkedReply(
   fixture: Pick<StoredSnapshotFixture, 'snapshot'>,
   counts: Record<string, AnswerTotal | null> = {}
-): ActionResult {
+): CommandResult {
   return {
     type: 'success',
     status: 200,
-    location: ACTION_LOCATION,
     data: { type: 'checked', stored: storedRowsOf(fixture, counts) }
   };
 }
@@ -136,23 +132,22 @@ export function storedRowsOf(
 /**
  * The reply of a successful `commitImport`.
  * @param counts - The counts the server reports.
- * @returns The action result.
+ * @returns The Command's result.
  */
-export function importedReply(counts: Partial<{ created: number; updated: number }> = {}): ActionResult {
+export function importedReply(counts: Partial<{ created: number; updated: number }> = {}): CommandResult {
   return {
     type: 'success',
     status: 200,
-    location: ACTION_LOCATION,
     data: { type: 'imported', created: 0, updated: 1, ...counts }
   };
 }
 
 /**
- * A refused action reply.
+ * A refused reply.
  * @param status - The HTTP status.
  * @param data - The reply's data.
- * @returns The action result.
+ * @returns The Command's result.
  */
-export function failureReply(status: number, data: Record<string, unknown>): ActionResult {
-  return { type: 'failure', status, data, location: ACTION_LOCATION };
+export function failureReply(status: number, data: Record<string, unknown>): CommandResult {
+  return { type: 'failure', status, data };
 }

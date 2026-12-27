@@ -2,7 +2,7 @@
 
 # Setup wizard
 
-The questions that set an empty project up, one step at a time, posted together to the page's `create` action from the last one.
+The questions that set an empty project up, one step at a time, sent together from the last one.
 
 - **Steps:** Continue checks the step and shows what is wrong in an error summary, and Back keeps the answers. Each new step takes focus on its heading, which says how far the wizard is.
 - **Languages first:** the names are asked in the languages chosen in the first step. A name in a language that is taken away afterwards is not saved.
@@ -25,10 +25,10 @@ See `SetupWizardProps`.
   import { RegistrationControl, SettingControl, settingId } from '#lib/admin/settings/components/index.ts';
   import { ELECTIONS } from '#lib/admin/structure/structure.ts';
   import { localeName, namedLocales } from '#lib/admin/utils/localeNames.ts';
+  import { commandForm } from '#lib/commands/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
-  import { enhance } from '$app/forms';
   import { goto } from '$app/navigation';
   import ConstituenciesStep from './ConstituenciesStep.svelte';
   import ElectionsStep from './ElectionsStep.svelte';
@@ -44,8 +44,9 @@ See `SetupWizardProps`.
   } from '../projectSetup';
   import type { NominationShape } from '@openvaa/data';
   import type { SettingChoices } from '#lib/admin/settings/components/index.ts';
+  import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
+  import type { CommandFormSubmit, CommandResult } from '#lib/commands/index.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { SubmitFunction } from '$app/forms';
   import type { SetupAnswers, SetupError } from '../projectSetup';
   import type { ShownName } from './SetupSummary.type';
   import type { SetupWizardProps } from './SetupWizard.type';
@@ -61,9 +62,9 @@ See `SetupWizardProps`.
     focusOnMount = false
   }: SetupWizardProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t } = ctx;
+  // `t` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, commands } = ctx;
 
   const SHAPES = Object.entries(ELECTIONS.fields.nomination_shape.options as Record<string, TranslationKey>);
 
@@ -173,7 +174,13 @@ See `SetupWizardProps`.
     refusals += 1;
   }
 
-  function submit({ cancel }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
+  /** What happens around a submission, typed by what the Command answers. */
+  type Submit =
+    Awaited<ReturnType<AdminCommands['setUpProject']>> extends CommandResult<infer TSuccess, infer TFailure>
+      ? CommandFormSubmit<TSuccess, TFailure>
+      : never;
+
+  function submit({ cancel }: Parameters<Submit>[0]): ReturnType<Submit> {
     const found = setupErrors(answers, options).filter((error) => SETUP_STEPS.indexOf(error.step) <= index);
     if (found.length > 0 || !isLast) {
       cancel();
@@ -185,26 +192,23 @@ See `SetupWizardProps`.
     return async ({ result, update }) => {
       // The loads are not run again here: they would replace the answers, and a project set up is opened anew.
       await update({ reset: false, refreshAll: false });
-      const data = result.type === 'success' ? (result.data as { type: string; href: string }) : undefined;
-      if (data?.type === 'created') {
+      if (result.type === 'success') {
         created = true;
-        onCreated($state.snapshot(answers), data.href);
+        onCreated($state.snapshot(answers), result.data.routing);
         return;
       }
       saving = false;
-      if (result.type === 'failure' && result.data?.type === 'invalid') refuse(result.data.errors as Array<SetupError>);
+      if (result.type === 'failure' && result.data.type === 'invalid') refuse(result.data.errors);
     };
   }
 </script>
 
 <form
-  action="?/create"
   method="POST"
   novalidate
   class="gap-lg flex w-full flex-col"
-  use:enhance={submit}
+  use:commandForm={{ run: () => commands.setUpProject({ answers: $state.snapshot(answers) }), submit }}
   data-testid="admin-setup-form">
-  <input type="hidden" name="answers" value={posted} />
   <!-- bind: keep — heading is a $state single ref; takes focus on every new step -->
   <h2 bind:this={heading} tabindex="-1" class="text-lg font-bold" data-testid="admin-setup-heading">
     <span class="small-info block font-normal">

@@ -1,23 +1,9 @@
-/**
- * An entity's nominations on its page in the Admin App: what the page loads, and the two actions that write one. An entity of any type has them, and the caller names it, never the browser.
- *
- * - `saveNomination` adds or edits: `{ type: 'saved', parentsCreated }`.
- * - `deleteNomination` removes: `{ type: 'deleted' }`.
- *
- * Both answer a refusal with its reason, one of `NominationRefusal`, as `fail(422, { type: 'refused', reason })`, or with status 409 for `changed` and 404 for `not-found`; 400 for a malformed form, 403 or 500.
- */
+/** An entity's nominations on its page in the Admin App, as the page loads them. An entity of any type has them, and the caller names it, never the browser. */
 
-import { NominationInputSchema } from '@openvaa/app-shared';
 import { DEFAULT_NOMINATION_SHAPE, ENTITY_TYPE, isNominableInShape } from '@openvaa/data';
-import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
-import { isCanonicalUuid } from '#lib/utils/uuid.ts';
-import { badInput, forbidden, internalError } from './actionFailures';
-import { jsonFieldOf, versionOf } from './formFields';
-import { adminFormAction } from './requireAdminAction';
+import { internalError } from './actionFailures';
 import type { EntityType, NominationShape } from '@openvaa/data';
-import type { RequestEvent } from '@sveltejs/kit';
-import type { NominationRefusal } from '#lib/admin/nominations/labels.ts';
 import type {
   EntityNominationsData,
   NominationChoices,
@@ -130,44 +116,4 @@ async function read<TRow>(
 function reported(table: CollectionTable): null {
   internalError(LOG_PREFIX, `choices.${table}`);
   return null;
-}
-
-/**
- * The actions `saveNomination` and `deleteNomination` of an entity's page.
- * @param entityOf - The entity the event's parameters name.
- */
-export function nominationActions<TEvent extends RequestEvent>(
-  entityOf: (event: TEvent) => { type: EntityType; id: string }
-) {
-  return {
-    saveNomination: adminFormAction(async (event: TEvent, form, writer) => {
-      const nomination = jsonFieldOf(form.get('nomination'), NominationInputSchema);
-      const stored = storedOf(form);
-      if (!nomination || (form.has('nominationId') && !stored)) return badInput();
-      const { type, id } = entityOf(event);
-      const outcome = await writer.saveNomination(type, id, nomination, stored ?? undefined);
-      if (outcome.type === 'saved') return { type: 'saved' as const, parentsCreated: outcome.parentsCreated };
-      return refusal(outcome.type, 'saveNomination');
-    }),
-    deleteNomination: adminFormAction(async (_event: TEvent, form, writer) => {
-      const stored = storedOf(form);
-      if (!stored) return badInput();
-      const outcome = await writer.deleteNomination(stored);
-      return outcome.type === 'deleted' ? { type: 'deleted' as const } : refusal(outcome.type, 'deleteNomination');
-    })
-  };
-}
-
-/** The stored nomination a form names, with the version it was read at, or null. */
-function storedOf(form: FormData): { id: string; version: string } | null {
-  const id = form.get('nominationId');
-  const version = versionOf(form, 'version');
-  return isCanonicalUuid(id) && version ? { id, version } : null;
-}
-
-function refusal(reason: NominationRefusal | 'forbidden' | 'failure', call: string) {
-  if (reason === 'forbidden') return forbidden();
-  if (reason === 'failure') return internalError(LOG_PREFIX, call);
-  const status = reason === 'changed' ? 409 : reason === 'not-found' ? 404 : 422;
-  return fail(status, { type: 'refused' as const, reason });
 }

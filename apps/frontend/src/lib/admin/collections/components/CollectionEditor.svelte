@@ -8,11 +8,12 @@ The page on which a row of a described collection is created or edited: its titl
 
 - `collection`: the description.
 - `data`: what `loadCollectionEditor` answered.
-- `form`: what the page's `save` action last answered.
+- `form`: what the last save answered.
 - `listHref`: the address of the list, where Back, Cancel and a delete go.
+- `createdHref`: the address of the page that opens after the row was created, by its id; the list when absent.
 - `back`: the page Back and Cancel go to instead of the list, with the words of Back.
 - `referenceHref`: the address of the page of a row that a derived field names.
-- `extra`: fields of the page's own, saved with the row.
+- `extra`: fields of the page's own and the function that creates the row with them.
 - `children`: what the page shows below the form.
 - The other properties of `AdminPage`, apart from `title`.
 
@@ -39,8 +40,18 @@ The page on which a row of a described collection is created or edited: its titl
   import { rowName } from '../cellText';
   import type { CollectionEditorProps } from './CollectionEditor.type';
 
-  let { collection, data, form, listHref, back, referenceHref, extra, children, ...restProps }: CollectionEditorProps =
-    $props();
+  let {
+    collection,
+    data,
+    form,
+    listHref,
+    createdHref,
+    back,
+    referenceHref,
+    extra,
+    children,
+    ...restProps
+  }: CollectionEditorProps = $props();
 
   // `t` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -103,6 +114,7 @@ The page on which a row of a described collection is created or edited: its titl
           entity={data.entity}
           {form}
           {listHref}
+          {createdHref}
           cancelHref={back?.href ?? listHref}
           {referenceHref}
           {extra} />

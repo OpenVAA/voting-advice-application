@@ -4,7 +4,10 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { ContestantAccountDetail } from '@openvaa/app-shared';
+import type { CommandFormOptions } from '#lib/commands/index.ts';
+import type { ContestantWrite } from '../contestantWrite.type';
 import type { AccountSummaryProps } from './AccountSummary.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -22,6 +25,18 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
   })
 }));
 
+const runCommand = vi.fn();
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({
+    commands: fakeAdminCommands((name, payload) => runCommand(name, payload)),
+    t,
+    track: vi.fn(),
+    get locale() {
+      return ui.locale;
+    }
+  })
+}));
+
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t })
 }));
@@ -29,6 +44,15 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 const { AccountSummary } = await import('./index');
 
 const USER = '00000000-0000-4000-8000-0000000000a1';
+const CONTESTANT = { type: 'candidate', id: '00000000-0000-4000-8000-0000000000c1' } as const;
+
+/** Sends each form's Command and leaves the outcome alone. */
+function send<TSuccess, TFailure>(
+  _write: ContestantWrite,
+  run: CommandFormOptions<TSuccess, TFailure>['run']
+): CommandFormOptions<TSuccess, TFailure> {
+  return { run, submit: () => () => undefined };
+}
 
 function account(overrides: Partial<ContestantAccountDetail> = {}): ContestantAccountDetail {
   return {
@@ -52,6 +76,7 @@ afterEach(() => {
   if (component) unmount(component);
   component = undefined;
   target?.remove();
+  runCommand.mockReset();
   ui.locale = 'en';
 });
 
@@ -59,7 +84,7 @@ function render(detail: ContestantAccountDetail, revealed?: AccountSummaryProps[
   target = document.body.appendChild(document.createElement('div'));
   component = mount(AccountSummary, {
     target,
-    props: { entityType: 'candidate', account: detail, contestantName: 'Anna Aalto', revealed, submit: () => undefined }
+    props: { contestant: CONTESTANT, account: detail, contestantName: 'Anna Aalto', revealed, send }
   });
   flushSync();
   return target;
@@ -135,20 +160,15 @@ describe('AccountSummary', () => {
     const target = render(account({ masked_identifier: '123***89' }));
     for (const control of ['reveal', 'change-address', 'send-reset', 'copy-reset', 'send-link', 'copy-link', 'detach'])
       expect(target.querySelector(`[data-testid="admin-contestant-${control}"]`), control).not.toBeNull();
-    const userIds = Array.from(target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name="userId"]')).map(
-      (input) => input.value
-    );
-    expect(userIds.length).toBeGreaterThanOrEqual(4);
-    expect(new Set(userIds)).toEqual(new Set([USER]));
-    const mails = Array.from(target.querySelectorAll<HTMLInputElement>('form[action="?/sendLink"] [name="mail"]'));
-    expect(mails.map(({ value, form }) => [value, form?.textContent.trim()])).toEqual([
-      ['recovery', 'adminApp.contestants.actions.sendReset'],
-      ['sign-in', 'adminApp.contestants.actions.sendLink']
+    for (const control of ['reveal', 'send-reset', 'send-link']) press(target, `admin-contestant-${control}`);
+    expect(runCommand.mock.calls).toEqual([
+      ['revealIdentifier', { contestant: CONTESTANT, userId: USER }],
+      ['sendLink', { contestant: CONTESTANT, target: { userId: USER, mail: 'recovery' } }],
+      ['sendLink', { contestant: CONTESTANT, target: { userId: USER, mail: 'sign-in' } }]
     ]);
   });
 
-  it('names the person and the contestant in the detach prompt, in place of the button, and posts only on Confirm', async () => {
-    const requestSubmit = vi.spyOn(HTMLFormElement.prototype, 'requestSubmit').mockImplementation(() => undefined);
+  it('names the person and the contestant in the detach prompt, in place of the button, and detaches only on Confirm', async () => {
     const target = render(account());
     expect(document.querySelector('[data-testid="admin-contestant-detach-body"]')).toBeNull();
     press(target, 'admin-contestant-detach');
@@ -157,16 +177,15 @@ describe('AccountSummary', () => {
     expect(prompt?.textContent).toContain('adminApp.contestants.dialogs.detach.body');
     expect(prompt?.textContent).toContain('anna@example.org');
     expect(prompt?.textContent).toContain('Anna Aalto');
-    expect(requestSubmit).not.toHaveBeenCalled();
+    expect(runCommand).not.toHaveBeenCalled();
 
     press(target, 'admin-contestant-detach-confirm');
-    await vi.waitFor(() => expect(requestSubmit).toHaveBeenCalledOnce());
-    expect((requestSubmit.mock.contexts[0] as HTMLFormElement).getAttribute('action')).toBe('?/detach');
-    requestSubmit.mockRestore();
+    await vi.waitFor(() =>
+      expect(runCommand).toHaveBeenCalledExactlyOnceWith('detachAccount', { contestant: CONTESTANT, userId: USER })
+    );
   });
 
   it('changes the address only once the prompt naming the current address is confirmed', async () => {
-    const requestSubmit = vi.spyOn(HTMLFormElement.prototype, 'requestSubmit').mockImplementation(() => undefined);
     const target = render(account());
     const input = target.querySelector<HTMLInputElement>('[data-testid="admin-contestant-change-address-input"]')!;
     input.value = 'new@example.org';
@@ -180,29 +199,30 @@ describe('AccountSummary', () => {
     expect(prompt?.textContent).toContain('adminApp.contestants.dialogs.changeAddress.title');
     expect(prompt?.textContent).toContain('anna@example.org');
     expect(prompt?.textContent).toContain('adminApp.contestants.dialogs.changeAddress.body');
-    expect(requestSubmit).not.toHaveBeenCalled();
+    expect(runCommand).not.toHaveBeenCalled();
 
     press(target, 'admin-contestant-change-address-cancel');
-    expect(requestSubmit).not.toHaveBeenCalled();
+    expect(runCommand).not.toHaveBeenCalled();
 
     press(target, 'admin-contestant-change-address');
     press(target, 'admin-contestant-change-address-confirm');
-    await vi.waitFor(() => expect(requestSubmit).toHaveBeenCalledOnce());
-    expect(requestSubmit.mock.contexts[0]).toBe(input.form);
-    expect(input.form?.getAttribute('action')).toBe('?/changeAddress');
-    requestSubmit.mockRestore();
+    await vi.waitFor(() =>
+      expect(runCommand).toHaveBeenCalledExactlyOnceWith('changeAccountEmail', {
+        contestant: CONTESTANT,
+        userId: USER,
+        email: 'new@example.org'
+      })
+    );
   });
 
-  it('does not post a change to an invalid address when the prompt is confirmed', async () => {
-    const requestSubmit = vi.spyOn(HTMLFormElement.prototype, 'requestSubmit').mockImplementation(() => undefined);
+  it('does not send a change to an invalid address when the prompt is confirmed', async () => {
     const target = render(account());
     press(target, 'admin-contestant-change-address');
     press(target, 'admin-contestant-change-address-confirm');
     await vi.waitFor(() =>
       expect(target.querySelector('[data-testid="admin-contestant-change-address-prompt"]')).toBeNull()
     );
-    expect(requestSubmit).not.toHaveBeenCalled();
-    requestSubmit.mockRestore();
+    expect(runCommand).not.toHaveBeenCalled();
   });
 
   it('shows a privileged account without the controls that would change it', () => {

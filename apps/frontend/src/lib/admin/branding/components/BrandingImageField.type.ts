@@ -1,4 +1,4 @@
-import type { SubmitFunction } from '$app/forms';
+import type { BrandingFormOptions } from '../brandingSend';
 
 export type BrandingImageFieldProps = {
   /**
@@ -14,7 +14,7 @@ export type BrandingImageFieldProps = {
    */
   id: string;
   /**
-   * The name the chosen file is posted under.
+   * The name the chosen file is sent under.
    */
   name: string;
   /**
@@ -72,17 +72,9 @@ export type BrandingImageFieldProps = {
 };
 
 /**
- * How a branding image is removed: the form that is posted, and what its Remove says and asks.
+ * How a branding image is removed: how its form calls the Command, and what its Remove says and asks.
  */
 export type BrandingImageRemoval = {
-  /**
-   * The form action the removal posts to.
-   */
-  action: string;
-  /**
-   * The names and values of the hidden fields the removal posts.
-   */
-  fields: Record<string, string>;
   /**
    * The text of the Remove button.
    */
@@ -96,11 +88,11 @@ export type BrandingImageRemoval = {
    */
   confirmLabel: string;
   /**
-   * The test id of the Remove button.
+   * The test id of the Remove button. The removal's form has it with `-form` appended.
    */
   testId: string;
   /**
-   * The enhance callback of the removal form.
+   * How the removal form calls its Command, as `BrandingSend` gives it.
    */
-  submit: SubmitFunction;
+  options: BrandingFormOptions;
 };

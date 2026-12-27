@@ -10,6 +10,7 @@ import { planImport } from '#lib/admin/collections/import/planImport.ts';
 import { readImportFile } from '#lib/admin/collections/import/readImportFile.ts';
 import { writeXlsxWorkbook } from '#lib/admin/collections/import/xlsx.ts';
 import { STRUCTURE_LINK_KEYS } from '#lib/admin/structure/structure.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import { PROJECT_TRANSFER } from './projectTransfer';
 import { projectWorkbook, writeProjectWorkbook } from './projectWorkbook';
 import type { ImportMessageContext } from '#lib/admin/collections/import/importMessages.ts';
@@ -220,7 +221,9 @@ describe('a workbook read back', () => {
     });
     const session = new ImportSession({
       description: PROJECT_TRANSFER,
-      postAction: () => Promise.reject(new Error('A file with errors is not checked by the server')),
+      commands: fakeAdminCommands(() => {
+        throw new Error('A file with errors is not checked by the server');
+      }),
       locales: LOCALES,
       defaultLocale: 'en'
     });

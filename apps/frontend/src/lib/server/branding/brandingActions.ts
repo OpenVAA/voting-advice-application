@@ -1,17 +1,10 @@
 /**
- * The form actions of the Admin App's branding page for the colours, the font and the image slots, and the reset of any group, over the shared save path of `brandingSave.ts`, so the route stays a thin gate and the logic is tested with a fake writer.
+ * What the Commands on the branding do for the colours, the font and the image slots, and the reset of any group, over the shared save path of `brandingSave.ts`.
  */
 
 import { evaluateTheme, isPlainObject, StoredFontSchema } from '@openvaa/app-shared';
-import {
-  BRANDING_GROUPS,
-  FONT_SLOTS,
-  isImageSlot,
-  isLocalizedSlot,
-  isPosterSlot
-} from '#lib/admin/branding/brandingGroups.ts';
+import { BRANDING_GROUPS, FONT_SLOTS, isLocalizedSlot, isPosterSlot } from '#lib/admin/branding/brandingGroups.ts';
 import { IMAGE_VARIANTS } from '#lib/admin/branding/imageFileName.ts';
-import { themeInputFromFields } from '#lib/admin/branding/themeForm.ts';
 import {
   altOf,
   checkedImages,
@@ -21,15 +14,18 @@ import {
   readForSave,
   refused,
   storedImageOf,
-  textOf,
   uploadedFileOf,
   withoutImageVariant
 } from './brandingSave';
 import { BRANDING_CONTENT_TYPES, brandingObjectPath, describeFontUpload } from './brandingUpload';
 import type { BrandingNotice } from '#lib/admin/branding/brandingAction.type.ts';
 import type { BrandingGroup, FontSlot } from '#lib/admin/branding/brandingGroups.ts';
-import type { BrandingActionInput, BrandingActionResult, CurrentBranding, PendingObject } from './brandingSave';
+import type { BRANDING_COMMANDS } from '#lib/commands/admin/branding.ts';
+import type { CommandInput } from '#lib/commands/index.ts';
+import type { BrandingActionResult, BrandingAdmin, CurrentBranding, PendingObject } from './brandingSave';
 import type { UploadedFile } from './brandingUpload';
+
+type Input<TCommand extends keyof typeof BRANDING_COMMANDS> = CommandInput<(typeof BRANDING_COMMANDS)[TCommand]>;
 
 /** The notice each group's reset shows. */
 const RESET_NOTICES: Readonly<Record<BrandingGroup, BrandingNotice>> = {
@@ -41,23 +37,25 @@ const RESET_NOTICES: Readonly<Record<BrandingGroup, BrandingNotice>> = {
 };
 
 /**
- * Save the colours: the posted theme replaces the stored `theme`. The dark scheme is stored only when it is set in the form, not derived.
- * @param input - The writer, the project and the form.
- * @returns `colorsSaved`, or `invalid` for a field that is empty or not a colour, `contrast`, or a refusal of the save.
+ * Save the colours: the given theme replaces the stored one.
+ * @param admin - The writer and the project.
+ * @param payload - The Command's payload.
+ * @returns `colorsSaved`, or `contrast`, or a refusal of the save.
  */
-export async function saveColors({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
-  const current = await readForSave(writer, form);
+export async function saveColors(
+  { writer, projectId }: BrandingAdmin,
+  { theme, expectedVersion }: Input<'saveColors'>
+): Promise<BrandingActionResult> {
+  const current = await readForSave(writer, expectedVersion);
   if (!current.ok) return current;
 
-  const parsed = themeInputFromFields(stringFields(form));
-  if (parsed.type === 'invalid') return refused(400, { type: 'invalid' });
-  if (evaluateTheme(parsed.input).failures.length > 0) return refused(400, { type: 'contrast' });
+  if (evaluateTheme(theme).failures.length > 0) return refused(400, { type: 'contrast' });
 
   return commit({
     writer,
     projectId,
     current,
-    next: { ...current.customization, theme: parsed.input },
+    next: { ...current.customization, theme },
     group: 'colors',
     notice: 'colorsSaved'
   });
@@ -65,15 +63,17 @@ export async function saveColors({ writer, projectId, form }: BrandingActionInpu
 
 /**
  * Reset a group to the default: its members are removed from the row, and once the write lands, the files they referenced.
- * @param input - The writer, the project and the form, whose `group` names the group.
+ * @param admin - The writer and the project.
+ * @param payload - The Command's payload.
  * @returns The group's reset notice, or a refusal.
  */
-export async function reset({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
-  const current = await readForSave(writer, form);
+export async function resetBranding(
+  { writer, projectId }: BrandingAdmin,
+  { group, expectedVersion }: Input<'resetBranding'>
+): Promise<BrandingActionResult> {
+  const current = await readForSave(writer, expectedVersion);
   if (!current.ok) return current;
 
-  const group = form.get('group');
-  if (!isBrandingGroup(group)) return refused(400, { type: 'invalid' });
   const members: ReadonlyArray<string> = BRANDING_GROUPS[group];
   const next = Object.fromEntries(
     Object.entries(current.customization).filter(([member]) => !members.includes(member))
@@ -82,43 +82,39 @@ export async function reset({ writer, projectId, form }: BrandingActionInput): P
 }
 
 /**
- * Save the font: the posted font replaces the stored `font`.
+ * Save the font: the given font replaces the stored one.
  *
- * A stylesheet font is stored with its URL. An upload stores the posted woff2 files as faces with the regular face's metrics; with no file posted, the stored upload font keeps its faces and takes the posted name and style. The files are described, and the whole row validated with their paths, before any is uploaded.
- * @param input - The writer, the project and the form: `fontSource`, `family`, `fontStyle`, `stylesheetUrl` and the files `regular`, `bold`, `italic` and `boldItalic`.
+ * A stylesheet font is stored with its URL. An upload stores the given woff2 files as faces with the regular face's metrics; with no file given, the stored upload font keeps its faces and takes the given name and style. The files are described, and the whole row validated with their paths, before any is uploaded.
+ * @param admin - The writer and the project.
+ * @param payload - The Command's payload.
  * @returns `fontSaved`, or `file` naming a refused file, `fontSource` for a missing weight or a refused stylesheet URL, `invalid` naming the font's other issues, or a refusal of the save.
  */
-export async function saveFont({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
-  const current = await readForSave(writer, form);
+export async function saveFont(
+  { writer, projectId }: BrandingAdmin,
+  { font, expectedVersion }: Input<'saveFont'>
+): Promise<BrandingActionResult> {
+  const current = await readForSave(writer, expectedVersion);
   if (!current.ok) return current;
 
-  const source = form.get('fontSource');
-  const family = textOf(form, 'family');
-  const style = textOf(form, 'fontStyle');
+  const { family, style } = font;
   const row: CurrentBranding = current;
-  function save(font: Record<string, unknown>, objects: ReadonlyArray<PendingObject> = []) {
+  function save(next: Record<string, unknown>, objects: ReadonlyArray<PendingObject> = []) {
     return commit({
       writer,
       projectId,
       current: row,
-      next: { ...row.customization, font },
+      next: { ...row.customization, font: next },
       group: 'font',
       notice: 'fontSaved',
       objects
     });
   }
 
-  if (source === 'stylesheet')
-    return save({ source: 'stylesheet', family, style, stylesheetUrl: textOf(form, 'stylesheetUrl') });
-  if (source !== 'upload')
-    return refused(400, {
-      type: 'invalid',
-      issues: [{ path: 'font.source', message: 'Expected upload or stylesheet' }]
-    });
+  if (font.source === 'stylesheet') return save(font);
 
   const files: Partial<Record<FontSlot, UploadedFile>> = {};
   for (const slot of FONT_SLOTS) {
-    const file = await uploadedFileOf(form, slot);
+    const file = await uploadedFileOf(font.files[slot]);
     if (file) files[slot] = file;
   }
   if (Object.keys(files).length === 0) {
@@ -150,18 +146,20 @@ export async function saveFont({ writer, projectId, form }: BrandingActionInput)
 }
 
 /**
- * Save an image slot: a posted light or dark file replaces the stored one, a posted locale file that locale's stored replacement, and a poster's alt text is replaced by the posted one, the empty locales left out. The replacements and alt texts of a locale the project does not offer are kept. A slot needs a light image, posted or stored, and a locale's dark image needs a light image for that locale. Every posted file is checked, and the whole row validated with the new paths, before any is uploaded.
- * @param input - The writer, the project and the form: `slot`, the files `light` and `dark`, for every slot but the favicon the files `locale.<code>.light` and `locale.<code>.dark`, and for a poster `alt.<code>`, each for the locales the project offers.
+ * Save an image slot: a given light or dark file replaces the stored one, a given locale file that locale's stored replacement, and a poster's alt text as `altOf` reads it. The replacements of a locale the project does not offer are kept. A slot needs a light image, given or stored, and a locale's dark image needs a light image for that locale. Every given file is checked, and the whole row validated with the new paths, before any is uploaded.
+ * @param admin - The writer and the project.
+ * @param payload - The Command's payload. Only a slot that takes them may have a locale's files, and only of a locale the project offers.
  * @returns `imageSaved`, or `file` naming a refused file, `invalid`, or a refusal of the save.
  */
-export async function saveImage({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
-  const current = await readForSave(writer, form);
+export async function saveBrandingImage(
+  { writer, projectId }: BrandingAdmin,
+  { slot, files, alt, expectedVersion }: Input<'saveBrandingImage'>
+): Promise<BrandingActionResult> {
+  const current = await readForSave(writer, expectedVersion);
   if (!current.ok) return current;
 
-  const slot = form.get('slot');
-  if (!isImageSlot(slot)) return refused(400, { type: 'invalid' });
   const checked = await checkedImages({
-    form,
+    files,
     projectId,
     slot,
     names: isLocalizedSlot(slot) ? localizedFileNames() : IMAGE_VARIANTS,
@@ -175,7 +173,7 @@ export async function saveImage({ writer, projectId, form }: BrandingActionInput
     objects,
     stored,
     path: slot,
-    alt: isPosterSlot(slot) ? altOf(form, stored?.alt) : undefined
+    alt: isPosterSlot(slot) ? altOf(alt, stored?.alt) : undefined
   });
   if (!next.ok) return next;
 
@@ -192,16 +190,17 @@ export async function saveImage({ writer, projectId, form }: BrandingActionInput
 
 /**
  * Remove an image of a slot: the light image removes the slot's member, its dark variant and its replacements per locale with it, because a stored image needs a light path; the dark image removes the variant alone; a locale's replacement goes with its dark image, or that dark image alone. Once the write lands, the removed files are deleted.
- * @param input - The writer, the project and the form: `slot` and `variant`, `light`, `dark`, `locale.<code>.light` or `locale.<code>.dark`.
- * @returns `imageRemoved`, or `invalid` for an unknown slot or variant or a dark image or replacement that is not stored, or a refusal of the save.
+ * @param admin - The writer and the project.
+ * @param payload - The Command's payload, whose `variant` is `light`, `dark`, `locale.<code>.light` or `locale.<code>.dark`.
+ * @returns `imageRemoved`, or `invalid` for an unknown variant or a dark image or replacement that is not stored, or a refusal of the save.
  */
-export async function removeImage({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
-  const current = await readForSave(writer, form);
+export async function removeBrandingImage(
+  { writer, projectId }: BrandingAdmin,
+  { slot, variant, expectedVersion }: Input<'removeBrandingImage'>
+): Promise<BrandingActionResult> {
+  const current = await readForSave(writer, expectedVersion);
   if (!current.ok) return current;
 
-  const slot = form.get('slot');
-  const variant = textOf(form, 'variant');
-  if (!isImageSlot(slot)) return refused(400, { type: 'invalid' });
   let next: Readonly<Record<string, unknown>>;
   if (variant === 'light') {
     next = Object.fromEntries(Object.entries(current.customization).filter(([member]) => member !== slot));
@@ -213,16 +212,4 @@ export async function removeImage({ writer, projectId, form }: BrandingActionInp
     next = { ...current.customization, [slot]: image };
   }
   return commit({ writer, projectId, current, next, group: 'images', notice: 'imageRemoved' });
-}
-
-/** Whether a form value names a branding group. */
-function isBrandingGroup(value: unknown): value is BrandingGroup {
-  return typeof value === 'string' && Object.hasOwn(BRANDING_GROUPS, value);
-}
-
-/** The form's string fields by name. */
-function stringFields(form: FormData): Record<string, string> {
-  const fields: Record<string, string> = {};
-  for (const [name, value] of form.entries()) if (typeof value === 'string') fields[name] = value;
-  return fields;
 }

@@ -1,12 +1,11 @@
 /**
  * What the settings pages do on the server: read the groups and one group's form, and save it. Each function takes the admin writer of the request, whose project is the adapter's.
  *
- * `saveSettings` answers `{ type: 'saved' }`, with the languages a save of them left the project with, `fail(422, { type: 'invalid', errors })`, `fail(409, { type: 'changed', version })` when a setting of the group was saved by somebody else since the form was loaded, `fail(422, { type: 'contestant-limit' })` when the save would make more contestants count than the project may have, 400 for a form of another shape, 403 or 500.
+ * `saveSettings` answers `{ type: 'saved' }`, with the languages a save of them left the project with in `routing`, `fail(422, { type: 'invalid', errors })`, `fail(409, { type: 'changed', version })` when a setting of the group was saved by somebody else since the form was loaded, `fail(422, { type: 'contestant-limit' })` when the save would make more contestants count than the project may have, 400 for a form of another shape, 403 or 500.
  */
 
 import { getPath, supportedLocaleCodes } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
-import { z } from 'zod';
 import { settingWarnings } from '#lib/admin/settings/settingsAdvice.ts';
 import { APP_SETTING_FIELDS, groupOf, keyOf, SETTINGS_GROUPS } from '#lib/admin/settings/settingsFields.ts';
 import {
@@ -18,12 +17,11 @@ import {
 } from '#lib/admin/settings/settingsForm.ts';
 import { t } from '#lib/i18n/index.ts';
 import { adminRpcFailure, badInput, internalError } from './actionFailures';
-import { jsonFieldOf } from './formFields';
 import { storedLocalesOf } from './storedLocales';
 import type { LocalizedString } from '@openvaa/app-shared';
 import type { SettingsFacts, SettingWarning } from '#lib/admin/settings/settingsAdvice.ts';
 import type { SettingsGroup } from '#lib/admin/settings/settingsFields.ts';
-import type { SettingError, SettingValues, StoredMember } from '#lib/admin/settings/settingsForm.ts';
+import type { SettingValues, StoredMember } from '#lib/admin/settings/settingsForm.ts';
 import type { createAdminWriter, ProjectSettings } from '#lib/api/adminWriter.ts';
 import type { EffectiveProjectLocales } from '#lib/i18n/projectLocales.ts';
 import type { PageAccess } from './collectionPages';
@@ -79,24 +77,10 @@ export type SettingsGroupData = {
   timeOver: TimeOver;
 };
 
-/** What a save answers. */
-export type SettingsReply =
-  | { type: 'saved'; locales?: EffectiveProjectLocales }
-  | { type: 'invalid'; errors: Array<SettingError> }
-  | { type: 'changed'; version: string }
-  | { type: 'contestant-limit' }
-  | { type: 'error'; error: string };
-
 const LOG_PREFIX = '[Admin App settings]';
-
-/** The longest form taken, in characters. */
-const MAX_FORM_LENGTH = 200_000;
 
 /** Every locale a project can offer. */
 const POOL = supportedLocaleCodes();
-
-const ValuesSchema = z.record(z.string(), z.json());
-const MembersSchema = z.array(z.strictObject({ path: z.array(z.string()), value: z.json().optional() }));
 
 /**
  * Load the list of groups the user may edit.
@@ -172,15 +156,18 @@ export async function loadSettingsGroup(
 /**
  * Save one group's form: only the settings it changed, against the values it was loaded with.
  * @param writer - The admin's writer.
- * @param id - The group the address names.
- * @param form - `values`, the edited values by key as `editedValues` picks them, and `expectedVersion`, the stored members it was loaded with, both as JSON.
+ * @param id - The group.
+ * @param edit - `values`, the edited values by key as `editedValues` picks them, and `expected`, the stored members the edit was made on.
  * @param locales - The project's locales, the default first.
  */
-export async function saveSettings(writer: SettingsWriter, id: string, form: FormData, locales: ReadonlyArray<string>) {
+export async function saveSettings(
+  writer: SettingsWriter,
+  id: string,
+  { values, expected }: { values: SettingValues; expected: ReadonlyArray<StoredMember> },
+  locales: ReadonlyArray<string>
+) {
   const group = groupOf(id);
-  const values = jsonFieldOf(form.get('values'), ValuesSchema, MAX_FORM_LENGTH);
-  const expected = jsonFieldOf(form.get('expectedVersion'), MembersSchema, MAX_FORM_LENGTH);
-  if (!group || !values || !expected || !namesFieldsOf(group, expected)) return badInput();
+  if (!group || !namesFieldsOf(group, expected)) return badInput();
   const read = await readReferences(writer);
   if (!read) return internalError(LOG_PREFIX, 'readReferences');
 
@@ -197,14 +184,14 @@ export async function saveSettings(writer: SettingsWriter, id: string, form: For
 
   const outcome =
     group.store === 'app'
-      ? await writer.saveAppSettings(expected, result.changes)
+      ? await writer.saveAppSettings([...expected], result.changes)
       : await writer.saveProjectSettings(valuesByKey(expected), valuesByKey(result.changes));
   switch (outcome.type) {
     case 'saved':
       return group.id === 'languages'
         ? {
             type: 'saved' as const,
-            locales: storedLocalesOf({ ...valuesByKey(expected), ...valuesByKey(result.changes) } as Pick<
+            routing: storedLocalesOf({ ...valuesByKey(expected), ...valuesByKey(result.changes) } as Pick<
               ProjectSettings,
               'default_locale' | 'locales'
             >)

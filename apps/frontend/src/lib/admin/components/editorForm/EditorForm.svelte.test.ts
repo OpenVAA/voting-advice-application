@@ -12,11 +12,9 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
-type Submit = (input: { cancel: () => void }) => ((answer: object) => Promise<void>) | undefined;
 type Hold = (navigation: { type: string; to: { url: URL }; cancel: () => void }) => void;
 
 const mocks = vi.hoisted(() => ({
-  submit: undefined as unknown,
   hold: undefined as unknown,
   goto: vi.fn(async () => undefined),
   refreshAll: vi.fn(async () => undefined)
@@ -29,12 +27,6 @@ vi.mock('$app/navigation', () => ({
   goto: mocks.goto,
   refreshAll: mocks.refreshAll
 }));
-vi.mock('$app/forms', () => ({
-  enhance: (_form: HTMLFormElement, submit: unknown) => {
-    mocks.submit = submit;
-    return {};
-  }
-}));
 
 const { EditorForm } = await import('./index');
 
@@ -42,12 +34,23 @@ const children = createRawSnippet(() => ({
   render: () => '<label>Name <input name="name" value="a" data-testid="name" /></label>'
 }));
 
-type Exports = { submitConfirmed: () => Promise<void>; focusSave: () => void; refresh: () => Promise<void> };
+type Exports = { submitConfirmed: () => void; focusSave: () => void; refresh: () => Promise<void> };
 let component: Exports | undefined;
+
+/** The save as the editor calls it, held until the test answers it. */
+let answerSave: ((type: 'success' | 'failure') => void) | undefined;
+const save = vi.fn<EditorFormProps['save']>(
+  () =>
+    new Promise((resolve) => {
+      answerSave = (type) => resolve({ type, status: type === 'success' ? 200 : 422, data: {} });
+    })
+);
 
 beforeAll(() => polyfillDialogs());
 
 beforeEach(() => {
+  answerSave = undefined;
+  save.mockClear();
   mocks.goto.mockClear();
   mocks.refreshAll.mockClear();
 });
@@ -65,12 +68,15 @@ async function settle(): Promise<void> {
   flushSync();
 }
 
-async function render(props: Partial<EditorFormProps> = {}): Promise<void> {
-  component = mount(EditorForm, {
-    target: document.body,
-    props: { testIdPrefix: 'x', submitLabel: 'Save it', cancelHref: '/admin/list', children, ...props }
-  }) as Exports;
+const REQUIRED = { testIdPrefix: 'x', submitLabel: 'Save it', cancelHref: '/admin/list', save, children };
+
+async function mountForm(props: EditorFormProps): Promise<void> {
+  component = mount(EditorForm, { target: document.body, props }) as Exports;
   await settle();
+}
+
+async function render(props: Partial<EditorFormProps> = {}): Promise<void> {
+  await mountForm({ ...REQUIRED, ...props });
 }
 
 function part(name: string): HTMLElement | null {
@@ -88,18 +94,14 @@ async function type(value: string): Promise<void> {
   await settle();
 }
 
-/** Submit through the enhance callback. Answers whether the form stopped it, and how to answer it. */
-function submit(): { stopped: boolean; answer: (type: string) => Promise<void> } {
-  let stopped = false;
-  const after = (mocks.submit as Submit)({ cancel: () => (stopped = true) });
+/** Submit the form, and answer the save when an answer is given. */
+async function submit(answer?: 'success' | 'failure'): Promise<void> {
+  (part('x-form') as HTMLFormElement).requestSubmit();
   flushSync();
-  return {
-    stopped,
-    async answer(type) {
-      await after?.({ result: { type }, update: async () => undefined });
-      await settle();
-    }
-  };
+  if (!answer) return;
+  answerSave!(answer);
+  await vi.waitFor(() => expect(part('x-save')!.textContent).not.toContain('common.loading'));
+  await settle();
 }
 
 /** Navigate away. Answers whether the form held the navigation. */
@@ -117,19 +119,22 @@ describe('EditorForm', () => {
     expect(isIdle()).toBe(true);
     await type('b');
     expect(isIdle()).toBe(false);
-    await submit().answer('failure');
+    await submit('failure');
     expect(isIdle()).toBe(false);
-    await submit().answer('success');
+    await submit('success');
     expect(isIdle()).toBe(true);
     await expectNoAxeViolations(document.body);
   });
 
-  it('posts the version of a stored row and none for a new one', async () => {
-    await render({ version: 'v1' });
-    expect(document.querySelector<HTMLInputElement>('input[name="expectedVersion"]')?.value).toBe('v1');
-    unmount(component!);
-    await render();
-    expect(document.querySelector('input[name="expectedVersion"]')).toBeNull();
+  it.each([
+    ['v1', 'v1'],
+    [undefined, '']
+  ])('saves the fields over the version read: %s', async (version, sent) => {
+    await render({ version });
+    await type('b');
+    await submit('success');
+    expect(save).toHaveBeenCalledExactlyOnceWith(expect.any(FormData), { confirmed: false, version: sent });
+    expect(save.mock.calls[0][0].get('name')).toBe('b');
   });
 
   it('says that a newer version was met, offers a save over it and reads the page again', async () => {
@@ -157,7 +162,7 @@ describe('EditorForm', () => {
     expect(isIdle()).toBe(false);
     const summary = part('x-errors')!;
     expect(document.activeElement).toBe(summary);
-    await submit().answer('failure');
+    await submit('failure');
     expect(part('x-errors')).not.toBe(summary);
     expect(document.activeElement).toBe(part('x-errors'));
   });
@@ -168,21 +173,18 @@ describe('EditorForm', () => {
     expect(part('x-refused')?.textContent).toContain('Not allowed');
   });
 
-  it('asks the check before a save, and posts the confirmation with the one that follows it', async () => {
+  it('asks the check before a save, and gives the confirmation to the one that follows it alone', async () => {
     const check = vi.fn(({ confirmed }: { confirmed: boolean }) => (confirmed ? undefined : ('ask' as const)));
     await render({ check });
     await type('b');
-    expect(submit().stopped).toBe(true);
-    const posted: Array<boolean> = [];
-    const form = part('x-form') as HTMLFormElement;
-    form.requestSubmit = () => {
-      posted.push(new FormData(form).has('saveConfirmed'));
-      expect(submit().stopped).toBe(false);
-    };
-    await component!.submitConfirmed();
+    await submit();
+    expect(save).not.toHaveBeenCalled();
+    component!.submitConfirmed();
+    expect(save).toHaveBeenCalledExactlyOnceWith(expect.any(FormData), { confirmed: true, version: '' });
+    answerSave!('failure');
     await settle();
-    expect(posted).toEqual([true]);
-    expect(new FormData(form).has('saveConfirmed')).toBe(false);
+    await submit();
+    expect(save).toHaveBeenCalledOnce();
   });
 
   it('holds a navigation while there are unsaved changes, but not its own Cancel', async () => {
@@ -195,6 +197,30 @@ describe('EditorForm', () => {
     expect(mocks.goto).toHaveBeenCalledExactlyOnceWith(new URL('/elsewhere', window.location.href));
     part('x-cancel')!.click();
     expect(mocks.goto).toHaveBeenLastCalledWith(new URL('/admin/list', window.location.href));
+  });
+
+  it('counts a change of what the editor holds outside the fields as unsaved until it is saved', async () => {
+    const props = $state({ ...REQUIRED, edits: { en: 'a' } });
+    await mountForm(props);
+    expect(isIdle()).toBe(true);
+    props.edits.en = 'b';
+    await settle();
+    expect(isIdle()).toBe(false);
+    expect(leave()).toBe(true);
+    props.edits.en = 'a';
+    await settle();
+    expect(isIdle()).toBe(true);
+    props.edits.en = 'b';
+    await submit('failure');
+    expect(isIdle()).toBe(false);
+    await submit();
+    props.edits.en = 'c';
+    answerSave!('success');
+    await settle();
+    expect(isIdle()).toBe(false);
+    props.edits.en = 'b';
+    await settle();
+    expect(isIdle()).toBe(true);
   });
 
   it('focuses the save button when it is mounted after a save', async () => {

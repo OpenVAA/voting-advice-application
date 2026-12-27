@@ -26,7 +26,6 @@ The dialog that exports every category and question of the project as one file: 
 ```tsx
 <ExportDialog
   bind:this={exportDialog}
-  {postAction}
   locales={projectLocales()}
   counts={{ categories: 3, questions: 24 }}
   onExported={showExported}

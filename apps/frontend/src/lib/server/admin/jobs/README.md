@@ -14,10 +14,10 @@ An admin job is one run of an Admin App feature (`AdminFeature`: `ArgumentConden
 
 ## Job lifecycle
 
-1. **Start.** The feature's form action (`routes/admin/[[project=uuid]]/(protected)/<feature>/+page.server.ts`) passes `requireAdminFeatureAction(..., 'llm')`, the admin gate and then the feature gate, then calls `startJobRecord` with the address of the verified session as the author. The row is inserted as `running`. The unique index `idx_admin_jobs_one_live_job_per_feature` admits one live job per project and feature, so a second start answers `undefined` and the action returns `409`.
-2. **Run.** The action calls the feature (`#lib/server/admin/features/`) with the job's id. The feature builds its own source from the request with `createJobSource`, an admin writer over that source, a `LiveJob` over the writer and a `PipelineController` over the job.
+1. **Start.** The feature's Command (`#lib/server/commands/admin/jobs.ts`), which has passed the admin gate, calls `startJobRecord` with the address of the verified session as the author. The row is inserted as `running`. The unique index `idx_admin_jobs_one_live_job_per_feature` admits one live job per project and feature, so a second start answers `running` and the Command `409`. The database also refuses a project that does not have the feature `llm`, which answers `featureOff` and `403`.
+2. **Run.** The Command calls the feature (`#lib/server/admin/features/`) with the job's id. The feature builds its own source from the request with `createJobSource`, an admin writer over that source, a `LiveJob` over the writer and a `PipelineController` over the job.
 3. **Heartbeat.** Each write moves the row's `heartbeat_at` (the `admin_jobs_heartbeat` trigger). A live row whose heartbeat is more than 30 seconds old belongs to a task that has stopped: `fail_stale_admin_jobs` sets it to `failed`. The listing endpoints call it before they read, and inserting a live row calls it first, so a stopped task's job neither shows as running nor holds its feature.
-4. **Abort.** An admin's abort sets the row to `aborting`. The job's next write reads that back, `checkAbort()` throws an `AbortError` at the next check, and the recorder ends the job as `aborted`. A row that is no longer live when the job writes it (the stale rule failed it) stops the job the same way, and so do writes that have failed for longer than `JOB_STALE_AFTER_MS` (30 seconds, the stale rule's window), as they do once the admin's credential expires: the row is failed by then, so the run ends without saving further results.
+4. **Abort.** An admin's abort, the Command `stopJobs`, sets the row to `aborting`. The job's next write reads that back, `checkAbort()` throws an `AbortError` at the next check, and the recorder ends the job as `aborted`. A row that is no longer live when the job writes it (the stale rule failed it) stops the job the same way, and so do writes that have failed for longer than `JOB_STALE_AFTER_MS` (30 seconds, the stale rule's window), as they do once the admin's credential expires: the row is failed by then, so the run ends without saving further results.
 5. **End.** The recorder's last write sets the end status and end time with the job's input, output, metadata, progress and messages. A finished row is not written again: the UPDATE policy reaches live rows only.
 
 ## Writing a feature
@@ -71,10 +71,8 @@ Each endpoint is gated by `requireVerifiedAdmin` and reaches the table through a
 - `GET /api/admin/[<project>/]jobs/active` — the project's live jobs (`?jobType=`)
 - `GET /api/admin/[<project>/]jobs/past` — the project's ended jobs, newest first (`?jobType=`, `?statuses[]=`, and `?startFrom=` for the jobs written since)
 - `GET /api/admin/[<project>/]jobs/single/[jobId]/progress` — one job
-- `POST /api/admin/[<project>/]jobs/single/[jobId]/abort` — ask a running job to stop; `404` when the project has no running job with the id
-- `POST /api/admin/[<project>/]jobs/abort-all` — ask every running job of the project to stop
 
-Each answers jobs as `JobInfo` (`jobInfo.type.ts`). Jobs are started by the features' form actions, not through these endpoints.
+Each answers jobs as `JobInfo` (`jobInfo.type.ts`). Jobs are started and stopped by Commands, not through these endpoints.
 
 ## Messages
 

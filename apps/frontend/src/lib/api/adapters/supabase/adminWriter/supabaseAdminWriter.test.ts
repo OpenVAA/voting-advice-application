@@ -25,7 +25,6 @@ import type {
 } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { TemporarySetQuestionData } from '#lib/api/base/dataWriter.type.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
 // Mock the public environment record before any imports that depend on it
@@ -240,44 +239,6 @@ describe('SupabaseAdminWriter', () => {
     });
   });
 
-  describe('updateQuestion', () => {
-    it('calls merge_question_custom_data RPC and returns success', async () => {
-      mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
-
-      const result = await writer.updateQuestion({
-        id: 'q1',
-        data: { customData: { video: {} } }
-      });
-
-      expect(mockSupabase.rpc).toHaveBeenCalledWith('merge_question_custom_data', {
-        p_question_id: 'q1',
-        p_patch: { video: {} }
-      });
-      expect(result).toEqual({ type: 'success' });
-    });
-
-    it('throws on invalid customData', async () => {
-      await expect(
-        writer.updateQuestion({
-          id: 'q1',
-          // reason: deliberately pass null to exercise the runtime customData-shape guard
-          data: { customData: null as unknown as TemporarySetQuestionData['customData'] }
-        })
-      ).rejects.toThrow('Expected a customData object');
-    });
-
-    it('throws on RPC error', async () => {
-      mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'RPC failed' } });
-
-      await expect(
-        writer.updateQuestion({
-          id: 'q1',
-          data: { customData: { video: {} } }
-        })
-      ).rejects.toThrow('updateQuestion: RPC failed');
-    });
-  });
-
   describe('updateQuestionLocale', () => {
     it("calls merge_question_custom_data_locale with the locale and that locale's lists", async () => {
       mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
@@ -339,7 +300,7 @@ describe('SupabaseAdminWriter', () => {
     it('startJobRecord inserts a running row for the configured project, authored as given, and reads it back as a job', async () => {
       mockSupabase._mockResponses['admin_jobs_insert'] = { data: JOB_ROW, error: null };
 
-      const job = await writer.startJobRecord({
+      const outcome = await writer.startJobRecord({
         jobType: 'ArgumentCondensation',
         author: 'admin@test.com',
         electionId: 'e1'
@@ -354,42 +315,55 @@ describe('SupabaseAdminWriter', () => {
         end_status: 'running'
       });
       expect(typeof payload.job_id).toBe('string');
-      expect(job).toEqual({
-        id: 'j1',
-        jobType: 'ArgumentCondensation',
-        author: 'admin@test.com',
-        status: 'running',
-        progress: 0.25,
-        startTime: '2026-01-01T00:00:00.000Z',
-        lastActivityTime: '2026-01-01T00:00:05.000Z',
-        infoMessages: [{ type: 'info', key: 'adminApp.jobs.log.loadingData', timestamp: '2026-01-01T00:00:01.000Z' }],
-        warningMessages: [
-          {
-            type: 'warning',
-            key: 'adminApp.jobs.log.noArguments',
-            params: { name: 'Taxes' },
-            timestamp: '2026-01-01T00:00:02.000Z'
-          }
-        ],
-        // A stored text message is read as the detail of the generic key.
-        errorMessages: [
-          {
-            type: 'error',
-            key: 'adminApp.jobs.log.detail',
-            params: { detail: 'Failed once' },
-            timestamp: '2026-01-01T00:00:03.000Z'
-          }
-        ]
+      expect(outcome).toEqual({
+        type: 'success',
+        job: {
+          id: 'j1',
+          jobType: 'ArgumentCondensation',
+          author: 'admin@test.com',
+          status: 'running',
+          progress: 0.25,
+          startTime: '2026-01-01T00:00:00.000Z',
+          lastActivityTime: '2026-01-01T00:00:05.000Z',
+          infoMessages: [{ type: 'info', key: 'adminApp.jobs.log.loadingData', timestamp: '2026-01-01T00:00:01.000Z' }],
+          warningMessages: [
+            {
+              type: 'warning',
+              key: 'adminApp.jobs.log.noArguments',
+              params: { name: 'Taxes' },
+              timestamp: '2026-01-01T00:00:02.000Z'
+            }
+          ],
+          // A stored text message is read as the detail of the generic key.
+          errorMessages: [
+            {
+              type: 'error',
+              key: 'adminApp.jobs.log.detail',
+              params: { detail: 'Failed once' },
+              timestamp: '2026-01-01T00:00:03.000Z'
+            }
+          ]
+        }
       });
     });
 
-    it('startJobRecord answers undefined when the feature already has a live job', async () => {
+    it('startJobRecord answers that the feature already has a live job', async () => {
       mockSupabase._mockResponses['admin_jobs_insert'] = {
         data: null,
         error: { code: '23505', message: 'duplicate key value violates unique constraint' }
       };
 
-      await expect(writer.startJobRecord({ jobType: 'ArgumentCondensation', author: 'a' })).resolves.toBeUndefined();
+      await expect(writer.startJobRecord({ jobType: 'ArgumentCondensation', author: 'a' })).resolves.toEqual({
+        type: 'running'
+      });
+    });
+
+    it('startJobRecord answers that the project does not have the feature', async () => {
+      mockSupabase._mockResponses['admin_jobs_insert'] = { data: null, error: { code: 'OV022', message: 'off' } };
+
+      await expect(writer.startJobRecord({ jobType: 'ArgumentCondensation', author: 'a' })).resolves.toEqual({
+        type: 'featureOff'
+      });
     });
 
     it('startJobRecord throws on any other error', async () => {
@@ -693,58 +667,9 @@ describe('SupabaseAdminWriter', () => {
     });
   });
 
-  describe('admin entity writes', () => {
+  describe('the admin entity read', () => {
     const ENTITY = '11111111-1111-4111-8111-111111111111';
     const VERSION = '2026-12-01T10:00:00.123456+00:00';
-    const NEXT_VERSION = '2026-12-01T10:05:00.654321+00:00';
-
-    it('updates through update_entity_properties with the expected version and answers saved with the new one', async () => {
-      mockSupabase.rpc.mockResolvedValue({ data: { updated_at: NEXT_VERSION, confirmed: true }, error: null });
-      await expect(writer.updateEntity('candidate', ENTITY, { confirmed: true }, VERSION)).resolves.toEqual({
-        type: 'saved',
-        version: NEXT_VERSION
-      });
-      expect(mockSupabase.rpc).toHaveBeenCalledWith('update_entity_properties', {
-        p_entity_type: 'candidate',
-        p_entity_id: ENTITY,
-        p_properties: { confirmed: true },
-        p_expected_version: VERSION
-      });
-    });
-
-    it('sends the changed properties under their column names', async () => {
-      mockSupabase.rpc.mockResolvedValue({ data: { updated_at: NEXT_VERSION }, error: null });
-      await writer.updateEntity(
-        'candidate',
-        ENTITY,
-        { firstName: 'Anna', lastName: 'Aalto', shortName: { en: 'AA' }, confirmed: false },
-        VERSION
-      );
-      expect(mockSupabase.rpc).toHaveBeenCalledWith('update_entity_properties', {
-        p_entity_type: 'candidate',
-        p_entity_id: ENTITY,
-        p_properties: { first_name: 'Anna', last_name: 'Aalto', short_name: { en: 'AA' }, confirmed: false },
-        p_expected_version: VERSION
-      });
-    });
-
-    it.each([
-      ['OV007', { type: 'changed' }],
-      ['42501', { type: 'forbidden' }],
-      ['22023', { type: 'failure' }]
-    ])('maps SQLSTATE %s', async (code, expected) => {
-      mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'refused' } });
-      await expect(writer.updateEntity('organization', ENTITY, { shortName: null }, VERSION)).resolves.toEqual(
-        expected
-      );
-    });
-
-    it('answers failure for a reply without a version', async () => {
-      mockSupabase.rpc.mockResolvedValue({ data: { confirmed: false }, error: null });
-      await expect(writer.updateEntity('candidate', ENTITY, { confirmed: false }, VERSION)).resolves.toEqual({
-        type: 'failure'
-      });
-    });
 
     it('reads the entity through the scoped table with its version as the exact updated_at string', async () => {
       mockSupabase._mockResponses.candidates = {
@@ -809,49 +734,6 @@ describe('SupabaseAdminWriter', () => {
       };
       const none = await writer.getContestantEntity('organization', ENTITY);
       expect(none.type === 'success' && none.entity.imageUrl).toBeNull();
-    });
-
-    it('uploads an image, then writes it with the expected version, and keeps the file when saved', async () => {
-      mockSupabase.rpc.mockResolvedValue({ data: { updated_at: NEXT_VERSION, image: { path: 'x' } }, error: null });
-      const file = new File(['x'], 'portrait.png', { type: 'image/png' });
-      const result = await writer.uploadEntityImage('candidate', ENTITY, file, VERSION);
-      expect(result).toEqual({ type: 'saved', version: NEXT_VERSION });
-      const [path] = mockSupabase._bucket.upload.mock.calls[0] as [string];
-      expect(path).toMatch(new RegExp(`^${PROJECT_ID}/candidates/${ENTITY}/[0-9a-f-]+\\.png$`));
-      expect(mockSupabase.rpc).toHaveBeenCalledWith('update_entity_properties', {
-        p_entity_type: 'candidate',
-        p_entity_id: ENTITY,
-        p_properties: { image: { path } },
-        p_expected_version: VERSION
-      });
-      expect(mockSupabase._bucket.remove).not.toHaveBeenCalled();
-    });
-
-    it('answers changed on OV007 after the upload and removes the uploaded file', async () => {
-      mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: 'OV007', message: 'changed' } });
-      const file = new File(['x'], 'portrait.png', { type: 'image/png' });
-      await expect(writer.uploadEntityImage('organization', ENTITY, file, VERSION)).resolves.toEqual({
-        type: 'changed'
-      });
-      const [path] = mockSupabase._bucket.upload.mock.calls[0] as [string];
-      expect(mockSupabase._bucket.remove).toHaveBeenCalledWith([path]);
-    });
-
-    it('answers failure when the upload is refused and writes nothing', async () => {
-      mockSupabase._bucket.upload.mockResolvedValue({ data: null, error: { message: 'denied' } });
-      const file = new File(['x'], 'portrait.png', { type: 'image/png' });
-      await expect(writer.uploadEntityImage('candidate', ENTITY, file, VERSION)).resolves.toEqual({ type: 'failure' });
-      expect(mockSupabase.rpc).not.toHaveBeenCalledWith('update_entity_properties', expect.anything());
-    });
-
-    it('answers storage-full when the account has no room for the image, and writes nothing', async () => {
-      mockSupabase._bucket.upload.mockResolvedValue({ data: null, error: { message: 'denied' } });
-      mockSupabase.rpc.mockResolvedValue({ data: false, error: null });
-      const file = new File(['x'], 'portrait.png', { type: 'image/png' });
-      await expect(writer.uploadEntityImage('candidate', ENTITY, file, VERSION)).resolves.toEqual({
-        type: 'storage-full'
-      });
-      expect(mockSupabase.rpc.mock.calls).toEqual([['storage_has_room', { p_project: PROJECT_ID, p_bytes: 1 }]]);
     });
   });
 

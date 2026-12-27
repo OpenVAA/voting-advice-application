@@ -45,6 +45,7 @@ The nominations of an alliance or a faction on its page, added, edited and remov
     choices={data.mayEdit ? data.choices : null}
     mayConfirm={data.mayConfirm}
     entityType={collection.entity!.type}
+    entityId={row.id}
     contestantName={rowName(collection, row, { t, locale: ctx.locale, names: {} })}
     entityConfirmed={row.confirmed === true}
     onSaved={(text) => (status = { text })} />

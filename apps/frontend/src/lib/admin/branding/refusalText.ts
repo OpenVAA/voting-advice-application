@@ -1,5 +1,5 @@
 /**
- * What an admin reads when an action of the Admin App's branding page is refused, and the actions that concern a partner logo.
+ * What an admin reads when a Command of the Admin App's branding page is refused, and the Commands that concern a partner logo.
  */
 
 import { isProjectLocale } from '#lib/i18n/index.ts';
@@ -15,20 +15,26 @@ import {
 import { parseLocaleFileName } from './imageFileName';
 import type { TranslationKey } from '#types/index.ts';
 import type { BrandingActionFailure, RefusedFile } from './brandingAction.type';
+import type { BrandingCommand } from './brandingSend';
 import type { ImageFileName } from './imageFileName';
 
 type Translate = (key: TranslationKey, params?: Record<string, unknown>) => string;
 
 /**
- * The partner logo actions, each of which saves one entry of the list.
+ * The Commands on the partner logos, each of which saves one entry of the list.
  */
-export const PARTNER_ACTIONS = ['savePartnerLogo', 'movePartnerLogo', 'removePartnerLogo', 'removePartnerLogoImage'];
+export const PARTNER_COMMANDS: ReadonlyArray<BrandingCommand> = [
+  'savePartnerLogo',
+  'movePartnerLogo',
+  'removePartnerLogo',
+  'removePartnerLogoImage'
+];
 
 /**
- * The sentence saying why an action was refused. A file is named by its own name where one was posted, else by its input's label, with what its input accepts.
- * @param options.body - The refusal the action answered, if it answered one.
+ * The sentence saying why a Command was refused. A file is named by its own name where one was sent, else by its input's label, with what its input accepts.
+ * @param options.body - The refusal the Command answered, if it answered one.
  * @param options.status - The HTTP status of the answer.
- * @param options.formData - The posted form.
+ * @param options.formData - The form that was sent.
  * @param options.locale - The locale sizes and lists are formatted in.
  * @param options.t - The translation function.
  */

@@ -57,6 +57,7 @@ export async function readProgramRequest(locals: Locals, authorizationId: string
   if (error || !data) return unansweredOutcome(error, 'A program’s request could not be read.');
   if (!('client' in data)) return { type: 'answered', redirectUrl: data.redirect_url };
   const { protocol, host } = new URL(data.redirect_uri);
+  if (SCRIPT_SCHEMES.has(protocol)) return scriptAddress();
   return {
     type: 'request',
     authorizationId,
@@ -107,7 +108,16 @@ export async function allowProgram(
 export async function denyProgram(locals: Locals, authorizationId: string): Promise<ProgramAnswer> {
   const { data, error } = await locals.supabase.auth.oauth.denyAuthorization(authorizationId, ANSWER_OPTIONS);
   if (error || !data) return unansweredOutcome(error, 'A program could not be refused.');
+  if (SCRIPT_SCHEMES.has(new URL(data.redirect_url).protocol)) return scriptAddress();
   return { type: 'answered', redirectUrl: data.redirect_url };
+}
+
+/** The schemes of addresses a browser runs or shows as this site's own content. The page goes to the address an answer is sent to, which the program chose. */
+const SCRIPT_SCHEMES: ReadonlySet<string> = new Set(['javascript:', 'data:', 'vbscript:', 'blob:']);
+
+function scriptAddress(): { type: 'failed' } {
+  log.warn('A program asked for its answer at an address that is a script.');
+  return { type: 'failed' };
 }
 
 /** The caller sends the user back to the program, not Auth's client. */

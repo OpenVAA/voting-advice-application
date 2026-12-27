@@ -18,14 +18,13 @@ The dialog that exports every row of described collections as one file, built in
 ### Properties
 
 - `description`: the export.
-- `postAction`: posts a form action of the page.
 - `locales`: the project's locales, default first.
 - `counts`: the numbers of rows that the scope sentence states, by its message parameter.
 - Any valid attributes of the `AdminDialog`, `data-testid` included.
 
 ### Callbacks
 
-- `onExported`: called with the file's name and file format and the action's reply once the download has started.
+- `onExported`: called with the file's name and file format and the Command's reply once the download has started.
 
 ### Bindable functions
 
@@ -37,7 +36,6 @@ The dialog that exports every row of described collections as one file, built in
 <ExportDialog
   bind:this={exportDialog}
   description={QUESTION_TRANSFER}
-  {postAction}
   locales={projectLocales()}
   counts={{ categories: 3, questions: 24 }}
   onExported={showExported}
@@ -52,24 +50,24 @@ The dialog that exports every row of described collections as one file, built in
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { languageList, refusedRowsMessage } from '../importMessages';
   import { IMPORT_LIMITS, transferFormats } from '../readImportFile';
   import { downloadBlob, exportBlob, exportFileName } from '../writeExportFile';
   import type { TableExpansion } from '@openvaa/app-shared';
+  import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
   import type { RadioGroupOption } from '#lib/components/input/index.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { ActionResult } from '$app/forms';
   import type { TransferFileFormat } from '../importDescription.type';
   import type { ImportMessageContext } from '../importMessages';
   import type { ExportedReply, RefusedRow } from '../importPlan.type';
   import type { ExportDialogProps } from './ExportDialog.type';
 
-  let { description, postAction, locales, counts, onExported, ...restProps }: ExportDialogProps = $props();
+  let { description, locales, counts, onExported, ...restProps }: ExportDialogProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t } = ctx;
+  // `t` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, commands } = ctx;
   const uid = $props.id();
 
   const FORMAT_ID = `${uid}-format`;
@@ -140,22 +138,19 @@ The dialog that exports every row of described collections as one file, built in
     return collectionsOf(description.format).reduce((sum, [name]) => sum + (rows[name]?.length ?? 0), 0);
   }
 
-  /** Post the export, keeping its data when it is the newest read. */
+  /** Read the export, keeping its data when it is the newest read. */
   async function readExport(): Promise<ExportRead> {
     const count = ++readCount;
     const read = exportReadOf(
-      await postAction(description.actions.export, {
-        ...(options.length ? { options: JSON.stringify(chosen) } : {})
-      })
+      await commands.exportRows({ transfer: description.fileSlug, options: $state.snapshot(chosen) })
     );
     if (count === readCount && read.type === 'exported') exported = read;
     return read;
   }
 
-  function exportReadOf(reply: ActionResult | null): ExportRead {
-    if (reply?.type === 'success' && reply.data?.type === 'exported') return reply.data as ExportedReply;
-    if (reply?.type === 'failure' && reply.data?.type === 'refusedRows' && Array.isArray(reply.data.items))
-      return { type: 'refusedRows', items: reply.data.items };
+  function exportReadOf(reply: Awaited<ReturnType<AdminCommands['exportRows']>>): ExportRead {
+    if (reply.type === 'success') return reply.data;
+    if (reply.type === 'failure' && reply.data.type === 'refusedRows') return reply.data;
     return { type: 'failed' };
   }
 

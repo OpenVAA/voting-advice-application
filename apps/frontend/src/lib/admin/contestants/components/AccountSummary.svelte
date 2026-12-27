@@ -7,22 +7,22 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 - The summary: the address and whether it is confirmed, whether a password is set, the sign-in method, the last sign-in, the preferred language and the masked identifier, or the full one once revealed.
 - The controls: reveal the identifier, change the address, send or copy a password reset link or a sign-in link, and remove the account's access to the contestant. Changing the address and removing access ask first, in a prompt in place of the button that names the person; copying a link warns first, in a dialog, that the link is as good as a password.
 - A privileged account, one that holds or has been invited to more access than a contestant, shows why it cannot be changed here, and none of the controls: the database refuses each of them for such an account.
-- Every control is a form posted to one of the page's actions, enhanced with `submit`.
+- Every control is a form that calls a Command, whose outcome the page tells.
 
 ### Properties
 
-- `entityType`: the contestant's type.
+- `contestant`: the contestant's type and id.
 - `account`: the account.
 - `contestantName`: the contestant's name, which the confirmations name.
-- `revealed`: the full identifier and the personal identifiers the identity provider gave, once revealed.
+- `revealed`: Bindable. The full identifier and the personal identifiers the identity provider gave, once revealed. Revealing them sets it.
 - `noLinkReasonId`: the id of the visible sentence that says why no link can be made; while it is set, the buttons that send or copy one are disabled and described by it.
-- `submit`: the enhance callback of every form.
+- `send`: gives each form its Command and the page the outcome.
 - Any valid attributes of a `<section>` element.
 
 ### Usage
 
 ```tsx
-<AccountSummary entityType="candidate" {account} contestantName="Anna Aalto" revealed={revealed[account.user_id]} {submit} />
+<AccountSummary {contestant} {account} contestantName="Anna Aalto" bind:revealed={revealed[account.user_id]} {send} />
 ```
 -->
 
@@ -30,21 +30,28 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
   import { CONTESTANT_LINK_MAILS, PERSONAL_IDENTIFIER_KINDS } from '@openvaa/app-shared';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { localeName } from '#lib/admin/utils/localeNames.ts';
+  import { commandForm } from '#lib/commands/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { enhance } from '$app/forms';
   import ContestantLinkButtons from './ContestantLinkButtons.svelte';
   import { preventImplicitSubmit, submitIfValid } from '../confirmedForm';
   import type { AccountSummaryProps } from './AccountSummary.type';
 
-  let { entityType, account, contestantName, revealed, noLinkReasonId, submit, ...restProps }: AccountSummaryProps =
-    $props();
+  let {
+    contestant,
+    account,
+    contestantName,
+    revealed = $bindable(),
+    noLinkReasonId,
+    send,
+    ...restProps
+  }: AccountSummaryProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t } = ctx;
+  // `t` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, commands } = ctx;
 
   const uid = $props.id();
   const headingId = `${uid}-heading`;
@@ -53,6 +60,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
   let detachForm = $state<HTMLFormElement | undefined>();
   let changeAddressForm = $state<HTMLFormElement | undefined>();
 
+  const accountOf = $derived({ contestant, userId: account.user_id });
   const person = $derived(account.email ?? t('adminApp.contestants.account.noEmail'));
   const identifier = $derived(revealed?.value ?? account.masked_identifier);
   const lastSignIn = $derived(
@@ -119,8 +127,16 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
     <p data-testid="admin-contestant-account-privileged">{t('adminApp.contestants.account.privileged')}</p>
   {:else}
     {#if account.masked_identifier !== null && !revealed}
-      <form method="POST" action="?/reveal" use:enhance={submit}>
-        <input type="hidden" name="userId" value={account.user_id} />
+      <form
+        method="POST"
+        use:commandForm={send(
+          'reveal',
+          () => commands.revealIdentifier(accountOf),
+          ({ value, personal_identifiers }) => {
+            revealed = { value, personal_identifiers };
+            return undefined;
+          }
+        )}>
         <Button
           type="submit"
           text={t('adminApp.contestants.actions.reveal')}
@@ -131,8 +147,21 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 
     <div class="gap-sm flex flex-wrap items-end">
       <!-- The form holds no button: the confirmation beside it submits it once the address is valid. -->
-      <form method="POST" action="?/changeAddress" use:enhance={submit} bind:this={changeAddressForm} class="grow">
-        <input type="hidden" name="userId" value={account.user_id} />
+      <form
+        method="POST"
+        use:commandForm={send(
+          'changeEmail',
+          (fields) => commands.changeAccountEmail({ ...accountOf, email: String(fields.get('email')) }),
+          ({ auditFailed, noticeFailed }) => ({
+            key: auditFailed
+              ? 'adminApp.contestants.notices.addressChangedAuditFailed'
+              : noticeFailed
+                ? 'adminApp.contestants.notices.addressChangedNoticeFailed'
+                : 'adminApp.contestants.notices.addressChanged'
+          })
+        )}
+        bind:this={changeAddressForm}
+        class="grow">
         <FormField
           type="email"
           id={addressId}
@@ -161,17 +190,20 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
     <div class="gap-sm flex flex-wrap">
       {#each CONTESTANT_LINK_MAILS as mail (mail)}
         <ContestantLinkButtons
-          {entityType}
+          {contestant}
           target={{ userId: account.user_id, mail }}
           {contestantName}
           {noLinkReasonId}
-          {submit}
+          {send}
           testIdPrefix="admin-contestant" />
       {/each}
 
       <!-- The form holds no button: the confirmation outside it submits it, so no button of the dialog can. -->
-      <form method="POST" action="?/detach" use:enhance={submit} bind:this={detachForm} class="hidden">
-        <input type="hidden" name="userId" value={account.user_id} />
+      <form
+        method="POST"
+        use:commandForm={send('detach', () => commands.detachAccount(accountOf))}
+        bind:this={detachForm}
+        class="hidden">
       </form>
       <ButtonWithConfirmation
         text={t('adminApp.contestants.actions.detach')}

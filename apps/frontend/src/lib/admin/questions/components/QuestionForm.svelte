@@ -12,7 +12,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - The form is checked in the browser before it is sent, and again on the server. Field errors are shown on the fields and in an error summary above Save question, which takes focus and links to each field.
 - A published question must stay ready to publish: the Before-publishing line then says what a save needs, and a save that would leave it lacking is refused, each reason listed in the error summary with a link to the field it names.
 - A refused write says why; a question deleted meanwhile, or a permission lost, also offers Back to questions.
-- **Semantic changes:** editing a question with answers, or whose answers could not be counted, a save that changes what the stored answers mean first asks in a danger dialog naming the candidate and party answer counts and listing each change. Cancel sends nothing and returns focus to Save question; Save changes sends the form confirmed. After a conflict the changes are judged against the newer question and its counts. The server's own `confirm` reply opens the same dialog with its counts and changes.
+- **Semantic changes:** editing a question with answers, or whose answers could not be counted, a save that changes what the stored answers mean, or the wording they were given to, first asks in a danger dialog naming the candidate and party answer counts and listing each change. Cancel sends nothing and returns focus to Save question; Save changes sends the form confirmed. After a conflict the changes are judged against the newer question and its counts. The server's own `confirm` reply opens the same dialog with its counts and changes.
 
 ### Properties
 
@@ -60,12 +60,13 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { addedReasons, questionReadiness } from '#lib/admin/questions/readiness.ts';
   import { readinessMessage, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
   import { FORM_ENTITY_TYPES, scopeErrorGroup, scopeGroupIds } from '#lib/admin/questions/scopeFields.ts';
-  import { needsConfirmation, semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
+  import { needsConfirmation, semanticDiff, wordingChanges } from '#lib/admin/questions/semanticDiff.ts';
   import { joinWords } from '#lib/admin/utils/joinWords.ts';
   import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
+  import { redirectOnSuccess } from '#lib/commands/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { isBlankText } from '#lib/utils/localizedText.ts';
   import ChoiceEditor from './ChoiceEditor.svelte';
   import QuestionStatus from './QuestionStatus.svelte';
@@ -73,7 +74,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import SemanticChanges from './SemanticChanges.svelte';
   import TypeSettings from './TypeSettings.svelte';
   import type { AdminQuestionEditorRow } from '@openvaa/app-shared';
+  import type { EditorSave } from '#lib/admin/components/editorForm/index.ts';
   import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
+  import type { QuestionConfirmation } from '#lib/admin/questions/import/importPlan.type.ts';
   import type {
     FormChoice,
     QuestionFormError,
@@ -82,7 +85,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     QuestionType
   } from '#lib/admin/questions/questionForm.ts';
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
-  import type { CategoryType, SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
+  import type { CategoryType } from '#lib/admin/questions/semanticDiff.ts';
   import type { AnswerTotal } from '#lib/api/adminWriter.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { QuestionFormActionResult, QuestionFormProps } from './QuestionForm.type';
@@ -101,9 +104,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     ...restProps
   }: QuestionFormProps = $props();
 
-  // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t, getRoute } = ctx;
+  // `t`, `getRoute` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, getRoute, commands } = ctx;
 
   const uid = $props.id();
 
@@ -167,9 +170,8 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   });
 
   let confirmDialog = $state<ConfirmDialog | undefined>();
-  /** The changes and counts the confirmation names. */
-  let confirmChanges = $state<Array<SemanticChange>>([]);
-  let confirmCounts = $state<AnswerTotal | null>(null);
+  /** What the confirmation names. */
+  let confirmation = $state.raw<QuestionConfirmation>({ changes: [], wording: [], counts: null });
   /** The server's last `confirm` reply the confirmation was opened for, so each reply opens it once. */
   let confirmReplyShown: QuestionFormActionResult | null = null;
 
@@ -177,7 +179,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     const reply = form;
     if (reply?.type !== 'confirm' || reply === confirmReplyShown) return;
     confirmReplyShown = reply;
-    untrack(() => openConfirmation(reply.changes, reply.counts));
+    untrack(() => openConfirmation(reply));
   });
 
   const expectedVersion = $derived(newer?.row.updated_at ?? question?.updated_at ?? '');
@@ -488,7 +490,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     reread();
   }
 
-  /** Check the fields, and ask before a save that changes what stored answers mean. */
+  /** Check the fields, and ask before a save that changes what stored answers mean or rewords what they answer. */
   function check({ confirmed }: { confirmed: boolean }): 'invalid' | 'ask' | undefined {
     reread();
     const found = validateQuestionModel(model, {
@@ -509,14 +511,26 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       targetCategoryType: categoryTypeOf(model.category_id) ?? storedCategoryType,
       locales: LOCALE_CODES
     });
-    if (!needsConfirmation(changes, totalOf(activeCounts))) return undefined;
-    openConfirmation(changes, activeCounts);
+    const wording = wordingChanges(stored, model, LOCALE_CODES);
+    if (!needsConfirmation({ changes, wording }, totalOf(activeCounts))) return undefined;
+    openConfirmation({ changes, wording, counts: activeCounts });
     return 'ask';
   }
 
-  function openConfirmation(changes: Array<SemanticChange>, answerCounts: AnswerTotal | null): void {
-    confirmChanges = changes;
-    confirmCounts = answerCounts;
+  /** Save the question, or create it and open its editor. */
+  async function save(fields: FormData, { confirmed, version }: Parameters<EditorSave>[1]): ReturnType<EditorSave> {
+    const contents = readQuestionForm(fields, LOCALE_CODES);
+    if (!contents) return { type: 'failure', status: 400, data: { type: 'malformed' } };
+    if (question)
+      return commands.saveQuestion({ id: question.id, expectedVersion: version, confirmed, question: contents });
+    return redirectOnSuccess(
+      await commands.createQuestion({ question: contents }),
+      ({ id }) => `${getRoute.current({ route: 'AdminAppQuestion', questionId: id })}?created=1`
+    );
+  }
+
+  function openConfirmation(asked: QuestionConfirmation): void {
+    confirmation = asked;
     confirmDialog?.openModal();
   }
 
@@ -598,6 +612,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   <!-- bind: keep — editor is a $state single ref; submitted again once a change is confirmed. formElement is a $state single ref; read into the model on every input -->
   <EditorForm
     {...restProps}
+    {save}
     bind:this={editor}
     bind:element={formElement}
     oninput={handleChange}
@@ -779,8 +794,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   onClose={() => editor?.focusSave()}
   confirmTestId="admin-question-editor-confirm">
   <SemanticChanges
-    changes={confirmChanges}
-    counts={confirmCounts}
+    changes={confirmation.changes}
+    wording={confirmation.wording}
+    counts={confirmation.counts}
     intro={t('adminApp.questions.editor.confirm.listIntro')} />
   <p>{t('adminApp.questions.editor.confirm.consequence')}</p>
 </ConfirmDialog>

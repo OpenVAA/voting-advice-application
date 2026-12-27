@@ -1,11 +1,11 @@
 /**
- * What the pages of a described collection do on the server: read the list and one row, and create, save and delete a row. Each function takes the description and the admin writer of the request, whose project is the adapter's and never one the browser names; none takes a request, so any server code can use them. The caller runs the admin gate first, as `adminFormAction` does.
+ * What the pages of a described collection do on the server: read the list and one row, and create, save and delete a row. Each function takes the description and the admin writer of the request, whose project is the adapter's and never one the browser names; none takes a request, so any server code can use them. The caller runs the admin gate first, as `runAdminCommand` does.
  *
- * Every form action answers a fixed code, and a failed call is logged by its name alone:
+ * Every write answers a fixed code, and a failed call is logged by its name alone:
  *
  * - `createRow`: `{ type: 'created', id, code }`, the code null but for a contestant invited by one, `fail(422, { type: 'invalid', errors, values })`, `fail(422, { type: 'refused', reason: 'invalid' })` for a value the database does not take, or with `parent-required`, `shape` or `mode` for a contestant's nomination or invitation, or with `contestant-limit` for a contestant past the number the project may have, 403 or 500.
- * - `saveRow`: `{ type: 'saved', version }`, `fail(409, { type: 'changed', current })` for a row written since it was read, the two 422s of `createRow`, `fail(404, { type: 'refused', reason: 'not-found' })`, 400 without a version, 403 or 500.
- *   A save of the electoral structure or of a faction's organization also answers `fail(422, { type: 'refused', reason: 'nominations', nominations })` when stored nominations contradict it. A save of an entity takes its image and answers too, as `parseEntityForm` reads them, and answers `fail(422, { type: 'refused', reason: 'storage-full' })` when there is no room for a file.
+ * - `saveRow`: `{ type: 'saved', version }`, `fail(409, { type: 'changed', current })` for a row written since it was read, the two 422s of `createRow`, `fail(404, { type: 'refused', reason: 'not-found' })`, 403 or 500.
+ *   A save of the electoral structure or of a faction's organization also answers `fail(422, { type: 'refused', reason: 'nominations', nominations })` when stored nominations contradict it. A save of an entity answers `fail(422, { type: 'refused', reason: 'storage-full' })` when there is no room for a file.
  * - `previewDelete`: `{ type: 'deletion', deletion }`, or the 404, 403 or 500 of `deleteRow`.
  * - `deleteRow`: `{ type: 'deleted' }`, `fail(422, { type: 'deleteRefused', reason: 'inUse' })`, `fail(409, { type: 'deleteRefused', reason: 'changed' })` when the delete would do anything else than was shown, `fail(404, { type: 'refused', reason: 'not-found' })`, 403 or 500.
  */
@@ -14,15 +14,12 @@ import { log } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
 import { error, fail } from '@sveltejs/kit';
 import { editsAnswers } from '#lib/admin/collections/collectionDescription.ts';
-import { changedColumns, newRowColumns, parseCollectionForm } from '#lib/admin/collections/collectionForm.ts';
+import { changedColumns, checkCollectionValues, newRowColumns } from '#lib/admin/collections/collectionForm.ts';
 import { collectionListPage } from '#lib/admin/collections/collectionListPage.ts';
-import { answerImageName } from '#lib/admin/collections/entityForm.ts';
+import { answerImageName, checkEntityParts } from '#lib/admin/collections/entityForm.ts';
 import { confirmedUnderAll } from '#lib/admin/nominations/labels.ts';
-import { RowDeletionSchema } from '#lib/api/adminWriter.ts';
 import { getLocale, t } from '#lib/i18n/index.ts';
-import { badInput, forbidden, internalError } from './actionFailures';
-import { parseEntityForm } from './entityForm';
-import { jsonFieldOf, versionOf } from './formFields';
+import { forbidden, internalError } from './actionFailures';
 import type { GrantPermission, LocalizedString } from '@openvaa/app-shared';
 import type { ReferenceNames } from '#lib/admin/collections/cellText.ts';
 import type { AdminCollection } from '#lib/admin/collections/collectionDescription.ts';
@@ -36,13 +33,15 @@ import type {
   EntityEditorData
 } from '#lib/admin/collections/components/CollectionEditor.type.ts';
 import type { CollectionListData } from '#lib/admin/collections/components/CollectionPage.type.ts';
+import type { EntityFormParts } from '#lib/admin/collections/entityForm.ts';
 import type {
   CollectionRow,
   createAdminWriter,
   CreateCollectionRowOutcome,
   CreateContestantOutcome,
   EntityTable,
-  NominationsRefusal
+  NominationsRefusal,
+  RowDeletion
 } from '#lib/api/adminWriter.ts';
 import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 
@@ -179,17 +178,17 @@ export function logPrefix({ name }: { name: string }): string {
 }
 
 /**
- * Create a row from the posted editor form.
+ * Create a row.
  * @param collection - The collection.
  * @param writer - The admin's writer.
- * @param form - The posted form.
+ * @param values - The values of its fields.
  * @param locales - The project's locales, the default first.
  * @param create - Writes the row from its columns, for one that is created with more than its columns. @default the writer's `createCollectionRow`
  */
 export async function createRow(
   collection: AdminCollection,
   writer: CollectionWriter,
-  form: FormData,
+  values: CollectionFormValues,
   locales: ReadonlyArray<string>,
   create: (columns: Record<string, unknown>) => Promise<CreateCollectionRowOutcome | CreateContestantOutcome> = (
     columns
@@ -197,7 +196,7 @@ export async function createRow(
 ) {
   const names = await readReferenceNames(collection, writer);
   if (!names) return internalError(logPrefix(collection), 'create.read');
-  const parsed = parseCollectionForm(collection, form, { locales, references: idsOf(names) });
+  const parsed = checkCollectionValues(collection, values, { locales, references: idsOf(names) });
   if (parsed.type === 'invalid') return invalid(parsed.errors, parsed.values);
 
   // A generated external id that is taken is drawn again, once.
@@ -227,22 +226,23 @@ export async function createRow(
 }
 
 /**
- * Save a row from the posted editor form, over the version the form was loaded with. Only the columns the form changes are written.
+ * Save a row over the version it was read at. Only the columns that change are written.
  * @param collection - The collection.
  * @param writer - The admin's writer.
- * @param form - The posted form, whose `expectedVersion` is the version.
- * @param id - The row.
+ * @param edit - The row, the version, the values of its fields, and the image and answers of an entity. What is left out is kept.
  * @param locales - The project's locales, the default first.
  */
 export async function saveRow(
   collection: AdminCollection,
   writer: CollectionWriter,
-  form: FormData,
-  id: string,
+  {
+    id,
+    expectedVersion,
+    values,
+    ...given
+  }: { id: string; expectedVersion: string; values: CollectionFormValues } & EntityFormParts,
   locales: ReadonlyArray<string>
 ) {
-  const expectedVersion = versionOf(form);
-  if (!expectedVersion) return badInput();
   const [stored, names] = await Promise.all([
     writer.getCollectionRow(collection.name, id, collection.rowColumns),
     readReferenceNames(collection, writer)
@@ -250,9 +250,8 @@ export async function saveRow(
   if (stored.type === 'not-found') return notFound();
   if (stored.type !== 'success' || !names) return internalError(logPrefix(collection), 'save.read');
 
-  const parsed = parseCollectionForm(collection, form, { locales, references: idsOf(names) });
-  const parts = parseEntityForm(collection, form);
-  if (!parts) return badInput();
+  const parsed = checkCollectionValues(collection, values, { locales, references: idsOf(names), stored: stored.row });
+  const parts = checkEntityParts(collection, given);
   const errors = [...(parsed.type === 'invalid' ? parsed.errors : []), ...parts.errors];
   if (parsed.type === 'invalid' || errors.length > 0) return invalid(errors, parsed.values);
   if (stored.row.updated_at !== expectedVersion) return changed(stored.row);
@@ -314,12 +313,15 @@ export async function previewDelete(collection: AdminCollection, writer: Collect
  * Delete a row, as it was shown. The database decides whether it may go: a row that others depend on is refused, and so is a delete that does anything else than was shown.
  * @param collection - The collection.
  * @param writer - The admin's writer.
- * @param form - The posted form, whose `expected` holds the JSON of what the preview showed.
  * @param id - The row.
+ * @param expected - What the preview showed.
  */
-export async function deleteRow(collection: AdminCollection, writer: CollectionWriter, form: FormData, id: string) {
-  const expected = jsonFieldOf(form.get('expected'), RowDeletionSchema);
-  if (!expected) return badInput();
+export async function deleteRow(
+  collection: AdminCollection,
+  writer: CollectionWriter,
+  id: string,
+  expected: RowDeletion
+) {
   const outcome = await writer.deleteCollectionRow(collection.name, id, expected);
   switch (outcome.type) {
     case 'changed':

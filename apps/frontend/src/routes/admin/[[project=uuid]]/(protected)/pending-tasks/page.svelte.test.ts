@@ -1,11 +1,12 @@
 /**
- * The pending-tasks page's write side, mounted for real: the selection, the bulk bar and the row actions only for a user who may resolve, each row's actions by the right its kind asks, the note on an unconfirmed party that is itself not confirmed, an applied plan's report, focus and reload, and a single row's action posted through the same form.
+ * The pending-tasks page's write side, mounted for real: the selection, the bulk bar and the row actions only for a user who may resolve, each row's actions by the right its kind asks, the note on an unconfirmed party that is itself not confirmed, an applied plan's report, focus and reload, and a single row's action sent the same way.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { groupRow, nameChangeRow, provisionalRow, unconfirmedRow } from '#lib/admin/pendingTasks/testRows.testUtils.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { PendingTask, PendingTasksPage } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
 import type * as PendingTaskComponents from '#lib/admin/pendingTasks/components/index.ts';
@@ -16,23 +17,21 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const mocks = vi.hoisted(() => ({
+  refreshAll: vi.fn(async () => undefined),
+  runCommand: vi.fn(),
+  /** The upload the page gives its resolve dialog. */
+  uploadImage: undefined as UploadPartyImage | undefined
+}));
+
 const context = {
   t,
+  commands: fakeAdminCommands(mocks.runCommand),
   getRoute: { current: () => '/admin/contestants/x' },
   get locale() {
     return 'en';
   }
 };
-
-const mocks = vi.hoisted(() => ({
-  refreshAll: vi.fn(async () => undefined),
-  applyAction: vi.fn(),
-  postAction: vi.fn(),
-  /** The upload the page gives its resolve dialog. */
-  uploadImage: undefined as UploadPartyImage | undefined,
-  /** The enhance callback of the last enhanced form, and the form. */
-  enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
-}));
 
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
@@ -40,7 +39,6 @@ vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => 
 vi.mock('#layouts/main/index.ts', () => ({
   MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
 }));
-vi.mock('#lib/admin/utils/postAction.ts', () => ({ postAction: mocks.postAction }));
 vi.mock('#lib/admin/pendingTasks/components/index.ts', async (importOriginal) => {
   const original = await importOriginal<typeof PendingTaskComponents>();
   return {
@@ -53,13 +51,6 @@ vi.mock('#lib/admin/pendingTasks/components/index.ts', async (importOriginal) =>
 });
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), refreshAll: mocks.refreshAll }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/pending-tasks') } }));
-vi.mock('$app/forms', () => ({
-  applyAction: mocks.applyAction,
-  enhance: (form: HTMLFormElement, submit: (input: unknown) => unknown) => {
-    mocks.enhanced.push({ form, submit });
-    return { destroy: () => undefined };
-  }
-}));
 
 const Page = (await import('./+page.svelte')).default;
 
@@ -75,7 +66,7 @@ afterAll(() => restoreDialogs());
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
-  mocks.enhanced.length = 0;
+  mocks.runCommand.mockReset();
   mocks.refreshAll.mockClear();
 });
 
@@ -116,13 +107,23 @@ function byTestId(root: ParentNode, testId: string): HTMLElement | null {
   return root.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
 }
 
+/** The answer to a plan of one action. */
+function answered(outcome: string, noticeFailed = false) {
+  return { type: 'success', status: 200, data: { type: 'done', results: [{ index: 0, outcome }], noticeFailed } };
+}
+
+/** Wait until a call that is answered at once has been followed up. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 10; i++) await tick();
+  flushSync();
+}
+
 describe('the pending-tasks page', () => {
-  it('shows a user who may not resolve no checkbox, no bar and no apply form', () => {
+  it('shows a user who may not resolve no checkbox, no bar and no row action', () => {
     const target = render(false);
     expect(target.querySelectorAll('[data-testid="admin-pending-tasks-row"]').length).toBe(3);
     expect(target.querySelectorAll('input[type="checkbox"]').length).toBe(0);
     expect(byTestId(target, 'admin-pending-tasks-bulk')).toBeNull();
-    expect(target.querySelector('form[method="POST"]')).toBeNull();
     expect(target.querySelector('[data-testid="admin-pending-tasks-row"] button')).toBeNull();
     expect(byTestId(target, 'admin-pending-tasks-cell-actions')).toBeNull();
   });
@@ -138,7 +139,7 @@ describe('the pending-tasks page', () => {
     expect(byTestId(target, 'admin-pending-tasks-bulk')).not.toBeNull();
   });
 
-  it('posts the confirmed plan, then reports each row with focus on the report, clears the selection and reloads', async () => {
+  it('sends the confirmed plan, then reports each row with focus on the report, clears the selection and reloads', async () => {
     const target = render(true);
     const box = [...target.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find(
       (element) =>
@@ -150,29 +151,15 @@ describe('the pending-tasks page', () => {
       'adminApp.pendingTasks.bulk.selected{"count":1}'
     );
 
-    const form = target.querySelector<HTMLFormElement>('form[method="POST"]');
-    if (!form) throw new Error('No apply form');
-    const posted = new Promise<string>((resolve) => {
-      form.requestSubmit = () => resolve((form.querySelector('input[name="actions"]') as HTMLInputElement).value);
-    });
-
+    mocks.runCommand.mockResolvedValueOnce(answered('done', true));
     byTestId(target, 'admin-pending-tasks-bulk-accept')?.click();
     flushSync();
     byTestId(target, 'admin-pending-tasks-bulk-confirm')?.click();
     flushSync();
-    expect(JSON.parse(await posted)).toEqual([{ action: 'confirm', id: 'p1', version: PROVISIONAL.version }]);
-
-    const { submit } = mocks.enhanced.find((entry) => entry.form === form) ?? {};
-    const callback = (await submit?.({})) as (input: unknown) => Promise<void>;
-    await callback({
-      result: {
-        type: 'success',
-        status: 200,
-        data: { type: 'done', results: [{ index: 0, outcome: 'done' }], noticeFailed: true }
-      }
-    });
-    flushSync();
-    await tick();
+    await settle();
+    expect(mocks.runCommand.mock.calls).toEqual([
+      ['resolvePendingTasks', { actions: [{ action: 'confirm', id: 'p1', version: PROVISIONAL.version }] }]
+    ]);
 
     const report = byTestId(target, 'admin-pending-tasks-result');
     expect(report?.textContent).toContain('Provisional Party');
@@ -191,11 +178,11 @@ describe('the pending-tasks page', () => {
       .querySelector<HTMLInputElement>('input[type="checkbox"][aria-label="adminApp.pendingTasks.select.all"]')
       ?.click();
     flushSync();
-    const form = target.querySelector<HTMLFormElement>('form[method="POST"]');
-    const { submit } = mocks.enhanced.find((entry) => entry.form === form) ?? {};
-    const callback = (await submit?.({})) as (input: unknown) => Promise<void>;
-    await callback({ result: { type: 'failure', status: 403, data: { type: 'error', error: 'x' } } });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 403, data: { type: 'forbidden' } });
+    byTestId(target, 'admin-pending-tasks-bulk-reject')?.click();
     flushSync();
+    byTestId(target, 'admin-pending-tasks-bulk-confirm')?.click();
+    await settle();
     expect(byTestId(target, 'admin-pending-tasks-status')?.textContent?.trim()).toBe(
       'adminApp.pendingTasks.result.forbidden'
     );
@@ -205,14 +192,10 @@ describe('the pending-tasks page', () => {
     );
   });
 
-  it('posts nothing for a second action while one is being sent, and reports the first', async () => {
+  it('sends nothing for a second action while one is being sent, and reports the first', async () => {
     const target = render(true);
-    const form = target.querySelector<HTMLFormElement>('form[method="POST"]');
-    if (!form) throw new Error('No apply form');
-    const posts: Array<string> = [];
-    form.requestSubmit = () => {
-      posts.push((form.querySelector('input[name="actions"]') as HTMLInputElement).value);
-    };
+    let answer!: (result: unknown) => void;
+    mocks.runCommand.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
     const [, provisional, unconfirmed] = [
       ...target.querySelectorAll<HTMLElement>('[data-testid="admin-pending-tasks-row"]')
     ];
@@ -223,52 +206,29 @@ describe('the pending-tasks page', () => {
       row.querySelector<HTMLElement>('[data-testid="admin-pending-tasks-row-confirm-confirm"]')?.click();
       flushSync();
     }
-    await tick();
-    await tick();
-    expect(posts.map((post) => JSON.parse(post))).toEqual([
-      [{ action: 'confirm', id: 'u1', version: UNCONFIRMED.version }]
+    await settle();
+    expect(mocks.runCommand.mock.calls).toEqual([
+      ['resolvePendingTasks', { actions: [{ action: 'confirm', id: 'u1', version: UNCONFIRMED.version }] }]
     ]);
 
-    const { submit } = mocks.enhanced.find((entry) => entry.form === form) ?? {};
-    const callback = (await submit?.({})) as (input: unknown) => Promise<void>;
-    await callback({
-      result: {
-        type: 'success',
-        status: 200,
-        data: { type: 'done', results: [{ index: 0, outcome: 'done' }], noticeFailed: false }
-      }
-    });
-    flushSync();
-    await tick();
+    answer(answered('done'));
+    await settle();
     expect(byTestId(target, 'admin-pending-tasks-result')?.textContent).toContain('Carl C');
   });
 
-  it('posts the action of a single row through the apply form and reports that row', async () => {
+  it('sends the action of a single row as a plan of one and reports that row', async () => {
     const target = render(true);
-    const form = target.querySelector<HTMLFormElement>('form[method="POST"]');
-    if (!form) throw new Error('No apply form');
-    const posted = new Promise<string>((resolve) => {
-      form.requestSubmit = () => resolve((form.querySelector('input[name="actions"]') as HTMLInputElement).value);
-    });
+    mocks.runCommand.mockResolvedValueOnce(answered('changed'));
     const unconfirmed = [...target.querySelectorAll<HTMLElement>('[data-testid="admin-pending-tasks-row"]')][2];
     unconfirmed.querySelector<HTMLElement>('[data-testid="admin-pending-tasks-row-confirm"]')?.click();
     flushSync();
     await tick();
     unconfirmed.querySelector<HTMLElement>('[data-testid="admin-pending-tasks-row-confirm-confirm"]')?.click();
     flushSync();
-    expect(JSON.parse(await posted)).toEqual([{ action: 'confirm', id: 'u1', version: UNCONFIRMED.version }]);
-
-    const { submit } = mocks.enhanced.find((entry) => entry.form === form) ?? {};
-    const callback = (await submit?.({})) as (input: unknown) => Promise<void>;
-    await callback({
-      result: {
-        type: 'success',
-        status: 200,
-        data: { type: 'done', results: [{ index: 0, outcome: 'changed' }], noticeFailed: false }
-      }
-    });
-    flushSync();
-    await tick();
+    await settle();
+    expect(mocks.runCommand.mock.calls).toEqual([
+      ['resolvePendingTasks', { actions: [{ action: 'confirm', id: 'u1', version: UNCONFIRMED.version }] }]
+    ]);
     const report = byTestId(target, 'admin-pending-tasks-result');
     expect(report?.textContent).toContain('Carl C');
     expect(report?.textContent).toContain('adminApp.pendingTasks.outcomes.changed');
@@ -277,28 +237,13 @@ describe('the pending-tasks page', () => {
 
   it('removes the report on Dismiss message and moves focus to the queue', async () => {
     const target = render(true);
-    const form = target.querySelector<HTMLFormElement>('form[method="POST"]');
-    if (!form) throw new Error('No apply form');
-    form.requestSubmit = () => undefined;
+    mocks.runCommand.mockResolvedValueOnce(answered('done'));
     const unconfirmed = [...target.querySelectorAll<HTMLElement>('[data-testid="admin-pending-tasks-row"]')][2];
     unconfirmed.querySelector<HTMLElement>('[data-testid="admin-pending-tasks-row-confirm"]')?.click();
     flushSync();
     await tick();
     unconfirmed.querySelector<HTMLElement>('[data-testid="admin-pending-tasks-row-confirm-confirm"]')?.click();
-    flushSync();
-    await tick();
-
-    const { submit } = mocks.enhanced.find((entry) => entry.form === form) ?? {};
-    const callback = (await submit?.({})) as (input: unknown) => Promise<void>;
-    await callback({
-      result: {
-        type: 'success',
-        status: 200,
-        data: { type: 'done', results: [{ index: 0, outcome: 'done' }], noticeFailed: false }
-      }
-    });
-    flushSync();
-    await tick();
+    await settle();
     expect(byTestId(target, 'admin-pending-tasks-result')).not.toBeNull();
 
     byTestId(target, 'admin-pending-tasks-result-dismiss')!.click();
@@ -352,17 +297,19 @@ describe('the pending-tasks page', () => {
 
   it.each([
     ['saved', { type: 'success', status: 200, data: { type: 'saved', version: 'v2' } }],
-    ['storage-full', { type: 'failure', status: 422, data: { type: 'error', reason: 'storage-full' } }],
-    ['failed', { type: 'failure', status: 409, data: { type: 'error' } }],
-    ['failed', null]
+    ['storage-full', { type: 'failure', status: 422, data: { type: 'refused', reason: 'storage-full' } }],
+    ['failed', { type: 'failure', status: 409, data: { type: 'conflict' } }],
+    ['failed', undefined]
   ])("answers the upload of a created party's logo with %s for %j", async (outcome, answer) => {
     render(true);
-    mocks.postAction.mockResolvedValueOnce(answer);
+    mocks.runCommand.mockResolvedValueOnce(answer);
     const image = new File(['x'], 'logo.png', { type: 'image/png' });
     await expect(mocks.uploadImage?.('org-1', 'v1', image)).resolves.toBe(outcome);
-    expect(mocks.postAction).toHaveBeenLastCalledWith('uploadPartyImage', {
+    expect(mocks.runCommand).toHaveBeenLastCalledWith('saveRow', {
+      collection: 'organizations',
       id: 'org-1',
       expectedVersion: 'v1',
+      values: {},
       image
     });
   });

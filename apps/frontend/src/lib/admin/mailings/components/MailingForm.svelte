@@ -9,7 +9,7 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
 ### Properties
 
 - `mailing`: the draft.
-- `form`: what the page's `save` action last answered.
+- `form`: what the last save answered.
 - `cancelHref`: where Cancel goes.
 - `inactive`: whether the project is suspended or archived, which keeps the draft from being sent. Default: `false`.
 -->
@@ -21,7 +21,7 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { localeNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { refreshAll } from '$app/navigation';
   import MailingSend from './MailingSend.svelte';
   import { VARIABLE_LABELS } from '../labels';
@@ -30,9 +30,9 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
 
   let { mailing, form, cancelHref, inactive = false }: MailingFormProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t } = ctx;
+  // `t` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, commands } = ctx;
   const uid = $props.id();
 
   const LOCALE_CODES = projectLocales();
@@ -88,14 +88,16 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
     testIdPrefix="admin-mailing"
     submitLabel={t(conflict ? 'adminApp.collections.editor.saveAgain' : 'adminApp.mailings.editor.save')}
     {cancelHref}
+    save={(_fields, { version }) =>
+      commands.saveMailing({ id: mailing.id, expectedVersion: version, templates: $state.snapshot(templates) })}
     version={conflict ?? mailing.updated_at}
     conflict={conflict !== undefined}
+    edits={templates}
     saved={form?.type === 'saved'}
     {refusal}
     refusalAction={started ? reload : undefined}
     reply={form}
     status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved'), key: form } : undefined}>
-    <input type="hidden" name="templates" value={JSON.stringify(templates)} />
     <p>{t('adminApp.mailings.editor.languages', { language: names[LOCALE_CODES[0]] })}</p>
     <div>
       <h2 class="mb-sm" id="{uid}-variables">{t('adminApp.mailings.variables.title')}</h2>

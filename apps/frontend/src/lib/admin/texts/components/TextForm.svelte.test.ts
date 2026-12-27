@@ -5,13 +5,18 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TEXT_CATALOG } from '#lib/testing/__mocks__/text-catalog.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
-import type { TextReply } from '#lib/server/admin/textPages.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
+import type { TextReply } from './TextForm.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const runCommand = vi.hoisted(() => vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en', track: vi.fn() }) }));
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({ t, locale: 'en', track: vi.fn(), commands: fakeAdminCommands(runCommand) })
+}));
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t, darkMode: false, locale: 'en', locales: ['en'] })
 }));
@@ -21,7 +26,6 @@ vi.mock('#lib/admin/utils/localeNames.ts', () => ({
   localeNames: () => ({ en: 'English', fi: 'Finnish' })
 }));
 vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: vi.fn(), refreshAll: vi.fn() }));
-vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
 
 const { TextForm } = await import('./index');
 
@@ -50,8 +54,13 @@ function byTestId<TElement extends HTMLElement = HTMLElement>(testId: string): T
   return document.querySelector<TElement>(`[data-testid="${testId}"]`);
 }
 
-function posted(): Record<string, string> {
-  return JSON.parse(document.querySelector<HTMLInputElement>('input[name="values"]')!.value);
+/** What a save sends as the values. */
+async function sent(): Promise<Record<string, unknown> | undefined> {
+  runCommand.mockClear();
+  byTestId('admin-text-form')!.dispatchEvent(new SubmitEvent('submit', { cancelable: true, bubbles: true }));
+  await tick();
+  flushSync();
+  return (runCommand.mock.calls[0]?.[1] as { values: Record<string, unknown> } | undefined)?.values;
 }
 
 describe('TextForm', () => {
@@ -59,7 +68,7 @@ describe('TextForm', () => {
     await render('common.next', { fi: 'Eteenpäin' });
     expect(byTestId<HTMLTextAreaElement>('admin-text-en')!.value).toBe('Next');
     expect(byTestId<HTMLTextAreaElement>('admin-text-fi')!.value).toBe('Eteenpäin');
-    expect(posted()).toEqual({});
+    expect(await sent()).toEqual({});
     expect(byTestId('admin-text-fi')!.lang).toBe('fi');
     expect(byTestId('admin-text-en-shipped')).toBeNull();
     expect(byTestId('admin-text-fi-shipped')!.textContent).toContain('Seuraava');
@@ -71,7 +80,7 @@ describe('TextForm', () => {
     byTestId('admin-text-fi-reset')!.click();
     await tick();
     flushSync();
-    expect(posted()).toEqual({ fi: 'Seuraava' });
+    expect(await sent()).toEqual({ fi: 'Seuraava' });
     expect(document.activeElement).toBe(byTestId('admin-text-fi'));
     expect(byTestId('admin-text-fi-reset')).toBeNull();
   });
@@ -138,6 +147,6 @@ describe('TextForm', () => {
     field.value = 'Eteenpäin';
     field.dispatchEvent(new Event('input', { bubbles: true }));
     flushSync();
-    expect(posted()).toEqual({ fi: 'Eteenpäin' });
+    expect(await sent()).toEqual({ fi: 'Eteenpäin' });
   });
 });

@@ -55,7 +55,7 @@ const SetupElectionSchema = z.strictObject({
   level: z.enum(SETUP_LEVELS)
 });
 
-/** The answers as the form posts them. */
+/** The answers as the wizard sends them. */
 export const SetupAnswersSchema = z.strictObject({
   locales: z.array(z.string()),
   defaultLocale: z.string(),

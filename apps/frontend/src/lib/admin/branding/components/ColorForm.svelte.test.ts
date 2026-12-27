@@ -1,5 +1,5 @@
 /**
- * `ColorForm.svelte`: the colours group of the branding editor. What the form posts is read from the DOM through `FormData`, as the browser would submit it, and the contrast check and the Save gating are read from the rendered markup.
+ * `ColorForm.svelte`: the colours group of the branding editor. What the form sends is read from the DOM through `FormData`, as the browser would submit it, and the contrast check and the Save gating are read from the rendered markup.
  *
  * The context's `t` returns its key followed by its parameters.
  */
@@ -8,6 +8,7 @@ import { DERIVED_KEYS, staticSettings, THEME_INPUT_KEYS } from '@openvaa/app-sha
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { recordSend, submitForm } from '../brandingSend.testUtils';
 import { themeFormValues } from '../themeForm';
 import type { ThemeInput } from '@openvaa/app-shared';
 import type { ColorFormProps } from './ColorForm.type';
@@ -46,7 +47,7 @@ const VERSION = '7f2c1d40-0000-4000-8000-000000000001';
 
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
-let submitted: number;
+let recorded = recordSend();
 
 afterEach(() => {
   if (component) unmount(component);
@@ -56,7 +57,7 @@ afterEach(() => {
 
 function render(theme: ThemeInput | undefined, props: Partial<ColorFormProps> = {}) {
   target = document.body.appendChild(document.createElement('div'));
-  submitted = 0;
+  recorded = recordSend();
   component = mount(ColorForm, {
     target,
     props: {
@@ -64,12 +65,7 @@ function render(theme: ThemeInput | undefined, props: Partial<ColorFormProps> = 
       hasStoredOverrides: !!(theme?.light.overrides || theme?.dark?.overrides),
       pending: false,
       version: VERSION,
-      method: 'POST',
-      action: '?/saveColors',
-      onsubmit: (event: SubmitEvent) => {
-        event.preventDefault();
-        submitted++;
-      },
+      send: recorded.send,
       ...props
     } as ColorFormProps
   });
@@ -138,7 +134,6 @@ describe('the dark scheme', () => {
     expect(textOf(form())).toContain(`${KEY}.colors.dark.derivedNote`);
     const values = posted();
     expect(values.darkMode).toBe('derived');
-    expect(values.expectedVersion).toBe(VERSION);
     for (const key of THEME_INPUT_KEYS) expect(values[`light.${key}`]).toBe(staticSettings.colors.light[key]);
     expect(namesStartingWith('dark.')).toEqual([]);
   });
@@ -182,7 +177,7 @@ describe('the contrast check and Save', () => {
     flushSync();
     await tick();
     expect(document.activeElement).toBe(summary());
-    expect(submitted).toBe(0);
+    expect(recorded.sent).toEqual([]);
   });
 
   it('waits while a field is not a colour, blocks Save and focuses that field', async () => {
@@ -195,7 +190,7 @@ describe('the contrast check and Save', () => {
     flushSync();
     await tick();
     expect(document.activeElement).toBe(field('light.accent'));
-    expect(submitted).toBe(0);
+    expect(recorded.sent).toEqual([]);
   });
 
   it('marks an emptied brand colour as required and waits', () => {
@@ -218,7 +213,7 @@ describe('the contrast check and Save', () => {
       flushSync();
       await tick();
       expect(document.activeElement).toBe(reason);
-      expect(submitted).toBe(0);
+      expect(recorded.sent).toEqual([]);
     } finally {
       reason.remove();
     }
@@ -235,7 +230,15 @@ describe('the contrast check and Save', () => {
     render(undefined);
     save().click();
     flushSync();
-    expect(submitted).toBe(1);
+    const light = expect.objectContaining({ primary: staticSettings.colors.light.primary });
+    expect(recorded.sent).toEqual([{ command: 'saveColors', payload: { theme: { light }, expectedVersion: VERSION } }]);
+  });
+
+  it('makes no payload of colours that make no theme', () => {
+    render(undefined);
+    enter('light.neutral', '');
+    submitForm(form());
+    expect(recorded.sent).toEqual([{ command: 'saveColors', payload: undefined }]);
   });
 });
 

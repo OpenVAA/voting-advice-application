@@ -97,14 +97,6 @@ export function fileOf(name: string, text?: string): File {
   return new File([text ?? new Uint8Array(readFileSync(join(ASSETS, name)))], name);
 }
 
-/** A form of string fields and files, posted on the stored version unless it names another. */
-export function formOf(fields: Record<string, string | File>): FormData {
-  const form = new FormData();
-  form.set('expectedVersion', VERSION);
-  for (const [name, value] of Object.entries(fields)) form.set(name, value);
-  return form;
-}
-
 /** The paths the writer was asked to upload, in order. */
 export function uploadedPaths(writer: ReturnType<typeof fakeWriter>): Array<string> {
   return writer.uploadBrandingObject.mock.calls.map(([{ path }]) => path);

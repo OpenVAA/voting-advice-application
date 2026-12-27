@@ -99,7 +99,6 @@ const mocks = vi.hoisted(() => {
     record(jobId, { observedTag: shared.tag, carriesJarAdapter: true });
     return 'running' as const;
   });
-  const updateQuestion = vi.fn(async () => ({ type: 'success' }) as const);
   const adminWriterInit = vi.fn((config: WriterSource) => {
     shared.tag = config.fetch.adminTag;
   });
@@ -112,7 +111,6 @@ const mocks = vi.hoisted(() => {
         record(jobId, own);
         return 'running' as const;
       }),
-      updateQuestion: vi.fn(async () => ({ type: 'success' }) as const),
       updateQuestionLocale: vi.fn(async () => ({ type: 'success' }) as const)
     };
   });
@@ -131,7 +129,6 @@ const mocks = vi.hoisted(() => {
     constructed,
     loadElectionData: vi.fn(),
     updateJobRecord,
-    updateQuestion,
     adminWriterInit,
     createAdminWriter,
     createSupabaseJobClient,
@@ -148,8 +145,7 @@ vi.mock('#lib/admin/utils/loadElectionData.ts', () => ({
 vi.mock('#lib/api/adminWriter.ts', () => ({
   adminWriter: {
     init: mocks.adminWriterInit,
-    updateJobRecord: mocks.updateJobRecord,
-    updateQuestion: mocks.updateQuestion
+    updateJobRecord: mocks.updateJobRecord
   },
   createAdminWriter: mocks.createAdminWriter
 }));

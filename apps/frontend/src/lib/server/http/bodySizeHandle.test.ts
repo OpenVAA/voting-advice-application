@@ -3,11 +3,24 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { BODY_SIZE_CAP, bodySizeHandle } from './bodySizeHandle';
+import { UNIVERSAL_API_ROUTES } from '#lib/api/base/universalApiRoutes.ts';
+import { BODY_SIZE_CAP } from './bodySizeCap';
+import { bodySizeHandle } from './bodySizeHandle';
 import type { RequestEvent } from '@sveltejs/kit';
 
-function eventFor(path: string, routeId: string | null, request: Request): RequestEvent {
-  return { url: new URL(path, 'http://localhost'), route: { id: routeId }, request } as unknown as RequestEvent;
+function eventFor(
+  path: string,
+  routeId: string | null,
+  request: Request,
+  params: Record<string, string> = {}
+): RequestEvent {
+  return { url: new URL(path, 'http://localhost'), route: { id: routeId }, params, request } as unknown as RequestEvent;
+}
+
+/** The outcome of an oversized call of a Command, by default on the route of the Commands. */
+function handleOversized(command: string, routeId: string = UNIVERSAL_API_ROUTES.adminCommand) {
+  const path = `/api/admin/commands/${command}`;
+  return handle(eventFor(path, routeId, post(path, oversized), { command }));
 }
 
 function post(path: string, headers: Record<string, string> = {}, body: BodyInit = 'x'): Request {
@@ -28,75 +41,24 @@ describe('bodySizeHandle', () => {
     expect(result).toEqual({ status: 413, resolved: false });
   });
 
-  it('passes an oversized commitImport POST on the questions route', async () => {
-    const path = '/fi/admin/questions?/commitImport';
-    const result = await handle(eventFor(path, '/admin/[[project=uuid]]/(protected)/questions', post(path, oversized)));
-    expect(result).toEqual({ status: 200, resolved: true });
-  });
-
-  it.each(['contestants', 'alliances', 'factions', 'project-file'])(
-    'passes an oversized import on the %s route and caps its other actions',
-    async (page) => {
-      const routeId = `/admin/[[project=uuid]]/(protected)/${page}`;
-      expect((await handle(eventFor('/a?/commitImport', routeId, post('/a', oversized)))).status).toBe(200);
-      expect((await handle(eventFor('/a?/other', routeId, post('/a', oversized)))).status).toBe(413);
-    }
-  );
-
-  it('caps another action of the questions route', async () => {
-    const path = '/admin/questions?/reorder';
-    const result = await handle(eventFor(path, '/admin/[[project=uuid]]/(protected)/questions', post(path, oversized)));
-    expect(result.status).toBe(413);
-  });
-
-  it('passes an oversized uploadImage POST on the contestant page route', async () => {
-    const path = '/admin/contestants/candidate/00000000-0000-0000-0000-000000000001?/uploadImage';
-    const routeId = '/admin/[[project=uuid]]/(protected)/contestants/[entityType=servedEntityType]/[entityId=uuid]';
-    const result = await handle(eventFor(path, routeId, post(path, oversized)));
-    expect(result).toEqual({ status: 200, resolved: true });
-  });
-
   it.each([
-    'alliances/[id=uuid]',
-    'factions/[id=uuid]',
-    'contestants/[entityType=servedEntityType]/[entityId=uuid]/edit'
-  ])("passes an oversized save POST of an entity's editor, %s, and caps its other actions", async (route) => {
-    const routeId = `/admin/[[project=uuid]]/(protected)/${route}`;
-    expect((await handle(eventFor('/a?/save', routeId, post('/a', oversized)))).status).toBe(200);
-    expect((await handle(eventFor('/a?/delete', routeId, post('/a', oversized)))).status).toBe(413);
+    'checkImport',
+    'commitImport',
+    'saveRow',
+    'saveFont',
+    'saveBrandingImage',
+    'savePageHero',
+    'savePartnerLogo'
+  ])('passes an oversized %s, a Command marked large', async (command) => {
+    expect(await handleOversized(command)).toEqual({ status: 200, resolved: true });
   });
 
-  it('passes an oversized uploadPartyImage POST on the pending-tasks route', async () => {
-    const path = '/admin/pending-tasks?/uploadPartyImage';
-    const result = await handle(
-      eventFor(path, '/admin/[[project=uuid]]/(protected)/pending-tasks', post(path, oversized))
-    );
-    expect(result).toEqual({ status: 200, resolved: true });
+  it.each(['saveColors', 'reorderQuestions', 'noSuchCommand', 'toString'])('caps %s', async (command) => {
+    expect(await handleOversized(command)).toEqual({ status: 413, resolved: false });
   });
 
-  it('caps another action of the pending-tasks route', async () => {
-    const path = '/admin/pending-tasks?/apply';
-    const result = await handle(
-      eventFor(path, '/admin/[[project=uuid]]/(protected)/pending-tasks', post(path, oversized))
-    );
-    expect(result.status).toBe(413);
-  });
-
-  it.each(['saveFont', 'saveImage', 'savePartnerLogo', 'savePageHero'])(
-    'passes an oversized %s POST on the branding route',
-    async (action) => {
-      const path = `/admin/branding?/${action}`;
-      const result = await handle(
-        eventFor(path, '/admin/[[project=uuid]]/(protected)/branding', post(path, oversized))
-      );
-      expect(result).toEqual({ status: 200, resolved: true });
-    }
-  );
-
-  it('caps an action of the branding route that carries no file', async () => {
-    const path = '/admin/branding?/saveColors';
-    const result = await handle(eventFor(path, '/admin/[[project=uuid]]/(protected)/branding', post(path, oversized)));
-    expect(result.status).toBe(413);
+  it('caps another route whose parameter names a large Command', async () => {
+    expect((await handleOversized('commitImport', '/api/ext/[command]')).status).toBe(413);
   });
 
   it('passes a small POST', async () => {

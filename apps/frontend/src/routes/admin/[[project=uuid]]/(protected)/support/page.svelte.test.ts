@@ -6,6 +6,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
 import type { SupportTicketRow, SupportTicketsPage } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
@@ -15,22 +16,21 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const mocks = vi.hoisted(() => ({
+  goto: vi.fn(),
+  refreshAll: vi.fn(async (): Promise<void> => undefined),
+  afterNavigate: vi.fn(),
+  runCommand: vi.fn()
+}));
+
 const context = {
   t,
+  commands: fakeAdminCommands(mocks.runCommand),
   getRoute: { current: () => '/admin/contestants/x' },
   get locale() {
     return 'en';
   }
 };
-
-const mocks = vi.hoisted(() => ({
-  goto: vi.fn(),
-  refreshAll: vi.fn(async (): Promise<void> => undefined),
-  afterNavigate: vi.fn(),
-  applyAction: vi.fn(),
-  /** The enhance callback of each enhanced form, and the form. */
-  enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
-}));
 
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
@@ -44,13 +44,6 @@ vi.mock('$app/navigation', () => ({
   refreshAll: mocks.refreshAll
 }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/support') } }));
-vi.mock('$app/forms', () => ({
-  applyAction: mocks.applyAction,
-  enhance: (form: HTMLFormElement, submit: (input: unknown) => unknown) => {
-    mocks.enhanced.push({ form, submit });
-    return { destroy: () => undefined };
-  }
-}));
 
 const Page = (await import('./+page.svelte')).default;
 
@@ -67,12 +60,12 @@ beforeEach(() => {
   mocks.goto.mockClear();
   mocks.refreshAll.mockClear();
   mocks.afterNavigate.mockClear();
+  mocks.runCommand.mockReset();
 });
 
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
-  mocks.enhanced.length = 0;
 });
 
 let sequence = 0;
@@ -159,30 +152,30 @@ function allByTestId(root: ParentNode, testId: string): Array<HTMLElement> {
   return [...root.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`)];
 }
 
-/** Run the enhance callback of the form posting to `action`, as a submission does. `callback` is undefined when it cancelled. */
-async function submitOf(target: HTMLElement, action: string) {
-  const form = target.querySelector<HTMLFormElement>(`form[action="?/${action}"]`);
-  if (!form) throw new Error(`No ${action} form`);
-  const { submit } = mocks.enhanced.find((entry) => entry.form === form) ?? {};
-  const cancel = vi.fn();
-  const callback = (await submit?.({ cancel })) as (input: unknown) => Promise<void>;
-  return { form, cancel, callback };
+/** Wait until a Command that is answered at once has been followed up. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 10; i++) await tick();
+  flushSync();
 }
 
-/** Focus and press a button of the bulk bar, and answer the fields its form submits, or undefined when it submits none. */
-function pressBulk(target: HTMLElement, action: string): Record<string, string> | undefined {
-  const button = byTestId(target, `admin-support-bulk-${action}`) as HTMLButtonElement;
-  let fields: Record<string, string> | undefined;
-  function onSubmit(event: SubmitEvent): void {
-    event.preventDefault();
-    const formData = new FormData(event.target as HTMLFormElement, event.submitter);
-    fields = Object.fromEntries([...formData].map(([key, value]) => [key, String(value)]));
-  }
-  target.addEventListener('submit', onSubmit, { once: true });
+/** Focus and press a button of the bulk bar, and answer what its Command was given, or undefined when none was called. */
+async function pressBulk(target: HTMLElement, action: string): Promise<unknown> {
+  mocks.runCommand.mockClear();
+  const button = byTestId(target, `admin-support-bulk-${action}`)!;
   button.focus();
   button.click();
-  target.removeEventListener('submit', onSubmit);
-  return fields;
+  await settle();
+  return mocks.runCommand.mock.lastCall?.[1];
+}
+
+/** Have the next Command answer once the returned function is called. */
+function holdAnswer(): (result: unknown) => Promise<void> {
+  let answer: (result: unknown) => void;
+  mocks.runCommand.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  return async (result) => {
+    answer(result);
+    await settle();
+  };
 }
 
 /** Type a resolution note into the bulk bar. */
@@ -193,15 +186,17 @@ function typeNote(target: HTMLElement, text: string): void {
   flushSync();
 }
 
-/** The result of a resolve that updated every given ticket. */
+/** The answer of a resolve that updated every given ticket. */
 function resolved(rows: Array<SupportTicketRow>) {
-  return {
-    result: {
-      type: 'success',
-      status: 200,
-      data: { type: 'done', results: rows.map(({ id }) => ({ id, outcome: 'done' })) }
-    }
-  };
+  return done({ results: rows.map(({ id }) => ({ id, outcome: 'done' })) });
+}
+
+function done(data: Record<string, unknown>) {
+  return { type: 'success', status: 200, data: { type: 'done', ...data } };
+}
+
+function refused(status: number) {
+  return { type: 'failure', status, data: { type: 'error' } };
 }
 
 /** Select every ticket on the page through the header's checkbox. */
@@ -350,56 +345,51 @@ describe('the Support page', () => {
     expect(byTestId(target, 'admin-support-bulk-note')).not.toBeNull();
   });
 
-  it('shows a user without feedback.manage no checkbox, no bulk bar, no action and no action form', () => {
+  it('shows a user without feedback.manage no checkbox, no bulk bar and no action', () => {
     const target = render({ mayResolve: false });
     expect(allByTestId(target, 'admin-support-row')).toHaveLength(2);
     expect(target.querySelectorAll('input[type="checkbox"]').length).toBe(0);
     expect(byTestId(target, 'admin-support-bulk')).toBeNull();
-    expect(target.querySelector('form[method="POST"]')).toBeNull();
     expect(target.querySelector('[data-testid="admin-support-row"] button')).toBeNull();
   });
 
-  it('posts the selected tickets with their versions, the status and the note', () => {
+  it('resolves the selected tickets with their versions and the note', async () => {
     const rows = [ticket(), ticket()];
     const target = render({ rows });
     selectAll(target);
     typeNote(target, 'Answered by mail.');
-    const fields = pressBulk(target, 'resolve');
-    expect(JSON.parse(fields?.items ?? '')).toEqual(rows.map(({ id, version }) => ({ id, version })));
-    expect(fields?.status).toBe('resolved');
-    expect(fields?.note).toBe('Answered by mail.');
+    expect(await pressBulk(target, 'resolve')).toEqual({
+      tickets: rows.map(({ id, version }) => ({ id, version })),
+      status: 'resolved',
+      note: 'Answered by mail.'
+    });
+    expect(mocks.runCommand.mock.calls[0][0]).toBe('resolveTickets');
   });
 
   it.each([
     ['reopen', 'open'],
     ['spam', 'spam']
-  ])('posts %s as the status %s', (action, status) => {
+  ])('sends %s as the status %s', async (action, status) => {
     const target = render();
     selectAll(target);
-    expect(pressBulk(target, action)?.status).toBe(status);
+    expect(await pressBulk(target, action)).toMatchObject({ status });
   });
 
   it('reports the tickets that changed or went since the page was loaded by their references', async () => {
     const rows = [ticket(), ticket(), ticket(), ticket()];
     const target = render({ rows });
     selectAll(target);
-    const { callback } = await submitOf(target, 'resolve');
-    await callback({
-      result: {
-        type: 'success',
-        status: 200,
-        data: {
-          type: 'done',
-          results: [
-            { id: rows[0].id, outcome: 'done' },
-            { id: rows[1].id, outcome: 'changed' },
-            { id: rows[2].id, outcome: 'not-found' },
-            { id: rows[3].id, outcome: 'changed' }
-          ]
-        }
-      }
-    });
-    flushSync();
+    mocks.runCommand.mockResolvedValueOnce(
+      done({
+        results: [
+          { id: rows[0].id, outcome: 'done' },
+          { id: rows[1].id, outcome: 'changed' },
+          { id: rows[2].id, outcome: 'not-found' },
+          { id: rows[3].id, outcome: 'changed' }
+        ]
+      })
+    );
+    await pressBulk(target, 'resolve');
     const banner = byTestId(target, 'admin-support-status');
     expect(banner?.textContent).toContain('adminApp.support.result.done{"count":1}');
     expect(banner?.textContent).toContain(
@@ -414,9 +404,8 @@ describe('the Support page', () => {
     const rows = [ticket()];
     const target = render({ rows });
     selectAll(target);
-    const { callback } = await submitOf(target, 'resolve');
-    await callback(resolved(rows));
-    flushSync();
+    mocks.runCommand.mockResolvedValueOnce(resolved(rows));
+    await pressBulk(target, 'resolve');
     expect(byTestId(target, 'admin-support-status')?.textContent).toContain('adminApp.support.result.done{"count":1}');
     expect(byTestId(target, 'admin-support-status')?.textContent).not.toContain('changed');
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
@@ -428,9 +417,8 @@ describe('the Support page', () => {
   it('announces a refused action and keeps the selection', async () => {
     const target = render();
     selectAll(target);
-    const { callback } = await submitOf(target, 'resolve');
-    await callback({ result: { type: 'failure', status: 403, data: { type: 'error', error: 'x' } } });
-    flushSync();
+    mocks.runCommand.mockResolvedValueOnce(refused(403));
+    await pressBulk(target, 'resolve');
     expect(byTestId(target, 'admin-support-status')?.textContent).toContain('adminApp.support.result.forbidden');
     expect(byTestId(target, 'admin-support-bulk-count')?.textContent?.trim()).toBe(
       'adminApp.support.bulk.selected{"count":2}'
@@ -443,9 +431,8 @@ describe('the Support page', () => {
   ])('reports a failure with the status %s as %s', async (status, key) => {
     const target = render();
     selectAll(target);
-    const { callback } = await submitOf(target, 'resolve');
-    await callback({ result: { type: 'failure', status, data: { type: 'error', error: 'x' } } });
-    flushSync();
+    mocks.runCommand.mockResolvedValueOnce(refused(status));
+    await pressBulk(target, 'resolve');
     expect(byTestId(target, 'admin-support-status')?.textContent).toContain(`adminApp.support.result.${key}`);
   });
 
@@ -456,64 +443,57 @@ describe('the Support page', () => {
     selectAll(target);
     typeNote(target, 'Answered by mail.');
 
-    const refused = await submitOf(target, 'resolve');
-    await refused.callback({ result: { type: 'failure', status: 500, data: { type: 'error', error: 'x' } } });
-    flushSync();
+    mocks.runCommand.mockResolvedValueOnce(refused(500));
+    await pressBulk(target, 'resolve');
     expect(note.value).toBe('Answered by mail.');
 
-    const done = await submitOf(target, 'resolve');
-    await done.callback(resolved(rows));
-    flushSync();
+    mocks.runCommand.mockResolvedValueOnce(resolved(rows));
+    await pressBulk(target, 'resolve');
     expect(note.value).toBe('');
 
     selectAll(target);
-    expect(pressBulk(target, 'resolve')?.note).toBe('');
+    expect(await pressBulk(target, 'resolve')).toMatchObject({ note: '' });
   });
 
-  it('keeps the bulk buttons in the Tab order with nothing selected, described by the count, and posts nothing', async () => {
+  it('keeps the bulk buttons in the Tab order with nothing selected, described by the count, and sends nothing', async () => {
     const target = render();
     for (const action of ['resolve', 'reopen', 'spam', 'delete']) {
       const button = byTestId(target, `admin-support-bulk-${action}`) as HTMLButtonElement;
       expect(button.disabled).toBe(false);
       expect(button.getAttribute('aria-disabled')).toBe('true');
       expect(button.getAttribute('aria-describedby')).toBe('admin-support-bulk-count');
-      expect(pressBulk(target, action)).toBeUndefined();
+      expect(await pressBulk(target, action)).toBeUndefined();
     }
     flushSync();
     expect(target.querySelector('dialog[open]')).toBeNull();
-    const { cancel, callback } = await submitOf(target, 'resolve');
-    expect(cancel).toHaveBeenCalledTimes(1);
-    expect(callback).toBeUndefined();
   });
 
-  it('cancels a second action and opens no delete dialog while one runs', async () => {
+  it('sends no second action and opens no delete dialog while one runs', async () => {
     const rows = [ticket()];
     const target = render({ rows });
     selectAll(target);
-    const first = await submitOf(target, 'resolve');
-    expect(first.cancel).not.toHaveBeenCalled();
-    expect((await submitOf(target, 'resolve')).cancel).toHaveBeenCalledTimes(1);
+    const answer = holdAnswer();
+    expect(await pressBulk(target, 'resolve')).toBeDefined();
+    expect(await pressBulk(target, 'resolve')).toBeUndefined();
     byTestId(target, 'admin-support-bulk-delete')?.click();
     flushSync();
     expect(target.querySelector('dialog[open]')).toBeNull();
-    await first.callback(resolved(rows));
+    await answer(resolved(rows));
     selectAll(target);
-    expect((await submitOf(target, 'resolve')).cancel).not.toHaveBeenCalled();
+    expect(await pressBulk(target, 'resolve')).toBeDefined();
   });
 
   it('keeps focus on the pressed button through an action', async () => {
     const rows = [ticket(), ticket()];
     const target = render({ rows });
     selectAll(target);
-    pressBulk(target, 'resolve');
+    const answer = holdAnswer();
+    await pressBulk(target, 'resolve');
     const button = byTestId(target, 'admin-support-bulk-resolve') as HTMLButtonElement;
-    const { callback } = await submitOf(target, 'resolve');
-    flushSync();
     // A browser takes focus off a control that becomes disabled; jsdom does not.
     expect(button.disabled).toBe(false);
     expect(document.activeElement).toBe(button);
-    await callback(resolved(rows));
-    flushSync();
+    await answer(resolved(rows));
     expect(button.getAttribute('aria-disabled')).toBe('true');
     expect(document.activeElement).toBe(button);
   });
@@ -525,10 +505,9 @@ describe('the Support page', () => {
     const rows = [ticket()];
     const target = render({ rows });
     selectAll(target);
-    pressBulk(target, 'resolve');
-    const { callback } = await submitOf(target, 'resolve');
     reloadWith({ rows: [], total: 0 });
-    await callback(resolved(rows));
+    mocks.runCommand.mockResolvedValueOnce(resolved(rows));
+    await pressBulk(target, 'resolve');
     expect(byTestId(target, 'admin-support-bulk')).toBeNull();
     expect(document.activeElement).toBe(heading);
   });
@@ -537,28 +516,18 @@ describe('the Support page', () => {
     const rows = [ticket(), ticket()];
     const target = render({ rows });
     selectAll(target);
-    const form = target.querySelector<HTMLFormElement>('form[action="?/deleteTickets"]');
-    if (!form) throw new Error('No delete form');
-    const posted = new Promise<string>((resolve) => {
-      form.requestSubmit = () => resolve(String(new FormData(form).get('ids')));
-    });
-    byTestId(target, 'admin-support-bulk-delete')?.click();
-    flushSync();
-    const confirm = byTestId(target, 'admin-support-bulk-delete-confirm');
-    expect(confirm?.closest('form[action]')).toBeNull();
-    confirm?.click();
-    expect(JSON.parse(await posted)).toEqual(rows.map(({ id }) => id));
-
-    const { callback } = await submitOf(target, 'deleteTickets');
-    await callback({ result: { type: 'success', status: 200, data: { type: 'done', deleted: 2 } } });
-    flushSync();
+    expect(await pressBulk(target, 'delete')).toBeUndefined();
+    mocks.runCommand.mockResolvedValueOnce(done({ count: 2 }));
+    byTestId(target, 'admin-support-bulk-delete-confirm')?.click();
+    await settle();
+    expect(mocks.runCommand.mock.calls).toEqual([['deleteTickets', { ids: rows.map(({ id }) => id) }]]);
     expect(byTestId(target, 'admin-support-status')?.textContent).toContain(
       'adminApp.support.result.deleted{"count":2}'
     );
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
   });
 
-  it('gives a direct project admin the opt-in switch in its state, and posts a toggle', async () => {
+  it('gives a direct project admin the opt-in switch in its state, and saves a toggle', async () => {
     const target = render({ mayOptIn: true, optedIn: true });
     const toggle = byTestId(target, 'admin-support-opt-in') as HTMLInputElement;
     expect(toggle.type).toBe('checkbox');
@@ -568,17 +537,10 @@ describe('the Support page', () => {
       target.querySelector(`label[for="${toggle.id}"]`)?.textContent ?? toggle.closest('label')?.textContent;
     expect(label).toContain('adminApp.support.optIn.label');
 
-    const form = target.querySelector<HTMLFormElement>('form[action="?/optIn"]');
-    if (!form) throw new Error('No optIn form');
-    const posted = new Promise<string>((resolve) => {
-      form.requestSubmit = () => resolve(String(new FormData(form).get('optIn')));
-    });
+    mocks.runCommand.mockResolvedValueOnce(done({ wanted: false }));
     toggle.click();
-    expect(await posted).toBe('false');
-
-    const { callback } = await submitOf(target, 'optIn');
-    await callback({ result: { type: 'success', status: 200, data: { type: 'done', optedIn: false } } });
-    flushSync();
+    await settle();
+    expect(mocks.runCommand.mock.calls).toEqual([['setSupportNotices', { wanted: false }]]);
     expect(byTestId(target, 'admin-support-status')?.textContent).toContain('adminApp.support.optIn.off');
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
   });
@@ -586,40 +548,30 @@ describe('the Support page', () => {
   it('puts a refused switch back to its stored state', async () => {
     const target = render({ mayOptIn: true, optedIn: true });
     const toggle = byTestId(target, 'admin-support-opt-in') as HTMLInputElement;
-    const form = target.querySelector<HTMLFormElement>('form[action="?/optIn"]');
-    if (!form) throw new Error('No optIn form');
-    form.requestSubmit = vi.fn();
+    const answer = holdAnswer();
     toggle.click();
-    await tick();
-    const { callback } = await submitOf(target, 'optIn');
-    flushSync();
+    await settle();
     expect(toggle.checked).toBe(false);
-    await callback({ result: { type: 'failure', status: 500, data: { type: 'error', error: 'x' } } });
-    flushSync();
+    await answer(refused(500));
     expect(toggle.checked).toBe(true);
   });
 
   it('keeps the switch focused and in its state when it is pressed while its change is saved', async () => {
     const target = render({ mayOptIn: true, optedIn: false });
     const toggle = byTestId(target, 'admin-support-opt-in') as HTMLInputElement;
-    const form = target.querySelector<HTMLFormElement>('form[action="?/optIn"]');
-    if (!form) throw new Error('No optIn form');
-    form.requestSubmit = vi.fn();
+    const answer = holdAnswer();
     toggle.focus();
     toggle.click();
-    await tick();
-    const { callback } = await submitOf(target, 'optIn');
-    flushSync();
+    await settle();
     // A browser takes focus off a control that becomes disabled; jsdom does not.
     expect(toggle.disabled).toBe(false);
     expect(document.activeElement).toBe(toggle);
     toggle.click();
-    await tick();
+    await settle();
     expect(toggle.checked).toBe(true);
-    expect(form.requestSubmit).toHaveBeenCalledTimes(1);
+    expect(mocks.runCommand).toHaveBeenCalledTimes(1);
     reloadWith({ opted_in: true });
-    await callback({ result: { type: 'success', status: 200, data: { type: 'done', optedIn: true } } });
-    flushSync();
+    await answer(done({ wanted: true }));
     expect(toggle.checked).toBe(true);
     expect(document.activeElement).toBe(toggle);
   });
@@ -632,7 +584,6 @@ describe('the Support page', () => {
   it('shows no switch to a user without a direct project-admin grant', () => {
     const target = render({ mayOptIn: false });
     expect(byTestId(target, 'admin-support-opt-in')).toBeNull();
-    expect(target.querySelector('form[action="?/optIn"]')).toBeNull();
   });
 
   it('writes the filters and the search into the address, from the first page', () => {

@@ -31,23 +31,23 @@ The dialog that starts a mail to the people invited by email to edit the selecte
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { MAILING_REFUSAL_LABELS } from '#lib/admin/mailings/labels.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { refusalReason } from '#lib/admin/utils/actionRefusal.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { selectionKey } from '../contestantTargets';
-  import { actionProblem } from '../labels';
-  import type { ContestantAdminRefusal, InvitationAudience } from '@openvaa/app-shared';
+  import { commandProblem } from '../labels';
+  import type { InvitationAudience } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/index.ts';
   import type { AnnounceDialogProps } from './AnnounceDialog.type';
 
   let { type, ids, onDone }: AnnounceDialogProps = $props();
 
-  const { t, track } = getAppContext();
+  const { t, track, commands } = getAdminContext();
 
   const uid = $props.id();
   const audienceId = `${uid}-audience`;
 
   let dialog = $state<AdminDialog | undefined>();
-  let fields: Record<string, string> = {};
+  let asked: Parameters<typeof commands.announceInvitations>[0] | undefined;
   let audience = $state.raw<InvitationAudience | undefined>();
   let problem = $state<TranslationKey | null>(null);
   /** The announcement asked for and not known to have started: the {@link selectionKey} it is for and its request. */
@@ -57,33 +57,31 @@ The dialog that starts a mail to the people invited by email to edit the selecte
     if (unfinished?.key !== selectionKey(type, ids)) unfinished = null;
     const opened = {
       entityType: type,
-      ids: JSON.stringify(ids),
+      ids: [...ids],
       requestId: unfinished?.requestId ?? crypto.randomUUID()
     };
-    fields = opened;
+    asked = opened;
     audience = undefined;
     problem = null;
     dialog?.openModal();
-    const result = await postAction('getAudience', opened);
-    if (fields !== opened) return;
-    if (result?.type === 'success') audience = result.data?.audience as InvitationAudience;
-    else problem = actionProblem(result);
+    const result = await commands.getInvitationAudience({ entityType: type, ids: opened.ids });
+    if (asked !== opened) return;
+    if (result.type === 'success') audience = result.data.audience;
+    else problem = commandProblem(result);
   }
 
   async function send(): Promise<string | void> {
-    unfinished = {
-      key: selectionKey(type, ids),
-      requestId: fields.requestId
-    };
-    const result = await postAction('announce', fields);
-    if (result?.type === 'success' && result.data) {
+    if (!asked) return;
+    unfinished = { key: selectionKey(type, ids), requestId: asked.requestId };
+    const result = await commands.announceInvitations(asked);
+    if (result.type === 'success') {
       unfinished = null;
-      const recipients = result.data.recipients as number;
+      const { recipients } = result.data;
       track('adminMailing_started', { kind: 'announcement', entityType: type, recipients });
       return onDone(t('adminApp.invitations.announce.started', { count: recipients }));
     }
-    const reason = result?.type === 'failure' ? (result.data?.reason as ContestantAdminRefusal | undefined) : undefined;
-    return t((reason && MAILING_REFUSAL_LABELS[reason]) || actionProblem(result));
+    const reason = refusalReason(result);
+    return t((reason && MAILING_REFUSAL_LABELS[reason]) || commandProblem(result));
   }
 </script>
 

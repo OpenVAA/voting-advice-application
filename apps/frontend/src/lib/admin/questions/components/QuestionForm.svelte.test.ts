@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { questionRefusalKey } from '#lib/admin/questions/questionRefusals.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type * as AppShared from '@openvaa/app-shared';
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
 import type { QuestionRefusal } from '#lib/admin/questions/questionRefusals.ts';
@@ -34,22 +35,18 @@ const mocks = vi.hoisted(() => ({
   refreshAll: vi.fn(async () => undefined),
   /** The callbacks the form registered with `beforeNavigate`. */
   navigationGuards: [] as Array<(navigation: unknown) => void>,
-  /** The enhance callback of the form, and the form. */
-  enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
+  runCommand: vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined)
 }));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({ ...context, commands: fakeAdminCommands(mocks.runCommand) })
+}));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
 vi.mock('$app/navigation', () => ({
   beforeNavigate: (guard: (navigation: unknown) => void) => mocks.navigationGuards.push(guard),
   goto: mocks.goto,
   refreshAll: mocks.refreshAll
-}));
-vi.mock('$app/forms', () => ({
-  enhance: (form: HTMLFormElement, submit: (input: unknown) => unknown) => {
-    mocks.enhanced.push({ form, submit });
-    return { destroy: () => undefined };
-  }
 }));
 
 const LOCALES = ['en', 'fi', 'sv'];
@@ -163,7 +160,7 @@ afterAll(() => {
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
-  mocks.enhanced.length = 0;
+  mocks.runCommand.mockClear();
   mocks.navigationGuards.length = 0;
   mocks.refreshAll.mockClear();
   mocks.goto.mockClear();
@@ -245,22 +242,14 @@ async function toggle(box: HTMLInputElement): Promise<void> {
   await settle();
 }
 
-/** Submit the form through its enhance callback; answers whether it was cancelled, the posted data, and the callback it returned. */
-async function submit(): Promise<{
-  cancelled: boolean;
-  data: FormData;
-  after?: (input: { update: () => Promise<void>; result: { type: string } }) => unknown;
-}> {
-  const entry = mocks.enhanced.at(-1)!;
-  let cancelled = false;
-  const data = new FormData(entry.form);
-  const after = (await entry.submit({
-    cancel: () => (cancelled = true),
-    formElement: entry.form,
-    formData: data
-  })) as ((input: { update: () => Promise<void>; result: { type: string } }) => unknown) | undefined;
+/** Submit the form of the page's last editor; answers what its Command was given, or nothing when the form stopped the submit. */
+async function submit(): Promise<Record<string, unknown> | undefined> {
+  mocks.runCommand.mockClear();
+  [...document.querySelectorAll('form[data-testid="admin-question-editor-form"]')]
+    .at(-1)!
+    .dispatchEvent(new SubmitEvent('submit', { cancelable: true, bubbles: true }));
   await settle();
-  return { cancelled, data, after };
+  return mocks.runCommand.mock.calls[0]?.[1] as Record<string, unknown> | undefined;
 }
 
 function openDialog(): HTMLDialogElement | undefined {
@@ -291,8 +280,6 @@ describe('QuestionForm — new and edit', () => {
     const target = render();
     const form = byTestId(target, 'admin-question-editor-form') as HTMLFormElement;
     expect(form.tagName).toBe('FORM');
-    expect(form.getAttribute('method')?.toUpperCase()).toBe('POST');
-    expect(form.getAttribute('action')).toBe('?/save');
     expect([...form.querySelectorAll('h2')].map((heading) => heading.textContent?.trim())).toEqual([
       `${E}.sections.text`,
       `${E}.sections.answers`,
@@ -317,7 +304,6 @@ describe('QuestionForm — new and edit', () => {
     expect(saveButton(target).getAttribute('type')).toBe('submit');
     expect(target.querySelector<HTMLInputElement>('input[name="allowOpen"]')?.checked).toBe(true);
     expect(target.querySelector<HTMLInputElement>('input[name="required"]')?.checked).toBe(true);
-    expect(target.querySelector('input[name="expectedVersion"]')).toBeNull();
     await expectNoAxeViolations(target);
   });
 
@@ -343,7 +329,6 @@ describe('QuestionForm — new and edit', () => {
     expect(field<HTMLSelectElement>(target, 'admin-question-editor-type').value).toBe('singleChoiceOrdinal');
     expect(field<HTMLTextAreaElement>(target, 'admin-question-editor-name-fi').value).toBe('Veroja nostettava');
     expect(target.querySelectorAll('[data-testid="admin-question-editor-choice"]')).toHaveLength(2);
-    expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(VERSION);
     expect(saveButton(target).textContent?.trim()).toBe(`${E}.save`);
     expect(byTestId(target, 'admin-question-editor-readiness')).toBeNull();
     await expectNoAxeViolations(target);
@@ -490,8 +475,7 @@ describe('QuestionForm — type and category', () => {
 describe('QuestionForm — validation', () => {
   it('stops a submit with an empty default-locale name, shows the field errors and focuses the error summary', async () => {
     const target = render();
-    const { cancelled } = await submit();
-    expect(cancelled).toBe(true);
+    expect(await submit()).toBeUndefined();
     const summary = byTestId(target, 'admin-question-editor-errors')!;
     expect(summary).not.toBeNull();
     expect(document.activeElement).toBe(summary);
@@ -549,7 +533,7 @@ describe('QuestionForm — validation', () => {
     const target = renderEdit({ counts: { candidates: 0, organizations: 0 } });
     const label = field(choiceCard(target, 2), 'admin-question-editor-choice-label-en');
     await typeInto(label, '');
-    expect((await submit()).cancelled).toBe(true);
+    expect(await submit()).toBeUndefined();
     let links = [...byTestId(target, 'admin-question-editor-errors')!.querySelectorAll('a')];
     expect(links.map((link) => link.getAttribute('href'))).toEqual([`#${label.id}`]);
 
@@ -558,7 +542,7 @@ describe('QuestionForm — validation', () => {
     const min = field(target, 'admin-question-editor-setting-min');
     await typeInto(min, '5');
     await typeInto(field(target, 'admin-question-editor-setting-max'), '1');
-    expect((await submit()).cancelled).toBe(true);
+    expect(await submit()).toBeUndefined();
     links = [...byTestId(target, 'admin-question-editor-errors')!.querySelectorAll('a')];
     expect(links.map((link) => link.getAttribute('href'))).toEqual([`#${min.id}`]);
   });
@@ -598,8 +582,7 @@ describe('QuestionForm — semantic-change confirmation', () => {
   it('asks before a label change on an answered question, naming the counts and the change; Cancel focuses Save and sends nothing, Save changes submits confirmed', async () => {
     const target = renderEdit();
     await typeInto(field(choiceCard(target, 1), 'admin-question-editor-choice-label-en'), 'Strongly disagree');
-    const first = await submit();
-    expect(first.cancelled).toBe(true);
+    expect(await submit()).toBeUndefined();
     const dialog = openDialog()!;
     expect(dialog).toBeDefined();
     expect(dialog.textContent).toContain(`${E}.confirm.title`);
@@ -625,42 +608,36 @@ describe('QuestionForm — semantic-change confirmation', () => {
     expect(document.activeElement).toBe(saveButton(target));
     expect(requestSubmit).not.toHaveBeenCalled();
 
-    expect((await submit()).cancelled).toBe(true);
+    expect(await submit()).toBeUndefined();
     byTestId(openDialog()!, 'admin-question-editor-confirm')!.click();
     await settle();
     expect(requestSubmit).toHaveBeenCalledTimes(1);
-    const second = await submit();
-    expect(second.cancelled).toBe(false);
-    expect(second.data.get('saveConfirmed')).toBe('true');
-    const update = vi.fn(async () => undefined);
-    await second.after?.({ update, result: { type: 'failure' } });
-    expect(update).toHaveBeenCalledWith({ reset: false });
-    const third = await submit();
-    expect(third.cancelled).toBe(true);
-    expect(third.data.get('saveConfirmed')).not.toBe('true');
+    mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 400, data: { type: 'invalid', errors: [] } });
+    expect(await submit()).toMatchObject({ id: QUESTION_ID, expectedVersion: VERSION, confirmed: true });
+    expect(field(choiceCard(target, 1), 'admin-question-editor-choice-label-en').value).toBe('Strongly disagree');
+    expect(await submit()).toBeUndefined();
   });
 
   it('asks with the unknown-count sentence when the answers could not be counted', async () => {
     const target = renderEdit({ counts: null });
     await typeInto(field(choiceCard(target, 1), 'admin-question-editor-choice-value'), '7');
-    expect((await submit()).cancelled).toBe(true);
+    expect(await submit()).toBeUndefined();
     expect(openDialog()?.textContent).toContain(`${E}.confirm.countsUnknown`);
   });
 
   it('does not ask for a question without answers, for a choice move, nor for a text edit', async () => {
     const unanswered = renderEdit({ counts: { candidates: 0, organizations: 0 } });
     await typeInto(field(choiceCard(unanswered, 1), 'admin-question-editor-choice-label-en'), 'Strongly disagree');
-    expect((await submit()).cancelled).toBe(false);
+    expect(await submit()).toBeDefined();
     teardown.forEach((fn) => fn());
     teardown = [];
-    mocks.enhanced.length = 0;
     mocks.navigationGuards.length = 0;
 
     const answered = renderEdit();
     byTestId(choiceCard(answered, 1), 'admin-question-editor-choice-down')!.click();
     await settle();
     await typeInto(field(answered, 'admin-question-editor-name-en'), 'Taxes must rise');
-    expect((await submit()).cancelled).toBe(false);
+    expect(await submit()).toBeDefined();
     expect(openDialog()).toBeUndefined();
   });
 
@@ -676,7 +653,7 @@ describe('QuestionForm — semantic-change confirmation', () => {
     });
     await typeInto(field(choiceCard(target, 1), 'admin-question-editor-choice-label-sv'), 'Av annan åsikt');
     await typeInto(field(choiceCard(target, 2), 'admin-question-editor-choice-label-sv'), 'Av samma åsikt');
-    expect((await submit()).cancelled).toBe(false);
+    expect(await submit()).toBeDefined();
     expect(openDialog()).toBeUndefined();
   });
 
@@ -696,7 +673,7 @@ describe('QuestionForm — semantic-change confirmation', () => {
     byTestId(dialog, 'admin-question-editor-confirm')!.click();
     await settle();
     expect(requestSubmit).toHaveBeenCalledTimes(1);
-    expect((await submit()).data.get('saveConfirmed')).toBe('true');
+    expect(await submit()).toMatchObject({ confirmed: true });
   });
 });
 
@@ -717,17 +694,17 @@ describe('QuestionForm — conflict and refusals', () => {
     const banner = byTestId(target, 'admin-question-editor-conflict')!;
     expect(banner.getAttribute('role')).toBe('alert');
     expect(banner.textContent).toContain('adminApp.components.editorForm.conflict');
-    expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(NEWER);
     expect(saveButton(target).textContent?.trim()).toBe(`${E}.saveAgain`);
     expect(field<HTMLInputElement>(choiceCard(target, 1), 'admin-question-editor-choice-label-en').value).toBe(
       'Disagree'
     );
     await expectNoAxeViolations(target);
 
-    expect((await submit()).cancelled).toBe(true);
+    expect(await submit()).toBeUndefined();
     expect(openDialog()?.textContent).toContain(`${E}.confirm.counts{"candidates":1,"parties":1}`);
-    cancelOf(openDialog()!).click();
+    byTestId(openDialog()!, 'admin-question-editor-confirm')!.click();
     await settle();
+    expect(await submit()).toMatchObject({ expectedVersion: NEWER });
 
     const reload = byTestId(banner, 'admin-question-editor-reload')!;
     expect(reload.textContent?.trim()).toBe('adminApp.components.editorForm.reload');
@@ -808,8 +785,8 @@ describe('QuestionForm — leave guard', () => {
     await typeInto(field(target, 'admin-question-editor-name-en'), 'Taxes must rise');
     hold({ type: 'leave', to: null, cancel: cancelled });
     expect(cancelled).not.toHaveBeenCalled();
-    const { cancelled: stopped } = await submit();
-    expect(stopped).toBe(false);
+    mocks.runCommand.mockReturnValueOnce(new Promise(() => undefined));
+    expect(await submit()).toBeDefined();
     hold({ type: 'goto', to: { url: away }, cancel: cancelled });
     expect(cancelled).not.toHaveBeenCalled();
     expect(openDialog()).toBeUndefined();
@@ -942,7 +919,7 @@ describe('QuestionForm — save row', () => {
   it('shows the error summary in the row above Save question, not dismissible, and focuses it', async () => {
     const target = render();
     await typeInto(field(target, 'admin-question-editor-name-en'), ' ');
-    expect((await submit()).cancelled).toBe(true);
+    expect(await submit()).toBeUndefined();
     const summary = byTestId(target, 'admin-question-editor-errors')!;
     expect(row(target).contains(summary)).toBe(true);
     expect(document.activeElement).toBe(summary);

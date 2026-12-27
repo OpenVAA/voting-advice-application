@@ -1,9 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { forbidden } from './actionFailures';
-import { featureEnabled, requireAdminFeatureAction, requireFeatureAction, requireFeaturePage } from './requireFeature';
+import { featureEnabled, requireFeaturePage } from './requireFeature';
 import type { createAdminWriter } from '#lib/api/adminWriter.ts';
-import type { requireAdminAction } from './requireAdminAction';
 
 /** What the admin writer's feature read answers. */
 type EnabledFeaturesOutcome = Awaited<ReturnType<ReturnType<typeof createAdminWriter>['getEnabledFeatures']>>;
@@ -11,7 +9,7 @@ type EnabledFeaturesOutcome = Awaited<ReturnType<ReturnType<typeof createAdminWr
 /**
  * The server gate of a feature keyword, over an admin writer whose feature read is stubbed.
  *
- * The admin gate that `requireAdminFeatureAction` runs first is stubbed too; the gate itself is tested in `requireAdminIdentity.test.ts`. The writer is mocked through `#lib/api/adminWriter.ts`, the module the gate builds it from, so each case sets the one answer the gate reads and nothing else.
+ * The writer is mocked through `#lib/api/adminWriter.ts`, the module the gate builds it from, so each case sets the one answer the gate reads and nothing else.
  */
 
 const writerMocks = vi.hoisted(() => ({
@@ -22,15 +20,11 @@ vi.mock('#lib/api/adminWriter.ts', () => ({
   createAdminWriter: vi.fn(() => writerMocks)
 }));
 
-const adminGate = vi.hoisted(() => ({ requireAdminAction: vi.fn<typeof requireAdminAction>() }));
-vi.mock('./requireAdminAction', () => adminGate);
-
 /** The request source the gate is given; the stubbed writer reads neither member. */
 const SOURCE = { fetch: globalThis.fetch, locals: {} as App.Locals };
 
 beforeEach(() => {
   writerMocks.getEnabledFeatures.mockReset();
-  adminGate.requireAdminAction.mockReset();
 });
 
 afterEach(() => {
@@ -74,53 +68,6 @@ describe('featureEnabled', () => {
     writerMocks.getEnabledFeatures.mockResolvedValue({ type: 'success', features: [] });
     await featureEnabled(SOURCE, 'llm');
     expect(error).not.toHaveBeenCalled();
-  });
-});
-
-describe('requireFeatureAction', () => {
-  it('admits an enabled keyword', async () => {
-    writerMocks.getEnabledFeatures.mockResolvedValue({ type: 'success', features: ['llm'] });
-    await expect(requireFeatureAction(SOURCE, 'llm')).resolves.toBeUndefined();
-  });
-
-  it('refuses a disabled keyword with 403', async () => {
-    writerMocks.getEnabledFeatures.mockResolvedValue({ type: 'success', features: [] });
-    const denied = await requireFeatureAction(SOURCE, 'llm');
-    expect(denied?.status).toBe(403);
-    expect(denied?.data).toEqual({ type: 'error', error: 'Feature not enabled' });
-  });
-
-  it.each<EnabledFeaturesOutcome>([{ type: 'forbidden' }, { type: 'failure' }])(
-    'refuses with 503 when the list cannot be read (%j)',
-    async (outcome) => {
-      writerMocks.getEnabledFeatures.mockResolvedValue(outcome);
-      const denied = await requireFeatureAction(SOURCE, 'llm');
-      expect(denied?.status).toBe(503);
-      expect(denied?.data).toEqual({ type: 'error', error: 'Feature check failed' });
-    }
-  );
-});
-
-describe('requireAdminFeatureAction', () => {
-  it("answers the admin gate's refusal and reads no features", async () => {
-    const refusal = forbidden();
-    adminGate.requireAdminAction.mockResolvedValue(refusal);
-    await expect(requireAdminFeatureAction(SOURCE, 'llm')).resolves.toBe(refusal);
-    expect(writerMocks.getEnabledFeatures).not.toHaveBeenCalled();
-  });
-
-  it('refuses an admin of a project without the keyword with 403', async () => {
-    adminGate.requireAdminAction.mockResolvedValue(undefined);
-    writerMocks.getEnabledFeatures.mockResolvedValue({ type: 'success', features: [] });
-    const denied = await requireAdminFeatureAction(SOURCE, 'llm');
-    expect(denied?.status).toBe(403);
-    expect(denied?.data).toEqual({ type: 'error', error: 'Feature not enabled' });
-  });
-
-  it('admits an admin of a project with the keyword', async () => {
-    adminGate.requireAdminAction.mockResolvedValue(undefined);
-    writerMocks.getEnabledFeatures.mockResolvedValue({ type: 'success', features: ['llm'] });
-    await expect(requireAdminFeatureAction(SOURCE, 'llm')).resolves.toBeUndefined();
   });
 });
 

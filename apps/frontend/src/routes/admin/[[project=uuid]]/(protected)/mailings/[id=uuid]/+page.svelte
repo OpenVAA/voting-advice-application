@@ -7,28 +7,27 @@ One mail to many contestants: its texts, preview and sending while it is a draft
 
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { withOutcome } from '#lib/admin/collections/withOutcome.ts';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { MailingForm, MailingProgress } from '#lib/admin/mailings/components/index.ts';
   import { MAILING_STATUS_LABELS } from '#lib/admin/mailings/labels.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { goto, refreshAll } from '$app/navigation';
-  import type { MailingReply } from '#lib/server/admin/mailingPages.ts';
-  import type { ActionData, PageData } from './$types';
+  import type { MailingReply } from '#lib/admin/mailings/components/index.ts';
+  import type { PageData } from './$types';
 
-  let { data, form }: { data: PageData; form: ActionData } = $props();
+  let { data, form }: { data: PageData; form: MailingReply | null } = $props();
 
-  // `t` and `getRoute` are stable references.
-  const { t, getRoute } = getAdminContext();
+  // `t`, `getRoute` and `commands` are stable references.
+  const { t, getRoute, commands } = getAdminContext();
 
   let deleteDialog = $state<ConfirmDialog | undefined>();
 
   const mailing = $derived(data.mail?.mailing);
-  const reply = $derived(form as MailingReply | null);
   const listHref = $derived(getRoute.current('AdminAppMailings'));
 
   /** Whether the project is suspended or archived, so that a draft cannot be sent. */
@@ -42,15 +41,15 @@ One mail to many contestants: its texts, preview and sending while it is a draft
 
   const announcer = createLiveAnnouncer();
   $effect(() => {
-    const message = startedState || (reply?.type === 'saved' ? t('adminApp.collections.editor.saved') : '');
+    const message = startedState || (form?.type === 'saved' ? t('adminApp.collections.editor.saved') : '');
     untrack(() => announcer.announce(message));
   });
 
   async function remove(): Promise<string | void> {
-    const result = await postAction('delete', {});
-    if (result?.type === 'redirect') return goto(result.location);
+    const result = await commands.deleteMailing({ id: mailing!.id });
+    if (result.type === 'success') return goto(withOutcome(listHref, 'deleted'));
     // The draft was sent meanwhile, which the page then shows.
-    if (result?.type === 'failure' && result.status === 409) return refreshAll();
+    if (result.type === 'failure' && result.status === 409) return refreshAll();
     return t('adminApp.collections.editor.writeFailed');
   }
 </script>
@@ -62,8 +61,8 @@ One mail to many contestants: its texts, preview and sending while it is a draft
   {#snippet ingress()}
     {#if mailing}
       <p data-testid="admin-mailing-group">
-        {#if 'ids' in mailing.group}
-          {t(`adminApp.mailings.group.chosen.${mailing.entity_type}`, { count: mailing.group.ids })}
+        {#if 'count' in mailing.group}
+          {t(`adminApp.mailings.group.chosen.${mailing.entity_type}`, { count: mailing.group.count })}
         {:else}
           {t(`adminApp.mailings.group.search.${mailing.entity_type}`)}
           <a class="link" href="{getRoute.current('AdminAppContestants')}{data.mail?.search}">
@@ -87,7 +86,7 @@ One mail to many contestants: its texts, preview and sending while it is a draft
     </div>
     {#if mailing?.status === 'draft'}
       {#key mailing.updated_at}
-        <MailingForm {mailing} form={reply} cancelHref={listHref} {inactive} />
+        <MailingForm {mailing} {form} cancelHref={listHref} {inactive} />
       {/key}
       <Button
         type="button"

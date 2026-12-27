@@ -2,9 +2,9 @@
 
 # Image slot
 
-One image slot of the branding editor (the logo, the favicon, one of the three app posters, the link preview image or a content page's hero image): an image input for the light and the dark image, each previewed in its own scheme, a Remove for each stored one, for every slot but the favicon the `BrandingLocaleImages` disclosure with a light and a dark replacement for each locale the project offers, and for a poster, the link preview image or a page hero its alt text in a multilingual input. A save posts to the page's `saveImage` action, or `savePageHero` for a page hero slot; a removal posts its own form to `removeImage`, or `removePageHero`.
+One image slot of the branding editor (the logo, the favicon, one of the three app posters, the link preview image or a content page's hero image): an image input for the light and the dark image, each previewed in its own scheme, a Remove for each stored one, for every slot but the favicon the `BrandingLocaleImages` disclosure with a light and a dark replacement for each locale the project offers, and for a poster, the link preview image or a page hero its alt text in a multilingual input. A save calls the Command `saveBrandingImage`, or `savePageHero` for a page hero slot; a removal, a form of its own, `removeBrandingImage` or `removePageHero`.
 
-- Each image is a `BrandingImageField`, whose input belongs to the save form and whose Remove posts a form of its own.
+- Each image is a `BrandingImageField`, whose input belongs to the save form and whose Remove has a form of its own.
 - The dark input, and every locale's inputs, are disabled until the slot has a light image, stored or chosen; each says which image to add first.
 - Removing a light image, the slot's or a locale's, removes its dark one too, and removing the slot's light image the replacements of every locale. The confirmation says so.
 - The slot ends in the kit's save row, `FormActions`: Save and the outcome of the slot's latest save or removal stay in view at the bottom of the window while the slot is on screen.
@@ -15,9 +15,9 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
 - `imageSlot`: the slot.
 - `current`: the slot as stored.
 - `pending`: whether a save of the slot is in progress.
-- `version`: the settings row's version, posted as `expectedVersion`.
+- `version`: the settings row's version, sent as `expectedVersion`.
 - `blockedReasonId`: the id of the box saying why this group cannot be saved.
-- `submit`: the enhance callback of the slot's forms.
+- `send`: how the slot's forms call their Commands.
 - `status`: the outcome of the latest save or removal, shown above Save, as `FormActions` takes it. The caller announces it.
 - `issues`: the validation issues of the latest refused save, each shown at its field, and by path and message above Save where it concerns none. The first field in error takes focus. Default: `[]`
 - `note`: a note shown before the inputs and describing the slot. Default: `undefined`
@@ -29,9 +29,9 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
 <ImageSlotForm
   imageSlot="poster"
   current={data.images.poster}
-  pending={submitting === 'saveImage:poster'}
+  pending={submitting === 'saveBrandingImage:poster'}
   version={data.version}
-  {submit} />
+  {send} />
 ```
 -->
 
@@ -40,19 +40,22 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { projectLocales } from '#lib/admin/utils/localeNames.ts';
+  import { commandForm } from '#lib/commands/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { enhance } from '$app/forms';
   import BrandingImageField from './BrandingImageField.svelte';
   import BrandingLocaleImages from './BrandingLocaleImages.svelte';
   import { focusImageField, slug } from './imageFields';
   import { imageMaxBytes, imageSizeText, imageTypes, SLOT_LABELS } from './imageSlotInfo';
   import IssueList from './IssueList.svelte';
   import { isLocalizedSlot, isPageHeroSlot, isPosterSlot, pageOfHeroSlot } from '../brandingGroups';
+  import { altOf, filesOf } from '../brandingSend';
   import { IMAGE_VARIANTS, localeFileName } from '../imageFileName';
   import type { TranslationKey } from '#types/generated/translationKey.ts';
-  import type { ImageVariant } from '../imageFileName';
+  import type { ImageSlot, PageHeroSlot } from '../brandingGroups';
+  import type { BrandingFormOptions } from '../brandingSend';
+  import type { ImageFileName, ImageVariant } from '../imageFileName';
   import type { BrandingImageRemoval } from './BrandingImageField.type';
   import type { BrandingLocaleImage } from './BrandingLocaleImages.type';
   import type { ImageSlotFormProps } from './ImageSlotForm.type';
@@ -63,7 +66,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
     pending,
     version,
     blockedReasonId,
-    submit,
+    send,
     note,
     status,
     issues = [],
@@ -93,8 +96,6 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   const isPageHero = $derived(isPageHeroSlot(imageSlot));
   const isLocalized = $derived(isLocalizedSlot(imageSlot));
   const isPoster = $derived(isPageHero || isPosterSlot(imageSlot));
-  const saveAction = $derived(isPageHero ? '?/savePageHero' : '?/saveImage');
-  const removeAction = $derived(isPageHero ? '?/removePageHero' : '?/removeImage');
   const slotName = $derived(t(SLOT_LABELS[imageSlot].name));
   const accept = $derived(imageTypes(imageSlot).accept);
   const sizeText = $derived(imageSizeText(imageSlot, ctx.locale, t));
@@ -159,10 +160,24 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
       : 'adminApp.branding.images.removeLightConfirm';
   }
 
+  function saveOf(slot: ImageSlot | PageHeroSlot): BrandingFormOptions {
+    function edited(fields: FormData) {
+      return { files: filesOf(fields), alt: altOf(fields), expectedVersion: version };
+    }
+    return isPageHeroSlot(slot)
+      ? send('savePageHero', (fields) => ({ slot, ...edited(fields) }))
+      : send('saveBrandingImage', (fields) => ({ slot, ...edited(fields) }));
+  }
+
+  function removalOf(slot: ImageSlot | PageHeroSlot, variant: ImageFileName): BrandingFormOptions {
+    return isPageHeroSlot(slot)
+      ? send('removePageHero', () => ({ slot, variant, expectedVersion: version }))
+      : send('removeBrandingImage', () => ({ slot, variant, expectedVersion: version }));
+  }
+
   function localeRemoval({ name, variant, label, removesDark }: BrandingLocaleImage): BrandingImageRemoval {
     return {
-      action: removeAction,
-      fields: { slot: imageSlot, variant: name, expectedVersion: version ?? '' },
+      options: removalOf(imageSlot, name),
       text: t('adminApp.branding.images.locale.remove', { image: label }),
       question: t(
         removesDark
@@ -173,8 +188,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
       confirmLabel: t(
         variant === 'light' ? 'adminApp.branding.images.removeLight' : 'adminApp.branding.images.removeDark'
       ),
-      testId: `branding-image-remove-${slug(name)}`,
-      submit
+      testId: `branding-image-remove-${slug(name)}`
     };
   }
 
@@ -216,15 +230,13 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
       onChange={variant === 'light' ? (value) => (lightChosen = !!value) : undefined}
       testId="branding-image-file-{variant}"
       removal={{
-        action: removeAction,
-        fields: { slot: imageSlot, variant, expectedVersion: version ?? '' },
+        options: removalOf(imageSlot, variant),
         text: t('adminApp.branding.images.removeVariant', { slot: slotName, variant: t(VARIANT_KEYS[variant].word) }),
         question: t(removeConfirmKey(variant)),
         confirmLabel: t(
           variant === 'light' ? 'adminApp.branding.images.removeLight' : 'adminApp.branding.images.removeDark'
         ),
-        testId: `branding-image-remove-${variant}`,
-        submit
+        testId: `branding-image-remove-${variant}`
       }} />
   {/each}
 
@@ -264,16 +276,13 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   {/if}
 
   <form
-    id={formId}
     method="POST"
-    action={saveAction}
-    enctype="multipart/form-data"
-    use:enhance={submit}
+    id={formId}
+    data-save
+    use:commandForm={saveOf(imageSlot)}
     aria-busy={pending || undefined}
     class="hidden"
     data-testid="branding-image-form-{imageSlot}">
-    <input type="hidden" name="slot" value={imageSlot} />
-    <input type="hidden" name="expectedVersion" value={version ?? ''} />
   </form>
 
   <FormActions

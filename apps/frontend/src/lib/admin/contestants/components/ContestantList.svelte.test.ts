@@ -4,6 +4,7 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import { contestantColumns } from '../columns';
 import type { ContestantListNomination, ContestantListRow, ServedEntityType } from '@openvaa/app-shared';
 
@@ -18,6 +19,10 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
       return 'en';
     }
   })
+}));
+
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({ commands: fakeAdminCommands(() => undefined), t: (key: string) => key, track: vi.fn() })
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
