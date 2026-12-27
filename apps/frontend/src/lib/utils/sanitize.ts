@@ -2,7 +2,7 @@ import DOMPurify from 'isomorphic-dompurify';
 import type { Config } from 'isomorphic-dompurify';
 
 /**
- * Sanitize HTML received from the server for displaying with Svelte `@html`
+ * Sanitize HTML that the application's own texts or a project's administrators supply, for displaying with Svelte `@html`. Text that a contestant can write goes through {@link sanitizeContentHtml} or {@link sanitizeAnswerHtml} instead: this profile keeps images, forms, media and `style` attributes.
  * @param html - Dirty HTML
  * @returns Sanitized HTML
  */
@@ -38,11 +38,35 @@ function forceLinkAttributes(node: Node): void {
  * @returns Sanitized HTML
  */
 export function sanitizeContentHtml(html?: string): string {
+  return sanitizeWithLinkRule(html, CONTENT_CONFIG);
+}
+
+function sanitizeWithLinkRule(html: string | undefined, config: Config): string {
   if (!html) return '';
   DOMPurify.addHook('afterSanitizeAttributes', forceLinkAttributes);
   try {
-    return DOMPurify.sanitize(html, CONTENT_CONFIG) as string;
+    return DOMPurify.sanitize(html, config) as string;
   } finally {
     DOMPurify.removeHook('afterSanitizeAttributes', forceLinkAttributes);
   }
+}
+
+const ANSWER_CONFIG: Config = {
+  ALLOWED_TAGS: ['a', 'span', 'img'],
+  ALLOWED_ATTR: ['alt', 'class', 'data-dark-src', 'href', 'rel', 'src', 'target'],
+  // DOMPurify tests the value of every other attribute against `ALLOWED_URI_REGEXP`.
+  ADD_URI_SAFE_ATTR: ['alt', 'class'],
+  ALLOW_DATA_ATTR: false,
+  ALLOWED_URI_REGEXP: /^(?:https?:|\/(?![/\\]))/i
+};
+
+/**
+ * Sanitize the markup the application builds around a contestant's answer (tags, links of a link list, the image of an image answer) for displaying with Svelte `@html`.
+ *
+ * Keeps only `a`, `span` and `img`, the attributes `alt`, `class`, `data-dark-src`, `href`, `rel`, `src` and `target`, and URLs that are `http:`, `https:` or a root-relative path. Links get the same `rel` and `target` as in {@link sanitizeContentHtml}. A removed element's text is kept.
+ * @param html - Dirty HTML
+ * @returns Sanitized HTML
+ */
+export function sanitizeAnswerHtml(html?: string): string {
+  return sanitizeWithLinkRule(html, ANSWER_CONFIG);
 }

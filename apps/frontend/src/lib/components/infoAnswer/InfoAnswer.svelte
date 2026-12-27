@@ -25,7 +25,7 @@
   import { concatClass } from '#lib/utils/components.ts';
   import { checkUrl } from '#lib/utils/links.ts';
   import { getLinkText } from '#lib/utils/linkText.ts';
-  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
+  import { sanitizeAnswerHtml } from '#lib/utils/sanitize.ts';
   import { escapeHtml } from '#lib/utils/text/escapeHtml.ts';
   import type { InfoAnswerProps } from './InfoAnswer.type';
 
@@ -67,7 +67,7 @@
 
 {#snippet tags()}
   <div {...restProps}>
-    {@html sanitizeHtml(
+    {@html sanitizeAnswerHtml(
       question.formatAnswer({ answer, separator: t('common.multipleAnswerSeparator'), map: formatTagItem })
     )}
   </div>
@@ -93,7 +93,7 @@
   {/if}
 {:else if question.type === 'multipleText' || question.type === 'multipleChoiceCategorical'}
   {#if question.subtype === 'linkList'}
-    {@html sanitizeHtml(
+    {@html sanitizeAnswerHtml(
       question.formatAnswer({
         answer,
         separator: ' ',
@@ -124,7 +124,7 @@
   {/if}
 {:else if question.type === 'image'}
   <figure class:vaa-tag={asTag} {...restProps}>
-    {@html sanitizeHtml(question.formatAnswer({ answer }))}
+    {@html sanitizeAnswerHtml(question.formatAnswer({ answer }))}
   </figure>
 {:else}
   <span class:vaa-tag={asTag} {...concatClass(restProps, 'uc-first')}>
