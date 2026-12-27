@@ -10,7 +10,7 @@ import type { RegistrationValue, SettingValues } from '#lib/admin/settings/setti
 /**
  * The answers of the project setup wizard, read in the browser and on the server by the same rules: what is wrong with them, and which settings, elections and constituency groups they make.
  *
- * Every row the wizard makes has a fixed external id. So writing the same answers again changes nothing, the rows are told from those made by other means, and the arrangement of the constituencies is read back from them.
+ * Every row the wizard makes has a fixed external id, an election's by the number it keeps while others are added and removed. So writing the same answers again changes nothing, the rows are told from those made by other means, and the arrangement of the constituencies is read back from them.
  */
 
 /** The steps of the wizard, in order. The last one shows the answers. */
@@ -46,6 +46,8 @@ export const MAX_SETUP_NAME_LENGTH = 200;
 const NameSchema = z.record(z.string(), z.string().max(2000));
 
 const SetupElectionSchema = z.strictObject({
+  /** What its external id, and that of its own constituency group, is made of. */
+  number: z.int().positive(),
   name: NameSchema,
   /** `YYYY-MM-DD`, or empty for a day that is not known yet. */
   date: z.union([z.literal(''), z.iso.date()]),
@@ -58,7 +60,10 @@ const SetupElectionSchema = z.strictObject({
 export const SetupAnswersSchema = z.strictObject({
   locales: z.array(z.string()),
   defaultLocale: z.string(),
-  elections: z.array(SetupElectionSchema).max(MAX_SETUP_ELECTIONS),
+  elections: z
+    .array(SetupElectionSchema)
+    .max(MAX_SETUP_ELECTIONS)
+    .refine((elections) => new Set(elections.map(({ number }) => number)).size === elections.length),
   area: z.enum(SETUP_AREAS).nullable(),
   /** The names of the constituency groups, by external id. Those of an arrangement not chosen are left unread. */
   groupNames: z.record(z.string(), NameSchema),
@@ -102,9 +107,12 @@ const SEPARATE_PREFIX = 'districts-';
 const LEVEL_IDS: Readonly<Record<SetupLevel, string>> = { larger: 'larger-areas', smaller: 'smaller-areas' };
 const ELECTION_PREFIX = 'election-';
 
-/** An election before anything is told of it. */
-export function emptyElection(): SetupElection {
-  return { name: {}, date: '', shape: DEFAULT_NOMINATION_SHAPE, level: 'smaller' };
+/**
+ * An election before anything is told of it.
+ * @param number - A number that no other election has had.
+ */
+export function emptyElection(number: number): SetupElection {
+  return { number, name: {}, date: '', shape: DEFAULT_NOMINATION_SHAPE, level: 'smaller' };
 }
 
 /**
@@ -134,7 +142,7 @@ export function groupIdsOf({ area, elections }: Pick<SetupAnswers, 'area' | 'ele
     case 'shared':
       return [SHARED_ID];
     case 'separate':
-      return elections.map((_, index) => `${SEPARATE_PREFIX}${index + 1}`);
+      return elections.map(({ number }) => `${SEPARATE_PREFIX}${number}`);
     case 'nested':
       return SETUP_LEVELS.map((level) => LEVEL_IDS[level]);
     case null:
@@ -230,8 +238,8 @@ export function setupDocument(answers: SetupAnswers): Record<string, unknown> {
   return {
     format: PROJECT_FORMAT.format,
     version: PROJECT_FORMAT.version,
-    elections: elections.map(({ name, date, shape }, index) => ({
-      external_id: `${ELECTION_PREFIX}${index + 1}`,
+    elections: elections.map(({ number, name, date, shape }, index) => ({
+      external_id: `${ELECTION_PREFIX}${number}`,
       name: nameOf(name),
       election_date: date || INTERCHANGE_CLEAR_TOKEN,
       nomination_shape: shape,
@@ -302,8 +310,9 @@ export function initialAnswers(stored: StoredSetup, { pool, modes }: SetupOption
   const { defaultLocale, constituencyGroups } = stored;
   const groupIds = new Map(constituencyGroups.map(({ id, external_id }) => [id, external_id!]));
   const elections = [...stored.elections]
-    .sort((a, b) => numberOf(a) - numberOf(b))
+    .sort((a, b) => positionOf(a) - positionOf(b) || numberOf(a) - numberOf(b))
     .map((row): SetupElection => ({
+      number: numberOf(row),
       name: nameIn(row),
       date: (row.election_date as string | null) ?? '',
       shape: (row.nomination_shape as NominationShape | null) ?? DEFAULT_NOMINATION_SHAPE,
@@ -312,7 +321,7 @@ export function initialAnswers(stored: StoredSetup, { pool, modes }: SetupOption
         : 'smaller'
     }));
   const draft: Pick<SetupAnswers, 'elections' | 'registration'> = {
-    elections: elections.length > 0 ? elections : [emptyElection()],
+    elections: elections.length > 0 ? elections : [emptyElection(1)],
     registration: stored.contestantApp ? (stored.registration ?? {}) : {}
   };
   return {
@@ -336,6 +345,11 @@ function areaOfGroup(id: string | null): SetupArea | null {
 /** The number in an election's external id. */
 function numberOf({ external_id }: SetupRow): number {
   return Number(external_id?.slice(ELECTION_PREFIX.length));
+}
+
+/** Where a row is in its list; one that was never ordered is last. */
+function positionOf({ sort_order }: SetupRow): number {
+  return (sort_order as number | null | undefined) ?? Number.MAX_SAFE_INTEGER;
 }
 
 function nameIn({ name }: SetupRow): LocalizedString {

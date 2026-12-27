@@ -72,6 +72,9 @@ See `SetupWizardProps`.
   const start = untrack(() => JSON.stringify(answers));
   const posted = $derived(JSON.stringify(answers));
 
+  /** The highest number an election has had since the wizard was opened. A removed one's is not given again, so that a new election does not take its stored rows. */
+  let lastNumber = untrack(() => Math.max(0, ...initial.elections.map(({ number }) => number)));
+
   let index = $state(0);
   const step = $derived(SETUP_STEPS[index]);
   const isLast = $derived(index === SETUP_STEPS.length - 1);
@@ -142,6 +145,11 @@ See `SetupWizardProps`.
 
   function shownName(name: Record<string, string> | undefined): string {
     return name?.[ctx.locale]?.trim() || name?.[answers.defaultLocale]?.trim() || translate(name ?? null, ctx.locale);
+  }
+
+  function nextNumber(): number {
+    lastNumber += 1;
+    return lastNumber;
   }
 
   function setLocales(value: unknown): void {
@@ -220,7 +228,7 @@ See `SetupWizardProps`.
       {choices} />
   {:else if step === 'elections'}
     <p>{t('adminApp.setup.elections.hint')}</p>
-    <ElectionsStep bind:answers {locales} {errorOn} />
+    <ElectionsStep bind:answers {locales} {errorOn} {nextNumber} />
   {:else if step === 'types'}
     <p>{t('adminApp.setup.types.hint')}</p>
     {#each answers.elections as election, i (election)}

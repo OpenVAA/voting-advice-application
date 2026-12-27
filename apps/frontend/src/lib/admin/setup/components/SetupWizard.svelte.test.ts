@@ -34,7 +34,7 @@ const { SetupWizard } = await import('./index');
 const EMPTY: SetupAnswers = {
   locales: ['en'],
   defaultLocale: 'en',
-  elections: [emptyElection()],
+  elections: [emptyElection(1)],
   area: null,
   groupNames: {},
   registration: {}
@@ -179,7 +179,7 @@ describe('SetupWizard', () => {
   });
 
   it('keeps the answers on the way back, and drops an arrangement that needs several elections', async () => {
-    const elections = ['A', 'B'].map((en) => ({ ...emptyElection(), name: { en } }));
+    const elections = ['A', 'B'].map((en, i) => ({ ...emptyElection(i + 1), name: { en } }));
     await render({ ...EMPTY, elections, area: 'separate' });
     await submit();
     await click('admin-setup-election-0-remove');
@@ -191,8 +191,19 @@ describe('SetupWizard', () => {
     expect(document.querySelector<HTMLInputElement>('#setup-election-0-name-en')!.value).toBe('B');
   });
 
+  it('gives a new election a number that no removed one has had, also after the step was left', async () => {
+    const elections = ['A', 'B'].map((en, i) => ({ ...emptyElection(i + 1), name: { en } }));
+    await render({ ...EMPTY, elections });
+    await submit();
+    await click('admin-setup-election-1-remove');
+    await click('admin-setup-back');
+    await submit();
+    await click('admin-setup-election-add');
+    expect(posted().elections.map(({ number }) => number)).toEqual([1, 3]);
+  });
+
   it('goes to the step the server refused', async () => {
-    const elections = [{ ...emptyElection(), name: { en: 'A' } }];
+    const elections = [{ ...emptyElection(1), name: { en: 'A' } }];
     await render({ ...EMPTY, elections, area: 'single', groupNames: { 'whole-area': { en: 'City' } } });
     for (let i = 0; i < 5; i += 1) await submit();
     const { handle } = await submit();
