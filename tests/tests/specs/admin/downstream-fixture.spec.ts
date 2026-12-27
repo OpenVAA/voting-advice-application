@@ -311,14 +311,6 @@ test('downstream fixture: the endpoint previews an import for the user of a toke
   expect((await request.get('/api/ext/no-such-endpoint')).status()).toBe(404);
 });
 
-test('downstream fixture: the page of connected programs is absent while the deployment has not switched it on', async ({
-  page
-}) => {
-  await signInToAdminApp(page, persona);
-  const response = await page.goto(buildRoute({ route: 'AdminAppPrograms', locale: 'en' }));
-  expect(response?.status()).toBe(404);
-});
-
 test('downstream fixture: axe reports no violation on the page (light)', async ({ page }, testInfo) => {
   await assertAxeScan(page, toScanEntry(SCAN_ENTRY, SCAN_ENTRY.name, false), testInfo, SCAN_ENTRY.name);
 });

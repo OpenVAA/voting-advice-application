@@ -1,4 +1,5 @@
 import { ADMIN, CONTESTANT, ROUTE, VOTER } from './route';
+import { EXTENSION_ROUTE_SEGMENT } from '../../../extensionContract.js';
 import { API_ROOT } from '../api/base/universalApiRoutes';
 
 /**
@@ -43,7 +44,7 @@ const HOST_ROUTES: ReadonlyArray<HostRouteEntry> = Object.freeze([
   { routeId: `${API_ROOT}/usage`, below: false, servedOn: 'tenant' },
   { routeId: ADMIN, below: true, servedOn: 'deployment' },
   { routeId: `${API_ROOT}/admin`, below: true, servedOn: 'deployment' },
-  { routeId: `${API_ROOT}/ext`, below: true, servedOn: 'deployment' },
+  { routeId: `${API_ROOT}/${EXTENSION_ROUTE_SEGMENT}`, below: true, servedOn: 'deployment' },
   { routeId: ROUTE.AuthConfirm, below: false, servedOn: 'any' },
   { routeId: `${API_ROOT}/auth`, below: true, servedOn: 'any' },
   { routeId: `${API_ROOT}/client-error`, below: false, servedOn: 'any' },

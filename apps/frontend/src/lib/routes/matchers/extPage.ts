@@ -1,7 +1,7 @@
-import { ADMIN_PAGE_NAME_PATTERN, ADMIN_RESERVED_PAGE_NAMES } from '../../../../extensionContract.js';
+import { EXTENSION_NAME_PATTERN, EXTENSION_RESERVED_NAMES } from '../../../../extensionContract.js';
 
-/** {@link ADMIN_PAGE_NAME_PATTERN} compiled. */
-const PAGE_NAME = new RegExp(ADMIN_PAGE_NAME_PATTERN);
+/** {@link EXTENSION_NAME_PATTERN} compiled. */
+const PAGE_NAME = new RegExp(EXTENSION_NAME_PATTERN);
 
 /**
  * SvelteKit param matcher for the page segment of a downstream's Admin App page, `/admin/[<project>/]ext/<page>`.
@@ -13,5 +13,5 @@ const PAGE_NAME = new RegExp(ADMIN_PAGE_NAME_PATTERN);
  * The matcher's key in `src/params.ts` MUST equal the name used in the route brackets (`[extPage=extPage]`).
  */
 export function match(param: string): boolean {
-  return PAGE_NAME.test(param) && !ADMIN_RESERVED_PAGE_NAMES.includes(param);
+  return PAGE_NAME.test(param) && !EXTENSION_RESERVED_NAMES.includes(param);
 }

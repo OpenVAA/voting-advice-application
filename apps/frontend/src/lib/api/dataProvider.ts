@@ -21,7 +21,7 @@ export { readProjectForHost } from './adapters/supabase/utils/projectForHost';
 export { reportPublicAnalyticsRefusal } from './adapters/supabase/dataProvider/supabaseDataProvider';
 export type { ParseIssue } from './adapters/supabase/utils/parseOutcome.type';
 
-// The admin job features reach the job client through this re-export for the same reason. `grep -rn 'createSupabaseJobClient'` lists every site that runs under a job's own credential rather than the request's.
+// The admin job features reach the job client through this re-export for the same reason. `grep -rn 'createSupabaseJobClient'` lists every site that runs under a token of its own rather than the request's session.
 export { createSupabaseJobClient } from '#lib/supabase/job.ts';
 
 /**
