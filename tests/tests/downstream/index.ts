@@ -4,6 +4,8 @@
 
 /** The Admin App's page that asks for a mailed sign-in or recovery link. */
 export { createAdminForgotPasswordPage } from '../fixtures/admin/admin-account-flows';
+/** The Admin App's second-factor view of an account with no factor: sets one up on the page and answers its secret. */
+export { setUpSecondFactor } from '../fixtures/admin/admin-account-flows';
 /** The Admin App's sign-in page. */
 export { createAdminLoginPage } from '../fixtures/admin/adminLoginPage.fixture';
 /** The Admin App's gate where a user with no password sets one. */
@@ -24,6 +26,8 @@ export { deleteMessages, readMessage, searchMessages } from '../utils/mailpit';
 export { centralOriginFromEnv, tenantOrigin } from '../utils/runOrigin';
 /** The service-role client of one project: its rows, its users and their grants, and the removal of both. */
 export { SupabaseAdminClient } from '../utils/supabaseAdminClient';
+/** The code an authenticator app shows for a factor's secret, for a session made without the page. */
+export { totpCode } from '../utils/totp';
 /** What {@link SupabaseAdminClient} is built from. */
 export { supabaseSecretKey } from '../utils/supabaseSecretKey';
 export { supabaseUrl } from '../utils/supabaseUrl';
