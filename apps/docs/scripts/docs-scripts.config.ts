@@ -23,6 +23,12 @@ export const DOCS_ROUTES_DIR = join(DOCS_ROOT, 'src', 'routes', '(content)');
 export const DEVELOPERS_GUIDE_DIR = join(DOCS_ROUTES_DIR, 'developers-guide');
 
 /**
+ * The files the site serves as they are to AI agents, and the generated one of them
+ */
+export const AGENTS_DIR = join(DOCS_ROOT, 'static', 'agents');
+export const PROJECT_SCHEMA_FILE = join(AGENTS_DIR, 'openvaa-project.schema.json');
+
+/**
  * Generated output subdirectories
  */
 export const GENERATED_OUTPUT = {

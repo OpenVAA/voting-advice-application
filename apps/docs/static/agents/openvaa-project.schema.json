@@ -1,0 +1,1119 @@
+{
+  "title": "OpenVAA project file",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "openvaa-project"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "elections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "description": "The id of the row, chosen by whoever writes the file, unique in its collection and never changed."
+          },
+          "name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "short_name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "info": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "election_start_date": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD."
+          },
+          "election_date": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD."
+          },
+          "nomination_shape": {
+            "type": "string",
+            "enum": [
+              "organization_only",
+              "candidate_only",
+              "organization_list",
+              "organization_list_and_independents"
+            ]
+          },
+          "multiple_rounds": {
+            "type": "boolean"
+          },
+          "current_round": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "constituency_groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "External ids of rows of constituency_groups."
+          },
+          "sort_order": {
+            "type": "integer"
+          },
+          "color": {
+            "type": "object",
+            "properties": {
+              "normal": {
+                "type": "string"
+              },
+              "dark": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "normal"
+            ],
+            "additionalProperties": false,
+            "description": "CSS colours for the light and the dark theme."
+          },
+          "subtype": {
+            "type": "string"
+          },
+          "custom_data": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "external_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "constituency_groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "description": "The id of the row, chosen by whoever writes the file, unique in its collection and never changed."
+          },
+          "name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "short_name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "info": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "constituencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "External ids of rows of constituencies."
+          },
+          "sort_order": {
+            "type": "integer"
+          },
+          "color": {
+            "type": "object",
+            "properties": {
+              "normal": {
+                "type": "string"
+              },
+              "dark": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "normal"
+            ],
+            "additionalProperties": false,
+            "description": "CSS colours for the light and the dark theme."
+          },
+          "subtype": {
+            "type": "string"
+          },
+          "custom_data": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "external_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "constituencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "description": "The id of the row, chosen by whoever writes the file, unique in its collection and never changed."
+          },
+          "name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "short_name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "info": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "keywords": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "parent": {
+            "type": "string",
+            "description": "The external_id of a row of constituencies."
+          },
+          "sort_order": {
+            "type": "integer"
+          },
+          "color": {
+            "type": "object",
+            "properties": {
+              "normal": {
+                "type": "string"
+              },
+              "dark": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "normal"
+            ],
+            "additionalProperties": false,
+            "description": "CSS colours for the light and the dark theme."
+          },
+          "subtype": {
+            "type": "string"
+          },
+          "custom_data": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "external_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "question_categories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "description": "The id of the row, chosen by whoever writes the file, unique in its collection and never changed."
+          },
+          "name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "short_name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "info": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "color": {
+            "type": "object",
+            "properties": {
+              "normal": {
+                "type": "string"
+              },
+              "dark": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "normal"
+            ],
+            "additionalProperties": false,
+            "description": "CSS colours for the light and the dark theme."
+          },
+          "sort_order": {
+            "type": "number"
+          },
+          "subtype": {
+            "type": "string"
+          },
+          "custom_data": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "category_type": {
+            "type": "string",
+            "enum": [
+              "info",
+              "opinion"
+            ]
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "elections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "External ids of rows of elections."
+          },
+          "constituencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "External ids of rows of constituencies."
+          },
+          "election_rounds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_type": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "candidate",
+                "faction",
+                "organization",
+                "alliance"
+              ]
+            }
+          }
+        },
+        "required": [
+          "external_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "description": "The id of the row, chosen by whoever writes the file, unique in its collection and never changed."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "boolean",
+              "image",
+              "date",
+              "multipleText",
+              "singleChoiceOrdinal",
+              "singleChoiceCategorical",
+              "multipleChoiceCategorical",
+              "preferenceOrder"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "description": "The external_id of a row of question_categories."
+          },
+          "name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "short_name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "info": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "color": {
+            "type": "object",
+            "properties": {
+              "normal": {
+                "type": "string"
+              },
+              "dark": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "normal"
+            ],
+            "additionalProperties": false,
+            "description": "CSS colours for the light and the dark theme."
+          },
+          "sort_order": {
+            "type": "number"
+          },
+          "subtype": {
+            "type": "string"
+          },
+          "custom_data": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "normalizableValue": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The choices of a choice question, in order. An ordinal question needs a normalizableValue on each."
+          },
+          "settings": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "allow_open": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "elections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "External ids of rows of elections."
+          },
+          "constituencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "External ids of rows of constituencies."
+          },
+          "election_rounds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_type": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "candidate",
+                "faction",
+                "organization",
+                "alliance"
+              ]
+            }
+          }
+        },
+        "required": [
+          "external_id",
+          "type",
+          "category"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "organizations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "description": "The id of the row, chosen by whoever writes the file, unique in its collection and never changed."
+          },
+          "name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "short_name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "info": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "color": {
+            "type": "object",
+            "properties": {
+              "normal": {
+                "type": "string"
+              },
+              "dark": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "normal"
+            ],
+            "additionalProperties": false,
+            "description": "CSS colours for the light and the dark theme."
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "sort_order": {
+            "type": "integer"
+          },
+          "subtype": {
+            "type": "string"
+          },
+          "custom_data": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "nominations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "election": {
+                  "type": "string",
+                  "description": "The external_id of a row of elections."
+                },
+                "constituency": {
+                  "type": "string",
+                  "description": "The external_id of a row of constituencies."
+                },
+                "alliance": {
+                  "type": "string",
+                  "description": "The external_id of a row of alliances."
+                },
+                "election_round": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "election_symbol": {
+                  "type": "string"
+                },
+                "confirmed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "election",
+                "constituency"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "answers": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "value": {},
+                "info": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The answers by the external_id of the question."
+          },
+          "invitation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "external_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "description": "The id of the row, chosen by whoever writes the file, unique in its collection and never changed."
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "short_name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "info": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "color": {
+            "type": "object",
+            "properties": {
+              "normal": {
+                "type": "string"
+              },
+              "dark": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "normal"
+            ],
+            "additionalProperties": false,
+            "description": "CSS colours for the light and the dark theme."
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "sort_order": {
+            "type": "integer"
+          },
+          "subtype": {
+            "type": "string"
+          },
+          "custom_data": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "nominations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "election": {
+                  "type": "string",
+                  "description": "The external_id of a row of elections."
+                },
+                "constituency": {
+                  "type": "string",
+                  "description": "The external_id of a row of constituencies."
+                },
+                "organization": {
+                  "type": "string",
+                  "description": "The external_id of a row of organizations."
+                },
+                "faction": {
+                  "type": "string",
+                  "description": "The external_id of a row of factions."
+                },
+                "election_round": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "election_symbol": {
+                  "type": "string"
+                },
+                "confirmed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "election",
+                "constituency"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "answers": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "value": {},
+                "info": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The answers by the external_id of the question."
+          },
+          "invitation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "external_id",
+          "first_name",
+          "last_name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "factions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "description": "The id of the row, chosen by whoever writes the file, unique in its collection and never changed."
+          },
+          "name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "organization": {
+            "type": "string",
+            "description": "The external_id of a row of organizations."
+          },
+          "short_name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "info": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "color": {
+            "type": "object",
+            "properties": {
+              "normal": {
+                "type": "string"
+              },
+              "dark": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "normal"
+            ],
+            "additionalProperties": false,
+            "description": "CSS colours for the light and the dark theme."
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "sort_order": {
+            "type": "integer"
+          },
+          "subtype": {
+            "type": "string"
+          },
+          "custom_data": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "nominations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "election": {
+                  "type": "string",
+                  "description": "The external_id of a row of elections."
+                },
+                "constituency": {
+                  "type": "string",
+                  "description": "The external_id of a row of constituencies."
+                },
+                "election_round": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "election_symbol": {
+                  "type": "string"
+                },
+                "confirmed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "election",
+                "constituency"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "external_id",
+          "organization"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "alliances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "description": "The id of the row, chosen by whoever writes the file, unique in its collection and never changed."
+          },
+          "name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "short_name": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "info": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Text by language code, e.g. {\"en\": \"Yes\", \"fi\": \"Kyllä\"}."
+          },
+          "color": {
+            "type": "object",
+            "properties": {
+              "normal": {
+                "type": "string"
+              },
+              "dark": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "normal"
+            ],
+            "additionalProperties": false,
+            "description": "CSS colours for the light and the dark theme."
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "sort_order": {
+            "type": "integer"
+          },
+          "subtype": {
+            "type": "string"
+          },
+          "custom_data": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "nominations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "election": {
+                  "type": "string",
+                  "description": "The external_id of a row of elections."
+                },
+                "constituency": {
+                  "type": "string",
+                  "description": "The external_id of a row of constituencies."
+                },
+                "election_round": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "election_symbol": {
+                  "type": "string"
+                },
+                "confirmed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "election",
+                "constituency"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "external_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "format",
+    "version"
+  ],
+  "additionalProperties": false
+}
