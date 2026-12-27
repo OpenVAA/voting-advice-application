@@ -78,3 +78,14 @@ describe('the early-submit guard', () => {
     expect(scripts[0].textContent).toBe(EARLY_SUBMIT_GUARD_SOURCE);
   });
 });
+
+describe('the content security policy', () => {
+  it("allows the guard by the hash of its source, since an inline script without the page's nonce is otherwise blocked", async () => {
+    const { createHash } = await import('node:crypto');
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const hash = createHash('sha256').update(EARLY_SUBMIT_GUARD_SOURCE).digest('base64');
+    const config = readFileSync(resolve(process.cwd(), 'kit.config.js'), 'utf8');
+    expect(config).toContain(`'sha256-${hash}'`);
+  });
+});

@@ -40,7 +40,8 @@ const config = {
     mode: 'auto',
     directives: {
       'default-src': ['self'],
-      'script-src': ['self'],
+      // The hash is the confirm page's inline guard (`earlySubmitGuard.ts`), which must run before any module loads and so cannot carry the nonce's script.
+      'script-src': ['self', 'sha256-lmdU7koXU6xA9Lg6zZ0mSJ0Ca4oYmzwTegiu6DCs8Nw='],
       // The one inline handler allowed is the text Svelte renders on an element with a `load` or `error` listener, `this.__e=event`, which keeps an event that fires before hydration.
       'script-src-attr': ['unsafe-hashes', 'sha256-7dQwUgLau1NFCCGjfn9FsYptB6ZtWxJin6VohGIu20I='],
       'style-src': ['self', 'unsafe-inline', 'https:'],
