@@ -17,6 +17,7 @@ const NO_RESEARCH: Box = { research: { testCondition: undefined, holdsTrackingId
 
 const { context, box } = fakeContestantContext(NO_RESEARCH, (held) => ({
   analyticsPolicy: { current: { projection: INACTIVE_PROJECTION, trackEvents: true, globalPrivacyControl: false } },
+  appSettings: {},
   get research() {
     return held.current.research;
   }
@@ -24,7 +25,7 @@ const { context, box } = fakeContestantContext(NO_RESEARCH, (held) => ({
 
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
+  getComponentContext: () => ({ t: (key: string) => key, translate: () => '', darkMode: false })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({

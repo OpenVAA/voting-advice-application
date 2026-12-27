@@ -2,7 +2,7 @@
   "privacy": {
     "analytics": {
       "content": {
-        "free": "Den här applikationen samlar in användningsdata utan att fråga dig separat. Den omfattar dina svar på frågorna, eventuell betydelse som du ger en fråga, tiden du tillbringar i applikationen och de resultat du tittar på. Varje händelse som avslöjar ett svar eller en preferens bär ingen identifierare som delas med någon annan händelse, och sidvisningar bär inte heller någon. Liksom alla andra händelser registrerar den dock tidpunkten då den inträffade. Uppgifterna skickas via webbplatsens egen server, som varken vidarebefordrar din nätverksadress eller din webbläsares identifiering. Inget om detta lagras på din enhet.",
+        "free": "Den här applikationen samlar in användningsdata utan att fråga dig separat. Den omfattar dina svar på frågorna, eventuell betydelse som du ger en fråga, tiden du tillbringar i applikationen och de resultat du tittar på. Varje händelse som avslöjar ett svar eller en preferens bär ingen identifierare som delas med någon annan händelse, och sidvisningar bär inte heller någon. Liksom alla andra händelser registrerar den dock tidpunkten då den inträffade, avrundad nedåt till hel timme. Uppgifterna skickas via webbplatsens egen server, som varken vidarebefordrar din nätverksadress eller din webbläsares identifiering. Inget om detta lagras på din enhet.",
         "gated": "Användningsdata samlas in endast om du samtycker till det. Den omfattar dina svar på frågorna, eventuell betydelse som du ger en fråga, tiden du tillbringar i applikationen och de resultat du tittar på. Händelserna under ett besök kopplas som mest ihop med en identifierare som bara finns i sidans minne och försvinner när sidan laddas om eller stängs. Uppgifterna skickas via webbplatsens egen server, som varken vidarebefordrar din nätverksadress eller din webbläsares identifiering. Inget om detta lagras på din enhet utom ditt val. Ett val som görs i den här webbläsaren gäller den del av applikationen där det gjordes: kandidat- och partiapplikationen har ett eget val, och väljarapplikationen och administrationsapplikationen delar ett annat. Du kan ändra vilket som helst av dem på integritetssidan."
       },
       "gpc": "Om din webbläsare skickar signalen Global Privacy Control samlas ingenting in, inte ens antalet sidvisningar, och du tillfrågas inte. Ingenting lagras för att komma ihåg signalen.",
@@ -60,6 +60,22 @@
         "gated": "Användningen av applikationen mäts på samma sätt i väljarappen, kandidat- och partiappen och administrationsvyn. Genom att godkänna användarvillkoren tillåter du att användningsdata om din användning av kandidat- och partiappen samlas in, om du inte kryssar i rutan under villkoren. Sidvisningar räknas utan identifierare, så som beskrivs på integritetssidan. Ditt val gäller bara kandidat- och partiapplikationen som öppnas i den här webbläsaren, och du kan ändra det senare på integritetssidan."
       },
       "title": "Användningsdata"
+    },
+    "details": {
+      "controllerTitle": "Vem ansvarar för dina uppgifter",
+      "controller": "{name} är personuppgiftsansvarig för de personuppgifter som den här applikationen behandlar.",
+      "contact": "Frågor om dina personuppgifter kan du skicka till {email}.",
+      "officer": "Dataskyddsombud: {officer}.",
+      "processorsTitle": "Vilka behandlar uppgifterna åt utgivaren",
+      "hosting": "Uppgifterna lagras i de drift- och databastjänster som webbplatsen körs på.",
+      "mail": "En e-posttjänst levererar de meddelanden som applikationen skickar.",
+      "analytics": "En analystjänst tar emot de användningsdata som beskrivs på den här sidan.",
+      "identity": "När du loggar in med bankidentifiering bekräftar en identifieringstjänst vem du är. Applikationen får ditt namn och ditt födelsedatum från den och lagrar dem med ditt konto.",
+      "ai": "En språkmodell (artificiell intelligens) behandlar frågorna och de kommentarer som kandidater och partier skriver till sina svar, för att göra utkast till sammanfattningar. En människa granskar varje sammanfattning innan den visas.",
+      "rightsTitle": "Dina rättigheter",
+      "rights": "Du kan begära en kopia av dina personuppgifter, få dem rättade eller raderade och begränsa eller invända mot användningen av dem genom att skriva till adressen ovan.",
+      "authority": "Du kan också klaga hos dataskyddsmyndigheten: {authority}.",
+      "authorityGeneric": "Du kan också klaga hos din dataskyddsmyndighet."
     }
   }
 }

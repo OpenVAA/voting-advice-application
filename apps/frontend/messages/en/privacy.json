@@ -2,7 +2,7 @@
   "privacy": {
     "analytics": {
       "content": {
-        "free": "This application collects usage data without asking you separately. It includes your answers to the questions, any importance you give to a question, the time spent in the application and the results you view. Each event that reveals an answer or a preference carries no identifier shared with any other event, and page views carry none either. Like every other event, though, it records the time it happened. The data is sent through this site’s own server, which passes on neither your network address nor your browser’s identification. Nothing about this is stored on your device.",
+        "free": "This application collects usage data without asking you separately. It includes your answers to the questions, any importance you give to a question, the time spent in the application and the results you view. Each event that reveals an answer or a preference carries no identifier shared with any other event, and page views carry none either. Like every other event, though, it records the time it happened, rounded down to the hour. The data is sent through this site’s own server, which passes on neither your network address nor your browser’s identification. Nothing about this is stored on your device.",
         "gated": "Usage data is collected only if you agree to it. It includes your answers to the questions, any importance you give to a question, the time spent in the application and the results you view. At most, the events of one visit are joined by an identifier that is kept only in the page’s memory and is gone when the page is reloaded or closed. The data is sent through this site’s own server, which passes on neither your network address nor your browser’s identification. Nothing about this is stored on your device except your choice. A choice made in this browser applies to the part of the application it was made in: the candidate and party app keeps a choice of its own, and the voter app and the admin app share another. You can change either on the privacy page."
       },
       "gpc": "If your browser sends the Global Privacy Control signal, nothing is collected, not even the page-view count, and you are not asked. Nothing is stored to remember the signal.",
@@ -60,6 +60,22 @@
         "gated": "Use of the application is measured in the same way in the voter app, the candidate and party app and the admin app. By accepting the terms of use, you allow usage data about your use of the candidate and party app to be collected, unless you tick the box below the terms. Page views are counted without an identifier, as described on the privacy page. Your choice applies only to the candidate and party app opened in this browser, and you can change it later on the privacy page."
       },
       "title": "Usage data"
+    },
+    "details": {
+      "controllerTitle": "Who is responsible for your data",
+      "controller": "{name} is the controller of the personal data this application processes.",
+      "contact": "For questions about your personal data, write to {email}.",
+      "officer": "Data protection officer: {officer}.",
+      "processorsTitle": "Who processes the data for the publisher",
+      "hosting": "The hosting and database services this site runs on store the data.",
+      "mail": "An email service delivers the messages this application sends.",
+      "analytics": "An analytics service receives the usage data described on this page.",
+      "identity": "When you sign in with bank identification, an identification service confirms who you are. This application receives your name and date of birth from it and stores them with your account.",
+      "ai": "A language model (artificial intelligence) processes the questions and the comments candidates and parties write to their answers, to draft summaries. A person reviews each summary before it is shown.",
+      "rightsTitle": "Your rights",
+      "rights": "You can ask for a copy of your personal data, have it corrected or erased, and restrict or object to its use, by writing to the address above.",
+      "authority": "You can also complain to the data protection authority: {authority}.",
+      "authorityGeneric": "You can also complain to your data protection authority."
     }
   }
 }

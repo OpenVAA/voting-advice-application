@@ -2,7 +2,7 @@
   "privacy": {
     "analytics": {
       "content": {
-        "free": "Dës Applikatioun sammelt Notzungsdaten, ouni Iech extra ze froen. Si ëmfaassen Är Äntwerten op d’Froen, eng eventuell Wichtegkeet, déi Dir enger Fro gitt, d’Zäit, déi Dir an der Applikatioun verbréngt, an d’Resultater, déi Dir kuckt. All Evenement, dat eng Äntwert oder eng Preferenz verréit, huet keen Identifiant, deen et mat engem aneren Evenement deelt, an och d’Säitenopruffer hunn keen. Wéi all anert Evenement hält et awer d’Zäit fest, wou et geschitt ass. D’Donnéeë ginn iwwer de Server vun dësem Site selwer geschéckt, deen weder Är Netzwierkadress nach d’Identifikatioun vun Ärem Browser weidergëtt. Doriwwer gëtt näischt op Ärem Apparat gespäichert.",
+        "free": "Dës Applikatioun sammelt Notzungsdaten, ouni Iech extra ze froen. Si ëmfaassen Är Äntwerten op d’Froen, eng eventuell Wichtegkeet, déi Dir enger Fro gitt, d’Zäit, déi Dir an der Applikatioun verbréngt, an d’Resultater, déi Dir kuckt. All Evenement, dat eng Äntwert oder eng Preferenz verréit, huet keen Identifiant, deen et mat engem aneren Evenement deelt, an och d’Säitenopruffer hunn keen. Wéi all anert Evenement hält et awer d’Zäit fest, wou et geschitt ass, op déi voll Stonn ofgerënnt. D’Donnéeë ginn iwwer de Server vun dësem Site selwer geschéckt, deen weder Är Netzwierkadress nach d’Identifikatioun vun Ärem Browser weidergëtt. Doriwwer gëtt näischt op Ärem Apparat gespäichert.",
         "gated": "Notzungsdaten gi just gesammelt, wann Dir domat averstanen sidd. Si ëmfaassen Är Äntwerten op d’Froen, eng eventuell Wichtegkeet, déi Dir enger Fro gitt, d’Zäit, déi Dir an der Applikatioun verbréngt, an d’Resultater, déi Dir kuckt. D’Evenementer vun engem Besuch ginn héchstens duerch en Identifiant verbonnen, deen nëmmen am Späicher vun der Säit gehale gëtt a verschwënnt, wann d’Säit nei geluede oder zougemaach gëtt. D’Donnéeë ginn iwwer de Server vun dësem Site selwer geschéckt, deen weder Är Netzwierkadress nach d’Identifikatioun vun Ärem Browser weidergëtt. Doriwwer gëtt näischt op Ärem Apparat gespäichert ausser Ärer Wiel. Eng Wiel, déi an dësem Browser gemaach gëtt, gëllt fir deen Deel vun der Applikatioun, an deem se gemaach gouf: d’Applikatioun fir Kandidaten a Parteien huet hir eege Wiel, an d’Wieler-Applikatioun an d’Administratiouns-Applikatioun deelen eng aner. Dir kënnt se allebéid op der Dateschutz-Säit änneren."
       },
       "gpc": "Wann Äre Browser d’Signal Global Privacy Control schéckt, gëtt näischt gesammelt, och net d’Zielung vun de Säitenopruffer, an Dir gitt net gefrot. Et gëtt näischt gespäichert, fir sech un d’Signal ze erënneren.",
@@ -60,6 +60,22 @@
         "gated": "D’Notzung vun der Applikatioun gëtt an der Wieler-Applikatioun, an der Kandidat*innen- a Parteien-Applikatioun an an der Administratiouns-Applikatioun op déiselwecht Manéier gemooss. Wann Dir d’Notzungsbedingungen akzeptéiert, erlaabt Dir, datt Notzungsdaten iwwer Är Notzung vun der Kandidat*innen- a Parteien-Applikatioun gesammelt ginn, ausser Dir kräizt d’Këscht ënner de Bedingungen un. Säitenopruffer ginn ouni Identifiant gezielt, wéi et op der Dateschutz-Säit beschriwwen ass. Är Wiel gëllt nëmme fir d’Applikatioun fir Kandidaten a Parteien, déi an dësem Browser opgemaach gëtt, an Dir kënnt se méi spéit op der Dateschutz-Säit änneren."
       },
       "title": "Notzungsdaten"
+    },
+    "details": {
+      "controllerTitle": "Wien ass fir Är Date verantwortlech",
+      "controller": "{name} ass de Verantwortleche fir d’Veraarbechtung vun de perséinlechen Daten, déi dës Applikatioun veraarbecht.",
+      "contact": "Froen iwwer Är perséinlech Date kënnt Dir un {email} schécken.",
+      "officer": "Dateschutzbeoptraagten: {officer}.",
+      "processorsTitle": "Wien veraarbecht d’Date fir den Editeur",
+      "hosting": "D’Date ginn an den Hosting- an Datebankservicer gespäichert, op deenen dëse Site leeft.",
+      "mail": "En E-Mail-Service liwwert d’Messagen, déi d’Applikatioun schéckt.",
+      "analytics": "En Analysservice kritt d’Notzungsdaten, déi op dëser Säit beschriwwe sinn.",
+      "identity": "Wann Dir Iech mat der Bankidentifikatioun umellt, bestätegt en Identifikatiounsservice, wien Dir sidd. D’Applikatioun kritt vun him Ären Numm an Äre Gebuertsdatum a späichert se bei Ärem Kont.",
+      "ai": "E Sproochmodell (kënschtlech Intelligenz) veraarbecht d’Froen an d’Kommentaren, déi Kandidaten a Parteien zu hiren Äntwerte schreiwen, fir Entwërf vu Resuméen ze maachen. Eng Persoun kontrolléiert all Resumé, ier e gewise gëtt.",
+      "rightsTitle": "Är Rechter",
+      "rights": "Dir kënnt eng Kopie vun Äre perséinlechen Date froen, se korrigéieren oder läsche loossen an hir Notzung aschränken oder Iech dergéint widdersetzen, andeems Dir un d’Adress uewe schreift.",
+      "authority": "Dir kënnt och eng Plainte bei der Dateschutzautoritéit areechen: {authority}.",
+      "authorityGeneric": "Dir kënnt och eng Plainte bei Ärer Dateschutzautoritéit areechen."
     }
   }
 }

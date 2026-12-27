@@ -67,6 +67,10 @@
       "analytics": {
         "title": "Statistik",
         "intro": "Hvad der tælles om brugen af apperne."
+      },
+      "privacy": {
+        "title": "Oplysninger om databeskyttelse",
+        "intro": "Hvem der er ansvarlig for personoplysningerne. Privatlivssiderne viser dem ved siden af det, som appsene udleder af de øvrige indstillinger."
       }
     },
     "fields": {
@@ -236,6 +240,20 @@
       "video": {
         "waitingLoop": "Afspil videoens venteloop, indtil vælgeren trykker på afspil",
         "startMode": "Hvordan en video uden venteloop starter"
+      },
+      "privacy": {
+        "controllerName": "Dataansvarlig",
+        "controllerNameHint": "Den organisation, der er ansvarlig for personoplysningerne.",
+        "contactEmail": "Adresse til spørgsmål om databeskyttelse",
+        "contactEmailHint": "Hvis feltet er tomt, vises kontaktadressen.",
+        "dataProtectionOfficer": "Databeskyttelsesrådgiver",
+        "supervisoryAuthority": "Datatilsyn",
+        "supervisoryAuthorityHint": "Den myndighed, en person kan klage til.",
+        "supervisoryAuthorityUrl": "Myndighedens webadresse",
+        "processors": "Øvrige databehandlere",
+        "processorsHint": "De virksomheder, der behandler oplysningerne for dig, f.eks. til hosting, e-mail og analyse, og hvor de gør det.",
+        "aiProcessing": "AI-værktøjer behandler kandidaternes tekster",
+        "aiProcessingHint": "Slå dette til, før du bruger AI-værktøjerne. Kandidatappens privatlivsside fortæller det så."
       }
     },
     "options": {

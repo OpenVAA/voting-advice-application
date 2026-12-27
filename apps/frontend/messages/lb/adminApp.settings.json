@@ -67,6 +67,10 @@
       "analytics": {
         "title": "Statistiken",
         "intro": "Wat iwwer d’Benotzung vun den Appe gezielt gëtt."
+      },
+      "privacy": {
+        "title": "Informatiounen iwwer den Dateschutz",
+        "intro": "Wien fir déi perséinlech Date verantwortlech ass. D’Dateschutzsäite weisen dës nieft deem, wat d’Appen aus deenen anere Parameteren ofleeden."
       }
     },
     "fields": {
@@ -236,6 +240,20 @@
       "video": {
         "waitingLoop": "D’Waardeschläif vum Video spillen, bis de Wieler op Start dréckt",
         "startMode": "Wéi e Video ouni Waardeschläif start"
+      },
+      "privacy": {
+        "controllerName": "Verantwortleche fir d’Veraarbechtung",
+        "controllerNameHint": "D’Organisatioun, déi fir déi perséinlech Date verantwortlech ass.",
+        "contactEmail": "Adress fir Dateschutzfroen",
+        "contactEmailHint": "Wann d’Feld eidel ass, gëtt d’Kontaktadress gewisen.",
+        "dataProtectionOfficer": "Dateschutzbeoptraagten",
+        "supervisoryAuthority": "Dateschutzautoritéit",
+        "supervisoryAuthorityHint": "D’Autoritéit, bei där eng Persoun eng Plainte areeche kann.",
+        "supervisoryAuthorityUrl": "Webadress vun der Autoritéit",
+        "processors": "Aner Ënneroptragsveraarbechter",
+        "processorsHint": "D’Firmen, déi d’Date fir Iech veraarbechten, zum Beispill fir Hosting, E-Mail an Analys, a wou si dat maachen.",
+        "aiProcessing": "KI-Tools veraarbechten d’Texter vun de Kandidaten",
+        "aiProcessingHint": "Schalt dëst un, ier Dir d’KI-Tools benotzt. D’Dateschutzsäit vun der Kandidaten-App seet dat dann."
       }
     },
     "options": {

@@ -257,6 +257,7 @@ export const EventSchema = z.discriminatedUnion('name', [
         'project',
         'languages',
         'contact',
+        'privacy',
         'access',
         'questions',
         'matching',

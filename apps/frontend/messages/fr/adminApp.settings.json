@@ -67,6 +67,10 @@
       "analytics": {
         "title": "Mesure d’audience",
         "intro": "Ce qui est mesuré de l’utilisation des applications."
+      },
+      "privacy": {
+        "title": "Informations sur la protection des données",
+        "intro": "Qui est responsable des données personnelles. Les pages de confidentialité les affichent à côté de ce que les applications déduisent des autres réglages."
       }
     },
     "fields": {
@@ -236,6 +240,20 @@
       "video": {
         "waitingLoop": "Lire la boucle d’attente d’une vidéo jusqu’à ce que l’électeur la démarre",
         "startMode": "Comment démarre une vidéo sans boucle d’attente"
+      },
+      "privacy": {
+        "controllerName": "Responsable du traitement",
+        "controllerNameHint": "L’organisation responsable des données personnelles.",
+        "contactEmail": "Adresse pour les questions de confidentialité",
+        "contactEmailHint": "Si le champ est vide, l’adresse de contact est affichée.",
+        "dataProtectionOfficer": "Délégué à la protection des données",
+        "supervisoryAuthority": "Autorité de protection des données",
+        "supervisoryAuthorityHint": "L’autorité auprès de laquelle une personne peut introduire une réclamation.",
+        "supervisoryAuthorityUrl": "Adresse web de l’autorité",
+        "processors": "Autres sous-traitants",
+        "processorsHint": "Les entreprises qui traitent les données pour vous, par exemple pour l’hébergement, le courrier électronique et la mesure d’audience, et où elles le font.",
+        "aiProcessing": "Des outils d’IA traitent les textes des candidats",
+        "aiProcessingHint": "Activez ceci avant d’utiliser les outils d’IA. La page de confidentialité de l’application des candidats l’indique alors."
       }
     },
     "options": {

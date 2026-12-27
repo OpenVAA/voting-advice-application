@@ -2,7 +2,7 @@
 
 # Contestant app privacy page
 
-Shows a registry and privacy statement, and what a support message holds, who reads it and when its personal details are erased.
+Shows a registry and privacy statement, the details generated from the `privacy` settings (`PrivacyDetails`: who is responsible, the processors with mail, bank identification and AI processing when they apply, and the reader's rights), and what a support message holds, who reads it and when its personal details are erased.
 
 ### Analytics
 
@@ -24,6 +24,7 @@ Read from `contestantCtx.research`, whether or not a provider is configured:
   import { shouldShowContestantOptOut } from '#lib/contexts/app/tracking/sendPolicy.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { DataConsent } from '#lib/dynamic-components/dataConsent/index.ts';
+  import { PrivacyDetails } from '#lib/dynamic-components/privacyDetails/index.ts';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -48,6 +49,12 @@ Read from `contestantCtx.research`, whether or not a provider is configured:
     {#if contestantCtx.research.holdsTrackingId}
       <p data-testid="contestant-privacy-tracking-id">{t('contestantApp.privacy.trackingId')}</p>
     {/if}
+    <div>
+      <PrivacyDetails
+        settings={contestantCtx.appSettings}
+        audience="contestant"
+        analyticsActive={contestantCtx.analyticsPolicy.current.projection.active} />
+    </div>
     <section>
       <h2>{t('support.title')}</h2>
       <p>{t('contestantApp.privacy.supportTickets')}</p>

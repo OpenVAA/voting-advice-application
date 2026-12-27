@@ -67,6 +67,10 @@
       "analytics": {
         "title": "Analüütika",
         "intro": "Mida rakenduste kasutamise kohta loendatakse."
+      },
+      "privacy": {
+        "title": "Andmekaitse andmed",
+        "intro": "Kes vastutab isikuandmete eest. Privaatsuslehed näitavad neid selle kõrval, mille rakendused tuletavad muudest seadetest."
       }
     },
     "fields": {
@@ -236,6 +240,20 @@
       "video": {
         "waitingLoop": "Mängi video ootelõiku, kuni valija video käivitab",
         "startMode": "Kuidas ootelõiguta video algab"
+      },
+      "privacy": {
+        "controllerName": "Vastutav töötleja",
+        "controllerNameHint": "Organisatsioon, kes vastutab isikuandmete eest.",
+        "contactEmail": "Aadress andmekaitseküsimuste jaoks",
+        "contactEmailHint": "Kui väli on tühi, näidatakse kontaktaadressi.",
+        "dataProtectionOfficer": "Andmekaitseametnik",
+        "supervisoryAuthority": "Andmekaitseasutus",
+        "supervisoryAuthorityHint": "Asutus, kellele inimene saab kaebuse esitada.",
+        "supervisoryAuthorityUrl": "Asutuse veebiaadress",
+        "processors": "Muud töötlejad",
+        "processorsHint": "Ettevõtted, kes töötlevad andmeid teie nimel, näiteks majutuse, e-posti ja analüütika jaoks, ning kus nad seda teevad.",
+        "aiProcessing": "Tehisintellekti tööriistad töötlevad kandidaatide tekste",
+        "aiProcessingHint": "Lülitage see sisse enne tehisintellekti tööriistade kasutamist. Kandidaadirakenduse privaatsusleht teatab sellest."
       }
     },
     "options": {

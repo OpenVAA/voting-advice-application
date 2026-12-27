@@ -67,6 +67,10 @@
       "analytics": {
         "title": "Analytiikka",
         "intro": "Mitä sovellusten käytöstä tilastoidaan."
+      },
+      "privacy": {
+        "title": "Tietosuojatiedot",
+        "intro": "Kuka vastaa henkilötiedoista. Tietosuojasivut näyttävät nämä sen rinnalla, minkä sovellukset päättelevät muista asetuksista."
       }
     },
     "fields": {
@@ -236,6 +240,20 @@
       "video": {
         "waitingLoop": "Toista videon odotussilmukkaa, kunnes äänestäjä käynnistää videon",
         "startMode": "Miten video ilman odotussilmukkaa käynnistyy"
+      },
+      "privacy": {
+        "controllerName": "Rekisterinpitäjä",
+        "controllerNameHint": "Organisaatio, joka vastaa henkilötiedoista.",
+        "contactEmail": "Osoite tietosuojakysymyksille",
+        "contactEmailHint": "Jos kenttä on tyhjä, näytetään yhteysosoite.",
+        "dataProtectionOfficer": "Tietosuojavastaava",
+        "supervisoryAuthority": "Tietosuojaviranomainen",
+        "supervisoryAuthorityHint": "Viranomainen, jolle henkilö voi valittaa.",
+        "supervisoryAuthorityUrl": "Viranomaisen verkko-osoite",
+        "processors": "Muut käsittelijät",
+        "processorsHint": "Yritykset, jotka käsittelevät tietoja puolestasi, kuten palvelinten, sähköpostin ja analytiikan tarjoajat, ja missä ne sen tekevät.",
+        "aiProcessing": "Tekoälytyökalut käsittelevät ehdokkaiden tekstejä",
+        "aiProcessingHint": "Ota tämä käyttöön ennen kuin käytät tekoälytyökaluja. Ehdokassovelluksen tietosuojasivu kertoo siitä."
       }
     },
     "options": {
