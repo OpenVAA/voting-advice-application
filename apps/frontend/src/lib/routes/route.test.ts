@@ -57,6 +57,7 @@ describe('the Admin App project segment', () => {
   it('leaves the login and password pages outside the segment', () => {
     for (const route of [
       'AdminAppLogin',
+      'AdminAppStart',
       'AdminAppForgotPassword',
       'AdminAppEmailSent',
       'AdminAppResetPassword'

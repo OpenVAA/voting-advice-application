@@ -151,8 +151,12 @@
       "title": "Osale kasutajaküsitluses"
     },
     "voterAppNotAccessible": {
-      "content": "Valimiskompassi ei ole veel avaldatud. Palun tule sellele aadressile tagasi, kui see muutub kättesaadavaks.",
-      "title": "Vabandust, valimiskompass ei ole veel kasutusel"
+      "content": "Valijad ei saa valimiskompassi praegu kasutada.",
+      "title": "Vabandust, valimiskompass ei ole avatud"
+    },
+    "voterAppFull": {
+      "content": "Valimiskompassis on käinud nii palju külastajaid, kui sinna mahub. Praegu rohkem külastajaid vastu ei võeta.",
+      "title": "Vabandust, valimiskompass on täis"
     }
   }
 }

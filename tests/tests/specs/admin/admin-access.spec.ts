@@ -54,7 +54,8 @@ const HTTP_ONLY_COOKIE_NAMES = [
   'oidc_intent',
   'oidc_locale',
   'identity_provider_arrival',
-  'registered'
+  'registered',
+  'voter-session'
 ] as const;
 
 /**

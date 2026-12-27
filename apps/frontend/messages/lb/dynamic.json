@@ -151,8 +151,12 @@
       "title": "Un der Benotzer‑Ëmfro deelhuelen"
     },
     "voterAppNotAccessible": {
-      "content": "De Wal‑Kompass ass nach net verëffentlecht. Kommt wgl. op dës Adress zréck, wann en disponibel ass.",
-      "title": "Entschëllegt, de Wal‑Kompass ass nach net verëffentlecht"
+      "content": "D’Wieler kënnen de Wal‑Kompass am Moment net benotzen.",
+      "title": "Entschëllegt, de Wal‑Kompass ass net op"
+    },
+    "voterAppFull": {
+      "content": "De Wal‑Kompass hat esou vill Visiteuren, wéi en ophuele kann. Fir de Moment hëlt en keng weider Visiteuren op.",
+      "title": "Entschëllegt, de Wal‑Kompass ass voll"
     }
   }
 }

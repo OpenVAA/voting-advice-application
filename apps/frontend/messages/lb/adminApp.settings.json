@@ -53,8 +53,8 @@
         "intro": "Wat d’Startsäit, d’Aféierung an d’Informatiounssäite weisen, a wéi d’Videoe starten."
       },
       "header": {
-        "title": "Kappberäich",
-        "intro": "D’Knäpp an d’Ausgesi vun der Läischt uewen an den Appen."
+        "title": "Kapp- a Foussberäich",
+        "intro": "D’Knäpp an d’Ausgesi vun der Läischt uewen an den Appen, a wat am Foussberäich steet."
       },
       "notifications": {
         "title": "Matdeelungen",
@@ -189,6 +189,9 @@
         "showHelp": "Den Hëllef-Knäppche weisen",
         "showShare": "Den Deele-Knäppche weisen",
         "background": "Hannergrond vun der Kappzeil"
+      },
+      "footer": {
+        "showCredit": "Am Foussberäich weisen, datt d’App mat OpenVAA gemaach ass"
       },
       "notifications": {
         "voterApp": {
@@ -358,9 +361,15 @@
       "election": "D’Wal, déi hei gewielt ass, gëtt et net méi. Wielt eng aner oder keng.",
       "fewNowhere": "Eng Limitt ass festgeluecht, mee d’Warnung gëtt néierens gewisen."
     },
+    "timeOver": {
+      "voters": "D’Zäit, déi Äre Pak der App fir d’Wieler gëtt, ass ofgelaf. D’Wieler kënnen se net opmaachen, egal wat an den Astellunge steet.",
+      "contestants": "D’Zäit, déi Äre Pak de Kandidaten a Parteie gëtt, ass ofgelaf. Si kënnen näischt änneren, egal wat an den Astellunge steet."
+    },
     "effects": {
       "title": "Dës Ännerunge späicheren?",
       "open": "Vun elo u kann jiddereen d’App benotzen a gesäit déi bestätegt Kandidaten a Parteien an déi publizéiert Froen.",
+      "openSuspended": "D’Wieler kënnen d’App benotzen, soubal d’Suspendéierung eriwwer ass. Bis dohi bleift se zou.",
+      "openTimeOver": "D’Wieler kënnen d’App benotzen, soubal se méi Zäit huet. D’Zäit vun Ärem Pak ass ofgelaf, a bis dohi bleift d’App zou.",
       "close": "D’Wieler kënnen d’App net méi benotzen: si gesinn eng Säit, déi seet, datt se net disponibel ass.",
       "localeRemoved": "D’Appe ginn net méi an dëser Sprooch ugebueden: {language}. D’Texter ginn behalen a kommen zréck, wann Dir se nees derbäisetzt.",
       "localeAdded": "D’Appe ginn och an dëser Sprooch ugebueden: {language}. Texter, déi nach net an hir geschriwwe sinn, ginn an enger anerer Sprooch gewisen.",
@@ -379,7 +388,8 @@
       "url": "Schreift eng Adress, déi mat https:// ufänkt.",
       "senderName": "Den Numm kann op E-Mailen net benotzt ginn. Benotzt Buschtawen, Zuelen a Leerzeechen an haalt e kuerz.",
       "defaultLocale": "Wielt eng vun den ugebuedene Sproochen.",
-      "surveyLink": "Schreift de Link vun der Ëmfro, oder wielt keng Plaz fir ze froen."
+      "surveyLink": "Schreift de Link vun der Ëmfro, oder wielt keng Plaz fir ze froen.",
+      "contestantLimit": "Näischt gouf gespäichert, well da méi Kandidaten oder Parteie géife zielen, wéi de Pak vum Projet erlaabt. Huelt der ewech, déi net gebraucht ginn, oder frot no méi."
     },
     "account": {
       "title": "Vum Administrateur vum Kont festgeluecht",

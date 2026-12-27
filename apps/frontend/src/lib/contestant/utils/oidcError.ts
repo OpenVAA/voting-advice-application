@@ -21,7 +21,8 @@ export const OIDC_ERROR: Record<OidcErrorKey, OidcError> = {
   modeNotAllowed: 'mode_not_allowed',
   registrationFailed: 'registration_failed',
   configurationError: 'configuration_error',
-  noAccount: 'no_account'
+  noAccount: 'no_account',
+  projectFull: 'project_full'
 } as const;
 
 /**
@@ -37,7 +38,8 @@ type OidcErrorKey =
   | 'modeNotAllowed'
   | 'registrationFailed'
   | 'configurationError'
-  | 'noAccount';
+  | 'noAccount'
+  | 'projectFull';
 
 /**
  * The wire spellings that appear on the error screen's address. Changing one changes a documented operator procedure.
@@ -52,7 +54,8 @@ export type OidcError =
   | 'mode_not_allowed'
   | 'registration_failed'
   | 'configuration_error'
-  | 'no_account';
+  | 'no_account'
+  | 'project_full';
 
 /**
  * The four things the error screen can say happened: the user cancelled, a failure trying again may cure, one it will not, or a sign-in found no account for the identity.
@@ -70,6 +73,7 @@ const OIDC_ERROR_CLASS: Readonly<Record<OidcError, OidcErrorClass>> = Object.fre
   invalid_token: 'noRetry',
   mode_not_allowed: 'noRetry',
   configuration_error: 'noRetry',
+  project_full: 'noRetry',
   no_account: 'noAccount'
 });
 
@@ -103,6 +107,7 @@ export function oidcErrorFromProvider(value: string): OidcError {
 const FUNCTION_RESULT_ERROR: Readonly<Record<string, OidcError>> = Object.freeze({
   mode_not_allowed: OIDC_ERROR.modeNotAllowed,
   no_account: OIDC_ERROR.noAccount,
+  project_full: OIDC_ERROR.projectFull,
   invalid_token: OIDC_ERROR.invalidToken,
   configuration: OIDC_ERROR.configurationError,
   refused: OIDC_ERROR.configurationError,
@@ -113,7 +118,7 @@ const FUNCTION_RESULT_ERROR: Readonly<Record<string, OidcError>> = Object.freeze
 /**
  * The code for a failed answer of `identity-callback`, by the `result` its body names.
  *
- * A refused mode, a sign-in with no account and a rejected token keep their meaning; the function's own configuration, a refused credential and a request it could not read are the deployment's fault, which trying again will not cure; an outage, an unknown result and an answer with no body are `registration_failed`, which it may.
+ * A refused mode, a sign-in with no account, a project with no room for another contestant and a rejected token keep their meaning; the function's own configuration, a refused credential and a request it could not read are the deployment's fault, which trying again will not cure; an outage, an unknown result and an answer with no body are `registration_failed`, which it may.
  * @param result - The `result` member of the function's answer, or `undefined` when there is none.
  * @returns The code to report.
  */

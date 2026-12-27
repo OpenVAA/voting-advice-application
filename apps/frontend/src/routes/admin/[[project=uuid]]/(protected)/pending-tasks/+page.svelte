@@ -241,10 +241,15 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     return resolving ? applyOne(resolving, action) : Promise.resolve(undefined);
   }
 
-  /** Upload a created party's logo. Whether it was saved; a failure is answered, never thrown. */
-  async function uploadPartyImage(id: string, version: string, file: File): Promise<boolean> {
+  /** Upload a created party's logo; a failure is answered, never thrown. */
+  async function uploadPartyImage(
+    id: string,
+    version: string,
+    file: File
+  ): Promise<'saved' | 'storage-full' | 'failed'> {
     const result = await postAction('uploadPartyImage', { id, expectedVersion: version, image: file });
-    return result?.type === 'success' && result.data?.type === 'saved';
+    if (result?.type === 'success' && result.data?.type === 'saved') return 'saved';
+    return result?.type === 'failure' && result.data?.reason === 'storage-full' ? 'storage-full' : 'failed';
   }
 
   /** Remove the report and move focus to the queue's table, or to the page's heading when the queue shows no table. */

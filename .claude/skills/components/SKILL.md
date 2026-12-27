@@ -412,7 +412,7 @@ fixture that uses every file seam is `tests/downstream-fixture/instance/`. Three
   (`apps/frontend/src/lib/server/extension/index.ts`), re-export only. Upstream code imports neither alias.
 
 **An upstream edit here is a contract change.** `$extension` re-exports the admin kit (`AdminPage`,
-`AdminTable`, `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `AdminDialog`, `ConfirmDialog`)
+`AdminTable`, `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `SubdomainField`, `AdminDialog`, `ConfirmDialog`)
 and `Button`, `Input`, `Select`, `Icon`, `Loading`, each with its `*Props` type. Renaming, removing or
 retyping one of those exports or a member of its `*Props` — or of `AdminExtensionPageProps`,
 `ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry` — fails `yarn assert:downstream-contract`

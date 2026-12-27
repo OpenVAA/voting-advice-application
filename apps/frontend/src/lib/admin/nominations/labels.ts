@@ -17,6 +17,7 @@ export type NominationRefusal =
   | 'listed'
   | 'confirmed-under'
   | 'duplicate'
+  | 'contestant-limit'
   | 'invalid';
 
 /** What the entity a nomination is under is called, by the nominated entity's type. An alliance is under none. */
@@ -37,6 +38,7 @@ export const NOMINATION_REFUSAL_KEYS: Readonly<Record<NominationRefusal, Transla
   listed: 'adminApp.nominations.refusals.listed',
   'confirmed-under': 'adminApp.nominations.refusals.confirmedUnder',
   duplicate: 'adminApp.nominations.refusals.duplicate',
+  'contestant-limit': 'adminApp.common.contestantLimit',
   invalid: 'adminApp.nominations.refusals.invalid'
 };
 

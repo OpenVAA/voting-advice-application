@@ -58,6 +58,7 @@ export const OUTCOME_KEYS: Readonly<Record<NominationActionOutcome, Label>> = {
     party: 'adminApp.pendingTasks.outcomes.ambiguous.party',
     alliance: 'adminApp.pendingTasks.outcomes.ambiguous.alliance'
   },
+  'contestant-limit': 'adminApp.common.contestantLimit',
   'not-found': 'adminApp.pendingTasks.outcomes.notFound',
   failed: 'adminApp.pendingTasks.outcomes.failed'
 };

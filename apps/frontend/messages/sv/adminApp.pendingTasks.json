@@ -71,6 +71,7 @@
     "createParty": {
       "invalidColor": "Färgen är inte en hexkod som #2546a8. Rätta den eller töm fältet innan du skapar.",
       "logoFailed": "Partiet skapades, men dess logotyp sparades inte.",
+      "logoStorageFull": "Partiet skapades, men dess logotyp sparades inte, eftersom det inte finns plats för fler filer. Ta bort bilder som inte längre behövs eller be om mer plats.",
       "nameMissing": "Fyll i namnet som är markerat som obligatoriskt innan du skapar.",
       "openParty": "Öppna partiet för att lägga till logotypen",
       "submitAlliance": "Skapa valalliansen och koppla",

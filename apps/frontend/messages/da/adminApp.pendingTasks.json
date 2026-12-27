@@ -71,6 +71,7 @@
     "createParty": {
       "invalidColor": "Farven er ikke en hexkode som #2546a8. Ret den, eller tøm feltet, før du opretter.",
       "logoFailed": "Partiet blev oprettet, men dets logo blev ikke gemt.",
+      "logoStorageFull": "Partiet blev oprettet, men dets logo blev ikke gemt, fordi der ikke er plads til flere filer. Fjern billeder, der ikke længere er brug for, eller bed om mere plads.",
       "nameMissing": "Udfyld det navn, der er markeret som obligatorisk, før du opretter.",
       "openParty": "Åbn partiet for at tilføje logoet",
       "submitAlliance": "Opret valgalliancen og tilknyt",

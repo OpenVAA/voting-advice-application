@@ -1,6 +1,6 @@
 import { PERSONAL_IDENTIFIER_KINDS } from '@openvaa/app-shared';
+import { textKey } from '#lib/utils/text/textKey.ts';
 import { NameIndex } from './nameIndex';
-import { textKey } from './normalize';
 import type { PersonalIdentifierKind } from '@openvaa/app-shared';
 import type {
   ComparedRow,

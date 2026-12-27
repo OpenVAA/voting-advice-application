@@ -1,7 +1,7 @@
 /**
  * The server load of the Admin App's protected group, driven directly with a fake request context.
  *
- * The load decides in four steps: the session, the admission, the user-level data, the gate. What this file holds:
+ * The load decides in five steps: the session, the request with no project, the admission, the user-level data, the gate. What this file holds:
  *
  * 1. **No session** redirects to the login page with no error, and nothing is read.
  * 2. **Admission is a match of the grants that reach this project against the Admin App's grant shapes.** A session whose token holds neither an admin nor a contestant grant is answered `{ admitted: false }` with no read and no gate, and the project's grants are not asked for. One whose token holds an admin grant is admitted only when the writer's read of the grants that reach this project holds one: an admin of another project only is answered `{ admitted: false }`, and an admin grant beside an editor grant is admitted, and so is a project editor of this project. A read of those grants that fails is answered as a failed read of the user-level data is (5).
@@ -31,10 +31,12 @@ const {
   getProjectGrants,
   isSessionGone,
   updateUserSettings,
+  listAccounts,
   listCallerProjects,
   projectResolution,
   registry,
   featureEnabled,
+  getAllowedFeatures,
   privateEnv
 } = vi.hoisted(() => ({
   createDataWriter: vi.fn(),
@@ -42,17 +44,23 @@ const {
   getProjectGrants: vi.fn(),
   isSessionGone: vi.fn(),
   updateUserSettings: vi.fn(),
+  listAccounts: vi.fn(),
   listCallerProjects: vi.fn(),
   projectResolution: vi.fn(),
   registry: { hasProjectSelection: false },
   featureEnabled: vi.fn(),
+  getAllowedFeatures: vi.fn(),
   privateEnv: {} as Record<string, string | undefined>
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
 vi.mock('#lib/server/privateEnv.ts', () => ({ env: privateEnv }));
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
-vi.mock('#lib/api/adminWriter.ts', () => ({ listCallerProjects }));
+vi.mock('#lib/api/adminWriter.ts', () => ({
+  createAccountAdminWriter: () => ({ listAccounts }),
+  createAdminWriter: () => ({ getAllowedFeatures }),
+  listCallerProjects
+}));
 vi.mock('#lib/server/admin/requireFeature.ts', () => ({ featureEnabled }));
 vi.mock('#lib/server/project/resolution.ts', () => ({ projectResolution }));
 vi.mock('virtual:openvaa/admin-extension-server', () => ({
@@ -66,8 +74,21 @@ vi.mock('virtual:openvaa/admin-extension-server', () => ({
 const LOGIN_FAILED_ROUTE = buildRoute({ route: 'AdminAppLogin', locale: 'en', errorMessage: 'loginFailed' });
 
 const ADMIN_GRANT: GrantShape = { scope: 'project', role: 'admin' };
+const ACCOUNT_ADMIN_GRANT: GrantShape = { scope: 'account', role: 'admin' };
+const GLOBAL_ADMIN_GRANT: GrantShape = { scope: 'global', role: 'admin' };
 const CANDIDATE_EDITOR_GRANT: GrantShape = { scope: 'entity', role: 'editor', target_type: 'candidate' };
 const PROJECT_EDITOR_GRANT: GrantShape = { scope: 'project', role: 'editor' };
+
+/** What the load answers an admitted caller beside the user: no gate, nothing disabled or withheld, and no project read. */
+const ADMITTED = {
+  admitted: true,
+  gate: null,
+  disabledFeatures: [],
+  withheldFeatures: [],
+  permissions: null,
+  projectStatus: null,
+  connectedProgramsEnabled: false
+};
 
 /**
  * A well-formed access token carrying the given grant shapes. Its signature is meaningless: the load reads the grants of a session `safeGetSession` has already verified.
@@ -186,6 +207,7 @@ async function thrownBy(event: FakeEvent): Promise<unknown> {
 }
 
 beforeEach(() => {
+  getAllowedFeatures.mockResolvedValue({ type: 'success', features: null });
   listCallerProjects.mockResolvedValue({ type: 'success', projects: [] });
 });
 
@@ -204,6 +226,34 @@ describe("the Admin App's protected server load", () => {
       location: buildRoute({ route: 'AdminAppLogin', locale: 'en' })
     });
     expect(getBasicUserData).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [ACCOUNT_ADMIN_GRANT, { may_operate: false, total: 1 }],
+    [GLOBAL_ADMIN_GRANT, { may_operate: true, total: 0 }]
+  ])(
+    'redirects a caller who may create a project to the start page on a request with no project: %o',
+    async (grant, page) => {
+      listAccounts.mockResolvedValue({ type: 'success', page });
+      const thrown = await thrownBy(makeEvent([grant], undefined, true));
+
+      expect(isRedirect(thrown) && { status: thrown.status, location: thrown.location }).toEqual({
+        status: 303,
+        location: buildRoute({ route: 'AdminAppStart', locale: 'en' })
+      });
+      expect(createDataWriter).not.toHaveBeenCalled();
+    }
+  );
+
+  it('refuses a caller on a request with no project whose token alone still says they administer an account', async () => {
+    listAccounts.mockResolvedValue({ type: 'success', page: { may_operate: false, total: 0 } });
+    await expect(runLoad(makeEvent([ACCOUNT_ADMIN_GRANT], undefined, true))).resolves.toEqual({ admitted: false });
+  });
+
+  it('answers a failed read of the accounts with a 503', async () => {
+    listAccounts.mockResolvedValue({ type: 'failure' });
+    const thrown = await thrownBy(makeEvent([ACCOUNT_ADMIN_GRANT], undefined, true));
+    expect(isHttpError(thrown) && thrown.status).toBe(503);
   });
 
   it('answers a signed-in caller on a request with no project with admitted false, and builds no writer', async () => {
@@ -315,12 +365,8 @@ describe("the Admin App's protected server load", () => {
     getBasicUserData.mockResolvedValue(adminWith(true));
 
     await expect(runLoad(makeEvent([CANDIDATE_EDITOR_GRANT, ADMIN_GRANT]))).resolves.toEqual({
-      admitted: true,
-      gate: null,
-      user: adminWith(true),
-      disabledFeatures: [],
-      permissions: null,
-      connectedProgramsEnabled: false
+      ...ADMITTED,
+      user: adminWith(true)
     });
   });
 
@@ -329,12 +375,8 @@ describe("the Admin App's protected server load", () => {
     getBasicUserData.mockResolvedValue(adminWith(true));
 
     await expect(runLoad(makeEvent([PROJECT_EDITOR_GRANT]))).resolves.toEqual({
-      admitted: true,
-      gate: null,
-      user: adminWith(true),
-      disabledFeatures: [],
-      permissions: null,
-      connectedProgramsEnabled: false
+      ...ADMITTED,
+      user: adminWith(true)
     });
   });
 
@@ -343,12 +385,9 @@ describe("the Admin App's protected server load", () => {
     getBasicUserData.mockResolvedValue(adminWith(false));
 
     await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toEqual({
-      admitted: true,
+      ...ADMITTED,
       gate: 'setPassword',
-      user: adminWith(false),
-      disabledFeatures: [],
-      permissions: null,
-      connectedProgramsEnabled: false
+      user: adminWith(false)
     });
   });
 
@@ -359,12 +398,8 @@ describe("the Admin App's protected server load", () => {
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
 
     expect(data).toEqual({
-      admitted: true,
-      gate: null,
-      user: adminWith(true),
-      disabledFeatures: [],
-      permissions: null,
-      connectedProgramsEnabled: false
+      ...ADMITTED,
+      user: adminWith(true)
     });
     expect(JSON.stringify(data)).not.toContain('access_token');
     expect(JSON.stringify(data)).not.toContain('header.');
@@ -394,12 +429,8 @@ describe("the Admin App's protected server load", () => {
 
     expect(updateUserSettings).not.toHaveBeenCalled();
     expect(data).toEqual({
-      admitted: true,
-      gate: null,
-      user,
-      disabledFeatures: [],
-      permissions: null,
-      connectedProgramsEnabled: false
+      ...ADMITTED,
+      user
     });
   });
 
@@ -482,6 +513,20 @@ describe("the Admin App's protected server load", () => {
     expect(paramReads).toEqual(['project']);
     await runLoad(makeEvent([ADMIN_GRANT], undefined, true));
     expect(paramReads).toEqual(['project']);
+  });
+});
+
+describe("the Admin App's protected server load: the withheld features", () => {
+  it.each([
+    [{ type: 'success', features: ['llm', 'branding'] }, ['hide_credit', 'identity_provider']],
+    [{ type: 'success', features: null }, []],
+    [{ type: 'failure' }, []]
+  ])('answers the features the plan leaves out for %j', async (outcome, withheldFeatures) => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    getBasicUserData.mockResolvedValue(adminWith(true));
+    getAllowedFeatures.mockResolvedValue(outcome);
+
+    await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('withheldFeatures', withheldFeatures);
   });
 });
 
@@ -579,12 +624,8 @@ describe("the Admin App's protected server load: the project choices", () => {
     admitted();
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
     expect(data).toEqual({
-      admitted: true,
-      gate: null,
-      user: adminWith(true),
-      disabledFeatures: [],
-      permissions: null,
-      connectedProgramsEnabled: false
+      ...ADMITTED,
+      user: adminWith(true)
     });
   });
 
@@ -597,12 +638,10 @@ describe("the Admin App's protected server load: the project choices", () => {
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
 
     expect(data).toEqual({
-      admitted: true,
-      gate: null,
+      ...ADMITTED,
       user: adminWith(true),
-      disabledFeatures: [],
       permissions: [],
-      connectedProgramsEnabled: false,
+      projectStatus: 'active',
       projectChoices: [
         { id: 'proj-1', name: 'Alpha', status: 'active', current: true },
         { id: 'proj-4', name: 'Alpha', status: 'active', current: false },

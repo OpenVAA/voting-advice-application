@@ -340,7 +340,12 @@ export const EventSchema = z.discriminatedUnion('name', [
     ...COMMON,
     attributes: z.strictObject({ proceeded: z.boolean() })
   }),
-  z.strictObject({ name: z.literal('maintenance_shown'), ...COMMON, attributes: NO_ATTRIBUTES }),
+  /** A page shown in place of the app: for maintenance, because the app is closed, or because the project has had all the visits it may have. */
+  z.strictObject({
+    name: z.literal('maintenance_shown'),
+    ...COMMON,
+    attributes: z.strictObject({ reason: z.enum(['maintenance', 'closed', 'full']) })
+  }),
   z.strictObject({ name: z.literal('menu_open'), ...COMMON, attributes: NO_ATTRIBUTES }),
   /** A contestant's request to change the entity's names, landed for the administrators to decide. It carries no name. */
   z.strictObject({ name: z.literal('nameChange_requested'), ...COMMON, attributes: NO_ATTRIBUTES }),

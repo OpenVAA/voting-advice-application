@@ -1,0 +1,24 @@
+{
+  "adminApp.start": {
+    "title": "Luo ensimmäinen projekti",
+    "intro": "Hallinnoit asiakkuutta, jolla ei ole vielä projektia. Aloita luomalla sellainen. Äänestäjät eivät näe sitä, ennen kuin avaat sen.",
+    "account": "Asiakkuus",
+    "name": "Projektin nimi",
+    "nameHint": "Äänestäjät näkevät nimen sovelluksessa. Se voi olla esimerkiksi vaalien nimi.",
+    "defaultLocale": "Oletuskieli",
+    "defaultLocaleHint": "Voit lisätä kieliä myöhemmin projektin asetuksissa.",
+    "otherLanguage": "Tarvitsetko muun kielen? Ota yhteyttä tukeen:",
+    "create": "Luo projekti",
+    "noneTitle": "Et voi vielä luoda projektia",
+    "none": {
+      "no-account": "Vielä ei ole asiakkuutta, johon projektin voisi luoda.",
+      "no-room": "Asiakkuudella ei ole juuri nyt tilaa projektille.",
+      "suspended": "Asiakkuutesi on keskeytetty, joten siihen ei voi luoda projektia."
+    },
+    "refusals": {
+      "blank-name": "Anna nimi.",
+      "forbidden": "Et voi luoda projektia tälle asiakkuudelle.",
+      "project-limit": "Tällä asiakkuudella ei ole juuri nyt tilaa projektille."
+    }
+  }
+}

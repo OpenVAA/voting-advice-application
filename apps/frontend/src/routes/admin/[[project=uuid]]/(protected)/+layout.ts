@@ -57,7 +57,9 @@ export async function load({ data, fetch, parent }) {
     userData,
     gate: data.gate,
     disabledFeatures: data.disabledFeatures,
+    withheldFeatures: data.withheldFeatures,
     permissions: data.permissions,
+    projectStatus: data.projectStatus,
     connectedProgramsEnabled: data.connectedProgramsEnabled,
     ...('projectChoices' in data ? { projectChoices: data.projectChoices } : {})
   };

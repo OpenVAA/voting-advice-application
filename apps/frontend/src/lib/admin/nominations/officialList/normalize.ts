@@ -1,33 +1,8 @@
-/**
- * The notations of an official list made comparable: dates, names and other texts.
- */
-
-/** Letters that Unicode's compatibility forms do not split into a base letter and a mark. */
-const LETTERS: Readonly<Record<string, string>> = {
-  æ: 'ae',
-  œ: 'oe',
-  ø: 'o',
-  đ: 'd',
-  ð: 'd',
-  ł: 'l',
-  ß: 'ss',
-  þ: 'th',
-  ı: 'i'
-};
+import { textKey } from '#lib/utils/text/textKey.ts';
 
 /**
- * A text's key: lower case, without accents, every run of anything but letters and digits one space. Texts of one key are the same name in different notations.
+ * The notations of an official list made comparable: dates and names.
  */
-export function textKey(text: string): string {
-  return text
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[æœøđðłßþı]/g, (letter) => LETTERS[letter])
-    .replace(/['’`´]/g, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
-}
 
 /** The words of a name, sorted, so that their order does not matter. */
 export function nameWords(name: string): Array<string> {

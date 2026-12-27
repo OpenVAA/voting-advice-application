@@ -1419,7 +1419,7 @@ describe('the project-scoped query guard sees past the receiver anchor', () => {
     expect(map.endsWith('}')).toBe(true);
 
     // Every Edge Function this repository serves. A function invoked with no entry here is already a violation by the guard's own check; this says each served function keeps its entry, so the map cannot be quietly emptied while every command stays green.
-    for (const fn of ['identity-callback', 'contestant-admin', 'account-access']) {
+    for (const fn of ['identity-callback', 'contestant-admin', 'account-access', 'voter-session']) {
       expect(map).toContain(fn);
     }
 

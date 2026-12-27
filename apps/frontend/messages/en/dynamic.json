@@ -151,8 +151,12 @@
       "title": "Take Part in User Survey"
     },
     "voterAppNotAccessible": {
-      "content": "The Election Compass has not been released yet. Please return to this address when it becomes available.",
-      "title": "Sorry, the Election Compass has not been released yet"
+      "content": "Voters cannot use the Election Compass at the moment.",
+      "title": "Sorry, the Election Compass is not open"
+    },
+    "voterAppFull": {
+      "content": "The Election Compass has had as many visitors as it can take. It takes no more visitors for now.",
+      "title": "Sorry, the Election Compass is full"
     }
   }
 }

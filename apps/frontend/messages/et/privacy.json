@@ -60,6 +60,7 @@
         "gated": "Rakenduse kasutamist mõõdetakse samal viisil valijate rakenduses, kandidaatide ja erakondade rakenduses ning haldusvaates. Kasutustingimustega nõustudes lubad koguda kasutusandmeid selle kohta, kuidas sa kandidaatide ja erakondade rakendust kasutad, kui sa ei märgi tingimuste all olevat kasti. Lehevaatamisi loendatakse ilma tunnuseta, nagu privaatsuslehel kirjeldatud. Sinu valik kehtib ainult selles brauseris avatud kandidaatide ja erakondade rakenduse kohta ja sa saad seda hiljem privaatsuslehel muuta."
       },
       "title": "Kasutusandmed"
-    }
+    },
+    "visitCount": "Rakendus võib loendada, mitu korda seda külastatakse, olenemata sellest, mida sa kasutusandmete kohta valid. Salvestatakse ainult arv, mitte midagi sinu kohta. Küpsis, mis ei sisalda sinu kohta mingit teavet, mäletab kuni brauseri sulgemiseni, et külastus on loendatud."
   }
 }

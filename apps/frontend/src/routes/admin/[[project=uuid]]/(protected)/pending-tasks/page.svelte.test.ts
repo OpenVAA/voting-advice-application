@@ -8,6 +8,8 @@ import { groupRow, nameChangeRow, provisionalRow, unconfirmedRow } from '#lib/ad
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import type { PendingTask, PendingTasksPage } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
+import type * as PendingTaskComponents from '#lib/admin/pendingTasks/components/index.ts';
+import type { UploadPartyImage } from '#lib/admin/pendingTasks/components/index.ts';
 import type { ResolveRights } from '#lib/admin/pendingTasks/resolveRights.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -25,6 +27,9 @@ const context = {
 const mocks = vi.hoisted(() => ({
   refreshAll: vi.fn(async () => undefined),
   applyAction: vi.fn(),
+  postAction: vi.fn(),
+  /** The upload the page gives its resolve dialog. */
+  uploadImage: undefined as UploadPartyImage | undefined,
   /** The enhance callback of the last enhanced form, and the form. */
   enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
 }));
@@ -35,6 +40,17 @@ vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => 
 vi.mock('#layouts/main/index.ts', () => ({
   MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
 }));
+vi.mock('#lib/admin/utils/postAction.ts', () => ({ postAction: mocks.postAction }));
+vi.mock('#lib/admin/pendingTasks/components/index.ts', async (importOriginal) => {
+  const original = await importOriginal<typeof PendingTaskComponents>();
+  return {
+    ...original,
+    ResolveRequestDialog: (...[anchor, props]: Parameters<typeof original.ResolveRequestDialog>) => {
+      mocks.uploadImage = props.onUploadImage;
+      return original.ResolveRequestDialog(anchor, props);
+    }
+  };
+});
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), refreshAll: mocks.refreshAll }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/pending-tasks') } }));
 vi.mock('$app/forms', () => ({
@@ -332,6 +348,23 @@ describe('the pending-tasks page', () => {
     const names = render(namesOnly, [nameChangeRow('r1')], 'name-change');
     expect(byTestId(names, 'admin-pending-tasks-read-only')).toBeNull();
     expect(names.querySelectorAll('input[type="checkbox"]').length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['saved', { type: 'success', status: 200, data: { type: 'saved', version: 'v2' } }],
+    ['storage-full', { type: 'failure', status: 422, data: { type: 'error', reason: 'storage-full' } }],
+    ['failed', { type: 'failure', status: 409, data: { type: 'error' } }],
+    ['failed', null]
+  ])("answers the upload of a created party's logo with %s for %j", async (outcome, answer) => {
+    render(true);
+    mocks.postAction.mockResolvedValueOnce(answer);
+    const image = new File(['x'], 'logo.png', { type: 'image/png' });
+    await expect(mocks.uploadImage?.('org-1', 'v1', image)).resolves.toBe(outcome);
+    expect(mocks.postAction).toHaveBeenLastCalledWith('uploadPartyImage', {
+      id: 'org-1',
+      expectedVersion: 'v1',
+      image
+    });
   });
 
   it('says when an unconfirmed party is itself not confirmed, with a link to its page', () => {

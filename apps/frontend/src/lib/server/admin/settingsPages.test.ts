@@ -37,6 +37,8 @@ function writerWith(overrides: Partial<Record<keyof SettingsWriter, unknown>> = 
     })),
     getEnabledFeatures: vi.fn(async () => ({ type: 'success', features: ['llm'] })),
     getPrimaryHost: vi.fn(async () => ({ type: 'failure' })),
+    getProjectEntitlements: vi.fn(async () => ({ type: 'failure' })),
+    projectId: 'project-1',
     saveAppSettings: vi.fn(async () => ({ type: 'saved' })),
     saveProjectSettings: vi.fn(async () => ({ type: 'saved' })),
     ...overrides
@@ -119,6 +121,36 @@ describe('loadSettingsGroup', () => {
     expect(data?.account).toEqual({ status: 'active', features: ['llm'], host: null });
   });
 
+  describe('the time the plan gives the apps', () => {
+    const PAST = '2020-01-01T00:00:00Z';
+    const FUTURE = '2999-01-01T00:00:00Z';
+    const NEITHER = { voters: false, contestants: false };
+
+    async function timeOverOf(id: string, answer: unknown): Promise<unknown> {
+      const writer = writerWith({ getProjectEntitlements: vi.fn(async () => answer) });
+      return (await loadSettingsGroup(writer, ADMIN, id))?.timeOver;
+    }
+
+    it.each([
+      [PAST, PAST, false, { voters: true, contestants: true }],
+      [PAST, PAST, true, { voters: false, contestants: true }],
+      [FUTURE, FUTURE, false, NEITHER],
+      [null, null, false, NEITHER]
+    ])('is over by the dates: voters %s, contestants %s, protected %s', async (voters, contestants, held, timeOver) => {
+      const entitlements = { voters_close_at: voters, contestants_close_at: contestants, protected: held };
+      for (const id of ['project', 'access'])
+        expect(await timeOverOf(id, { type: 'success', entitlements })).toEqual(timeOver);
+    });
+
+    it('is not over when the read fails or is refused, and is not read for another group', async () => {
+      expect(await timeOverOf('project', { type: 'failure' })).toEqual(NEITHER);
+      expect(await timeOverOf('access', { type: 'forbidden' })).toEqual(NEITHER);
+      const writer = writerWith();
+      expect((await loadSettingsGroup(writer, ADMIN, 'matching'))?.timeOver).toEqual(NEITHER);
+      expect(writer.getProjectEntitlements).not.toHaveBeenCalled();
+    });
+  });
+
   it.each(['project', 'matching'])('reads the rows of a group once: %s', async (id) => {
     const writer = writerWith();
     await loadSettingsGroup(writer, ADMIN, id);
@@ -187,6 +219,15 @@ describe('saveSettings', () => {
     expect(await saveSettings(writer, 'header', form, ['en'])).toMatchObject({ status: 400 });
     form.set('expectedVersion', '{');
     expect(await saveSettings(writer, 'matching', form, ['en'])).toMatchObject({ status: 400 });
+  });
+
+  it('answers a save past the contestant limit as one of its own', async () => {
+    const writer = writerWith({ saveAppSettings: vi.fn(async () => ({ type: 'contestant-limit' })) });
+    const form = await formOf(writer, 'matching', { ...MATCHING, 'matching.minimumAnswers': 8 });
+    expect(await saveSettings(writer, 'matching', form, ['en'])).toMatchObject({
+      status: 422,
+      data: { type: 'contestant-limit' }
+    });
   });
 
   it('answers 403 when the database refuses the caller', async () => {

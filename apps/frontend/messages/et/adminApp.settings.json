@@ -53,8 +53,8 @@
         "intro": "Mida avaleht, sissejuhatus ja teabelehed näitavad ning kuidas videod algavad."
       },
       "header": {
-        "title": "Päis",
-        "intro": "Rakenduste ülariba nupud ja välimus."
+        "title": "Päis ja jalus",
+        "intro": "Rakenduste ülariba nupud ja välimus ning jaluse sisu."
       },
       "notifications": {
         "title": "Teated",
@@ -189,6 +189,9 @@
         "showHelp": "Näita abinuppu",
         "showShare": "Näita jagamisnuppu",
         "background": "Päise taust"
+      },
+      "footer": {
+        "showCredit": "Näita jaluses rida, et rakendus on tehtud OpenVAA-ga"
       },
       "notifications": {
         "voterApp": {
@@ -358,9 +361,15 @@
       "election": "Siin valitud valimisi enam ei ole. Vali teised või jäta valimata.",
       "fewNowhere": "Piir on määratud, kuid hoiatust ei näidata kusagil."
     },
+    "timeOver": {
+      "voters": "Sinu paketis valijate rakendusele antud aeg on lõppenud. Valijad ei saa seda avada, olenemata seadetest.",
+      "contestants": "Sinu paketis kandidaatidele ja erakondadele antud aeg on lõppenud. Nad ei saa midagi muuta, olenemata seadetest."
+    },
     "effects": {
       "title": "Kas salvestada need muudatused?",
       "open": "Nüüdsest saavad kõik rakendust kasutada ning näevad kinnitatud kandidaate ja erakondi ning avaldatud küsimusi.",
+      "openSuspended": "Valijad saavad rakendust kasutada, kui peatamine on lõppenud. Seni jääb see suletuks.",
+      "openTimeOver": "Valijad saavad rakendust kasutada, kui sellel on rohkem aega. Sinu paketi aeg on lõppenud ja seni jääb rakendus suletuks.",
       "close": "Valijad ei saa enam rakendust kasutada: nad näevad lehte, et see ei ole saadaval.",
       "localeRemoved": "Rakendusi ei pakuta enam selles keeles: {language}. Tekstid jäetakse alles ja tulevad tagasi, kui keele uuesti lisad.",
       "localeAdded": "Rakendusi pakutakse ka selles keeles: {language}. Tekste, mida selles keeles veel ei ole, näidatakse teises keeles.",
@@ -379,7 +388,8 @@
       "url": "Kirjuta aadress, mille alguses on https://.",
       "senderName": "Seda nime ei saa e-kirjadel kasutada. Kasuta tähti, numbreid ja tühikuid ning ole lühike.",
       "defaultLocale": "Vali üks pakutavatest keeltest.",
-      "surveyLink": "Kirjuta küsitluse link või ära vali ühtegi küsimise kohta."
+      "surveyLink": "Kirjuta küsitluse link või ära vali ühtegi küsimise kohta.",
+      "contestantLimit": "Midagi ei salvestatud, sest siis läheks arvesse rohkem kandidaate või erakondi, kui projekti pakett lubab. Eemalda need, mida vaja ei ole, või küsi juurde."
     },
     "account": {
       "title": "Määrab konto administraator",

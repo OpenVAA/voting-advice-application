@@ -457,8 +457,14 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
     }
   ],
   maintenance_shown: [
+    { why: 'no reason', input: withoutAttribute('maintenance_shown', 'reason'), path: 'attributes.reason' },
     {
-      why: 'an attribute',
+      why: 'a reason outside the three',
+      input: withAttributes('maintenance_shown', { reason: 'suspended' }),
+      path: 'attributes.reason'
+    },
+    {
+      why: 'a message',
       input: withAttributes('maintenance_shown', { message: 'Back soon' }),
       path: 'attributes.message'
     }
