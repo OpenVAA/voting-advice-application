@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { buildRoute } from './utils/buildRoute';
 import { TRANSLATIONS as T } from './utils/translations';
-import mockUsers from '../../backend/vaa-strapi/src/functions/mockData/mockUsers.json' assert { type: 'json' };
+import mockUsers from '../../backend/vaa-strapi/src/functions/mockData/mockUsers.json' with { type: 'json' };
 
 const LOCALE_EN = 'en';
 const LOCALE_FI = 'fi';
