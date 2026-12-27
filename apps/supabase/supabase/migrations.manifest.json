@@ -368,6 +368,10 @@
     {
       "file": "00091_entity_size_limits.sql",
       "sha256": "4b7473ea755f688f67a18efcef5bd9d803771c94af47f21308039c23e34dafd1"
+    },
+    {
+      "file": "00092_admin_upload_slot.sql",
+      "sha256": "d94ef1f5ac199d883dd56a2154e023c86b742ccfd3c0bc31644c9035a653588b"
     }
   ]
 }

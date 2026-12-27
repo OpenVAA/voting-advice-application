@@ -8,7 +8,7 @@
 BEGIN;
 
 SELECT
-  plan (17);
+  plan (19);
 
 SELECT
   create_test_data ();
@@ -358,6 +358,58 @@ SELECT
     1,
     'a new slot for a field replaces the earlier one'
   );
+
+-- A project locked to its editors: the editor is refused, an administrator acting through the editor is issued a slot.
+SELECT
+  reset_role ();
+
+INSERT INTO
+  public.app_settings (project_id, settings)
+VALUES
+  (
+    test_id ('project_a'),
+    '{"access": {"contestantEditing": "locked"}}'::jsonb
+  )
+ON CONFLICT (project_id) DO UPDATE
+SET
+  settings = public.app_settings.settings || '{"access": {"contestantEditing": "locked"}}'::jsonb;
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('candidate_a'),
+    test_user_grants ('candidate_a')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.request_upload_slot('candidate', %L, 'image', 'png')$$,
+      test_id ('candidate_a')
+    ),
+    '42501',
+    NULL,
+    'the editor is refused a slot while the project is locked'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_a'),
+    test_user_grants ('admin_a')
+  );
+
+SELECT
+  lives_ok (
+    format(
+      $$SELECT public.request_upload_slot('candidate', %L, 'image', 'png')$$,
+      test_id ('candidate_a')
+    ),
+    'an administrator of the project is issued a slot while it is locked'
+  );
+
+SELECT
+  reset_role ();
 
 SELECT
   *
