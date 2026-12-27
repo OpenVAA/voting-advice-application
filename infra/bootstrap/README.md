@@ -1597,11 +1597,11 @@ hand apply of this root that creates resources under the new key only.
 
 ## A deployment's tenant zone
 
-An entry of `deployments.auto.tfvars.json` may hold one more field, `tenant_zone`: a name strictly
-under the entry's `domain`, such as `vaa.<domain>`. It lets that deployment's deploy role request
+An entry of `deployments.auto.tfvars.json` may hold one more field, `tenant_zone`: the entry's
+`domain` itself or a name under it, such as `vaa.<domain>`. It lets that deployment's deploy role request
 the certificate name `*.<tenant_zone>`, change the wildcard records at that name and manage the
-viewer-host function. An entry without the field is unchanged, and a value that is not under the
-entry's own domain fails the plan. No tracked entry sets it.
+viewer-host function. An entry without the field is unchanged, and a value outside the
+entry's own domain fails the plan. The entry `saas` sets it to its domain.
 
 Adding the field to an existing entry is planned, checked and applied as in Step 11: the plan
 updates that entry's deploy role policies in place, and `check-bootstrap-plan.sh` passes without

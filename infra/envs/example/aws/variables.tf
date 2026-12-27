@@ -24,7 +24,7 @@ variable "domain" {
 }
 
 variable "tenant_zone" {
-  description = "The zone whose every subdomain the deployment also serves, a name strictly under domain; the frontend-service module holds its rule. Null for a deployment that serves domain alone. The deployment's Supabase root and its entry in the bootstrap root's deployment map take the same value."
+  description = "The zone whose every subdomain the deployment also serves, domain itself or a name under it; the frontend-service module holds its rule. Null for a deployment that serves domain alone. The deployment's Supabase root and its entry in the bootstrap root's deployment map take the same value."
   type        = string
   default     = null
 }

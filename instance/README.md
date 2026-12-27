@@ -25,9 +25,10 @@ instance/
 │   ├── lib/
 │   ├── nav.json
 │   └── ProjectSelection.svelte
-└── api/                     # API endpoints (see below)
-    ├── <endpoint>/server.ts
-    └── lib/
+├── api/                     # API endpoints (see below)
+│   ├── <endpoint>/server.ts
+│   └── lib/
+└── e2e/                     # a downstream's own Playwright specs, *.spec.ts
 ```
 
 Every part is optional. Add only the files and keys you change.
@@ -123,10 +124,13 @@ A deployment adds its own Admin App pages under `admin/`, without editing an ups
   and further modules of the page's own, is served at `/admin/[<project>/]ext/<page>`;
 - `admin/lib/` holds modules the pages share;
 - `admin/nav.json` lists up to 12 navigation entries, each `{ "page", "label", "icon" }`, with an
-  `ext.` message key as its label;
+  `ext.` message key as its label, and an optional `"severalProjects": true` for an entry drawn only
+  when the project selection offers more than one project;
 - `admin/ProjectSelection.svelte`, when present, is drawn at the top of the Admin menu.
 
-The pages import upstream code from `$extension` and `$extension-server` only. New static assets
+The pages import upstream code from `$extension` and `$extension-server` only, which
+`yarn assert:downstream-contract` checks in a deployment's own repository. Their unit tests build a
+configuration from `apps/frontend/vitest.downstream.ts`. New static assets
 go under `static/ext/`, and a project's own settings under the `ext` member of its stored
 settings. The rules of each surface, the public modules and the names upstream keeps free are in the
 developer guide's [Downstream contract](<https://github.com/OpenVAA/voting-advice-application/blob/main/apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md>)

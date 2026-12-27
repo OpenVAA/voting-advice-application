@@ -671,14 +671,30 @@ run "tenant_zone" {
   }
 }
 
-run "tenant_zone_refuses_the_domain_itself" {
+run "tenant_zone_at_the_domain_itself" {
   command = plan
 
   variables {
     tenant_zone = "staging.openvaa.org"
   }
 
-  expect_failures = [var.tenant_zone]
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_policy.deploy_edge.policy).Statement :
+      toset(flatten([s.Condition["ForAllValues:StringEquals"]["acm:DomainNames"]])) == toset(["staging.openvaa.org", "origin.staging.openvaa.org", "*.staging.openvaa.org"])
+      if contains(flatten([s.Action]), "acm:RequestCertificate")
+    ])
+    error_message = "With the zone at the domain itself acm:RequestCertificate must be limited to the frontend's two names and *.<domain>."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_policy.deploy_dns.policy).Statement :
+      toset(flatten([s.Condition["ForAllValues:StringLike"]["route53:ChangeResourceRecordSetsNormalizedRecordNames"]])) == toset(["staging.openvaa.org", "origin.staging.openvaa.org", "_*.staging.openvaa.org", "\\052.staging.openvaa.org"])
+      if contains(flatten([s.Action]), "route53:ChangeResourceRecordSets")
+    ])
+    error_message = "With the zone at the domain itself record changes must be limited to the frontend's names and the wildcard name of the domain."
+  }
 }
 
 run "tenant_zone_refuses_a_name_outside_the_domain" {

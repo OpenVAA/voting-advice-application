@@ -1,5 +1,5 @@
 /**
- * The two halves of the downstream contract guard, as functions the guard and its gate test share.
+ * The parts of the downstream contract guard, as functions the guard and its gate test share.
  *
  * - The surface: the lines describing every contract surface, generated from the code (the reserved names of
  *   `apps/frontend/extensionContract.js`, and the exports, component props and named writer methods of the two
@@ -7,11 +7,13 @@
  *   markers. The two sets must be equal.
  * - The reservations: the names upstream keeps free for a downstream. They hold only in upstream: a downstream
  *   checkout tracks exactly those paths, so it is recognised by its own marker and skipped.
+ * - The overlay's imports: in a downstream checkout, every import of its `instance/admin/` is one the contract allows.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { refusedImports } from './overlayImports.mjs';
 import { trackedFiles } from './text-guard.mjs';
 
 /** The contract page, relative to the repository root. */
@@ -34,9 +36,55 @@ const CONTRACT_MODULE = `${FRONTEND}/extensionContract.js`;
 export const GENERATED_TSCONFIG = `${FRONTEND}/node_modules/$app/tsconfig.json`;
 
 /** The writer methods the contract holds stable. */
-const NAMED_WRITER_METHODS = ['listPendingTasksAcross'];
-/** The exported object types whose members are guarded besides every `*Props` and `*Query` type. */
-const NAMED_MEMBER_TYPES = ['ProjectChoice', 'AdminNavEntry'];
+const NAMED_WRITER_METHODS = [
+  'addProjectSubdomain',
+  'createAccount',
+  'createProject',
+  'deleteAccountInvitation',
+  'deleteInvitation',
+  'deletePlan',
+  'deleteProject',
+  'getNominatedTypes',
+  'getProjectEntitlements',
+  'getProjectSettings',
+  'getQuestionAnswerCounts',
+  'getSubdomainAvailability',
+  'inviteAccountAdmin',
+  'inviteProjectMember',
+  'listAccountPeople',
+  'listAccounts',
+  'listCollectionRows',
+  'listPendingTasksAcross',
+  'listPlans',
+  'listProjectHistory',
+  'listProjectNews',
+  'listProjectPeople',
+  'listProjectsOverview',
+  'listProjectTemplates',
+  'listQuestionsAndCategories',
+  'listSupportTicketsAcross',
+  'mailAdminInvitation',
+  'removeProjectHost',
+  'renameAccount',
+  'renameProject',
+  'resumeAccount',
+  'resumeProject',
+  'revokeAccountAdmin',
+  'revokeGrant',
+  'savePlan',
+  'setAccountLimits',
+  'setPrimaryProjectHost',
+  'setProjectExtras',
+  'setProjectFeatures',
+  'setProjectPlan',
+  'setProjectStatus',
+  'setUpAccount',
+  'suspendAccount',
+  'suspendProject',
+  'withdrawProjectTemplate'
+];
+/** The exported object types whose members are guarded besides every `*Props`, `*Query` and `*Options` type. */
+const NAMED_MEMBER_TYPES = ['AccountLimits', 'AdminNavEntry', 'ProjectChoice'];
 
 /** The exact paths of a downstream's own files, which upstream never tracks. */
 const RESERVED_EXACT = [
@@ -58,14 +106,15 @@ const RESERVED_PATTERNS = [
  */
 
 /**
- * Run both halves of the guard.
+ * Run every part of the guard.
  * @param {{
  *   repoRoot: string,
  *   surfaceRoot?: string,
  *   readFile?: ReadOverride,
  *   shapeLines?: ReadonlyArray<string>
- * }} options - `repoRoot` is the checkout whose reservations are checked; `surfaceRoot` (default `repoRoot`) the one
- *   whose code and contract page are compared; `shapeLines` replaces the generated lines when the caller has them.
+ * }} options - `repoRoot` is the checkout whose reservations, or whose overlay's imports, are checked; `surfaceRoot`
+ *   (default `repoRoot`) the one whose code and contract page are compared; `shapeLines` replaces the generated lines
+ *   when the caller has them.
  * @returns {Promise<{ code: 0 | 1, out: Array<string> }>}
  */
 export async function runGuard({ repoRoot, surfaceRoot = repoRoot, readFile, shapeLines }) {
@@ -82,22 +131,20 @@ export async function runGuard({ repoRoot, surfaceRoot = repoRoot, readFile, sha
   const findings = surfaceFindings(generated, documented);
   const surfaceChanged = findings.length > 0;
   const tracked = trackedFiles({ repoRoot });
-  if (isDownstreamCheckout(tracked)) out.push(RESERVATIONS_SKIPPED);
-  else
-    findings.push(
-      ...reservationFindings({
-        repoRoot,
-        trackedFiles: tracked,
-        constants: await contractConstants(surfaceRoot, readFile)
-      })
-    );
+  const downstream = isDownstreamCheckout(tracked);
+  const constants = await contractConstants(surfaceRoot, readFile);
+  if (downstream) out.push(RESERVATIONS_SKIPPED);
+  findings.push(
+    ...(downstream ? overlayImportFindings : reservationFindings)({ repoRoot, trackedFiles: tracked, constants })
+  );
   out.push(...findings.map((finding) => `downstream_contract: ${finding}`));
   if (findings.length > 0) {
-    out.push(
-      surfaceChanged
-        ? `downstream_contract: ${findings.length} finding(s). A changed surface is a documented change: update ${CONTRACT_PAGE} (\`node scripts/assert-downstream-contract.mjs --print\` prints the block).`
-        : `downstream_contract: ${findings.length} finding(s). Upstream keeps these names free for a downstream; see ${CONTRACT_PAGE}.`
-    );
+    const remedy = surfaceChanged
+      ? `A changed surface is a documented change: update ${CONTRACT_PAGE} (\`node scripts/assert-downstream-contract.mjs --print\` prints the block).`
+      : downstream
+        ? `An overlay file imports only the public modules, the framework and the overlay's own files; see ${CONTRACT_PAGE}.`
+        : `Upstream keeps these names free for a downstream; see ${CONTRACT_PAGE}.`;
+    out.push(`downstream_contract: ${findings.length} finding(s). ${remedy}`);
     return { code: 1, out };
   }
   out.push(`downstream_contract: ${generated.length} surface line(s) match ${CONTRACT_PAGE}.`);
@@ -176,12 +223,17 @@ export async function contractShapeLines({ repoRoot, readFile }) {
     const moduleSymbol = source && checker.getSymbolAtLocation(source);
     if (!source || !moduleSymbol) throw new Error(`${path.relative(repoRoot, file)} could not be read as a module.`);
     /**
-     * A type as the compiler prints it; a union's members are sorted, because the compiler orders them by creation,
+     * A type as the compiler prints it; the members of a union, or of an array's union, are sorted, because the compiler orders them by creation,
      * which a change elsewhere in the program can shift.
      * @param {import('typescript').Type} type
      * @returns {string}
      */
     function print(type) {
+      const [element] = checker.isArrayType(type)
+        ? checker.getTypeArguments(/** @type {import('typescript').TypeReference} */ (type))
+        : [];
+      if (element?.isUnion() && !element.aliasSymbol)
+        return `${type.symbol.name === 'ReadonlyArray' ? 'readonly ' : ''}(${print(element)})[]`;
       if (!type.isUnion() || type.aliasSymbol) return checker.typeToString(type, source, flags);
       const members = type.types.map((member) => {
         const text = checker.typeToString(member, source, flags);
@@ -206,10 +258,12 @@ export async function contractShapeLines({ repoRoot, readFile }) {
       lines.push(`module ${moduleName} export type ${exported.name}: ${print(declared)}`);
       const kind = exported.name.endsWith('Props')
         ? 'props'
-        : exported.name.endsWith('Query') || NAMED_MEMBER_TYPES.includes(exported.name)
+        : /(Query|Options)$/.test(exported.name) || NAMED_MEMBER_TYPES.includes(exported.name)
           ? 'type'
           : undefined;
       if (kind) lines.push(...memberLines(ts, checker, print, source, kind, exported.name, declared));
+      if (exported.name.endsWith('Outcome') && declared.isUnion())
+        lines.push(...declared.types.map((arm) => `outcome ${exported.name}: ${print(arm)}`));
       if (exported.name === 'AdminWriter') {
         for (const method of NAMED_WRITER_METHODS) {
           const property = declared.getProperty(method);
@@ -398,6 +452,28 @@ export function reservationFindings({ repoRoot, trackedFiles, constants }) {
       `reservations: static: ${staticDir} exists; new downstream assets are served from /${staticDirName}/`
     );
   return findings;
+}
+
+/**
+ * The imports of a downstream's `instance/admin/` files that the contract refuses, each as a finding naming the file
+ * and the import.
+ * @param {{ repoRoot: string, trackedFiles: ReadonlyArray<string>, constants: Record<string, unknown> }} options
+ * @returns {Array<string>}
+ */
+export function overlayImportFindings({ repoRoot, trackedFiles, constants }) {
+  const adminDir = `instance/${constants.ADMIN_EXTENSION_DIR}/`;
+  const publicModules = /** @type {{ client: string, server: string }} */ (constants.PUBLIC_MODULES);
+  return refusedImports({
+    overlayDir: path.join(repoRoot, 'instance'),
+    files: trackedFiles
+      .filter((file) => file.startsWith(adminDir) && /\.(ts|svelte)$/.test(file))
+      .map((file) => path.join(repoRoot, file))
+      .filter((file) => existsSync(file)),
+    publicModules: Object.values(publicModules),
+    frameworkImports: /** @type {ReadonlyArray<string>} */ (constants.ALLOWED_FRAMEWORK_IMPORTS)
+  }).map(
+    ({ file, specifier }) => `imports: instance/${file} imports '${specifier}', which the contract does not allow`
+  );
 }
 
 /**

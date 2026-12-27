@@ -6,7 +6,7 @@
 #
 # How it checks. Two parts, one status. Once the prerequisites below hold, both parts always run, so one report shows both.
 #   History. The versions of the manifest are the five digits that begin each migrations[].file, in the manifest's order. They must equal, as an ordered list, the versions in supabase_migrations.schema_migrations (column `version`, in order), read with psql over the connection the PG* variables give. A version that is on one side only is named. A database without that table has no history, and every version of the manifest is then reported.
-#   Schema. `supabase db diff` builds a shadow database from the work directory's supabase/migrations and compares the target with it. The target is given to the CLI as an address, `--remote=<address>`, built from PGUSER, PGHOST, PGPORT and PGDATABASE, with PGSSLMODE, PGSSLROOTCERT and PGCONNECT_TIMEOUT as its sslmode, sslrootcert and connect_timeout parameters, so the CLI reaches the database psql reads and verifies its server as psql does. The address holds no password; the CLI reads PGPASSWORD, or the file PGPASSFILE names, as psql does. Every other PG* variable is removed from the CLI's environment, because the CLI applies them to its connection to the shadow database too, where a PGSSLMODE that requires TLS fails: the shadow database offers none. PGPASSWORD and PGPASSFILE stay, because the CLI gives that connection a password of its own, which they do not override. The script selects the CLI's text output, in which a database that equals its migrations gives no standard output at all. It writes that output to a file and tests the file's size: any byte is drift, and the file, the SQL that would turn the migrations' schema into the database's, is printed. An empty file counts as clean only when the CLI also says `No schema changes found`.
+#   Schema. `supabase db diff` builds a shadow database from the work directory's supabase/migrations and compares the target with it. The target is given to the CLI as an address, `--remote=<address>`, built from PGUSER, PGHOST, PGPORT and PGDATABASE, with PGSSLMODE, PGSSLROOTCERT and PGCONNECT_TIMEOUT as its sslmode, sslrootcert and connect_timeout parameters, so the CLI reaches the database psql reads and verifies its server as psql does. The address holds no password; the CLI reads PGPASSWORD, or the file PGPASSFILE names, as psql does. Every other PG* variable is removed from the CLI's environment, because the CLI applies them to its connection to the shadow database too, where a PGSSLMODE that requires TLS fails: the shadow database offers none. PGPASSWORD and PGPASSFILE stay, because the CLI gives that connection a password of its own, which they do not override. The script selects the CLI's text output, in which a database that equals its migrations gives no standard output at all. It writes that output to a file: any output is drift, and the file, the SQL that would turn the migrations' schema into the database's, is printed. The one exception is the CLI's notice that it leaves out privileges on server parameters, when that notice is all the file holds. An empty file, or one that holds that notice alone, counts as clean only when the CLI also says `No schema changes found`.
 #
 # The output format is selected because the CLI detects its caller. Called by an agent it answers in JSON, and standard output is then never empty; `--agent no --output-format text` gives every caller the same output.
 #
@@ -17,7 +17,8 @@
 #   - Column privileges: a GRANT or REVOKE that names columns.
 #   - A comment.
 #   - Role settings: ALTER ROLE ... SET.
-# A table privilege and a policy whose USING expression was changed are reported. The four above are compared between migrations/ and schema/ by apps/supabase/scripts/check-schema-equivalence.sh, in two built databases. On a deployed database only a probe that queries the catalog sees them, and this script is not that probe. The history part compares versions only: a migration whose file was edited after it was applied keeps its version, and the edit is found only as far as it changed something the diff sees.
+#   - Privileges on server parameters: GRANT SET ON PARAMETER. The CLI says on standard output that it leaves them out; the notice alone is no drift.
+# A table privilege and a policy whose USING expression was changed are reported. The first four above are compared between migrations/ and schema/ by apps/supabase/scripts/check-schema-equivalence.sh, in two built databases. On a deployed database only a probe that queries the catalog sees them, and this script is not that probe. The history part compares versions only: a migration whose file was edited after it was applied keeps its version, and the edit is found only as far as it changed something the diff sees.
 #
 # deploy.yml runs this check through infra/scripts/push-migrations.sh, against the linked project, after each migration push, with PGSSLMODE=verify-full and the Supabase root as PGSSLROOTCERT; an operator can also run it by hand.
 #
@@ -48,8 +49,8 @@
 #   5. For `--target linked`: the work directory is linked to the project. The link is the identity prerequisite 4 checks the PG* variables against; the CLI reaches the database over the PG* address, not over the link.
 #
 # Exit codes -- the caller must be able to branch on the status alone:
-#   0:  both parts hold: the history equals the manifest and the diff is empty
-#   1:  drift: the history differs from the manifest, or the diff is not empty, or both. Every finding is printed. A part that found drift decides the status even when the other part could not run
+#   0:  both parts hold: the history equals the manifest and the diff is empty or holds that notice alone
+#   1:  drift: the history differs from the manifest, or the diff holds more than that notice, or both. Every finding is printed. A part that found drift decides the status even when the other part could not run
 #   2:  the check could not run, and no part found drift: a usage error, a manifest that is missing or cannot be read, a missing tool, a connection that is not the target's, or psql or the CLI failing
 #   130:  interrupted (SIGINT/SIGTERM/SIGHUP). Never 0.
 
@@ -76,6 +77,9 @@ DEFAULT_WORKDIR="apps/supabase"
 HISTORY_TABLE="supabase_migrations.schema_migrations"
 # What the CLI writes to standard error when the diff is empty.
 NO_CHANGE_LINE="No schema changes found"
+# The CLI's notice on standard output about a difference its diff engine leaves out, and the lines the notice is made of, each opened by a mark that depends on the terminal. A hosted project's parameter privileges are the platform's and no migration writes them, so that kind alone is admitted.
+ADMITTED_NOTICE="does not manage these PostgreSQL object kinds: parameter ACL. Changes to these objects are omitted"
+NOTICE_LINE='^(\||!|•|│|▲|●)( |$)'
 # A connection attempt that gets no answer must end, or the check never returns a status.
 DEFAULT_CONNECT_TIMEOUT=15
 
@@ -330,6 +334,11 @@ fi
 schema_result=0
 cli_status=0
 
+# True when the diff is empty and standard output holds nothing but the admitted notice.
+only_admitted_notice() {
+  grep -q -F -- "$NO_CHANGE_LINE" "$DIFF_LOG" && grep -q -F -- "$ADMITTED_NOTICE" "$DIFF_SQL" && ! grep -q -v -E -- "$NOTICE_LINE" "$DIFF_SQL"
+}
+
 note "schema: running supabase db diff --remote=<the PG* address>; this starts a shadow database and can take a minute"
 # Started in the background and waited for, so that a signal reaches the trap while the CLI runs. `env` replaces itself with the CLI, so CLI_PID is the CLI's.
 env ${CLI_UNSET[@]+"${CLI_UNSET[@]}"} "$CLI" db diff "--remote=$DB_URL" --workdir "$WORKDIR" --agent no --output-format text </dev/null >"$DIFF_SQL" 2>"$DIFF_LOG" &
@@ -341,6 +350,8 @@ if [ "$cli_status" -ne 0 ]; then
   schema_result=2
   say "schema: COULD NOT RUN -- supabase db diff exited $cli_status"
   print_redacted "$DIFF_LOG" >&2 || true
+elif only_admitted_notice; then
+  say "schema: holds, apart from privileges on server parameters, which the platform sets"
 elif [ -s "$DIFF_SQL" ]; then
   if [ "$(head -c 1 "$DIFF_SQL")" = "{" ]; then
     schema_result=2
@@ -368,5 +379,5 @@ if [ "$history_result" -eq 2 ] || [ "$schema_result" -eq 2 ]; then
   say "COULD NOT RUN -- a part of the check did not run, so finding no drift is not a clean result"
   exit 2
 fi
-say "CLEAN -- the history equals the manifest and the diff is empty"
+say "CLEAN -- the history equals the manifest and the schema holds"
 exit 0

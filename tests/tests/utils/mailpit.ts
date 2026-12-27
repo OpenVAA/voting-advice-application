@@ -1,7 +1,7 @@
 /**
- * The mail catcher's REST API: a search, one message by id, and one message's headers.
+ * The mail catcher's REST API: a search, one message by id, one message's headers, and the deletion of messages.
  *
- * Every read throws on a failed answer, so a caller that concludes something from a mail's absence never takes an unreadable catcher for an empty one.
+ * Every request throws on a failed answer, so a caller that concludes something from a mail's absence never takes an unreadable catcher for an empty one.
  */
 
 /** The address of the Mailpit REST API, started by `supabase start` from the `[local_smtp]` section of `config.toml`. Overridden by the `MAILPIT_URL` environment variable. */
@@ -38,6 +38,20 @@ export interface MailpitMessage extends MailpitMessageSummary {
 export class MailpitStatusError extends Error {}
 
 /**
+ * One request to the API.
+ *
+ * @param route - The route under `/api/v1/`.
+ * @param what - What is asked, named in an error.
+ * @param init - The request's method, headers and body; a plain read when omitted.
+ * @throws MailpitStatusError naming the status when the answer is not 2xx.
+ */
+async function request(route: string, what: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(`${MAILPIT_URL}/api/v1/${route}`, init);
+  if (!response.ok) throw new MailpitStatusError(`the mail catcher answered status ${response.status} to ${what}`);
+  return response;
+}
+
+/**
  * One read of the API.
  *
  * @param route - The route under `/api/v1/`.
@@ -45,9 +59,7 @@ export class MailpitStatusError extends Error {}
  * @throws MailpitStatusError naming the status when the answer is not 2xx.
  */
 async function read(route: string, what: string): Promise<unknown> {
-  const response = await fetch(`${MAILPIT_URL}/api/v1/${route}`);
-  if (!response.ok) throw new MailpitStatusError(`the mail catcher answered status ${response.status} to ${what}`);
-  return response.json();
+  return (await request(route, what)).json();
 }
 
 /**
@@ -79,4 +91,19 @@ export async function readMessage(id: string): Promise<MailpitMessage> {
  */
 export async function messageHeaders(id: string): Promise<Record<string, Array<string>>> {
   return (await read(`message/${id}/headers`, 'a header read')) as Record<string, Array<string>>;
+}
+
+/**
+ * Deletes messages.
+ *
+ * @param ids - The messages' ids. With none nothing is asked, because the catcher reads an empty list as every message.
+ * @throws MailpitStatusError when the answer is not 2xx.
+ */
+export async function deleteMessages(ids: Array<string>): Promise<void> {
+  if (ids.length === 0) return;
+  await request('messages', 'a deletion', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ IDs: ids })
+  });
 }

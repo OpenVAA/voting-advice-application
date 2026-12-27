@@ -126,6 +126,15 @@ export class CleanFixture {
     );
   }
 
+  /** An Edge Function dispositioned as needing a project term, invoked without one for an operation listed in `PROJECTLESS_OPERATIONS`, which names a row instead. */
+  projectlessOperationInvocation(): Promise<unknown> {
+    return invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('account-access', {
+        body: { operation: 'mail-admin-invitation', invitationId: 'i' }
+      })
+    );
+  }
+
   /** A client call that reaches no table at all. It is the near miss for the invocation and schema-hop rules: both must leave it alone, and it is committed so that stays measured rather than assumed. */
   nonTableClientCall(): Promise<unknown> {
     return this.supabase.auth.updateUser({ password: 'not-a-real-password' });
