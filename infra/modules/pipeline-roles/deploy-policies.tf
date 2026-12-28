@@ -432,6 +432,18 @@ data "aws_iam_policy_document" "deploy_edge" {
     }
   }
 
+  # The policy that adds the security headers at the edge. CloudFront gives it a generated ID and no tags, so its name can't limit the grant.
+  statement {
+    sid    = "ManageResponseHeadersPolicy"
+    effect = "Allow"
+    actions = [
+      "cloudfront:CreateResponseHeadersPolicy",
+      "cloudfront:UpdateResponseHeadersPolicy",
+      "cloudfront:DeleteResponseHeadersPolicy",
+    ]
+    resources = ["arn:aws:cloudfront::${var.aws_account_id}:response-headers-policy/*"]
+  }
+
   statement {
     sid       = "RequestTaggedCertificate"
     effect    = "Allow"
