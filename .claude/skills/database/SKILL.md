@@ -825,8 +825,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        next code.
      - **`OV020` to `OV023` are the content rules** (`532-content-rules.sql`), rules on what may be written
        beside who may write it, each asked by an AFTER trigger so that the permission, the row version and the
-       value checks answer first. `OV020` changes what stored answers mean without the request header
-       `x-openvaa-confirm: answers` (never accepted from a connected program); `OV021` publishes, or takes something
+       value checks answer first. `OV020` changes what stored answers mean, or rewords an answered question,
+       without the request header `x-openvaa-confirm: answers` (a connected program is refused the first with or
+       without it, and may do the second, which its preview warned of); a scope that gains an election or a
+       constituency the project does not have is `23503`; `OV021` publishes, or takes something
        from a published, question or category, with the JSON of the reasons as DETAIL, in the shape of
        `ReadinessReasonsSchema` of the frontend; `OV022` starts a job without the feature `llm`; `OV023` gives a
        project a locale outside `deployment_settings.supported_locales`, unchecked while that is NULL. The first
@@ -2606,6 +2608,8 @@ three Edge Function directories are `account-access`, `identity-callback` and
 **Updated 2026-12-27** (reading for programs): `00088_connected_program_reading.sql` adds the feature `connected_programs`, without which a program reaches nothing of a project, and `list_program_projects`. pgTAP: 125 files, 5745 tests, PASS. No other count was re-measured.
 
 **Updated 2026-12-27** (changes by programs): `00089_program_changes.sql` and `533-program-changes.sql` add `count_program_call`, `save_program_preview` and `apply_program_preview`; a connected program no longer calls `admin_import_project`, and changes no stored answer to an opinion question (`OV024`). pgTAP: 126 files, 5785 tests, PASS. No other count was re-measured.
+
+**Updated 2026-12-28** (the writer's own checks moved): `532-content-rules.sql` also sets the author of an admin job (`set_job_author`), checks scopes (`require_known_scope`) and asks to confirm a new wording (`question_reworded`), and `admin_save_mailing` takes only locales the project offers.
 
 **Updated 2026-12-28** (the review of connected programs): the restrictive read policy `program_reach` on eleven content tables, `private.purge_program_previews` and its hourly job, the calls of a program counted in `private.access_throttle`, `program_client_id` and `program_name` in the history, and `programs_on` in `list_program_projects` and `list_allowed_programs`. `merge_question_custom_data` is dropped. The trigger names of `531` to `533` begin with `enforce_`. All counts of Backend Overview were measured on this date, with the commands of the table of 2026-12-27:
 

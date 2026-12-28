@@ -124,13 +124,13 @@ New files go under `instance/static/ext/` and are served at `/ext/…`, beside e
 A downstream imports upstream code from two modules only:
 
 - **`$extension`** (client-safe): `t`; `getLocale`, the locale the page is shown in; `pickLocalized`, which picks a text stored by locale as the rest of the app does; `contactEmail`, the deployment's contact address, from the static settings; the lists `supportedLocales`, `FEATURE_KEYWORDS`, `PROJECT_STATUSES`, `PROJECT_AUDIT_ACTIONS` (the actions `listProjectHistory` can answer), `PLAN_LIMITS` and `PLAN_FEATURES`; `pageParam` and `searchParam`, which read a list's page and search text from its address, and `pageCount`, the number of its pages; `isCanonicalUuid`, whether a value is a uuid as the database writes it; `pendingTasksHref` and `supportTicketHref`, the addresses of a project's pending tasks and of one of its support tickets; the types `AdminExtensionPageProps`, `ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry`, `ExtensionMessageKey`, `AdminColumn` and `IconName`; and the components `AdminPage`, `AdminTable`, `CollectionList` (a filter bar, the table, its total and its pages in one), `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `CheckboxGroup` (which posts one `name` with a value for each box ticked), `SubdomainField` (which suggests a subdomain and says while typing whether it is free), `AdminDialog`, `ConfirmDialog`, `Button`, `Input`, `Select`, `Icon` and `Loading`, each with its `*Props` type. `Input` passes `maxlength` and `readonly` to its control, as it does `autocomplete` and `name`. The two addresses carry no locale prefix, for the reason given of `hrefFor` above: a link drawn with one must carry `data-sveltekit-reload`.
-- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `exportProject`, `importProject`, `previewProjectImport` and `copyProject`, `projectContentSchema`, `describeSettings` and `readSettings`, `listCommandsForPrograms`, `PREVIEWED_COMMANDS`, `readBearerCaller`, `readProjectLocales`, `PROJECT_COPY_PARTS`, `publishProjectTemplate` and `projectTemplateSource`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, `log`, `adminSignInLinkUrl` (the page where a person invited to the Admin App asks for a sign-in link, for an origin and a locale), `setupOffer` with its answer `SetupState` (whether the caller can set the project up with the setup wizard), the page sizes `ACCOUNTS_PAGE_SIZE`, `PENDING_TASKS_PAGE_SIZE`, `PROJECT_HISTORY_PAGE_SIZE`, `PROJECT_NEWS_PAGE_SIZE`, `PROJECT_PEOPLE_PAGE_SIZE` and `SUPPORT_TICKETS_PAGE_SIZE`, `AdminActionFailure`, the types `ProjectExportOptions`, `ProjectExportOutcome`, `ProjectImportNotice`, `ProjectImportOptions`, `ProjectImportOutcome`, `ProjectImportPreviewOutcome`, `ProjectImportPreviewRow`, `AnsweredQuestionChange`, `SettingDescription`, `SettingsGroupDescription`, `SettingsReadOutcome`, `CommandForProgram`, `BearerCaller`, `PreviewOutcome`, `ApplyPreviewOutcome`, `ProjectCopyFailure`, `ProjectCopyOptions`, `ProjectCopyPart`, `ProjectCopyPartOutcome`, `ProjectCopyResult`, `ProjectCopySource`, `PublishProjectTemplateOutcome` and `ProjectTemplateSourceOutcome`, and the argument and outcome types of the writer methods named below, which the block at the end lists. `exportProject` and `importProject` move the [content of a project](/developers-guide/admin-app#project-file) as one document. They take an admin writer and act on its project, so a writer made with `createAdminWriter({ fetch, client, projectId, … })` for each of two projects copies one into the other, under the caller's own permissions in both. An export counts the images, nominations and answers it leaves out. An import that is made, or that would write nothing, answers `notices`, each with its `code` and, for a notice of one row, the row's `kind` and `external_id`, and `leftOutLinks`, the number of stored links that the file's lists leave out. They are kept unless `removeLinks` is true. `previewProjectImport` takes the same document and writes nothing: it answers what would become of each row, with the changed values, the questions whose change only a person may confirm, the warnings about answered questions, the same notices and, as `command`, the payload of the Command that makes the import, or the same refusal as the import. The locales of the project it needs come from `readProjectLocales(projectId)`. `projectContentSchema` answers the document's JSON Schema. `describeSettings` answers the groups of the Settings pages with every setting's meaning, and `readSettings` the values of one group. `copyProject` copies the [set-up of a project](/developers-guide/admin-app#copying-a-project) in parts, from the project of one writer into that of another, and answers what became of each part.
+- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `exportProject`, `importProject`, `previewProjectImport` and `copyProject`, `projectContentSchema`, `describeSettings` and `readSettings`, `listCommandsForPrograms`, `PREVIEWED_COMMANDS`, `readBearerCaller`, `readProjectLocales`, `PROJECT_COPY_PARTS`, `publishProjectTemplate` and `projectTemplateSource`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, `log`, `adminSignInLinkUrl` (the page where a person invited to the Admin App asks for a sign-in link, for an origin and a locale), `setupOffer` with its answer `SetupState` (whether the caller can set the project up with the setup wizard), the page sizes `ACCOUNTS_PAGE_SIZE`, `PENDING_TASKS_PAGE_SIZE`, `PROJECT_HISTORY_PAGE_SIZE`, `PROJECT_NEWS_PAGE_SIZE`, `PROJECT_PEOPLE_PAGE_SIZE` and `SUPPORT_TICKETS_PAGE_SIZE`, `AdminActionFailure`, the types `ProjectExportOptions`, `ProjectExportOutcome`, `ProjectImportNotice`, `ProjectImportOptions`, `ProjectImportOutcome`, `ProjectImportPreviewOutcome`, `ProjectImportPreviewRow`, `EntityImportResult`, `AnsweredQuestionChange`, `SettingDescription`, `SettingsGroupDescription`, `SettingsReadOutcome`, `CommandForProgram`, `BearerCaller`, `PreviewOutcome`, `ApplyPreviewOutcome`, `ProjectCopyFailure`, `ProjectCopyOptions`, `ProjectCopyPart`, `ProjectCopyPartOutcome`, `ProjectCopyResult`, `ProjectCopySource`, `PublishProjectTemplateOutcome` and `ProjectTemplateSourceOutcome`, and the argument and outcome types of the writer methods named below, which the block at the end lists. `exportProject` and `importProject` move the [content of a project](/developers-guide/admin-app#project-file) as one document. They take an admin writer and act on its project, so a writer made with `createAdminWriter({ fetch, client, projectId, … })` for each of two projects copies one into the other, under the caller's own permissions in both. An export counts the images, nominations and answers it leaves out. An import that is made, or that would write nothing, answers `notices`, each with its `code` and, for a notice of one row, the row's `kind` and `external_id`, and `leftOutLinks`, the number of stored links that the file's lists leave out. They are kept unless `removeLinks` is true. `previewProjectImport` takes the same document and writes nothing: it answers what would become of each row, with the changed values, the questions whose change only a person may confirm, the warnings about answered questions, the same notices and, as `command`, the payload of the Command that makes the import, or the same refusal as the import. The locales of the project it needs come from `readProjectLocales(projectId)`. `projectContentSchema` answers the document's JSON Schema. `describeSettings` answers the groups of the Settings pages with every setting's meaning, and `readSettings` the values of one group. `copyProject` copies the [set-up of a project](/developers-guide/admin-app#copying-a-project) in parts, from the project of one writer into that of another, and answers what became of each part.
 
 Besides those two, a downstream file may import only the framework: `svelte`, `svelte/*`, `$app/*` and `@sveltejs/kit`. An endpoint may also import `@modelcontextprotocol/server`, with which a server of tools for connected programs is written, and `zod`. No other upstream module is a supported import. In a downstream checkout, `yarn assert:downstream-contract` reads every tracked `.ts` and `.svelte` file under `instance/admin/` and fails, naming the file and the import, on any import but these and a relative path inside `instance/`. It does not read the overlay's unit tests and end-to-end specs, which import test tools too. A downstream cannot add a package, because it cannot edit `package.json`.
 
 The repository's own `yarn typecheck` does not check the overlay's files. To check them, copy `tests/downstream-fixture/tsconfig.json` to `instance/tsconfig.json`, change each `../../` in it to `../`, and change the `include` entries `instance/**/*.ts` and `instance/**/*.svelte` to `**/*.ts` and `**/*.svelte`. Then run both commands from `apps/frontend`: `yarn typecheck`, which generates the types the configuration extends, and `npx svelte-check --tsconfig ../../instance/tsconfig.json`.
 
-The guarded depth: the exported names and printed types of both modules; every member of each exported `*Props`, `*Query` and `*Options` type and of `AccountLimits`, `AdminNavEntry` and `ProjectChoice`, with the DOM attributes a component passes through summarised by the framework types that declare them; every arm of each exported `*Outcome` type; and these methods of the writer, described in [the Admin App page](/developers-guide/admin-app):
+The guarded depth: the exported names and printed types of both modules; every member of each exported `*Props`, `*Query` and `*Options` type and of `AccountLimits`, `AdminNavEntry`, `EntityImportResult` and `ProjectChoice`, with the DOM attributes a component passes through summarised by the framework types that declare them; every arm of each exported `*Outcome` type; and these methods of the writer, described in [the Admin App page](/developers-guide/admin-app):
 
 - **Accounts:** `listAccounts`, `createAccount` (with the account's limits, when given), `renameAccount`, `setUpAccount`, `setAccountLimits`, `suspendAccount` (which can spare an account with a protected election) and `resumeAccount`.
 - **Plans:** `listPlans`, `savePlan`, `deletePlan`, `setProjectPlan`, `setProjectExtras` and `getProjectEntitlements`; `PLAN_LIMITS` and `PLAN_FEATURES` of `$extension` name what a plan can hold.
@@ -225,9 +225,9 @@ import { createAdminWriter, listCallerProjects } from '$extension-server';
 import { readQueueSummary } from '../../lib/queue.server';
 import type { RequestEvent } from '@sveltejs/kit';
 
-export async function load(event: RequestEvent) {
-  const writer = createAdminWriter({ fetch: event.fetch, locals: event.locals });
-  const [projects, queue] = await Promise.all([listCallerProjects({ locals: event.locals }), readQueueSummary(writer)]);
+export async function load({ fetch, locals }: RequestEvent) {
+  const writer = createAdminWriter({ fetch, locals });
+  const [projects, queue] = await Promise.all([listCallerProjects({ fetch, locals }), readQueueSummary(writer)]);
   // … maps both outcomes to what Page.svelte renders
 }
 
@@ -323,51 +323,51 @@ constant OVERLAY_DIR_VARIABLE = "OPENVAA_INSTANCE_DIR"
 constant PUBLIC_MODULES = {"client":"$extension","server":"$extension-server"}
 constant PUBLIC_MODULE_FILES = {"client":"src/lib/extension/index.ts","server":"src/lib/server/extension/index.ts"}
 constant VIRTUAL_MODULES = {"nav":"virtual:openvaa/admin-extension-nav","pages":"virtual:openvaa/admin-extension","server":"virtual:openvaa/admin-extension-server","endpoints":"virtual:openvaa/api-extension"}
-method SupabaseAdminWriter.addProjectSubdomain: (projectId: string, subdomain: string) => Promise<AddProjectSubdomainOutcome>
-method SupabaseAdminWriter.createAccount: (name: string, limits?: AccountLimits) => Promise<CreateAccountOutcome>
-method SupabaseAdminWriter.createProject: ({ accountId, name, defaultLocale, locales, subdomain }: CreateProjectOptions) => Promise<CreateProjectOutcome>
-method SupabaseAdminWriter.deleteAccountInvitation: (accountId: string, invitationId: string) => Promise<DeleteAccountInvitationOutcome>
-method SupabaseAdminWriter.deleteInvitation: (invitationId: string) => Promise<DeleteInvitationOutcome>
-method SupabaseAdminWriter.deletePlan: (key: string) => Promise<OperatorWriteOutcome>
-method SupabaseAdminWriter.deleteProject: (projectId: string) => Promise<DeleteProjectOutcome>
-method SupabaseAdminWriter.getNominatedTypes: () => Promise<{ type: "success"; nominated: Record<ResultsSection, boolean>; } | { type: "failure"; }>
-method SupabaseAdminWriter.getProjectEntitlements: (projectId: string) => Promise<ProjectEntitlementsOutcome>
-method SupabaseAdminWriter.getProjectSettings: () => Promise<{ type: "success"; project: ProjectSettings; } | { type: "failure"; }>
-method SupabaseAdminWriter.getQuestionAnswerCounts: () => Promise<AnswerCountsOutcome>
-method SupabaseAdminWriter.getSubdomainAvailability: (accountId: string, subdomain: string) => Promise<SubdomainAvailabilityOutcome>
-method SupabaseAdminWriter.inviteAccountAdmin: (accountId: string, email: string) => Promise<InviteAccountAdminOutcome>
-method SupabaseAdminWriter.inviteProjectMember: (role: "editor" | "admin", email: string, expiresAt?: string) => Promise<InviteProjectMemberOutcome>
-method SupabaseAdminWriter.listAccountPeople: (accountId: string) => Promise<AccountPeopleOutcome>
-method SupabaseAdminWriter.listAccounts: ({ accountId, q, page }: AccountsQuery) => Promise<AccountsOutcome>
-method SupabaseAdminWriter.listCollectionRows: (table: CollectionTable, columns: ReadonlyArray<string>) => Promise<CollectionRowsOutcome>
-method SupabaseAdminWriter.listPendingTasksAcross: ({ projectIds, kind, q, page }: PendingTasksAcrossQuery) => Promise<PendingTasksAcrossOutcome>
-method SupabaseAdminWriter.listPlans: () => Promise<PlansOutcome>
-method SupabaseAdminWriter.listProjectHistory: (projectId: string, page: number) => Promise<ProjectHistoryOutcome>
-method SupabaseAdminWriter.listProjectNews: (page: number) => Promise<ProjectNewsOutcome>
-method SupabaseAdminWriter.listProjectPeople: ({ scope, page }: ProjectPeopleQuery) => Promise<ProjectPeopleOutcome>
-method SupabaseAdminWriter.listProjectTemplates: () => Promise<ProjectTemplatesOutcome>
-method SupabaseAdminWriter.listProjectsOverview: ({ projectId, accountId, status, q, page }: ProjectsOverviewQuery) => Promise<ProjectsOverviewOutcome>
-method SupabaseAdminWriter.listQuestionsAndCategories: () => Promise<QuestionsAndCategoriesOutcome>
-method SupabaseAdminWriter.listSupportTicketsAcross: ({ projectIds, status, category, q, page }: SupportTicketsAcrossQuery) => Promise<SupportTicketsAcrossOutcome>
-method SupabaseAdminWriter.mailAdminInvitation: (invitationId: string, locale: string) => Promise<MailAdminInvitationOutcome>
-method SupabaseAdminWriter.removeProjectHost: (projectId: string, host: string) => Promise<ProjectHostOutcome>
-method SupabaseAdminWriter.renameAccount: (accountId: string, name: string) => Promise<RenameOutcome>
-method SupabaseAdminWriter.renameProject: (projectId: string, name: string) => Promise<RenameOutcome>
-method SupabaseAdminWriter.resumeAccount: (accountId: string, reason: string) => Promise<OperatorWriteOutcome>
-method SupabaseAdminWriter.resumeProject: (projectId: string, reason: string) => Promise<OperatorWriteOutcome>
-method SupabaseAdminWriter.revokeAccountAdmin: (accountId: string, grantId: string) => Promise<RevokeAccountAdminOutcome>
-method SupabaseAdminWriter.revokeGrant: (grantId: string) => Promise<RevokeGrantOutcome>
-method SupabaseAdminWriter.savePlan: ({ key, name, limits, features, is_default }: Omit<Plan, "projects">) => Promise<OperatorWriteOutcome>
-method SupabaseAdminWriter.setAccountLimits: (accountId: string, limits: AccountLimits) => Promise<OperatorWriteOutcome>
-method SupabaseAdminWriter.setPrimaryProjectHost: (projectId: string, host: string) => Promise<ProjectHostOutcome>
-method SupabaseAdminWriter.setProjectExtras: (projectId: string, key: string, { limits, features }: ProjectExtras) => Promise<SetProjectExtrasOutcome>
-method SupabaseAdminWriter.setProjectFeatures: (projectId: string, features: ReadonlyArray<string> | null) => Promise<SetProjectFeaturesOutcome>
-method SupabaseAdminWriter.setProjectPlan: (projectId: string, planKey: string | null) => Promise<OperatorWriteOutcome>
-method SupabaseAdminWriter.setProjectStatus: (projectId: string, status: ProjectStatus) => Promise<SetProjectStatusOutcome>
-method SupabaseAdminWriter.setUpAccount: ({ key, accountName, projectName, defaultLocale, locales, subdomain, adminEmail, accountAdminEmail, limits }: SetUpAccountOptions) => Promise<SetUpAccountOutcome>
-method SupabaseAdminWriter.suspendAccount: (accountId: string, reason: string, { spareProtected }?: { spareProtected?: boolean; }) => Promise<SuspendAccountOutcome>
-method SupabaseAdminWriter.suspendProject: (projectId: string, reason: string) => Promise<OperatorWriteOutcome>
-method SupabaseAdminWriter.withdrawProjectTemplate: (projectId: string) => Promise<OperatorWriteOutcome>
+method AdminWriter.addProjectSubdomain: (projectId: string, subdomain: string) => Promise<AddProjectSubdomainOutcome>
+method AdminWriter.createAccount: (name: string, limits?: AccountLimits) => Promise<CreateAccountOutcome>
+method AdminWriter.createProject: (options: CreateProjectOptions) => Promise<CreateProjectOutcome>
+method AdminWriter.deleteAccountInvitation: (accountId: string, invitationId: string) => Promise<DeleteAccountInvitationOutcome>
+method AdminWriter.deleteInvitation: (invitationId: string) => Promise<DeleteInvitationOutcome>
+method AdminWriter.deletePlan: (key: string) => Promise<OperatorWriteOutcome>
+method AdminWriter.deleteProject: (projectId: string) => Promise<DeleteProjectOutcome>
+method AdminWriter.getNominatedTypes: () => Promise<{ type: "success"; nominated: Record<ResultsSection, boolean>; } | { type: "failure"; }>
+method AdminWriter.getProjectEntitlements: (projectId: string) => Promise<ProjectEntitlementsOutcome>
+method AdminWriter.getProjectSettings: () => Promise<{ type: "success"; project: ProjectSettings; } | { type: "failure"; }>
+method AdminWriter.getQuestionAnswerCounts: () => Promise<AnswerCountsOutcome>
+method AdminWriter.getSubdomainAvailability: (accountId: string, subdomain: string) => Promise<SubdomainAvailabilityOutcome>
+method AdminWriter.inviteAccountAdmin: (accountId: string, email: string) => Promise<InviteAccountAdminOutcome>
+method AdminWriter.inviteProjectMember: (role: "editor" | "admin", email: string, expiresAt?: string) => Promise<InviteProjectMemberOutcome>
+method AdminWriter.listAccountPeople: (accountId: string) => Promise<AccountPeopleOutcome>
+method AdminWriter.listAccounts: (query: AccountsQuery) => Promise<AccountsOutcome>
+method AdminWriter.listCollectionRows: (collection: CollectionName, fields: ReadonlyArray<string>) => Promise<CollectionRowsOutcome>
+method AdminWriter.listPendingTasksAcross: (query: PendingTasksAcrossQuery) => Promise<PendingTasksAcrossOutcome>
+method AdminWriter.listPlans: () => Promise<PlansOutcome>
+method AdminWriter.listProjectHistory: (projectId: string, page: number) => Promise<ProjectHistoryOutcome>
+method AdminWriter.listProjectNews: (page: number) => Promise<ProjectNewsOutcome>
+method AdminWriter.listProjectPeople: (query: ProjectPeopleQuery) => Promise<ProjectPeopleOutcome>
+method AdminWriter.listProjectTemplates: () => Promise<ProjectTemplatesOutcome>
+method AdminWriter.listProjectsOverview: (query: ProjectsOverviewQuery) => Promise<ProjectsOverviewOutcome>
+method AdminWriter.listQuestionsAndCategories: () => Promise<QuestionsAndCategoriesOutcome>
+method AdminWriter.listSupportTicketsAcross: (query: SupportTicketsAcrossQuery) => Promise<SupportTicketsAcrossOutcome>
+method AdminWriter.mailAdminInvitation: (invitationId: string, locale: string) => Promise<MailAdminInvitationOutcome>
+method AdminWriter.removeProjectHost: (projectId: string, host: string) => Promise<ProjectHostOutcome>
+method AdminWriter.renameAccount: (accountId: string, name: string) => Promise<RenameOutcome>
+method AdminWriter.renameProject: (projectId: string, name: string) => Promise<RenameOutcome>
+method AdminWriter.resumeAccount: (accountId: string, reason: string) => Promise<OperatorWriteOutcome>
+method AdminWriter.resumeProject: (projectId: string, reason: string) => Promise<OperatorWriteOutcome>
+method AdminWriter.revokeAccountAdmin: (accountId: string, grantId: string) => Promise<RevokeAccountAdminOutcome>
+method AdminWriter.revokeGrant: (grantId: string) => Promise<RevokeGrantOutcome>
+method AdminWriter.savePlan: (plan: Omit<Plan, "projects">) => Promise<OperatorWriteOutcome>
+method AdminWriter.setAccountLimits: (accountId: string, limits: AccountLimits) => Promise<OperatorWriteOutcome>
+method AdminWriter.setPrimaryProjectHost: (projectId: string, host: string) => Promise<ProjectHostOutcome>
+method AdminWriter.setProjectExtras: (projectId: string, key: string, extras: ProjectExtras) => Promise<SetProjectExtrasOutcome>
+method AdminWriter.setProjectFeatures: (projectId: string, features: ReadonlyArray<string> | null) => Promise<SetProjectFeaturesOutcome>
+method AdminWriter.setProjectPlan: (projectId: string, planKey: string | null) => Promise<OperatorWriteOutcome>
+method AdminWriter.setProjectStatus: (projectId: string, status: ProjectStatus) => Promise<SetProjectStatusOutcome>
+method AdminWriter.setUpAccount: (options: SetUpAccountOptions) => Promise<SetUpAccountOutcome>
+method AdminWriter.suspendAccount: (accountId: string, reason: string, options?: { spareProtected?: boolean; }) => Promise<SuspendAccountOutcome>
+method AdminWriter.suspendProject: (projectId: string, reason: string) => Promise<OperatorWriteOutcome>
+method AdminWriter.withdrawProjectTemplate: (projectId: string) => Promise<OperatorWriteOutcome>
 module $extension export AdminDialog: LegacyComponentType
 module $extension export AdminPage: LegacyComponentType
 module $extension export AdminTable: LegacyComponentType
@@ -435,13 +435,13 @@ module $extension-server export adminFormAction: <TEvent extends RequestEvent, T
 module $extension-server export adminSignInLinkUrl: ({ origin, locale }: { origin: string; locale: string; }) => string
 module $extension-server export badInput: () => ActionFailure<{ type: "error"; error: string; }>
 module $extension-server export copyProject: ({ source, target, parts }: ProjectCopyOptions) => Promise<ProjectCopyResult>
-module $extension-server export createAdminWriter: (source: AdapterSource) => SupabaseAdminWriter
+module $extension-server export createAdminWriter: (source: AdapterSource) => AdminWriter
 module $extension-server export describeSettings: () => Array<SettingsGroupDescription>
 module $extension-server export exportProject: (writer: ProjectReadWriter, { locales, answers, addresses }: ProjectExportOptions) => Promise<ProjectExportOutcome>
 module $extension-server export forbidden: () => ActionFailure<{ type: "error"; error: string; }>
 module $extension-server export importProject: (writer: ProjectWriter, document: unknown, { locales, confirmed, removeLinks }: ProjectImportOptions) => Promise<ProjectImportOutcome>
 module $extension-server export internalError: (logPrefix: string, call: string) => ActionFailure<{ type: "error"; error: string; }>
-module $extension-server export listCallerProjects: (source: { locals: { supabase: SupabaseClient<SupabaseDatabase>; }; }) => Promise<UserProjectsOutcome>
+module $extension-server export listCallerProjects: (source: { fetch: Fetch; locals: { supabase: SupabaseClient<SupabaseDatabase>; }; }) => Promise<UserProjectsOutcome>
 module $extension-server export listCommandsForPrograms: () => Array<CommandForProgram>
 module $extension-server export log: { debug: (msg: string, fields?: Record<string, unknown> & { err?: unknown; }) => void; info: (msg: string, fields?: Record<string, unknown> & { err?: unknown; }) => void; warn: (msg: string, fields?: Record<string, unknown> & { err?: unknown; }) => void; error: (msg: string, fields?: Record<string, unknown> & { err?: unknown; }) => void; }
 module $extension-server export previewProjectImport: (writer: ProjectReadWriter, document: unknown, { locales, removeLinks }: Omit<ProjectImportOptions, "confirmed">) => Promise<ProjectImportPreviewOutcome>
@@ -459,7 +459,7 @@ module $extension-server export type AccountsOutcome: AccountsOutcome
 module $extension-server export type AccountsQuery: AccountsQuery
 module $extension-server export type AddProjectSubdomainOutcome: AddProjectSubdomainOutcome
 module $extension-server export type AdminActionFailure: AdminActionFailure
-module $extension-server export type AdminWriter: SupabaseAdminWriter
+module $extension-server export type AdminWriter: AdminWriter
 module $extension-server export type AnswerCountsOutcome: AnswerCountsOutcome
 module $extension-server export type AnsweredQuestionChange: AnsweredQuestionChange
 module $extension-server export type ApplyPreviewOutcome: ApplyPreviewOutcome
@@ -472,6 +472,7 @@ module $extension-server export type CreateProjectOutcome: CreateProjectOutcome
 module $extension-server export type DeleteAccountInvitationOutcome: DeleteAccountInvitationOutcome
 module $extension-server export type DeleteInvitationOutcome: DeleteInvitationOutcome
 module $extension-server export type DeleteProjectOutcome: DeleteProjectOutcome
+module $extension-server export type EntityImportResult: EntityImportResult
 module $extension-server export type InviteAccountAdminOutcome: InviteAccountAdminOutcome
 module $extension-server export type InviteProjectMemberOutcome: InviteProjectMemberOutcome
 module $extension-server export type MailAdminInvitationOutcome: MailAdminInvitationOutcome
@@ -627,7 +628,7 @@ outcome ProjectHostOutcome: { type: "not-changed"; }
 outcome ProjectHostOutcome: { type: "primary-host"; }
 outcome ProjectHostOutcome: { type: "success"; }
 outcome ProjectImportOutcome: { type: "failure"; }
-outcome ProjectImportOutcome: { type: "imported"; } & { created: number; updated: number; nominations: number; invited: number; codes: { type: "candidate" | "organization"; external_id: string; code: string; }[]; } & ProjectImportReport
+outcome ProjectImportOutcome: { type: "imported"; } & EntityImportResult & ProjectImportReport
 outcome ProjectImportOutcome: { type: "invalid"; issues: Array<ImportIssue>; }
 outcome ProjectImportOutcome: { type: "refused"; reason: Exclude<ImportEntitiesOutcome["type"], "imported" | "failure">; }
 outcome ProjectImportOutcome: { type: "refusedRows"; items: Array<RefusedRow>; }
@@ -963,6 +964,11 @@ type CreateProjectOptions.defaultLocale: string
 type CreateProjectOptions.locales?: string[] | undefined
 type CreateProjectOptions.name: string
 type CreateProjectOptions.subdomain?: string | undefined
+type EntityImportResult.codes: { type: ServedEntityType; external_id: string; code: string; }[]
+type EntityImportResult.created: number
+type EntityImportResult.invited: number
+type EntityImportResult.nominations: number
+type EntityImportResult.updated: number
 type PendingTasksAcrossQuery.kind?: "name-change" | "provisional" | "requested-alliance" | "requested-party" | "unconfirmed" | undefined
 type PendingTasksAcrossQuery.page: number
 type PendingTasksAcrossQuery.projectIds?: string[] | undefined
@@ -973,7 +979,7 @@ type ProjectChoice.name: string
 type ProjectChoice.status: "active" | "archived" | "suspended"
 type ProjectCopyOptions.parts: readonly ("organizations" | "questions" | "settings" | "structure" | "texts")[]
 type ProjectCopyOptions.source: ProjectCopySource
-type ProjectCopyOptions.target: SupabaseAdminWriter
+type ProjectCopyOptions.target: AdminWriter
 type ProjectExportOptions.addresses?: boolean | undefined
 type ProjectExportOptions.answers?: boolean | undefined
 type ProjectExportOptions.locales: readonly string[]
