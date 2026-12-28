@@ -292,7 +292,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small).** Adopt the time frames in `security/POLICY.md` § 6, and publish an SBOM with each release.
 
-**Status (2026-12-27): the time frames are written, not yet adopted; no SBOM.** `POLICY.md` § 6.2 and 6.5 state them. They take effect when the operator adopts the policy. The image is still built without an SBOM or provenance attestation.
+**Status (2026-12-28): the time frames are written, not yet adopted; an SBOM is written on every CI run.** `POLICY.md` § 6.2 and 6.5 state them. They take effect when the operator adopts the policy. `yarn sbom` (`scripts/write-sbom.mjs`) writes a CycloneDX 1.6 list of every resolved npm package, and the dependency audit job keeps it as the run's `sbom` artifact for 90 days. Open: it lists the JavaScript dependencies only, not the base image's packages, and the image carries no provenance attestation (the build turns both attestations off so that a deployment names one manifest by digest).
 
 ## F-026 Security events are not logged in one place or watched — Medium
 
