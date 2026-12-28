@@ -1,4 +1,5 @@
 import { log } from '@openvaa/app-shared';
+import { logSecurityEvent } from './securityEvent';
 import { admitSession } from './sessionAdmission';
 import type { GrantShape } from './roles';
 import type { SessionAdmissionContext, SessionAdmissionOutcome } from './sessionAdmission';
@@ -84,7 +85,10 @@ async function signIn({
 }): Promise<boolean> {
   try {
     const established = await context.signInWithInvitationCode({ code, password });
-    if (!established) log.debug(`${logLabel}: code sign-in refused`);
+    if (!established) {
+      log.debug(`${logLabel}: code sign-in refused`);
+      logSecurityEvent('code-sign-in-failed', logLabel);
+    }
     return established;
   } catch (e) {
     log.error(`${logLabel} failed: ${e instanceof Error ? e.message : String(e)}`);

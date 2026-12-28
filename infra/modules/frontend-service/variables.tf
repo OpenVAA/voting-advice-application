@@ -266,6 +266,18 @@ variable "managed_rules" {
   }
 }
 
+variable "security_event_alarm" {
+  description = "Refused sign-ins within five minutes above which the operator is mailed, on the deployment alert's topic. Null, the default, creates no alarm. Switching it on needs logs:PutMetricFilter, logs:DeleteMetricFilter, cloudwatch:PutMetricAlarm and cloudwatch:DeleteAlarms on the deploy role first."
+  type        = number
+  default     = null
+  nullable    = true
+
+  validation {
+    condition     = var.security_event_alarm == null ? true : var.security_event_alarm >= 1 && floor(var.security_event_alarm) == var.security_event_alarm
+    error_message = "security_event_alarm must be null or a whole number of at least 1."
+  }
+}
+
 variable "log_bucket" {
   description = "Name of the bucket of the audit-logging module, in this account and region. Set, the load balancer writes its access logs there under requests/ and the network its flow logs under network/. Both hold network addresses, which are personal data: add them to the record of processing. Null, the default, writes neither. Switching it on needs ec2:CreateFlowLogs, ec2:DeleteFlowLogs, ec2:DescribeFlowLogs, logs:CreateLogDelivery and logs:DeleteLogDelivery on the deploy role first."
   type        = string

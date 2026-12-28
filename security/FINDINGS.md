@@ -296,6 +296,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-026 Security events are not logged in one place or watched — Medium
 
+**Status: partly fixed on the audit branch, nothing applied.** `security/LOGGING.md` is the inventory. The server writes a `security-event` line for a refused, throttled or disallowed sign-in, and `frontend-service` can mail the operator above a threshold (`security_event_alarm`, off by default). Open: no log drain from Supabase, so a wrong second-factor code and a refused database request stay in Supabase's logs for the plan's period; no alarm on grant changes or a sign-in from a new place.
+
 **Fails:** ASVS V16.3.2; partial V16.1.1, V16.2.3, V16.3.1, V16.3.3, V16.4.3.
 
 **What.** The Edge Functions write careful structured lines, and the container's logs go to CloudWatch. But sign-ins and their failures are recorded only inside Supabase Auth, refused database requests leave no line anywhere the operator reads, there is no inventory of what is logged where and for how long, and the alarms cover availability only.
@@ -419,6 +421,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Fix (small).** Turn on secret scanning with push protection; require the CI checks and apply the rules to administrators; add CODEOWNERS for `apps/supabase`, `infra`, `.github` and `security`; pin every action by commit (Dependabot already updates them); add CodeQL; publish image provenance.
 
 ## F-038 The AWS reference deployment lacks audit logging and container hardening — Medium
+
+**Status: fixed in code on the audit branch, nothing applied.** The image runs as `node` and the task's root filesystem is read-only; the built server was run that way in the image's base and served its pages. `frontend-service` takes `managed_rules` (AWS's common and known-bad-inputs groups, `count` or `block`), `deletion_protection` and `log_bucket` (load balancer access logs and VPC flow logs), all off by default because each needs rights on the deploy role or costs money. The new module `audit-logging` makes the log bucket, which deletes after `retention_days`, and the account's trail. Open: no root calls the module, CloudFront writes no access log, and none of it has been applied to an account.
 
 **Fails:** CIS AWS Foundations (logging, monitoring), CIS Docker 4.1; SOC 2 CC7; ISO 27001 A.8.9, A.8.15.
 

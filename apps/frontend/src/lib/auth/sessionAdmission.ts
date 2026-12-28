@@ -1,5 +1,6 @@
 import { log } from '@openvaa/app-shared';
 import { hasAnyGrant } from './roles';
+import { logSecurityEvent } from './securityEvent';
 import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
 import type { GrantClaim, GrantShape } from './roles';
 
@@ -57,6 +58,7 @@ export async function admitSession({
   if (!hasAnyGrant(grants, allowedGrants)) {
     await context.auth.signOut({ scope: 'local' });
     log.debug(`${logLabel}: unauthorized user rejected at the app entry gate`);
+    logSecurityEvent('sign-in-not-allowed', logLabel);
     return { ok: false, status: 403, reason: 'grantNotAllowed' };
   }
 

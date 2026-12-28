@@ -620,6 +620,29 @@ any other entry of the map.
   which every workflow of that repository can read, and its deploy role trusts its branches by
   name, not an environment. The trigger branch is the only gate.
 
+## Hardening and logs
+
+The container runs as the image's unprivileged user `node`, and the task's root filesystem is
+read-only: the server writes no file. Four inputs of `modules/frontend-service` add the rest, each
+off by default because the deploy role lacks the rights it needs or because it costs money:
+
+| Input                  | What it adds                                                                                                                             | Deploy role needs first                                                                                                |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `managed_rules`        | AWS's common and known-bad-inputs rule groups on the distribution's web ACL, `count` or `block`. Start with `count` and read the metrics | The wafv2 actions `relay_rate_limit` needs                                                                             |
+| `deletion_protection`  | A load balancer that refuses to be deleted                                                                                               | Nothing                                                                                                                |
+| `log_bucket`           | The load balancer's access logs and the network's flow logs, in the bucket of `modules/audit-logging`                                    | `ec2:CreateFlowLogs`, `ec2:DeleteFlowLogs`, `ec2:DescribeFlowLogs`, `logs:CreateLogDelivery`, `logs:DeleteLogDelivery` |
+| `security_event_alarm` | A mail to the operator when more refused sign-ins than the threshold arrive within five minutes                                          | `logs:PutMetricFilter`, `logs:DeleteMetricFilter`, `cloudwatch:PutMetricAlarm`, `cloudwatch:DeleteAlarms`              |
+
+`modules/audit-logging` makes the account's log bucket, which deletes each object after
+`retention_days`, and one trail of the account's management events in every region. It is
+account-wide, so an operator's root calls it, not a deployment's pipeline root; no root of this
+repository calls it yet. [`security/LOGGING.md`](../security/LOGGING.md) lists every log, what it
+holds and how long it is kept.
+
+Not yet observed on AWS: the module and the four inputs have passed `terraform test` against mock
+providers only. A missing right shows as `AccessDenied` naming the action on the deploy job's apply;
+the remedy is the one under [Deploy role](#deploy-role).
+
 ## Adding a deployment
 
 ← guide: [Deployment § Adding a deployment from a downstream repository](https://openvaa.org/developers-guide/deployment#adding-a-deployment-from-a-downstream-repository)

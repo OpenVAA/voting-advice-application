@@ -1,4 +1,5 @@
 import { log } from '@openvaa/app-shared';
+import { logSecurityEvent } from './securityEvent';
 import { admitSession } from './sessionAdmission';
 import type { GrantShape } from './roles';
 import type { SessionAdmissionContext, SessionAdmissionOutcome } from './sessionAdmission';
@@ -44,7 +45,11 @@ export async function passwordLogin({
   const signInError = await signIn({ context, email, password });
   if (signInError) {
     log.error(`${logLabel} failed: ${signInError.message}`);
-    if (signInError.status === 429) return { ok: false, status: 429, reason: 'rateLimited' };
+    if (signInError.status === 429) {
+      logSecurityEvent('sign-in-throttled', logLabel);
+      return { ok: false, status: 429, reason: 'rateLimited' };
+    }
+    logSecurityEvent('sign-in-failed', logLabel);
     return { ok: false, status: 400, reason: 'invalidCredentials' };
   }
 

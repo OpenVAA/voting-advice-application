@@ -1340,6 +1340,52 @@ run "log_bucket_on" {
   }
 }
 
+run "security_event_alarm_off" {
+  command = apply
+
+  assert {
+    condition     = length(aws_cloudwatch_metric_alarm.security_events) == 0 && length(aws_cloudwatch_log_metric_filter.security_events) == 0
+    error_message = "With security_event_alarm unset the module must create no alarm and no metric filter."
+  }
+
+  assert {
+    condition     = [for s in jsondecode(aws_sns_topic_policy.deployments.policy).Statement : s.Sid] == ["DeploymentFailedRule"]
+    error_message = "With security_event_alarm unset only the deployment rule may publish to the topic."
+  }
+}
+
+run "security_event_alarm_on" {
+  command = apply
+
+  variables {
+    security_event_alarm = 20
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_log_metric_filter.security_events[0].pattern == "{ $.msg = \"security-event\" }"
+      && aws_cloudwatch_log_metric_filter.security_events[0].log_group_name == "/openvaa/test/frontend"
+    )
+    error_message = "The metric filter must count the server's security-event lines in the frontend's log group."
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.security_events[0].threshold == 20
+      && aws_cloudwatch_metric_alarm.security_events[0].period == 300
+      && aws_cloudwatch_metric_alarm.security_events[0].comparison_operator == "GreaterThanThreshold"
+      && aws_cloudwatch_metric_alarm.security_events[0].treat_missing_data == "notBreaching"
+      && aws_cloudwatch_metric_alarm.security_events[0].alarm_actions == toset([aws_sns_topic.deployments.arn])
+    )
+    error_message = "The alarm must fire above the threshold within five minutes and publish to the deployment topic."
+  }
+
+  assert {
+    condition     = [for s in jsondecode(aws_sns_topic_policy.deployments.policy).Statement : s.Sid] == ["DeploymentFailedRule", "SecurityEventAlarm"]
+    error_message = "With security_event_alarm set the alarm may publish to the topic too."
+  }
+}
+
 run "deletion_protection" {
   command = apply
 
