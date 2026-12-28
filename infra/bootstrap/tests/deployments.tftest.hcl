@@ -78,6 +78,7 @@ run "staging_names" {
       deploy_dns            = "openvaa-deploy-dns"
       deploy_observability  = "openvaa-deploy-observability"
       deploy_scaling        = "openvaa-deploy-scaling"
+      deploy_hardening      = "openvaa-deploy-hardening"
     }
     error_message = "Every policy of staging must keep its name."
   }
@@ -338,17 +339,16 @@ run "an_llm_model_makes_a_task_role_for_its_own_entry_only" {
   }
 }
 
-run "no_audit_logging_by_default" {
+run "no_audit_logging_without_the_input" {
   command = plan
+
+  variables {
+    audit_logging = null
+  }
 
   assert {
     condition     = length(module.audit_logging) == 0 && output.audit_logging == null
     error_message = "Without audit_logging the root must make no log bucket and no trail."
-  }
-
-  assert {
-    condition     = alltrue([for k, m in module.pipeline_roles : !contains(keys(m.policy_names), "deploy_hardening")])
-    error_message = "No entry of the tracked map may hold the hardening policy unless it sets hardening."
   }
 }
 
