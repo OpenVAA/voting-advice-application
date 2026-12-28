@@ -623,34 +623,52 @@ any other entry of the map.
 ## Hardening and logs
 
 The container runs as the image's unprivileged user `node`, and the task's root filesystem is
-read-only: the server writes no file. Four inputs of `modules/frontend-service` add the rest, each
-off by default because the deploy role lacks the rights it needs or because it costs money:
+read-only: the server writes no file. Four inputs of a deployment's AWS root add the rest, each off
+by default because it costs money. Three of them need `"hardening": true` in the deployment's entry
+of the bootstrap root's map, applied first: it attaches the policy `<prefix>-deploy-hardening` to
+the deploy role.
 
-| Input                  | What it adds                                                                                                                             | Deploy role needs first                                                                                                |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `managed_rules`        | AWS's common and known-bad-inputs rule groups on the distribution's web ACL, `count` or `block`. Start with `count` and read the metrics | The wafv2 actions `relay_rate_limit` needs                                                                             |
-| `deletion_protection`  | A load balancer that refuses to be deleted                                                                                               | Nothing                                                                                                                |
-| `log_bucket`           | The load balancer's access logs and the network's flow logs, in the bucket of `modules/audit-logging`                                    | `ec2:CreateFlowLogs`, `ec2:DeleteFlowLogs`, `ec2:DescribeFlowLogs`, `logs:CreateLogDelivery`, `logs:DeleteLogDelivery` |
-| `security_event_alarm` | A mail to the operator when more refused sign-ins than the threshold arrive within five minutes                                          | `logs:PutMetricFilter`, `logs:DeleteMetricFilter`, `cloudwatch:PutMetricAlarm`, `cloudwatch:DeleteAlarms`              |
+| Input                  | What it adds                                                                                                                             | Needs `hardening` |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `managed_rules`        | AWS's common and known-bad-inputs rule groups on the distribution's web ACL, `count` or `block`. Start with `count` and read the metrics | Yes               |
+| `log_bucket`           | The load balancer's access logs and the network's flow logs, in the account's log bucket                                                 | Yes               |
+| `security_event_alarm` | A mail to the operator when more refused sign-ins than the threshold arrive within five minutes                                          | Yes               |
+| `deletion_protection`  | A load balancer that refuses to be deleted                                                                                               | No                |
 
-`modules/audit-logging` makes the account's log bucket, which deletes each object after
-`retention_days`, and one trail of the account's management events in every region. It is
-account-wide, so an operator's root calls it, not a deployment's pipeline root; no root of this
-repository calls it yet. [`security/LOGGING.md`](../security/LOGGING.md) lists every log, what it
-holds and how long it is kept.
+`relay_rate_limit` creates the same web ACL and needs `hardening` too.
 
-The module's `log_copy` input makes the role of the daily copy of the Supabase project's logs
-(`.github/workflows/copy-logs.yml`, `scripts/copy-supabase-logs.mjs`): it names the account's GitHub
-OIDC provider and the token subject of the deployment repository's default branch, and the role may
-only add objects under `supabase/` in the bucket. The workflow runs once the repository sets the
-variables `LOG_COPY_ROLE_ARN` (the module's output), `LOG_COPY_BUCKET`, `LOG_COPY_REGION` and
+The bootstrap root's `audit_logging` input calls `modules/audit-logging`: the account's log bucket,
+which deletes each object after `retention_days` (365 unless set), and one trail of the account's
+management events in every region. The root's `audit_logging` output gives the bucket's name, the
+value of a deployment's `log_bucket`. [`security/LOGGING.md`](../security/LOGGING.md) lists every
+log, what it holds and how long it is kept.
+
+`audit_logging.log_copy_subjects` makes the role of the daily copy of a Supabase project's logs
+(`.github/workflows/copy-logs.yml`, `scripts/copy-supabase-logs.mjs`): each subject is the token
+subject of a deployment repository's default branch, and the role may only add objects under
+`supabase/` in the bucket. The workflow runs once the repository sets the variables
+`LOG_COPY_ROLE_ARN` (the output's `log_copy_role_arn`), `LOG_COPY_BUCKET`, `LOG_COPY_REGION` and
 `LOG_COPY_PROJECT_REF` beside the secret `SUPABASE_ACCESS_TOKEN`. Start it by hand first: a manual
 run is a dry run that prints, per log table, the number of rows of the last hour and the names of
 their fields, and stores nothing.
 
-Not yet observed on AWS: the module and the four inputs have passed `terraform test` against mock
-providers only. A missing right shows as `AccessDenied` naming the action on the deploy job's apply;
-the remedy is the one under [Deploy role](#deploy-role).
+A plan of the bootstrap root that adds the bucket and the trail passes
+`scripts/check-bootstrap-plan.sh` with `--new-module audit_logging`, and one that adds a
+deployment's hardening policy or task role with `--new-key <key>`.
+
+### The AI features on Amazon Bedrock
+
+`"llm_model": "<EU inference profile id>"` in a deployment's entry makes the frontend's task role
+`<name_prefix>-<key>-frontend-task`, which may invoke that one profile and nothing else, and lets
+the deploy role pass it. The deployment's AWS root then sets
+`llm = { model = "<the same id>", task_role_arn = "<the root's frontend_task_role_arn output>" }`:
+the task runs with the role and receives `LLM_PROVIDER=bedrock`, `LLM_MODEL` and
+`LLM_BEDROCK_REGION`. Without both, the task has no role and no AI settings. The account must have
+been given access to the model in the Bedrock console first.
+
+Not yet observed on AWS: the module, the policies and the inputs have passed `terraform test`
+against mock providers only. A missing right shows as `AccessDenied` naming the action on the deploy
+job's apply; the remedy is the one under [Deploy role](#deploy-role).
 
 ## Adding a deployment
 

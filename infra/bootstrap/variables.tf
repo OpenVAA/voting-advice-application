@@ -36,7 +36,7 @@ variable "alert_email" {
 }
 
 variable "deployments" {
-  description = "The deployments this account hosts, keyed by deployment name. The key is the deployment's directory infra/envs/<key>/, the segment of its pipeline state key pipeline/<key>/aws/terraform.tfstate, its parameter path /openvaa/<key>/ and its Environment tag, and the environment input of every module it is passed to. Each entry names the repository that deploys it by numeric id, the prefix of the OIDC subjects its roles trust, in the name-based form repo:OWNER/REPO or the id-bearing form repo:OWNER@<owner id>/REPO@<repository id>, copied exactly from the token, the branches that deploy it, its hosted zone and domain, and the GitHub Environments its deploy and destroy jobs run in, github_environment and github_destroy_environment, both or neither, which need not equal the key. The plan role trusts <subject_prefix>:pull_request. The deploy role trusts <subject_prefix>:environment:<name> for each of the two GitHub Environments when the entry names them, or, when it names neither, <subject_prefix>:ref:refs/heads/<branch> for each deploy branch. registry_name and iam_name_prefix override the derived names <name_prefix>-<key>-frontend and <name_prefix>-<key>. tenant_zone, optional, is the deployment's tenant zone, a name strictly under its domain, and lets its deploy role apply that zone; set it here, and apply this root, before the deployment's AWS root sets the same value. smoke, false unless set, makes the deploy pipeline run the deployed smoke run, which needs the smoke dataset and the smoke contestant seeded in the deployment's project. smoke_hosts, empty unless set, lists bare lower-case host names, each the deployment's public origin host or a one-label subdomain of its tenant_zone, whose served build and project the deploy pipeline's smoke run and served-build re-read also check. The file deployments.auto.tfvars.json sets this variable, and a repository acts only on the entries whose github_repository_id is its own."
+  description = "The deployments this account hosts, keyed by deployment name. The key is the deployment's directory infra/envs/<key>/, the segment of its pipeline state key pipeline/<key>/aws/terraform.tfstate, its parameter path /openvaa/<key>/ and its Environment tag, and the environment input of every module it is passed to. Each entry names the repository that deploys it by numeric id, the prefix of the OIDC subjects its roles trust, in the name-based form repo:OWNER/REPO or the id-bearing form repo:OWNER@<owner id>/REPO@<repository id>, copied exactly from the token, the branches that deploy it, its hosted zone and domain, and the GitHub Environments its deploy and destroy jobs run in, github_environment and github_destroy_environment, both or neither, which need not equal the key. The plan role trusts <subject_prefix>:pull_request. The deploy role trusts <subject_prefix>:environment:<name> for each of the two GitHub Environments when the entry names them, or, when it names neither, <subject_prefix>:ref:refs/heads/<branch> for each deploy branch. registry_name and iam_name_prefix override the derived names <name_prefix>-<key>-frontend and <name_prefix>-<key>. tenant_zone, optional, is the deployment's tenant zone, a name strictly under its domain, and lets its deploy role apply that zone; set it here, and apply this root, before the deployment's AWS root sets the same value. llm_model, optional, is the EU inference profile of Amazon Bedrock the deployment's AI features call; with it the root makes the frontend's task role, which may invoke that profile only, and lets the deploy role pass it. hardening, false unless set, lets the deploy role create the web ACL, the flow log and the security event alarm the deployment's AWS root may ask for; set it here, and apply this root, before the AWS root sets managed_rules, relay_rate_limit, log_bucket or security_event_alarm. smoke, false unless set, makes the deploy pipeline run the deployed smoke run, which needs the smoke dataset and the smoke contestant seeded in the deployment's project. smoke_hosts, empty unless set, lists bare lower-case host names, each the deployment's public origin host or a one-label subdomain of its tenant_zone, whose served build and project the deploy pipeline's smoke run and served-build re-read also check. The file deployments.auto.tfvars.json sets this variable, and a repository acts only on the entries whose github_repository_id is its own."
   type = map(object({
     github_repository_id       = string
     github_repository_owner_id = string
@@ -45,6 +45,8 @@ variable "deployments" {
     hosted_zone_id             = string
     domain                     = string
     tenant_zone                = optional(string)
+    llm_model                  = optional(string)
+    hardening                  = optional(bool, false)
     github_environment         = optional(string)
     github_destroy_environment = optional(string)
     registry_name              = optional(string)
@@ -133,4 +135,15 @@ variable "deployments" {
     condition     = alltrue([for d in values(var.deployments) : (d.github_environment == null) == (d.github_destroy_environment == null)])
     error_message = "An entry of deployments sets both github_environment and github_destroy_environment, or neither: its deploy role trusts the environments it names, or its branches when it names none."
   }
+}
+
+variable "audit_logging" {
+  description = "The account's log bucket and trail. bucket_name names the private bucket that keeps the account trail's records and the access and flow logs of each deployment whose AWS root sets log_bucket to it; every object is deleted after retention_days. log_copy_subjects, empty unless set, lists the OIDC subjects of the scheduled jobs that may copy a Supabase project's logs into the bucket, each such as \"repo:<owner>/<repository>:ref:refs/heads/main\". Null, the default, creates none of it."
+  type = object({
+    bucket_name       = string
+    retention_days    = optional(number, 365)
+    log_copy_subjects = optional(list(string), [])
+  })
+  default  = null
+  nullable = true
 }

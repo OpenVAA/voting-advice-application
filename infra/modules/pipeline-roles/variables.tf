@@ -143,6 +143,13 @@ variable "frontend_execution_role_arn" {
   }
 }
 
+variable "frontend_task_role_arn" {
+  description = "ARN of the frontend's task role, which the deploy role may pass to ECS tasks beside the execution role. Null for a deployment without one."
+  type        = string
+  default     = null
+  nullable    = true
+}
+
 variable "hosted_zone_id" {
   description = "Id of the hosted zone the deploy role may change the frontend's records in."
   type        = string
@@ -177,4 +184,10 @@ variable "tenant_zone" {
     condition     = var.tenant_zone == null || endswith(coalesce(var.tenant_zone, "-"), ".${var.domain}")
     error_message = "tenant_zone must be a name strictly under domain, such as vaa.<domain>, so that the grants stay inside the deployment's own hosted zone and names."
   }
+}
+
+variable "hardening" {
+  description = "Whether the deploy role may create the web ACL, the flow log and the security event alarm that the frontend root's inputs managed_rules, relay_rate_limit, log_bucket and security_event_alarm ask for. False grants none of them."
+  type        = bool
+  default     = false
 }

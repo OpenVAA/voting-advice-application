@@ -1386,6 +1386,52 @@ run "security_event_alarm_on" {
   }
 }
 
+run "llm_on" {
+  command = apply
+
+  variables {
+    llm = {
+      model         = "eu.anthropic.claude-haiku-5-5"
+      task_role_arn = "arn:aws:iam::000000000000:role/openvaa/openvaa-test-frontend-task"
+    }
+  }
+
+  assert {
+    condition     = aws_ecs_task_definition.app.task_role_arn == "arn:aws:iam::000000000000:role/openvaa/openvaa-test-frontend-task"
+    error_message = "With llm set the task must run with the given task role."
+  }
+
+  assert {
+    condition = (
+      { for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.name => e.value if startswith(e.name, "LLM_") }
+      == { LLM_BEDROCK_REGION = "eu-north-1", LLM_MODEL = "eu.anthropic.claude-haiku-5-5", LLM_PROVIDER = "bedrock" }
+    )
+    error_message = "With llm set the task must receive the provider, the model and the module's region."
+  }
+}
+
+run "llm_off" {
+  command = apply
+
+  assert {
+    condition     = length([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.name if startswith(e.name, "LLM_")]) == 0
+    error_message = "Without llm the task must receive no LLM_ variable."
+  }
+}
+
+run "llm_refuses_a_model_outside_the_eu_profiles" {
+  command = plan
+
+  variables {
+    llm = {
+      model         = "us.anthropic.claude-haiku-5-5"
+      task_role_arn = "arn:aws:iam::000000000000:role/openvaa/openvaa-test-frontend-task"
+    }
+  }
+
+  expect_failures = [var.llm]
+}
+
 run "deletion_protection" {
   command = apply
 

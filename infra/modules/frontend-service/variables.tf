@@ -266,6 +266,21 @@ variable "managed_rules" {
   }
 }
 
+variable "llm" {
+  description = "Switches the AI features of the Admin App to Amazon Bedrock in this region: model is the EU inference profile's id, such as eu.anthropic.claude-haiku-5-5, and task_role_arn the frontend task role the bootstrap root makes for a deployment whose entry names the same llm_model. The task then runs with that role and receives LLM_PROVIDER, LLM_MODEL and LLM_BEDROCK_REGION. Null, the default, gives the task no role and none of the three."
+  type = object({
+    model         = string
+    task_role_arn = string
+  })
+  default  = null
+  nullable = true
+
+  validation {
+    condition     = var.llm == null ? true : startswith(var.llm.model, "eu.") && startswith(var.llm.task_role_arn, "arn:aws:iam::")
+    error_message = "llm.model must be an EU inference profile id, beginning with eu., and llm.task_role_arn an IAM role ARN."
+  }
+}
+
 variable "security_event_alarm" {
   description = "Refused sign-ins within five minutes above which the operator is mailed, on the deployment alert's topic. Null, the default, creates no alarm. Switching it on needs logs:PutMetricFilter, logs:DeleteMetricFilter, cloudwatch:PutMetricAlarm and cloudwatch:DeleteAlarms on the deploy role first."
   type        = number

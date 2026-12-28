@@ -29,6 +29,8 @@ const DECLARED_ATTRIBUTES = [
   'hosted_zone_id',
   'domain',
   'tenant_zone',
+  'llm_model',
+  'hardening',
   'github_environment',
   'github_destroy_environment',
   'registry_name',

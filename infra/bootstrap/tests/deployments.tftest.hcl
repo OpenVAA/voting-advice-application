@@ -298,6 +298,76 @@ run "a_tenant_zone_reaches_its_own_entry_only" {
   }
 }
 
+run "an_llm_model_makes_a_task_role_for_its_own_entry_only" {
+  command = plan
+
+  variables {
+    deployments = {
+      staging = {
+        github_repository_id       = "546467466"
+        github_repository_owner_id = "115159211"
+        subject_prefix             = "repo:OpenVAA/voting-advice-application"
+        deploy_branches            = ["deploy/staging", "deploy-evidence/*"]
+        hosted_zone_id             = "Z02494181MAM7OCUAIPKC"
+        domain                     = "staging.openvaa.org"
+        github_environment         = "staging"
+        github_destroy_environment = "staging-destroy"
+        registry_name              = "openvaa-frontend"
+        iam_name_prefix            = "openvaa"
+      }
+      "nuorten-2027" = {
+        github_repository_id       = "7654321"
+        github_repository_owner_id = "1234567"
+        subject_prefix             = "repo:EXAMPLE-ORG@1234567/EXAMPLE-REPO@7654321"
+        deploy_branches            = ["deploy/nuorten-2027"]
+        hosted_zone_id             = "Z00000000000000000000"
+        domain                     = "vaa.example.org"
+        llm_model                  = "eu.anthropic.claude-haiku-5-5"
+      }
+    }
+  }
+
+  assert {
+    condition     = module.frontend_task_role["nuorten-2027"].task_role_name == "openvaa-nuorten-2027-frontend-task"
+    error_message = "An entry that names an llm_model must get a task role named <prefix>-<key>-frontend-task."
+  }
+
+  assert {
+    condition     = module.frontend_task_role["staging"].task_role_name == null
+    error_message = "An entry that names no llm_model must get no task role."
+  }
+}
+
+run "no_audit_logging_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(module.audit_logging) == 0 && output.audit_logging == null
+    error_message = "Without audit_logging the root must make no log bucket and no trail."
+  }
+
+  assert {
+    condition     = alltrue([for k, m in module.pipeline_roles : !contains(keys(m.policy_names), "deploy_hardening")])
+    error_message = "No entry of the tracked map may hold the hardening policy unless it sets hardening."
+  }
+}
+
+run "audit_logging_makes_the_bucket_and_the_trail" {
+  command = plan
+
+  variables {
+    audit_logging = {
+      bucket_name       = "openvaa-audit-logs-471112560111"
+      log_copy_subjects = ["repo:OpenVAA/voting-advice-application:ref:refs/heads/main"]
+    }
+  }
+
+  assert {
+    condition     = output.audit_logging.bucket_name == "openvaa-audit-logs-471112560111"
+    error_message = "The log bucket must take the name audit_logging gives."
+  }
+}
+
 run "refuses_a_tenant_zone_outside_its_domain" {
   command = plan
 
