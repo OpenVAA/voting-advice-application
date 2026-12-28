@@ -25,6 +25,12 @@ managed_rules        = "count"
 security_event_alarm = 20
 log_bucket           = "openvaa-audit-logs-471112560111"
 
+# The AI features of the Admin App call this EU inference profile of Amazon Bedrock with the task role the bootstrap root makes for the same llm_model in this deployment's entry of its map, applied first.
+llm = {
+  model         = "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
+  task_role_arn = "arn:aws:iam::471112560111:role/openvaa/openvaa-staging-frontend-task"
+}
+
 # Bank authentication through Idura's test environment. The three secrets it adds, IDENTITY_PROVIDER_DECRYPTION_JWKS, IDENTITY_CALLBACK_SERVER_SECRET and IDURA_SIGNING_JWKS, are parameters under parameter_path, never here. The Supabase root sets identity_provider with the same type, client id, jwks_uri and issuer.
 identity_provider_type = "idura-ftn"
 
