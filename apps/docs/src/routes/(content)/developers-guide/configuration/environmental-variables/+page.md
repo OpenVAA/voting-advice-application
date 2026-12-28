@@ -259,6 +259,7 @@ The [Admin app](/developers-guide/admin-app)'s LLM features read these on the fr
 - `LLM_PROVIDER`: `bedrock` (the default) or `openai`. Any other value makes a job fail, naming the variable.
 - `LLM_MODEL`: the model, as the provider names it. Unset, `eu.anthropic.claude-haiku-5-5` on Amazon Bedrock, an EU inference profile, and `gpt-4o-mini` on OpenAI.
 - `LLM_BEDROCK_REGION`: the AWS Region Bedrock requests are sent to, `eu-north-1` when unset. The server signs them with its own AWS credentials (a task role, a profile or the standard AWS variables); there is no key to set.
+- `LLM_JOB_TOKEN_BUDGET`: the most tokens, input and output together, one job may use, 2,000,000 when unset. A job that reaches it stops with an error and keeps what it has saved. Any value but a positive whole number makes a job fail, naming the variable.
 - `LLM_OPENAI_API_KEY`: the API key for OpenAI, read only when `LLM_PROVIDER` is `openai`. A job fails without it.
 
 ## Local only

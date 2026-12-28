@@ -318,6 +318,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-028 Nothing screens what goes into the model or bounds what comes out — Medium
 
+**Status: partly fixed on the audit branch.** Each comment is normalised (NFKC), stripped of control and invisible characters and cut to 2,000 characters before it reaches a prompt; a comment that reads as an instruction to the model is left out, with a warning in the job's messages that names its entity (`cleanUntrustedText`, `looksLikeInjection` in `@openvaa/llm`); and every answer is bounded to 8,000 output tokens unless the caller sets another number. _Left open:_ the screen is a short pattern list in English, Finnish and Swedish, not a classifier; no moderation of inputs or outputs for hateful or unfit content (Bedrock Guardrails would be the place, and has a cost); no per-field length limit in the output schemas.
+
 **Fails:** AISVS C2.1.1, C2.1.2, C2.1.4, C2.1.5, C2.2.1, C2.2.2, C11.4.1, C11.4.2, C12.2.1, C12.2.3; partial C2.1.7, C7.1.2.
 
 **What.** Candidate text is sent as stored: no normalisation, no length or token limit per comment (only a count of 1000 comments per group), no character allow-list, no check for injection patterns or for hateful or otherwise unfit content, in any language. The output's shape is validated by a schema, but no maximum length or token count is set.
@@ -333,6 +335,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Fix (small to medium).** A dated model snapshot name set by configuration, an AI component list in `security/SYSTEM.md` kept with each release, and a small evaluation set (ordinary comments, hostile comments, empty input, each locale) run in CI against recorded responses and by hand against the live model before a change.
 
 ## F-030 AI use has no spending limit and no lasting usage log — Low
+
+**Status: partly fixed on the audit branch.** A job stops when it has used its token budget (`LLM_JOB_TOKEN_BUDGET`, 2,000,000 tokens unless set), and each call to a model writes one `llm-call` log line with the job, the project, the provider, the model, the token counts, the latency and the outcome, and no text. _Left open:_ no budget per project over time; the lines last as long as the container's log group keeps them.
 
 **Fails:** AISVS C9.1.2, C12.1.3; partial C12.1.1, C12.2.5.
 

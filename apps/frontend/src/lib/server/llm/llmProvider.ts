@@ -1,6 +1,8 @@
+import { log } from '@openvaa/app-shared';
 import { LLMProvider } from '@openvaa/llm';
 import { constants } from '#lib/server/constants.ts';
 import type { AiProvenance } from '@openvaa/app-shared';
+import type { ProviderLimits } from '@openvaa/llm';
 
 /** The providers the AI features of the Admin App can call. */
 export const LLM_PROVIDERS = ['bedrock', 'openai'] as const;
@@ -19,6 +21,22 @@ export const DEFAULT_LLM_MODELS: Record<LlmProviderName, string> = {
 
 /** The AWS Region Bedrock requests are sent to when `LLM_BEDROCK_REGION` is unset. */
 export const DEFAULT_LLM_BEDROCK_REGION = 'eu-north-1';
+
+/** The tokens, input and output together, one job may use when `LLM_JOB_TOKEN_BUDGET` is unset. */
+export const DEFAULT_LLM_JOB_TOKEN_BUDGET = 2_000_000;
+
+/**
+ * Read a job's token budget from the server's environment.
+ *
+ * @param value - The value of `LLM_JOB_TOKEN_BUDGET`; an empty value counts as unset.
+ * @throws When the value is not a positive whole number.
+ */
+export function selectJobTokenBudget(value: string = constants.LLM_JOB_TOKEN_BUDGET): number {
+  const trimmed = value.trim();
+  if (!trimmed) return DEFAULT_LLM_JOB_TOKEN_BUDGET;
+  if (!/^[1-9][0-9]{0,11}$/.test(trimmed)) throw new Error('LLM_JOB_TOKEN_BUDGET must be a positive whole number');
+  return Number(trimmed);
+}
 
 /** The provider and the model the environment selects. */
 export type LlmSelection = { provider: LlmProviderName; model: string };
@@ -44,20 +62,29 @@ export function newAiProvenance(): AiProvenance {
 }
 
 /**
- * Get an LLMProvider instance based on env settings. Amazon Bedrock is called with the server's own AWS credentials, OpenAI with `LLM_OPENAI_API_KEY`.
+ * Get an LLMProvider instance for one job, based on env settings. Amazon Bedrock is called with the server's own AWS credentials, OpenAI with `LLM_OPENAI_API_KEY`.
+ *
+ * The instance stops at the job's token budget, and each of its calls to a model writes one `llm-call` log line with the job, the project, the model, the token counts, the latency and the outcome, and never a text.
+ *
+ * @param job - The ids the log lines carry.
  */
-export function getLLMProvider(): LLMProvider {
+export function getLLMProvider(job: { jobId: string; projectId?: string }): LLMProvider {
   const { provider, model } = selectLlm();
   const modelConfig = { primary: model, useCachedInput: false };
+  const limits: ProviderLimits = {
+    tokenBudget: selectJobTokenBudget(),
+    onCall: (record) => log.info('llm-call', { ...job, provider, ...record })
+  };
   if (provider === 'bedrock')
     return new LLMProvider({
       provider,
       region: constants.LLM_BEDROCK_REGION.trim() || DEFAULT_LLM_BEDROCK_REGION,
-      modelConfig
+      modelConfig,
+      limits
     });
   const apiKey = constants.LLM_OPENAI_API_KEY;
   if (!apiKey) {
     throw new Error('Missing LLM_OPENAI_API_KEY in environment');
   }
-  return new LLMProvider({ provider, apiKey, modelConfig });
+  return new LLMProvider({ provider, apiKey, modelConfig, limits });
 }

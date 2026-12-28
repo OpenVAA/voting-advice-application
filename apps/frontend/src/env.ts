@@ -30,6 +30,7 @@ export const variables = defineEnvVars({
   IDURA_SIGNING_JWKS: { schema: raw },
   IDURA_SIGNING_KEY_KID: { schema: raw },
   LLM_BEDROCK_REGION: { schema: raw },
+  LLM_JOB_TOKEN_BUDGET: { schema: raw },
   LLM_MODEL: { schema: raw },
   LLM_OPENAI_API_KEY: { schema: raw },
   LLM_PROVIDER: { schema: raw },

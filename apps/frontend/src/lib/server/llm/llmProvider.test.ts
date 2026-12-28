@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selectLlm } from './llmProvider';
+import { DEFAULT_LLM_JOB_TOKEN_BUDGET, selectJobTokenBudget, selectLlm } from './llmProvider';
 
 describe('selectLlm', () => {
   it('defaults to Amazon Bedrock with the EU inference profile', () => {
@@ -24,5 +24,19 @@ describe('selectLlm', () => {
 
   it('refuses a provider it does not know', () => {
     expect(() => selectLlm({ LLM_PROVIDER: 'mistral', LLM_MODEL: '' })).toThrow('LLM_PROVIDER');
+  });
+});
+
+describe('selectJobTokenBudget', () => {
+  it('answers the default for an unset value', () => {
+    expect(selectJobTokenBudget(' ')).toBe(DEFAULT_LLM_JOB_TOKEN_BUDGET);
+  });
+
+  it('reads a positive whole number', () => {
+    expect(selectJobTokenBudget(' 50000 ')).toBe(50000);
+  });
+
+  it.each(['0', '-5', '1.5', 'many'])('refuses %s, naming the variable', (value) => {
+    expect(() => selectJobTokenBudget(value)).toThrow('LLM_JOB_TOKEN_BUDGET');
   });
 });

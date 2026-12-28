@@ -1,5 +1,6 @@
 import { BaseController, isMissingValue } from '@openvaa/core';
 import { QUESTION_TYPE } from '@openvaa/data';
+import { cleanUntrustedText, looksLikeInjection } from '@openvaa/llm';
 import { COMMENT_PROCESSING } from '../../../defaultValues';
 import type { HasAnswers, Id } from '@openvaa/core';
 import type {
@@ -14,6 +15,8 @@ import type { SupportedQuestion } from '../../types/condensation/supportedQuesti
 
 /**
  * Transforms and groups candidate comments for argument condensation.
+ * Each comment is cleaned and cut to `COMMENT_PROCESSING.MAX_COMMENT_LENGTH` first, and a comment that reads as an instruction to the model is left out with a warning that names its entity.
+ *
  * This function uses the question's built-in `normalizeValue()` method to systematically group comments for all question types. Also slices the correct number of comments according to the `maxCommentsPerGroup` option if there are more comments than necessary.
  *
  * The classification logic is based on the [-0.5, 0.5] coordinate space returned by `normalizeValue()`:
@@ -53,11 +56,19 @@ export function getAndSliceComments({
     }
 
     const entityId = (entity as { id?: Id }).id ?? `entity_index_${i}`;
+    const { text } = cleanUntrustedText(answer.info, COMMENT_PROCESSING.MAX_COMMENT_LENGTH);
+    if (!text) continue;
+    if (looksLikeInjection(text)) {
+      actualLogger.warning(
+        `Left out the comment of entity ${entityId} on question ${question.id}: it reads as an instruction to the model.`
+      );
+      continue;
+    }
     const vaaComment: Comment = {
       id: `${entityId}_${question.id}`,
       entityId: entityId,
       entityAnswer: String(answer.value ?? ''),
-      text: answer.info
+      text
     };
 
     switch (question.type) {
