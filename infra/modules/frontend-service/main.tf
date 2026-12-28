@@ -106,6 +106,20 @@ resource "aws_vpc" "this" {
   }
 }
 
+# One record per connection the network accepted or refused.
+resource "aws_flow_log" "this" {
+  count = var.log_bucket == null ? 0 : 1
+
+  vpc_id               = aws_vpc.this.id
+  traffic_type         = "ALL"
+  log_destination_type = "s3"
+  log_destination      = "arn:aws:s3:::${var.log_bucket}/network/"
+
+  tags = {
+    Name = local.name
+  }
+}
+
 resource "aws_internet_gateway" "this" {
   vpc_id = aws_vpc.this.id
 

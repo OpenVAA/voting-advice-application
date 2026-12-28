@@ -142,23 +142,24 @@ variables {
   parameter_path     = "/openvaa/test/frontend"
   alert_email        = "alerts@example.org"
   environment_values = {
-    PUBLIC_SUPABASE_URL         = "https://example.supabase.co"
-    PUBLIC_PROJECT_ID           = "00000000-0000-0000-0000-000000000001"
-    ORIGIN                      = "https://test.example.org"
-    ADDRESS_HEADER              = "x-forwarded-for"
-    XFF_DEPTH                   = "2"
-    KEEP_ALIVE_TIMEOUT          = "65"
-    HEADERS_TIMEOUT             = "66"
-    BODY_SIZE_LIMIT             = "16M"
-    SHUTDOWN_TIMEOUT            = "25"
-    PUBLIC_LOG_LEVEL            = "warn"
-    ANALYTICS_PROVIDER          = "none"
-    ANALYTICS_CONSENT_MODE      = "gated"
-    ANALYTICS_VISIT_ID_MODE     = "memory"
-    ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
-    ANALYTICS_FLUSH_INTERVAL_MS = "2000"
-    DEPLOYMENT_DIAGNOSTICS      = "false"
-    CONNECTED_PROGRAMS          = "false"
+    PUBLIC_SUPABASE_URL              = "https://example.supabase.co"
+    PUBLIC_PROJECT_ID                = "00000000-0000-0000-0000-000000000001"
+    ORIGIN                           = "https://test.example.org"
+    ADDRESS_HEADER                   = "x-forwarded-for"
+    XFF_DEPTH                        = "2"
+    KEEP_ALIVE_TIMEOUT               = "65"
+    HEADERS_TIMEOUT                  = "66"
+    BODY_SIZE_LIMIT                  = "16M"
+    SHUTDOWN_TIMEOUT                 = "25"
+    PUBLIC_LOG_LEVEL                 = "warn"
+    ANALYTICS_PROVIDER               = "none"
+    ANALYTICS_CONSENT_MODE           = "gated"
+    ANALYTICS_VISIT_ID_MODE          = "memory"
+    ANALYTICS_POSTHOG_HOST           = "https://eu.i.posthog.com"
+    ANALYTICS_FLUSH_INTERVAL_MS      = "2000"
+    ANALYTICS_RESEARCH_PRIOR_CONSENT = "false"
+    DEPLOYMENT_DIAGNOSTICS           = "false"
+    CONNECTED_PROGRAMS               = "false"
   }
 }
 
@@ -198,6 +199,11 @@ run "environment_split" {
       if e.name == "XFF_DEPTH"
     ]) == "2"
     error_message = "A value entry must carry the value the root gives it."
+  }
+
+  assert {
+    condition     = jsondecode(aws_ecs_task_definition.app.container_definitions)[0].readonlyRootFilesystem == true
+    error_message = "The container's root filesystem must be read-only."
   }
 
   assert {
@@ -396,22 +402,23 @@ run "omitted_value_needs_no_value" {
   variables {
     omit_environment = ["ORIGIN"]
     environment_values = {
-      PUBLIC_SUPABASE_URL         = "https://example.supabase.co"
-      PUBLIC_PROJECT_ID           = "00000000-0000-0000-0000-000000000001"
-      ADDRESS_HEADER              = "x-forwarded-for"
-      XFF_DEPTH                   = "2"
-      KEEP_ALIVE_TIMEOUT          = "65"
-      HEADERS_TIMEOUT             = "66"
-      BODY_SIZE_LIMIT             = "16M"
-      SHUTDOWN_TIMEOUT            = "25"
-      PUBLIC_LOG_LEVEL            = "warn"
-      ANALYTICS_PROVIDER          = "none"
-      ANALYTICS_CONSENT_MODE      = "gated"
-      ANALYTICS_VISIT_ID_MODE     = "memory"
-      ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
-      ANALYTICS_FLUSH_INTERVAL_MS = "2000"
-      DEPLOYMENT_DIAGNOSTICS      = "false"
-      CONNECTED_PROGRAMS          = "false"
+      PUBLIC_SUPABASE_URL              = "https://example.supabase.co"
+      PUBLIC_PROJECT_ID                = "00000000-0000-0000-0000-000000000001"
+      ADDRESS_HEADER                   = "x-forwarded-for"
+      XFF_DEPTH                        = "2"
+      KEEP_ALIVE_TIMEOUT               = "65"
+      HEADERS_TIMEOUT                  = "66"
+      BODY_SIZE_LIMIT                  = "16M"
+      SHUTDOWN_TIMEOUT                 = "25"
+      PUBLIC_LOG_LEVEL                 = "warn"
+      ANALYTICS_PROVIDER               = "none"
+      ANALYTICS_CONSENT_MODE           = "gated"
+      ANALYTICS_VISIT_ID_MODE          = "memory"
+      ANALYTICS_POSTHOG_HOST           = "https://eu.i.posthog.com"
+      ANALYTICS_FLUSH_INTERVAL_MS      = "2000"
+      ANALYTICS_RESEARCH_PRIOR_CONSENT = "false"
+      DEPLOYMENT_DIAGNOSTICS           = "false"
+      CONNECTED_PROGRAMS               = "false"
     }
   }
 
@@ -447,21 +454,22 @@ run "host_mode_from_the_tenant_zone" {
   variables {
     tenant_zone = "vaa.test.example.org"
     environment_values = {
-      PUBLIC_SUPABASE_URL         = "https://example.supabase.co"
-      ADDRESS_HEADER              = "x-forwarded-for"
-      XFF_DEPTH                   = "2"
-      KEEP_ALIVE_TIMEOUT          = "65"
-      HEADERS_TIMEOUT             = "66"
-      BODY_SIZE_LIMIT             = "16M"
-      SHUTDOWN_TIMEOUT            = "25"
-      PUBLIC_LOG_LEVEL            = "warn"
-      ANALYTICS_PROVIDER          = "none"
-      ANALYTICS_CONSENT_MODE      = "gated"
-      ANALYTICS_VISIT_ID_MODE     = "memory"
-      ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
-      ANALYTICS_FLUSH_INTERVAL_MS = "2000"
-      DEPLOYMENT_DIAGNOSTICS      = "false"
-      CONNECTED_PROGRAMS          = "false"
+      PUBLIC_SUPABASE_URL              = "https://example.supabase.co"
+      ADDRESS_HEADER                   = "x-forwarded-for"
+      XFF_DEPTH                        = "2"
+      KEEP_ALIVE_TIMEOUT               = "65"
+      HEADERS_TIMEOUT                  = "66"
+      BODY_SIZE_LIMIT                  = "16M"
+      SHUTDOWN_TIMEOUT                 = "25"
+      PUBLIC_LOG_LEVEL                 = "warn"
+      ANALYTICS_PROVIDER               = "none"
+      ANALYTICS_CONSENT_MODE           = "gated"
+      ANALYTICS_VISIT_ID_MODE          = "memory"
+      ANALYTICS_POSTHOG_HOST           = "https://eu.i.posthog.com"
+      ANALYTICS_FLUSH_INTERVAL_MS      = "2000"
+      ANALYTICS_RESEARCH_PRIOR_CONSENT = "false"
+      DEPLOYMENT_DIAGNOSTICS           = "false"
+      CONNECTED_PROGRAMS               = "false"
     }
   }
 
@@ -500,22 +508,23 @@ run "host_mode_value_given_by_the_root_fails" {
   variables {
     tenant_zone = "vaa.test.example.org"
     environment_values = {
-      PUBLIC_SUPABASE_URL         = "https://example.supabase.co"
-      PROJECT_RESOLUTION          = "single"
-      ADDRESS_HEADER              = "x-forwarded-for"
-      XFF_DEPTH                   = "2"
-      KEEP_ALIVE_TIMEOUT          = "65"
-      HEADERS_TIMEOUT             = "66"
-      BODY_SIZE_LIMIT             = "16M"
-      SHUTDOWN_TIMEOUT            = "25"
-      PUBLIC_LOG_LEVEL            = "warn"
-      ANALYTICS_PROVIDER          = "none"
-      ANALYTICS_CONSENT_MODE      = "gated"
-      ANALYTICS_VISIT_ID_MODE     = "memory"
-      ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
-      ANALYTICS_FLUSH_INTERVAL_MS = "2000"
-      DEPLOYMENT_DIAGNOSTICS      = "false"
-      CONNECTED_PROGRAMS          = "false"
+      PUBLIC_SUPABASE_URL              = "https://example.supabase.co"
+      PROJECT_RESOLUTION               = "single"
+      ADDRESS_HEADER                   = "x-forwarded-for"
+      XFF_DEPTH                        = "2"
+      KEEP_ALIVE_TIMEOUT               = "65"
+      HEADERS_TIMEOUT                  = "66"
+      BODY_SIZE_LIMIT                  = "16M"
+      SHUTDOWN_TIMEOUT                 = "25"
+      PUBLIC_LOG_LEVEL                 = "warn"
+      ANALYTICS_PROVIDER               = "none"
+      ANALYTICS_CONSENT_MODE           = "gated"
+      ANALYTICS_VISIT_ID_MODE          = "memory"
+      ANALYTICS_POSTHOG_HOST           = "https://eu.i.posthog.com"
+      ANALYTICS_FLUSH_INTERVAL_MS      = "2000"
+      ANALYTICS_RESEARCH_PRIOR_CONSENT = "false"
+      DEPLOYMENT_DIAGNOSTICS           = "false"
+      CONNECTED_PROGRAMS               = "false"
     }
   }
 
@@ -1241,6 +1250,106 @@ run "relay_rate_limit_off" {
   assert {
     condition     = output.relay_web_acl_arn == null && output.distribution_web_acl_id == null
     error_message = "With relay_rate_limit unset both web ACL outputs must be null."
+  }
+}
+
+run "managed_rules_count" {
+  command = apply
+
+  variables {
+    managed_rules = "count"
+  }
+
+  assert {
+    condition = (
+      length(aws_wafv2_web_acl.relay) == 1
+      && sort([for r in aws_wafv2_web_acl.relay[0].rule : r.name]) == tolist(["AWSManagedRulesCommonRuleSet", "AWSManagedRulesKnownBadInputsRuleSet"])
+      && alltrue([for r in aws_wafv2_web_acl.relay[0].rule : length(r.override_action[0].count) == 1 && length(r.override_action[0].none) == 0])
+    )
+    error_message = "With managed_rules \"count\" and no relay limit the web ACL must hold the two managed groups alone, both counting only."
+  }
+
+  assert {
+    condition     = aws_cloudfront_distribution.this.web_acl_id == aws_wafv2_web_acl.relay[0].arn
+    error_message = "The distribution must name the web ACL."
+  }
+}
+
+run "managed_rules_block_with_relay_limit" {
+  command = apply
+
+  variables {
+    managed_rules = "block"
+    relay_rate_limit = {
+      limit          = 300
+      window_seconds = 300
+    }
+  }
+
+  assert {
+    condition = (
+      length(aws_wafv2_web_acl.relay[0].rule) == 3
+      && alltrue([for r in aws_wafv2_web_acl.relay[0].rule : length(r.override_action[0].none) == 1 if r.name != "relay-rate"])
+    )
+    error_message = "With both set the web ACL must hold the rate rule and the two managed groups, the groups with their own actions."
+  }
+}
+
+run "managed_rules_refuses_another_word" {
+  command = plan
+
+  variables {
+    managed_rules = "on"
+  }
+
+  expect_failures = [var.managed_rules]
+}
+
+run "log_bucket_off" {
+  command = apply
+
+  assert {
+    condition     = length(aws_flow_log.this) == 0 && length(aws_lb.this.access_logs) == 0
+    error_message = "With log_bucket unset the module must write no flow logs and no access logs."
+  }
+}
+
+run "log_bucket_on" {
+  command = apply
+
+  variables {
+    log_bucket = "openvaa-logs-000000000000"
+  }
+
+  assert {
+    condition = (
+      aws_flow_log.this[0].log_destination == "arn:aws:s3:::openvaa-logs-000000000000/network/"
+      && aws_flow_log.this[0].log_destination_type == "s3"
+      && aws_flow_log.this[0].traffic_type == "ALL"
+    )
+    error_message = "With log_bucket set the network's flow logs must go to the bucket under network/."
+  }
+
+  assert {
+    condition = (
+      one(aws_lb.this.access_logs).enabled
+      && one(aws_lb.this.access_logs).bucket == "openvaa-logs-000000000000"
+      && one(aws_lb.this.access_logs).prefix == "requests"
+    )
+    error_message = "With log_bucket set the load balancer's access logs must go to the bucket under requests/."
+  }
+}
+
+run "deletion_protection" {
+  command = apply
+
+  variables {
+    deletion_protection = true
+  }
+
+  assert {
+    condition     = aws_lb.this.enable_deletion_protection == true
+    error_message = "deletion_protection must reach the load balancer."
   }
 }
 
