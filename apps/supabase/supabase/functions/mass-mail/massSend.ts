@@ -12,7 +12,7 @@ import { renderAnnouncementMail, resolveMailLocale } from '../_shared/mailTempla
 import { massMailRecipients, massMailTemplates, renderMassMail } from '../_shared/massMail.ts';
 import { platformRequestId } from '../_shared/platformCaller.ts';
 import { appPageUrl } from '../_shared/signInLink.ts';
-import type { Log } from '../_shared/failureDetail.ts';
+import type { CountMail, Log } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings, RenderedMail } from '../_shared/mailTemplates.ts';
 import type { MailSender } from '../_shared/mailTransport.ts';
@@ -64,6 +64,8 @@ export interface MassSendDeps {
   send: (mail: OutgoingMail, sender: MailSender) => Promise<void>;
   /** Resolves after the milliseconds. */
   wait: (milliseconds: number) => Promise<void>;
+  /** The counter of one project's mails. */
+  countMail: (projectId: string) => CountMail;
   /** The function's logger. */
   log: Log;
 }
@@ -144,6 +146,7 @@ export async function handleMassSend(readBody: () => Promise<unknown>, deps: Mas
   }
 
   const { kind, templates, defaultLocale } = batch;
+  const countMail = deps.countMail(batch.projectId);
   function render(recipient: MassMailRecipient): RenderedMail | null {
     if (kind === 'message') return renderMassMail({ recipient, templates, defaultLocale, settings, origin });
     const locale = resolveMailLocale(recipient.preferredLocale, settings);
@@ -155,8 +158,10 @@ export async function handleMassSend(readBody: () => Promise<unknown>, deps: Mas
     if (mail === null) return { key, status: 'incomplete' };
     for (let retried = false; ; retried = true) {
       try {
-        await sendLogged({ log }, { mail: kind === 'message' ? 'mass' : 'announcement', locale: mail.locale }, () =>
-          deps.send({ ...mail, to: email }, settings)
+        await sendLogged(
+          { log, countMail },
+          { mail: kind === 'message' ? 'mass' : 'announcement', locale: mail.locale },
+          () => deps.send({ ...mail, to: email }, settings)
         );
         return { key, status: 'sent' };
       } catch (error) {

@@ -24,7 +24,8 @@ export const CONTESTANT_ADMIN_REFUSALS = [
   'not-ready',
   'changed',
   'empty',
-  'limit'
+  'limit',
+  'inactive'
 ] as const;
 
 /** A refusal reason of a `contestant-admin` operation. */

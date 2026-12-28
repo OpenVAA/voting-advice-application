@@ -11,6 +11,7 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
 ### Properties
 
 - `mailing`: the draft, with its texts saved.
+- `inactive`: whether the project is suspended or archived, which keeps the draft from being sent. Default: `false`.
 
 ### Tracking events
 
@@ -34,7 +35,7 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
   import type { ActionResult } from '$app/forms';
   import type { MailingSendProps } from './MailingSend.type';
 
-  let { mailing }: MailingSendProps = $props();
+  let { mailing, inactive = false }: MailingSendProps = $props();
 
   // `t` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -54,11 +55,13 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
   const sentences = $derived(preview ? sentencesOf(preview) : []);
   /** Why the mail cannot be sent now. */
   const blocked = $derived.by((): string => {
+    if (inactive) return t('adminApp.mailings.send.inactive');
     if (busy === 'preview') return t('adminApp.mailings.send.counting');
     if (!preview) return t('adminApp.mailings.refusals.failure');
     if (outdated) return t('adminApp.mailings.send.outdated');
     if (preview.text_problems.length > 0) return t('adminApp.mailings.refusals.notReady');
     if (recipients === 0) return t('adminApp.mailings.refusals.empty');
+    if (recipients > preview.limit) return t('adminApp.mailings.refusals.overLimit', { limit: preview.limit });
     return recipients > preview.left ? t('adminApp.mailings.refusals.limit') : '';
   });
 
@@ -175,7 +178,10 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
       {/each}
     </ul>
     <p class="small-info mt-sm" data-testid="admin-mailing-limit">
-      {t('adminApp.mailings.send.limit', { left: preview.left, limit: preview.limit })}
+      {t(preview.shared ? 'adminApp.mailings.send.limitShared' : 'adminApp.mailings.send.limit', {
+        left: preview.left,
+        limit: preview.limit
+      })}
     </p>
   </div>
 

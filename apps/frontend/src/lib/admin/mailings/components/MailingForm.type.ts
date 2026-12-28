@@ -14,4 +14,8 @@ export type MailingFormProps = {
    * Where Cancel goes.
    */
   cancelHref: string;
+  /**
+   * Whether the project is suspended or archived, which keeps the draft from being sent. @default false
+   */
+  inactive?: boolean;
 };

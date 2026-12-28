@@ -92,6 +92,7 @@
       "saveFirst": "Salvesta tekstid, et näha, kellele kiri läheb, ja see saata.",
       "counting": "Saajate loendamine…",
       "outdated": "Keegi teine on tekste pärast selle lehe avamist muutnud. Laadi leht uuesti, et neid näha.",
+      "inactive": "Kirja ei saa saata, kui projekt on peatatud või arhiveeritud. Mustand jääb alles.",
       "contestants": {
         "candidate": [
           {
@@ -158,6 +159,7 @@
         }
       ],
       "limit": "Sellel projektil on ööpäeva {limit} kirjast alles {left}.",
+      "limitShared": "Selle konto kõigil projektidel kokku on ööpäeva {limit} kirjast alles {left}.",
       "recipient": "Näita koopiat, mille saab",
       "copy": "Kiri nii, nagu see inimene selle saab",
       "noCopy": "See inimene kirja ei saaks: tekstis kasutatud isiklik andmeväli puudub või tekstid pole valmis.",
@@ -194,7 +196,9 @@
       "noAddress": "Sinu kontol pole aadressi, kuhu proovikirja saata.",
       "empty": "Pole kedagi, kellele kirja saata.",
       "limit": "Tänaseks alles olevatest kirjadest ei piisa. Vali väiksem rühm või saada homme.",
+      "overLimit": "Rühm on suurem kui {limit} kirja, mida saab ööpäevas saata. Vali väiksem rühm või küsi kasutajatoelt suuremat piirmäära.",
       "changed": "Midagi ei saadetud, sest rühm on pärast loendamist muutunud. Sulge see ja alusta uuesti.",
+      "inactive": "Midagi ei saadetud, sest projekt on peatatud või arhiveeritud.",
       "failure": "Midagi läks valesti. Proovi uuesti."
     },
     "progress": {
@@ -222,6 +226,7 @@
         }
       ],
       "stalled": "Saatmine on mõni minut seisnud. Jätka seda: keegi ei saa kirja kaks korda.",
+      "paused": "Saatmine seisab, sest projekt on peatatud või arhiveeritud. Seda saab jätkata, kui projekt on jälle aktiivne, ja keegi ei saa kirja kaks korda.",
       "continue": "Jätka saatmist",
       "stop": "Peata saatmine",
       "stopTitle": "Kas peatada kirja saatmine?",

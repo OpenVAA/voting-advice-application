@@ -8,10 +8,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { handleNotify } from './notify.ts';
 import { EMPTY_MAIL_SETTINGS } from '../_shared/mailTemplates.ts';
 import { presentedKeysOf } from '../_shared/platformCaller.ts';
+import type { NoticeDeps } from '../_shared/claimedNotice.ts';
 import type { LogFields } from '../_shared/failureDetail.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { ServedProject } from '../_shared/servedProject.ts';
-import type { NotifyDeps } from './notify.ts';
 
 const SECRET = 'sb_' + 'secret_' + 'configuredKey0123456789';
 const LEGACY = 'eyJ' + 'hbGciOiJIUzI1NiJ9.' + 'legacyPayload.legacySignature';
@@ -58,7 +58,7 @@ function sendAnswer(ticket: Record<string, unknown> = {}, recipients: Array<stri
 
 interface Recorded {
   lines: Array<{ message: string; fields?: LogFields }>;
-  deps: NotifyDeps & {
+  deps: NoticeDeps & {
     claim: ReturnType<typeof vi.fn>;
     release: ReturnType<typeof vi.fn>;
     markSent: ReturnType<typeof vi.fn>;
@@ -85,6 +85,7 @@ function fakes(answer: unknown = sendAnswer(), keys: Array<string> = [SECRET]): 
     served: vi.fn(async () => served),
     mailSettings: vi.fn(async () => SETTINGS),
     send: vi.fn(async () => undefined),
+    countMail: vi.fn(() => async () => undefined),
     log: (message: string, fields?: LogFields) => lines.push({ message, fields })
   };
   return { lines, deps };

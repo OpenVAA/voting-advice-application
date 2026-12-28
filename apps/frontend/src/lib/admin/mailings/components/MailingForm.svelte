@@ -11,6 +11,7 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
 - `mailing`: the draft.
 - `form`: what the page's `save` action last answered.
 - `cancelHref`: where Cancel goes.
+- `inactive`: whether the project is suspended or archived, which keeps the draft from being sent. Default: `false`.
 -->
 
 <script lang="ts">
@@ -27,7 +28,7 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
   import type { MailingTemplates, MassMailVariable } from '@openvaa/app-shared';
   import type { MailingFormProps } from './MailingForm.type';
 
-  let { mailing, form, cancelHref }: MailingFormProps = $props();
+  let { mailing, form, cancelHref, inactive = false }: MailingFormProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -147,7 +148,7 @@ The texts of a mass mail in draft, a subject and a body per language of the proj
     {#if dirty || !written}
       <p data-testid="admin-mailing-save-first">{t('adminApp.mailings.send.saveFirst')}</p>
     {:else}
-      <MailingSend {mailing} />
+      <MailingSend {mailing} {inactive} />
     {/if}
   </section>
 </div>

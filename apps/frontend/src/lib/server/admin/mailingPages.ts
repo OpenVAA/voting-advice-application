@@ -29,6 +29,7 @@ export type MailingWriter = Pick<
   AdminWriter,
   | 'listMailings'
   | 'getMailing'
+  | 'getProjectSettings'
   | 'saveMailing'
   | 'deleteMailing'
   | 'stopMailing'
@@ -47,8 +48,8 @@ export type MailingListData = {
   error: boolean;
 };
 
-/** What the page of one mailing loads. `search`: the address part of the contestant list that shows its group, for a group that a search describes. */
-export type MailingData = { mailing: Mailing; search: string | null };
+/** What the page of one mailing loads. `search`: the address part of the contestant list that shows its group, for a group that a search describes. `paused`: the mailing is under way, but the project is suspended or archived, which keeps it from being sent. */
+export type MailingData = { mailing: Mailing; search: string | null; paused: boolean };
 
 /** What the `save` action of a mailing answers. */
 export type MailingReply =
@@ -86,8 +87,11 @@ export async function loadMailing(writer: MailingWriter, access: PageAccess, id:
   if (outcome.type === 'failure') error(500, t('error.500'));
   const { mailing } = outcome;
   const { group } = mailing;
+  const project = mailing.status === 'sending' ? await writer.getProjectSettings() : null;
+  if (project?.type === 'failure') error(500, t('error.500'));
   return {
     mailing,
+    paused: project !== null && project.project.status !== 'active',
     search:
       'ids' in group
         ? null

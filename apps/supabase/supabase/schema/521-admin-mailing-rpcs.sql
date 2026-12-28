@@ -2,7 +2,7 @@
 --
 -- A mailing starts as a draft that names its group and holds its texts, or is an announcement, which has a fixed text and is started as it is made. Either start fixes the recipients and asks the `mass-mail` Edge Function, through pg_net, to send. Each run of the function claims one batch, sends it, records the outcomes and has the database ask for the next run, so no browser has to stay open. A recipient is claimed before the mail is handed over and never goes back once a send was tried, so nobody gets a second copy.
 --
--- - mail_allowance_left(), mail_allowance_take() - the daily limit, for every function that mails many
+-- - mail_allowance(), mail_allowance_left(), mail_allowance_take() - the daily limits, for every function that mails many
 -- - private.mailing_contacts() - the addresses of each contestant a mailing of a kind can reach
 -- - private.mailing_addresses() - whom a mailing of a kind about the given contestants reaches
 -- - private.mailing_variables() - the values a mail about each contestant can name
@@ -22,7 +22,7 @@
 -- - mailing_claim(), mailing_record() - for the mass-mail Edge Function
 --
 -- Depends on:
--- - 301-auth-functions.sql (private.entity_project_id), 400-storage.sql (private.edge_function_request)
+-- - 301-auth-functions.sql (private.entity_project_id), 305-invitations.sql (private.project_account_id), 308-account-limits.sql (private.account_limit), 400-storage.sql (private.edge_function_request)
 -- - 502-email-helpers.sql (private.localized_in_locales), 506-invitation-rpcs.sql (private.email_hash)
 -- - 507-admin-contestant-rpcs.sql (private.audit_record_as, private.shown_email, private.announcement_addresses), 508-admin-contestant-service-rpcs.sql (private.admin_contestant_matches, private.admin_contestant_filter_check)
 -- - 510-tenancy-rpcs.sql (private.require_project_permission)
@@ -107,16 +107,21 @@ CREATE INDEX idx_mailing_recipients_status ON private.mailing_recipients (mailin
 
 --------------------------------------------------------------------------------
 -- mail_allowance_takes: the mails each project's administrators sent to many in the last day
+--
+-- A row stays when its project is deleted, so that what was sent still counts against the account.
 --------------------------------------------------------------------------------
 CREATE TABLE private.mail_allowance_takes (
   id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-  project_id uuid NOT NULL REFERENCES public.projects (id) ON DELETE CASCADE,
+  project_id uuid REFERENCES public.projects (id) ON DELETE SET NULL,
   mailing_id uuid REFERENCES private.mailings (id) ON DELETE SET NULL,
   mails integer NOT NULL CHECK (mails >= 0),
-  taken_at timestamptz NOT NULL DEFAULT now()
+  taken_at timestamptz NOT NULL DEFAULT now(),
+  account_id uuid NOT NULL REFERENCES public.accounts (id) ON DELETE CASCADE
 );
 
 CREATE INDEX idx_mail_allowance_takes_project_id ON private.mail_allowance_takes (project_id, taken_at);
+
+CREATE INDEX idx_mail_allowance_takes_account_id ON private.mail_allowance_takes (account_id, taken_at);
 
 CREATE INDEX idx_mail_allowance_takes_mailing_id ON private.mail_allowance_takes (mailing_id);
 
@@ -136,27 +141,68 @@ FROM
   service_role;
 
 --------------------------------------------------------------------------------
--- mail_allowance_left: how many more mails a project may send to many within the last 24 hours' limit
+-- private.account_daily_mails: the mails all of an account's projects, those deleted since included, sent to many within the last 24 hours
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.account_daily_mails (p_account_id uuid) RETURNS bigint LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(sum(t.mails), 0)::bigint
+  FROM private.mail_allowance_takes t
+  WHERE t.account_id = p_account_id AND t.taken_at > now() - interval '24 hours';
+$$;
+
+--------------------------------------------------------------------------------
+-- private.project_daily_mails: the mails a project sent to many within the last 24 hours
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.project_daily_mails (p_project_id uuid) RETURNS bigint LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(sum(t.mails), 0)::bigint
+  FROM private.mail_allowance_takes t
+  WHERE t.project_id = p_project_id AND t.taken_at > now() - interval '24 hours';
+$$;
+
+--------------------------------------------------------------------------------
+-- mail_allowance: what a project may still send to many within the last 24 hours, and under which limit
 --
--- p_limit is the deployment's limit, which the calling Edge Function reads from its environment. Never below 0.
+-- Two limits hold: p_limit for each project, which is the deployment's and which the calling Edge Function reads from its environment, or the project's own `daily_mails` (114-entitlements.sql) when that is lower, and the account's `max_daily_mails` for all its projects together. Answers `{ left, limit, shared }` of the one that leaves less; `shared` says that it is the account's. `left` is never below 0.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.mail_allowance (p_project_id uuid, p_limit integer) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object('left', greatest(a.remaining, 0), 'limit', a.allowed, 'shared', a.shared)
+  FROM (
+    SELECT
+      false AS shared,
+      l.max AS allowed,
+      l.max - private.project_daily_mails(p_project_id) AS remaining
+    FROM (SELECT LEAST(p_limit, private.project_limit(p_project_id, 'daily_mails')) AS max) l
+    UNION ALL
+    SELECT true, l.max, l.max - private.account_daily_mails(l.account_id)
+    FROM (
+      SELECT p.account_id, private.account_limit(p.account_id, 'max_daily_mails') AS max
+      FROM public.projects p
+      WHERE p.id = p_project_id
+    ) l
+    WHERE l.max IS NOT NULL
+  ) a
+  ORDER BY a.remaining, a.shared
+  LIMIT 1;
+$$;
+
+--------------------------------------------------------------------------------
+-- mail_allowance_left: how many more mails a project may send to many now, `left` of public.mail_allowance
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.mail_allowance_left (p_project_id uuid, p_limit integer) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
-  SELECT greatest(
-    p_limit - COALESCE((
-      SELECT sum(t.mails)
-      FROM private.mail_allowance_takes t
-      WHERE t.project_id = p_project_id AND t.taken_at > now() - interval '24 hours'
-    ), 0),
-    0
-  )::integer;
+  SELECT (public.mail_allowance(p_project_id, p_limit) ->> 'left')::integer;
 $$;
 
 --------------------------------------------------------------------------------
--- mail_allowance_take: count mails against the project's daily limit, all of them or none
+-- mail_allowance_take: count mails against the daily limits of the project and of its account, all of them or none
 --
--- Returns whether they fit. Takes of one project wait for one another, so two at once cannot pass the limit together. Rows older than a day are deleted.
+-- Returns whether they fit. Takes of one account's projects wait for one another, so two at once cannot pass the limit together. The account's rows older than a day are deleted.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.mail_allowance_take (
   p_project_id uuid,
@@ -166,15 +212,17 @@ CREATE OR REPLACE FUNCTION public.mail_allowance_take (
 ) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
+DECLARE
+  v_account_id uuid := private.project_account_id(p_project_id);
 BEGIN
-  PERFORM pg_advisory_xact_lock(hashtextextended('mail_allowance:' || p_project_id::text, 0));
+  PERFORM pg_advisory_xact_lock(hashtextextended('mail_allowance:' || v_account_id::text, 0));
   DELETE FROM private.mail_allowance_takes t
-  WHERE t.project_id = p_project_id AND t.taken_at <= now() - interval '24 hours';
+  WHERE t.account_id = v_account_id AND t.taken_at <= now() - interval '24 hours';
   IF p_mails > public.mail_allowance_left(p_project_id, p_limit) THEN
     RETURN false;
   END IF;
-  INSERT INTO private.mail_allowance_takes (project_id, mailing_id, mails)
-  VALUES (p_project_id, p_mailing_id, p_mails);
+  INSERT INTO private.mail_allowance_takes (account_id, project_id, mailing_id, mails)
+  VALUES (v_account_id, p_project_id, p_mailing_id, p_mails);
   RETURN true;
 END;
 $$;
@@ -332,6 +380,15 @@ CREATE OR REPLACE FUNCTION private.mailing_run_ended (p_since timestamptz) RETUR
 SET
   search_path = '' AS $$
   SELECT p_since < now() - interval '5 minutes';
+$$;
+
+--------------------------------------------------------------------------------
+-- mailing_project_active: whether a project may send to many: not while it is suspended or archived
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.mailing_project_active (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (SELECT 1 FROM public.projects p WHERE p.id = p_project_id AND p.status = 'active');
 $$;
 
 --------------------------------------------------------------------------------
@@ -571,7 +628,7 @@ $$;
 --------------------------------------------------------------------------------
 -- admin_stop_mailing: send no more of a mailing
 --
--- The batch being sent is finished. The mails not sent are given back to the project's daily limit. OV007 when the mailing is not under way.
+-- The batch being sent is finished. The mails not sent are given back to the daily limits of the project and its account. OV007 when the mailing is not under way.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_stop_mailing (p_project_id uuid, p_mailing_id uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -594,18 +651,32 @@ $$;
 --------------------------------------------------------------------------------
 -- admin_continue_mailing: ask for the next run of a mailing that stands still
 --
--- Nothing happens for one whose last run has not ended (private.mailing_run_ended), so pressing twice starts one run. OV007 when the mailing is not under way.
+-- Nothing happens for one whose last run has not ended (private.mailing_run_ended), so pressing twice starts one run. When its mails were counted against the daily limits more than a day ago, those still waiting are counted again now, without being refused, unless the project is suspended or archived and sends nothing. OV007 when the mailing is not under way.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_continue_mailing (p_project_id uuid, p_mailing_id uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
   v_mailing private.mailings := private.mailing_checked(p_project_id, p_mailing_id);
+  v_account_id uuid := private.project_account_id(p_project_id);
 BEGIN
   IF v_mailing.status <> 'sending' THEN
     RAISE EXCEPTION 'admin_continue_mailing: the mailing is not under way' USING ERRCODE = 'OV007';
   END IF;
   IF private.mailing_run_ended(v_mailing.active_at) THEN
+    IF private.mailing_project_active(p_project_id) THEN
+      PERFORM pg_advisory_xact_lock(hashtextextended('mail_allowance:' || v_account_id::text, 0));
+      IF NOT EXISTS (
+        SELECT 1 FROM private.mail_allowance_takes t
+        WHERE t.mailing_id = p_mailing_id AND t.taken_at > now() - interval '24 hours'
+      ) THEN
+        DELETE FROM private.mail_allowance_takes t WHERE t.mailing_id = p_mailing_id;
+        INSERT INTO private.mail_allowance_takes (account_id, project_id, mailing_id, mails)
+        SELECT v_account_id, p_project_id, p_mailing_id, count(*)
+        FROM private.mailing_recipients r
+        WHERE r.mailing_id = p_mailing_id AND r.status = 'waiting';
+      END IF;
+    END IF;
     PERFORM private.mailing_run(p_mailing_id);
   END IF;
 END;
@@ -695,7 +766,7 @@ $$;
 --------------------------------------------------------------------------------
 -- mailing_begin: fix a mailing's recipients among the contestants p_ids and ask for its first run
 --
--- p_digest is the private.mailing_digest the administrator confirmed, null for a mailing nobody previewed, and p_incomplete the keys of the recipients no complete mail can be written to. Returns `{ "recipients" }`, how many will be sent to, or, with nothing fixed, `{ "refused" }`: `changed` for another digest, `empty` when nobody would be sent the mail, `limit` when the mails do not fit in the project's daily limit p_limit.
+-- p_digest is the private.mailing_digest the administrator confirmed, null for a mailing nobody previewed, and p_incomplete the keys of the recipients no complete mail can be written to. Returns `{ "recipients" }`, how many will be sent to, or, with nothing fixed, `{ "refused" }`: `changed` for another digest, `empty` when nobody would be sent the mail, `limit` when the mails do not fit in the daily limit p_limit of the project or in that of its account, `inactive` while the project is suspended or archived.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.mailing_begin (
   p_mailing private.mailings,
@@ -712,6 +783,10 @@ DECLARE
   v_count integer;
   v_refused text;
 BEGIN
+  IF NOT private.mailing_project_active(p_mailing.project_id) THEN
+    RETURN jsonb_build_object('refused', 'inactive');
+  END IF;
+
   INSERT INTO private.mailing_recipients (mailing_id, email_hash, position, entity_id, status)
   SELECT
     p_mailing.id,
@@ -837,7 +912,9 @@ $$;
 --
 -- At most p_limit waiting recipients (1..100) become `sending`. Those whose address the contestant no longer has become `gone`, and those a run that has ended (private.mailing_run_ended) left `sending` become `unknown`. Each contestant whose recipient was claimed gets a row in public.admin_audit_log: `mail.send`, or `invitation.announce` for an announcement, which every contestant the address is invited to edit gets.
 --
--- Returns null when the mailing is not under way or nobody waits, and otherwise `{ "project_id", "kind", "templates", "default_locale", "recipients" }`, each recipient as in admin_mailing_audience.
+-- Nobody is claimed while the project is suspended or archived: the mailing stands still, and admin_continue_mailing takes it up once the project is active again.
+--
+-- Returns null when the mailing is not under way, its project is not active or nobody waits, and otherwise `{ "project_id", "kind", "templates", "default_locale", "recipients" }`, each recipient as in admin_mailing_audience.
 --
 -- SECURITY DEFINER; the service role alone calls it, from the mass-mail Edge Function.
 --------------------------------------------------------------------------------
@@ -851,7 +928,7 @@ DECLARE
   v_recipients jsonb;
 BEGIN
   SELECT m.* INTO v_mailing FROM private.mailings m WHERE m.id = p_mailing_id FOR UPDATE;
-  IF v_mailing.id IS NULL OR v_mailing.status <> 'sending' THEN
+  IF v_mailing.id IS NULL OR v_mailing.status <> 'sending' OR NOT private.mailing_project_active(v_mailing.project_id) THEN
     RETURN NULL;
   END IF;
 
@@ -972,6 +1049,7 @@ private.mailing_variables (uuid, public.entity_type, uuid[], jsonb),
 private.mailing_locale (uuid, text),
 private.mailing_digest (text[]),
 private.mailing_run_ended (timestamptz),
+private.mailing_project_active (uuid),
 private.mailing_run (uuid),
 private.mailing_checked (uuid, uuid),
 private.mailing_summary (private.mailings),
@@ -985,6 +1063,9 @@ private.mailing_begin (
   integer
 ),
 private.mailing_finish (uuid),
+private.account_daily_mails (uuid),
+private.project_daily_mails (uuid),
+public.mail_allowance (uuid, integer),
 public.mail_allowance_left (uuid, integer),
 public.mail_allowance_take (uuid, integer, integer, uuid),
 public.admin_create_mailing (uuid, public.entity_type, uuid[], text, jsonb),
@@ -1031,7 +1112,8 @@ public.admin_stop_mailing (uuid, uuid),
 public.admin_continue_mailing (uuid, uuid) TO authenticated;
 
 GRANT
-EXECUTE ON FUNCTION public.mail_allowance_left (uuid, integer),
+EXECUTE ON FUNCTION public.mail_allowance (uuid, integer),
+public.mail_allowance_left (uuid, integer),
 public.mail_allowance_take (uuid, integer, integer, uuid),
 public.admin_mailing_audience (uuid, uuid, jsonb),
 public.admin_mailing_start (
