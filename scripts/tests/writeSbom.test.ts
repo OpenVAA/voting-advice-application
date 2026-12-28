@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error -- a plain .mjs script without type declarations.
 import { buildSbom, parseLocator, toComponent } from '../write-sbom.mjs';
 
 const ROOT = { name: 'repo', version: '1.0.0' };

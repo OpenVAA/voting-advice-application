@@ -74,6 +74,7 @@ export function buildSbom(yarnInfo, root) {
   };
 }
 
+/** @param {Array<string>} argv */
 function main(argv) {
   const outFlag = argv.indexOf('--out');
   const out = outFlag === -1 ? 'sbom.cdx.json' : argv[outFlag + 1];
