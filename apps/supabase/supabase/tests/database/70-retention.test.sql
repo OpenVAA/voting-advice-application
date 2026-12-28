@@ -186,6 +186,7 @@ VALUES
     now() - interval '100 days',
     now()
   ),
+  (
     'eeeeeeee-0000-0000-0000-000000000003',
     '00000000-0000-0000-0000-000000000000',
     'account-invited@test.com',

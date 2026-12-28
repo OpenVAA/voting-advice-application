@@ -2079,11 +2079,11 @@ export type Database = {
       resume_account: { Args: { p_account_id: string; p_reason: string }; Returns: undefined };
       resume_project: { Args: { p_project_id: string; p_reason: string }; Returns: undefined };
       revoke_account_admin: { Args: { p_account_id: string; p_grant_id: string }; Returns: undefined };
+      run_retention: { Args: Record<PropertyKey, never>; Returns: Json };
       save_plan: {
         Args: { p_features: string[]; p_is_default: boolean; p_key: string; p_limits: Json; p_name: string };
         Returns: undefined;
       };
-      run_retention: { Args: Record<PropertyKey, never>; Returns: Json };
       send_email_hook: { Args: { event: Json }; Returns: Json };
       set_account_limits: {
         Args: { p_account_id: string; p_allowed_features: string[]; p_limits: Json };
