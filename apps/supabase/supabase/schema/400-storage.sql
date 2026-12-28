@@ -146,7 +146,7 @@ service_role;
 --
 -- The row must exist in the table the type segment names, and its own project must be the project the path claims. Without the lookup, a path could claim one entity type while carrying another type's id, and a project-scope caller could write into a path that names their project but carries another project's entity id.
 --
--- An entity-scope write is refused while the project's contestant editing is `locked` (the app setting `access.contestantEditing`, read as `private.project_contestant_editing` reads it) and while the project's lifecycle status is not `active`; a project-scope write is not, so a project editor and a project admin still store files while contestant editing is locked. A read is not affected.
+-- An entity-scope write is refused while the project's contestant editing is `locked` (the app setting `access.contestantEditing`, read as `private.project_contestant_editing` reads it), while the project's lifecycle status is not `active` and until the caller has accepted the project's terms of use; a project-scope write is not, so a project editor and a project admin still store files while contestant editing is locked. A read is not affected.
 --
 -- SECURITY DEFINER with an empty search_path, so the type/id lookup reads the table itself rather than the rows the caller's row-level security admits; the authority answer still comes from `user_can`, which reads the caller's own rows of public.grants. `%I` quotes a table name the CASE has already restricted to ten literals, so the dynamic name is not caller-controlled.
 --------------------------------------------------------------------------------
@@ -255,6 +255,10 @@ BEGIN
         AND p.status = 'active'
         AND NOT private.contestant_time_over(p.id)
     ) THEN
+      RETURN false;
+    END IF;
+
+    IF p_verb = 'write' AND NOT private.terms_of_use_accepted(v_project_id) THEN
       RETURN false;
     END IF;
 

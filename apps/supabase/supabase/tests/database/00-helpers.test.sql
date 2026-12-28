@@ -302,6 +302,14 @@ BEGIN
     PERFORM test_seed_fixture_grants();
   END IF;
 
+  -- The user has accepted every project's terms, so an editor's write meets the rule under test and not OV026. A file on the acceptance itself sets `test.terms_of_use` to `as stored`.
+  IF current_setting('test.terms_of_use', true) IS DISTINCT FROM 'as stored' THEN
+    PERFORM set_config('role', 'postgres', true);
+    INSERT INTO public.terms_of_use_acceptances (user_id, project_id)
+    SELECT u.id, p.id FROM auth.users u, public.projects p WHERE u.id = p_user_id
+    ON CONFLICT DO NOTHING;
+  END IF;
+
   v_claims_grants := test_grants_claim(p_user_id);
 
   -- The two-source agreement assertion. Both sides are compared as SETS of the four grant columns, so entry order and the ordering test_grants_claim imposes are not part of the comparison; what is compared is what each side says this identity may do. Like validate_nomination()'s errors, the message names the identity and both arrays, so a failure in a seed log reads as a fixture disagreement rather than as a denial.

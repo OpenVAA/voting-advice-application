@@ -1,6 +1,6 @@
 -- 37-terms-of-use-acceptances.test.sql: the access model of public.terms_of_use_acceptances, cell by cell
 --
--- A row says that one user has accepted the terms of use of one project. This file asserts what the catalogue declares for the table, what a signed-in user can and cannot do to it, what another user and an anonymous caller see of it, that an acceptance for one project is not an acceptance for another, that a row goes with its user, that what an anonymous caller can read of a candidate does not depend on anyone having accepted, and that no policy, function or column of the schema names terms of use.
+-- A row says that one user has accepted the terms of use of one project. This file asserts what the catalogue declares for the table, what a signed-in user can and cannot do to it, what another user and an anonymous caller see of it, that an acceptance for one project is not an acceptance for another, that a row goes with its user, that what an anonymous caller can read of a candidate does not depend on anyone having accepted, that no policy and no column of the schema names terms of use, and which functions do.
 --
 -- EVERY STRUCTURAL ASSERTION READS THE CATALOGUE, never the text of a schema file.
 --
@@ -19,7 +19,10 @@ DROP TABLE IF EXISTS __tcache__;
 SELECT
   plan (49);
 
--- Create test fixture data
+-- set_test_user accepts for the user it names unless told not to, and this file writes each acceptance itself.
+SET
+  LOCAL test.terms_of_use = 'as stored';
+
 SELECT
   create_test_data ();
 
@@ -697,9 +700,9 @@ SELECT
   reset_role ();
 
 -- =====================================================================
--- Section 7: nothing in the schema asks about terms of use
+-- Section 7: what in the schema asks about terms of use
 -- =====================================================================
--- Three censuses over the applied catalogue, and a fourth assertion that each of them had text to search. A census passes when it finds nothing, and on failure pgTAP prints what it found: the policies, functions or columns, by name.
+-- Three censuses over the applied catalogue, and a fourth assertion that each of them had text to search. The censuses of policies and of columns pass when they find nothing, and that of functions when it finds exactly the functions it lists. On failure pgTAP prints what was found, by name.
 --
 -- The text searched for is `terms_of_use`, matched literally and without regard to case. It is also how the name of this file's own table begins, so a policy or a function that reads `terms_of_use_acceptances` is reported too. That is intended: such a policy or function makes something depend on acceptance, which is what these censuses exist to surface.
 SELECT
@@ -724,10 +727,10 @@ SELECT
         )
     ),
     NULL::text,
-    'census: no policy in public or storage names terms of use in its USING or WITH CHECK expression, so no row and no stored file is readable or writable on condition of acceptance'
+    'census: no policy in public or storage names terms of use in its USING or WITH CHECK expression: a condition on acceptance is a function''s'
   );
 
--- pg_get_functiondef raises on an aggregate, so an aggregate contributes no text. The `test_*` helpers 00-helpers.test.sql installs are not part of the schema.
+-- pg_get_functiondef raises on an aggregate, so an aggregate contributes no text. The `test_*` helpers and `set_test_user`, which 00-helpers.test.sql installs, are not part of the schema.
 SELECT
   is (
     (
@@ -745,6 +748,7 @@ SELECT
       WHERE
         n.nspname IN ('public', 'private')
         AND p.proname NOT LIKE 'test\_%'
+        AND p.proname <> 'set_test_user'
         AND (
           CASE
             WHEN p.prokind = 'a' THEN ''
@@ -752,8 +756,8 @@ SELECT
           END
         ) ILIKE '%terms\_of\_use%'
     ),
-    NULL::text,
-    'census: no function in public or private names terms of use in its definition. A function that has a reason to read terms_of_use_acceptances is admitted on purpose: exempt it here by name with the reason beside it, or narrow the searched text to the name the retired candidates column had'
+    'private.enforce_terms_of_use_accepted,private.terms_of_use_accepted,public.request_entity_name_change,public.storage_path_can',
+    'census: the functions that name terms of use are the one that reads an acceptance and the three that refuse an editor''s write without one (99zb-terms-before-saves.test.sql). Add a function that has a reason to ask here by name'
   );
 
 SELECT

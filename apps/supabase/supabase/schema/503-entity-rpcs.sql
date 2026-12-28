@@ -698,7 +698,7 @@ EXECUTE ON FUNCTION private.entity_write_refused (text, public.entity_type, uuid
 -- - SQLSTATE 22023 when p_expected_version is NULL.
 -- - While the entity's project's contestant editing is `locked` (`private.project_contestant_editing`), a caller that does not hold `project.edit_entities` on the project is refused before any table is written, with SQLSTATE OV002 and `upsert_answers: answers are locked in this project`. The entity's project is read as the caller: an entity the caller cannot read is not judged here.
 -- - When no row was written, the row's `updated_at` is read as the caller sees it: a row the caller cannot read, or no row, raises `Entity not found or access denied: <id>`; a row holding another version raises SQLSTATE OV007 and `upsert_answers: the entity has changed since it was read`; a row still holding the version was refused by its policies and raises 42501. OV007 therefore means only that a newer row exists.
--- - The entity table's triggers: OV011 for an answer to a draft question and OV025 for one outside a limit of its question (validate_answers_jsonb).
+-- - The entity table's triggers, in the order they fire: OV026 for an entity's editor who has not accepted the project's terms of use (private.enforce_terms_of_use_accepted), then OV011 for an answer to a draft question and OV025 for one outside a limit of its question (validate_answers_jsonb).
 --
 -- A write that changed an answer, by a caller who does not hold an editor grant on the entity and holds `project.edit_entities` on its project, adds one `answers.write` row to public.admin_audit_log through private.audit_acting_write, naming the question ids whose answer changed and never a value. An unchanged write and a refused one add no row.
 --
@@ -830,6 +830,7 @@ EXECUTE ON FUNCTION public.upsert_answers (
 -- - OV002 and `update_entity_properties: editing is locked in this project`, while the project's contestant editing is `locked`, for a caller that does not hold `project.edit_entities` on the project, before anything is written.
 -- - When no row was written, as upsert_answers: not found, OV007 for a row holding another version, 42501 for a row its policies refused.
 -- - enforce_entity_immutability: a changed name of a confirmed entity is refused with OV001, and a changed confirmation by a caller without `entity.confirm`.
+-- - enforce_terms_of_use_accepted: OV026 for an entity's editor who has not accepted the project's terms of use. The first names of an organization are let through.
 --
 -- A write that changed a column, by a caller who does not hold an editor grant on the entity and holds `project.edit_entities` on its project, adds rows to public.admin_audit_log through private.audit_acting_write, naming the changed columns and never a value: `entity.update` for the changed names, `entity.image` for the image, `entity.confirm` or `entity.unconfirm` for the confirmation and `profile.write` for the colour.
 --

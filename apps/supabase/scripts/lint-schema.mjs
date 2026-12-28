@@ -102,7 +102,7 @@ const REACHES_NEITHER_ALLOW = [
   ['public', 'grants', 'auth_admin_read_grants'],
   // Granted TO `service_role` only, which bypasses row-level security by definition. The Edge Functions write grants through it; gating it on a permission literal would be decoration.
   ['public', 'grants', 'service_role_manage_grants'],
-  // A user's own acceptance of a project's terms of use. Acceptance is a statement a user makes about themself, so identity is the only question either policy can ask (`user_id = auth.uid()`), and the grant model has no permission for it: no grant decides whether a user may accept, or read back that they did. The rows unlock nothing, and what the caller may write is narrowed by a column-level INSERT grant, not by these policies.
+  // A user's own acceptance of a project's terms of use. Acceptance is a statement a user makes about themself, so identity is the only question either policy can ask (`user_id = auth.uid()`), and the grant model has no permission for it: no grant decides whether a user may accept, or read back that they did. The rows give no authority: an acceptance only lifts the refusal of an editor's own writes, and what the caller may write is narrowed by a column-level INSERT grant, not by these policies.
   ['public', 'terms_of_use_acceptances', 'authenticated_select_terms_of_use_acceptances'],
   ['public', 'terms_of_use_acceptances', 'authenticated_insert_terms_of_use_acceptances']
 ];

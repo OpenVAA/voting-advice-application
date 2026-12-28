@@ -295,9 +295,10 @@ on these two tables.
   supplies `user_id` and `accepted_at`, and an insert naming either is refused with `42501`. A write is
   an ignore-duplicates upsert (`ON CONFLICT DO NOTHING`); the `DO UPDATE` form needs the UPDATE
   privilege, which `authenticated` does not hold.
-- **The one table outside the grant model**, and nothing reads it: no policy, no function and no storage
-  policy. See `rls-policy-map.md` § _The one table outside the grant model_ for the linter exemption and
-  the pgTAP census that guards it.
+- **The one table outside the grant model.** Only `private.terms_of_use_accepted(p_project_id)` reads it, for the
+  trigger `enforce_terms_of_use_accepted` (OV026) on the entity tables and nominations, for
+  `request_entity_name_change` and for `storage_path_can`. See `rls-policy-map.md` § _The one table outside the
+  grant model_ for the linter exemption and the pgTAP census of its readers.
 
 **invitations** (305-invitations.sql)
 
