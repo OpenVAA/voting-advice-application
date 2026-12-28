@@ -434,6 +434,21 @@ jobs:
       - name: "Run yarn audit:deps (fails at high severity and above, outside the accepted baseline)"
         run: yarn audit:deps
 
+      # The list of every resolved package and its version, kept with the run so that a later
+      # advisory can be checked against what a given commit shipped.
+      - name: "Write the software bill of materials (CycloneDX)"
+        if: always()
+        run: node scripts/write-sbom.mjs --out sbom.cdx.json
+
+      - name: "Upload the software bill of materials"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: sbom
+          path: sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 90
+
   # Runs the @openvaa/dev-seed integration test, which carries the operation budget: a deterministic
   # batching / N+1 guard. The test self-skips via `describe.skipIf(!process.env.SUPABASE_URL)`, and
   # `frontend-and-shared-module-validation` runs `yarn test:unit` with no Supabase, so this job is

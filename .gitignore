@@ -154,3 +154,4 @@ infra/scripts/load-check/*.accounts.*
 
 # Device-walk media copied by tests/scripts/device-walk-media.ts; never committed.
 apps/frontend/static/e2e-placeholder/
+sbom.cdx.json

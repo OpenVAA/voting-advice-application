@@ -73,6 +73,7 @@
       "nested": "Pour chaque petite circonscription, choisissez la grande dont elle fait partie.",
       "questions": "Rédigez les questions et publiez-les.",
       "contestants": "Ajoutez les partis et les candidats avec leurs candidatures.",
+      "privacy": "Indiquez qui est responsable des données personnelles. Les pages de confidentialité des applications de l’électeur et du candidat le nomment.",
       "change": "Modifier les réponses",
       "workbook": "Vous pouvez aussi remplir tout cela dans un seul classeur Excel. Il est fait pour ce projet : exportez-le, remplissez-le et importez-le."
     },

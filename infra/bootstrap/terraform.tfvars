@@ -14,4 +14,11 @@ budget_limit_usd = 200
 audit_logging = {
   bucket_name    = "openvaa-audit-logs-471112560111"
   retention_days = 365
+
+  # The default branch of each repository whose scheduled job copies its Supabase project's logs into the bucket.
+  log_copy_subjects = [
+    "repo:OpenVAA/voting-advice-application:ref:refs/heads/main",
+    "repo:OpenVAA@115159211/deploy-nuortenvaalikone@1468971368:ref:refs/heads/main",
+    "repo:OpenVAA@115159211/vaa-saas@1494952626:ref:refs/heads/main",
+  ]
 }

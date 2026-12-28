@@ -182,6 +182,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small).** A short list in the settings (product name, deployment name, project name) checked by `passwordValidation.ts`, and its mention in the policy.
 
+**Status (2026-12-28): fixed on the audit branch.** `passwordValidation.ts` refuses a password that contains a word of four characters or more from the product's list (`productContextWords`: openvaa, vaalikone, valkompass, valgkompas) or from the application's name as the project sets it (`dynamic.appName`), compared without case. The rule runs in the browser like the other rules of that file; the server side stays Supabase Auth's length rule and its breached-password check. Open: the election's and the publisher's names are not on the list.
+
 ## F-016 Sessions have no time limits and cannot be ended from elsewhere — Medium
 
 **Fails:** ASVS V7.1.1, V7.1.2, V7.3.1, V7.3.2, V7.4.3, V7.4.5, V7.5.2; partial V7.4.1, V7.4.2.
@@ -292,7 +294,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small).** Adopt the time frames in `security/POLICY.md` § 6, and publish an SBOM with each release.
 
-**Status (2026-12-27): the time frames are written, not yet adopted; no SBOM.** `POLICY.md` § 6.2 and 6.5 state them. They take effect when the operator adopts the policy. The image is still built without an SBOM or provenance attestation.
+**Status (2026-12-28): the time frames are written, not yet adopted; an SBOM is written on every CI run.** `POLICY.md` § 6.2 and 6.5 state them. They take effect when the operator adopts the policy. `yarn sbom` (`scripts/write-sbom.mjs`) writes a CycloneDX 1.6 list of every resolved npm package, and the dependency audit job keeps it as the run's `sbom` artifact for 90 days. Open: it lists the JavaScript dependencies only, not the base image's packages, and the image carries no provenance attestation (the build turns both attestations off so that a deployment names one manifest by digest).
 
 ## F-026 Security events are not logged in one place or watched — Medium
 
@@ -348,7 +350,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-031 Most personal data has no retention rule, and an account cannot be erased — Medium
 
-**Status: partly fixed on the audit branch (migration `00093_retention.sql`).** A daily clean-up runs on a schedule; feedback, closed invitations and sign-in accounts with no access each have a period a deployment sets, shipped unset so that an update deletes nothing; and a contestant deletes their own account in the Contestant App settings. `security/RETENTION.md` is the table. _Left open:_ the periods themselves are the operator's to decide; the audit log and mailing records have no period inside a living project; no end-of-election action; deleting an account leaves the entity's profile and answers to the administrator.
+**Status: partly fixed on the audit branch (migration `00093_retention.sql`).** A daily clean-up runs on a schedule; feedback, closed invitations and sign-in accounts with no access each have a period a deployment sets, shipped unset so that an update deletes nothing; and a contestant deletes their own account in the Contestant App settings. `security/RETENTION.md` is the table. The operator decided 365, 180 and 90 days (2026-12-28); `infra/scripts/retention.sql` sets and reads them, on each deployment's database by hand. _Left open:_ the audit log and mailing records have no period inside a living project; no end-of-election action; deleting an account leaves the entity's profile and answers to the administrator.
 
 **Fails:** GDPR Articles 5(1)(e) and 17.
 
@@ -376,7 +378,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small to medium).** This audit adds `security/GDPR.md`, `security/templates/ROPA.md` and `DPIA.md`. Still to build: a "publisher's privacy details" section in the settings that the set-up wizard asks for and the privacy page shows, and a deployment-guide page that walks through the templates.
 
-**Status: the settings and the generated sections are built on the audit branch; the rest is open.** The settings member `privacy` (controller, address for privacy questions, data protection officer, supervisory authority and its address, the publisher's own processor text, and whether AI tools process candidates' texts) has a group in the Admin App's settings. Both privacy pages show three generated sections from it: who is responsible, who processes the data (hosting always; mail, bank identification and AI processing in the Contestant App when they apply; analytics when a provider is active) and the reader's rights with the authority. The generated list names kinds of service, not companies, so the publisher's own text must name them. Open: the set-up wizard does not ask for the details; no setting holds the legal bases or retention times, which stay in the project's own privacy text; the deployment guide has no walk-through of the templates; the AI line follows a setting the publisher turns on, not the `llm` feature, which only administrators can read.
+**Status: the settings and the generated sections are built on the audit branch; the rest is open.** The settings member `privacy` (controller, address for privacy questions, data protection officer, supervisory authority and its address, the publisher's own processor text, and whether AI tools process candidates' texts) has a group in the Admin App's settings. Both privacy pages show three generated sections from it: who is responsible, who processes the data (hosting always; mail, bank identification and AI processing in the Contestant App when they apply; analytics when a provider is active) and the reader's rights with the authority. The generated list names kinds of service, not companies, so the publisher's own text must name them. The set-up wizard's list of what to do next ends with the privacy details and a link to them (2026-12-28); the wizard itself has no step for them. Open: no setting holds the legal bases or retention times, which stay in the project's own privacy text; the deployment guide has no walk-through of the templates; the AI line follows a setting the publisher turns on, not the `llm` feature, which only administrators can read.
 
 ## F-034 Candidates are not told that their texts go to an AI provider in the United States — Low
 

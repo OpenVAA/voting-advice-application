@@ -181,6 +181,7 @@ async function refuseElections(page: Page): Promise<void> {
 /** Wait for the page after a setup, once it has taken `created` out of its address. */
 async function expectSetUp(page: Page): Promise<void> {
   await expect(page.getByTestId('admin-setup-workbook')).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  await expect(page.getByTestId('admin-setup-next-privacy')).toHaveAttribute('href', /\/settings\/privacy$/);
   await expect(page).not.toHaveURL(/created/);
 }
 

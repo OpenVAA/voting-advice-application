@@ -23,6 +23,8 @@ Accesses validation functions from `#lib/utils/password-validation/passwordValid
 
 - `password`: The password to validate.
 - `username`: The username used to prevent the password from being too similar. Default: `''`
+
+The password must also not contain a word of the application's name (`dynamic.appName`) or of the product's own list.
 - `validPassword`: Bindable: Whether the password is valid.
 - `id`: The id of the rule list, for a password field to name in its `aria-describedby`. @default a per-instance id from `$props.id()`
 - Any valid attributes of a `<div>` element
@@ -76,7 +78,7 @@ When using this component, the `validPassword` property should be bound to a boo
     const _username = username;
     clearTimeout(timeout);
     timeout = setTimeout(() => {
-      const { details, status } = validatePasswordDetails(_password, _username);
+      const { details, status } = validatePasswordDetails(_password, _username, [t('dynamic.appName')]);
       validationDetails = details;
       validPassword = status;
 
