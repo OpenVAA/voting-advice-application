@@ -53,8 +53,8 @@
         "intro": "Vad startsidan, introduktionen och informationssidorna visar och hur videor startar."
       },
       "header": {
-        "title": "Sidhuvud",
-        "intro": "Knapparna och utseendet på fältet högst upp i apparna."
+        "title": "Sidhuvud och sidfot",
+        "intro": "Knapparna och utseendet på fältet högst upp i apparna, och vad sidfoten säger."
       },
       "notifications": {
         "title": "Meddelanden",
@@ -189,6 +189,9 @@
         "showHelp": "Visa hjälpknappen",
         "showShare": "Visa delningsknappen",
         "background": "Sidhuvudets bakgrund"
+      },
+      "footer": {
+        "showCredit": "Visa raden om att appen är gjord med OpenVAA i sidfoten"
       },
       "notifications": {
         "voterApp": {
@@ -358,9 +361,15 @@
       "election": "Det valda valet finns inte längre. Välj ett annat eller inget.",
       "fewNowhere": "En gräns är satt, men varningen visas ingenstans."
     },
+    "timeOver": {
+      "voters": "Tiden som ditt paket ger väljarnas app har löpt ut. Väljare kan inte öppna den, oavsett vad inställningarna säger.",
+      "contestants": "Tiden som ditt paket ger kandidater och partier har löpt ut. De kan inte ändra något, oavsett vad inställningarna säger."
+    },
     "effects": {
       "title": "Spara ändringarna?",
       "open": "Från och med nu kan alla använda appen och ser de bekräftade kandidaterna och partierna och de publicerade frågorna.",
+      "openSuspended": "Väljare kan använda appen när pausen har upphört. Till dess förblir den stängd.",
+      "openTimeOver": "Väljare kan använda appen när den har fått mer tid. Tiden i ditt paket har löpt ut, och till dess förblir appen stängd.",
       "close": "Väljarna kan inte längre använda appen: de ser en sida som säger att den inte är tillgänglig.",
       "localeRemoved": "Apparna erbjuds inte längre på det här språket: {language}. Texterna behålls och kommer tillbaka om du lägger till det igen.",
       "localeAdded": "Apparna erbjuds också på det här språket: {language}. Texter som ännu inte är skrivna på det visas på ett annat språk.",
@@ -379,7 +388,8 @@
       "url": "Skriv en adress som börjar med https://.",
       "senderName": "Namnet kan inte användas på e-post. Använd bokstäver, siffror och mellanslag och håll det kort.",
       "defaultLocale": "Välj ett av de språk som erbjuds.",
-      "surveyLink": "Skriv enkätens länk, eller välj ingen plats att fråga på."
+      "surveyLink": "Skriv enkätens länk, eller välj ingen plats att fråga på.",
+      "contestantLimit": "Inget sparades, eftersom fler kandidater eller partier då skulle räknas än projektets paket tillåter. Ta bort sådana som inte behövs eller be om fler."
     },
     "account": {
       "title": "Bestäms av kontots administratör",

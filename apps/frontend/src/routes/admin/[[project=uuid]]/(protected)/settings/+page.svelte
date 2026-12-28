@@ -7,6 +7,7 @@ The groups of the project's settings, each linked to its form, with how many set
 
 <script lang="ts">
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { SuspendedNotice } from '#lib/admin/components/suspendedNotice/index.ts';
   import { settingControlId } from '#lib/admin/settings/components/index.ts';
   import { groupOf, keyOf } from '#lib/admin/settings/settingsFields.ts';
   import { projectLocales } from '#lib/admin/utils/localeNames.ts';
@@ -39,6 +40,7 @@ The groups of the project's settings, each linked to its form, with how many set
     <p>{t('adminApp.settings.intro')}</p>
   {/snippet}
 
+  <SuspendedNotice class="mb-lg" />
   <ul class="gap-lg flex w-full flex-col" data-testid="admin-settings-groups">
     {#each groups as { id, group, changed, warnings } (id)}
       <li class="gap-xs flex flex-col" data-testid="admin-settings-group-{id}">

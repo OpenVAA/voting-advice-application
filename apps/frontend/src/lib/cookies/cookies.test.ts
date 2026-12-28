@@ -70,7 +70,8 @@ describe('COOKIE — the cookie names this application chooses', () => {
       'oidc_locale',
       'oidc_nonce',
       'oidc_state',
-      'registered'
+      'registered',
+      'voter-session'
     ]);
   });
 });

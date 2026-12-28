@@ -35,7 +35,7 @@ function vocabularyControls(tracking: TrackingService): void {
 
   track('menu_open');
   track('answer', { questionId: 'q1', value: 3 });
-  track('maintenance_shown');
+  track('maintenance_shown', { reason: 'closed' });
 }
 
 describe('tracking vocabulary controls', () => {

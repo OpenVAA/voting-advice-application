@@ -1,0 +1,24 @@
+{
+  "adminApp.start": {
+    "title": "Skapa ditt första projekt",
+    "intro": "Du administrerar ett konto som ännu inte har något projekt. Börja med att skapa ett. Väljarna ser det inte förrän du öppnar det.",
+    "account": "Konto",
+    "name": "Projektets namn",
+    "nameHint": "Väljarna ser namnet i appen. Det kan till exempel vara valets namn.",
+    "defaultLocale": "Standardspråk",
+    "defaultLocaleHint": "Du kan lägga till fler språk senare i projektets inställningar.",
+    "otherLanguage": "Behöver du ett annat språk? Kontakta supporten:",
+    "create": "Skapa projekt",
+    "noneTitle": "Du kan inte skapa ett projekt ännu",
+    "none": {
+      "no-account": "Det finns ännu inget konto att skapa ett projekt i.",
+      "no-room": "Ditt konto har inte plats för något projekt just nu.",
+      "suspended": "Ditt konto är pausat, så det går inte att skapa ett projekt i det."
+    },
+    "refusals": {
+      "blank-name": "Ange ett namn.",
+      "forbidden": "Du får inte skapa ett projekt i det här kontot.",
+      "project-limit": "Det här kontot har inte plats för något projekt just nu."
+    }
+  }
+}

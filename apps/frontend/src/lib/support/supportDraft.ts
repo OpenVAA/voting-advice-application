@@ -1,9 +1,10 @@
 /**
  * The support form's draft: the category, the message, the reply address, the client token, when it was begun and what was last sent, kept per project in the tab's `sessionStorage` until a ticket is filed.
  *
- * Every storage access is guarded, so a browser that refuses storage keeps the form working in memory alone.
+ * A browser that refuses storage keeps the form working in memory alone.
  */
 import { SUPPORT_TICKET_CATEGORIES } from '@openvaa/app-shared';
+import { readTabItem, removeTabItem, writeTabItem } from '#lib/utils/tabStorage.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import type { SupportTicketCategory } from '@openvaa/app-shared';
 
@@ -29,7 +30,7 @@ export interface SupportDraft {
  * @returns The stored draft, begun now if its message is blank or its start is not a past time, or a new one when none is stored, it is malformed or storage is refused.
  */
 export function readSupportDraft(projectId: string): SupportDraft {
-  return parse(getItem(supportDraftKey(projectId))) ?? newSupportDraft();
+  return parse(readTabItem(supportDraftKey(projectId))) ?? newSupportDraft();
 }
 
 /**
@@ -38,11 +39,7 @@ export function readSupportDraft(projectId: string): SupportDraft {
  * @param draft - The draft.
  */
 export function writeSupportDraft(projectId: string, draft: SupportDraft): void {
-  try {
-    sessionStorage.setItem(supportDraftKey(projectId), JSON.stringify(draft));
-  } catch {
-    // The draft stays in the form's memory.
-  }
+  writeTabItem(supportDraftKey(projectId), JSON.stringify(draft));
 }
 
 /**
@@ -50,11 +47,7 @@ export function writeSupportDraft(projectId: string, draft: SupportDraft): void 
  * @param projectId - The project.
  */
 export function clearSupportDraft(projectId: string): void {
-  try {
-    sessionStorage.removeItem(supportDraftKey(projectId));
-  } catch {
-    // Nothing was stored that could be removed.
-  }
+  removeTabItem(supportDraftKey(projectId));
 }
 
 /**
@@ -70,19 +63,6 @@ export function supportDraftKey(projectId: string): string {
  */
 export function newSupportDraft(): SupportDraft {
   return { message: '', clientToken: crypto.randomUUID(), startedAt: Date.now() };
-}
-
-/**
- * Read one storage item.
- * @param key - The key.
- * @returns The value, or `null` when absent or storage is refused.
- */
-function getItem(key: string): string | null {
-  try {
-    return sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
 }
 
 /**

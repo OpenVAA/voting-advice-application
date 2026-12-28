@@ -1,0 +1,24 @@
+{
+  "adminApp.start": {
+    "title": "Créez votre premier projet",
+    "intro": "Vous administrez un compte qui n’a pas encore de projet. Créez-en un pour commencer. Les électeurs ne le voient pas avant que vous l’ouvriez.",
+    "account": "Compte",
+    "name": "Nom du projet",
+    "nameHint": "Les électeurs le voient dans l’application. Ce peut être le nom de l’élection.",
+    "defaultLocale": "Langue par défaut",
+    "defaultLocaleHint": "Vous pourrez proposer d’autres langues plus tard dans les paramètres du projet.",
+    "otherLanguage": "Besoin d’une autre langue ? Contactez l’assistance :",
+    "create": "Créer le projet",
+    "noneTitle": "Vous ne pouvez pas encore créer de projet",
+    "none": {
+      "no-account": "Il n’y a pas encore de compte dans lequel créer un projet.",
+      "no-room": "Votre compte n’a pas de place pour un projet en ce moment.",
+      "suspended": "Votre compte est suspendu, aucun projet ne peut donc y être créé."
+    },
+    "refusals": {
+      "blank-name": "Saisissez un nom.",
+      "forbidden": "Vous ne pouvez pas créer de projet dans ce compte.",
+      "project-limit": "Ce compte n’a pas de place pour un projet en ce moment."
+    }
+  }
+}

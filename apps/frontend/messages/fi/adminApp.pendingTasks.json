@@ -71,6 +71,7 @@
     "createParty": {
       "invalidColor": "Väri ei ole heksakoodi, kuten #2546a8. Korjaa se tai tyhjennä kenttä luodaksesi sen.",
       "logoFailed": "Puolue luotiin, mutta sen logoa ei tallennettu.",
+      "logoStorageFull": "Puolue luotiin, mutta sen logoa ei tallennettu, koska tiedostoille ei ole enää tilaa. Poista kuvia, joita ei enää tarvita, tai pyydä lisää tilaa.",
       "nameMissing": "Täytä pakolliseksi merkitty nimi luodaksesi sen.",
       "openParty": "Avaa puolue lisätäksesi logon",
       "submitAlliance": "Luo vaaliliitto ja liitä",

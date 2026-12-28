@@ -151,8 +151,12 @@
       "title": "Deltag i brugerundersøgelsen"
     },
     "voterAppNotAccessible": {
-      "content": "Valgtesten er endnu ikke blevet offentliggjort. Gå tilbage til denne adresse, når det bliver tilgængeligt.",
-      "title": "Beklager, Valgtesten er endnu ikke blevet offentliggjort"
+      "content": "Vælgere kan ikke bruge Valgtesten i øjeblikket.",
+      "title": "Beklager, Valgtesten er ikke åben"
+    },
+    "voterAppFull": {
+      "content": "Valgtesten har haft så mange besøgende, som den kan tage imod. Den tager ikke imod flere besøgende indtil videre.",
+      "title": "Beklager, Valgtesten er fuld"
     }
   }
 }

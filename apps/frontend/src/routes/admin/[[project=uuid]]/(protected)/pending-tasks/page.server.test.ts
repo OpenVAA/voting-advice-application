@@ -293,12 +293,20 @@ describe('the uploadPartyImage action', () => {
   it.each([
     ['changed', 409],
     ['forbidden', 403],
+    ['storage-full', 422],
     ['failure', 500]
   ])('answers %s from the writer with %i', async (outcome, status) => {
     mocks.uploadEntityImage.mockResolvedValue({ type: outcome });
     expect(await upload({ id: PARTY, expectedVersion: PARTY_VERSION, image: logo() })).toMatchObject({
       status,
       data: { type: 'error' }
+    });
+  });
+
+  it('names the reason when there is no room for the file', async () => {
+    mocks.uploadEntityImage.mockResolvedValue({ type: 'storage-full' });
+    expect(await upload({ id: PARTY, expectedVersion: PARTY_VERSION, image: logo() })).toMatchObject({
+      data: { reason: 'storage-full' }
     });
   });
 });

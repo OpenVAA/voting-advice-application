@@ -151,8 +151,12 @@
       "title": "Ta del i användarundersökningen"
     },
     "voterAppNotAccessible": {
-      "content": "Väljarnas valkompass har ännu inte publicerats. Återkom till denna adress när den blir tillgänglig.",
-      "title": "Tyvärr har valkompassen ännu inte publicerats"
+      "content": "Väljare kan inte använda valkompassen just nu.",
+      "title": "Tyvärr är valkompassen inte öppen"
+    },
+    "voterAppFull": {
+      "content": "Valkompassen har haft så många besökare som den kan ta emot. Den tar inte emot fler besökare för tillfället.",
+      "title": "Tyvärr är valkompassen full"
     }
   }
 }

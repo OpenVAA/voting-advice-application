@@ -112,6 +112,7 @@ Read from `ctx.analyticsPolicy.current` and `ctx.research`:
     <div>
       {@html sanitizeHtml(t('privacy.cookies.content'))}
     </div>
+    <p class="mt-md">{t('privacy.visitCount')}</p>
     <h2 class="mt-lg mb-md">{t('support.title')}</h2>
     <p>{t('privacy.supportTickets')}</p>
     {#if showConsentControl}

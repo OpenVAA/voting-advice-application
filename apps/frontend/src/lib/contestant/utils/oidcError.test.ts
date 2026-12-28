@@ -9,7 +9,7 @@ import { OIDC_ERROR, oidcErrorClass, oidcErrorFromFunction, oidcErrorFromProvide
  *
  * What this file holds:
  *
- * 1. **The codes** — ten spellings, each declared once.
+ * 1. **The codes** — eleven spellings, each declared once.
  * 2. **The classes** — the class of every code, and of a value that is not one, an inherited property name among them.
  * 3. **The provider's values** — its cancel, and every other value as one code.
  * 4. **The function's results** — each result of `identity-callback`'s answer as one code.
@@ -28,7 +28,7 @@ function readError(url: string): string | null {
 }
 
 describe('OIDC_ERROR — the codes this application chooses', () => {
-  it('spells the ten wire values exactly as the operator runbook names them', () => {
+  it('spells the eleven wire values exactly as the operator runbook names them', () => {
     expect(OIDC_ERROR).toEqual({
       invalidState: 'invalid_state',
       invalidToken: 'invalid_token',
@@ -39,7 +39,8 @@ describe('OIDC_ERROR — the codes this application chooses', () => {
       modeNotAllowed: 'mode_not_allowed',
       registrationFailed: 'registration_failed',
       configurationError: 'configuration_error',
-      noAccount: 'no_account'
+      noAccount: 'no_account',
+      projectFull: 'project_full'
     });
   });
 
@@ -61,6 +62,7 @@ describe('oidcErrorClass — the class the error screen shows', () => {
     ['invalid_token', 'noRetry'],
     ['mode_not_allowed', 'noRetry'],
     ['configuration_error', 'noRetry'],
+    ['project_full', 'noRetry'],
     ['no_account', 'noAccount']
   ])('shows %s as %s', (code, errorClass) => {
     expect(oidcErrorClass(code)).toBe(errorClass);
@@ -108,6 +110,7 @@ describe("oidcErrorFromFunction — the result of identity-callback's answer", (
   it.each([
     ['mode_not_allowed', 'mode_not_allowed'],
     ['no_account', 'no_account'],
+    ['project_full', 'project_full'],
     ['invalid_token', 'invalid_token'],
     ['configuration', 'configuration_error'],
     ['refused', 'configuration_error'],

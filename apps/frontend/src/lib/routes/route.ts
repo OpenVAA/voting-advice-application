@@ -268,6 +268,8 @@ export const ROUTE = {
   /** The programs that may act for the signed-in administrator, and a program's request to be one of them. */
   AdminAppPrograms: `${ADMIN_PROT}/programs`,
   AdminAppLogin: `${ADMIN}/login`,
+  /** Where an administrator of an account that has no project creates the first one, on the central host. */
+  AdminAppStart: `${ADMIN}/start`,
   AdminAppForgotPassword: `${ADMIN}/forgot-password`,
   AdminAppEmailSent: `${ADMIN}/email-sent`,
   AdminAppResetPassword: `${ADMIN}/password-reset`

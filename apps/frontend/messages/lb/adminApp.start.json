@@ -1,0 +1,24 @@
+{
+  "adminApp.start": {
+    "title": "Erstellt Ären éischte Projet",
+    "intro": "Dir administréiert e Kont, deen nach kee Projet huet. Erstellt een, fir unzefänken. D'Wieler gesinn en net, bis Dir en opmaacht.",
+    "account": "Kont",
+    "name": "Numm vum Projet",
+    "nameHint": "D'Wieler gesinn den Numm an der App. Et kann zum Beispill den Numm vun de Walen sinn.",
+    "defaultLocale": "Standardsprooch",
+    "defaultLocaleHint": "Dir kënnt spéider an den Astellunge vum Projet méi Sproochen ubidden.",
+    "otherLanguage": "Braucht Dir eng aner Sprooch? Kontaktéiert de Support:",
+    "create": "Projet erstellen",
+    "noneTitle": "Dir kënnt nach kee Projet erstellen",
+    "none": {
+      "no-account": "Et gëtt nach kee Kont, an deem e Projet erstallt ka ginn.",
+      "no-room": "Äre Kont huet de Moment keng Plaz fir e Projet.",
+      "suspended": "Äre Kont ass suspendéiert, dofir kann an deem kee Projet erstallt ginn."
+    },
+    "refusals": {
+      "blank-name": "Gitt en Numm an.",
+      "forbidden": "Dir däerft an dësem Kont kee Projet erstellen.",
+      "project-limit": "Dëse Kont huet de Moment keng Plaz fir e Projet."
+    }
+  }
+}

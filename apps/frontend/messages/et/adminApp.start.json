@@ -1,0 +1,24 @@
+{
+  "adminApp.start": {
+    "title": "Loo oma esimene projekt",
+    "intro": "Haldad kontot, millel ei ole veel projekti. Alustamiseks loo see. Valijad ei näe seda enne, kui selle avad.",
+    "account": "Konto",
+    "name": "Projekti nimi",
+    "nameHint": "Valijad näevad nime rakenduses. See võib olla näiteks valimiste nimi.",
+    "defaultLocale": "Vaikimisi keel",
+    "defaultLocaleHint": "Hiljem saad projekti seadetes keeli lisada.",
+    "otherLanguage": "Vajad muud keelt? Võta ühendust kasutajatoega:",
+    "create": "Loo projekt",
+    "noneTitle": "Sa ei saa veel projekti luua",
+    "none": {
+      "no-account": "Veel ei ole kontot, millel projekti luua.",
+      "no-room": "Sinu kontol ei ole praegu projekti jaoks ruumi.",
+      "suspended": "Sinu konto on peatatud, nii et sellel ei saa projekti luua."
+    },
+    "refusals": {
+      "blank-name": "Sisesta nimi.",
+      "forbidden": "Sul ei ole õigust sellel kontol projekti luua.",
+      "project-limit": "Sellel kontol ei ole praegu projekti jaoks ruumi."
+    }
+  }
+}

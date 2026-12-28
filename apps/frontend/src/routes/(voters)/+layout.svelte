@@ -122,6 +122,7 @@
   <DrawerHost />
 {:else}
   <MaintenancePage
+    reason="closed"
     title={t('dynamic.voterAppNotAccessible.title')}
     content={t('dynamic.voterAppNotAccessible.content')} />
 {/if}

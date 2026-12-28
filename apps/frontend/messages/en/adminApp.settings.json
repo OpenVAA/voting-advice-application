@@ -53,8 +53,8 @@
         "intro": "What the front page, the introduction and the information pages show, and how videos start."
       },
       "header": {
-        "title": "Header",
-        "intro": "The buttons and the look of the bar at the top of the apps."
+        "title": "Header and footer",
+        "intro": "The buttons and the look of the bar at the top of the apps, and what the footer says."
       },
       "notifications": {
         "title": "Notices",
@@ -189,6 +189,9 @@
         "showHelp": "Show the help button",
         "showShare": "Show the share button",
         "background": "Background of the header"
+      },
+      "footer": {
+        "showCredit": "Show the line “Made with OpenVAA” in the footer"
       },
       "notifications": {
         "voterApp": {
@@ -358,9 +361,15 @@
       "election": "The election chosen here no longer exists. Choose another one or none.",
       "fewNowhere": "A limit is set, but the warning is shown nowhere."
     },
+    "timeOver": {
+      "voters": "The time your plan gives the voter app has run out. Voters cannot open it, whatever the settings say.",
+      "contestants": "The time your plan gives candidates and parties has run out. They cannot change anything, whatever the settings say."
+    },
     "effects": {
       "title": "Save these changes?",
       "open": "Everybody can use the app from now on, and sees the confirmed candidates and parties and the published questions.",
+      "openSuspended": "Voters can use the app once its suspension has ended. Until then it stays closed.",
+      "openTimeOver": "Voters can use the app once it has more time. The time of your plan has run out, and until then the app stays closed.",
       "close": "Voters can no longer use the app: they see a page saying that it is not available.",
       "localeRemoved": "The apps are no longer offered in this language: {language}. Its texts are kept and come back if you add it again.",
       "localeAdded": "The apps are offered in this language too: {language}. Texts not yet written in it are shown in another language.",
@@ -379,7 +388,8 @@
       "url": "Write an address that starts with https://.",
       "senderName": "The name cannot be used on emails. Use letters, numbers and spaces, and keep it short.",
       "defaultLocale": "Choose one of the languages offered.",
-      "surveyLink": "Write the survey’s link, or choose no place to ask in."
+      "surveyLink": "Write the survey’s link, or choose no place to ask in.",
+      "contestantLimit": "Nothing was saved, because more candidates or parties would then count than the project’s plan allows. Remove some that are not needed, or ask for more."
     },
     "account": {
       "title": "Set by the account’s administrator",

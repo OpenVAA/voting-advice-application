@@ -126,7 +126,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 // The components the layout renders around its page and its message. Each stand-in renders nothing; the two layouts record that they were rendered.
 vi.mock('#layouts/main/index.ts', () => ({
   Layout: () => rendered.layout(),
-  MaintenancePage: () => rendered.maintenance()
+  MaintenancePage: (_anchor: unknown, props: { reason?: string }) => rendered.maintenance(props.reason)
 }));
 vi.mock('#lib/components/notification/index.ts', () => ({ Notification: () => undefined }));
 vi.mock('#lib/dynamic-components/navigation/contestant/index.ts', () => ({ ContestantNav: () => undefined }));
@@ -266,7 +266,7 @@ describe('the contestant layout while the Contestant App is closed', () => {
 
     mountLayout();
 
-    expect(rendered.maintenance).toHaveBeenCalled();
+    expect(rendered.maintenance).toHaveBeenCalledWith('closed');
     expect(rendered.layout).not.toHaveBeenCalled();
   });
 

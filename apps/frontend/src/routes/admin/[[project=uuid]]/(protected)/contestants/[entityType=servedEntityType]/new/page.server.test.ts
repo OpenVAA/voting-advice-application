@@ -139,7 +139,7 @@ describe('save', () => {
     expect(mocks.writer.createContestant).not.toHaveBeenCalled();
   });
 
-  it.each(['parent-required', 'parent-unconfirmed', 'shape', 'mode'])(
+  it.each(['parent-required', 'parent-unconfirmed', 'shape', 'mode', 'contestant-limit'])(
     'answers the refusal %s with its reason',
     async (type) => {
       mocks.writer.createContestant.mockResolvedValue({ type });

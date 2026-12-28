@@ -98,10 +98,10 @@ export async function loadProjectSetup(
   if (!read || project.type !== 'success' || settings.type !== 'success') error(500, t('error.500'));
   const { state, elections, constituencyGroups } = read;
   if (state === 'closed') return { state };
-  const { locales, default_locale: defaultLocale, open_for_voters: openForVoters } = project.project;
+  const { locales, default_locale: defaultLocale, open_for_voters, status } = project.project;
   return {
     state,
-    openForVoters,
+    openForVoters: open_for_voters && status === 'active',
     answers: initialAnswers(
       {
         // A project that stores no list offers every language, which for a new one nobody has chosen.
@@ -276,10 +276,12 @@ async function removeLeftovers(writer: AdminWriter, stored: SetupRead, document:
   return true;
 }
 
-/** The answer to a refused save of settings; one that somebody else changed in the meantime can be sent again. */
+/** The answer to a refused save of settings. One that somebody else changed in the meantime, or whose project has got more contestants than it may, does not complete. */
 function refused(
   outcome: Exclude<Awaited<ReturnType<AdminWriter['saveAppSettings']>>, { type: 'saved' }>,
   call: string
 ) {
-  return outcome.type === 'changed' ? internalError(LOG_PREFIX, call) : adminRpcFailure(outcome, LOG_PREFIX, call);
+  return outcome.type === 'changed' || outcome.type === 'contestant-limit'
+    ? internalError(LOG_PREFIX, call)
+    : adminRpcFailure(outcome, LOG_PREFIX, call);
 }

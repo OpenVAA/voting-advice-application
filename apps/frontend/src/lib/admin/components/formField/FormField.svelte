@@ -20,6 +20,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
 - `value`: the bindable value of every type but `file` and `checkbox`.
 - `checked`: the bindable state of a `checkbox`.
 - `selectOnFocus`: select the control's text when it takes focus. Default: `false`
+- `suffix`: a fixed ending shown greyed out right after what is typed, as the rest of an address, for the text-like types but `number`. It is part of the control's name.
 - `rows`: the height of a `textarea`, in lines. Default: `3`
 - `labelClass`: classes of the label.
 - `aria-describedby`: further descriptions, listed before the hint and the error.
@@ -65,6 +66,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
     checked = $bindable(false),
     selectOnFocus = false,
     rows = 3,
+    suffix,
     labelClass,
     'aria-describedby': callerDescribedBy,
     containerProps = {},
@@ -154,6 +156,19 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         {required}
         bind:value
         onfocus={handleFocus} />
+    {:else if suffix}
+      <label for={id} class={cn(inputClass, 'cursor-text gap-0')}>
+        <input
+          {...concatClass(restProps, 'max-w-full min-w-[1ch] grow-0 [field-sizing:content]')}
+          {...controlAria}
+          {id}
+          {type}
+          {required}
+          size={Math.max(String(value ?? '').length, 1)}
+          bind:value
+          onfocus={handleFocus} />
+        <span class="text-secondary shrink-0">{suffix}</span>
+      </label>
     {:else}
       <input
         {...concatClass(restProps, inputClass)}

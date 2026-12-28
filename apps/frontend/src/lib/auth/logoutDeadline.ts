@@ -1,4 +1,5 @@
 import { COOKIE } from '#lib/cookies/index.ts';
+import { readTabItem, removeTabItem, writeTabItem } from '#lib/utils/tabStorage.ts';
 
 /**
  * How long the browser keeps `COOKIE.logoutDeadline` after the end of the logout modal's count, in seconds, so that a count that runs always signs out through its own flow before the server does.
@@ -208,29 +209,17 @@ function withdrawEveryCount(): void {
 
 /** The id the tab's record holds, or `null` when it holds none or `sessionStorage` cannot be read. */
 function readTabRecord(): string | null {
-  try {
-    return typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(LOGOUT_TAB_RECORD_KEY);
-  } catch {
-    return null;
-  }
+  return readTabItem(LOGOUT_TAB_RECORD_KEY);
 }
 
 /** Keep the id of the count this tab wrote. A `sessionStorage` that refuses the write leaves the tab with no record: a reload of this tab then leaves the count, which the server signs out at its end. */
 function writeTabRecord(id: string): void {
-  try {
-    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(LOGOUT_TAB_RECORD_KEY, id);
-  } catch {
-    // No record is kept; the count stands as it was written.
-  }
+  writeTabItem(LOGOUT_TAB_RECORD_KEY, id);
 }
 
 /** Forget the tab's record of a count. */
 function forgetTabRecord(): void {
-  try {
-    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(LOGOUT_TAB_RECORD_KEY);
-  } catch {
-    // A `sessionStorage` that cannot be reached holds no record to forget.
-  }
+  removeTabItem(LOGOUT_TAB_RECORD_KEY);
 }
 
 /** Expire both cookies, host-only, for the page's host's own domain and for each of its parent domains. */

@@ -149,6 +149,14 @@ describe('AdminNav: with no downstream registry', () => {
   });
 });
 
+describe('AdminNav: the start page, whose user has no project yet', () => {
+  it('lists no page and offers no login', () => {
+    fake.routeId = '/admin/start';
+    render();
+    expect(items()).toEqual([]);
+  });
+});
+
 describe('AdminNav: a feature the project has disabled', () => {
   it('leaves its pages out and keeps the others', () => {
     fake.data = { disabledFeatures: ['llm'] };
@@ -246,6 +254,21 @@ describe("AdminNav: a downstream's navigation entries", () => {
     expect(items().slice(-2)).toEqual([
       [`/admin/${PROJECT}/ext/overview`, 'downstream:ext.fixture.overview'],
       [`/admin/${PROJECT}/ext/people`, 'downstream:ext.fixture.people']
+    ]);
+  });
+
+  it.each([
+    ['more than one project', CHOICES, true],
+    ['one project', CHOICES.slice(0, 1), false],
+    ['no choices that could be read', null, false],
+    ['no project selection', undefined, false]
+  ])('with severalProjects are drawn, or not, for a caller with %s', (_label, projectChoices, drawn) => {
+    fake.nav = [ENTRIES[0], { ...ENTRIES[1], severalProjects: true }];
+    fake.data = { projectChoices, projectId: PROJECT };
+    render();
+    expect(items().slice(UPSTREAM_ITEMS.length)).toEqual([
+      ['/admin/ext/overview', 'downstream:ext.fixture.overview'],
+      ...(drawn ? [['/admin/ext/people', 'downstream:ext.fixture.people']] : [])
     ]);
   });
 

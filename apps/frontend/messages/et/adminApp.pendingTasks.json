@@ -71,6 +71,7 @@
     "createParty": {
       "invalidColor": "Värv ei ole kuueteistkümnendkood, nagu #2546a8. Loomiseks paranda see või tühjenda väli.",
       "logoFailed": "Erakond loodi, kuid selle logo ei salvestatud.",
+      "logoStorageFull": "Erakond loodi, kuid selle logo ei salvestatud, sest failide jaoks ei ole enam ruumi. Eemalda pildid, mida enam vaja ei ole, või küsi ruumi juurde.",
       "nameMissing": "Loomiseks täida kohustuslikuks märgitud nimi.",
       "openParty": "Ava erakond, et lisada logo",
       "submitAlliance": "Loo valimisliit ja seo",

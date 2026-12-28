@@ -47,6 +47,7 @@ describe('routeHosts', () => {
     ['/api/oidc/central-callback', 'deployment'],
     ['/api/oidc/central-callback/x', 'tenant'],
     ['/api/usage', 'tenant'],
+    ['/api/voter-session', 'tenant'],
     ['/api/contestant/identity-provider', 'tenant'],
     ['/admin', 'deployment'],
     ['/admin/login', 'deployment'],

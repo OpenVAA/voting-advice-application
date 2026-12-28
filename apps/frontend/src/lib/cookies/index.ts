@@ -33,7 +33,9 @@ export const COOKIE = deepFreeze({
   /**
    * The same id as `logoutPending`, written beside it with a max age of the count's length plus a grace of ten seconds, so the browser drops it at the count's end by its own clock and a count that runs signs out through its own flow first. A request that carries a pending id and no deadline is signed out by the server's request hook, which compares no time. Written and removed with `logoutPending`, with the same attributes. It names no user and carries no time; a user who removes it is signed out at their next request, and one who removes both keeps only their own session.
    */
-  logoutDeadline: 'logout-deadline'
+  logoutDeadline: 'logout-deadline',
+  /** The id of the project whose questions and results this browser was let in to, until it is closed, so its visit is counted once. It is the same for every visitor and names none; it is read by `/api/voter-session` alone. */
+  voterSession: 'voter-session'
 } as const);
 
 /**

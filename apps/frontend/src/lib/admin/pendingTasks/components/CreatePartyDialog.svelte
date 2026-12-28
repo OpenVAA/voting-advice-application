@@ -7,7 +7,7 @@ The dialog in which an administrator creates the party or alliance a group of no
 - The fields are the profile's: the name and the short name for each locale and the colour, and for a party its logo. The name the contestants asked for is prefilled under the project's default locale, in which a name is required.
 - Submitting is not offered while the required name is blank or the colour field holds an entry that is not a colour, which would otherwise be left out unsaid: the submit button stays in the Tab order marked unavailable, the sentence above it says why and is its description, and a press of it moves focus to that field.
 - Submitting sends one `create` action for the members. The party is created confirmed and the members are linked to it.
-- The logo is uploaded after the create, to the created party's id at the version the create answered. A create that did not land uploads nothing and says why. A failed upload leaves the party and its links standing: the dialog says that the logo was not saved, links to the party's Admin App page and offers only Close.
+- The logo is uploaded after the create, to the created party's id at the version the create answered. A create that did not land uploads nothing and says why. A failed upload leaves the party and its links standing: the dialog says that the logo was not saved, or that there is no room left for it, links to the party's Admin App page and offers only Close.
 - An alliance is offered no logo: the image upload serves candidates and organizations only.
 
 ### Properties
@@ -17,7 +17,7 @@ The dialog in which an administrator creates the party or alliance a group of no
 - `members`: the nominations linked to the created party, with their versions.
 - `defaultLocale`: the project's default locale.
 - `onSubmit`: sends the `create` action and answers its result.
-- `onUploadImage`: uploads the logo and answers whether it was saved.
+- `onUploadImage`: uploads the logo and answers `'saved'`, `'storage-full'` or `'failed'`.
 - `partyHref`: the Admin App page of a party.
 - `onCreated`: called when the dialog closes after the party was created. @default undefined
 
@@ -77,6 +77,8 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
   let problem = $state<TranslationKey | null>(null);
   /** The id of the created party whose logo was not saved. */
   let logoFailedFor = $state<string | null>(null);
+  /** Whether that logo was refused because there is no room left for files. */
+  let storageFull = $state(false);
   /** Whether the party was created in this opening of the dialog. */
   let created = false;
 
@@ -156,9 +158,10 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
       created = true;
       const { created_entity_id: id, created_entity_type: type, created_entity_version: version } = result;
       if (file && entity === 'party' && type === 'organization' && id && version) {
-        const saved = await onUploadImage(id, version, file).catch(() => false);
-        if (!saved) {
+        const upload = await onUploadImage(id, version, file).catch(() => 'failed' as const);
+        if (upload !== 'saved') {
           logoFailedFor = id;
+          storageFull = upload === 'storage-full';
           return;
         }
       }
@@ -216,7 +219,11 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
       <StatusBanner
         mode="static"
         tone="warning"
-        message={t('adminApp.pendingTasks.createParty.logoFailed')}
+        message={t(
+          storageFull
+            ? 'adminApp.pendingTasks.createParty.logoStorageFull'
+            : 'adminApp.pendingTasks.createParty.logoFailed'
+        )}
         data-testid="{TEST_ID}-logo-failed">
         {#if href}<a class="link" {href}>{t('adminApp.pendingTasks.createParty.openParty')}</a>{/if}
       </StatusBanner>

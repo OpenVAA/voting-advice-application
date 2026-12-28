@@ -129,7 +129,7 @@ describe('trackingService (pure-rune producer)', () => {
       const svc = trackingService(inputs({ consent: 'granted', projection: handle(INACTIVE_PROJECTION) }));
       svc.startPageview(HOME, {});
       svc.track('menu_open');
-      svc.track('maintenance_shown');
+      svc.track('maintenance_shown', { reason: 'closed' });
       svc.submitAllEvents();
       expect(sentBodies).toHaveLength(0);
     });
@@ -353,7 +353,7 @@ describe('trackingService (pure-rune producer)', () => {
         expect(sentBodies, 'an event was sent before the voter answered').toHaveLength(1);
 
         prefs.current = userPrefsHandle('granted', true).current;
-        svc.track('maintenance_shown');
+        svc.track('maintenance_shown', { reason: 'closed' });
         svc.submitAllEvents();
         expect(namesPerBody()[1]).toEqual(['maintenance_shown']);
         expect(bodies()[1].trackingId).toBe('r_1');
@@ -414,7 +414,7 @@ describe('trackingService (pure-rune producer)', () => {
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
       svc.startPageview(HOME, {});
-      svc.track('maintenance_shown');
+      svc.track('maintenance_shown', { reason: 'closed' });
       expect(sentBodies).toHaveLength(0);
       svc.submitAllEvents();
       expect(namesPerBody()).toEqual([['pageview', 'maintenance_shown']]);
@@ -475,7 +475,7 @@ describe('trackingService (pure-rune producer)', () => {
       const svc = trackingService(inputs({ consent: 'granted' }));
       svc.startPageview(HOME, {});
       svc.track('menu_open');
-      svc.track('maintenance_shown');
+      svc.track('maintenance_shown', { reason: 'closed' });
       expect(svc.visitId.current).toBeTypeOf('string');
       svc.submitAllEvents();
     });
@@ -491,7 +491,7 @@ describe('trackingService (pure-rune producer)', () => {
       const svc = trackingService(inputs({ consent: 'granted' }));
       svc.startPageview(HOME, {});
       svc.track('answer_delete', { questionId: QUESTION_ID });
-      svc.track('maintenance_shown');
+      svc.track('maintenance_shown', { reason: 'closed' });
       svc.submitAllEvents();
       svc.startPageview(null, null);
       svc.track('menu_open');

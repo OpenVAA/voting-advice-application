@@ -71,6 +71,7 @@
     "createParty": {
       "invalidColor": "D’Faarf ass kee Hex-Code wéi #2546a8. Korrigéiert se oder maacht d’Feld eidel, ier Dir uleet.",
       "logoFailed": "D'Partei gouf ugeluecht, mee hire Logo gouf net gespäichert.",
+      "logoStorageFull": "D’Partei gouf ugeluecht, mee hire Logo gouf net gespäichert, well et keng Plaz méi fir Fichiere gëtt. Läscht Biller, déi net méi gebraucht ginn, oder frot no méi Plaz.",
       "nameMissing": "Fëllt den als obligatoresch markéierten Numm aus, ier Dir uleet.",
       "openParty": "D'Partei opmaachen, fir de Logo derbäizesetzen",
       "submitAlliance": "D'Allianz uleeën a verknëppen",
