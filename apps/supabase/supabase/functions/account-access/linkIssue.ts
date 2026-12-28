@@ -14,29 +14,23 @@ import { mailSettingsOrEmpty } from '../_shared/mailSettings.ts';
 import { renderRecoveryMail, renderSignInMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import { linkOrigin } from '../_shared/servedProject.ts';
 import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
-import type { Log } from '../_shared/failureDetail.ts';
 import type { LinkEligibility } from '../_shared/linkEligibility.ts';
-import type { OutgoingMail } from '../_shared/mailer.ts';
+import type { MailEffects } from '../_shared/mailEffects.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
-import type { MailSender } from '../_shared/mailTransport.ts';
 import type { LinkMinter } from '../_shared/signInLink.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
 
 /** Whether a mail was handed to the transport. */
 export type LinkIssueOutcome = 'sent' | 'not-sent';
 
-/** The effects every link issue has, whomever it is served for: the minting effects of {@link LinkMinter} and the rest. */
-export interface LinkIssueCore extends LinkMinter {
+/** The effects every link issue has, whomever it is served for: the minting effects of {@link LinkMinter}, the mail effects of {@link MailEffects} and the rest. */
+export interface LinkIssueCore extends LinkMinter, MailEffects {
   /** Whether the served auth settings say public sign-up is disabled and addresses are confirmed by mail only. */
   signUpClosed(): Promise<boolean>;
   /** Whether the auth service admits the confirm page URL as a redirect target. */
   redirectAdmitted(confirmPageUrl: string): Promise<boolean>;
-  /** Hand one mail to the transport, sent as the given sender. Resolves once the transport has accepted it. */
-  sendMail(mail: OutgoingMail, sender: MailSender): Promise<void>;
   /** Record the outcome on a completion record the service role opened. Resolves without writing in a database that holds no witness. */
   completeWitness(id: string, outcome: LinkIssueOutcome): Promise<void>;
-  /** Write one log line. It never receives an address, a code, a token hash, a link or a request; only a `mail` line names the mail's locale. */
-  log: Log;
 }
 
 /** Every effect of a link issue for a served project. */

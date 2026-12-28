@@ -23,7 +23,7 @@
  *
  * The project is the one the request names; the function reads none from its environment. A request that names no intent is a registration. A registration that names no entity type is for the one type the database allows; with none or several such types it is refused. A sign-in names no entity type.
  *
- * Every answer is one result of the closed set in `requestContract.ts`, built by `resultBody` and sent with `resultStatus`: `created`, `found`, `no_entity` and `signed_in` (200) carry the sign-in token; `refused` (401), `mode_not_allowed` (403), `no_account` (404), `invalid_token` (401), `bad_request` (400), `configuration` (500) and `unavailable` (503) carry nothing else. No caught message leaves the function.
+ * Every answer is one result of the closed set in `requestContract.ts`, built by `resultBody` and sent with `resultStatus`: `created`, `found`, `no_entity` and `signed_in` (200) carry the sign-in token; `refused` (401), `mode_not_allowed` (403), `no_account` (404), `project_full` (409), `invalid_token` (401), `bad_request` (400), `configuration` (500) and `unavailable` (503) carry nothing else. No caught message leaves the function.
  *
  * Each request writes one JSON `call` line (`fn`, `event`, `status`) and, once the server credential is checked and the body parsed, the project the request names; the line carries nothing about the token, the identity or the user.
  *
@@ -52,7 +52,6 @@ import {
   resultBody,
   resultStatus
 } from './requestContract.ts';
-import { presentsServerCredential, SERVER_CREDENTIAL_HEADER } from './serverCredential.ts';
 import { signInExistingAccount } from './signIn.ts';
 import { requireVerifyClaimBinding } from './verifyConfig.ts';
 import { actionLinkToken } from '../_shared/actionLink.ts';
@@ -61,6 +60,7 @@ import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
 import { placeholderEmailFor } from '../_shared/placeholderEmail.ts';
+import { presentsServerCredential, SERVER_CREDENTIAL_HEADER } from '../_shared/serverCredential.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
 import type { PersonalIdentifierKind } from './claimConfig.ts';
 import type { IdentityAccount } from './placeholderAccount.ts';
@@ -259,6 +259,8 @@ async function handleRequest(req: Request, call: CallRecord): Promise<Response> 
     });
     // 42501: the account is bound to another identity, such as one whose match value differs only by case.
     if (entityError?.code === '42501') return respond(IDENTITY_CALLBACK_RESULT.refused);
+    // OV112: the project holds as many contestants as it may, so no entity was made.
+    if (entityError?.code === 'OV112') return respond(IDENTITY_CALLBACK_RESULT.project_full);
     if (entityError) throw failure('ERR_ENTITY_RESOLVE_FAILED', `Entity find-or-create failed: ${entityError.message}`);
     const { result } = findOrCreateOutcome(entityAnswer);
 

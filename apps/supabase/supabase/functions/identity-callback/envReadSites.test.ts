@@ -28,7 +28,7 @@ const REQUIRE_ENV_GUARDED = [
   'IDENTITY_PROVIDER_JWKS_URI'
 ] as const;
 
-/** The server's secret, read where it is handed to `presentsServerCredential`, which reads it through `requireEnv` (asserted in `serverCredential.test.ts`). */
+/** The server's secret, read where it is handed to `presentsServerCredential`, which reads it through `requireEnv` (asserted in `_shared/serverCredential.test.ts`). */
 const SERVER_SECRET = 'IDENTITY_CALLBACK_SERVER_SECRET';
 
 const CLAIM_BINDING_GUARDED = ['IDENTITY_PROVIDER_CLIENT_ID', 'IDENTITY_PROVIDER_ISSUER'] as const;

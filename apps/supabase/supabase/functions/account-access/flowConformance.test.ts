@@ -471,7 +471,7 @@ describe('account-access flow conformance', () => {
       expect(literalReads.length).toBe(count(CODE, 'Deno.env.get('));
       expect([...new Set(literalReads)].sort()).toEqual(['ASSETS_URL', 'SUPABASE_URL']);
       expect(CODE).toMatch(
-        /^import \{ projectResolution, servedProject \} from '\.\.\/_shared\/servedProjectEnv\.ts';$/m
+        /^import \{ projectResolution, readAdminOrigin, servedProject \} from '\.\.\/_shared\/servedProjectEnv\.ts';$/m
       );
       for (const variable of ['PUBLIC_PROJECT_ID', 'SITE_URL', 'ADMIN_ORIGIN', 'PROJECT_RESOLUTION']) {
         expect(CODE, variable).not.toContain(variable);
@@ -671,7 +671,18 @@ describe('account-access flow conformance', () => {
       );
       expect(line).toBeGreaterThan(responded);
       expect(serve.slice(line)).toMatch(/^[^\n]*\n\s*return response;$/);
-      expect(count(CODE, "deploymentScopeLog('call',")).toBe(1);
+    });
+
+    it('answers a request to mail an invitation without the caller’s token by the refusal, asks for the invitation with that token and never the secret key, and writes its one call line', () => {
+      const serve = functionBody('serveAdminInvitationMail');
+      expect(serve).toContain('token === null');
+      expect(serve).toContain('answer(UNAUTHENTICATED_BODY, 401)');
+      expect(serve.slice(serve.indexOf(`deploymentScopeLog(${CALL_LINE});`))).toMatch(/^[^\n]*\n\s*return response;$/);
+      const deps = functionBody('adminInvitationMailDeps');
+      expect(deps).toContain('publishableClient({ global: { headers: { Authorization: `Bearer ${token}` } } })');
+      expect(deps).toContain("caller.rpc('admin_invitation_mail_request'");
+      expect(count(deps, 'secretClient()')).toBe(1);
+      expect(count(CODE, "deploymentScopeLog('call',")).toBe(2);
     });
 
     it('writes every line of a request that names no project through the scope-bound writer, never through the project-bound or the unbound one', () => {

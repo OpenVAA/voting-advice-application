@@ -1,13 +1,13 @@
 # Backend overview
 
-The OpenVAA backend is a [Supabase](https://supabase.com/docs) project: a PostgreSQL database with its schema, row-level security (RLS) policies and database functions, together with Supabase Auth, Storage and five Edge Functions. All of it lives in the [`apps/supabase`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/supabase) workspace, `@openvaa/supabase`.
+The OpenVAA backend is a [Supabase](https://supabase.com/docs) project: a PostgreSQL database with its schema, row-level security (RLS) policies and database functions, together with Supabase Auth, Storage and six Edge Functions. All of it lives in the [`apps/supabase`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/supabase) workspace, `@openvaa/supabase`.
 
 In local development the Supabase CLI runs the whole stack on your machine. `yarn db:start` starts it, and `yarn dev` starts it before it starts the frontend dev server. In production the same schema runs on a hosted Supabase project; see [Deployment](/developers-guide/deployment).
 
 ## Pages in this section
 
 - [Authentication and authorisation](/developers-guide/backend/authentication): sessions, grants, the access-token hook, row-level security and column grants.
-- [Edge Functions](/developers-guide/backend/edge-functions): `account-access`, `contestant-admin`, `identity-callback`, `mass-mail` and `support-notify`.
+- [Edge Functions](/developers-guide/backend/edge-functions): `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify` and `voter-session`.
 - [Email](/developers-guide/backend/email): how the application and Supabase Auth send email, and where to read it locally.
 - [Data import and deletion](/developers-guide/backend/data-import-and-deletion): the bulk import and delete functions.
 - [Generated types](/developers-guide/backend/generated-types): the `@openvaa/supabase-types` package and `yarn db:types`.
@@ -29,11 +29,12 @@ The [`schema/`](https://github.com/OpenVAA/voting-advice-application/tree/main/a
 | Files       | Contents                                                                                                                                                                                                                                          |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `000`–`011` | enum types, role settings, utility functions and validation functions                                                                                                                                                                             |
-| `100`–`113` | content tables: tenancy, elections, entities, questions, nominations, answers, app settings, feedback, admin jobs, deployment settings, the admin audit log, contestant requests, support requests and administrators' opt-ins to support notices |
+| `100`–`114` | content tables: tenancy, elections, entities, questions, nominations, answers, app settings, feedback, admin jobs, deployment settings, the admin audit log, contestant requests, support requests, administrators' opt-ins to support notices, and plans with their limits |
 | `200`       | indexes                                                                                                                                                                                                                                           |
-| `300`–`307` | auth tables, auth functions, RLS policies, column grants, terms-of-use acceptances, invitations, project domains and the audit triggers                                                                                                           |
+| `300`–`310` | auth tables, auth functions, RLS policies, column grants, terms-of-use acceptances, invitations, project domains, the audit triggers, account limits and suspensions, the users left without access, and account invitations |
 | `400`       | storage buckets, storage policies and storage cleanup                                                                                                                                                                                             |
-| `500`–`513` | external ids, bulk operations, email helpers, entity functions, admin functions, question functions, invitation functions, and the contestant administration, nomination review, tenancy, access, project settings and support request functions  |
+| `500`–`529` | external ids, bulk operations, email helpers, entity functions, admin functions, question functions, invitation functions, and the functions of the contestant administration, nomination review, tenancy, access, project settings, support requests, structure, entities, texts, mailings, the official list, accounts and their people, mail counts, project templates and plans |
+| `600` | the database's own daily jobs, run by `pg_cron` |
 | `900`       | helper functions for the pgTAP tests                                                                                                                                                                                                              |
 
 A schema change is one commit with three parts:

@@ -8,8 +8,8 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SERVER_CREDENTIAL_HEADER } from './serverCredential.ts';
 import { BASE_CORS_HEADERS } from '../_shared/cors.ts';
+import { SERVER_CREDENTIAL_HEADER } from '../_shared/serverCredential.ts';
 
 const RAW_INDEX_SOURCE = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
 const ENUM_SOURCE = readFileSync(new URL('../../schema/000-enums.sql', import.meta.url), 'utf8');
@@ -348,6 +348,16 @@ describe('identity-callback flow conformance', () => {
       const links = callArguments('generateLink').filter((args) => args.includes("type: 'magiclink'"));
       expect(links).toHaveLength(1);
       expect(links[0]).toMatch(/email:\s*currentAddress\b/);
+    });
+
+    it('answers project_full, and not an outage, when the project holds as many contestants as it may', () => {
+      const entityAt = firstAt("rpc('identity_entity_find_or_create'");
+      const fullAt = CODE.indexOf(
+        "if (entityError?.code === 'OV112') return respond(IDENTITY_CALLBACK_RESULT.project_full);",
+        entityAt
+      );
+      expect(fullAt).toBeGreaterThan(entityAt);
+      expect(fullAt).toBeLessThan(CODE.indexOf("throw failure('ERR_ENTITY_RESOLVE_FAILED'", entityAt));
     });
 
     it('throws when the find-or-create reports an error, and reads its answer through findOrCreateOutcome', () => {
