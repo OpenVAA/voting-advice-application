@@ -38,11 +38,11 @@ export type SaveNominationOutcome =
 export type DeleteNominationOutcome =
   { type: 'deleted' } | { type: 'changed' | 'not-found' | 'listed' | 'forbidden' | 'failure' };
 
-/** The outcome of creating a candidate or an organization with its nomination and its invitation. `duplicate`: the external id is taken. `mode`: the project does not allow the way of registering. */
+/** The outcome of creating a candidate or an organization with its nomination and its invitation. `duplicate`: the external id is taken. `mode`: the project does not allow the way of registering. `contestant-limit`: the project has all the contestants it may have. */
 export type CreateContestantOutcome =
   | { type: 'created'; id: string; code: string | null }
   | { type: Exclude<NominationContestRefusal['type'], 'listed' | 'confirmed-under'> }
-  | { type: 'mode' }
+  | { type: 'mode' | 'contestant-limit' }
   | AdminRpcRefusal;
 
 /** The outcome of making codes, one entry per entity asked for. */
@@ -142,6 +142,7 @@ export class SupabaseNominationAdminWriter extends SupabaseEntityAdminWriter {
         'shapeRefused',
         'parentUnconfirmed',
         'modeNotAllowed',
+        'contestantLimit',
         'forbidden'
       ]);
       if (refusal.type !== 'failure') return refusal;

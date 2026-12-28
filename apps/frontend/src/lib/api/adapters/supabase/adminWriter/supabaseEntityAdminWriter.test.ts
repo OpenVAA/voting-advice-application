@@ -2,6 +2,7 @@
  * The writer's calls over the entities beyond their rows: the files uploaded with a save and removed when it does not land, the members of an alliance, and whether voters see an entity.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { StorageFullError } from '#lib/api/base/storageFullError.ts';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { SupabaseAdminWriter } from './supabaseAdminWriter';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
@@ -55,6 +56,14 @@ beforeEach(() => {
 
 describe('saveCollectionRow with files', () => {
   const files = { image: FILE, answers: { [QUESTION]: FILE } };
+
+  it('answers storage-full when a file has no room, removes those uploaded and saves nothing', async () => {
+    images.upload.mockReset().mockResolvedValueOnce('one.png').mockRejectedValueOnce(new StorageFullError());
+    const { writer, rpc } = writerAnswering({ data: null, error: null });
+    expect(await writer.saveCollectionRow('candidates', ID, {}, VERSION, files)).toEqual({ type: 'storage-full' });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(images.remove.mock.calls[0][1]).toEqual(['one.png']);
+  });
 
   it('saves the paths of the uploaded files with the other changes', async () => {
     const { writer, rpc } = writerAnswering({ data: { id: ID, updated_at: VERSION }, error: null });

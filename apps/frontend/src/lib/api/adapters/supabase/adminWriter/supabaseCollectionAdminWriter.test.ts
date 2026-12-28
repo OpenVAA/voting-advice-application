@@ -161,6 +161,7 @@ describe('writing a row', () => {
 
   it.each([
     ['23505', 'duplicate'],
+    ['OV112', 'contestant-limit'],
     ['23514', 'invalid'],
     ['22023', 'invalid'],
     ['P0001', 'invalid'],
