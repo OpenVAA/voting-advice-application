@@ -154,11 +154,13 @@
         "mailSend": "Mass mail sent"
       },
       "actor": "by {actor}",
+      "actorThroughProgram": "by {actor}, through {program}",
       "changedFields": "Changed: {fields}",
       "fields": {
         "image": "Image"
       },
-      "unknownActor": "by an administrator"
+      "unknownActor": "by an administrator",
+      "unknownActorThroughProgram": "by an administrator, through {program}"
     },
     "intro": "Find a candidate or a party, see the state of their account and help them sign in.",
     "invitation": {

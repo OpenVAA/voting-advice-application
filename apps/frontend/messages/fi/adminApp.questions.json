@@ -417,9 +417,23 @@
         "countsUnknown": "Vastausten määrää ei voitu lukea, joten siihen voi olla vastauksia.",
         "listIntro": "Tämä tallennus muuttaa:",
         "consequence": "Vastaukset säilyvät, mutta ne eivät ehkä enää kerro sitä, mitä ehdokkaat ja puolueet tarkoittivat. Muutos, joka tekisi vastauksesta virheellisen, estetään.",
-        "confirm": "Tallenna muutokset"
+        "confirm": "Tallenna muutokset",
+        "categoryCounts": [
+          {
+            "declarations": ["input total"],
+            "selectors": ["total"],
+            "match": {
+              "total=0": "Sen kysymyksiin ei ole vielä vastauksia.",
+              "total=1": "Sen kysymyksiin on 1 vastaus.",
+              "total=*": "Sen kysymyksiin on {total} vastausta."
+            }
+          }
+        ],
+        "categoryCountsUnknown": "Sen kysymysten vastausten määrää ei voitu lukea, joten niihin voi olla vastauksia."
       },
       "changes": {
+        "questionText": "Kysymyksen teksti.",
+        "infoText": "Kysymyksen yhteydessä näytettävä taustatieto.",
         "type": "Vastaustyyppi, {from} → {to}.",
         "categoryType": "Teeman tyyppi, {from} → {to}: väittämiä käytetään vertailussa, taustatietokysymyksiä ei.",
         "choiceLabel": "Vaihtoehdon {position} nimike ({label}).",

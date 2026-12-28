@@ -7,9 +7,8 @@
 import { log } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
 import { changedQuestionFields, newQuestionFields, validateQuestionModel } from '#lib/admin/questions/questionForm.ts';
-import { semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
+import { needsConfirmation, semanticDiff, wordingChanges } from '#lib/admin/questions/semanticDiff.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
-import type { QuestionEditorReplyBody } from '#lib/admin/questions/questionEditorReply.ts';
 import type { QuestionFormModel, QuestionFormOptions } from '#lib/admin/questions/questionForm.ts';
 import type { QuestionRefusal } from '#lib/admin/questions/questionRefusals.ts';
 import type { EditorScope } from '#lib/admin/questions/scopeFields.ts';
@@ -54,7 +53,7 @@ interface WriteOptions {
 const LOG_PREFIX = '[Admin App question editor]';
 
 /** The status each refusal is sent with. */
-const REFUSAL_STATUS: Readonly<Record<QuestionRefusal, RefusedReply['status']>> = {
+const REFUSAL_STATUS: Readonly<Record<QuestionRefusal, number>> = {
   answersInvalidated: 409,
   invalid: 400,
   forbidden: 403,
@@ -108,9 +107,9 @@ export async function loadQuestionEditor(options: {
 /**
  * Save an edit of a question.
  *
- * The order: the question, the categories and the counts are re-read at once; the contents are validated against the project's categories and scope; a version that differs from the stored one is answered `changed` with nothing written; the changed columns are built over the re-read row; a question moved to another category is placed after every question there; and the changes are written with the given version. The database's refusals are answered `notReady`, for a published question that would lack something it did not lack before, and `confirm`, for a change of what stored answers mean that is not `confirmed`.
+ * The order: the question, the categories and the counts are re-read at once; the contents are validated against the project's categories and scope; a version that differs from the stored one is answered `changed` with nothing written; the changed columns are built over the re-read row; a question moved to another category is placed after every question there; and the changes are written with the given version. The database's refusals are answered `notReady`, for a published question that would lack something it did not lack before, and `confirm`, for a change of what stored answers mean that is not `confirmed`. A new wording of a question that has or may have answers is answered `confirm` before the write.
  * @param options - The writer, the question id, its new contents, the version they were edited from, whether a change of meaning was agreed to, the locales and the scope choices.
- * @returns The reply.
+ * @returns `saved`, or a failure with a body of `QuestionEditorReplyBody`: `invalid` and `notReady` with 422, `changed` and `confirm` with 409, `refused` with its reason's status.
  */
 export async function saveQuestionEdit(
   options: WriteOptions & { id: string; expectedVersion: string; confirmed: boolean }
@@ -132,11 +131,24 @@ export async function saveQuestionEdit(
   if (errors.length > 0) return fail(422, { type: 'invalid' as const, errors, values: model });
   const totals = totalsOf(counts, id);
   if (stored.updated_at !== expectedVersion)
-    return { status: 409, body: { type: 'changed', current: stored, counts: totals } };
+    return fail(409, { type: 'changed' as const, current: stored, counts: totals });
+
+  const storedCategoryType = categoryTypeOf(categories.categories, stored.category_id);
+  const targetCategoryType = categoryTypeOf(categories.categories, model.category_id);
+  if (!storedCategoryType || !targetCategoryType) return refusedFailure('save.categoryType');
+  const semantic = semanticDiff({ stored, storedCategoryType, model, targetCategoryType, locales });
+  const wording = wordingChanges(stored, model, locales);
+  const unconfirmed = fail(409, { type: 'confirm' as const, changes: semantic, wording, counts: totals });
+  // The database does not refuse a new wording, so an answer that arrived after the page loaded is found here.
+  if (
+    !confirmed &&
+    semantic.length === 0 &&
+    needsConfirmation({ changes: semantic, wording }, totals && totals.candidates + totals.organizations)
+  )
+    return unconfirmed;
 
   const changes = changedQuestionFields(stored, model, locales);
-  if (Object.keys(changes).length === 0)
-    return { status: 200, body: { type: 'saved', version: stored.updated_at, movedTo: null } };
+  if (Object.keys(changes).length === 0) return { type: 'saved' as const, version: stored.updated_at, movedTo: null };
   const moved = model.category_id !== stored.category_id;
   if (moved) {
     const next = await writer.nextSortOrder(model.category_id);
@@ -145,13 +157,7 @@ export async function saveQuestionEdit(
   }
 
   const outcome = await writer.saveQuestion(id, changes, expectedVersion, { confirmed });
-  if (outcome.type === 'unconfirmed') {
-    const storedCategoryType = categoryTypeOf(categories.categories, stored.category_id);
-    const targetCategoryType = categoryTypeOf(categories.categories, model.category_id);
-    if (!storedCategoryType || !targetCategoryType) return refusedFailure('save.categoryType');
-    const semantic = semanticDiff({ stored, storedCategoryType, model, targetCategoryType, locales });
-    return { status: 409, body: { type: 'confirm', changes: semantic, counts: totals } };
-  }
+  if (outcome.type === 'unconfirmed') return unconfirmed;
   return saveReply(outcome, writer, id, moved ? model.category_id : null);
 }
 
@@ -186,15 +192,15 @@ async function saveReply(
   writer: QuestionEditorWriter,
   id: string,
   movedTo: string | null
-): Promise<EditorReply> {
+) {
   switch (outcome.type) {
     case 'saved':
-      return { status: 200, body: { type: 'saved', version: outcome.version, movedTo } };
+      return { type: 'saved' as const, version: outcome.version, movedTo };
     case 'changed': {
       const [current, counts] = await Promise.all([writer.getQuestion(id), writer.getQuestionAnswerCounts()]);
       if (current.type === 'not-found') return refused('not-found');
       if (current.type !== 'success') return refusedFailure('save.reread');
-      return { status: 409, body: { type: 'changed', current: current.question, counts: totalsOf(counts, id) } };
+      return fail(409, { type: 'changed' as const, current: current.question, counts: totalsOf(counts, id) });
     }
     case 'notReady':
       return fail(422, { type: 'notReady' as const, reasons: outcome.reasons });
@@ -233,12 +239,12 @@ function categoryTypeOf(
 }
 
 /** A refusal with its status. */
-function refused(reason: QuestionRefusal): RefusedReply {
-  return { status: REFUSAL_STATUS[reason], body: { type: 'refused', reason } };
+function refused(reason: QuestionRefusal) {
+  return fail(REFUSAL_STATUS[reason], { type: 'refused' as const, reason });
 }
 
 /** A logged failure. */
-function refusedFailure(call: string): RefusedReply {
+function refusedFailure(call: string) {
   log.error(`${LOG_PREFIX} An action did not complete.`, { call });
   return refused('failure');
 }

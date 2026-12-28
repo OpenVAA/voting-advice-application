@@ -417,9 +417,23 @@
         "countsUnknown": "The number of answers could not be read, so it may have answers.",
         "listIntro": "This save changes:",
         "consequence": "The answers are kept, but they may no longer say what candidates and parties meant. A change that would make an answer invalid is refused.",
-        "confirm": "Save changes"
+        "confirm": "Save changes",
+        "categoryCounts": [
+          {
+            "declarations": ["input total"],
+            "selectors": ["total"],
+            "match": {
+              "total=0": "Its questions have no answers yet.",
+              "total=1": "Its questions have 1 answer.",
+              "total=*": "Its questions have {total} answers."
+            }
+          }
+        ],
+        "categoryCountsUnknown": "The number of answers to its questions could not be read, so they may have answers."
       },
       "changes": {
+        "questionText": "The text of the question.",
+        "infoText": "The background shown with the question.",
         "type": "The answer type, from {from} to {to}.",
         "categoryType": "The category type, from {from} to {to}: Opinion questions are used in matching and Information questions are not.",
         "choiceLabel": "The label of choice {position} ({label}).",

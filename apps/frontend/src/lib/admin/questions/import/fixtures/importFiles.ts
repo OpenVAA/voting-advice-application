@@ -59,10 +59,12 @@ export function relabelAnswered(doc: EditableDocument): void {
   choices[0].label = { ...choices[0].label, en: 'Strongly disagree, relabelled' };
 }
 
-/** Rename the first question in English. */
-export function renameFirst(doc: EditableDocument): void {
-  const question = doc.questions[0];
-  question.name = { ...question.name, en: 'Renamed in the file' };
+/** A short name in each of the fixtures' locales, as a published question needs one. */
+export const NEW_SHORT_NAME = Object.fromEntries(IMPORT_LOCALES.map((locale) => [locale, `Short ${locale}`]));
+
+/** Change the first question's short name, an update that needs no confirmation. */
+export function shortenFirst(doc: EditableDocument): void {
+  doc.questions[0].short_name = NEW_SHORT_NAME;
 }
 
 /** Add a new question to the first category. */

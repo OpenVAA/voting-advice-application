@@ -8,7 +8,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
 const { ContestantHistory } = await import('./index');
 
 it('names the changed fields and leaves out the id of a nomination', () => {
-  const entry = { created_at: '2026-12-24T10:00:00Z', actor_email: null, details: {} };
+  const entry = { created_at: '2026-12-24T10:00:00Z', actor_email: null, program_name: null, details: {} };
   const component = mount(ContestantHistory, {
     target: document.body,
     props: {
@@ -26,7 +26,7 @@ it('names the changed fields and leaves out the id of a nomination', () => {
 });
 
 it('names a link by its kind and not as a changed field', () => {
-  const entry = { created_at: '2026-12-24T10:00:00Z', actor_email: null, fields: [] };
+  const entry = { created_at: '2026-12-24T10:00:00Z', actor_email: null, program_name: null, fields: [] };
   const component = mount(ContestantHistory, {
     target: document.body,
     props: {
@@ -41,5 +41,27 @@ it('names a link by its kind and not as a changed field', () => {
   expect(reset).toContain('actions.resetSend');
   expect(signIn).toContain('actions.linkCopy');
   expect(`${reset}${signIn}`).not.toContain('changedFields');
+  unmount(component);
+});
+
+it('names who acted and the program that acted for them', () => {
+  const entry = { created_at: '2026-12-24T10:00:00Z', action: 'entity.update', fields: [], details: {} };
+  const component = mount(ContestantHistory, {
+    target: document.body,
+    props: {
+      history: [
+        { ...entry, actor_email: 'admin@example.test', program_name: null },
+        { ...entry, actor_email: 'admin@example.test', program_name: 'Helper' },
+        { ...entry, actor_email: null, program_name: 'Helper' }
+      ]
+    }
+  });
+  flushSync();
+  const actors = [...document.querySelectorAll('[data-testid="admin-contestant-history-actor"]')];
+  expect(actors.map(({ textContent }) => textContent)).toEqual([
+    'adminApp.contestants.history.actor{"actor":"admin@example.test"}',
+    'adminApp.contestants.history.actorThroughProgram{"actor":"admin@example.test","program":"Helper"}',
+    'adminApp.contestants.history.unknownActorThroughProgram{"program":"Helper"}'
+  ]);
   unmount(component);
 });

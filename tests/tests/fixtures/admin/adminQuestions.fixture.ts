@@ -41,7 +41,7 @@
  *       - `writeQuestionNameIn(id, locale, text)` — write a question's name in one locale, keeping the others, as another writer would, and assert it is stored.
  *       - `writeQuestionInfo(id, info)` — write a question's description, every locale at once, as another writer would, and assert it is stored.
  *       - `questionByExternalId(externalId)`, `categoryByExternalId(externalId)` — the question or category of the project with this external id as stored, or `undefined` when the project holds none.
- *       - `writeJobKey(id, key, value)` — merge one key into a question's `custom_data` through `merge_question_custom_data`, as a background job does, and assert the key is stored.
+ *       - `writeJobKey(id, key, value)` — merge one key into a question's `custom_data`, as a background job does, without naming `updated_at`, and assert the key is stored.
  *   - `adminQuestionsList` — the test-scoped page object of the question list, {@link createAdminQuestionsList} in `adminQuestionsList.ts`.
  *   - `adminQuestionCategoryPage` — the test-scoped page object of the category create and edit pages, {@link createAdminQuestionCategoryPage} in `adminQuestionCategoryPage.ts`.
  *   - `adminQuestionEditor` — the test-scoped page object of the question editor's new and edit pages, {@link createAdminQuestionEditorPage} in `adminQuestionEditorPage.ts`: besides opening, filling and saving, `gotoNew(categoryId?)` opens the new-question page, `fillChoice(index, locale, label)` and `fillChoiceValue(index, value)` write a choice's label and value, `addChoice()` presses Add choice, and `setSetting(key, value)` writes a type setting.

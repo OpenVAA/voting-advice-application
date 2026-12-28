@@ -79,6 +79,8 @@ const MECHANISM_HELPERS = [
   'storage_path_can',
   // The room left under the limit on an account's stored files. The policy that asks it is restrictive, so it only narrows what the others allow, whatever permission they ask for.
   'storage_has_room',
+  // Whether a connected program's user chose the project for it. The policies that ask it are restrictive like the one above.
+  'within_program_reach',
   // The grant-EXISTENCE predicate for the `accounts` read. It asks "is there ANY grant on this account or on a project it owns", which `user_can` cannot express because `user_can` takes a permission.
   'user_has_account_grant',
   // The editor-grant lookup: the ids of the entities the caller holds its own `editor` grant on, in a project. It answers "is this the caller's own entity", which `user_can` cannot ask without the child-nominee hop that lets a parent organization's editor reach its candidates, so the read of a contestant's own requests and notices routes through it.

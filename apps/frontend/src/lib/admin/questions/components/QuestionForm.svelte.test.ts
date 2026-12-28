@@ -625,7 +625,7 @@ describe('QuestionForm — semantic-change confirmation', () => {
     expect(openDialog()?.textContent).toContain(`${E}.confirm.countsUnknown`);
   });
 
-  it('does not ask for a question without answers, for a choice move, nor for a text edit', async () => {
+  it('does not ask for a question without answers, for a choice move, nor for a short name', async () => {
     const unanswered = renderEdit({ counts: { candidates: 0, organizations: 0 } });
     await typeInto(field(choiceCard(unanswered, 1), 'admin-question-editor-choice-label-en'), 'Strongly disagree');
     expect(await submit()).toBeDefined();
@@ -636,9 +636,16 @@ describe('QuestionForm — semantic-change confirmation', () => {
     const answered = renderEdit();
     byTestId(choiceCard(answered, 1), 'admin-question-editor-choice-down')!.click();
     await settle();
-    await typeInto(field(answered, 'admin-question-editor-name-en'), 'Taxes must rise');
+    await typeInto(field(answered, 'admin-question-editor-short-name-en'), 'Tax');
     expect(await submit()).toBeDefined();
     expect(openDialog()).toBeUndefined();
+  });
+
+  it('asks for a new wording of an answered question', async () => {
+    const target = renderEdit();
+    await typeInto(field(target, 'admin-question-editor-name-en'), 'Taxes must rise');
+    expect(await submit()).toBeUndefined();
+    expect(openDialog()!.textContent).toContain('adminApp.questions.editor.changes.questionText');
   });
 
   it('does not ask when a choice label is filled in a locale whose stored text was empty', async () => {
@@ -662,6 +669,7 @@ describe('QuestionForm — semantic-change confirmation', () => {
       form: {
         type: 'confirm',
         changes: [{ code: 'choiceAdded', count: 1 }],
+        wording: ['name'],
         counts: { candidates: 5, organizations: 2 }
       }
     });
@@ -669,6 +677,7 @@ describe('QuestionForm — semantic-change confirmation', () => {
     const dialog = openDialog()!;
     expect(dialog).toBeDefined();
     expect(dialog.textContent).toContain(`${E}.confirm.counts{"candidates":5,"parties":2}`);
+    expect(dialog.textContent).toContain(`${E}.changes.questionText`);
     expect(dialog.textContent).toContain(`${E}.changes.choiceAdded`);
     byTestId(dialog, 'admin-question-editor-confirm')!.click();
     await settle();

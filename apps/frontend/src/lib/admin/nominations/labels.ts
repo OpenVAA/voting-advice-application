@@ -7,7 +7,7 @@ import type { TranslationKey } from '#types/index.ts';
  * The words of nominations in the Admin App, for the values its data carries.
  */
 
-/** Why a nomination was not written, as the page's actions answer it. */
+/** Why a nomination was not written, as the Commands answer it. */
 export type NominationRefusal =
   | 'changed'
   | 'not-found'
@@ -43,11 +43,10 @@ export const NOMINATION_REFUSAL_KEYS: Readonly<Record<NominationRefusal, Transla
 };
 
 /**
- * The message of what a refused nomination write answered.
- * @param data - The answer of the action, if it gave one.
+ * The message of a refused nomination write.
+ * @param reason - The reason the Command gave, if it gave one.
  */
-export function nominationRefusalKey(data: Record<string, unknown> | undefined): TranslationKey {
-  const reason = data?.reason;
+export function nominationRefusalKey(reason: unknown): TranslationKey {
   return typeof reason === 'string' && isKeyOf(NOMINATION_REFUSAL_KEYS, reason)
     ? NOMINATION_REFUSAL_KEYS[reason]
     : 'adminApp.contestants.refusals.failure';

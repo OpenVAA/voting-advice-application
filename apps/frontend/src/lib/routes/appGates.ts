@@ -22,7 +22,7 @@ import type { Route } from './route';
  *
  * ## What this module deliberately does NOT decide
  *
- * **A row is a SESSION gate, not a ROLE gate.** It answers "which application does this route id belong to", and the handler pairs that with "is there a session". Whether the signed-in user may act in that application is decided by the application's own protected layout and by its form actions, and adding a role read here would add a user-data round trip to every gated request and put a second copy of a decision that already has a home.
+ * **A row is a SESSION gate, not a ROLE gate.** It answers "which application does this route id belong to", and the handler pairs that with "is there a session". Whether the signed-in user may act in that application is decided by the application's own protected layout and by its form actions and Commands, and adding a role read here would add a user-data round trip to every gated request and put a second copy of a decision that already has a home.
  */
 
 /**

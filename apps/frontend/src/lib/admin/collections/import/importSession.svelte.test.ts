@@ -14,7 +14,7 @@ import {
   importFixture,
   jsonFile,
   relabelAnswered,
-  renameFirst,
+  shortenFirst,
   storedRowsOf,
   unknownElection,
   unknownType
@@ -130,7 +130,7 @@ describe('createImportSession: choosing a file', () => {
         })
     );
     const s = session(post as unknown as ReturnType<typeof fakePost>);
-    const chosen = s.choose(jsonFile(editedDocument(fixture.exported, renameFirst)));
+    const chosen = s.choose(jsonFile(editedDocument(fixture.exported, shortenFirst)));
     await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(s.step).toBe('checking');
     expect(s.pending).toBe(true);
@@ -156,7 +156,7 @@ describe('createImportSession: choosing a file', () => {
     const fixture = importFixture();
     const post = fakePost(UNANSWERED, checkedReply(fixture));
     const s = session(post);
-    const file = jsonFile(editedDocument(fixture.exported, renameFirst));
+    const file = jsonFile(editedDocument(fixture.exported, shortenFirst));
     await s.choose(file);
     expect(s.step).toBe('checking');
     expect(s.checkRefusal).toEqual({ kind: 'failed' });
@@ -179,7 +179,7 @@ describe('createImportSession: choosing a file', () => {
   ] as Array<[Reply, unknown]>)('names why a check answered no snapshot (%#)', async (reply, refusal) => {
     const fixture = importFixture();
     const s = session(fakePost(reply));
-    await s.choose(jsonFile(editedDocument(fixture.exported, renameFirst)));
+    await s.choose(jsonFile(editedDocument(fixture.exported, shortenFirst)));
     expect(s.step).toBe('checking');
     expect(s.checkRefusal).toEqual(refusal);
   });
@@ -285,7 +285,7 @@ describe('createImportSession: the commit', () => {
     const fixture = importFixture();
     const onImported = vi.fn();
     const s = session(fakePost(checkedReply(fixture), reply), onImported);
-    await s.choose(jsonFile(editedDocument(fixture.exported, renameFirst)));
+    await s.choose(jsonFile(editedDocument(fixture.exported, shortenFirst)));
     await s.commit();
     expect(s.step).toBe('preview');
     expect(s.banner).toEqual({ kind });
@@ -303,7 +303,7 @@ describe('createImportSession: the commit', () => {
         })
     );
     const s = session(post as unknown as ReturnType<typeof fakePost>);
-    const chosen = s.choose(jsonFile(editedDocument(fixture.exported, renameFirst)));
+    const chosen = s.choose(jsonFile(editedDocument(fixture.exported, shortenFirst)));
     await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     s.reset();
     check.resolve?.(checkedReply(fixture));
@@ -313,7 +313,7 @@ describe('createImportSession: the commit', () => {
     expect(s.pending).toBe(false);
 
     const again = session(fakePost(checkedReply(fixture)));
-    await again.choose(jsonFile(editedDocument(fixture.exported, renameFirst)));
+    await again.choose(jsonFile(editedDocument(fixture.exported, shortenFirst)));
     again.reset();
     expect(again.step).toBe('choose');
     expect(again.read).toBeNull();

@@ -170,8 +170,9 @@ describe('a new category follows the same rule', () => {
 
   it('refuses a category with a published question in it that is not ready', () => {
     const result = plan(
-      [entry({ external_id: 'fx-q-number', category: 'new-cat', short_name: { en: 'Age' } })],
-      [entry({ external_id: 'new-cat', name: NAME, draft: false, sort_order: 9 })]
+      [entry({ external_id: 'fx-q-number', category: 'new-cat' })],
+      [entry({ external_id: 'new-cat', name: NAME, draft: false, sort_order: 9 })],
+      { stored: snapshot({ questionColumns: { 'fx-q-number': { short_name: { en: 'Age' } } } }) }
     );
     expect(rowOf(result, 'new-cat').issues[0]).toMatchObject({
       code: 'not_ready',
@@ -337,6 +338,65 @@ describe('a clear may not leave a published row not ready', () => {
   });
 });
 
+describe('a published row may not lack more than it does', () => {
+  const INCOMPLETE = { code: 'published_incomplete', path: ['questions', 0] };
+
+  it('refuses a question that gets a text in one language only, once and with the reasons', () => {
+    const result = plan([
+      entry({ external_id: 'fx-q-number', short_name: { en: 'Age' }, info: { fi: 'Tausta' } }, { row: 4 })
+    ]);
+    expect(rowOf(result, 'fx-q-number').issues).toEqual([
+      {
+        ...INCOMPLETE,
+        row: 4,
+        params: {
+          reasons: [
+            { code: 'fieldMissing', field: 'short_name', locales: ['fi'] },
+            { code: 'fieldMissing', field: 'info', locales: ['en'] }
+          ]
+        }
+      }
+    ]);
+    expect(result.commit).toBeNull();
+  });
+
+  it('leaves out what a cleared cell already explains', () => {
+    const result = plan([
+      entry({ external_id: 'fx-q-ordinal', short_name: { fi: '#CLEAR' }, info: { en: 'Background' } })
+    ]);
+    expect(rowOf(result, 'fx-q-ordinal').issues).toEqual([
+      { code: 'clear_required', path: ['questions', 0, 'short_name', 'fi'] },
+      { ...INCOMPLETE, params: { reasons: [{ code: 'fieldMissing', field: 'info', locales: ['fi'] }] } }
+    ]);
+  });
+
+  it('allows a change of a question that keeps what it lacks already', () => {
+    const stored = snapshot({ questionColumns: { 'fx-q-number': { short_name: { en: 'Age' } } } });
+    const result = plan([entry({ external_id: 'fx-q-number', short_name: { en: 'Years' } })], [], { stored });
+    expect(rowOf(result, 'fx-q-number').outcome).toBe('update');
+  });
+
+  it('allows the same text on a draft', () => {
+    const result = plan([entry({ external_id: 'fx-q-image', short_name: { en: 'Image' } })]);
+    expect(rowOf(result, 'fx-q-image').outcome).toBe('update');
+  });
+
+  it('refuses a category for its own texts, and never for its questions', () => {
+    const stored = snapshot({ questionColumns: { 'fx-q-number': { short_name: { en: 'Age' } } } });
+    const short_name = { en: 'About', fi: 'Tausta' };
+    const complete = plan([], [entry({ external_id: 'fx-cat-background', short_name })], { stored });
+    expect(rowOf(complete, 'fx-cat-background').issues).toEqual([]);
+    const lacking = plan([], [entry({ external_id: 'fx-cat-background', short_name: { en: 'About' } })], { stored });
+    expect(rowOf(lacking, 'fx-cat-background').issues).toEqual([
+      {
+        code: 'published_incomplete',
+        path: ['question_categories', 0],
+        params: { reasons: [{ code: 'fieldMissing', field: 'short_name', locales: ['fi'] }] }
+      }
+    ]);
+  });
+});
+
 describe('a semantic change to an answered question needs confirmation', () => {
   function relabel() {
     return entry({ external_id: 'fx-q-ordinal' }, {}, [labelPath('1', 'en', 'Strongly disagree')]);
@@ -350,11 +410,25 @@ describe('a semantic change to an answered question needs confirmation', () => {
       changes: [
         { code: 'choiceLabel', position: 1, id: '1', label: { en: 'Strongly disagree', fi: 'Täysin eri mieltä' } }
       ],
+      wording: [],
       counts: { candidates: 3, organizations: 1 }
     });
     expect(result.confirmSet).toEqual(['fx-q-ordinal']);
     expect(result.commit?.confirmed).toEqual(['fx-q-ordinal']);
     expect(result.summary).toMatchObject({ update: 1, confirm: 1 });
+  });
+
+  it('asks for a new wording too, without stating a change of meaning in the commit', () => {
+    const result = plan([entry({ external_id: 'fx-q-text', name: { en: 'Who are you?' } })], [], {
+      counts: { 'fx-q-text': { candidates: 3, organizations: 1 } }
+    });
+    expect(rowOf(result, 'fx-q-text').confirm).toEqual({
+      changes: [],
+      wording: ['name'],
+      counts: { candidates: 3, organizations: 1 }
+    });
+    expect(result.confirmSet).toEqual(['fx-q-text']);
+    expect(result.commit?.confirmed).toEqual([]);
   });
 
   it('asks when the answers could not be counted, and not when there are none', () => {
@@ -385,6 +459,45 @@ describe('a semantic change to an answered question needs confirmation', () => {
     });
     expect(rowOf(result, 'fx-q-ordinal').outcome).toBe('update');
     expect(result.confirmSet).toEqual([]);
+  });
+});
+
+describe('a new type of a category with answered questions needs confirmation', () => {
+  const CATEGORY = 'fx-cat-background';
+  const stored = snapshot();
+  const { id, item } = stored.categories.find((category) => category.item.external_id === CATEGORY)!;
+  const from = item.category_type ?? 'opinion';
+  const to = from === 'opinion' ? 'info' : 'opinion';
+  const retyped = [entry<CategoryPatch>({ external_id: CATEGORY, category_type: to })];
+  const ids = stored.questions
+    .filter(({ editorRow }) => editorRow.category_id === id)
+    .map((question) => question.item.external_id);
+  const NONE = Object.fromEntries(ids.map((externalId) => [externalId, { candidates: 0, organizations: 0 }]));
+  const SOME = { ...NONE, [ids[0]]: { candidates: 3, organizations: 1 } };
+
+  it.each([
+    ['the answered question is not in the file', []],
+    ['the file leaves the answered question as it is', [entry({ external_id: ids[0] })]]
+  ])('asks when %s', (_, questions) => {
+    const result = plan(questions, retyped, { counts: SOME });
+    expect(rowOf(result, CATEGORY).confirm).toEqual({
+      changes: [{ code: 'categoryType', from, to }],
+      wording: [],
+      counts: { candidates: 3, organizations: 1 }
+    });
+    expect(result.confirmSet).toContain(CATEGORY);
+    expect(result.commit?.confirmed).toContain(CATEGORY);
+  });
+
+  it('asks when the answers could not be counted, and not when there are none', () => {
+    const uncounted = plan([], retyped, { counts: { ...NONE, [ids[0]]: null } });
+    expect(rowOf(uncounted, CATEGORY).confirm).toEqual(expect.objectContaining({ counts: null }));
+    expect(plan([], retyped, { counts: NONE }).confirmSet).toEqual([]);
+  });
+
+  it('does not ask when the type stays', () => {
+    const renamed = [entry<CategoryPatch>({ external_id: CATEGORY, name: { en: 'About you' } })];
+    expect(plan([], renamed, { counts: SOME }).confirmSet).toEqual([]);
   });
 });
 

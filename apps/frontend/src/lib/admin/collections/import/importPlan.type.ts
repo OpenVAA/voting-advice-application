@@ -117,7 +117,7 @@ export type NominationVersion = { kind: 'nomination'; id: string; updated_at: st
 export type ImportCommitItem = { external_id: string } & Record<string, unknown>;
 
 /**
- * What a commit writes: the `bulk_import` items by collection, in document order, with references as `{ external_id }` and never a project, a row id, an image or a version; the version of every row it touches; and the external ids of the rows whose change the admin confirmed.
+ * What a commit writes: the `bulk_import` items by collection, in document order, with references as `{ external_id }` and never a project, a row id, an image or a version; the version of every row it touches; and the external ids of the confirmed rows whose change alters what stored values mean, which the database refuses otherwise.
  */
 export type ImportCommit = {
   items: Record<string, Array<ImportCommitItem>>;

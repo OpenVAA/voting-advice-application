@@ -1,4 +1,4 @@
--- 99n-deleted-project-clean-up.test.sql: what deleting a project does to its stored files, and the daily jobs
+-- 99n-deleted-project-clean-up.test.sql: what deleting a project does to its stored files, and the scheduled jobs
 --
 -- Requests are read from `net.http_request_queue`, which pg_net fills inside the calling transaction and sends only after COMMIT, so nothing here is sent. Each case counts only the requests after its own mark. Every assertion's description begins with `PROJECT-CLEAN-UP: `.
 --
@@ -215,13 +215,14 @@ SELECT
 -- The jobs and who may call their functions.
 SELECT
   results_eq (
-    $$SELECT j.jobname, j.command, j.active FROM cron.job j WHERE j.jobname IN ('openvaa-ask-for-limit-notices', 'openvaa-delete-files-of-deleted-projects', 'openvaa-purge-support-tickets', 'openvaa-remove-left-over-users') ORDER BY 1$$,
+    $$SELECT j.jobname, j.command, j.active FROM cron.job j WHERE j.jobname IN ('openvaa-ask-for-limit-notices', 'openvaa-delete-files-of-deleted-projects', 'openvaa-purge-program-previews', 'openvaa-purge-support-tickets', 'openvaa-remove-left-over-users') ORDER BY 1$$,
     $$VALUES
       ('openvaa-ask-for-limit-notices', 'SELECT private.ask_for_limit_notices()', true),
       ('openvaa-delete-files-of-deleted-projects', 'SELECT private.delete_files_of_deleted_projects()', true),
+      ('openvaa-purge-program-previews', 'SELECT private.purge_program_previews()', true),
       ('openvaa-purge-support-tickets', 'SELECT private.purge_support_tickets()', true),
       ('openvaa-remove-left-over-users', 'SELECT private.remove_left_over_users()', true)$$,
-    'PROJECT-CLEAN-UP: the four daily jobs are scheduled'
+    'PROJECT-CLEAN-UP: the five jobs are scheduled'
   );
 
 SELECT

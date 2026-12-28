@@ -1947,11 +1947,13 @@ SELECT
           'constituency_group_constituencies',
           'election_constituency_groups'
         )
+        -- A restrictive policy only narrows what a permissive one grants, so it makes no authority decision.
+        AND permissive = 'PERMISSIVE'
         AND NOT ('anon' = ANY (roles))
         AND COALESCE(qual, '') || COALESCE(with_check, '') NOT LIKE '%user_can%'
     ),
     'accounts.authenticated_select_accounts,constituency_group_constituencies.authenticated_select_constituency_group_constituencies,election_constituency_groups.authenticated_select_election_constituency_groups',
-    'every non-anon policy on the seven tables routes its authority decision through user_can except exactly three, and the three are NAMED rather than counted: the account read, which asks about grant existence, and the two join-table delegations'
+    'every permissive non-anon policy on the seven tables routes its authority decision through user_can except exactly three, and the three are NAMED rather than counted: the account read, which asks about grant existence, and the two join-table delegations'
   );
 
 -- =====================================================================

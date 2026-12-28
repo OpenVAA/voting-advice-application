@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 import {
   groupOfMember,
   IMAGE_SLOTS,
-  isImageSlot,
   isLocalizedSlot,
   isPageHeroSlot,
   issuesOutsideGroup,
@@ -52,16 +51,6 @@ describe('issuesOutsideGroup', () => {
 
   test('a path that only begins with a member name is outside that member', () => {
     expect(issuesOutsideGroup([{ path: 'fontx', message: 'x' }], 'font')).toHaveLength(1);
-  });
-});
-
-describe('isImageSlot', () => {
-  test('tells an image slot from any other value', () => {
-    expect(isImageSlot('poster')).toBe(true);
-    expect(isImageSlot('aboutHero')).toBe(false);
-    expect(isImageSlot('theme')).toBe(false);
-    expect(isImageSlot(undefined)).toBe(false);
-    expect(isImageSlot(7)).toBe(false);
   });
 });
 

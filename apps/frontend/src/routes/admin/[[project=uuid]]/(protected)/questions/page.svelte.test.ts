@@ -18,7 +18,7 @@ import {
   importedReply,
   importFixture,
   jsonFile,
-  renameFirst
+  shortenFirst
 } from '#lib/admin/questions/import/fixtures/importFiles.ts';
 import { EMPTY_QUESTION_LIST_QUERY, serializeQuestionListQuery } from '#lib/admin/questions/listQuery.ts';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
@@ -1511,7 +1511,7 @@ describe('importing and exporting on the questions list page', () => {
     const dialog = byTestId(document, 'admin-import-dialog') as HTMLDialogElement;
     const input = byTestId(dialog, 'admin-import-file') as HTMLInputElement;
     Object.defineProperty(input, 'files', {
-      value: [jsonFile(editedDocument(fixture.exported, renameFirst))],
+      value: [jsonFile(editedDocument(fixture.exported, shortenFirst))],
       configurable: true
     });
     input.dispatchEvent(new Event('change', { bubbles: true }));

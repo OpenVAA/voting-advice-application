@@ -784,7 +784,7 @@ $$;
 --
 -- Reads the project's rows of public.admin_audit_log that name no entity, for a caller who holds `project.manage_editors` on the project, as the log's read policy asks; anyone else is refused with 42501, and P0002 says to a global admin alone that the project does not exist.
 --
--- Answers `{ total, rows }`; each row has the entry's `id`, `action`, `fields`, `details` and `created_at`, and the addresses of who acted (`actor_email`) and of whom it concerned (`subject_email`), each NULL when there is no such user, the user is gone, the address is a placeholder or the caller may not be shown it (private.shown_actor_email). `actor_scope` is `deployment` when a global admin acted, `account` when an admin of the project's account at the time did, else NULL.
+-- Answers `{ total, rows }`; each row has the entry's `id`, `action`, `fields`, `details` and `created_at`, and the addresses of who acted (`actor_email`) and of whom it concerned (`subject_email`), each NULL when there is no such user, the user is gone, the address is a placeholder or the caller may not be shown it (private.shown_actor_email). `actor_scope` is `deployment` when a global admin acted, `account` when an admin of the project's account at the time did, else NULL. `program_name` is the connected program that acted for the actor, NULL when they acted themselves.
 --
 -- SECURITY DEFINER because no API role reads auth.users.
 --------------------------------------------------------------------------------
@@ -824,6 +824,7 @@ BEGIN
             'created_at', p.created_at,
             'actor_email', private.shown_actor_email(p.actor_id, p.actor_scope, v_account_id, (SELECT auth.uid())),
             'actor_scope', NULLIF(p.actor_scope, 'project'),
+            'program_name', p.program_name,
             'subject_email', private.shown_actor_email(
               p.subject_user_id,
               COALESCE(private.actor_scope(p.subject_user_id, v_account_id), 'project'),

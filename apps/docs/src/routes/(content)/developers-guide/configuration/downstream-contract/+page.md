@@ -67,7 +67,7 @@ For a program, `listProgramProjects()` answers the projects the user chose for i
 
 **Commands as tools.** The caller's `runCommand(projectId, name, payload)` runs one of the Admin App's [Commands](/developers-guide/admin-app#commands) as the user, with the check of the payload and the answer the pages get. It runs those of them that change nothing, and answers any other as refused with 403. `listCommandsForPrograms()` names every Command a program may be given, with its description and its `effect`: those that only read and are open to programs, and the `PREVIEWED_COMMANDS` below. A server of tools should test its own tools against that list, so that a Command added upstream is not forgotten.
 
-**Changes by a program.** A program changes a project in two steps, so that its user can see what a change does before it is made. `previewCommand(projectId, name, payload)` runs one of `PREVIEWED_COMMANDS` (`commitImport` and `saveSettings`), undoes what it did and keeps the change for an hour. It answers a `previewId`, or why the change cannot be made. `applyPreview(projectId, previewId)` then makes that change, all of it or nothing, and answers `changed` when something it depends on was changed in between. The payload for `commitImport` is the `command` that `previewProjectImport` answers. When the import's `questionsToConfirm` names questions, a program cannot make it: a person imports the file in the Admin App instead. The import's `answeredQuestions` has the warnings of those questions and of every answered question that gets a new wording, in the words of the Admin App: how many candidates and parties have answered, what changes, and that the answers are kept. Pass them on to the program's user. A change of a stored answer to an opinion question answers `changesOpinions`: the database lets no program alter or remove one, though a program may add an answer where there is none. `describeSettings` says which groups of settings are `changeable`. An endpoint must tell its caller what a change does before it takes the call that applies it.
+**Changes by a program.** A program changes a project in two steps, so that its user can see what a change does before it is made. `previewCommand(projectId, name, payload)` runs one of `PREVIEWED_COMMANDS` (`commitImport` and `saveSettings`), undoes what it did and keeps the change for an hour. Only a program has previews: a user's own token is refused with 403, as is a `commitImport` of anything but the transfer `project`. It answers a `previewId`, or why the change cannot be made. `applyPreview(projectId, previewId)` then makes that change, all of it or nothing, and answers `changed` when something it depends on was changed in between. The payload for `commitImport` is the `command` that `previewProjectImport` answers. It confirms the new wordings of answered questions, so show their warnings first. When the import's `personOnlyQuestions` names questions, a program cannot make it: a person imports the file in the Admin App instead. The import's `answeredQuestions` has the warnings of those questions, each marked `personOnly`, and of every answered question that gets a new wording, in the words of the Admin App: how many candidates and parties have answered, what changes, and that the answers are kept. Both also name a category of answered questions whose type changes, with `kind` `category`. Pass them on to the program's user. A change of a stored answer to an opinion question answers `changesOpinions`: the database lets no program alter or remove one, though a program may add an answer where there is none. `describeSettings` says which groups of settings are `changeable`. An endpoint must tell its caller what a change does before it takes the call that applies it.
 
 A program finds out where to sign in from the endpoint itself. `unauthorized(event)` answers 401 and names `/.well-known/oauth-protected-resource/api/ext/<endpoint>`, which upstream serves for every endpoint while `CONNECTED_PROGRAMS` is `true`. Some programs ask with a `GET`, so an endpoint that programs sign in to exports a `GET` that answers `unauthorized(event)` to a request without a token.
 
@@ -124,7 +124,7 @@ New files go under `instance/static/ext/` and are served at `/ext/…`, beside e
 A downstream imports upstream code from two modules only:
 
 - **`$extension`** (client-safe): `t`; `getLocale`, the locale the page is shown in; `pickLocalized`, which picks a text stored by locale as the rest of the app does; `contactEmail`, the deployment's contact address, from the static settings; the lists `supportedLocales`, `FEATURE_KEYWORDS`, `PROJECT_STATUSES`, `PROJECT_AUDIT_ACTIONS` (the actions `listProjectHistory` can answer), `PLAN_LIMITS` and `PLAN_FEATURES`; `pageParam` and `searchParam`, which read a list's page and search text from its address, and `pageCount`, the number of its pages; `isCanonicalUuid`, whether a value is a uuid as the database writes it; `pendingTasksHref` and `supportTicketHref`, the addresses of a project's pending tasks and of one of its support tickets; the types `AdminExtensionPageProps`, `ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry`, `ExtensionMessageKey`, `AdminColumn` and `IconName`; and the components `AdminPage`, `AdminTable`, `CollectionList` (a filter bar, the table, its total and its pages in one), `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `CheckboxGroup` (which posts one `name` with a value for each box ticked), `SubdomainField` (which suggests a subdomain and says while typing whether it is free), `AdminDialog`, `ConfirmDialog`, `Button`, `Input`, `Select`, `Icon` and `Loading`, each with its `*Props` type. `Input` passes `maxlength` and `readonly` to its control, as it does `autocomplete` and `name`. The two addresses carry no locale prefix, for the reason given of `hrefFor` above: a link drawn with one must carry `data-sveltekit-reload`.
-- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `exportProject`, `importProject`, `previewProjectImport` and `copyProject`, `projectContentSchema`, `describeSettings` and `readSettings`, `listAgentCommands`, `PREVIEWED_COMMANDS`, `readBearerCaller`, `readProjectLocales`, `PROJECT_COPY_PARTS`, `publishProjectTemplate` and `projectTemplateSource`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, `log`, `adminSignInLinkUrl` (the page where a person invited to the Admin App asks for a sign-in link, for an origin and a locale), `setupOffer` with its answer `SetupState` (whether the caller can set the project up with the setup wizard), the page sizes `ACCOUNTS_PAGE_SIZE`, `PENDING_TASKS_PAGE_SIZE`, `PROJECT_HISTORY_PAGE_SIZE`, `PROJECT_NEWS_PAGE_SIZE`, `PROJECT_PEOPLE_PAGE_SIZE` and `SUPPORT_TICKETS_PAGE_SIZE`, `AdminActionFailure`, the types `ProjectExportOptions`, `ProjectExportOutcome`, `ProjectImportNotice`, `ProjectImportOptions`, `ProjectImportOutcome`, `ProjectImportPreviewOutcome`, `ProjectImportPreviewRow`, `AnsweredQuestionChange`, `SettingDescription`, `SettingsGroupDescription`, `SettingsReadOutcome`, `AgentCommand`, `BearerCaller`, `PreviewOutcome`, `ApplyPreviewOutcome`, `ProjectCopyFailure`, `ProjectCopyOptions`, `ProjectCopyPart`, `ProjectCopyPartOutcome`, `ProjectCopyResult`, `ProjectCopySource`, `PublishProjectTemplateOutcome` and `ProjectTemplateSourceOutcome`, and the argument and outcome types of the writer methods named below, which the block at the end lists. `exportProject` and `importProject` move the [content of a project](/developers-guide/admin-app#project-file) as one document. They take an admin writer and act on its project, so a writer made with `createAdminWriter({ fetch, client, projectId, … })` for each of two projects copies one into the other, under the caller's own permissions in both. An export counts the images, nominations and answers it leaves out. An import that is made, or that would write nothing, answers `notices`, each with its `code` and, for a notice of one row, the row's `kind` and `external_id`, and `leftOutLinks`, the number of stored links that the file's lists leave out. They are kept unless `removeLinks` is true. `previewProjectImport` takes the same document and writes nothing: it answers what would become of each row, with the changed values, the questions whose change must be confirmed, the warnings about answered questions, the same notices and, as `command`, the payload of the Command that makes the import, or the same refusal as the import. The locales of the project it needs come from `readProjectLocales(projectId)`. `projectContentSchema` answers the document's JSON Schema. `describeSettings` answers the groups of the Settings pages with every setting's meaning, and `readSettings` the values of one group. `copyProject` copies the [set-up of a project](/developers-guide/admin-app#copying-a-project) in parts, from the project of one writer into that of another, and answers what became of each part.
+- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `setProjectLocalesAndRefresh`, `exportProject`, `importProject`, `previewProjectImport` and `copyProject`, `projectContentSchema`, `describeSettings` and `readSettings`, `listCommandsForPrograms`, `PREVIEWED_COMMANDS`, `readBearerCaller`, `readProjectLocales`, `PROJECT_COPY_PARTS`, `publishProjectTemplate` and `projectTemplateSource`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, `log`, `adminSignInLinkUrl` (the page where a person invited to the Admin App asks for a sign-in link, for an origin and a locale), `setupOffer` with its answer `SetupState` (whether the caller can set the project up with the setup wizard), the page sizes `ACCOUNTS_PAGE_SIZE`, `PENDING_TASKS_PAGE_SIZE`, `PROJECT_HISTORY_PAGE_SIZE`, `PROJECT_NEWS_PAGE_SIZE`, `PROJECT_PEOPLE_PAGE_SIZE` and `SUPPORT_TICKETS_PAGE_SIZE`, `AdminActionFailure`, the types `ProjectExportOptions`, `ProjectExportOutcome`, `ProjectImportNotice`, `ProjectImportOptions`, `ProjectImportOutcome`, `ProjectImportPreviewOutcome`, `ProjectImportPreviewRow`, `AnsweredQuestionChange`, `SettingDescription`, `SettingsGroupDescription`, `SettingsReadOutcome`, `CommandForProgram`, `BearerCaller`, `PreviewOutcome`, `ApplyPreviewOutcome`, `ProjectCopyFailure`, `ProjectCopyOptions`, `ProjectCopyPart`, `ProjectCopyPartOutcome`, `ProjectCopyResult`, `ProjectCopySource`, `PublishProjectTemplateOutcome` and `ProjectTemplateSourceOutcome`, and the argument and outcome types of the writer methods named below, which the block at the end lists. `exportProject` and `importProject` move the [content of a project](/developers-guide/admin-app#project-file) as one document. They take an admin writer and act on its project, so a writer made with `createAdminWriter({ fetch, client, projectId, … })` for each of two projects copies one into the other, under the caller's own permissions in both. An export counts the images, nominations and answers it leaves out. An import that is made, or that would write nothing, answers `notices`, each with its `code` and, for a notice of one row, the row's `kind` and `external_id`, and `leftOutLinks`, the number of stored links that the file's lists leave out. They are kept unless `removeLinks` is true. `previewProjectImport` takes the same document and writes nothing: it answers what would become of each row, with the changed values, the questions whose change only a person may confirm, the warnings about answered questions, the same notices and, as `command`, the payload of the Command that makes the import, or the same refusal as the import. The locales of the project it needs come from `readProjectLocales(projectId)`. `projectContentSchema` answers the document's JSON Schema. `describeSettings` answers the groups of the Settings pages with every setting's meaning, and `readSettings` the values of one group. `copyProject` copies the [set-up of a project](/developers-guide/admin-app#copying-a-project) in parts, from the project of one writer into that of another, and answers what became of each part.
 
 Besides those two, a downstream file may import only the framework: `svelte`, `svelte/*`, `$app/*` and `@sveltejs/kit`. An endpoint may also import `@modelcontextprotocol/server`, with which a server of tools for connected programs is written, and `zod`. No other upstream module is a supported import. In a downstream checkout, `yarn assert:downstream-contract` reads every tracked `.ts` and `.svelte` file under `instance/admin/` and fails, naming the file and the import, on any import but these and a relative path inside `instance/`. It does not read the overlay's unit tests and end-to-end specs, which import test tools too. A downstream cannot add a package, because it cannot edit `package.json`.
 
@@ -190,7 +190,7 @@ Nor does it use the reserved names: no route directory named `ext` other than th
 
 ## A worked example
 
-[`tests/downstream-fixture/instance/`](https://github.com/OpenVAA/voting-advice-application/tree/main/tests/downstream-fixture) is a minimal downstream overlay kept in this repository. It uses every file surface above once. The one surface that is not a file, the `ext` member of a project's stored settings, is not used there. Its [README](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/downstream-fixture/README.md) lists which file uses which:
+[`tests/downstream-fixture/instance/`](https://github.com/OpenVAA/voting-advice-application/tree/main/tests/downstream-fixture) is a minimal downstream overlay kept in this repository. It uses every file surface above at least once. The one surface that is not a file, the `ext` member of a project's stored settings, is not used there. Its [README](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/downstream-fixture/README.md) lists which file uses which:
 
 ```text
 tests/downstream-fixture/instance/
@@ -205,8 +205,9 @@ tests/downstream-fixture/instance/
 │   ├── nav.json                     # one navigation entry
 │   └── ProjectSelection.svelte      # the project selection
 ├── api/
-│   ├── preview/server.ts        # served at /api/ext/preview
-│   └── lib/answers.ts           # a module the endpoints share
+│   ├── preview/server.ts            # served at /api/ext/preview
+│   ├── tools/server.ts              # a connected program's endpoint, with one tool that reads
+│   └── lib/answers.ts               # a module the endpoints share
 ├── messages/<locale>.json           # the namespace ext.fixture, in every compiled locale
 └── static/ext/fixture-mark.svg      # served at /ext/fixture-mark.svg
 ```
@@ -375,14 +376,14 @@ module $extension export CheckboxGroup: LegacyComponentType
 module $extension export CollectionList: LegacyComponentType
 module $extension export ConfirmDialog: LegacyComponentType
 module $extension export EmptyState: LegacyComponentType
-module $extension export FEATURE_KEYWORDS: readonly ["llm"]
+module $extension export FEATURE_KEYWORDS: readonly ["llm", "connected_programs"]
 module $extension export FormField: LegacyComponentType
 module $extension export Icon: LegacyComponentType
 module $extension export Input: LegacyComponentType
 module $extension export Loading: LegacyComponentType
-module $extension export PLAN_FEATURES: readonly ["branding", "hide_credit", "identity_provider", "llm"]
+module $extension export PLAN_FEATURES: readonly ["branding", "hide_credit", "identity_provider", "llm", "connected_programs"]
 module $extension export PLAN_LIMITS: readonly ["contestants", "voter_sessions", "voter_session_grace", "contestant_days", "voter_days", "protected_days", "daily_mails"]
-module $extension export PROJECT_AUDIT_ACTIONS: readonly ["grant.claim", "grant.revoke", "grant.assign", "invitation.insert", "invitation.delete", "project.create", "project.status", "domain.insert", "domain.primary", "domain.verify", "domain.unverify", "domain.delete", "settings.write", "customization.write", "project.features", "contact.opt_in", "project.locales", "project.open", "project.delete", "support.update", "support.delete", "nominations.compare", "suspension.add", "suspension.lift", "template.publish", "template.withdraw", "project.plan", "project.extras"]
+module $extension export PROJECT_AUDIT_ACTIONS: readonly ["grant.claim", "grant.revoke", "grant.assign", "invitation.insert", "invitation.delete", "project.create", "project.status", "domain.insert", "domain.primary", "domain.verify", "domain.unverify", "domain.delete", "settings.write", "customization.write", "project.features", "contact.opt_in", "project.locales", "project.open", "project.delete", "support.update", "support.delete", "nominations.compare", "suspension.add", "suspension.lift", "template.publish", "template.withdraw", "project.plan", "project.extras", "program.change"]
 module $extension export PROJECT_STATUSES: readonly ["active", "suspended", "archived"]
 module $extension export Pagination: LegacyComponentType
 module $extension export Select: LegacyComponentType
@@ -464,6 +465,7 @@ module $extension-server export type AnsweredQuestionChange: AnsweredQuestionCha
 module $extension-server export type ApplyPreviewOutcome: ApplyPreviewOutcome
 module $extension-server export type BearerCaller: BearerCaller
 module $extension-server export type CollectionRowsOutcome: CollectionRowsOutcome
+module $extension-server export type CommandForProgram: CommandForProgram
 module $extension-server export type CreateAccountOutcome: CreateAccountOutcome
 module $extension-server export type CreateProjectOptions: CreateProjectOptions
 module $extension-server export type CreateProjectOutcome: CreateProjectOutcome
@@ -541,6 +543,11 @@ outcome AddProjectSubdomainOutcome: { type: "reserved-label"; }
 outcome AddProjectSubdomainOutcome: { type: "success"; host: string; }
 outcome AnswerCountsOutcome: { type: "failure"; }
 outcome AnswerCountsOutcome: { type: "success"; counts: AnswerCounts; }
+outcome ApplyPreviewOutcome: { type: "applied"; languages: boolean; counts: { created: number; updated: number; } | null; }
+outcome ApplyPreviewOutcome: { type: "changed"; }
+outcome ApplyPreviewOutcome: { type: "failure"; }
+outcome ApplyPreviewOutcome: { type: "forbidden"; }
+outcome ApplyPreviewOutcome: { type: "gone"; }
 outcome CollectionRowsOutcome: { type: "failure"; }
 outcome CollectionRowsOutcome: { type: "success"; rows: Array<CollectionRow>; }
 outcome CreateAccountOutcome: { type: "failure"; }
@@ -595,6 +602,11 @@ outcome PendingTasksAcrossOutcome: { type: "success"; page: PendingTasksAcrossPa
 outcome PlansOutcome: { type: "failure"; }
 outcome PlansOutcome: { type: "forbidden"; }
 outcome PlansOutcome: { type: "success"; plans: Array<Plan>; }
+outcome PreviewOutcome: { type: "changesOpinions"; }
+outcome PreviewOutcome: { type: "previewed"; previewId: string; data: CommandData; }
+outcome PreviewOutcome: { type: "refused"; result: PreviewRefusal; }
+outcome PreviewOutcome: { type: "tooLarge"; }
+outcome PreviewOutcome: { type: "unchanged"; }
 outcome ProjectCopyPartOutcome: { type: "copied" | "unchanged"; drafts: number; imageCount: number; unservedLocales: Array<string>; references: number; }
 outcome ProjectCopyPartOutcome: { type: "failed"; reason: "unfit"; items: Array<RefusedRow>; issues: Array<ImportIssue>; }
 outcome ProjectCopyPartOutcome: { type: "failed"; reason: Exclude<ProjectCopyFailure, "unfit">; }
@@ -623,7 +635,7 @@ outcome ProjectImportOutcome: { type: "unchanged"; } & ProjectImportReport
 outcome ProjectImportOutcome: { type: "unconfirmed"; questions: Array<string>; }
 outcome ProjectImportPreviewOutcome: { type: "failure"; }
 outcome ProjectImportPreviewOutcome: { type: "invalid"; issues: Array<ImportIssue>; }
-outcome ProjectImportPreviewOutcome: { type: "preview"; rows: Array<ProjectImportPreviewRow>; questionsToConfirm: Array<string>; } & ProjectImportReport
+outcome ProjectImportPreviewOutcome: { type: "preview"; rows: Array<ProjectImportPreviewRow>; personOnlyQuestions: Array<string>; answeredQuestions: Array<AnsweredQuestionChange>; command: CommandPayload<(typeof TRANSFER_COMMANDS)["commitImport"]> | null; } & ProjectImportReport
 outcome ProjectImportPreviewOutcome: { type: "refusedRows"; items: Array<RefusedRow>; }
 outcome ProjectNewsOutcome: { type: "failure"; }
 outcome ProjectNewsOutcome: { type: "success"; page: ProjectNewsPage; }
@@ -700,6 +712,9 @@ outcome SetUpAccountOutcome: { type: "no-tenant-zone"; }
 outcome SetUpAccountOutcome: { type: "project-limit"; }
 outcome SetUpAccountOutcome: { type: "reserved-label"; }
 outcome SetUpAccountOutcome: { type: "success"; accountId: string; projectId: string; invitationId: string | null; accountInvitationId: string | null; created: boolean; }
+outcome SettingsReadOutcome: { type: "failure"; }
+outcome SettingsReadOutcome: { type: "read"; group: string; version: string; values: SettingValues; changed: Array<string>; unusable: Array<string>; warnings: Array<{ setting: string; message: string; }>; }
+outcome SettingsReadOutcome: { type: "unknownGroup"; }
 outcome SubdomainAvailabilityOutcome: { type: "failure"; }
 outcome SubdomainAvailabilityOutcome: { type: "forbidden"; }
 outcome SubdomainAvailabilityOutcome: { type: "success"; availability: SubdomainAvailability; }

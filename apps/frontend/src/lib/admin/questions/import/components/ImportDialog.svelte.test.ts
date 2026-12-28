@@ -19,7 +19,7 @@ import {
   importFixture,
   jsonFile,
   relabelAnswered,
-  renameFirst,
+  shortenFirst,
   unknownElection
 } from '../fixtures/importFiles';
 import type { CommandResult } from '#lib/commands/index.ts';
@@ -43,6 +43,11 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
       return 'en';
     }
   })
+}));
+
+const runCommand = vi.fn<FakeCommandRun>();
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({ t, locale: 'en', commands: fakeAdminCommands(runCommand) })
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -214,7 +219,7 @@ describe('ImportDialog: the server check', () => {
           check.resolve = resolve;
         })
     );
-    pick(target, fileOf(renameFirst));
+    pick(target, fileOf(shortenFirst));
     const checkButton = byTestId<HTMLButtonElement>(target, 'admin-import-check')!;
     checkButton.focus();
     checkButton.click();
@@ -245,7 +250,7 @@ describe('ImportDialog: the server check', () => {
   it('says a failed check failed, and Check file checks again', async () => {
     const fixture = importFixture();
     const { target, post } = await open(UNANSWERED, checkedReply(fixture));
-    pick(target, fileOf(renameFirst));
+    pick(target, fileOf(shortenFirst));
     byTestId(target, 'admin-import-check')!.click();
     await vi.waitFor(() => {
       flushSync();
@@ -272,7 +277,7 @@ describe('ImportDialog: the server check', () => {
     ['a missing permission', failureReply(403, { type: 'error' }), 'adminApp.collections.transfer.refusedForbidden']
   ])('explains a check refused for %s and offers no retry', async (_why, reply, text) => {
     const { target } = await open(reply);
-    pick(target, fileOf(renameFirst));
+    pick(target, fileOf(shortenFirst));
     byTestId(target, 'admin-import-check')!.click();
     await vi.waitFor(() => {
       flushSync();
@@ -376,7 +381,7 @@ describe('ImportDialog: the preview', () => {
   it('offers Import changes, Choose another file and Cancel in the preview step', async () => {
     const fixture = importFixture();
     const { target } = await open(checkedReply(fixture));
-    await preview(target, fileOf(renameFirst));
+    await preview(target, fileOf(shortenFirst));
     const actions = dialogOf(target).querySelector('.modal-action')!;
     expect([...actions.querySelectorAll('button')].map((button) => button.dataset.testid)).toEqual([
       'admin-import-commit',
@@ -413,7 +418,7 @@ describe('ImportDialog: the preview', () => {
   it('posts nothing more when the dialog is closed before the commit', async () => {
     const fixture = importFixture();
     const { target, post, opener } = await open(checkedReply(fixture));
-    await preview(target, fileOf(renameFirst));
+    await preview(target, fileOf(shortenFirst));
     byTestId(target, 'admin-import-cancel')!.click();
     flushSync();
     expect(dialogOf(target).open).toBe(false);
@@ -432,7 +437,7 @@ describe('ImportDialog: the commit', () => {
       failureReply(409, { type: 'stale', count: 2 }),
       checkedReply(fixture)
     );
-    await preview(target, fileOf(renameFirst));
+    await preview(target, fileOf(shortenFirst));
     const commit = commitButton(target);
     commit.focus();
     commit.click();
@@ -455,7 +460,7 @@ describe('ImportDialog: the commit', () => {
   it('maps a refusal to its banner, with Check the file again except when forbidden', async () => {
     const fixture = importFixture();
     const answers = await open(checkedReply(fixture), failureReply(422, { type: 'refusedAnswers' }));
-    await preview(answers.target, fileOf(renameFirst));
+    await preview(answers.target, fileOf(shortenFirst));
     commitButton(answers.target).click();
     await vi.waitFor(() => {
       flushSync();
@@ -467,7 +472,7 @@ describe('ImportDialog: the commit', () => {
     expect(byTestId(answers.target, 'admin-import-recheck')).not.toBeNull();
 
     const forbidden = await open(checkedReply(fixture), failureReply(403, { type: 'error' }));
-    await preview(forbidden.target, fileOf(renameFirst));
+    await preview(forbidden.target, fileOf(shortenFirst));
     commitButton(forbidden.target).click();
     await vi.waitFor(() => {
       flushSync();
@@ -481,7 +486,7 @@ describe('ImportDialog: the commit', () => {
   it('shows the result step with its counts and a single Close', async () => {
     const fixture = importFixture();
     const { target, opener } = await open(checkedReply(fixture), importedReply({ created: 0, updated: 1 }));
-    await preview(target, fileOf(renameFirst));
+    await preview(target, fileOf(shortenFirst));
     commitButton(target).click();
     await reachStep(target, 'done');
     const result = byTestId(target, 'admin-import-result')!;

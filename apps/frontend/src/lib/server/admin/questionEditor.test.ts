@@ -3,6 +3,7 @@
  *
  * @vitest-environment node
  */
+import { isActionFailure } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQuestion, loadQuestionEditor, saveQuestionEdit } from './questionEditor';
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
@@ -317,6 +318,7 @@ describe('saveQuestionEdit', () => {
       body: {
         type: 'confirm',
         changes: [{ code: 'bounds', type: 'number', keys: ['max'] }],
+        wording: [],
         counts: { candidates: 2, organizations: 1 }
       }
     });
@@ -376,7 +378,7 @@ describe('saveQuestionEdit', () => {
   it('a change that leaves a published question lacking a translation, refused by the database → 422 notReady with its reasons', async () => {
     writer.saveQuestion.mockResolvedValue({ type: 'notReady', reasons: [{ code: 'nameMissing', locales: ['fi'] }] });
     writer.getQuestion.mockResolvedValue({ type: 'success', question: storedText(), category: CATEGORIES[0] });
-    const reply = await save(textModel({ name: { en: 'Taxes', fi: '' } }));
+    const reply = await save(textModel({ name: { en: 'Taxes', fi: '' } }), true);
     expect(reply).toEqual({
       status: 422,
       body: { type: 'notReady', reasons: [{ code: 'nameMissing', locales: ['fi'] }] }
@@ -393,12 +395,26 @@ describe('saveQuestionEdit', () => {
       locales: LOCALES,
       scope: null
     });
-    expect(reply).toEqual({ status: 500, body: { type: 'refused', reason: 'failure' } });
+    expect(answered(reply)).toEqual({ status: 500, body: { type: 'refused', reason: 'failure' } });
     expect(writer.getQuestion).not.toHaveBeenCalled();
     expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
 
-  it('a text-only change → only the changed columns, with the expected version', async () => {
+  it.each([
+    ['answered', countsOf(2, 1), { candidates: 2, organizations: 1 }],
+    ['uncounted', { type: 'failure' as const }, null]
+  ])('a new wording of an %s question unconfirmed → 409 confirm, no write', async (_, read, counts) => {
+    writer.getQuestion.mockResolvedValue({ type: 'success', question: storedText(), category: CATEGORIES[0] });
+    writer.getQuestionAnswerCounts.mockResolvedValue(read);
+    expect(await save(textModel({ name: { en: 'Tax policy', fi: 'Verot' } }))).toEqual({
+      status: 409,
+      body: { type: 'confirm', changes: [], wording: ['name'], counts }
+    });
+    expect(writer.saveQuestion).not.toHaveBeenCalled();
+  });
+
+  it('a text-only change of an unanswered question → only the changed columns, with the expected version', async () => {
+    writer.getQuestionAnswerCounts.mockResolvedValue(countsOf(0, 0));
     writer.getQuestion.mockResolvedValue({ type: 'success', question: storedText(), category: CATEGORIES[0] });
     const reply = await save(textModel({ name: { en: 'Tax policy', fi: 'Verot' } }));
     expect(reply).toEqual({ status: 200, body: { type: 'saved', version: NEW_VERSION, movedTo: null } });
@@ -442,6 +458,7 @@ describe('saveQuestionEdit', () => {
     expect(reply.body).toEqual({
       type: 'confirm',
       changes: [{ code: 'categoryType', from: 'opinion', to: 'info' }],
+      wording: [],
       counts: { candidates: 2, organizations: 1 }
     });
   });
@@ -463,7 +480,7 @@ describe('saveQuestionEdit', () => {
       .mockResolvedValueOnce({ type: 'success', question: current, category: CATEGORIES[0] });
     writer.getQuestionAnswerCounts.mockResolvedValueOnce(countsOf(2, 1)).mockResolvedValueOnce(countsOf(4, 0));
     writer.saveQuestion.mockResolvedValue({ type: 'changed' });
-    expect(await save(textModel({ name: { en: 'Tax policy', fi: 'Verot' } }))).toEqual({
+    expect(await save(textModel({ name: { en: 'Tax policy', fi: 'Verot' } }), true)).toEqual({
       status: 409,
       body: { type: 'changed', current, counts: { candidates: 4, organizations: 0 } }
     });
@@ -475,7 +492,7 @@ describe('saveQuestionEdit', () => {
       .mockResolvedValueOnce({ type: 'success', question: storedText(), category: CATEGORIES[0] })
       .mockResolvedValueOnce({ type: 'not-found' });
     writer.saveQuestion.mockResolvedValue({ type: 'changed' });
-    expect(await save(textModel({ name: { en: 'Tax policy', fi: 'Verot' } }))).toEqual({
+    expect(await save(textModel({ name: { en: 'Tax policy', fi: 'Verot' } }), true)).toEqual({
       status: 404,
       body: { type: 'refused', reason: 'not-found' }
     });
@@ -490,7 +507,7 @@ describe('saveQuestionEdit', () => {
   ] as const)('a write refused as %s → %i refused with that reason', async (reason, status) => {
     writer.getQuestion.mockResolvedValue({ type: 'success', question: storedText(), category: CATEGORIES[0] });
     writer.saveQuestion.mockResolvedValue({ type: reason });
-    expect(await save(textModel({ name: { en: 'Tax policy', fi: 'Verot' } }))).toEqual({
+    expect(await save(textModel({ name: { en: 'Tax policy', fi: 'Verot' } }), true)).toEqual({
       status,
       body: { type: 'refused', reason }
     });
@@ -509,7 +526,7 @@ describe('saveQuestionEdit', () => {
     const replies = [];
     for (const outcome of ['changed', 'answersInvalidated', 'invalid', 'forbidden', 'not-found', 'failure'] as const) {
       writer.saveQuestion.mockResolvedValue({ type: outcome });
-      replies.push(await save(numberModel({ name: { en: 'Tax policy', fi: 'Verot' } })));
+      replies.push(await save(numberModel({ name: { en: 'Tax policy', fi: 'Verot' } }), true));
     }
     replies.push(await save(numberModel({ name: { en: '', fi: 'Verot' } })));
     replies.push(await save(numberModel({ settings: { min: '0', max: '10' } })));
@@ -550,7 +567,7 @@ describe('createQuestion', () => {
       locales: LOCALES,
       scope: null
     });
-    expect(reply).toEqual({ status: 500, body: { type: 'refused', reason: 'failure' } });
+    expect(answered(reply)).toEqual({ status: 500, body: { type: 'refused', reason: 'failure' } });
     expect(writer.createQuestion).not.toHaveBeenCalled();
   });
 

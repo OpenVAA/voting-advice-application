@@ -21,7 +21,6 @@ import type {
   ImportPlan,
   RefusedRow
 } from '#lib/admin/collections/import/importPlan.type.ts';
-import type { ProjectImportContext } from '#lib/admin/project/projectRules.ts';
 import type { EntityImportResult, ImportEntitiesOutcome } from '#lib/api/adminWriter.ts';
 import type { TRANSFER_COMMANDS } from '#lib/commands/admin/transfers.ts';
 import type { CommandPayload } from '#lib/commands/index.ts';
@@ -61,7 +60,7 @@ export type ProjectExportOutcome =
 /** How a project file is imported. `locales`: the project's locales, the default first. */
 export type ProjectImportOptions = {
   locales: ReadonlyArray<string>;
-  /** Whether a change to what an answered question asks is made without asking. @defaultValue false */
+  /** Whether a change of what stored answers mean, or a new wording of an answered question, is made without asking. @defaultValue false */
   confirmed?: boolean;
   /** Whether the stored links that the file's lists leave out are removed. @defaultValue false */
   removeLinks?: boolean;
@@ -78,7 +77,7 @@ export type ProjectImportReport = { notices: Array<ProjectImportNotice>; leftOut
  * - `imported`: what was written. The registration codes are told here alone.
  * - `unchanged`: nothing would be written; `notices` says what was left out.
  * - `invalid`: what the file says that cannot be imported, each with its path in the file.
- * - `unconfirmed`: the answered questions whose meaning the file changes.
+ * - `unconfirmed`: the answered questions that the file rewords or whose answers would mean something else, and the categories of such questions whose type it changes.
  * - `refused`: why the database did not write it.
  * - `refusedRows`: stored rows that the format cannot carry, so that no import can be planned against them.
  */
@@ -101,14 +100,14 @@ export type ProjectImportPreviewRow = {
 
 /**
  * The outcome of a preview of an import, which writes nothing.
- * - `preview`: every row with what would become of it, and the answered questions whose meaning the file changes, for which {@link importProject} asks for `confirmed`. `answeredQuestions` has the warnings of those questions and of every answered question that the file rewords. `command` is the payload of the Command `commitImport` that makes the import, or null when it would change nothing.
+ * - `preview`: every row with what would become of it, and the answered questions whose meaning the file changes otherwise than by a new wording, which only a person may confirm. A category of answered questions whose type changes is named among them. `answeredQuestions` has the warnings of those questions and of every answered question that the file rewords; {@link importProject} asks for `confirmed` for them all. `command` is the payload of the Command `commitImport` that makes the import, or null when it would change nothing. It confirms the new wordings, so whoever sends it has shown their warnings.
  * - The rest as in {@link ProjectImportOutcome}.
  */
 export type ProjectImportPreviewOutcome =
   | ({
       type: 'preview';
       rows: Array<ProjectImportPreviewRow>;
-      questionsToConfirm: Array<string>;
+      personOnlyQuestions: Array<string>;
       answeredQuestions: Array<AnsweredQuestionChange>;
       command: CommandPayload<(typeof TRANSFER_COMMANDS)['commitImport']> | null;
     } & ProjectImportReport)
@@ -190,7 +189,8 @@ export async function previewProjectImport(
 ): Promise<ProjectImportPreviewOutcome> {
   const planned = await planProjectImport(writer, document, { locales, removeLinks });
   if (planned.type !== 'planned') return planned;
-  const { plan, patch, read } = planned;
+  const { plan, patch } = planned;
+  const answeredQuestions = answeredQuestionsOf(plan.rows);
   return {
     type: 'preview',
     rows: plan.rows.map(({ kind, externalId, outcome, changes }) => ({
@@ -199,13 +199,13 @@ export async function previewProjectImport(
       outcome: outcome as ProjectImportPreviewRow['outcome'],
       changes
     })),
-    questionsToConfirm: [...plan.confirmSet],
-    answeredQuestions: answeredQuestionsOf(plan.rows, (read.stored.context as ProjectImportContext).questions.counts),
+    personOnlyQuestions: answeredQuestions.filter((q) => q.personOnly).map((q) => q.external_id),
+    answeredQuestions,
     command: plan.commit && {
       transfer: 'project',
       patch: { ...patch },
       versions: [...plan.commit.versions],
-      confirmed: [],
+      confirmed: answeredQuestions.filter((q) => !q.personOnly).map((q) => q.external_id),
       ...(removeLinks && { removeLinks })
     },
     ...reportOf(plan)

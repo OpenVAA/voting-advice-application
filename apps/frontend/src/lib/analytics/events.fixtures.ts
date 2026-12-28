@@ -107,7 +107,7 @@ export const VALID_EVENTS = {
     name: 'adminProgram_answered',
     ago: 200,
     visitId: SAMPLE_VISIT_ID,
-    attributes: { action: 'allow' }
+    attributes: { action: 'allow', access: 'read' }
   },
   adminSettings_saved: {
     name: 'adminSettings_saved',

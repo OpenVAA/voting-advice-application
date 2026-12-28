@@ -37,10 +37,9 @@ import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
 import { administersAccounts } from '#lib/server/admin/administersAccounts.ts';
+import { programsSwitchedOn } from '#lib/server/admin/programsSwitchedOn.ts';
 import { featureEnabled } from '#lib/server/admin/requireFeature.ts';
 import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
-import { isSwitchedOn } from '#lib/server/envSwitch.ts';
-import { env } from '#lib/server/privateEnv.ts';
 import { acceptedProjects } from '#lib/server/project/acceptedProjects.ts';
 import { projectResolution } from '#lib/server/project/resolution.ts';
 import type { FeatureKeyword, PlanFeature, UserProject } from '@openvaa/app-shared';
@@ -100,7 +99,7 @@ export async function load({ fetch, locals, params }) {
   const [disabledFeatures, withheldFeatures, projects] = await Promise.all([
     disabledFeaturesOf({ fetch, locals }),
     withheldFeaturesOf({ fetch, locals }),
-    callerProjectsOf(locals)
+    callerProjectsOf({ fetch, locals })
   ]);
   const project = projects?.find((project) => project.project_id === projectId);
   const admitted = {
@@ -111,7 +110,7 @@ export async function load({ fetch, locals, params }) {
     withheldFeatures,
     permissions: project?.permissions ?? null,
     projectStatus: project?.status ?? null,
-    connectedProgramsEnabled: isSwitchedOn(env.CONNECTED_PROGRAMS)
+    connectedProgramsEnabled: programsSwitchedOn()
   };
   if (!hasProjectSelection) return admitted;
   return { ...admitted, projectChoices: projects && projectChoicesOf(projects, projectId) };
@@ -164,11 +163,13 @@ async function withheldFeaturesOf(source: Parameters<typeof featureEnabled>[0]):
 
 /**
  * The projects the caller's grants reach, with the caller's permissions in each.
- * @param locals - The request's `locals`.
+ * @param source - The request's `fetch` and `locals`.
  * @returns The projects, or `null` when they could not be read, which is logged.
  */
-async function callerProjectsOf(locals: App.Locals): Promise<ReadonlyArray<UserProject> | null> {
-  const outcome = await listCallerProjects({ locals }).catch((e) => {
+async function callerProjectsOf(
+  source: Parameters<typeof listCallerProjects>[0]
+): Promise<ReadonlyArray<UserProject> | null> {
+  const outcome = await listCallerProjects(source).catch((e) => {
     log.error(`${LOG_PREFIX} Reading the caller's projects threw: ${e?.message ?? 'No error message'}`, { err: e });
     return null;
   });
