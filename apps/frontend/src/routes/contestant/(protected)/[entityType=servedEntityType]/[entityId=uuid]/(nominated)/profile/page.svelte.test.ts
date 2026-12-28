@@ -126,12 +126,15 @@ const {
 const SUPPORT_EMAIL = 'support@example.org';
 
 /** The sentences that hold a placeholder, each its key followed by the placeholder. Every other key translates to itself. */
-const SENTENCES: Record<string, string> = Object.fromEntries(
-  [
-    'dynamic.contestantAppBasicInfo.identity.name.locked.candidate',
-    'dynamic.contestantAppBasicInfo.identity.name.locked.organization'
-  ].map((key) => [key, `${key} {contactSupportLink}`])
-);
+const SENTENCES: Record<string, string> = {
+  ...Object.fromEntries(
+    [
+      'dynamic.contestantAppBasicInfo.identity.name.locked.candidate',
+      'dynamic.contestantAppBasicInfo.identity.name.locked.organization'
+    ].map((key) => [key, `${key} {contactSupportLink}`])
+  ),
+  'contestantApp.common.answerOutsideLimit': 'contestantApp.common.answerOutsideLimit: {question}'
+};
 
 const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => {
   /** The input of the entity's task state over the box's saved facts. */
@@ -158,6 +161,9 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => {
         name in params ? String(params[name]) : match
       ),
     dataRoot: {
+      get questions() {
+        return held.current.infoQuestions;
+      },
       getElection,
       getConstituency,
       formatCandidateName: ({ object }: { object: { firstName: string; lastName: string } }) =>
@@ -1083,6 +1089,23 @@ describe('profile page — the outcomes of a save', () => {
     expect(save).toHaveBeenCalledTimes(2);
     expect(region.hasAttribute('data-outcome')).toBe(false);
     expect(goto).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays, keeps the edits and names the question when the save is refused for an answer outside its limit', async () => {
+    const question: FakeQuestion = { ...LOCKED_QUESTION, customData: {} };
+    save.mockResolvedValueOnce({ type: 'answerOutsideLimit', questionId: question.id });
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [question] });
+
+    await pressSave(target);
+
+    expect(goto).not.toHaveBeenCalled();
+    expect(readAnswersLocked).not.toHaveBeenCalled();
+    expect(resetUnsaved).not.toHaveBeenCalled();
+    const region = saveMessageOf(target);
+    expect(region.dataset.outcome).toBe('answer-outside-limit');
+    expect(region.textContent).toContain(`contestantApp.common.answerOutsideLimit: ${question.name}`);
+    expect(submitOf(target).disabled).toBe(false);
+    expect(document.activeElement).toBe(submitOf(target));
   });
 
   it('says a candidate’s refused name in the candidate’s sentence', async () => {

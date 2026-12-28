@@ -1,9 +1,10 @@
 import { fetchAllRows } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { RowDeletionSchema } from '#lib/api/base/adminWriter/rowDeletion.ts';
-import { isInvalidValue, jsonOf, reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
+import { isInvalidValue, reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcOutcome';
 import { SupabaseProjectAdminWriter } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
+import { jsonOf } from '../utils/jsonOf';
 import type { Json } from '@openvaa/supabase-types';
 import type {
   CollectionName,

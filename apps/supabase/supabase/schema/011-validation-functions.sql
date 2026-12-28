@@ -8,6 +8,7 @@
 -- - effective_selection_bounds(jsonb, jsonb, numeric, numeric) - the least and most choices a ranking or multiple-choice answer selects, given the question's choices, custom data and defaults
 -- - validate_answer_value(jsonb, question_type, jsonb, jsonb) - validate an answer value against its question type, its choices and its custom data
 -- - private.multiple_choice_selection_fits(jsonb, jsonb, jsonb) - whether a multiple-choice answer selects a number of choices within the question's effective bounds
+-- - private.answer_outside_limit(jsonb, question_type, jsonb) - the limit of its question that an answer's value is outside
 -- - nomination_shape_rule(nomination_shape, entity_type) - which entity types a nomination shape admits, and where a candidate needs a parent
 -- - validate_nomination() - enforce nomination tenancy, the nomination-shape rule, the constituency rule, hierarchy and parent consistency
 -- - nomination_requests_parent(jsonb) - whether a nomination's custom data asks for a parent that is not in the system
@@ -188,7 +189,7 @@ $$;
 -- MultipleText answers: value must be an array of strings or localized strings.
 -- Choice answers: value must be a valid choice ID from the choices array.
 -- MultipleChoice answers: all array items must be valid choice IDs.
--- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice ID strings whose length lies in the effective bounds (effective_selection_bounds): exactly the number of choices when neither "minSelections" nor "maxSelections" is set, otherwise from minSelections (default 1) to maxSelections (default the number of choices), each at most the number of choices.
+-- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice ID strings whose length lies in the effective bounds (effective_selection_bounds): exactly the number of choices when neither "minSelections" nor "maxSelections" is set, otherwise from minSelections (default 1) to maxSelections (default the number of choices), each at most the number of choices. A longer one is refused with SQLSTATE OV025 and the detail `maxSelections`, the limit's name.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_answer_value (
   p_answer_val JSONB,
@@ -301,7 +302,8 @@ BEGIN
           RAISE EXCEPTION 'Ranking answer ranks fewer choices than the question requires';
         END IF;
         IF p_count > p_max THEN
-          RAISE EXCEPTION 'Ranking answer ranks more choices than the question allows';
+          RAISE EXCEPTION 'Ranking answer ranks more choices than the question allows'
+            USING ERRCODE = 'OV025', DETAIL = 'maxSelections';
         END IF;
       END IF;
   END CASE;
@@ -1044,5 +1046,68 @@ $$;
 -- Called as their caller by the answer guard on questions, which runs for every writer of a question.
 GRANT
 EXECUTE ON FUNCTION private.multiple_choice_selection_fits (jsonb, jsonb, jsonb) TO anon,
+authenticated,
+service_role;
+
+--------------------------------------------------------------------------------
+-- answer_outside_limit: the limit of its question that an answer's value is outside, or NULL
+--
+-- p_value is the answer's `value`, already of the question's type (validate_answer_value). The limits are read from p_custom_data, each only when it is a number: "min" and "max" of a number, "maxlength" of a text, in each of its languages, "maxItems" of a list of texts, and "maxSelections" of a multiple-choice answer. A ranking's limits are validate_answer_value's, which refuses one over the most choices with OV025 itself.
+--
+-- Too few texts or choices is not outside a limit: an answer may be saved before it is complete.
+--
+-- A text is measured in characters. The browser counts an emoji as two, so it never takes a text this refuses.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.answer_outside_limit (
+  p_value jsonb,
+  p_type public.question_type,
+  p_custom_data jsonb
+) RETURNS text LANGUAGE plpgsql IMMUTABLE
+SET
+  search_path = '' AS $$
+DECLARE
+  v_maxlength numeric;
+BEGIN
+  IF p_value IS NULL OR p_value = 'null'::jsonb THEN
+    RETURN NULL;
+  END IF;
+  CASE p_type
+    WHEN 'number' THEN
+      IF jsonb_typeof(p_custom_data -> 'min') = 'number' AND (p_value #>> '{}')::numeric < (p_custom_data ->> 'min')::numeric THEN
+        RETURN 'min';
+      END IF;
+      IF jsonb_typeof(p_custom_data -> 'max') = 'number' AND (p_value #>> '{}')::numeric > (p_custom_data ->> 'max')::numeric THEN
+        RETURN 'max';
+      END IF;
+    WHEN 'text' THEN
+      IF jsonb_typeof(p_custom_data -> 'maxlength') = 'number' THEN
+        v_maxlength := (p_custom_data ->> 'maxlength')::numeric;
+        IF EXISTS (
+          SELECT 1
+          FROM jsonb_each_text(CASE WHEN jsonb_typeof(p_value) = 'object' THEN p_value ELSE jsonb_build_object('', p_value) END) AS t (locale, content)
+          WHERE char_length(t.content) > v_maxlength
+        ) THEN
+          RETURN 'maxlength';
+        END IF;
+      END IF;
+    WHEN 'multipleText' THEN
+      IF jsonb_typeof(p_custom_data -> 'maxItems') = 'number' AND jsonb_array_length(p_value) > (p_custom_data ->> 'maxItems')::numeric THEN
+        RETURN 'maxItems';
+      END IF;
+    WHEN 'multipleChoiceCategorical' THEN
+      IF jsonb_typeof(p_custom_data -> 'maxSelections') = 'number'
+         AND (SELECT count(DISTINCT e) FROM jsonb_array_elements(p_value) AS e) > (p_custom_data ->> 'maxSelections')::numeric THEN
+        RETURN 'maxSelections';
+      END IF;
+    ELSE
+      NULL;
+  END CASE;
+  RETURN NULL;
+END;
+$$;
+
+-- Called as its caller by the answers trigger, which runs for every writer of an entity's answers.
+GRANT
+EXECUTE ON FUNCTION private.answer_outside_limit (jsonb, public.question_type, jsonb) TO anon,
 authenticated,
 service_role;

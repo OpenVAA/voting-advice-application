@@ -353,6 +353,38 @@ describe('entityUserDataState.save()', () => {
     expect(store.hasUnsaved).toBe(false);
   });
 
+  it('after a write refused for an answer outside its limit, reloads the questions, keeps everything unsaved and passes the question on', async () => {
+    const fake = makeFakeWriter();
+    const reloadQuestions = vi.fn(async () => undefined);
+    let store!: EntityUserDataState;
+    cleanup = $effect.root(() => {
+      store = entityUserDataState({
+        answersLocked: () => false,
+        dataWriter: () => fake.writer,
+        locale: () => 'en',
+        questionIds: () => new Set(['q1', 'q2']),
+        reloadQuestions
+      });
+    });
+    store.init(makeUserData(), USER_A);
+    flushSync();
+    const refusal = { type: 'answerOutsideLimit', questionId: 'q1' } as const;
+    fake.updateAnswers.mockResolvedValue(refusal);
+    store.setAnswer('q1', { value: 30 });
+    store.setAnswer('q2', { value: 2 });
+    store.setProperty('candidate', 'image', makeImage());
+    flushSync();
+
+    expect(await store.save()).toEqual(refusal);
+    expect(await store.saveAnswers(['q1'])).toEqual(refusal);
+    flushSync();
+
+    expect(reloadQuestions).toHaveBeenCalledTimes(2);
+    expect(fake.updateEntityProperties).not.toHaveBeenCalled();
+    expect(store.unsavedQuestionIds).toEqual(['q1', 'q2']);
+    expect(store.unsavedProperties).toEqual(['image']);
+  });
+
   /**
    * The unverified-save path.
    *

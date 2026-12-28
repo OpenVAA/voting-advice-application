@@ -32,6 +32,7 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
     DateQuestion,
     isChoiceQuestion,
     isMultipleChoiceCategoricalQuestion,
+    isNumberQuestion,
     isPreferenceOrderQuestion,
     QUESTION_TYPE
   } from '@openvaa/data';
@@ -123,11 +124,15 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
       props = {
         ...baseProps,
         options,
-        ordered: isMultipleChoiceCategoricalQuestion(question) ? true : undefined
+        ...(isMultipleChoiceCategoricalQuestion(question)
+          ? { ordered: true, maxItems: question.effectiveMaxSelections }
+          : {})
       } as InputProps;
     } else if (type.startsWith('multiple-text')) {
       // The row list takes its floor and ceiling from the same `customData` keys as the other per-question knobs.
       props = { ...baseProps, minItems, maxItems } as InputProps;
+    } else if (isNumberQuestion(question)) {
+      props = { ...baseProps, min: question.min ?? undefined, max: question.max ?? undefined } as InputProps;
     } else {
       props = baseProps as InputProps;
     }

@@ -51,6 +51,9 @@ function own(key: TranslationKey): OwnMessage<ImportIssue> {
   return { key, params: ({ params }) => ({ ...params }) };
 }
 
+/** Stands in a message for a limit that is not set. */
+const NO_LIMIT = '–';
+
 /** The words that the rules of entities add. Every code is listed, so a new code fails to compile until it is mapped. */
 export const ENTITY_TRANSFER_TEXTS = {
   issues: {
@@ -67,6 +70,10 @@ export const ENTITY_TRANSFER_TEXTS = {
     draft_question: own('adminApp.entities.transfer.issues.draft_question'),
     image_answer: own('adminApp.entities.transfer.issues.image_answer'),
     invalid_answer: own('adminApp.entities.transfer.issues.invalid_answer'),
+    answer_outside_limit: {
+      key: 'adminApp.entities.transfer.issues.answer_outside_limit',
+      params: ({ params }) => ({ id: params?.id, min: params?.min ?? NO_LIMIT, max: params?.max ?? NO_LIMIT })
+    },
     comment_without_answer: own('adminApp.entities.transfer.issues.comment_without_answer'),
     invalid_invitation: {
       key: 'adminApp.entities.transfer.issues.invalid_invitation',

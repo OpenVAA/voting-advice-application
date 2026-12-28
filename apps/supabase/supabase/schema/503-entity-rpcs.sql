@@ -698,6 +698,7 @@ EXECUTE ON FUNCTION private.entity_write_refused (text, public.entity_type, uuid
 -- - SQLSTATE 22023 when p_expected_version is NULL.
 -- - While the entity's project's contestant editing is `locked` (`private.project_contestant_editing`), a caller that does not hold `project.edit_entities` on the project is refused before any table is written, with SQLSTATE OV002 and `upsert_answers: answers are locked in this project`. The entity's project is read as the caller: an entity the caller cannot read is not judged here.
 -- - When no row was written, the row's `updated_at` is read as the caller sees it: a row the caller cannot read, or no row, raises `Entity not found or access denied: <id>`; a row holding another version raises SQLSTATE OV007 and `upsert_answers: the entity has changed since it was read`; a row still holding the version was refused by its policies and raises 42501. OV007 therefore means only that a newer row exists.
+-- - The entity table's triggers: OV011 for an answer to a draft question and OV025 for one outside a limit of its question (validate_answers_jsonb).
 --
 -- A write that changed an answer, by a caller who does not hold an editor grant on the entity and holds `project.edit_entities` on its project, adds one `answers.write` row to public.admin_audit_log through private.audit_acting_write, naming the question ids whose answer changed and never a value. An unchanged write and a refused one add no row.
 --

@@ -12,7 +12,7 @@ The main button only leads on: to the first opinion question that is still unans
 
 Beside the main button, Cancel drops what the page holds unstored and returns to the questions list. It is disabled while the main button reads the entity's data. With nothing held, it is a Return to the list while the main button leads on, and it is not shown while the main button itself returns to the list.
 
-A write refused because the entity was changed elsewhere since it was read says so in the status line, which offers a button that saves it again. When a write is not stored and the database refused it because answers were locked after the page was opened, or a read of the lock alone after any other failure finds answers locked, the page reads its data again and shows the note that answers can no longer be edited for the question. No other failure runs a load again, because a load that reruns after a fault can sign the user out or replace the page.
+A write refused because the entity was changed elsewhere since it was read says so in the status line, which offers a button that saves it again. One refused because the answer is outside a limit of its question says so there too, naming the question, without that button. When a write is not stored and the database refused it because answers were locked after the page was opened, or a read of the lock alone after any other failure finds answers locked, the page reads its data again and shows the note that answers can no longer be edited for the question. No other failure runs a load again, because a load that reruns after a fault can sign the user out or replace the page.
 
 ## Params
 
@@ -422,6 +422,7 @@ A write refused because the entity was changed elsewhere since it was read says 
           {#if !answersLocked}
             <AutosaveStatus
               status={autosave.status(question.id)}
+              questionName={question.text}
               onSaveAgain={() => autosave.saveAgain(question.id)}
               class="self-start" />
           {/if}

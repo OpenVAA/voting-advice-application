@@ -150,6 +150,9 @@ VALUES
     false
   );
 
+-- An answer outside a question's limit is refused when it is written, so the one stored here stands for an answer older than the limit.
+ALTER TABLE candidates DISABLE TRIGGER validate_answers_before_insert_or_update;
+
 UPDATE candidates
 SET
   answers = COALESCE(answers, '{}'::jsonb) || jsonb_build_object(
@@ -164,6 +167,8 @@ SET
   )
 WHERE
   id = test_id ('candidate_a');
+
+ALTER TABLE candidates ENABLE TRIGGER validate_answers_before_insert_or_update;
 
 UPDATE candidates
 SET

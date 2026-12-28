@@ -1355,7 +1355,7 @@ test.describe('voter journey', () => {
       await expect.soft(infoItems.nth(7)).toContainText(/Default longer biography text/i);
       // (8) number
       await expect.soft(infoItems.nth(8)).toContainText(/Info: years of experience\./i);
-      await expect.soft(infoItems.nth(8)).toContainText(/99/);
+      await expect.soft(infoItems.nth(8)).toContainText(/79/);
       // (9) boolean — the only standing check in the suite on the boolean-answer render path (`dataContext.svelte.ts` formats it through `t(value ? 'common.answer.yes' : 'common.answer.no')`), so it asserts the RESOLVED string on the VALUE node rather than a regex over the whole item.
       // A `toContainText(/Yes/i)` over the whole item would be blind twice over: it matches the raw key `common.answer.yes` that a catalog miss renders, and the label's own "…-yes-no?" text, so it would pass even when no value rendered at all.
       await expect.soft(infoItems.nth(9)).toContainText(/Info: would-you-run-again-yes-no\?/i);
@@ -1560,7 +1560,7 @@ test.describe('voter journey', () => {
       await d4.reset();
       await expect.soft(resultsPage.getEntityCards()).toHaveCount(13, { timeout: TIMEOUTS.page });
 
-      // STAGE 5c-d — years≥50 → 1 visible (CA-AA-Special, years=99).
+      // STAGE 5c-d — years≥50 → 1 visible (CA-AA-Special, years=79).
       const d5 = await entityFilters.openFilterDialog();
       const numFilter = await d5.getFilter(/years of experience|\[qu-info-number\]/i);
       await numFilter.setNumberRange(50, null);

@@ -19,6 +19,7 @@ export const ENTITY_ISSUE_CODES = [
   'draft_question',
   'image_answer',
   'invalid_answer',
+  'answer_outside_limit',
   'comment_without_answer',
   'invalid_invitation',
   'invitation_email_off',

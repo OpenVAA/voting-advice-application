@@ -28,6 +28,7 @@
  * - `featureOff`: a job of a feature the project does not have on, raised by the trigger `enforce_job_feature` in the same file.
  * - `localeNotSupported`: a project locale the deployment does not support, raised by the trigger `enforce_supported_locales` in the same file.
  * - `opinionAnswerKept`: a connected program's change of a stored answer to an opinion question, raised by the trigger `enforce_program_answers` in `533-program-changes.sql`.
+ * - `answerOutsideLimit`: an answer outside a limit of its question, such as a number below its smallest, a text above its length or a ranking of more choices than it allows, raised by `public.validate_answers_jsonb` in `105-answers.sql`, its detail the JSON of the question's id and the limit's name.
  * - `invalidLabel`: a subdomain that is no valid DNS label, raised by the trigger of `public.project_domains` in `306-project-domains.sql` and passed through by `public.create_project`.
  * - `reservedLabel`: a subdomain that is a label the deployment reserves, raised by the same trigger.
  * - `noTenantZone`: a subdomain given where the deployment has no tenant zone to put it under, raised by the same trigger.
@@ -74,6 +75,7 @@ export const REFUSAL_CODES = {
   featureOff: 'OV022',
   localeNotSupported: 'OV023',
   opinionAnswerKept: 'OV024',
+  answerOutsideLimit: 'OV025',
   invalidLabel: 'OV101',
   reservedLabel: 'OV102',
   noTenantZone: 'OV103',

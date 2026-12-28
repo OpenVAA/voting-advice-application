@@ -130,6 +130,7 @@
         "draft_question": "Frågan {id} är ett utkast och tar inte emot svar. Publicera den först, eller lämna cellen tom.",
         "image_answer": "Frågan {id} besvaras med en bild, som en fil inte kan innehålla.",
         "invalid_answer": "Detta är inte ett svar som frågan {id} tar emot. Skriv alternativens id, inte deras text.",
+        "answer_outside_limit": "Svaret på frågan {id} ligger utanför frågans gränser (lägst: {min}, högst: {max}). En text mäts i tecken på varje språk, en lista i antalet texter.",
         "comment_without_answer": "Det finns en kommentar till frågan {id} men inget svar.",
         "invalid_invitation": "Skriv en e-postadress eller ordet {code} för en registreringskod.",
         "invitation_email_off": "Projektets inställningar tillåter inte inbjudan via e-post här.",

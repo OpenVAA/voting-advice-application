@@ -1,7 +1,7 @@
 import { draftQuestionIds, getCustomDataBounds } from '@openvaa/app-shared';
-import { DEFAULT_NOMINATION_SHAPE } from '@openvaa/data';
+import { DEFAULT_NOMINATION_SHAPE, QUESTION_TYPE } from '@openvaa/data';
 import type { ServedEntityType } from '@openvaa/app-shared';
-import type { NominationShape } from '@openvaa/data';
+import type { NominationShape, QuestionType } from '@openvaa/data';
 import type { ImportItem } from '#lib/admin/collections/import/importValues.ts';
 import type { InvitationMode } from '#lib/admin/contestants/invitationModes.ts';
 
@@ -18,7 +18,7 @@ export type ImportElection = {
   round: number;
 };
 
-/** A question as an answer needs it. `draft`: itself, or its category. `min`, `max`: how many choices an answer takes. */
+/** A question as an answer needs it. `draft`: itself, or its category. `min`, `max`: the limits on an answer, which are the number itself, or how many characters, texts or choices it has. */
 export type ImportQuestion = {
   type: string;
   choices: ReadonlyArray<string>;
@@ -61,6 +61,14 @@ export function electionsByExternalId(
   );
 }
 
+/** The settings that hold an answer's limits, where they are not `min` and `max`. A text and a list have no least length: one may be stored before it is complete. */
+const ANSWER_LIMIT_KEYS: Partial<Record<QuestionType, { min?: string; max?: string }>> = {
+  [QUESTION_TYPE.Text]: { max: 'maxlength' },
+  [QUESTION_TYPE.MultipleText]: { max: 'maxItems' },
+  [QUESTION_TYPE.MultipleChoiceCategorical]: { min: 'minSelections', max: 'maxSelections' },
+  [QUESTION_TYPE.PreferenceOrder]: { min: 'minSelections', max: 'maxSelections' }
+};
+
 /**
  * The questions of a project by external id, from its categories and questions as interchange items.
  */
@@ -76,7 +84,7 @@ export function questionsByExternalId(
         type: question.type as string,
         choices: ((question.choices ?? []) as Array<{ id: unknown }>).map(({ id }) => String(id)),
         draft: drafts.has(question.external_id as string),
-        ...getCustomDataBounds(question.custom_data, { min: 'minSelections', max: 'maxSelections' })
+        ...getCustomDataBounds(question.custom_data, ANSWER_LIMIT_KEYS[question.type as QuestionType])
       }
     ])
   );

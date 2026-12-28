@@ -545,8 +545,8 @@ SELECT
       $$UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007603', '{"value": ["a","b","c"]}'::jsonb) WHERE id = %L$$,
       test_id ('candidate_a')
     ),
-    NULL,
-    'Ranking answer ranks more choices than the question allows',
+    'OV025',
+    'The answer to question eeeeeeee-eeee-eeee-eeee-000000007603 is outside its limit maxSelections',
     'RANK: a ranking longer than maxSelections is refused'
   );
 

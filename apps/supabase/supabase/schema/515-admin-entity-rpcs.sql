@@ -41,7 +41,7 @@ $$;
 --
 -- Returns `{"id", "updated_at"}`.
 --
--- Refusals: 42501 without `project.edit_entities`, or without `entity.confirm` when p_values names `confirmed`; 22023 for a collection, a column or a value's shape the function does not take, or a missing version; P0002 for a row the project does not have; OV007 for a row written since it was read; 23514 for an organization of another project; OV015 for a faction moved to another organization while it is nominated; and whatever the tables' own triggers refuse, an answer to a draft question (OV011) among them.
+-- Refusals: 42501 without `project.edit_entities`, or without `entity.confirm` when p_values names `confirmed`; 22023 for a collection, a column or a value's shape the function does not take, or a missing version; P0002 for a row the project does not have; OV007 for a row written since it was read; 23514 for an organization of another project; OV015 for a faction moved to another organization while it is nominated; and whatever the tables' own triggers refuse, an answer to a draft question (OV011) or outside a limit of its question (OV025) among them.
 --
 -- Each kind of change adds its row to public.admin_audit_log as an administrator's change of a contestant does: `entity.create` for a new row, else `entity.update`, `entity.image`, `profile.write` for the colour, `entity.confirm` or `entity.unconfirm`, and `answers.write` with the question ids. They name what changed and never a value.
 --

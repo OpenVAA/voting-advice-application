@@ -887,9 +887,11 @@ props InputProps.imageInfo?: string | undefined
 props InputProps.info?: string | undefined
 props InputProps.label: string
 props InputProps.locked?: boolean | undefined
+props InputProps.max?: number | undefined
 props InputProps.maxFilesize?: number | undefined
 props InputProps.maxItems?: number | undefined
 props InputProps.maxlength?: null | number | undefined
+props InputProps.min?: number | undefined
 props InputProps.minItems?: number | undefined
 props InputProps.multilingualInfo?: string | undefined
 props InputProps.name?: null | string | undefined

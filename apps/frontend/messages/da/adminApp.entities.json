@@ -130,6 +130,7 @@
         "draft_question": "Spørgsmålet {id} er en kladde og tager ikke imod svar. Offentliggør det først, eller lad cellen være tom.",
         "image_answer": "Spørgsmålet {id} besvares med et billede, som en fil ikke kan indeholde.",
         "invalid_answer": "Dette er ikke et svar, som spørgsmålet {id} tager imod. Skriv valgmulighedernes id, ikke deres tekst.",
+        "answer_outside_limit": "Svaret på spørgsmålet {id} ligger uden for spørgsmålets grænser (lavest: {min}, højest: {max}). En tekst måles i tegn på hvert sprog, en liste i antallet af tekster.",
         "comment_without_answer": "Der er en kommentar til spørgsmålet {id}, men intet svar.",
         "invalid_invitation": "Skriv en e-mailadresse eller ordet {code} for en registreringskode.",
         "invitation_email_off": "Projektets indstillinger tillader ikke invitation via e-mail her.",
