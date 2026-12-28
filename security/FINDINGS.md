@@ -296,7 +296,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-026 Security events are not logged in one place or watched — Medium
 
-**Status: partly fixed on the audit branch, nothing applied.** `security/LOGGING.md` is the inventory. The server writes a `security-event` line for a refused, throttled or disallowed sign-in, and `frontend-service` can mail the operator above a threshold (`security_event_alarm`, off by default). Open: no log drain from Supabase, so a wrong second-factor code and a refused database request stay in Supabase's logs for the plan's period; no alarm on grant changes or a sign-in from a new place.
+**Status: partly fixed on the audit branch, nothing applied.** `security/LOGGING.md` is the inventory. The server writes a `security-event` line for a refused, throttled or disallowed sign-in, and `frontend-service` can mail the operator above a threshold (`security_event_alarm`, off by default). A daily job (`copy-logs.yml`) copies Supabase's logs into the deployment's log bucket; it is not switched on anywhere and has not run against a hosted project. Open: no alarm on grant changes or a sign-in from a new place.
 
 **Fails:** ASVS V16.3.2; partial V16.1.1, V16.2.3, V16.3.1, V16.3.3, V16.4.3.
 

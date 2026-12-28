@@ -16,6 +16,12 @@ What a deployment logs, where each log is kept and for how long, and what watche
 | Network flow                   | One record per accepted or refused connection                                                                                                                               | Network address                                               | The log bucket, under `network/`                       | The bucket's `retention_days`                       | `log_bucket` of `frontend-service`    |
 | Web ACL metrics                | Counts per rule, no request content                                                                                                                                         | None                                                          | CloudWatch metrics                                     | 15 months, CloudWatch's own                         | `relay_rate_limit` or `managed_rules` |
 
+## The daily copy of Supabase's logs
+
+Supabase keeps its logs for the plan's period, a few days. The workflow `.github/workflows/copy-logs.yml` runs `infra/scripts/copy-supabase-logs.mjs` once a day: it reads the previous UTC day of the auth, API, database, storage and function logs through the Management API and stores them as hourly files under `supabase/<project ref>/<table>/<day>/` in the log bucket, where the bucket's `retention_days` applies. The files hold user ids and network addresses.
+
+It runs only in a repository that sets the variables `LOG_COPY_ROLE_ARN`, `LOG_COPY_BUCKET`, `LOG_COPY_REGION` and `LOG_COPY_PROJECT_REF` and the secret `SUPABASE_ACCESS_TOKEN`. The role is the one `audit-logging` makes from its `log_copy` input; it can add objects under `supabase/` and do nothing else. A manual run of the workflow is a dry run by default.
+
 ## Security events
 
 The server writes one warning line with the message `security-event` for each of these. The line names the event and the entry point (the Contestant App or the Admin App), and the log adds the project.
@@ -37,7 +43,7 @@ The server writes one warning line with the message `security-event` for each of
 
 ## Not covered yet
 
-- The Supabase logs stay at Supabase for the plan's period only. A log drain to the deployment's own store is a paid add-on of Supabase and is not set up.
+- The copy of Supabase's logs is a day behind and has never run against a hosted project: its first run is the workflow's dry run, which shows whether the platform's log query answers as the script expects. A line Supabase drops before the daily run is not copied. A live log drain is a paid add-on of Supabase and is not set up.
 - A second factor is checked between the browser and Supabase Auth, so a wrong code is in Supabase's auth log and not among the `security-event` lines. The same holds for a refused database request.
 - No alarm covers a change of grants, a sign-in from a new place or the throttle of the mailing functions.
 - CloudFront writes no access log, so no log of the deployment's own holds a viewer's address per request. The load balancer's log covers every request that reaches the origin, not one CloudFront answers from its cache or refuses.

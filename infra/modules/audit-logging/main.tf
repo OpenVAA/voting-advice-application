@@ -207,3 +207,72 @@ resource "aws_cloudtrail" "this" {
 
   depends_on = [aws_s3_bucket_policy.this]
 }
+
+# The role of the scheduled job that copies the Supabase project's logs into the bucket. Only the named GitHub Actions subjects may assume it, and it may only add objects under supabase/.
+data "aws_iam_policy_document" "log_copy_trust" {
+  count = var.log_copy == null ? 0 : 1
+
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+
+    principals {
+      type        = "Federated"
+      identifiers = [var.log_copy.oidc_provider_arn]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = var.log_copy.subjects
+    }
+  }
+}
+
+resource "aws_iam_role" "log_copy" {
+  count = var.log_copy == null ? 0 : 1
+
+  name               = "${var.trail_name}-log-copy"
+  path               = var.iam_path
+  assume_role_policy = data.aws_iam_policy_document.log_copy_trust[0].json
+}
+
+# With an empty list, the next apply removes any inline policy someone adds to the role by hand.
+resource "aws_iam_role_policies_exclusive" "log_copy" {
+  count = var.log_copy == null ? 0 : 1
+
+  role_name    = aws_iam_role.log_copy[0].name
+  policy_names = []
+}
+
+data "aws_iam_policy_document" "log_copy" {
+  count = var.log_copy == null ? 0 : 1
+
+  statement {
+    sid       = "AddSupabaseLogs"
+    effect    = "Allow"
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.this.arn}/supabase/*"]
+  }
+}
+
+resource "aws_iam_policy" "log_copy" {
+  count = var.log_copy == null ? 0 : 1
+
+  name   = "${var.trail_name}-log-copy"
+  path   = var.iam_path
+  policy = data.aws_iam_policy_document.log_copy[0].json
+}
+
+resource "aws_iam_role_policy_attachment" "log_copy" {
+  count = var.log_copy == null ? 0 : 1
+
+  role       = aws_iam_role.log_copy[0].name
+  policy_arn = aws_iam_policy.log_copy[0].arn
+}

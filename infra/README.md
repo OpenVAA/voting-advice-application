@@ -639,6 +639,15 @@ account-wide, so an operator's root calls it, not a deployment's pipeline root; 
 repository calls it yet. [`security/LOGGING.md`](../security/LOGGING.md) lists every log, what it
 holds and how long it is kept.
 
+The module's `log_copy` input makes the role of the daily copy of the Supabase project's logs
+(`.github/workflows/copy-logs.yml`, `scripts/copy-supabase-logs.mjs`): it names the account's GitHub
+OIDC provider and the token subject of the deployment repository's default branch, and the role may
+only add objects under `supabase/` in the bucket. The workflow runs once the repository sets the
+variables `LOG_COPY_ROLE_ARN` (the module's output), `LOG_COPY_BUCKET`, `LOG_COPY_REGION` and
+`LOG_COPY_PROJECT_REF` beside the secret `SUPABASE_ACCESS_TOKEN`. Start it by hand first: a manual
+run is a dry run that prints, per log table, the number of rows of the last hour and the names of
+their fields, and stores nothing.
+
 Not yet observed on AWS: the module and the four inputs have passed `terraform test` against mock
 providers only. A missing right shows as `AccessDenied` naming the action on the deploy job's apply;
 the remedy is the one under [Deploy role](#deploy-role).

@@ -110,3 +110,57 @@ run "retention_refuses_a_short_period" {
 
   expect_failures = [var.retention_days]
 }
+
+run "no_log_copy_role_by_default" {
+  command = apply
+
+  assert {
+    condition     = length(aws_iam_role.log_copy) == 0 && output.log_copy_role_arn == null
+    error_message = "Without log_copy the module must make no role."
+  }
+}
+
+run "log_copy_role" {
+  command = plan
+
+  variables {
+    log_copy = {
+      oidc_provider_arn = "arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com"
+      subjects          = ["repo:example/deployment:ref:refs/heads/main"]
+    }
+  }
+
+  assert {
+    condition = (
+      one(data.aws_iam_policy_document.log_copy[0].statement).actions == toset(["s3:PutObject"])
+      && one(data.aws_iam_policy_document.log_copy[0].statement).resources == toset(["arn:aws:s3:::openvaa-logs-000000000000/supabase/*"])
+    )
+    error_message = "The role may only add objects under supabase/ in the log bucket."
+  }
+
+  assert {
+    condition = (
+      one(data.aws_iam_policy_document.log_copy_trust[0].statement).actions == toset(["sts:AssumeRoleWithWebIdentity"])
+      && contains([for c in one(data.aws_iam_policy_document.log_copy_trust[0].statement).condition : c.values if endswith(c.variable, ":sub")], tolist(["repo:example/deployment:ref:refs/heads/main"]))
+    )
+    error_message = "Only the named subjects may assume the role, through the OIDC provider."
+  }
+
+  assert {
+    condition     = length(aws_iam_role_policies_exclusive.log_copy[0].policy_names) == 0
+    error_message = "The role must hold no inline policy."
+  }
+}
+
+run "log_copy_refuses_a_wildcard_subject" {
+  command = plan
+
+  variables {
+    log_copy = {
+      oidc_provider_arn = "arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com"
+      subjects          = ["repo:example/*"]
+    }
+  }
+
+  expect_failures = [var.log_copy]
+}
