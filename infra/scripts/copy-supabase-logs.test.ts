@@ -19,7 +19,8 @@ function stubApi(rows: Record<string, Array<{ at: number; line: string }>>) {
   const requests: Array<{ table: string; start: number; end: number; authorization: string | null }> = [];
   const fetchFn = vi.fn(async (url: URL, init: { headers: Record<string, string> }) => {
     const sql = url.searchParams.get('sql') ?? '';
-    const [, table, limit] = /^select id, timestamp, event_message, metadata from ([a-z_]+) limit (\d+)$/.exec(sql) ?? [];
+    const [, table, limit] =
+      /^select id, timestamp, event_message, metadata from ([a-z_]+) limit (\d+)$/.exec(sql) ?? [];
     const start = Date.parse(url.searchParams.get('iso_timestamp_start') ?? '');
     const end = Date.parse(url.searchParams.get('iso_timestamp_end') ?? '');
     requests.push({ table, start, end, authorization: init.headers.Authorization ?? null });
