@@ -200,6 +200,7 @@ describe('AppContextProvider — own-enumerability spread guard', () => {
     'openFeedbackModal',
     'openSupportModal',
     'sendFeedback',
+    'fileSupportTicket',
     'startFeedbackPopupCountdown',
     'startSurveyPopupCountdown',
     'setDataConsent',

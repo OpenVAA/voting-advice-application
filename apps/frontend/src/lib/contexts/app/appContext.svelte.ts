@@ -3,6 +3,7 @@ import { error } from '@sveltejs/kit';
 import { untrack } from 'svelte';
 import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 import { createFeedbackWriter } from '#lib/api/feedbackWriter.ts';
+import { createSupportWriter } from '#lib/api/supportWriter.ts';
 import { FeedbackPopup } from '#lib/dynamic-components/feedback/popup/index.ts';
 import { SurveyPopup } from '#lib/dynamic-components/survey/popup/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -26,6 +27,7 @@ import type { DynamicSettings } from '@openvaa/app-shared';
 import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { FeedbackData } from '#lib/api/base/feedbackWriter.type.ts';
+import type { FileTicketInput, FileTicketOutcome } from '#lib/api/base/supportWriter.type.ts';
 import type { SupportOpenInput } from '#lib/support/supportOpenInput.ts';
 import type { AppContext, AppType } from './appContext.type';
 import type { AppCustomization } from './appCustomization.type';
@@ -49,7 +51,7 @@ const context = defineContext<AppContext>('App');
  * The DB-override merge is a SYNCHRONOUS FIELD INITIALIZER (`#appSettingsValue = $state(mergeInitialAppSettings(...))`) — it runs on the server AND the client, so the server-rendered HTML already carries the DB override (no post-hydration default→override flash). It is NEVER an `$effect` for the INITIAL value (`$effect` does not run on the server).
  * The prev-ref-guarded RE-MERGE `$effect`s live in the CONSTRUCTOR — legal because the class is constructed during component init, an effect context (the same argument as `filterContext`).
  *
- * Detachable methods (`applyResearchParams`, `sendFeedback`, `setDataConsent`, `setFeedbackStatus`, `setSurveyStatus`, `startFeedbackPopupCountdown`, `startSurveyPopupCountdown`) are ARROW-FUNCTION FIELDS so they survive detach after the downstream spread + consumer destructure.
+ * Detachable methods (`applyResearchParams`, `sendFeedback`, `fileSupportTicket`, `setDataConsent`, `setFeedbackStatus`, `setSurveyStatus`, `startFeedbackPopupCountdown`, `startSurveyPopupCountdown`) are ARROW-FUNCTION FIELDS so they survive detach after the downstream spread + consumer destructure.
  */
 /**
  * Exported as a test seam: the own-enumerability spread regression guard (`appContext.spread.svelte.test.ts`) constructs `new AppContextProvider()` headlessly to assert every member survives the downstream `{ ...appContext }` spreads as an own-enumerable property. Production code MUST keep using the `initAppContext()` / `getAppContext()` factory wrappers — never construct the class directly outside the factory.
@@ -323,6 +325,11 @@ export class AppContextProvider implements AppContext {
     if (!browser) error(500, 'sendFeedback() called in a non-browser environment');
     // The guard above is what lets the `browser` arm be named here: the client is the tab's memoized one, and the writer around it exists for this submission only.
     return createFeedbackWriter({ fetch, browser: true, projectId: requirePageProjectId() }).postFeedback(feedback);
+  };
+
+  fileSupportTicket = async (projectId: string, input: FileTicketInput): Promise<FileTicketOutcome> => {
+    if (!browser) error(500, 'fileSupportTicket() called in a non-browser environment');
+    return createSupportWriter({ fetch, browser: true, projectId }).fileTicket(input);
   };
 
   ////////////////////////////////////////////////////////////////////

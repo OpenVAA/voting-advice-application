@@ -7,20 +7,41 @@
 import { log } from '@openvaa/app-shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isAdminOnly, isContestantOnly, isContestantOnlyInProject, readAdminProjectGrants } from './homeApp';
-import type { GrantClaim } from './roles';
+import type { GrantClaim, StoredGrantClaim } from './roles';
 
-const PROJECT_ADMIN: GrantClaim = { scope: 'project', target_type: null, target_id: 'project-1', role: 'admin' };
-const ACCOUNT_ADMIN: GrantClaim = { scope: 'account', target_type: null, target_id: 'account-1', role: 'admin' };
-const GLOBAL_ADMIN: GrantClaim = { scope: 'global', target_type: null, target_id: null, role: 'admin' };
-const CANDIDATE_EDITOR: GrantClaim = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'editor' };
+const PROJECT_ADMIN: GrantClaim = { scope: 'project', targetType: null, targetId: 'project-1', role: 'admin' };
+const ACCOUNT_ADMIN: GrantClaim = { scope: 'account', targetType: null, targetId: 'account-1', role: 'admin' };
+const GLOBAL_ADMIN: GrantClaim = { scope: 'global', targetType: null, targetId: null, role: 'admin' };
+const CANDIDATE_EDITOR: GrantClaim = { scope: 'entity', targetType: 'candidate', targetId: 'cand-1', role: 'editor' };
 const ORGANIZATION_EDITOR: GrantClaim = {
+  scope: 'entity',
+  targetType: 'organization',
+  targetId: 'org-1',
+  role: 'editor'
+};
+const PROJECT_EDITOR: GrantClaim = { scope: 'project', targetType: null, targetId: 'project-1', role: 'editor' };
+const ENTITY_ADMIN: GrantClaim = { scope: 'entity', targetType: 'candidate', targetId: 'cand-1', role: 'admin' };
+
+/** The same grants as a token states them. */
+const STORED_PROJECT_ADMIN: StoredGrantClaim = {
+  scope: 'project',
+  target_type: null,
+  target_id: 'project-1',
+  role: 'admin'
+};
+const STORED_GLOBAL_ADMIN: StoredGrantClaim = { scope: 'global', target_type: null, target_id: null, role: 'admin' };
+const STORED_CANDIDATE_EDITOR: StoredGrantClaim = {
+  scope: 'entity',
+  target_type: 'candidate',
+  target_id: 'cand-1',
+  role: 'editor'
+};
+const STORED_ORGANIZATION_EDITOR: StoredGrantClaim = {
   scope: 'entity',
   target_type: 'organization',
   target_id: 'org-1',
   role: 'editor'
 };
-const PROJECT_EDITOR: GrantClaim = { scope: 'project', target_type: null, target_id: 'project-1', role: 'editor' };
-const ENTITY_ADMIN: GrantClaim = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'admin' };
 
 describe('isAdminOnly', () => {
   it.each([
@@ -85,7 +106,7 @@ describe('isContestantOnly', () => {
  * @param grants - The grants the token claims.
  * @returns The session.
  */
-function sessionWith(grants: ReadonlyArray<GrantClaim>): { access_token: string } {
+function sessionWith(grants: ReadonlyArray<StoredGrantClaim>): { access_token: string } {
   return { access_token: `header.${btoa(JSON.stringify({ grants }))}.signature` };
 }
 
@@ -97,19 +118,19 @@ describe('isContestantOnlyInProject', () => {
   it('is false for a token with no contestant grant, and reads nothing', async () => {
     const read = vi.fn(async () => [CANDIDATE_EDITOR]);
 
-    await expect(isContestantOnlyInProject(sessionWith([PROJECT_ADMIN]), read, 'test')).resolves.toBe(false);
+    await expect(isContestantOnlyInProject(sessionWith([STORED_PROJECT_ADMIN]), read, 'test')).resolves.toBe(false);
     expect(read).not.toHaveBeenCalled();
   });
 
   it('is true when the grants that reach this project are contestant-only', async () => {
     const read = vi.fn(async () => [CANDIDATE_EDITOR]);
 
-    await expect(isContestantOnlyInProject(sessionWith([CANDIDATE_EDITOR]), read, 'test')).resolves.toBe(true);
+    await expect(isContestantOnlyInProject(sessionWith([STORED_CANDIDATE_EDITOR]), read, 'test')).resolves.toBe(true);
     expect(read).toHaveBeenCalledTimes(1);
   });
 
   it('is false when the grants that reach this project also open the Admin App, or open nothing', async () => {
-    const session = sessionWith([CANDIDATE_EDITOR, PROJECT_ADMIN]);
+    const session = sessionWith([STORED_CANDIDATE_EDITOR, STORED_PROJECT_ADMIN]);
 
     await expect(
       isContestantOnlyInProject(session, async () => [CANDIDATE_EDITOR, PROJECT_ADMIN], 'test')
@@ -121,7 +142,11 @@ describe('isContestantOnlyInProject', () => {
     const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
 
     await expect(
-      isContestantOnlyInProject(sessionWith([ORGANIZATION_EDITOR]), () => Promise.reject(new Error('down')), 'caller')
+      isContestantOnlyInProject(
+        sessionWith([STORED_ORGANIZATION_EDITOR]),
+        () => Promise.reject(new Error('down')),
+        'caller'
+      )
     ).resolves.toBe(false);
     expect(logged).toHaveBeenCalledTimes(1);
     expect(String(logged.mock.calls[0][0])).toContain('caller');
@@ -136,14 +161,14 @@ describe('readAdminProjectGrants', () => {
   it('is undefined for a token with no admin grant, and reads nothing', async () => {
     const read = vi.fn(async () => [PROJECT_ADMIN]);
 
-    await expect(readAdminProjectGrants(sessionWith([CANDIDATE_EDITOR]), read, 'test')).resolves.toBeUndefined();
+    await expect(readAdminProjectGrants(sessionWith([STORED_CANDIDATE_EDITOR]), read, 'test')).resolves.toBeUndefined();
     expect(read).not.toHaveBeenCalled();
   });
 
   it('answers the grants that reach this project for a token with an admin grant', async () => {
     const read = vi.fn(async () => [PROJECT_ADMIN, CANDIDATE_EDITOR]);
 
-    await expect(readAdminProjectGrants(sessionWith([GLOBAL_ADMIN]), read, 'test')).resolves.toEqual([
+    await expect(readAdminProjectGrants(sessionWith([STORED_GLOBAL_ADMIN]), read, 'test')).resolves.toEqual([
       PROJECT_ADMIN,
       CANDIDATE_EDITOR
     ]);
@@ -154,7 +179,7 @@ describe('readAdminProjectGrants', () => {
     const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
 
     await expect(
-      readAdminProjectGrants(sessionWith([PROJECT_ADMIN]), () => Promise.reject(new Error('down')), 'caller')
+      readAdminProjectGrants(sessionWith([STORED_PROJECT_ADMIN]), () => Promise.reject(new Error('down')), 'caller')
     ).resolves.toBeUndefined();
     expect(logged).toHaveBeenCalledTimes(1);
     expect(String(logged.mock.calls[0][0])).toContain('caller');

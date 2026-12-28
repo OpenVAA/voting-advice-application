@@ -9,7 +9,7 @@
 import * as jose from 'jose';
 import { supabasePublishableKey } from './supabasePublishableKey';
 import { supabaseUrl } from './supabaseUrl';
-import type { GrantClaim } from '../../../apps/frontend/src/lib/auth/roles';
+import type { StoredGrantClaim } from '../../../apps/frontend/src/lib/auth/roles';
 
 /** The two tokens of a session. Both are credentials: neither goes into a log, a test title or an assertion message. */
 export interface SessionTokens {
@@ -255,7 +255,7 @@ export async function userEntities({
  * @returns The claim's array. An empty array means the token states that its user holds no grant.
  * @throws Error when the token has no decodable payload, or when the payload carries no `grants` array: a token without the claim says nothing about grants, which is not the same as stating none.
  */
-export function readGrantsClaim(accessToken: string): Array<GrantClaim> {
+export function readGrantsClaim(accessToken: string): Array<StoredGrantClaim> {
   let payload: jose.JWTPayload;
   try {
     payload = jose.decodeJwt(accessToken);
@@ -264,5 +264,5 @@ export function readGrantsClaim(accessToken: string): Array<GrantClaim> {
   }
   const grants = payload.grants;
   if (!Array.isArray(grants)) throw new Error('readGrantsClaim: the access token carries no grants array');
-  return grants as Array<GrantClaim>;
+  return grants as Array<StoredGrantClaim>;
 }

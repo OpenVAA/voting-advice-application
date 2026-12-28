@@ -9,7 +9,7 @@ export { GRANT_ROLES, GRANT_SCOPES } from '@openvaa/app-shared';
 /**
  * Whether any of the claimed grants has one of the shapes that open an entry point.
  *
- * A pure set-membership test over `(scope, role)` pairs: it performs no I/O and mutates neither argument. An empty claims list is `false`, so the gate denies by default. A shape that names a `target_type` also requires the claim's entity type to match it; a shape without one matches any.
+ * A pure set-membership test over `(scope, role)` pairs: it performs no I/O and mutates neither argument. An empty claims list is `false`, so the gate denies by default. A shape that names a `targetType` also requires the claim's entity type to match it; a shape without one matches any.
  *
  * Matching on the pair rather than the role alone is what separates the populations: an entity-scope `admin` grant holds no permissions and must open nothing, and a project-scope `editor` belongs in the Admin App, not the Contestant App.
  * @param claims - The grant claims read out of an access token.
@@ -22,7 +22,7 @@ export function hasAnyGrant(claims: ReadonlyArray<GrantClaim>, allowed: Readonly
       (shape) =>
         shape.scope === claim.scope &&
         shape.role === claim.role &&
-        (shape.target_type === undefined || shape.target_type === claim.target_type)
+        (shape.targetType === undefined || shape.targetType === claim.targetType)
     )
   );
 }
@@ -41,7 +41,7 @@ export function readGrants(accessToken: string): Array<GrantClaim> {
 }
 
 /**
- * Read a list of grant claims out of an untrusted value: the `grants` key of a token's payload, or the database's answer of the grants that reach a project, which has the same shape.
+ * Read a list of {@link StoredGrantClaim}s out of an untrusted value into the app's names: the `grants` key of a token's payload, or the database's answer of the grants that reach a project, which has the same shape.
  *
  * Fails closed: a value that is not an array yields the empty list, and entries that are not objects carrying both a `scope` string and a `role` string are dropped. The return type is an assertion about the entries' shape, not a check of their values.
  * @param value - The value to read.
@@ -49,7 +49,9 @@ export function readGrants(accessToken: string): Array<GrantClaim> {
  */
 export function parseGrantClaims(value: unknown): Array<GrantClaim> {
   if (!Array.isArray(value)) return [];
-  return value.filter(isGrantClaim);
+  return value
+    .filter(isStoredGrantClaim)
+    .map(({ scope, target_type, target_id, role }) => ({ scope, targetType: target_type, targetId: target_id, role }));
 }
 
 /**
@@ -88,15 +90,27 @@ export const PROJECT_CREATOR_GRANTS: ReadonlyArray<GrantShape> = ADMIN_GRANTS.fi
  * An app-entry gate like `ADMIN_GRANTS`, not the authorisation boundary: the database's policies are authoritative, and they decide which entity a signed-in user may read or write. Whether this project serves the editor's type is decided after sign-in, where the user's entities are listed.
  */
 export const CONTESTANT_GRANTS: ReadonlyArray<GrantShape> = SERVED_ENTITY_TYPES.map(
-  (target_type) => ({ scope: 'entity', role: 'editor', target_type }) as const
+  (targetType) => ({ scope: 'entity', role: 'editor', targetType }) as const
 );
 
 /**
- * One grant assignment, as it appears in an access token's `grants` claim.
+ * One grant assignment, as the app names its parts.
  *
- * The keys are columns of the database's `grants` table. The gates match `scope`, `role` and `target_type`; which project a grant reaches is answered by the database, through the data writer's `getProjectGrants`.
+ * The gates match `scope`, `role` and `targetType`; which project a grant reaches is answered by the database, through the data writer's `getProjectGrants`.
  */
 export type GrantClaim = {
+  scope: GrantScope;
+  /** The kind of entity an entity grant is for, else `null`. */
+  targetType: string | null;
+  /** What the grant is for, or `null` for a global one. */
+  targetId: string | null;
+  role: GrantRole;
+};
+
+/**
+ * One grant assignment as it is stored: an entry of an access token's `grants` claim or a row of the database's `grants` table, under the table's column names. {@link parseGrantClaims} reads it into a {@link GrantClaim}.
+ */
+export type StoredGrantClaim = {
   scope: GrantScope;
   target_type: string | null;
   target_id: string | null;
@@ -106,7 +120,7 @@ export type GrantClaim = {
 /**
  * A `(scope, role)` pair an app-entry gate matches on, optionally narrowed to one entity type.
  */
-export type GrantShape = { scope: GrantScope; role: GrantRole; target_type?: EntityType };
+export type GrantShape = { scope: GrantScope; role: GrantRole; targetType?: EntityType };
 
 /**
  * Whether one entry of a decoded `grants` claim has the shape this module reads.
@@ -115,7 +129,7 @@ export type GrantShape = { scope: GrantScope; role: GrantRole; target_type?: Ent
  * @param value - One entry of the decoded claim.
  * @returns `true` when the entry carries both a `scope` string and a `role` string.
  */
-function isGrantClaim(value: unknown): value is GrantClaim {
+function isStoredGrantClaim(value: unknown): value is StoredGrantClaim {
   if (typeof value !== 'object' || value === null) return false;
   const entry = value as { scope?: unknown; role?: unknown };
   return typeof entry.scope === 'string' && typeof entry.role === 'string';

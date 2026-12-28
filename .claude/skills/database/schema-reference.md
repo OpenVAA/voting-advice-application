@@ -1008,7 +1008,7 @@ The calls an admin UI uses to see and change who has access, in `511-access-rpcs
 
 ### Support ticket functions
 
-The functions of `public.support_tickets`, in `513-support-ticket-rpcs.sql` (migration `00049`). Every public one is SECURITY DEFINER, because no API role holds a privilege on the table; each REVOKE names PUBLIC and the API roles it is taken from. The queue's answers are parsed by the zod schemas of `@openvaa/app-shared` `supportTicket.schema.ts`; the frontend calls the filing through `createSupportWriter(...).fileTicket` and the queue through the admin writer's `listSupportTickets`, `listSupportTicketsAcross`, `resolveTickets` and `deleteTickets`.
+The functions of `public.support_tickets`, in `513-support-ticket-rpcs.sql` (migration `00049`). Every public one is SECURITY DEFINER, because no API role holds a privilege on the table; each REVOKE names PUBLIC and the API roles it is taken from. The queue's answers are parsed by the zod schemas of `@openvaa/app-shared` `supportTicket.schema.ts`; the frontend calls the filing through `SupportWriter.fileTicket` and the queue through the admin writer's `listSupportTickets`, `listSupportTicketsAcross`, `resolveTickets` and `deleteTickets`.
 
 | Function | File | Security | EXECUTE | Purpose |
 | --- | --- | --- | --- | --- |

@@ -7,7 +7,7 @@ import { createDataProvider, createSupabaseAnonClient, reportPublicAnalyticsRefu
 import { withSignal } from '#lib/server/http/withSignal.ts';
 import { createProjectMemo } from '#lib/server/memo/projectMemo.ts';
 import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
-import type { ParseIssue } from '#lib/api/dataProvider.ts';
+import type { ParseIssue } from '#lib/api/base/parseIssue.type.ts';
 
 /**
  * How long the first call for a project waits for that project's first read. A slow first read on a loaded host delays the project's first batch rather than dropping it; only a read that exceeds this bound is treated as failed for the waiting caller, and its late answer serves the next call.

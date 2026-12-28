@@ -329,7 +329,7 @@ Three components and one context handle make up the support path; reuse them rat
 second form or a `mailto:` link:
 
 - **`SupportForm`** (`#lib/dynamic-components/support`): the one support form. It files a ticket
-  through `createSupportWriter(...).fileTicket` (`file_support_ticket`) with the category, the
+  through the app context's `fileSupportTicket` (`file_support_ticket`) with the category, the
   message (a `CountedTextarea` of 4,000 characters), an optional reply address (prefilled from
   the opener or the page data's signed-in user), a honeypot and the fill time, and lists under "Details sent with
   your message" exactly the context it sends (`collectSupportContext`, `apps/frontend/src/lib/support/collectContext.ts`:

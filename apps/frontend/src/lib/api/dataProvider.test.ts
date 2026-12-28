@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getDefaultLocale, locales, setDefaultLocale } from '#lib/i18n/index.ts';
 import { createDataProvider, resolveAdapterConfig } from './dataProvider';
+import type { SupabaseDataProvider } from './adapters/supabase/dataProvider/supabaseDataProvider';
 import type { AdapterSource } from './dataProvider';
 
 /**
@@ -88,7 +89,7 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
     const config = resolveAdapterConfig(source);
     expect(config.locale).toBeUndefined();
     expect(config.defaultLocale).toBeUndefined();
-    const provider = createDataProvider(source);
+    const provider = createDataProvider(source) as SupabaseDataProvider;
     expect(provider.locale).toBe('');
     expect(provider.defaultLocale).toBe(getDefaultLocale());
   });
@@ -110,7 +111,7 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
       ];
       for (const source of sources) {
         expect(resolveAdapterConfig(source).defaultLocale).toBeUndefined();
-        expect(createDataProvider(source).defaultLocale).toBe(other);
+        expect((createDataProvider(source) as SupabaseDataProvider).defaultLocale).toBe(other);
       }
     });
 

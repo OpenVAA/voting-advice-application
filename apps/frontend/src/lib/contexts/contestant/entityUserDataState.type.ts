@@ -1,13 +1,13 @@
 import type { LocalizedAnswer, ServedEntityType } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type {
+  DataWriter,
   EditableEntityProperty,
   EditablePropsOf,
   EntityUserData,
   LocalizedEntityData,
   LocalizedEntityNames
 } from '#lib/api/base/dataWriter.type.ts';
-import type { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 
 /**
  * What the store is built with. Each member is a getter, read when the store needs the value.
@@ -18,9 +18,9 @@ export type EntityUserDataStateOptions = {
    */
   answersLocked: () => boolean;
   /**
-   * A getter returning a `UniversalDataWriter` built for the call that is about to be made.
+   * A getter returning a `DataWriter` built for the call that is about to be made.
    */
-  dataWriter: () => UniversalDataWriter;
+  dataWriter: () => DataWriter;
   /**
    * The current locale, used for translating some data when it is fetched.
    */

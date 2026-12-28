@@ -20,10 +20,11 @@
 import { log } from '@openvaa/app-shared';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { parseGrantClaims } from '#lib/auth/index.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { load } from './+layout.server';
 import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
-import type { GrantClaim, GrantShape } from '#lib/auth/index.ts';
+import type { GrantShape, StoredGrantClaim } from '#lib/auth/index.ts';
 
 const {
   createDataWriter,
@@ -76,7 +77,7 @@ const LOGIN_FAILED_ROUTE = buildRoute({ route: 'AdminAppLogin', locale: 'en', er
 const ADMIN_GRANT: GrantShape = { scope: 'project', role: 'admin' };
 const ACCOUNT_ADMIN_GRANT: GrantShape = { scope: 'account', role: 'admin' };
 const GLOBAL_ADMIN_GRANT: GrantShape = { scope: 'global', role: 'admin' };
-const CANDIDATE_EDITOR_GRANT: GrantShape = { scope: 'entity', role: 'editor', target_type: 'candidate' };
+const CANDIDATE_EDITOR_GRANT: GrantShape = { scope: 'entity', role: 'editor', targetType: 'candidate' };
 const PROJECT_EDITOR_GRANT: GrantShape = { scope: 'project', role: 'editor' };
 
 /** What the load answers an admitted caller beside the user: no gate, nothing disabled or withheld, and no project read. */
@@ -100,14 +101,14 @@ function accessTokenFor(shapes: ReadonlyArray<GrantShape>): string {
 }
 
 /**
- * The grant claims of the given shapes, as the token and the read of the project's grants both state them.
+ * The grant claims of the given shapes, as the token states them.
  * @param shapes - The grant shapes.
  * @returns The claims.
  */
-function claimsFor(shapes: ReadonlyArray<GrantShape>): Array<GrantClaim> {
+function claimsFor(shapes: ReadonlyArray<GrantShape>): Array<StoredGrantClaim> {
   return shapes.map((shape) => ({
     scope: shape.scope,
-    target_type: shape.scope === 'entity' ? (shape.target_type ?? 'candidate') : null,
+    target_type: shape.scope === 'entity' ? (shape.targetType ?? 'candidate') : null,
     target_id: 'proj-1',
     role: shape.role
   }));
@@ -142,7 +143,7 @@ function makeEvent(
   projectless = false,
   projectId = 'proj-1'
 ): FakeEvent {
-  getProjectGrants.mockResolvedValue(claimsFor(projectGrants));
+  getProjectGrants.mockResolvedValue(parseGrantClaims(claimsFor(projectGrants)));
   updateUserSettings.mockImplementation(async ({ settings }) => settings);
   paramReads = [];
   const params = new Proxy({} as { project?: string }, {

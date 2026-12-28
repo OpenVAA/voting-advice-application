@@ -6,7 +6,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { page } from '$app/state';
-import type { FileTicketInput, FileTicketOutcome } from '#lib/api/supportWriter.ts';
+import type { FileTicketInput, FileTicketOutcome } from '#lib/api/base/supportWriter.type.ts';
 import type { SupportOpenInput } from '#lib/support/supportOpenInput.ts';
 
 const PROJECT = '00000000-0000-4000-8000-0000000000aa';
@@ -38,6 +38,7 @@ function translate(key: string, params?: Record<string, unknown>): string {
 
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
+    fileSupportTicket: (_projectId: string, input: FileTicketInput) => writer.fileTicket(input),
     t: translate,
     locale: 'en',
     appType: { current: 'contestant' },
@@ -48,10 +49,6 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: translate, darkMode: false })
-}));
-
-vi.mock('#lib/api/supportWriter.ts', () => ({
-  createSupportWriter: () => ({ fileTicket: (input: FileTicketInput) => writer.fileTicket(input) })
 }));
 
 const { SupportModal } = await import('.');

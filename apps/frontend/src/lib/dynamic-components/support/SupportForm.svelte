@@ -5,7 +5,7 @@ It needs no app settings and no data: without settings it writes to the static `
 
 ### Dynamic component
 
-Accesses `AppContext` (the app, the locale, the contact) and the support writer.
+Accesses `AppContext` (the app, the locale, the contact, tracking and `fileSupportTicket`).
 
 ### Properties
 
@@ -41,7 +41,6 @@ The category is a select named by its visible label; the message has a visible l
     SUPPORT_TICKET_CATEGORIES
   } from '@openvaa/app-shared';
   import { tick, untrack } from 'svelte';
-  import { createSupportWriter } from '#lib/api/supportWriter.ts';
   import { recentClientErrors } from '#lib/clientErrors/reporter.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { CountedTextarea, Input } from '#lib/components/input/index.ts';
@@ -62,7 +61,7 @@ The category is a select named by its visible label; the message has a visible l
   import { version } from '$app/env';
   import { page } from '$app/state';
   import type { SupportTicketCategory, SupportTicketContext } from '@openvaa/app-shared';
-  import type { FileTicketOutcome } from '#lib/api/supportWriter.ts';
+  import type { FileTicketOutcome } from '#lib/api/base/supportWriter.type.ts';
   import type { SupportDraft } from '#lib/support/supportDraft.ts';
   import type { SupportFormProps, SupportFormState } from './SupportForm.type';
 
@@ -84,7 +83,7 @@ The category is a select named by its visible label; the message has a visible l
   ////////////////////////////////////////////////////////////////////
 
   const ctx = getAppContext();
-  const { t, track } = ctx;
+  const { fileSupportTicket, t, track } = ctx;
   const id = $props.id();
 
   // The contact is read off the context each time: appSettings is a reactive accessor, and it is absent on a page whose settings could not be read.
@@ -221,7 +220,7 @@ The category is a select named by its visible label; the message has a visible l
     const current = ++attempt;
     let outcome: FileTicketOutcome;
     try {
-      outcome = await createSupportWriter({ fetch, browser: true, projectId: project }).fileTicket({
+      outcome = await fileSupportTicket(project, {
         clientToken,
         category: request.category,
         message: request.message,

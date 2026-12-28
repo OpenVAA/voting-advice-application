@@ -18,6 +18,7 @@ import { buildRoute } from '#lib/routes/index.ts';
 import { safeRedirectTarget as validateRedirectTarget } from '#lib/routes/loginRedirectTarget.ts';
 import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
 import { passwordLoginAction } from './passwordLoginAction';
+import type { GrantClaim, StoredGrantClaim } from '#lib/auth/index.ts';
 
 const {
   claimAdminInvitations,
@@ -104,7 +105,7 @@ function makeEvent({
  * An unsigned access token carrying the given grants, as a verified session's token would.
  * @param grants - The `grants` claim.
  */
-function tokenWithGrants(grants: Array<Record<string, unknown>>): string {
+function tokenWithGrants(grants: Array<StoredGrantClaim>): string {
   return `${base64UrlJson({ alg: 'none' })}.${base64UrlJson({ grants })}.signature`;
 }
 
@@ -203,10 +204,13 @@ describe.each([
     });
 
     describe('on a request with no project', () => {
-      const held = [{ scope: 'account', role: 'admin', target_type: null, target_id: 'a' }];
-      const invited = { scope: 'project', role: 'editor', target_type: null, target_id: 'p' };
+      const storedHeld: Array<StoredGrantClaim> = [
+        { scope: 'account', role: 'admin', target_type: null, target_id: 'a' }
+      ];
+      const held: Array<GrantClaim> = [{ scope: 'account', role: 'admin', targetType: null, targetId: 'a' }];
+      const invited: GrantClaim = { scope: 'project', role: 'editor', targetType: null, targetId: 'p' };
 
-      async function projectlessContext(grants: Array<Record<string, unknown>>) {
+      async function projectlessContext(grants: Array<StoredGrantClaim>) {
         const event = makeEvent({ projectless: true });
         event.locals.safeGetSession.mockResolvedValue({ session: { access_token: tokenWithGrants(grants) }, user: {} });
         await signIn(event).catch(() => undefined);
@@ -227,7 +231,7 @@ describe.each([
 
       it("reads the verified session's grants and those just claimed, so a token issued before the claim refuses nobody", async () => {
         claimAdminInvitations.mockResolvedValue({ claimed: [invited], skipped: [] });
-        const { context } = await projectlessContext(held);
+        const { context } = await projectlessContext(storedHeld);
         await expect(context.getProjectGrants()).resolves.toEqual(held);
         await context.claimInvitations();
         await expect(context.getProjectGrants()).resolves.toEqual([...held, invited]);
@@ -236,7 +240,7 @@ describe.each([
 
       it('reads the held grants when the claim fails, and none with no session', async () => {
         claimAdminInvitations.mockRejectedValue(new Error('unreachable'));
-        const { event, context } = await projectlessContext(held);
+        const { event, context } = await projectlessContext(storedHeld);
         await expect(context.claimInvitations()).rejects.toThrow('unreachable');
         await expect(context.getProjectGrants()).resolves.toEqual(held);
         event.locals.safeGetSession.mockResolvedValue({ session: null, user: null });
