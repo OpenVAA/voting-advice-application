@@ -3,7 +3,7 @@
 /**
  * COPY SUPABASE LOGS -- write one UTC day of a hosted Supabase project's logs to files, for a store that keeps them longer than the platform does.
  *
- * What it reads: the Management API's log query, `GET /v1/projects/{ref}/analytics/endpoints/logs`, with the access token from `SUPABASE_ACCESS_TOKEN`. Each request names one table and one time window through `sql`, `iso_timestamp_start` and `iso_timestamp_end`. The day is read hour by hour; a window that returns as many rows as the limit is split in two and read again, down to one second, so a busy hour loses no line. A window of one second that is still full is written as it is and counted as truncated.
+ * What it reads: the Management API's log query, `GET /v1/projects/{ref}/analytics/endpoints/logs`, with the access token from `SUPABASE_ACCESS_TOKEN`. Each request names one source of the unified `logs` table and one time window through `sql`, `iso_timestamp_start` and `iso_timestamp_end`. The day is read hour by hour; a window that returns as many rows as the limit is split in two and read again, down to one second, so a busy hour loses no line. A window of one second that is still full is written as it is and counted as truncated.
  *
  * What it writes: `<out>/<ref>/<table>/<YYYY-MM-DD>/<HH>.ndjson.gz`, one JSON object per line as the API returned it, for every hour that has a line. The lines hold network addresses and user ids, which are personal data: the store they go to needs a retention period.
  *
@@ -37,7 +37,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
-/** The log tables of a hosted project. */
+/** The log sources of a hosted project, the values of the `source` column. */
 export const DEFAULT_TABLES = [
   'auth_logs',
   'edge_logs',
@@ -45,13 +45,15 @@ export const DEFAULT_TABLES = [
   'function_logs',
   'postgres_logs',
   'postgrest_logs',
+  'auth_audit_logs',
+  'realtime_logs',
   'storage_logs'
 ];
 
 const HOUR_MS = 3_600_000;
 const MIN_WINDOW_MS = 1000;
-/** The columns every log table has. The API refuses `*`. */
-const COLUMNS = 'id, timestamp, event_message, metadata';
+/** The columns asked of the unified `logs` table. The API refuses `*`; a column it does not know is left out and the query sent again. */
+const COLUMNS = ['id', 'timestamp', 'event_message', 'log_attributes'];
 
 /** The API admits 30 requests a minute. */
 const REQUEST_INTERVAL_MS = 2100;
@@ -86,22 +88,30 @@ export async function readWindow(query, start, end, limit) {
  * @returns The window reader `readWindow` takes.
  */
 export function windowQuery({ apiUrl, ref, token, table, limit, fetchFn, wait }) {
+  const columns = [...COLUMNS];
   return async function query(start, end) {
-    await wait();
-    const url = new URL(`/v1/projects/${ref}/analytics/endpoints/logs`, apiUrl);
-    url.searchParams.set('sql', `select ${COLUMNS} from ${table} limit ${limit}`);
-    url.searchParams.set('iso_timestamp_start', new Date(start).toISOString());
-    url.searchParams.set('iso_timestamp_end', new Date(end).toISOString());
-    const response = await fetchFn(url, { headers: { Authorization: `Bearer ${token}` } });
-    if (!response.ok) throw new Error(`the API answered ${response.status}`);
-    const body = await response.json();
-    if (body?.error)
-      throw new Error(
-        `the API refused the query: ${typeof body.error === 'string' ? body.error : (body.error.message ?? 'no message')}`
-      );
-    if (!Array.isArray(body?.result))
-      throw new Error(`the answer has no result list; its fields are ${Object.keys(body ?? {}).join(',') || 'none'}`);
-    return body.result;
+    for (;;) {
+      await wait();
+      const url = new URL(`/v1/projects/${ref}/analytics/endpoints/logs`, apiUrl);
+      url.searchParams.set('sql', `select ${columns.join(', ')} from logs where source = '${table}' limit ${limit}`);
+      url.searchParams.set('iso_timestamp_start', new Date(start).toISOString());
+      url.searchParams.set('iso_timestamp_end', new Date(end).toISOString());
+      const response = await fetchFn(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) throw new Error(`the API answered ${response.status}`);
+      const body = await response.json();
+      if (body?.error) {
+        const message = typeof body.error === 'string' ? body.error : (body.error.message ?? 'no message');
+        const unknown = /Field "([a-z_]+)" does not exist/.exec(message)?.[1];
+        if (unknown && columns.length > 1 && columns.includes(unknown)) {
+          columns.splice(columns.indexOf(unknown), 1);
+          continue;
+        }
+        throw new Error(`the API refused the query: ${message}`);
+      }
+      if (!Array.isArray(body?.result))
+        throw new Error(`the answer has no result list; its fields are ${Object.keys(body ?? {}).join(',') || 'none'}`);
+      return body.result;
+    }
   };
 }
 
