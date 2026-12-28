@@ -4,6 +4,47 @@
       "collapsedAriaInfo": "Tippt fir all Optiounen ze weisen",
       "listboxAriaLabel": "Wielt eng Optioun"
     },
+    "answerSaving": {
+      "ask": {
+        "content": "Wann Dir se späichert, kënnt Dir méi spéit weidermaachen an op Är Resultater zréckkommen. Jiddereen, deen dëse Browser benotzt, kann se dann gesinn.",
+        "dontSave": "Net späicheren",
+        "heroEmoji": "💾",
+        "save": "Op dësem Apparat späicheren",
+        "sharedDevice": "Wielt „Net späicheren“ op engem gedeelte Computer, zum Beispill an der Schoul oder an enger Bibliothéik. Är Äntwerte ginn dann geläscht, wann Dir den Tab zoumaacht.",
+        "title": "Är Äntwerten op dësem Apparat späicheren?"
+      },
+      "changeLater": "Dir kënnt Är Wiel am Menü änneren.",
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "Gespäichert Äntwerte ginn d’nächst Kéier geläscht, wann d’Applikatioun an dësem Browser opgemaach gëtt, nodeems se 1 Dag net geännert goufen.",
+              "days=*": "Gespäichert Äntwerte ginn d’nächst Kéier geläscht, wann d’Applikatioun an dësem Browser opgemaach gëtt, nodeems se {days} Deeg net geännert goufen."
+            }
+          }
+        ],
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "Gespäichert Äntwerte ginn d’nächst Kéier geläscht, wann d’Applikatioun den {formattedDate} oder méi spéit an dësem Browser opgemaach gëtt."
+            }
+          }
+        ]
+      },
+      "menu": {
+        "start": "Äntwerten op dësem Apparat späicheren"
+      },
+      "popup": {
+        "notSaved": "Wann Dir se späichert, kënnt Dir méi spéit weidermaachen an op Är Resultater zréckkommen. Bis Dir gewielt hutt, bleiwen se nëmmen, bis Dir den Tab zoumaacht. Späichert se net op engem gedeelte Computer.",
+        "saved": "Si ginn elo hei gespäichert, sou datt Dir méi spéit weidermaachen an op Är Resultater zréckkomme kënnt. Späichert se net op engem gedeelte Computer."
+      }
+    },
     "constituencySelector": {
       "selectPrompt": "Wielt {constituencyGroup} aus"
     },

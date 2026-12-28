@@ -4,6 +4,47 @@
       "collapsedAriaInfo": "Tryk for at vise alle valgmuligheder",
       "listboxAriaLabel": "Vælg en mulighed"
     },
+    "answerSaving": {
+      "ask": {
+        "content": "Hvis du gemmer dem, kan du fortsætte senere og vende tilbage til dine resultater. Alle, der bruger denne browser, kan så se dem.",
+        "dontSave": "Gem ikke",
+        "heroEmoji": "💾",
+        "save": "Gem på denne enhed",
+        "sharedDevice": "Vælg ”Gem ikke” på en delt computer, for eksempel på en skole eller et bibliotek. Dine svar fjernes så, når du lukker fanen.",
+        "title": "Vil du gemme dine svar på denne enhed?"
+      },
+      "changeLater": "Du kan ændre dit valg i menuen.",
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "Gemte svar fjernes, næste gang applikationen åbnes i denne browser efter 1 dag uden ændringer.",
+              "days=*": "Gemte svar fjernes, næste gang applikationen åbnes i denne browser efter {days} dage uden ændringer."
+            }
+          }
+        ],
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "Gemte svar fjernes, næste gang applikationen åbnes i denne browser den {formattedDate} eller senere."
+            }
+          }
+        ]
+      },
+      "menu": {
+        "start": "Gem svarene på denne enhed"
+      },
+      "popup": {
+        "notSaved": "Hvis du gemmer dem, kan du fortsætte senere og vende tilbage til dine resultater. Indtil du vælger, beholdes de kun, til du lukker fanen. Gem dem ikke på en delt computer.",
+        "saved": "De gemmes her nu, så du kan fortsætte senere og vende tilbage til dine resultater. Gem dem ikke på en delt computer."
+      }
+    },
     "constituencySelector": {
       "selectPrompt": "Vælg {constituencyGroup}"
     },

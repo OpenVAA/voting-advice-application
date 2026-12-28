@@ -8,6 +8,7 @@
 - Mounts the Voter App's `DrawerHost`
 - Queues the possible Voter App notification
 - Queues the data consent popup while the voter has a choice to make, again if a research tracking id arrives that the given consent does not cover
+- Renders the popup that asks whether to save the voter's answers (`AnswerSavingPopup`)
 - Shows a maintenance page while the project is closed for voters
 - Puts the link-preview tags in the page head on every Voter App page, the maintenance page included (`OpenGraphTags`)
 
@@ -29,6 +30,7 @@
   import { shouldShowVoterPrompt } from '#lib/contexts/app/tracking/sendPolicy.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { initVoterContext } from '#lib/contexts/voter/index.ts';
+  import { AnswerSavingPopup } from '#lib/dynamic-components/answerSaving/index.ts';
   import { DataConsentPopup } from '#lib/dynamic-components/dataConsent/popup/index.ts';
   import { VoterNav } from '#lib/dynamic-components/navigation/voter/index.ts';
   import { OpenGraphTags } from '#lib/dynamic-components/openGraphTags/index.ts';
@@ -114,6 +116,7 @@
     {/snippet}
     {#snippet actions()}
       <VoterTopBarActions />
+      <AnswerSavingPopup />
     {/snippet}
     {@render children?.()}
   </Layout>

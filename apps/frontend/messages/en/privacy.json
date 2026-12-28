@@ -12,8 +12,47 @@
       "trackingId": "This browser tab holds a research identifier from the link that opened the application. It is kept until the tab is closed, goes with every usage event this application sends, including those that reveal your answers, and is added to the user survey link when the survey asks for it.",
       "title": "Analytics"
     },
+    "answerSaving": {
+      "change": "You can change your choice and clear your answers in the menu at any time.",
+      "choice": {
+        "asked": "The application asks you whether to save your answers on this device.",
+        "menu": "You can choose in the menu whether your answers are saved on this device."
+      },
+      "default": {
+        "notSaved": "Until you choose, they are not saved.",
+        "saved": "Until you choose, they are saved."
+      },
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "They are removed the next time the application is opened in this browser after 1 day without a change to them.",
+              "days=*": "They are removed the next time the application is opened in this browser after {days} days without a change to them."
+            }
+          }
+        ],
+        "never": "They are kept until you clear them.",
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "They are removed the next time the application is opened in this browser on {formattedDate} or later."
+            }
+          }
+        ]
+      },
+      "notSaved": "Answers that are not saved are kept in the browser tab until you close it.",
+      "saved": "Saved answers and any importance you give to a question are kept in your browser’s local storage, where anyone who uses the same browser can see them.",
+      "title": "Your answers",
+      "usageData": "When usage data is collected, your answers may also be sent as part of it, as described under Analytics."
+    },
     "cookies": {
-      "content": "The application does not use cookies to store your data. Your answers and preferences are stored in your browser’s local storage for a better user experience, and this stored copy stays on your device. When usage data is collected, your answers may also be sent as part of it, as described under Analytics.",
+      "content": "The application does not use cookies to store your data. Your preferences are stored in your browser’s local storage for a better user experience, and this stored copy stays on your device.",
       "title": "Cookies"
     },
     "dataCollection": {

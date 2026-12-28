@@ -51,6 +51,9 @@
         }
       ]
     },
+    "clearAnswers": {
+      "question": "Tyhjennetäänkö kaikki vastauksesi? Niitä ei voi palauttaa."
+    },
     "faction": {
       "numShown": [
         {

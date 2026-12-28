@@ -36,6 +36,10 @@
         "title": "Walen a Froen",
         "intro": "De Wee vum Wieler vun der Auswiel vun de Walen bis bei d’Froen."
       },
+      "answerSaving": {
+        "title": "Gespäichert Äntwerten",
+        "intro": "Ob d’Äntwerte vun de Wieler op hirem eegenen Apparat bleiwen, a wéi laang."
+      },
       "matching": {
         "title": "Iwwereneestëmmung",
         "intro": "Wéi d’Wieler mat de Kandidaten an de Parteie verglach ginn."
@@ -239,6 +243,15 @@
       "video": {
         "waitingLoop": "D’Waardeschläif vum Video spillen, bis de Wieler op Start dréckt",
         "startMode": "Wéi e Video ouni Waardeschläif start"
+      },
+      "answerSaving": {
+        "prompt": "D’Wieler froen, ob hir Äntwerte gespäichert solle ginn",
+        "saveByDefault": "D’Äntwerten um Apparat späicheren, bis de Wieler gewielt huet",
+        "saveByDefaultHint": "Wann dëst aus ass, sinn d’Äntwerte vun engem Wieler, deen net gewielt huet, fort, wann den Tab zougemaach gëtt.",
+        "expireFrom": "D’Deeg ziele vun",
+        "expireFromHint": "Wann keng Wal en Datum huet oder den Dag vum Läschen eriwwer ass, gi gespäichert Äntwerten 30 Deeg no der leschter Ännerung vum Wieler geläscht.",
+        "expireAfterDays": "Gespäichert Äntwerten läschen no (Deeg)",
+        "expireAfterDaysHint": "Mat 0 bleiwen se, bis de Wieler se läscht."
       }
     },
     "options": {
@@ -317,7 +330,16 @@
         "results": "D’Resultater",
         "picker": "Wou de Wieler eng Wal oder e Walbezierk wielt"
       },
-      "own": "Eng Astellung, déi baussent der Admin-App gemaach gouf"
+      "own": "Eng Astellung, déi baussent der Admin-App gemaach gouf",
+      "answerSaving": {
+        "beforeQuestions": "Op enger Säit virun de Froen",
+        "popup": "An enger Fënster iwwer de Froen, déi op de Menü weist",
+        "never": "Ni"
+      },
+      "answerExpiry": {
+        "lastElection": "Dem leschte Waldatum",
+        "lastChange": "Der leschter Ännerung vum Wieler"
+      }
     },
     "card": {
       "questions": {

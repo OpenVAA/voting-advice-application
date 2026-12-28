@@ -51,6 +51,9 @@
         }
       ]
     },
+    "clearAnswers": {
+      "question": "All Är Äntwerte läschen? Dir kënnt se net zréckkréien."
+    },
     "faction": {
       "numShown": [
         {

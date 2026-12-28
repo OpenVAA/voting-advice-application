@@ -3,6 +3,7 @@ import type { Id } from '@openvaa/core';
 import type { EntityType } from '@openvaa/data';
 import type { LocalizedString } from '../data/localized.type';
 import type { ConsentMode, VisitIdMode } from './analyticsSettings';
+import type { AnswerExpiryStart, AnswerSavingPromptMode } from './answerSavingSettings';
 import type { ContestantEditing, RegistrationMode, ServedEntityType } from './contestantAppSettings';
 import type { FewNominationsWarningSettings } from './fewNominationsWarning';
 import type { HeaderBackground } from './headerSettings';
@@ -187,6 +188,31 @@ export type DynamicSettings = {
      * The distance metric the Voter App matches with, see {@link DISTANCE_METRIC_NAMES}. Euclidean weighs one large disagreement more than several small ones of the same total. The directional metric is not offered.
      */
     distanceMetric: DistanceMetricName;
+  };
+  /**
+   * Settings for where the voter's answers are kept and how the voter chooses it. An answer is kept either on the device, where it outlives the visit, or for the visit only, until the tab is closed.
+   */
+  answerSaving: {
+    /**
+     * How the voter is asked whether to save their answers on the device. A voter whose choice is stored is not asked, and the menu lets every voter change the choice.
+     * @defaultValue 'beforeQuestions'
+     */
+    prompt: AnswerSavingPromptMode;
+    /**
+     * Whether the answers of a voter who has not chosen are saved on the device.
+     * @defaultValue false
+     */
+    saveByDefault: boolean;
+    /**
+     * What `expireAfterDays` is counted from: the last of the project's election dates, or the voter's last change. With `lastElection`, answers are removed 30 days after the last change when no election has a date or when the day of removal has passed.
+     * @defaultValue 'lastElection'
+     */
+    expireFrom: AnswerExpiryStart;
+    /**
+     * The number of days, counted from `expireFrom`, after which answers saved on the device are removed. `0` keeps them until the voter clears them.
+     * @defaultValue 7
+     */
+    expireAfterDays: number;
   };
   /**
    * Settings related to the question view.

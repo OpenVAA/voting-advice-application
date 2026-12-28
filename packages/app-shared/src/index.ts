@@ -20,6 +20,7 @@ export * from './data/utils/pickLocaleImage';
 export * from './logging/logger';
 export * from './logging/logger.type';
 export * from './settings/analyticsSettings';
+export * from './settings/answerSavingSettings';
 export * from './settings/contestantAppSettings';
 export * from './settings/defaultLocaleCode';
 export * from './settings/dynamicSettings';

@@ -21,8 +21,8 @@ describe('PROGRAM_SETTINGS', () => {
 });
 
 describe('isChangeableByPrograms', () => {
-  it('holds back the groups that decide who gets in, whom voters write to and what is recorded of them', () => {
+  it('holds back the groups that decide who gets in, whom voters write to and what is kept or recorded of them', () => {
     const heldBack = SETTINGS_GROUPS.filter((group) => !isChangeableByPrograms(group)).map(({ id }) => id);
-    expect(heldBack).toEqual(['project', 'contact', 'access', 'notifications', 'survey', 'analytics']);
+    expect(heldBack).toEqual(['project', 'contact', 'access', 'answer-saving', 'notifications', 'survey', 'analytics']);
   });
 });

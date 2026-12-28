@@ -12,8 +12,47 @@
       "trackingId": "Cet onglet du navigateur conserve un identifiant de recherche provenant du lien qui a ouvert l’application. Il est conservé jusqu’à la fermeture de l’onglet, accompagne chaque événement d’utilisation que cette application envoie, y compris ceux qui révèlent vos réponses, et est ajouté au lien de l’enquête auprès des utilisateurs lorsque l’enquête le demande.",
       "title": "Statistiques"
     },
+    "answerSaving": {
+      "change": "Vous pouvez à tout moment modifier votre choix et effacer vos réponses dans le menu.",
+      "choice": {
+        "asked": "L’application vous demande si vous voulez enregistrer vos réponses sur cet appareil.",
+        "menu": "Vous pouvez choisir dans le menu si vos réponses sont enregistrées sur cet appareil."
+      },
+      "default": {
+        "notSaved": "Tant que vous n’avez pas choisi, elles ne sont pas enregistrées.",
+        "saved": "Tant que vous n’avez pas choisi, elles sont enregistrées."
+      },
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "Elles sont supprimées à la prochaine ouverture de l’application dans ce navigateur après 1 jour sans modification.",
+              "days=*": "Elles sont supprimées à la prochaine ouverture de l’application dans ce navigateur après {days} jours sans modification."
+            }
+          }
+        ],
+        "never": "Elles sont conservées jusqu’à ce que vous les effaciez.",
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "Elles sont supprimées à la prochaine ouverture de l’application dans ce navigateur à partir du {formattedDate}."
+            }
+          }
+        ]
+      },
+      "notSaved": "Les réponses non enregistrées sont conservées dans l’onglet du navigateur jusqu’à sa fermeture.",
+      "saved": "Les réponses enregistrées et l’importance que vous donnez aux questions sont conservées dans le stockage local de votre navigateur, où toute personne utilisant le même navigateur peut les voir.",
+      "title": "Vos réponses",
+      "usageData": "Lorsque des données d’utilisation sont collectées, vos réponses peuvent également en faire partie, comme le décrit la section Statistiques."
+    },
     "cookies": {
-      "content": "L’application n’utilise pas de cookies pour stocker vos données. Vos réponses et préférences sont enregistrées localement dans votre navigateur afin d’améliorer votre expérience, et cette copie enregistrée reste sur votre appareil. Lorsque des données d’utilisation sont collectées, vos réponses peuvent également en faire partie, comme le décrit la section Statistiques.",
+      "content": "L’application n’utilise pas de cookies pour stocker vos données. Vos préférences sont enregistrées localement dans votre navigateur afin d’améliorer votre expérience, et cette copie enregistrée reste sur votre appareil.",
       "title": "Cookies"
     },
     "dataCollection": {

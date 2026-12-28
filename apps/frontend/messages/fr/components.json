@@ -4,6 +4,47 @@
       "collapsedAriaInfo": "Appuyez pour afficher toutes les options",
       "listboxAriaLabel": "Sélectionner une option"
     },
+    "answerSaving": {
+      "ask": {
+        "content": "Si vous les enregistrez, vous pourrez continuer plus tard et revenir à vos résultats. Toute personne utilisant ce navigateur pourra alors les voir.",
+        "dontSave": "Ne pas enregistrer",
+        "heroEmoji": "💾",
+        "save": "Enregistrer sur cet appareil",
+        "sharedDevice": "Sur un ordinateur partagé, par exemple à l’école ou à la bibliothèque, choisissez « Ne pas enregistrer ». Vos réponses seront alors supprimées à la fermeture de l’onglet.",
+        "title": "Enregistrer vos réponses sur cet appareil ?"
+      },
+      "changeLater": "Vous pouvez modifier votre choix dans le menu.",
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "Les réponses enregistrées sont supprimées à la prochaine ouverture de l’application dans ce navigateur après 1 jour sans modification.",
+              "days=*": "Les réponses enregistrées sont supprimées à la prochaine ouverture de l’application dans ce navigateur après {days} jours sans modification."
+            }
+          }
+        ],
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "Les réponses enregistrées sont supprimées à la prochaine ouverture de l’application dans ce navigateur à partir du {formattedDate}."
+            }
+          }
+        ]
+      },
+      "menu": {
+        "start": "Enregistrer les réponses sur cet appareil"
+      },
+      "popup": {
+        "notSaved": "Si vous les enregistrez, vous pourrez continuer plus tard et revenir à vos résultats. Tant que vous n’avez pas choisi, elles sont conservées seulement jusqu’à la fermeture de l’onglet. Ne les enregistrez pas sur un ordinateur partagé.",
+        "saved": "Elles sont actuellement enregistrées ici : vous pouvez continuer plus tard et revenir à vos résultats. Ne les enregistrez pas sur un ordinateur partagé."
+      }
+    },
     "constituencySelector": {
       "selectPrompt": "Sélectionnez {constituencyGroup}"
     },

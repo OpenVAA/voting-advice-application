@@ -1,19 +1,24 @@
 import { DEFAULT_QUESTION_WEIGHT, log } from '@openvaa/app-shared';
-import { localStorageState } from '../utils/persistedState.svelte';
 import type { QuestionWeightOption } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { TrackingService } from '../app/tracking';
+import type { PersistedState } from '../utils/persistedState.svelte';
 import type { QuestionWeightState } from './questionWeightState.type';
+
+/** The storage key of the voter's question weights. */
+export const QUESTION_WEIGHTS_KEY = 'VoterContext-questionWeights';
 
 type QuestionWeightStateDeps = {
   /** The tracking function, which receives `answer_setWeight` and `answer_resetWeight`. */
   track: TrackingService['track'];
   /** A getter returning the weight options the project offers, empty when weights are off. */
   options: () => ReadonlyArray<QuestionWeightOption>;
+  /** Where the weights are kept. */
+  store: PersistedState<StoredWeights>;
 };
 
 /**
- * Create a reactive object saved in `localStorage` under its own key for holding the voter's question weights. See `QuestionWeightState`.
+ * Create a reactive object, kept in the given `store`, for holding the voter's question weights. See `QuestionWeightState`.
  */
 export function questionWeightState(deps: QuestionWeightStateDeps): QuestionWeightState {
   return new QuestionWeightStateImpl(deps);
@@ -25,11 +30,12 @@ export function questionWeightState(deps: QuestionWeightStateDeps): QuestionWeig
  * The methods are arrow-function fields so that they survive being passed on as detached callbacks.
  */
 class QuestionWeightStateImpl implements QuestionWeightState {
-  #store = localStorageState('VoterContext-questionWeights', Object.freeze({}) as StoredWeights);
+  #store: PersistedState<StoredWeights>;
   #deps: QuestionWeightStateDeps;
 
   constructor(deps: QuestionWeightStateDeps) {
     this.#deps = deps;
+    this.#store = deps.store;
   }
 
   #options = $derived.by(() => this.#deps.options());
@@ -87,13 +93,10 @@ class QuestionWeightStateImpl implements QuestionWeightState {
     // A stored value that is not a current option is removed without an event, because the voter never saw it.
     if (wasWeighted) this.#deps.track('answer_resetWeight', { questionId });
   };
-
-  reset = (): void => {
-    this.#store.set(Object.freeze({}));
-  };
 }
 
-type StoredWeights = Readonly<Record<Id, number>>;
+/** The voter's non-default weights by question id. */
+export type StoredWeights = Readonly<Record<Id, number>>;
 
 /**
  * Whether `weight` is a non-default weight among `allowed`.

@@ -31,8 +31,4 @@ export type QuestionWeightState = {
    * Remove the stored weight of a question, returning it to the default weight.
    */
   resetWeight: (questionId: Id) => void;
-  /**
-   * Remove every stored weight.
-   */
-  reset: () => void;
 };
