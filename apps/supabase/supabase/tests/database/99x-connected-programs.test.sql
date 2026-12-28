@@ -831,7 +831,7 @@ SELECT
 
 UPDATE public.app_settings
 SET
-  settings = settings || '{"access": {"contestantApp": true}, "registration": {"candidate": ["email", "code"]}}'
+  settings = settings || '{"access": {"contestantApp": true}}'
 WHERE
   project_id = pg_temp.project_c ();
 

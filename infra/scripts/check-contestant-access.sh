@@ -324,7 +324,10 @@ check_runs() {
   value_of 'SELECT gen_random_uuid();'
   array_project="$VALUE"
   value_of "INSERT INTO public.projects (id, account_id, name) VALUES ('$array_project', '00000000-0000-0000-0000-000000000001', 'array settings') RETURNING id;"
-  value_of "INSERT INTO public.app_settings (project_id, settings) VALUES ('$array_project', '[]'::jsonb) RETURNING project_id;"
+  # Stored past the trigger: such a row can predate the check on writes.
+  value_of "ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+    INSERT INTO public.app_settings (project_id, settings) VALUES ('$array_project', '[]'::jsonb) RETURNING project_id;
+    ALTER TABLE public.app_settings ENABLE TRIGGER enforce_app_settings_shape;"
   value_of 'SELECT gen_random_uuid();'
   while read -r label row_project project input; do
     row_state "$row_project"
@@ -362,7 +365,10 @@ CASES
   local settings_before
   value_of "SELECT settings::text FROM public.app_settings WHERE project_id = '$PROJECT_ID';"
   settings_before="$VALUE"
-  value_of "UPDATE public.app_settings SET settings = jsonb_set(jsonb_set(settings, '{access,contestantEditing}', '\"closed\"'), '{access,underMaintenance}', 'false') WHERE project_id = '$PROJECT_ID' RETURNING project_id;"
+  # Stored past the trigger: such a row can predate the check on writes.
+  value_of "ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+    UPDATE public.app_settings SET settings = jsonb_set(jsonb_set(settings, '{access,contestantEditing}', '\"closed\"'), '{access,underMaintenance}', 'false') WHERE project_id = '$PROJECT_ID' RETURNING project_id;
+    ALTER TABLE public.app_settings ENABLE TRIGGER enforce_app_settings_shape;"
   row_state "$PROJECT_ID"
   state_before="$STATE"
   run_command invalid-read "$PROJECT_ID" unset

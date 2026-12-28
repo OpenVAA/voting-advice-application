@@ -1148,15 +1148,17 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
   test('an invalid stored member outside the group is named and blocks the colours, and a crafted save is refused', async ({
     page
   }, testInfo) => {
-    const invalid = { contestantAppFAQ: 'invalid' };
+    // The database keeps to the shape of a member; that no two logos share an id is the app's rule alone.
+    const logo = { id: crypto.randomUUID(), path: 'missing.png' };
+    const invalid = { partnerLogos: [logo, logo] };
     await client.replaceAppCustomization(invalid);
     await signInAndOpenEditor(page, personas.admin);
 
-    await expect(page.getByTestId(testIds.admin.branding.invalidStored)).toContainText('contestantAppFAQ');
+    await expect(page.getByTestId(testIds.admin.branding.invalidStored)).toContainText('partnerLogos');
     await assertAxeScan(page, EDITOR_SCAN, testInfo, `${EDITOR_SCAN.name}-invalid-stored`);
     const save = saveColorsButton(page);
     await expect(save).toHaveAttribute('aria-disabled', 'true');
-    await expect(save).toHaveAccessibleDescription(/contestantAppFAQ/);
+    await expect(save).toHaveAccessibleDescription(/partnerLogos/);
 
     const answer = await commandPost(page, 'saveColors', colorsPayload(await storedVersion()));
     expect(answer).toEqual({ httpStatus: 400, type: 'failure', status: 400 });

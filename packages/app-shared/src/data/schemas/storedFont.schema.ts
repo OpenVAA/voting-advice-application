@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FontNameSchema, isHttpsUrl, isSafeAssetUrl } from '../../settings/cssSafe.schema';
+import { FontNameSchema, HTTPS_ASSET_URL_PATTERN, isHttpsUrl, isSafeAssetUrl } from '../../settings/cssSafe.schema';
 import { FONT_STYLES } from '../../settings/theme/fontFallback';
 
 /**
@@ -88,6 +88,7 @@ const StylesheetFontSchema = z.strictObject({
       (url) => isSafeAssetUrl(url) && isHttpsUrl(url),
       'Expected an https: stylesheet URL free of whitespace, quotes, angle brackets, parentheses and backslashes'
     )
+    .meta({ pattern: HTTPS_ASSET_URL_PATTERN })
 });
 
 /**

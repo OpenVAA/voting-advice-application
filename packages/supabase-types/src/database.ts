@@ -2051,7 +2051,13 @@ export type Database = {
       mailing_claim: { Args: { p_limit: number; p_mailing_id: string }; Returns: Json };
       mailing_record: { Args: { p_continue: boolean; p_mailing_id: string; p_outcomes: Json }; Returns: undefined };
       merge_jsonb_column: {
-        Args: { p_column_name: string; p_partial_data: Json; p_row_id: string; p_table_name: string };
+        Args: {
+          p_column_name: string;
+          p_partial_data: Json;
+          p_replaced_paths?: string[];
+          p_row_id: string;
+          p_table_name: string;
+        };
         Returns: undefined;
       };
       merge_question_custom_data_locale: {

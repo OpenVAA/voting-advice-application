@@ -657,6 +657,9 @@ SELECT
     'PLANS: candidates past the limit are not served either'
   );
 
+-- Settings the app cannot read, as a row older than the rule on their shape may hold them.
+ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+
 SELECT
   throws_ok (
     pg_temp.serve (v.types),
@@ -684,6 +687,8 @@ SELECT
     NULL,
     'PLANS: nor through a member of contestantApp that the app does not know'
   );
+
+ALTER TABLE public.app_settings ENABLE TRIGGER enforce_app_settings_shape;
 
 SELECT
   is (
@@ -770,7 +775,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      'UPDATE public.app_settings SET settings = jsonb_set(settings, ''{theme}'', ''"dark"'') WHERE project_id = %L',
+      'UPDATE public.app_settings SET settings = jsonb_set(settings, ''{header}'', ''{"showHelp": true}'') WHERE project_id = %L',
       test_id ('project_a')
     ),
     'PLANS: a project past its limit saves its other settings'
@@ -1220,7 +1225,7 @@ SELECT
 -- The mails of the project leave its colours out and keep them stored.
 UPDATE public.app_settings
 SET
-  customization = '{"theme": {"light": {"primary": "#0b5fff"}}}'
+  customization = '{"theme": {"light": {"primary": "#0b5fff", "secondary": "#333333", "accent": "#444444", "neutral": "#222222", "base-100": "#ffffff", "warning": "#a83232"}}}'
 WHERE
   project_id = test_id ('project_a');
 

@@ -34,9 +34,9 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 7 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify`, `voter-session`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 136 pgTAP files: 132 declare plans summing to 6133, and four run under `no_plan()`: `00-helpers.test.sql`
-  (9 smoke tests), `99x`, `99y` and `99z` (120,623 lines in all; a run on a freshly reset database reads `Files=136, Tests=6290`)
-- Schema files: `apps/supabase/supabase/schema/` (69 SQL files, `000-enums.sql` through
+- 139 pgTAP files: 135 declare plans summing to 6244, and four run under `no_plan()`: `00-helpers.test.sql`
+  (9 smoke tests), `99x`, `99y` and `99z` (122,150 lines in all; a run on a freshly reset database reads `Files=139, Tests=6401`)
+- Schema files: `apps/supabase/supabase/schema/` (71 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth, RLS and the audit triggers, `400` storage, `5xx` RPCs, `600` the scheduled jobs, `900` test helpers)
 
@@ -1747,14 +1747,14 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
 
 ## pgTAP Testing Conventions
 
-1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **136** files in
+1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **139** files in
    `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60`, `61`, `78` and `99c`, with `00z`, `35a`, the five `39a` to `39e`, `99a` to `99z`;
    there is no file `13` and no `39`), in byte order of their names: `00-helpers` is the
    persistent-helper phase and runs its own smoke tests under `no_plan()`, `00z-invitation-link-witness`
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
    in `.prettierignore` because it holds a psql `\ir`), `99x`, `99y` and `99z` run under `no_plan()` too, and the other **132** declare plans summing to
-   **6133**, `00z` included (measured 2026-12-28). A run reports 6290: those plus the 157 `no_plan()` assertions. Run with
+   **6244**, `00z` included (measured 2026-12-28). A run reports 6401: those plus the 157 `no_plan()` assertions. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
    `99p-account-operations.test.sql`, `plan (147)`; `07-rpc-security.test.sql` is `plan (47)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
@@ -2632,9 +2632,9 @@ three Edge Function directories are `account-access`, `identity-callback` and
 | `CREATE TABLE` statements in the schema files | 49 |
 | policies in `public` and in `storage` | 112 and 16, 128 in all; 128 `CREATE POLICY` in the schema files |
 | members of `grant_permission` | 23 |
-| schema files | 69 |
-| migration files, applied migrations | 89, 89 |
-| pgTAP files | 136, 132 of them with a plan |
-| planned pgTAP assertions | 6133 |
-| pgTAP run | `Files=136, Tests=6290`, PASS |
-| lines of the pgTAP files | 120,623 |
+| schema files | 71 |
+| migration files, applied migrations | 92, 92 |
+| pgTAP files | 139, 135 of them with a plan |
+| planned pgTAP assertions | 6244 |
+| pgTAP run | `Files=139, Tests=6401`, PASS |
+| lines of the pgTAP files | 122,150 |

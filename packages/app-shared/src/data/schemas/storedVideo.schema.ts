@@ -82,7 +82,8 @@ export type StoredVideoContent = z.infer<typeof StoredVideoContentSchema>;
  */
 export const StoredVideoLocaleMapSchema = z
   .record(z.string().min(1), StoredVideoContentSchema)
-  .refine((value) => Object.keys(value).length > 0, { message: 'Expected at least one locale' });
+  .refine((value) => Object.keys(value).length > 0, { message: 'Expected at least one locale' })
+  .meta({ minProperties: 1 });
 
 /**
  * The shape of a stored video field.
