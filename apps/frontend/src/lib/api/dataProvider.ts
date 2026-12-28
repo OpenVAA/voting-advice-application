@@ -43,15 +43,18 @@ export type AdapterSource =
         safeGetSession?: App.Locals['safeGetSession'];
         projectId: App.Locals['projectId'];
       };
+      /** The project comes from `locals`; only a {@link DataWriterSource} may replace it, with `null`. */
+      projectId?: never;
     } & AdapterLocales)
   | ({ fetch: Fetch; client: SupabaseClient<SupabaseDatabase>; projectId: string } & AdapterLocales)
   | ({ fetch: Fetch; browser: true; projectId: string } & AdapterLocales);
 
 /**
- * The places a data writer's client can come from: every arm of {@link AdapterSource}, and the `client` and `browser` arms with a `null` project, for a page or request that names none. What such a writer serves is stated on `projectId` of {@link DataWriterConfig}.
+ * The places a data writer's client can come from: every arm of {@link AdapterSource}, and each arm with a `null` project, for a page or request that names none. What such a writer serves is stated on `projectId` of {@link DataWriterConfig}.
  */
 export type DataWriterSource =
   | AdapterSource
+  | (Pick<Extract<AdapterSource, { locals: unknown }>, 'fetch' | 'locals'> & { projectId: null } & AdapterLocales)
   | ({ fetch: Fetch; client: SupabaseClient<SupabaseDatabase>; projectId: string | null } & AdapterLocales)
   | ({ fetch: Fetch; browser: true; projectId: string | null } & AdapterLocales);
 
@@ -75,7 +78,7 @@ type AdapterLocales = {
  * {@link SupabaseAdapterConfig} requires the fetch, the client and the project, so every arm is a total answer: no configuration can be built without a client, and there is nothing for a fallback to fall back to.
  * @param source - The named client source.
  * @returns The configuration carrying that request's own fetch, its own client and its project, which is `null` only for a {@link DataWriterSource} that names none.
- * @throws When a `locals` source's request names no project.
+ * @throws When a `locals` source's request names no project and the source does not say so with a `null` one.
  */
 export function resolveAdapterConfig(source: AdapterSource): SupabaseAdapterConfig;
 export function resolveAdapterConfig(source: DataWriterSource): DataWriterConfig;
@@ -83,14 +86,15 @@ export function resolveAdapterConfig(source: DataWriterSource): DataWriterConfig
   // Every arm forwards the same locales.
   const locales = { locale: source.locale, defaultLocale: source.defaultLocale };
   if ('locals' in source) {
-    if (source.locals.projectId == null)
+    const projectId = source.projectId === null ? null : source.locals.projectId;
+    if (source.projectId !== null && projectId == null)
       throw new Error('No project for this request: the request names no project, so no adapter is built for it.');
     return {
       ...locales,
       fetch: source.fetch,
       client: source.locals.supabase,
       verifySession: source.locals.safeGetSession,
-      projectId: source.locals.projectId
+      projectId: projectId ?? null
     };
   }
   const projectId = source.projectId;

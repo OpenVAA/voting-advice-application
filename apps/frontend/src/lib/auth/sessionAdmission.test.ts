@@ -65,25 +65,23 @@ function contextWith({
   refresh?: 'succeeds' | 'returns an error' | 'throws';
   hasSession?: boolean;
   user?: { id: string } | null;
-} = {}): { context: SessionAdmissionContext; calls: Array<string>; signOutArguments: Array<unknown> } {
+} = {}): { context: SessionAdmissionContext; calls: Array<string> } {
   const calls = new Array<string>();
-  const signOutArguments = new Array<unknown>();
   let accessToken = accessTokenFor(grantsBefore);
   return {
     calls,
-    signOutArguments,
     context: {
       auth: {
         refreshSession: async () => {
           calls.push('refreshSession');
           if (refresh === 'throws') throw new Error('refresh endpoint unreachable');
-          if (refresh === 'returns an error') return { error: { message: 'refresh token revoked' } };
+          if (refresh === 'returns an error')
+            return { error: { name: 'AuthApiError', message: 'refresh token revoked' } };
           accessToken = accessTokenFor(grantsAfterRefresh);
           return { error: null };
         },
-        signOut: async (options) => {
+        signOut: async () => {
           calls.push('signOut');
-          signOutArguments.push(options);
           return { error: null };
         }
       },
@@ -128,11 +126,7 @@ describe('admitSession', () => {
 
   it('admits a first-time invitee whose token carries no grant until the refresh', async () => {
     const claim: InvitationClaimResult = { claimed: [ENTITY_EDITOR], skipped: [] };
-    const { context, signOutArguments } = contextWith({
-      grantsBefore: [],
-      grantsAfterRefresh: [STORED_ENTITY_EDITOR],
-      claim
-    });
+    const { context, calls } = contextWith({ grantsBefore: [], grantsAfterRefresh: [STORED_ENTITY_EDITOR], claim });
 
     const outcome = await admit(context, CONTESTANT_GRANTS);
 
@@ -142,21 +136,17 @@ describe('admitSession', () => {
       user: { id: 'user-1' },
       claim
     });
-    expect(signOutArguments).toEqual([]);
+    expect(calls).not.toContain('signOut');
   });
 
   // The control of the case above: the same user and the same gate, with a claim that wrote nothing.
   it('does not refresh and refuses that user when nothing was claimed, signing the local session out', async () => {
-    const { context, calls, signOutArguments } = contextWith({
-      grantsBefore: [],
-      grantsAfterRefresh: [STORED_ENTITY_EDITOR]
-    });
+    const { context, calls } = contextWith({ grantsBefore: [], grantsAfterRefresh: [STORED_ENTITY_EDITOR] });
 
     const outcome = await admit(context, CONTESTANT_GRANTS);
 
     expect(outcome).toEqual({ ok: false, status: 403, reason: 'grantNotAllowed' });
     expect(calls).toEqual(['claimInvitations', 'getSession', 'signOut']);
-    expect(signOutArguments).toEqual([{ scope: 'local' }]);
   });
 
   it('does not refresh when every invitation was skipped', async () => {
@@ -230,7 +220,7 @@ describe('admitSession', () => {
       status: 403,
       reason: 'grantNotAllowed'
     });
-    expect(contestant.signOutArguments).toEqual([{ scope: 'local' }]);
+    expect(contestant.calls).toContain('signOut');
   });
 
   it('returns a 500-class failure when no session comes back, after the claim', async () => {

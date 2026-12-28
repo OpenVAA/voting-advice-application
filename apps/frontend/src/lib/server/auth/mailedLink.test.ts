@@ -488,8 +488,8 @@ describe('verifyMailedLink', () => {
     expect(recovery.calls).toEqual(['verifyOtp', 'refreshSession']);
     expect(claimAdminInvitations).toHaveBeenCalledTimes(2);
     expect(writerMocks.createDataWriter.mock.calls).toEqual([
-      [{ fetch: signIn.fetch, client: signIn.client, projectId: null }],
-      [{ fetch: recovery.fetch, client: recovery.client, projectId: null }]
+      [{ fetch: signIn.fetch, locals: signIn.args.locals, projectId: null }],
+      [{ fetch: recovery.fetch, locals: recovery.args.locals, projectId: null }]
     ]);
   });
 

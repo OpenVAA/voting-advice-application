@@ -23,6 +23,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { OIDC_ERROR, oidcErrorFromProvider } from '#contestant/utils/oidcError.ts';
 import { identityProviderEntityType } from '#contestant/utils/registrationOffer.ts';
 import { createDataProvider, createSupabaseAnonClient } from '#lib/api/dataProvider.ts';
+import { createSessionWriter } from '#lib/api/sessionWriter.ts';
 import { formatOidcFailure } from '#lib/api/utils/auth/oidcFailure.ts';
 import { getActiveProvider } from '#lib/api/utils/auth/providers/index.ts';
 import { COOKIE, OIDC_FLOW_COOKIE_OPTIONS } from '#lib/cookies/index.ts';
@@ -37,7 +38,7 @@ import { projectResolution } from '#lib/server/project/resolution.ts';
 import type { ContestantAppSettingsInput } from '@openvaa/app-shared';
 import type { Cookies, RequestEvent } from '@sveltejs/kit';
 import type { OidcError } from '#contestant/utils/oidcError.ts';
-import type { IdentityCallbackIntent } from '#lib/server/auth/identityCallback.ts';
+import type { IdentityIntent } from '#lib/api/base/sessionWriter.type.ts';
 
 /** The value of the intent cookie that marks a flow started to sign in. */
 const SIGN_IN_INTENT = 'sign_in';
@@ -164,7 +165,7 @@ function errorScreen(error: OidcError, locale: string | undefined): string {
 /**
  * Register the identified user through `identity-callback`, or for a sign-in find the account the identity already has, and sign them in on this request's client.
  *
- * A sign-in reads no settings and decides no type. Once `verifyOtp` has set the session, the logout count the request carries is withdrawn, through `cookies`, `request` and `url`, before the arrival marker is set. A failure before that point leaves the count in place.
+ * A sign-in reads no settings and decides no type. Once the sign-in token has set the session, the logout count the request carries is withdrawn, through `cookies`, `request` and `url`, before the arrival marker is set. A failure before that point leaves the count in place.
  *
  * Never throws: every failure is answered with the error screen's address for one closed code. The log names that code and a fixed cause for the operator: the stage that failed, or the cause `invokeIdentityCallback` gives. No value of the tokens and no message the function or the auth service sent is logged.
  * @returns The address the browser is sent to: the Contestant App's root on success, the error screen otherwise.
@@ -207,7 +208,7 @@ async function signInThroughIdentityCallback({
     return failed(OIDC_ERROR.configurationError, 'project id unset or malformed');
   }
 
-  let asked: IdentityCallbackIntent;
+  let asked: IdentityIntent;
   if (signIn) {
     asked = { intent: SIGN_IN_INTENT };
   } else {
@@ -222,8 +223,9 @@ async function signInThroughIdentityCallback({
     asked = { entityType };
   }
 
+  const sessionWriter = createSessionWriter({ locals });
   const outcome = await invokeIdentityCallback({
-    supabase: locals.supabase,
+    sessionWriter,
     serverSecret,
     idToken,
     projectId,
@@ -232,9 +234,9 @@ async function signInThroughIdentityCallback({
   if (!outcome.ok) return failed(outcome.error, outcome.cause);
 
   try {
-    const { data, error } = await locals.supabase.auth.verifyOtp({ token_hash: outcome.token, type: 'magiclink' });
+    const { signedIn, error } = await sessionWriter.signInWithToken({ token: outcome.token, type: 'magiclink' });
     if (error) return failed(OIDC_ERROR.registrationFailed, 'the sign-in token was not verified');
-    if (!data.session) return failed(OIDC_ERROR.registrationFailed, 'the verified sign-in token gave no session');
+    if (!signedIn) return failed(OIDC_ERROR.registrationFailed, 'the verified sign-in token gave no session');
   } catch (e) {
     return failed(OIDC_ERROR.registrationFailed, `the sign-in token's verification threw ${errorName(e)}`);
   }

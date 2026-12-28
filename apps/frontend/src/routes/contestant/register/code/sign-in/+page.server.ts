@@ -20,6 +20,7 @@
 
 import { fail, redirect } from '@sveltejs/kit';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { createSessionWriter } from '#lib/api/sessionWriter.ts';
 import { CONTESTANT_GRANTS, invitationCodeLogin } from '#lib/auth/index.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
@@ -45,7 +46,7 @@ export const actions = {
 
     const outcome = await invitationCodeLogin({
       context: {
-        auth: locals.supabase.auth,
+        auth: createSessionWriter({ locals }),
         getSession: locals.safeGetSession,
         claimInvitations: () => requestWriter().claimInvitations(),
         getProjectGrants: () => requestWriter().getProjectGrants(),

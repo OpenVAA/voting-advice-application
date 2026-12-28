@@ -21,11 +21,11 @@ import type { Handle } from '@sveltejs/kit/hooks';
  * More than one id pending at once, as a copy written for the host's own domain or a parent domain makes possible, signs nothing out: every copy of both cookies {@link everyCopyOf} names for the request's host is expired, and a line naming the cookie is logged.
  *
  * Reads those two cookies alone, from the request's `Cookie` header, which holds every copy. The sign-out is the caller's: `hooks.server.ts`, which provides `event.locals.supabase`, passes one on that client, and the handler runs after the one that provides it and before the session gate.
- * @param signOutLocally - Signs the request's session out of this browser, answering `{ error }` as Supabase's `auth.signOut` does.
+ * @param signOutLocally - Signs the request's session out of this browser, answering `{ error }` as `SessionWriter.signOut` does.
  * @returns The handler.
  */
 export function logoutDeadlineHandle(
-  signOutLocally: (event: RequestEvent) => Promise<{ error: Error | null }>
+  signOutLocally: (event: RequestEvent) => Promise<{ error: Pick<Error, 'name'> | null }>
 ): Handle {
   return async ({ event, resolve }) => {
     const header = event.request.headers.get('cookie');

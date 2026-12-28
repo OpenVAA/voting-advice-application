@@ -15,19 +15,14 @@ export type InvitationClaim = {
  *
  * Tested through its callers, in `passwordLoginAction.test.ts` and `mailedLink.test.ts`.
  * @param options.fetch - The request's `fetch`.
- * @param options.locals - The request's locals, whose `projectId` decides the claim.
- * @param options.client - The request's own client, on which the user is signed in.
+ * @param options.locals - The request's locals, whose `projectId` decides the claim, and on whose client the user is signed in.
  * @returns The claim and its writer.
  */
-export function invitationClaimOf({
-  fetch,
-  locals,
-  client
-}: Pick<RequestEvent, 'fetch' | 'locals'> & { client: App.Locals['supabase'] }): InvitationClaim {
+export function invitationClaimOf({ fetch, locals }: Pick<RequestEvent, 'fetch' | 'locals'>): InvitationClaim {
   const hasProject = locals.projectId !== undefined;
   let built: ReturnType<typeof createDataWriter> | undefined;
   function writer(): ReturnType<typeof createDataWriter> {
-    built ??= createDataWriter(hasProject ? { fetch, locals } : { fetch, client, projectId: null });
+    built ??= createDataWriter(hasProject ? { fetch, locals } : { fetch, locals, projectId: null });
     return built;
   }
   return {
