@@ -50,6 +50,9 @@ export const DEFAULT_TABLES = [
 
 const HOUR_MS = 3_600_000;
 const MIN_WINDOW_MS = 1000;
+/** The columns every log table has. The API refuses `*`. */
+const COLUMNS = 'id, timestamp, event_message, metadata';
+
 /** The API admits 30 requests a minute. */
 const REQUEST_INTERVAL_MS = 2100;
 
@@ -86,7 +89,7 @@ export function windowQuery({ apiUrl, ref, token, table, limit, fetchFn, wait })
   return async function query(start, end) {
     await wait();
     const url = new URL(`/v1/projects/${ref}/analytics/endpoints/logs`, apiUrl);
-    url.searchParams.set('sql', `select * from ${table} limit ${limit}`);
+    url.searchParams.set('sql', `select ${COLUMNS} from ${table} limit ${limit}`);
     url.searchParams.set('iso_timestamp_start', new Date(start).toISOString());
     url.searchParams.set('iso_timestamp_end', new Date(end).toISOString());
     const response = await fetchFn(url, { headers: { Authorization: `Bearer ${token}` } });
