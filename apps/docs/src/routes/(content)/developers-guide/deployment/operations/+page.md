@@ -128,9 +128,31 @@ A record whose `attributes.clientBuild` differs from `attributes.build` comes fr
 
 ## Per-project figures
 
-**What:** how much each project of a deployment is used and mailed, read from the logs alone. Two sources carry the project on every line, and the analytics relay's events are a third.
+**What:** how much each project of a deployment is used and mailed. The database counts the mails; the logs of the Edge Functions and of the frontend server carry the project on every line; and the analytics relay's events are a further source.
 
-**The Edge Functions' lines.** `account-access`, `contestant-admin`, `support-notify` and `mass-mail` write one JSON line per served call, with `event` `call`, and one per mail sent or failed, with `event` `mail`; each carries the served project as `project`, and none carries an address or a token ([Edge Functions § Logs](/developers-guide/backend/edge-functions#logs)). Supabase keeps them in the project's function logs, which the Logs Explorer of the Supabase dashboard queries, and a log drain can forward them to a store of your own. This query counts the mails each project sent per day:
+**The mails, in the database.** The Edge Functions count every mail they hand to the mail server in `private.mail_counts`, by project, day (UTC) and kind, sent or failed, a second attempt at a mail counted again. A row holds no address. The counts are kept for as long as the project exists, so they cover any period, where a log is kept for days or months. No API role can read the table; an operator asks it as `postgres`, in the SQL editor or with `psql`. The mails of each project in one month:
+
+```sql
+select
+  coalesce(p.name, 'no project (the deployment''s own mails)') as project,
+  sum(c.sent) as sent,
+  sum(c.failed) as failed
+from
+  private.mail_counts c
+  left join public.projects p on p.id = c.project_id
+where
+  c.day >= date '2027-03-01'
+  and c.day < date '2027-04-01'
+group by
+  c.project_id,
+  p.name
+order by
+  sent desc
+```
+
+Grouping also by `c.mail` splits them by [kind of mail](/developers-guide/backend/edge-functions#logs).
+
+**The Edge Functions' lines.** `account-access`, `contestant-admin`, `limit-notify`, `support-notify` and `mass-mail` write one JSON line per served call, with `event` `call`, and one per mail sent or failed, with `event` `mail`; each carries the served project as `project`, and none carries an address or a token ([Edge Functions § Logs](/developers-guide/backend/edge-functions#logs)). Supabase keeps them in the project's function logs, which the Logs Explorer of the Supabase dashboard queries, and a log drain can forward them to a store of your own. This query counts the mails each project sent per day:
 
 ```sql
 select
@@ -174,7 +196,15 @@ These are the server's lines only. What a browser writes to its own console is n
 
 **The analytics relay's events.** Each usage event the relay forwards carries the project the server served as `openvaa.project` ([Analytics](/developers-guide/configuration/analytics)), so a provider's own reports split by that property. The logs above need no analytics provider and cover what the events do not, mail among it; the events cover what visitors do, which the logs do not.
 
-**Lines with no project.** In host mode an Admin App password recovery asked on the [central host](/developers-guide/configuration/environmental-variables#project-resolution) names no project and is served as the deployment ([Deployment § Serving several projects](/developers-guide/deployment#serving-several-projects-host-mode)). Its `call` line and its `mail` line, `"mail":"adminAppRecovery"` or, for an invited administrator, `"mail":"adminAppSignIn"`, carry `"scope":"deployment"` and no `project`, so the query above, which groups by `project`, counts them in a group whose project is empty. To count them alone, filter on `event_message like '%"scope":"deployment"%'`. A line of such a request that reports a failure carries the same scope.
+**Use, with the `log` provider.** With `ANALYTICS_PROVIDER` set to `log`, those events are in the logs too: the server writes each one as one line to the service's log group, the event's name in `msg` and the project in `attributes.openvaa.project`. This query counts the pages each project showed per day:
+
+```
+fields @timestamp, attributes.openvaa.project as project
+| filter msg = "pageview" and ispresent(project)
+| stats count(*) as pageviews by project, bin(1d)
+```
+
+**Lines with no project.** Two requests are served as the deployment. In host mode an Admin App password recovery asked on the [central host](/developers-guide/configuration/environmental-variables#project-resolution) names no project ([Deployment § Serving several projects](/developers-guide/deployment#serving-several-projects-host-mode)), and in both modes the mail that tells a person of an invitation to administer an account or a project (`mail-admin-invitation`) names none. Their `call` lines and their `mail` lines, `"mail":"adminAppRecovery"` or, for an invited administrator, `"mail":"adminAppSignIn"` for the recovery and `"mail":"adminAppInvitation"` for the invitation, carry `"scope":"deployment"` and no `project`, so the query above, which groups by `project`, counts them in a group whose project is empty. To count them alone, filter on `event_message like '%"scope":"deployment"%'`. A line of such a request that reports a failure carries the same scope.
 
 ## Several hosts
 

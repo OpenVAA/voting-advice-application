@@ -14,7 +14,7 @@ variable "domain" {
 }
 
 variable "tenant_zone" {
-  description = "The zone whose every subdomain the distribution also serves: a name under domain, in the same hosted zone. Null for a deployment that serves domain alone."
+  description = "The zone whose every subdomain the distribution also serves: domain itself or a name under it, in the same hosted zone. Null for a deployment that serves domain alone."
   type        = string
   default     = null
 
@@ -23,10 +23,9 @@ variable "tenant_zone" {
     error_message = "tenant_zone must be a bare lower-case DNS name: labels of a-z, 0-9 and hyphens joined by dots, with no scheme, no wildcard and no trailing dot."
   }
 
-  # A wildcard at domain itself would cover origin.<domain> and share the domain's own validation record.
   validation {
-    condition     = var.tenant_zone == null || endswith(coalesce(var.tenant_zone, "-"), ".${var.domain}")
-    error_message = "tenant_zone must be a name strictly under domain, such as vaa.<domain>, so that its records are in the hosted zone of domain and its wildcard covers neither domain nor origin.<domain>."
+    condition     = var.tenant_zone == null || endswith(".${coalesce(var.tenant_zone, "-")}", ".${var.domain}")
+    error_message = "tenant_zone must be domain itself or a name under it, such as vaa.<domain>, so that its records are in the hosted zone of domain."
   }
 }
 

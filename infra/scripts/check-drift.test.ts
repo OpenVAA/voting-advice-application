@@ -296,7 +296,7 @@ const ROOT_CERT = '/certs/supabase root.crt';
 /**
  * A throwaway repository root: a copy of the script and the libraries it sources, a stub CLI, stand-ins for `psql` and `docker`, a manifest of one migration and a linked work directory. Every stand-in writes what it was given into the root.
  */
-function standInRoot(): string {
+function standInRoot(cliStdout = ''): string {
   const root = tempDir('check-drift-root-');
   mkdirSync(join(root, 'infra/scripts'), { recursive: true });
   copyFileSync(resolve(REPO_ROOT, SCRIPT_PATH), join(root, SCRIPT_PATH));
@@ -311,8 +311,9 @@ function standInRoot(): string {
   }
   stub(
     join(root, 'node_modules/.bin/supabase'),
-    `printf '%s\\n' "$@" >"${root}/cli.args"\nenv | grep '^PG' | sort >"${root}/cli.env"\necho "No schema changes found" >&2\nexit 0\n`
+    `printf '%s\\n' "$@" >"${root}/cli.args"\nenv | grep '^PG' | sort >"${root}/cli.env"\ncat "${root}/cli.stdout"\necho "No schema changes found" >&2\nexit 0\n`
   );
+  writeFileSync(join(root, 'cli.stdout'), cliStdout);
   stub(
     join(root, 'bin/psql'),
     `env | grep '^PG' | sort >"${root}/psql.env"\ncase "$*" in *to_regclass*) echo t ;; *) echo 00001 ;; esac\nexit 0\n`
@@ -337,8 +338,8 @@ interface StandInRun extends RunResult {
 const STAND_IN_RUN_TIMEOUT_MS = 15_000;
 
 /** Runs the copy in a fresh stand-in root with the case's PG* variables and none of this process's. */
-function runStandIn(target: 'local' | 'linked', pg: Record<string, string>): StandInRun {
-  const root = standInRoot();
+function runStandIn(target: 'local' | 'linked', pg: Record<string, string>, cliStdout = ''): StandInRun {
+  const root = standInRoot(cliStdout);
   const env: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(process.env)) if (!key.startsWith('PG')) env[key] = value;
   Object.assign(env, pg, { PATH: `${join(root, 'bin')}${delimiter}${process.env.PATH ?? ''}` });
@@ -425,6 +426,45 @@ describe('check-drift.sh gives the CLI the PG* address and keeps every other PG*
       );
       expect(cliArgs).not.toContain('--local');
       expect(cliEnv).toEqual([`PGPASSWORD=${STAND_IN_PASSWORD}`]);
+    },
+    STAND_IN_RUN_TIMEOUT_MS
+  );
+});
+
+describe("check-drift.sh reads the CLI's notice about an object kind its diff leaves out", () => {
+  function notice(kinds: string, [bar, warn, info] = ['│', '▲', '●']): string {
+    return [
+      bar,
+      `${warn}  pg-delta does not manage these PostgreSQL object kinds: ${kinds}. Changes to these objects are omitted from the generated database diff.`,
+      bar,
+      `${info}  Request pg-delta support:`,
+      `${bar}    supabase issue feature --problem 'x' --proposed-solution 'y'`,
+      ''
+    ].join('\n');
+  }
+
+  it.each([
+    ['in a terminal that draws the marks', notice('parameter ACL')],
+    ['in a plain terminal', notice('parameter ACL', ['|', '!', '•'])]
+  ])(
+    'admits the notice about parameter privileges alone, %s',
+    (_name, output) => {
+      const { status, stdout } = runStandIn('linked', POOLER, output);
+      expect(stdout).toContain('CLEAN');
+      expect(status).toBe(0);
+    },
+    STAND_IN_RUN_TIMEOUT_MS
+  );
+
+  it.each([
+    ['a statement after the notice', `${notice('parameter ACL')}DROP TABLE "public"."x";\n`],
+    ['another object kind', notice('parameter ACL, tablespace')]
+  ])(
+    'reports drift on %s',
+    (_name, output) => {
+      const { status, stdout } = runStandIn('linked', POOLER, output);
+      expect(stdout).toContain('SCHEMA DRIFT');
+      expect(status).toBe(1);
     },
     STAND_IN_RUN_TIMEOUT_MS
   );

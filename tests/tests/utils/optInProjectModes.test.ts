@@ -6,6 +6,7 @@
  * Run: yarn test:unit:tests optInProjectModes
  */
 
+import fs from 'fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../support/localhostResolution', () => ({ installLocalhostResolution: vi.fn() }));
@@ -21,26 +22,32 @@ const OPT_IN_PROJECTS = [
   'central-bank-id',
   'central-recovery',
   'admin-across-hosts',
-  'two-project-isolation'
+  'two-project-isolation',
+  'downstream-e2e'
 ];
 
 const ORIGINAL_ARGV = process.argv;
+const { existsSync } = fs;
 
 afterEach(() => {
   process.argv = ORIGINAL_ARGV;
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
-/** Loads the configuration under the mode variables and the arguments, and returns the opt-in projects it collects. */
+/** Loads the configuration under the mode variables and the arguments, in a checkout that has `instance/e2e/` or not whatever this one has, and returns the opt-in projects it collects. */
 async function collectedOptInProjects(
   variables: Array<string>,
   args: Array<string>,
-  { worker = false } = {}
+  { worker = false, downstreamSpecs = false } = {}
 ): Promise<Array<string>> {
   for (const name of MODE_VARIABLES) vi.stubEnv(name, variables.includes(name) ? '1' : '');
   vi.stubEnv('PLAYWRIGHT_ANALYTICS_STANDALONE', '');
   vi.stubEnv('TEST_WORKER_INDEX', worker ? '0' : undefined);
   process.argv = ['node', 'playwright', 'test', ...args];
+  vi.spyOn(fs, 'existsSync').mockImplementation((path) =>
+    String(path).endsWith('/instance/e2e') ? downstreamSpecs : existsSync(path)
+  );
   vi.resetModules();
   const { default: config } = await import('../../playwright.config');
   const names = (config.projects ?? []).map(({ name }) => name ?? '');
@@ -48,6 +55,14 @@ async function collectedOptInProjects(
 }
 
 describe('the opt-in modes of the Playwright configuration', () => {
+  it("collects a downstream's own specs where their directory exists", async () => {
+    const downstreamSpecs = true;
+    expect(
+      await collectedOptInProjects([EDGE, FRONTEND], ['--project', 'downstream-e2e'], { downstreamSpecs })
+    ).toContain('downstream-e2e');
+    expect(await collectedOptInProjects([], [], { downstreamSpecs })).toEqual([]);
+  });
+
   it('collects no opt-in project when no mode variable is set, and needs no named project', async () => {
     expect(await collectedOptInProjects([], [])).toEqual([]);
   });

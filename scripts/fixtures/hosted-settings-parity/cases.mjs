@@ -134,6 +134,12 @@ verify_jwt = false
 
 [functions.mass-mail]
 verify_jwt = false
+
+[functions.limit-notify]
+verify_jwt = false
+
+[functions.voter-session]
+verify_jwt = false
 `;
 
 const CORRECT_SETTINGS = {

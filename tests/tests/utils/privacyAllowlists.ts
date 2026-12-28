@@ -77,7 +77,7 @@ export const ALLOWED_DEVICE_STATE: Readonly<Record<DeviceStore, StoreAllowlist>>
     patterns: []
   },
   cookies: {
-    // Paraglide's locale cookie, and the cookies of the cookie module: the identity provider's, the marker of a browser that has confirmed an address, and the logout modal's two cookies of its count.
+    // Paraglide's locale cookie, and the cookies of the cookie module: the identity provider's, the marker of a browser that has confirmed an address, the logout modal's two cookies of its count, and the project whose visit was counted, which is the same for every visitor.
     exact: [
       'PARAGLIDE_LOCALE',
       'oidc_state',
@@ -87,7 +87,8 @@ export const ALLOWED_DEVICE_STATE: Readonly<Record<DeviceStore, StoreAllowlist>>
       'identity_provider_arrival',
       'registered',
       'logout-pending',
-      'logout-deadline'
+      'logout-deadline',
+      'voter-session'
     ],
     prefixes: [],
     patterns: [SUPABASE_AUTH_COOKIE]

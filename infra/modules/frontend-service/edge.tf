@@ -5,6 +5,9 @@ locals {
 
   # Every name the distribution answers to, the domain first.
   viewer_names = concat([var.domain], local.tenant_wildcards)
+
+  # ACM validates a domain and its own wildcard with one and the same record, so a tenant zone at the domain itself adds none.
+  viewer_validation_names = [for name in local.viewer_names : name if name != "*.${var.domain}"]
 }
 
 # CloudFront reads its viewer certificate from us-east-1 only, so this certificate and its validation are made through the us-east-1 provider. Everything else in the module is in the root's region.
@@ -28,7 +31,7 @@ locals {
 }
 
 resource "aws_route53_record" "viewer_validation" {
-  for_each = toset(local.viewer_names)
+  for_each = toset(local.viewer_validation_names)
 
   zone_id         = data.aws_route53_zone.this.zone_id
   name            = local.viewer_validation_options[each.key].resource_record_name
@@ -177,7 +180,7 @@ resource "aws_route53_record" "apex" {
   }
 }
 
-# Every subdomain of the tenant zone, for IPv4 and IPv6 viewers alike. The distribution is the only target of the wildcard.
+# Every subdomain of the tenant zone, for IPv4 and IPv6 viewers alike. The distribution is the only target of the wildcard. With the zone at the domain itself, origin.<domain> and the mail names keep their own records, which DNS answers before the wildcard, and no project may take the labels origin and mail.
 resource "aws_route53_record" "tenant_wildcard" {
   for_each = var.tenant_zone == null ? toset([]) : toset(["A", "AAAA"])
 

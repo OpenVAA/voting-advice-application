@@ -7,8 +7,9 @@
  * only through the contract's two public modules. This guard holds those surfaces to their documentation: it
  * generates the description of every surface from the code and fails when it differs, line by line, from the block
  * the contract page documents. In upstream it also fails when upstream itself uses a name the contract keeps for a
- * downstream; a downstream checkout, recognised by the `.github/upstream.conf` it tracks, skips that half, so it runs
- * upstream's `yarn lint:check` unchanged.
+ * downstream. A downstream checkout, recognised by the `.github/upstream.conf` it tracks, skips that part, so it runs
+ * upstream's `yarn lint:check` unchanged; there the guard fails instead on an import of `instance/admin/` that the
+ * contract does not allow.
  *
  * Usage: `node scripts/assert-downstream-contract.mjs [--print] [--root <dir>]`. `--print` prints the block the
  * contract page carries, generated from the code. `--root` names another checkout (the gate test's temporary roots).

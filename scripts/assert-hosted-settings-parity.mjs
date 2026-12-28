@@ -453,7 +453,9 @@ const ROWS = [
   ...none('functions.identity-callback', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.account-access', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
   ...none('functions.support-notify', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
-  ...none('functions.mass-mail', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE)
+  ...none('functions.limit-notify', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
+  ...none('functions.mass-mail', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
+  ...none('functions.voter-session', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE)
 ];
 
 /**
