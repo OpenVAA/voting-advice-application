@@ -105,7 +105,8 @@ describe('previewProjectImport', () => {
     const outcome = await previewProjectImport(writer as never, RENAMED, { locales: ['en'] });
     expect(outcome).toMatchObject({
       type: 'preview',
-      questionsToConfirm: [],
+      personOnlyQuestions: [],
+      answeredQuestions: [],
       leftOutLinks: 0,
       rows: [
         { kind: 'constituency', external_id: 'north', outcome: 'update' },

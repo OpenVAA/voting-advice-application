@@ -20,6 +20,7 @@ export {
   type DeleteAccountInvitationOutcome,
   type DeleteInvitationOutcome,
   type DeleteProjectOutcome,
+  type EntityImportResult,
   type InviteAccountAdminOutcome,
   type InviteProjectMemberOutcome,
   listCallerProjects,
@@ -111,6 +112,8 @@ export {
   type ProjectImportPreviewOutcome,
   type ProjectImportPreviewRow
 } from '#lib/server/admin/projectContent.ts';
+/** An answered question that an import would change, with what a person is warned of before it. */
+export type { AnsweredQuestionChange } from '#lib/server/admin/answeredQuestions.ts';
 /** The copy of parts of one project into another by a writer of each. */
 export {
   copyProject,
