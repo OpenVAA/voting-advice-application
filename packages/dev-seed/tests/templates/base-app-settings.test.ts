@@ -64,6 +64,7 @@ describe('BASE_APP_SETTINGS — base dataset settings contract', () => {
     expect(Object.keys(BASE_APP_SETTINGS).sort()).toEqual(
       [
         'access',
+        'answerSaving',
         'contestantApp',
         'elections',
         'entities',
