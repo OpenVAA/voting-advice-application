@@ -35,6 +35,7 @@
       "required": "Vali, kuidas soovid registreeruda."
     },
     "passwordValidation": {
+      "contextWord": "Väldi selle teenuse nime kasutamist paroolis",
       "length": "Vähemalt {minPasswordLength} märki",
       "lowercase": "Väiketäht",
       "number": "Number",

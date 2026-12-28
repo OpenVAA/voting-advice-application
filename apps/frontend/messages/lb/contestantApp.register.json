@@ -35,6 +35,7 @@
       "required": "Wielt, wéi Dir Iech aschreiwe wëllt."
     },
     "passwordValidation": {
+      "contextWord": "Benotzt net den Numm vun dësem Service am Passwuert",
       "length": "Op d’mannst {minPasswordLength} Zeechen",
       "lowercase": "Kleng Buschtaf",
       "number": "Zuel",

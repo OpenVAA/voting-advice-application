@@ -35,6 +35,7 @@
       "required": "Choose how you would like to register."
     },
     "passwordValidation": {
+      "contextWord": "Avoid using the name of this service in the password",
       "length": "At least {minPasswordLength} characters",
       "lowercase": "Lowercase letter",
       "number": "Number",

@@ -35,6 +35,7 @@
       "required": "Valitse, miten haluat rekisteröityä."
     },
     "passwordValidation": {
+      "contextWord": "Vältä tämän palvelun nimen käyttämistä salasanassa",
       "length": "Vähintään {minPasswordLength} merkkiä",
       "lowercase": "Pieni kirjain",
       "number": "Numero",

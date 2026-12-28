@@ -182,6 +182,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small).** A short list in the settings (product name, deployment name, project name) checked by `passwordValidation.ts`, and its mention in the policy.
 
+**Status (2026-12-28): fixed on the audit branch.** `passwordValidation.ts` refuses a password that contains a word of four characters or more from the product's list (`productContextWords`: openvaa, vaalikone, valkompass, valgkompas) or from the application's name as the project sets it (`dynamic.appName`), compared without case. The rule runs in the browser like the other rules of that file; the server side stays Supabase Auth's length rule and its breached-password check. Open: the election's and the publisher's names are not on the list.
+
 ## F-016 Sessions have no time limits and cannot be ended from elsewhere — Medium
 
 **Fails:** ASVS V7.1.1, V7.1.2, V7.3.1, V7.3.2, V7.4.3, V7.4.5, V7.5.2; partial V7.4.1, V7.4.2.

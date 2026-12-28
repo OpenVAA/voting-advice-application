@@ -2788,6 +2788,7 @@ export type TranslationKey =
   | 'contestantApp.register.modes.identityProvider'
   | 'contestantApp.register.modes.legend'
   | 'contestantApp.register.modes.required'
+  | 'contestantApp.register.passwordValidation.contextWord'
   | 'contestantApp.register.passwordValidation.length'
   | 'contestantApp.register.passwordValidation.lowercase'
   | 'contestantApp.register.passwordValidation.number'
