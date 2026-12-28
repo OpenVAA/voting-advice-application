@@ -54,7 +54,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix.** Fix F-001 and F-002 first. Then decide, as an architecture question for Phase 319: keep the direct browser client and record the exception with CSP as its compensating control, or move signed-in reads and writes behind the server so the cookie can be `HttpOnly` (large). The prefix: rename the application's own cookies to `__Host-…` (small; `assert:cookie-names` already lists them) and set the Supabase client's `cookieOptions.name`.
 
-**Proposed exception (2026-12-27), awaiting the operator's acceptance under `POLICY.md` § 8.** _Rule set aside:_ ASVS V3.3.4 (`HttpOnly` on the session cookie). _Reason:_ the browser talks to Supabase directly with the user's session, which row-level security is built around; putting every signed-in read and write behind the server is a rewrite of the data layer. _What limits the risk:_ the Content-Security-Policy and the strict sanitizer of contestants' text (F-001, F-002, fixed) remove the known ways to run script on the page; sessions end on a password change; administrators need a second factor. The cookie name prefix (`__Host-`) is small and still open. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
+**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V3.3.4 (`HttpOnly` on the session cookie). _Reason:_ the browser talks to Supabase directly with the user's session, which row-level security is built around; putting every signed-in read and write behind the server is a rewrite of the data layer. _What limits the risk:_ the Content-Security-Policy and the strict sanitizer of contestants' text (F-001, F-002, fixed) remove the known ways to run script on the page; sessions end on a password change; administrators need a second factor. The cookie name prefix (`__Host-`) is small and still open. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
 
 ## F-005 No size or shape limits on what a contestant can store in their public row — Medium
 
@@ -88,7 +88,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small).** Answer with the request's origin only when it is one of the deployment's own (the served project's verified hosts, which the functions already resolve), and with no CORS header otherwise.
 
-**Proposed exception (2026-12-27), awaiting the operator's acceptance under `POLICY.md` § 8.** _Rule set aside:_ ASVS V3.4.x (no wildcard origin on sensitive answers). _Reason:_ the functions take a bearer token and no cookie, so another site's script cannot use a visitor's session; an allowlist needs the functions to look the caller's origin up among every project's hosts before the request names a project. _What limits the risk:_ the functions that answer questions about codes and addresses are rate limited and answer the same for a known and an unknown address. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
+**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V3.4.x (no wildcard origin on sensitive answers). _Reason:_ the functions take a bearer token and no cookie, so another site's script cannot use a visitor's session; an allowlist needs the functions to look the caller's origin up among every project's hosts before the request names a project. _What limits the risk:_ the functions that answer questions about codes and addresses are rate limited and answer the same for a known and an unknown address. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
 
 ## F-008 The three applications share one origin in a single-project deployment — Low
 
@@ -100,7 +100,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix.** Document `host` mode, or a separate admin hostname, as the recommended production shape; decide in Phase 319 whether `single` mode should refuse to serve the Admin App on the voters' host (medium).
 
-**Proposed exception (2026-12-27), awaiting the operator's acceptance under `POLICY.md` § 8.** _Rule set aside:_ ASVS V3.6.x (separate origins for applications of different trust). _Reason:_ a small deployment runs on one hostname. _What limits the risk:_ `host` mode serves the Admin App on its own central hostname and is the recommended production shape; framing of the signed-in apps is forbidden; administrators need a second factor. The deployment guide should say so in its first section, which is still open. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
+**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V3.6.x (separate origins for applications of different trust). _Reason:_ a small deployment runs on one hostname. _What limits the risk:_ `host` mode serves the Admin App on its own central hostname and is the recommended production shape; framing of the signed-in apps is forbidden; administrators need a second factor. The deployment guide should say so in its first section, which is still open. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
 
 ## F-009 API paths redirect plain HTTP instead of refusing it — Low
 
@@ -236,7 +236,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix.** Accept and record as an exception (usual for ECS behind a load balancer), or terminate TLS in the container with a certificate the load balancer trusts (medium).
 
-**Proposed exception (2026-12-27), awaiting the operator's acceptance under `POLICY.md` § 8.** _Rule set aside:_ ASVS V12.3.x (encrypted traffic between internal components). _Reason:_ the load balancer and the container share a private network, the usual arrangement for ECS behind a load balancer. _What limits the risk:_ the container's security group admits traffic from the load balancer only, and the public side is HTTPS-only. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
+**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V12.3.x (encrypted traffic between internal components). _Reason:_ the load balancer and the container share a private network, the usual arrangement for ECS behind a load balancer. _What limits the risk:_ the container's security group admits traffic from the load balancer only, and the public side is HTTPS-only. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
 
 ## F-021 The server may call any outside host — Low
 
