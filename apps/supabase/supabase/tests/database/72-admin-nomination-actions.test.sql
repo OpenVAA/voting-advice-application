@@ -20,7 +20,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (100);
+  plan (102);
 
 SELECT
   create_test_data ();
@@ -2425,6 +2425,82 @@ SELECT
     )
     AND pg_temp.audits (pg_temp.f ('315'), 'name.approve') = '[[], []]'::jsonb,
     'ACTIONS: the project editor''s approval writes the names, marks the request approved by the editor and records name.approve'
+  );
+
+-- =====================================================================
+-- The contestant limit
+-- =====================================================================
+INSERT INTO
+  public.nominations (
+    id,
+    project_id,
+    candidate_id,
+    election_id,
+    constituency_id,
+    election_round,
+    custom_data
+  )
+VALUES
+  (
+    pg_temp.f ('410'),
+    test_id ('project_a'),
+    pg_temp.f ('310'),
+    test_id ('election_a'),
+    test_id ('constituency_a'),
+    1,
+    '{"requestedParentOrganization": "One Party Too Many"}'
+  );
+
+UPDATE public.app_settings
+SET
+  settings = settings || '{"contestantApp": {"servedEntityTypes": {"organization": {"registrationModes": []}}}}'
+WHERE
+  project_id = test_id ('project_a');
+
+INSERT INTO
+  private.project_entitlements (project_id, plan_key, plan_name, limits)
+VALUES
+  (
+    test_id ('project_a'),
+    'full',
+    'Full',
+    jsonb_build_object(
+      'contestants',
+      private.contestants_held (test_id ('project_a'))
+    )
+  );
+
+SELECT
+  is (
+    pg_temp.outcome (
+      pg_temp.act (
+        'admin_a',
+        jsonb_build_array(
+          jsonb_build_object(
+            'action',
+            'accept',
+            'members',
+            pg_temp.m (pg_temp.f ('410'))
+          )
+        )
+      ),
+      0
+    ),
+    'contestant-limit',
+    'ACTIONS: an accept that would create a party past the contestant limit answers contestant-limit'
+  );
+
+SELECT
+  ok (
+    NOT EXISTS (
+      SELECT
+        1
+      FROM
+        public.organizations o
+      WHERE
+        o.name::text LIKE '%One Party Too Many%'
+    ),
+    'ACTIONS: and creates none'
   );
 
 SELECT

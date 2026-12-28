@@ -57,7 +57,7 @@ FROM
 --------------------------------------------------------------------------------
 -- record_project_audit: record a project's creation, its deletion and the changes of its status, its openness to voters, its feature list and its locales
 --
--- After an INSERT, two `project.create` rows: one of the project, naming the project and its account, which goes with the project, and one of the account alone, with the project's id in `details`, which the account's admins read and which outlives the project. After a DELETE, one `project.delete` row of the account alone, with the project's id in `details`; an account's delete, whose cascade deletes its projects, writes none. After an UPDATE that changed `status`, one `project.status` row with `fields` `{status}` and the old and the new status in `details`. After an UPDATE that changed `open_for_voters`, one `project.open` row with `fields` `{open_for_voters}` and the old and the new value in `details`. After an UPDATE that changed `features`, one `project.features` row with `fields` `{features}` and the old and the new list in `details`, NULL standing for the deployment's default. After an UPDATE that changed `locales` or `default_locale`, one `project.locales` row whose `fields` name the changed columns of the two and whose `details` hold the old and the new `locales` and `default_locale`, a NULL list standing for every supported locale. An UPDATE that changed several of these writes one row for each.
+-- After an INSERT, two `project.create` rows: one of the project, naming the project and its account, which goes with the project, and one of the account alone, with the project's id in `details`, which the account's admins read and which outlives the project. After a DELETE, one `project.delete` row of the account alone, with the project's id and name in `details`; an account's delete, whose cascade deletes its projects, writes none. After an UPDATE that changed `status`, one `project.status` row with `fields` `{status}` and the old and the new status in `details`. After an UPDATE that changed `open_for_voters`, one `project.open` row with `fields` `{open_for_voters}` and the old and the new value in `details`. After an UPDATE that changed `features`, one `project.features` row with `fields` `{features}` and the old and the new list in `details`, NULL standing for the deployment's default. After an UPDATE that changed `locales` or `default_locale`, one `project.locales` row whose `fields` name the changed columns of the two and whose `details` hold the old and the new `locales` and `default_locale`, a NULL list standing for every supported locale. An UPDATE that changed several of these writes one row for each.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.record_project_audit () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -72,7 +72,7 @@ BEGIN
         OLD.account_id,
         'project.delete',
         '{}',
-        jsonb_build_object('project_id', OLD.id),
+        jsonb_build_object('project_id', OLD.id, 'name', OLD.name),
         NULL
       );
     END IF;

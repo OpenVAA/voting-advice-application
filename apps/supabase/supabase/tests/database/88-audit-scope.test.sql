@@ -1465,7 +1465,7 @@ SELECT
       test_user_id ('account_admin_a'),
       NULL,
       '{}',
-      '{"project_id": "aaaaaaaa-aaaa-aaaa-aaaa-000000000831"}'
+      '{"name": "Audit deletion", "project_id": "aaaaaaaa-aaaa-aaaa-aaaa-000000000831"}'
     ),
     'AUDIT-SCOPE: deleting a project writes one project.delete row of its account, naming the project'
   );

@@ -276,6 +276,74 @@
     {
       "file": "00068_drop_resolve_email_variables.sql",
       "sha256": "2edfd3d036862d3784073c28c3a8bd30c7aebc01fd4ca17d56057629e810f82e"
+    },
+    {
+      "file": "00069_account_limits_and_set_up.sql",
+      "sha256": "af6f19e3a8f40c3f970e1659102c844001d99eaf871a79fcdfa2645665041b0a"
+    },
+    {
+      "file": "00070_deleted_project_clean_up.sql",
+      "sha256": "d67bb0ed6528cffdd2670662e8677cbc9cd11d2560b503278f6bcb44d16ac1b7"
+    },
+    {
+      "file": "00071_left_over_accounts.sql",
+      "sha256": "060b60bef1861d270102d6f9785b0813158db6f1502dc7032ce8b93f2e2b65ff"
+    },
+    {
+      "file": "00072_mail_counts.sql",
+      "sha256": "799356a97728f1d21d82e61192c1360ffb2f63c0816ac844f0c92de63e3bc56c"
+    },
+    {
+      "file": "00073_account_admins.sql",
+      "sha256": "07f027428094b034ad82d5a03e0630ad3e4bd72442ea952df56b596156f811d8"
+    },
+    {
+      "file": "00074_account_storage_and_mail_limits.sql",
+      "sha256": "ff871cd3669d6cc8b6f88ec4fec2d223985a928883a337e2125589d1f2af5411"
+    },
+    {
+      "file": "00075_set_up_account_admin.sql",
+      "sha256": "68d8121903eece250d19912e2c00dce501caaf6438cd4dcfc232844b38a6c28b"
+    },
+    {
+      "file": "00076_closed_project_mails_nobody.sql",
+      "sha256": "6163d64b1c02b69eec593d71b9d3af452c44db44534aca5b236ef29f3765e632"
+    },
+    {
+      "file": "00077_project_templates.sql",
+      "sha256": "fd3d9507a3c6b7f19080c11ac3ada216ba8b8f1690c00184ab1af7e7266de99e"
+    },
+    {
+      "file": "00078_plans_and_limits.sql",
+      "sha256": "452d5a4efd64f2e1d5bc929d3ba1231bbf9b0864bac42fc3f327b81fdebb8ed6"
+    },
+    {
+      "file": "00079_one_feature_rule.sql",
+      "sha256": "a21c2a36abfb5820c847f5b39c0ba18cc5b9b627aaa73dfc3420bf06f7998356"
+    },
+    {
+      "file": "00080_subdomain_check_and_invitation_mail.sql",
+      "sha256": "1fb2200aab64d50c643c653d09e1934b84ec1a7bb13bb1719d078cfd0b8f2c29"
+    },
+    {
+      "file": "00081_account_limits_by_key.sql",
+      "sha256": "d5b486a7b1150f539f176ad63dac4acf9aedfdbe76a043c7419f09678d2ac970"
+    },
+    {
+      "file": "00082_extras_by_key.sql",
+      "sha256": "6fbdfe6059aa0e7c5d2df7b732e24b63354d447c51e56344003fdb0b206295bd"
+    },
+    {
+      "file": "00083_voter_sessions_by_server.sql",
+      "sha256": "941b6554ccb2fb2d9a40f8a5c974d9fa0a5f96b642685a8cc6de896e18f3b975"
+    },
+    {
+      "file": "00084_limit_notices.sql",
+      "sha256": "28b6e3569063b974a28026ee0b809f313cea2516fdd91484aeb83d9229468987"
+    },
+    {
+      "file": "00085_project_entitlements_for_service.sql",
+      "sha256": "2569a13e35722df0e401bebf7c5231799cf3cc8d13cab18e4dda94d14701f94b"
     }
   ]
 }
