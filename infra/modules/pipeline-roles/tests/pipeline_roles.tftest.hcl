@@ -788,3 +788,18 @@ run "tenant_zone_refuses_a_scheme" {
 
   expect_failures = [var.tenant_zone]
 }
+
+run "edge_headers_policy" {
+  command = plan
+
+  assert {
+    condition = [
+      for s in jsondecode(aws_iam_policy.deploy_edge.policy).Statement : { actions = toset(flatten([s.Action])), resources = flatten([s.Resource]) }
+      if length([for a in flatten([s.Action]) : a if strcontains(a, "ResponseHeadersPolicy")]) > 0
+      ] == [{
+        actions   = toset(["cloudfront:CreateResponseHeadersPolicy", "cloudfront:UpdateResponseHeadersPolicy", "cloudfront:DeleteResponseHeadersPolicy"])
+        resources = ["arn:aws:cloudfront::000000000000:response-headers-policy/*"]
+    }]
+    error_message = "The deploy role must be able to create, change and delete the edge's response headers policy, and nothing wider by that statement."
+  }
+}
