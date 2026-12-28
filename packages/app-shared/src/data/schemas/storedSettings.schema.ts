@@ -130,6 +130,7 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
         background: tolerant(z.enum(HEADER_BACKGROUNDS))
       })
       .optional(),
+    footer: z.strictObject({ showCredit: z.boolean().optional() }).optional(),
     video: z
       .strictObject({
         waitingLoop: z.boolean().optional(),

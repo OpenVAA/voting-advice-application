@@ -66,7 +66,8 @@ The form of one group of settings: an `EditorForm` with the control of every set
   /** What a save leads to, told from the newest values known. */
   const effects = $derived.by(() => {
     const current = conflict === undefined ? initial : valuesOf(conflict);
-    return settingEffects(group, current, { ...current, ...edited });
+    const closedBy = data.account?.status === 'suspended' ? 'suspension' : data.timeOver.voters ? 'time' : undefined;
+    return settingEffects(group, current, { ...current, ...edited }, closedBy);
   });
   const warnings = $derived(group.store === 'app' ? settingWarnings({ ...data.values, ...values }, data.facts) : []);
 
@@ -85,6 +86,15 @@ The form of one group of settings: an `EditorForm` with the control of every set
       return message ? [{ fieldId: settingControlId(field, LOCALE_CODES[0]), message }] : [];
     })
   );
+
+  const refusal = $derived.by(() => {
+    switch (form?.type) {
+      case 'contestant-limit':
+        return t('adminApp.settings.errors.contestantLimit');
+      case 'error':
+        return t('adminApp.collections.editor.writeFailed');
+    }
+  });
 
   /** The values in effect of a version of the group's stored members. */
   function valuesOf(version: string): SettingValues {
@@ -227,7 +237,7 @@ The form of one group of settings: an `EditorForm` with the control of every set
   editsOnly
   saved={form?.type === 'saved'}
   errors={summaryItems}
-  refusal={form?.type === 'error' ? t('adminApp.collections.editor.writeFailed') : undefined}
+  {refusal}
   reply={form}
   status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved'), key: form } : undefined}>
   <input type="hidden" name="values" value={JSON.stringify(edited)} />

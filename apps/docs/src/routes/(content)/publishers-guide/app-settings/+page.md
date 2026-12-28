@@ -72,6 +72,12 @@ Settings related to the actions in the app header.
 - `showShare`: Whether to show the share icon in the Voter App's header. Pressing it opens the device's share menu with the address of the front page, or, where the browser has none, copies the address and says so. Default: `true`.
 - `background`: The base shade of the theme painted behind the header: `base-100`, `base-200` or `base-300`. It follows the light and dark colour schemes by itself. Default: `base-300`.
 
+### `footer`
+
+Settings related to the footer shown on some pages.
+
+- `showCredit`: Whether to say that the app is made with OpenVAA. Where the project has a plan, hiding it needs the feature `hide_credit`; see [If your project has a plan](/publishers-guide/data-collection/setting-up-in-the-admin-app#if-your-project-has-a-plan). Default: `true`.
+
 ### `frontPage`
 
 Settings related to the Voter App's front page.
@@ -222,6 +228,8 @@ Settings related to access to the applications.
   - `open`: Candidates and parties edit their answers, profile and nominations.
   - `nominationsLocked`: They can no longer add, change or remove their own nominations, and still edit their answers and profile.
   - `locked`: They can no longer edit anything, and no way to register is offered.
+
+A project that whoever runs the service has suspended is closed to voters, and locked for candidates and parties, whatever its settings say. The Admin App's home and **Settings** then show a notice with an address to contact.
 
 There is no setting that closes the Voter App or the Admin App. The Voter App is closed to the public while the project is not open for voters, which is set on the project itself rather than in the settings, and who may use the Admin App is decided by the users' rights. The former settings `access.voterApp` and `access.adminApp` are not read: the app rejects a stored `access` that still names either as a whole, and reads its other values, `contestantApp` included, at their defaults until the old key is removed.
 

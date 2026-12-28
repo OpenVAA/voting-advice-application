@@ -1,4 +1,5 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { EventAttributes } from '#lib/analytics/events.schema.ts';
 
 export type MaintenancePageProps = SvelteHTMLElements['main'] & {
   /**
@@ -13,4 +14,8 @@ export type MaintenancePageProps = SvelteHTMLElements['main'] & {
    * The hero emoji to display. @default t('dynamic.maintenance.heroEmoji')
    */
   emoji?: string;
+  /**
+   * Why the page is shown, sent with its `maintenance_shown` event. @default 'maintenance'
+   */
+  reason?: EventAttributes<'maintenance_shown'>['reason'];
 };

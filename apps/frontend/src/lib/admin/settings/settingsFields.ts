@@ -7,6 +7,8 @@ import {
   FEW_NOMINATIONS_PLACEMENTS,
   getPath,
   ORGANIZATION_MATCHING_METHODS,
+  PLAN_FEATURE_VALUES,
+  PLAN_FEATURES,
   staticSettings,
   SURVEY_PLACEMENTS,
   VIDEO_START_MODES,
@@ -17,6 +19,7 @@ import type {
   GrantPermission,
   HeaderBackground,
   ParentEntityDetailsContent,
+  PlanFeature,
   QuestionWeightPresetName,
   RESULTS_SECTIONS,
   ResultsPreviewContent
@@ -155,6 +158,20 @@ function appField(path: FieldPath, type: SettingType, rest: Partial<SettingField
     label: `adminApp.settings.fields.${path}`,
     ...rest
   };
+}
+
+/**
+ * The features without which some of a group's stored settings have no effect.
+ * @param group - The group.
+ */
+export function featuresOfGroup({ store, fields }: SettingsGroup): Array<PlanFeature> {
+  if (store !== 'app') return [];
+  return PLAN_FEATURES.filter((feature) =>
+    PLAN_FEATURE_VALUES[feature].some(
+      (value) =>
+        value.column === 'settings' && fields.some(({ path }) => path.every((member, i) => member === value.path[i]))
+    )
+  );
 }
 
 /** What every group of app settings has in common. */
@@ -410,7 +427,8 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
       appField('header.showFeedback', 'boolean'),
       appField('header.showHelp', 'boolean'),
       appField('header.showShare', 'boolean'),
-      appField('header.background', 'choice', { options: HEADER_BACKGROUND_WORDS })
+      appField('header.background', 'choice', { options: HEADER_BACKGROUND_WORDS }),
+      appField('footer.showCredit', 'boolean')
     ]
   },
   {
