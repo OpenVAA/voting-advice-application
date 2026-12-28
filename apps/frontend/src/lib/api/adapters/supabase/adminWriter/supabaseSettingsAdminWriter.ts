@@ -6,7 +6,7 @@ import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import type { ResultsSection } from '@openvaa/app-shared';
 import type { Json } from '@openvaa/supabase-types';
 import type { StoredMember } from '#lib/admin/settings/settingsForm.ts';
-import type { AdminRpcRefusal } from './adminRpcOutcome';
+import type { AdminRpcRefusal, OutcomeRefusalKey, RefusalType } from './adminRpcOutcome';
 
 /** The columns of a project that its settings pages show. */
 const ProjectSettingsSchema = z.object({
@@ -42,6 +42,9 @@ export type TextOverrides = Record<string, Record<string, string | null>>;
 
 /** The outcome of a save of settings. `changed`: a setting that the save names has been stored with another value since it was read, and nothing was saved. */
 export type SaveSettingsOutcome = { type: 'saved' } | { type: 'changed' } | AdminRpcRefusal;
+
+/** The outcome of a save of app settings. `contestant-limit`: the Contestant App would serve an entity type that it does not serve now, and the project then has more contestants than it may. Nothing was saved. */
+export type SaveAppSettingsOutcome = SaveSettingsOutcome | { type: 'contestant-limit' };
 
 /**
  * Supabase implementation of reading and saving the settings of this adapter's project, on the admin's own session. A save names the values it was made against, and the database writes only the changed ones.
@@ -130,13 +133,13 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter {
    * @param expected - The members the save was made against, at least those of `changes`.
    * @param changes - The members to write; one without a `value` is removed.
    */
-  async saveAppSettings(expected: Array<StoredMember>, changes: Array<StoredMember>): Promise<SaveSettingsOutcome> {
+  async saveAppSettings(expected: Array<StoredMember>, changes: Array<StoredMember>): Promise<SaveAppSettingsOutcome> {
     const { error } = await this.supabase.rpc('admin_save_app_settings', {
       p_project_id: this.projectId,
       p_expected: expected as Json,
       p_changes: changes as Json
     });
-    return saveOutcome('admin_save_app_settings', error);
+    return saveOutcome('admin_save_app_settings', error, ['contestantLimit']);
   }
 
   /**
@@ -171,10 +174,14 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter {
   }
 }
 
-/** What the answer of a save means. */
-function saveOutcome(call: string, error: { code?: string } | null): SaveSettingsOutcome {
+/** What the answer of a save means, where `also` are the refusals only this save can meet. */
+function saveOutcome<TKey extends OutcomeRefusalKey = never>(
+  call: string,
+  error: { code?: string } | null,
+  also: ReadonlyArray<TKey> = []
+): SaveSettingsOutcome | { type: RefusalType<TKey> } {
   if (!error) return { type: 'saved' };
-  const refusal = rpcRefusalOf(error, ['rowChanged', 'invalid', 'checkViolation', 'forbidden']);
+  const refusal: SaveSettingsOutcome = rpcRefusalOf(error, ['rowChanged', 'invalid', 'checkViolation', 'forbidden']);
   if (refusal.type !== 'changed') reportRpcFailure(call, error.code);
-  return refusal;
+  return refusal.type === 'failure' ? rpcRefusalOf(error, also) : refusal;
 }

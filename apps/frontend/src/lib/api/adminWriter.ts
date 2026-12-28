@@ -1,3 +1,4 @@
+import { SupabaseAccountAdminWriter } from './adapters/supabase/adminWriter/supabaseAccountAdminWriter';
 import { SupabaseAdminWriter } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 import { readUserProjects } from './adapters/supabase/utils/userProjects';
 import { resolveAdapterConfig } from './dataProvider';
@@ -7,16 +8,55 @@ import type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects
 import type { AdapterSource } from './dataProvider';
 
 export type {
+  AccountLimits,
+  AccountPeopleOutcome,
+  AccountsOutcome,
+  AccountsQuery,
+  AddProjectSubdomainOutcome,
+  CreateAccountOutcome,
+  CreateProjectOptions,
+  CreateProjectOutcome,
+  DeleteAccountInvitationOutcome,
+  DeleteProjectOutcome,
+  InviteAccountAdminOutcome,
+  MailAdminInvitationOutcome,
+  OperatorWriteOutcome,
+  PlansOutcome,
+  ProjectEntitlementsOutcome,
+  ProjectExtras,
+  ProjectHistoryOutcome,
+  ProjectHostOutcome,
+  ProjectNewsOutcome,
+  ProjectsOverviewOutcome,
+  ProjectsOverviewQuery,
+  ProjectTemplateOutcome,
+  ProjectTemplatesOutcome,
+  RenameOutcome,
+  RevokeAccountAdminOutcome,
+  SetProjectExtrasOutcome,
+  SetUpAccountOptions,
+  SetUpAccountOutcome,
+  SubdomainAvailability,
+  SubdomainAvailabilityOutcome,
+  SuspendAccountOutcome
+} from './adapters/supabase/adminWriter/accountAdminOutcomes';
+export type {
   AdminRpcRefusal,
   DeleteOutcome,
   VersionedWriteOutcome
 } from './adapters/supabase/adminWriter/adminRpcOutcome';
 export type { ContestantListFilters } from './adapters/supabase/adminWriter/contestantFilters';
 export { contestantFiltersOf } from './adapters/supabase/adminWriter/contestantFilters';
+export {
+  ACCOUNTS_PAGE_SIZE,
+  PROJECT_HISTORY_PAGE_SIZE,
+  PROJECT_NEWS_PAGE_SIZE
+} from './adapters/supabase/adminWriter/supabaseAccountAdminWriter';
 export type {
   AdminContestantEntity,
   AdminEntityChanges,
   AdminEntityUpdateOutcome,
+  AdminEntityUploadOutcome,
   AdminReorderOutcome,
   AnswerCounts,
   AnswerCountsOutcome,
@@ -47,6 +87,7 @@ export type {
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 export type {
   CollectionRow,
+  CollectionRowsOutcome,
   CollectionTable,
   CreateCollectionRowOutcome,
   DeletionCount,
@@ -66,11 +107,18 @@ export type { MailingWriteOutcome } from './adapters/supabase/adminWriter/supaba
 export { MAILINGS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseMailingAdminWriter';
 export type { CreateContestantOutcome } from './adapters/supabase/adminWriter/supabaseNominationAdminWriter';
 export type {
+  DeleteInvitationOutcome,
   DeleteSupportTicketsOutcome,
+  InviteProjectMemberOutcome,
   PendingTasksAcrossOutcome,
   PendingTasksAcrossQuery,
+  ProjectPeopleOutcome,
+  ProjectPeopleQuery,
   ResolveSupportTicketsOutcome,
+  RevokeGrantOutcome,
+  SetProjectFeaturesOutcome,
   SetProjectLocalesOutcome,
+  SetProjectStatusOutcome,
   SupportTicketsAcrossOutcome,
   SupportTicketsAcrossQuery,
   SupportTicketsOutcome,
@@ -78,9 +126,15 @@ export type {
 } from './adapters/supabase/adminWriter/supabaseProjectAdminWriter';
 export {
   PENDING_TASKS_PAGE_SIZE,
+  PROJECT_PEOPLE_PAGE_SIZE,
   SUPPORT_TICKETS_PAGE_SIZE
 } from './adapters/supabase/adminWriter/supabaseProjectAdminWriter';
-export type { ProjectSettings, TextOverrides } from './adapters/supabase/adminWriter/supabaseSettingsAdminWriter';
+export type {
+  ProjectSettings,
+  SaveAppSettingsOutcome,
+  SaveSettingsOutcome,
+  TextOverrides
+} from './adapters/supabase/adminWriter/supabaseSettingsAdminWriter';
 export type { NominationName } from './adapters/supabase/adminWriter/supabaseStructureAdminWriter';
 export { toPublicAssetUrl } from './adapters/supabase/utils/storageUrl';
 export type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
@@ -99,6 +153,21 @@ export type AdminWriter = SupabaseAdminWriter;
  */
 export function createAdminWriter(source: AdapterSource): SupabaseAdminWriter {
   return new SupabaseAdminWriter(resolveAdapterConfig(source));
+}
+
+/**
+ * Obtain the writer of the operations on accounts for one request. It has no project, so it works also on a request that names none.
+ * @param source - The request's `fetch` and `locals`, whose client is the request's own.
+ * @returns A writer nothing else holds a reference to.
+ */
+export function createAccountAdminWriter({
+  fetch,
+  locals
+}: {
+  fetch: Fetch;
+  locals: { supabase: SupabaseClient<SupabaseDatabase> };
+}): SupabaseAccountAdminWriter {
+  return new SupabaseAccountAdminWriter(resolveAdapterConfig({ fetch, client: locals.supabase, projectId: null }));
 }
 
 /**

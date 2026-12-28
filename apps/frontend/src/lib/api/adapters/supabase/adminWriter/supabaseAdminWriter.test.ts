@@ -840,7 +840,17 @@ describe('SupabaseAdminWriter', () => {
       mockSupabase._bucket.upload.mockResolvedValue({ data: null, error: { message: 'denied' } });
       const file = new File(['x'], 'portrait.png', { type: 'image/png' });
       await expect(writer.uploadEntityImage('candidate', ENTITY, file, VERSION)).resolves.toEqual({ type: 'failure' });
-      expect(mockSupabase.rpc).not.toHaveBeenCalled();
+      expect(mockSupabase.rpc).not.toHaveBeenCalledWith('update_entity_properties', expect.anything());
+    });
+
+    it('answers storage-full when the account has no room for the image, and writes nothing', async () => {
+      mockSupabase._bucket.upload.mockResolvedValue({ data: null, error: { message: 'denied' } });
+      mockSupabase.rpc.mockResolvedValue({ data: false, error: null });
+      const file = new File(['x'], 'portrait.png', { type: 'image/png' });
+      await expect(writer.uploadEntityImage('candidate', ENTITY, file, VERSION)).resolves.toEqual({
+        type: 'storage-full'
+      });
+      expect(mockSupabase.rpc.mock.calls).toEqual([['storage_has_room', { p_project: PROJECT_ID, p_bytes: 1 }]]);
     });
   });
 
@@ -1307,6 +1317,18 @@ describe('SupabaseAdminWriter', () => {
         );
         expect(result).toEqual({ type: 'failure' });
         expect(JSON.stringify(records)).not.toContain('/project/branding/');
+      });
+
+      it('answers storage-full when the account has no room for the file', async () => {
+        mockSupabase._bucket.upload.mockResolvedValue({ data: null, error: { message: 'denied' } });
+        mockSupabase.rpc.mockResolvedValue({ data: false, error: null });
+        await expect(
+          writer.uploadBrandingObject({ path: OWN, bytes: BYTES, contentType: 'image/png' })
+        ).resolves.toEqual({ type: 'storage-full' });
+        expect(mockSupabase.rpc).toHaveBeenCalledWith('storage_has_room', {
+          p_project: PROJECT_ID,
+          p_bytes: BYTES.byteLength
+        });
       });
 
       it("throws before any call for a path outside the project's branding prefix", async () => {

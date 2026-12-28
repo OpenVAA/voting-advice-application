@@ -280,6 +280,8 @@ describe('SupabaseProjectAdminWriter', () => {
         ['42501', 'forbidden'],
         ['P0002', 'not-found'],
         ['22023', 'invalid'],
+        ['OV108', 'project-limit'],
+        ['OV111', 'archived-limit'],
         ['OV106', 'failure']
       ])('answers %s as %s', async (code, type) => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
@@ -624,6 +626,29 @@ describe('SupabaseProjectAdminWriter', () => {
       ])('answers %s as %s', async (code, type) => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
         await expect(writer.getEnabledFeatures()).resolves.toEqual({ type });
+      });
+    });
+
+    describe('getAllowedFeatures', () => {
+      it("answers null when the adapter's project may use every feature", async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+        await expect(writer.getAllowedFeatures()).resolves.toEqual({ type: 'success', features: null });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('project_allowed_features', { p_project_id: PROJECT_ID });
+      });
+
+      it('answers an empty list as success', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: [], error: null });
+        await expect(writer.getAllowedFeatures()).resolves.toEqual({ type: 'success', features: [] });
+      });
+
+      it('answers a value of another shape as failure', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: 'llm', error: null });
+        await expect(writer.getAllowedFeatures()).resolves.toEqual({ type: 'failure' });
+      });
+
+      it('answers an error as failure', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'x' } });
+        await expect(writer.getAllowedFeatures()).resolves.toEqual({ type: 'failure' });
       });
     });
 

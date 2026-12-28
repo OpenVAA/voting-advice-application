@@ -39,6 +39,17 @@ const REFUSAL_OUTCOMES = {
   parentUnconfirmed: 'parent-unconfirmed',
   confirmedUnder: 'confirmed-under',
   ownAuthority: 'own-authority',
+  primaryHost: 'primary-host',
+  projectLimit: 'project-limit',
+  archivedLimit: 'archived-limit',
+  featureNotAllowed: 'feature-not-allowed',
+  keyReused: 'key-reused',
+  invalidLabel: 'invalid-label',
+  reservedLabel: 'reserved-label',
+  noTenantZone: 'no-tenant-zone',
+  noPlan: 'no-plan',
+  protectedElection: 'protected-election',
+  contestantLimit: 'contestant-limit',
   duplicate: 'duplicate',
   forbidden: 'forbidden',
   invalid: 'invalid',
@@ -78,6 +89,63 @@ export function reportRpcFailure(call: string, code: string | undefined): void {
  */
 export function reportAnswerFailure(call: string, error: z.ZodError): { type: 'failure' } {
   return reportAnswerMismatch(ADMIN_ANSWER_PARSE_FAILURE_MESSAGE, call, error);
+}
+
+/**
+ * The checked answer of a read, or why there is none.
+ * @param call - The RPC, for the failure record.
+ * @param reply - The RPC's reply.
+ * @param schema - What its answer has to match.
+ * @param accepted - The refusals the read answers with an outcome of their own.
+ * @returns `success` with the answer, an accepted refusal, or a failure for any other error or an answer out of shape.
+ */
+export function checkedAnswer<TValue, TKey extends OutcomeRefusalKey = never>(
+  call: string,
+  { data, error }: { data: unknown; error: { code?: string } | null },
+  schema: z.ZodType<TValue>,
+  accepted: ReadonlyArray<TKey> = []
+): { type: 'success'; value: TValue } | { type: RefusalType<TKey> } | { type: 'failure' } {
+  if (error) {
+    reportRpcFailure(call, error.code);
+    return rpcRefusalOf(error, accepted);
+  }
+  const parsed = schema.safeParse(data);
+  return parsed.success ? { type: 'success', value: parsed.data } : reportAnswerFailure(call, parsed.error);
+}
+
+/**
+ * The outcome of a write whose reply is empty.
+ * @param call - The RPC, for the failure record.
+ * @param error - The write's error.
+ * @param accepted - The refusals the write answers with an outcome of their own.
+ * @returns `success`, an accepted refusal or a failure.
+ */
+export function emptyReplyOutcome<TKey extends OutcomeRefusalKey>(
+  call: string,
+  error: { code?: string } | null,
+  accepted: ReadonlyArray<TKey>
+): { type: 'success' } | { type: RefusalType<TKey> } | { type: 'failure' } {
+  if (!error) return { type: 'success' };
+  reportRpcFailure(call, error.code);
+  return rpcRefusalOf(error, accepted);
+}
+
+/**
+ * The outcome of a write of one row, which row-level security answers with no row when the caller may not make it.
+ * @param call - The table and operation, for the failure record.
+ * @param rows - The rows written.
+ * @param error - The write's error.
+ * @param accepted - The refusals the write answers with an outcome of their own.
+ * @returns `success`, `not-changed` for no row, an accepted refusal or a failure.
+ */
+export function rowWriteOutcome<TKey extends OutcomeRefusalKey>(
+  call: string,
+  rows: ReadonlyArray<unknown> | null,
+  error: { code?: string } | null,
+  accepted: ReadonlyArray<TKey>
+): { type: 'success' } | { type: 'not-changed' } | { type: RefusalType<TKey> } | { type: 'failure' } {
+  if (error) return emptyReplyOutcome(call, error, accepted);
+  return rows?.length === 1 ? { type: 'success' } : { type: 'not-changed' };
 }
 
 /**

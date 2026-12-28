@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 34-table PostgreSQL schema with JSONB localization, 116 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 123 files planning 5644 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 45-table PostgreSQL schema with JSONB localization, 117 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 132 files planning 6123 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -10,21 +10,21 @@ targets:
 
 ## Backend Overview
 
-Supabase backend with a PostgreSQL schema of 25 tables in `public` and 9 in `private`, multi-tenant
+Supabase backend with a PostgreSQL schema of 25 tables in `public` and 20 in `private`, multi-tenant
 via accounts and projects. `auth.users` carries one trigger of the project's, `sync_identity_match_value`,
 which keeps `private.identity_match_values` (the `identity_match_value` of each account's app metadata,
 indexed for `identity_account_find`); the project adds no index to an `auth` table, which hosted
 Supabase refuses.
 All content tables reference `projects` via `project_id` FK with `ON DELETE CASCADE`.
 
-Every count in this section was measured on 2026-12-24; § _Freshness Record_ names the command behind
+Every count in this section was measured on 2026-12-27; § _Freshness Record_ names the command behind
 each. A count is a snapshot: re-run its command before relying on it.
 
 - JSONB localization for all user-facing text (name, short_name, info) using locale-keyed objects
 - GoTrue authentication; authority is rows of `public.grants` (four scopes, two roles), read by
   row-level security for `(SELECT auth.uid())` and projected into the JWT by the Access Token Hook for
   the frontend's app-entry gates
-- 116 RLS policies (101 in `public`, 15 in `storage`) enforcing tenant isolation
+- 117 RLS policies (101 in `public`, 16 in `storage`) enforcing tenant isolation
 - Nominations: an election's nomination shape (`nomination_shape`, four members) says which entity types it
   admits; an entity's editor writes the entity's whole set through `set_entity_nominations`
   (Schema Conventions § 7, RLS and Auth Patterns § 9)
@@ -32,13 +32,13 @@ each. A count is a snapshot: re-run its command before relying on it.
   whether each invited entity is confirmed and which nominations it holds, `claim_invitations`
   fulfils, and an open candidate or organization invitation is honoured only under a registration mode
   its project allows for that type (RLS and Auth Patterns § 10)
-- 5 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `support-notify`
+- 7 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify`, `voter-session`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 123 pgTAP files: 122 declare plans summing to 5644, and `00-helpers.test.sql` runs its 9 smoke tests
-  under `no_plan()` (110,756 lines in all; a run on a freshly reset database reads `Files=121, Tests=5599`)
-- Schema files: `apps/supabase/supabase/schema/` (53 SQL files, `000-enums.sql` through
+- 132 pgTAP files: 131 declare plans summing to 6123, and `00-helpers.test.sql` runs its 9 smoke tests
+  under `no_plan()` (117,728 lines in all; a run on a freshly reset database reads `Files=132, Tests=6132`)
+- Schema files: `apps/supabase/supabase/schema/` (64 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
-  `200` indexes, `3xx` auth, RLS and the audit triggers, `400` storage, `5xx` RPCs, `900` test helpers)
+  `200` indexes, `3xx` auth, RLS and the audit triggers, `400` storage, `5xx` RPCs, `600` the daily jobs, `900` test helpers)
 
 **The migrations are frozen: a schema change is appended, never edited in.** `supabase/schema/` is the
 hand-edited current view of the schema, organised by concern; `config.toml` sets
@@ -268,6 +268,13 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      folder `<project_id>/<table>/<id>/`, and is no longer referenced by the new row
      (`referenced_storage_paths (to_jsonb (NEW))`) -- 162.1 D-20. Stored paths are written by the
      entity's editor, so all three limits are load-bearing.
+   - Deleting a project is one step of its own: its `cleanup_storage_on_delete` trigger asks for every
+     object in the project's folder, whatever its name, and the entity triggers stand aside for rows its
+     cascade deletes. The daily `pg_cron` job in `600-scheduled-clean-up.sql` asks again for what is left.
+     `99n-deleted-project-clean-up.test.sql`.
+   - Its `note_users_on_delete` trigger (BEFORE DELETE, while the grants still exist) notes the project's
+     people in `private.user_removals`; a daily job deletes from `auth.users` those still without a grant
+     or an open invitation 30 days later. `309-user-removals.sql`, `99o-left-over-accounts.test.sql`.
    - Source: individual schema files; cleanup triggers in `400-storage.sql`.
 
 9. **Indexing strategy**: Add these indexes for every new content table:
@@ -483,7 +490,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `admin_link_request`, `admin_mailing_audience`, `admin_mailing_start`, `admin_recovery_link_release`, `admin_recovery_link_request`,
      `admin_request_notice_claim`, `delete_storage_object`, `email_confirmation_release`,
      `email_confirmation_request`, `email_invitation_hold`, `identity_account_find`,
-     `identity_entity_find_or_create`, `identity_identifiers_store`, `identity_provider_entity_types`, the six `invitation_*` helpers, `mail_allowance_left`,
+     `identity_entity_find_or_create`, `identity_identifiers_store`, `identity_provider_entity_types`, the six `invitation_*` helpers, `mail_allowance`, `mail_allowance_left`,
      `mail_allowance_take`, `mailing_claim`, `mailing_record`,
      `purge_support_tickets`, `recovery_link_request` and the three
      `support_ticket_*` notification functions). Two of the six `invitation_*` helpers,
@@ -529,9 +536,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      reaches**. The frontend adapter calls it when the caller can read no `app_settings` row of a
      project that is closed for voters, which is the normal state while contestants register, and the
      analytics relay reads the analytics values through it for every project, open or closed. It
-     answers one `jsonb` object holding exactly seven settings values, `access.contestantApp`,
+     answers one `jsonb` object holding exactly eight settings values, `access.contestantApp`,
      `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`,
-     `analytics.enabled`, `analytics.consentMode` and `analytics.visitIdMode`, each as stored when its
+     `analytics.enabled`, `analytics.consentMode`, `analytics.visitIdMode` and `footer.showCredit`, each as stored when its
      shape is one the frontend's parse accepts and otherwise the string `"invalid"`; and a
      `customization` object holding exactly the ten branding members of the `customization` column,
      `theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`,
@@ -832,6 +839,16 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        Unreachable under today's matrix (no role revokes its own level), so
        `91-revoke-grant.test.sql` proves it with `grant_role_permissions` replaced inside its
        transaction. No adapter maps it yet.
+     - **`OV108` to `OV111` and `OV114` belong to accounts**: a project over its account's `max_projects`
+       (`OV108`), an archived one over its `max_archived_projects` (`OV111`) and a feature outside its
+       `allowed_features` (`OV109`), all raised by `enforce_project_account_rules` on
+       `public.projects` (`308-account-limits.sql`) for every writer, and a `set_up_account` key
+       reused with other arguments (`OV110`, `524-account-rpcs.sql`), and a suspension that spares an account
+       with a protected election (`OV114`, `suspend_account` with `p_spare_protected`). `99p-account-operations.test.sql`.
+     - **`OV112` and `OV113` belong to plans**: more contestants than the project's limit, by an entity
+       write or by a write of `app_settings.settings` that serves an entity type anew (`114-entitlements.sql`),
+       and extras for a project without a plan (`set_project_extras`, `528-plan-rpcs.sql`).
+       `99u-plans-and-limits.test.sql`.
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and
        raises `42501` on a shortfall. A function that writes under invoker rights and reports success
        must do the same.
@@ -1241,30 +1258,38 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
 13. **The audit log: two kinds of row, one writer for each** (`110-admin-audit-log.sql`, the policy in
     `302-rls.sql`, the writer and its triggers in `307-audit-triggers.sql`).
     - **An entity row** (`entity_type` and `entity_id` set, a project always) records an administrator's
-      action on a contestant, one of the 23 actions of `admin_audit_log_action_check`. Its writers are
+      action on a contestant, one of the actions of `admin_audit_log_action_check`. Its writers are
       `private.audit_record` (the caller as actor) and `private.audit_record_as` (a named actor), in
       `507`. `fields` holds column names.
     - **A row without an entity** records an action on a project's people, the project, its hosts or its
-      settings, or a support ticket, one of the 21 actions of `admin_audit_log_scope_action_check`
+      settings, an account, or a support ticket, one of the actions of `admin_audit_log_scope_action_check`
       (`grant.*`, `invitation.insert` / `.delete`, `project.create` / `.status` / `.open` / `.features` /
       `.locales` / `.delete`, `domain.*`, `settings.write`, `customization.write`, `contact.opt_in`,
-      `support.*`). Its one writer is `private.audit_append(p_actor, p_project_id,
+      `support.*`, `nominations.compare`, `account.create` / `.rename` / `.limits`, `suspension.add` /
+      `.lift`, `template.publish` / `.withdraw`, `project.plan`, `project.extras`). Its one writer is `private.audit_append(p_actor, p_project_id,
       p_account_id, p_action, p_fields, p_details, p_subject_user_id)`, SECURITY DEFINER with no
       authority check, so EXECUTE is revoked from `PUBLIC`, `anon`, `authenticated` and `service_role`
       by name. A row with no project is an account's (`account_id`) or the deployment's (neither).
       `details` is a JSON object built from named columns and never holds an address.
+    - **`actor_scope`** says for whom the actor of either kind of row acted, `deployment`, `account` or
+      `project`, as the trigger `record_actor_scope` (`524`) found it at the write. Show an actor's address
+      through `private.shown_actor_email(user, scope, account, viewer)`, never by the grants held now.
     - **Who reads** (one SELECT policy, four arms): an entity row with `project.edit_entities`; a project
       row without an entity with `project.manage_editors` (so a project editor reads none: those rows
       name who was given or lost access); an account's row with `account.manage_admins` on it; a row with
       neither only a global admin. `anon` holds no privilege; `service_role` holds SELECT only.
-    - **What writes the rows without an entity.** Four AFTER triggers, each named `record_audit`, record
+    - **What writes the rows without an entity.** Six AFTER triggers, each named `record_audit`, record
       every write whichever path it takes (RPC, a direct write under RLS, the service role, the owner):
       `projects` (`project.create`, `project.status`, `project.open`, `project.features`, `project.locales`,
       `project.delete`: an account's row, none when the account is deleted), `project_domains` (`domain.insert`,
       `domain.primary`, `domain.verify`, `domain.unverify`, `domain.delete`; a move to another project, a
       new host or a new kind is a `domain.delete` on the old project and a `domain.insert` on the new),
       `invitations` (`invitation.insert`, `invitation.delete`) and
-      `app_settings` (`settings.write`, `customization.write`, fields = the changed top-level keys). So a
+      `app_settings` (`settings.write`, `customization.write`, fields = the changed top-level keys), and in
+      `308-account-limits.sql` `accounts` (`account.create`, `account.rename`) and `private.suspensions`
+      (`suspension.add`, `suspension.lift`). The other actions are written by the functions that make the
+      change: `set_account_limits`, `set_project_plan`, `set_project_extras`, the two template functions,
+      the support, access and invitation functions and `nominations.compare`'s. So a
       project created through `create_project` leaves two `project.create` rows (the project's, and an
       account's row with the project's id in `details` that outlives the project) and a `settings.write` row, and
       so does `create_test_data()` in every pgTAP file: a test that counts a project's audit rows must
@@ -1307,7 +1332,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
 ## Service Patterns
 
 1. **Edge Function pattern**: 5 Edge Functions in `apps/supabase/supabase/functions/`:
-   `account-access`, `contestant-admin`, `identity-callback`, `mass-mail` and `support-notify`. No function decides authority in
+   `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify` and `voter-session`. No function decides authority in
    TypeScript and none reads the token's `grants` claim.
    - **A function that acts for a signed-in caller asks `public.user_can` through the caller's OWN
      token**, via `apps/supabase/supabase/functions/_shared/callerAuthority.ts`
@@ -1320,10 +1345,13 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      client, `secretClient()` from `functions/_shared/clients.ts`, for privileged operations. The
      module lives in `functions/_shared/`, so every function that gates on the caller imports the one
      copy.
-   - `account-access`: ANONYMOUS by design for four of its five operations (called with the anon
-     key and no user token); the fifth, `confirm-address`, takes the caller's OWN access token and
-     acts for that account alone. It decides no authority in TypeScript either: it asks the
-     database. One `POST` endpoint, every body carrying `operation` and `project_id`, but one: a
+   - `account-access`: ANONYMOUS by design for four of its six operations (called with the anon
+     key and no user token); `confirm-address` takes the caller's OWN access token and
+     acts for that account alone, and `mail-admin-invitation` takes it too, names an `invitation_id` and
+     no project, and mails that invitation when `admin_invitation_mail_request` admits the caller. It decides no authority in TypeScript either: it asks the
+     database. One `POST` endpoint, every body carrying `operation` and `project_id`, but two:
+     `mail-admin-invitation`, which is served as the deployment in both modes and answers `sent`,
+     `limited` (a limit holds the mail back for now), `inactive` (the account is suspended) or `refused`, its mail kind `adminAppInvitation`; and a
      `request-recovery` with `app: 'admin'` may omit `project_id`, and in host mode alone is then
      served as the deployment (`account-access/centralRecovery.ts`: the `access_caller_take_central`
      slot, `{ accepted: true }` before any work, `admin_recovery_link_request`, a recovery or sign-in link on
@@ -1386,9 +1414,13 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      another account holds (422 `email_exists`), outside these slots; that oracle is ACCEPTED as a
      residual (no auth hook runs before a user's own email change; a hosted project's per-IP limit
      on `/auth/v1/user` applies).
+   - `voter-session`: answers the FRONTEND SERVER ALONE, by the same header and secret as
+     `identity-callback`. Body `{ project_id }`; it calls the service-role-only
+     `start_voter_session` (114) and answers `{ admitted }`. The server calls it once per browser
+     session (`/api/voter-session`); the count refuses nobody before `private.elections_over`.
    - `identity-callback`: answers the FRONTEND SERVER ALONE. A request without the
      `x-identity-callback-secret` header, or with a value other than
-     `IDENTITY_CALLBACK_SERVER_SECRET` (constant-time compare, `serverCredential.ts`), is answered
+     `IDENTITY_CALLBACK_SERVER_SECRET` (constant-time compare, `_shared/serverCredential.ts`), is answered
      401 `refused` before the body, the configuration or the token is read. Body:
      `{ id_token, project_id (uuid, required), intent?, entity_type? }`; the project comes from the REQUEST
      and the function reads none from its environment. It verifies the JWE/JWT and, BEFORE any
@@ -1418,7 +1450,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      null, which removes them; `identity_identifiers_store` keeps the two in
      `private.identity_identifiers` instead. Every answer is one closed `result` (`requestContract.ts`):
      `created`, `found`, `no_entity`, `signed_in` (200, with `token`), `refused` (401),
-     `mode_not_allowed` (403), `no_account` (404), `invalid_token` (401), `bad_request` (400),
+     `mode_not_allowed` (403), `no_account` (404), `project_full` (409, for `OV112`), `invalid_token` (401), `bad_request` (400),
      `configuration` (500), `unavailable` (503). A request with `intent: 'sign_in'` creates
      nothing: after the token is verified it signs in only the account that already holds this
      identity's match value, answering `signed_in`, and answers `no_account` when there is none.
@@ -1445,7 +1477,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `mailing_record`, which asks for the next run. A claimed recipient is never sent to again: only a
      batch given back before any mail was tried returns to `waiting`. `DAILY_MAIL_ALLOWANCE` is read by
      `contestant-admin`; a mailing's start, an announcement's and a test copy take from one allowance per
-     project (`mail_allowance_take`).
+     project and, where set, the account's `max_daily_mails` over all its projects
+     (`mail_allowance_take`).
+   - `limit-notify`: called by the DATABASE ALONE, by the daily job `openvaa-ask-for-limit-notices`
+     (`schema/530-limit-notices.sql`), with the project id. It mails the admins of the project and of its
+     account when 80, 95 and 100 percent of a plan's limit is used, each once (`limit_notice_claim`,
+     `limit_notice_sent`, `limit_notice_failed`, service_role only).
    - `support-notify`: called by the DATABASE ALONE. The AFTER INSERT trigger `support_ticket_notify`
      on `public.support_tickets` calls `private.support_notify_enqueue` (owner-only), which queues one
      `pg_net` POST of `{"ticket_id": <uuid>}` (nothing else) to
@@ -1456,7 +1493,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `sb_secret_` key, not a JWT); the function itself answers 401 before reading the body unless a
      presented `apikey` or Bearer value equals, in constant time, one of `serviceRoleKeys()`
      (`apps/supabase/supabase/functions/_shared/apiKeys.ts`: the configured secret key and the legacy `SUPABASE_SERVICE_ROLE_KEY` when
-     set and different). The flow is `apps/supabase/supabase/functions/support-notify/notify.ts` (`handleNotify(readBody, deps)`, every
+     set and different). The flow is `handleNotice` of `apps/supabase/supabase/functions/_shared/claimedNotice.ts`, shared with `limit-notify` (every
      effect injected, no Deno import): claim through `support_ticket_claim_notification`
      (service_role only; `done` / `no-recipient` / `deferred` answered 200 as they are; `send` with
      recipients, ticket and `waiting`), log bound to the claim's `project_id`, the served gate
@@ -1518,12 +1555,17 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    FK violations. Deletion modes: prefix-based (LIKE prefix%), UUID list, external_id list.
    SECURITY INVOKER. Source: `501-bulk-operations.sql`.
 
-4. **Storage buckets**: `public-assets` (public=true, 500MiB) and `private-assets` (public=false,
-   500MiB).
+4. **Storage buckets**: `public-assets` (public=true, 20MiB) and `private-assets` (public=false,
+   20MiB).
    - Path convention: `{project_id}/{entity_type}/{entity_id}/filename.ext`.
    - Path convention, precisely: `{project_id}/{type segment}/{entity_id}/filename.ext`, where the
      type segment is the TABLE NAME (`candidates`, `elections`, `questions`, ... or `project`).
-   - 15 storage RLS policies, partitioned across exactly TWO mechanisms: **14** route their authority
+   - One RESTRICTIVE policy, `account_storage_limit` (INSERT), beside the 15 that grant: a file has to
+     fit in what the project's account may store, asked of `storage_has_room`. The Storage API makes a
+     probe insert with `metadata.contentLength` before it takes a file, so an upload past the limit is
+     refused before it is stored. It grants nothing, and the service role passes it
+     (`99s-account-usage-limits.test.sql`).
+   - 15 storage RLS policies that grant, partitioned across exactly TWO mechanisms: **14** route their authority
      question through `storage_path_can` -> `user_can`, and **1** -- `anon_select_public_assets` --
      routes through `storage_path_is_public`, because anon has no `auth.uid()`, so it holds no grant row
      and `user_can` denies it by construction. **None routes through neither.**
@@ -1593,7 +1635,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `apps/supabase/supabase/functions/identity-callback/flowConformance.test.ts` reads both files); it is read only for a request that carries the header, so an
      anonymous call is refused before any configuration is read. No `PUBLIC_PROJECT_ID` and no
      `SITE_URL`: the project is the request's, and the sign-in token is handed to the caller, not
-     mailed. The four mailing functions -- `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`
+     mailed. The five mailing functions -- `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`
      (always the sender's address). They also read the three mode variables, with a plain environment read,
      because which is required depends on the mode (`readProjectResolution`, `apps/supabase/supabase/functions/_shared/servedProject.ts`):
      `PROJECT_RESOLUTION` (unset, empty or `single`; `host`; any other value is unusable),
@@ -1679,16 +1721,16 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
 
 ## pgTAP Testing Conventions
 
-1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **121** files in
-   `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60`, `61` and `78`, with `00z`, `35a`, the five `39a` to `39e`, `99a` to `99l`;
+1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **132** files in
+   `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60`, `61`, `78` and `99c`, with `00z`, `35a`, the five `39a` to `39e`, `99a` to `99v`;
    there is no file `13` and no `39`), in byte order of their names: `00-helpers` is the
    persistent-helper phase and runs its own smoke tests under `no_plan()`, `00z-invitation-link-witness`
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
-   in `.prettierignore` because it holds a psql `\ir`), and the other **120** declare plans summing to
-   **5590**, `00z` included (measured 2026-12-24). A run reports 5599: those plus the 9 `no_plan()` assertions of `00-helpers`. Run with
+   in `.prettierignore` because it holds a psql `\ir`), and the other **131** declare plans summing to
+   **6123**, `00z` included (measured 2026-12-27). A run reports 6132: those plus the 9 `no_plan()` assertions of `00-helpers`. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
-   `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (62)`.
+   `99p-account-operations.test.sql`, `plan (147)`; `07-rpc-security.test.sql` is `plan (47)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
      records it opens, so the rows an E2E run leaves there (no teardown removes them) do not redden
      it. For the per-file plans, read them from the files:
@@ -2241,7 +2283,7 @@ migrations and `seed.sql`:
 | planned pgTAP assertions | 5147 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
 | pgTAP run | `Files=108, Tests=5156`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
 | lines of the pgTAP files | 102,432 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
-| Edge Function directories | 5: `account-access`, `contestant-admin`, `identity-callback`, `mass-mail`, `support-notify` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
+| Edge Function directories | 7: `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify`, `voter-session` (beside `_shared` and `deno.json`) | `ls apps/supabase/supabase/functions` |
 
 The dated entries below keep the counts of their own dates. No other count was re-measured.
 
@@ -2530,3 +2572,18 @@ three Edge Function directories are `account-access`, `identity-callback` and
 **Updated 2026-12-24** (the review of v2.24, mail): an announcement of invitations is a mailing of the kind `announcement`, started by `admin_announcement_start` (521) and sent by `mass-mail`; `private.announcement_recipients` and its claim are gone. `00068_drop_resolve_email_variables.sql` drops the function of the retired `send-email`. The reveal answers `personal_identifiers`. pgTAP: 121 files, 5599 tests, PASS. No other count was re-measured.
 
 **Updated 2026-12-24** (the review of v2.24, the contestant list): `admin_contestant_ids` (508, migration 00064) answers every id a search of the contestant list finds, for the service role alone; `contestant-admin` asks it as the operation `matches`. pgTAP: 121 files, 5599 tests, PASS. No other count was re-measured.
+
+**Updated 2026-12-27** (account limits and extras by key): `00081_account_limits_by_key.sql` keeps an account's limits as one `limits` object, adds `create_account` and `admin_audit_log.actor_scope`, gives `admin_contestant_account` a `p_actor` and `suspend_account` a `p_spare_protected` (`OV114`) and renames `user_removals`, `remove_left_over_users`, `delete_account_invitation`, the answers of `subdomain_availability` and the mailing refusal `inactive`. `00082_extras_by_key.sql` adds `private.project_extras`, the `p_key` of `set_project_extras`, `extras` of `project_entitlements` and `footer.showCredit` of `get_public_app_settings`, holds saved settings to the contestant limit (`OV112`), and names the feature `identity_provider`. All counts of Backend Overview were measured on this date:
+
+| Statement | Value | Command |
+|---|---|---|
+| tables in the applied `public` and `private` schemas | 25 and 20 | `select table_schema, count(*) from information_schema.tables where table_schema in ('public','private') and table_type = 'BASE TABLE' group by 1` |
+| `CREATE TABLE` statements in the schema files | 45 | `grep -h "^CREATE TABLE" apps/supabase/supabase/schema/*.sql \| wc -l` |
+| policies in `public` and in `storage` | 101 and 16, 117 in all; 117 `CREATE POLICY` in the schema files | `select schemaname, count(*) from pg_policies where schemaname in ('public','storage') group by 1`; `grep -h "^CREATE POLICY" apps/supabase/supabase/schema/*.sql \| wc -l` |
+| members of `grant_permission` | 23 | `pg_enum` joined to `pg_type` |
+| schema files | 64 | `ls apps/supabase/supabase/schema \| wc -l` |
+| migration files, applied migrations | 82, 82 | `ls apps/supabase/supabase/migrations \| wc -l`; `select count(*) from supabase_migrations.schema_migrations` |
+| pgTAP files | 132, 131 of them with a plan | `ls apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
+| planned pgTAP assertions | 6123 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
+| pgTAP run | `Files=132, Tests=6132`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
+| lines of the pgTAP files | 117,728 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |

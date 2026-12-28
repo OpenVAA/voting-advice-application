@@ -71,7 +71,7 @@ export async function contestantAdminResult<TResult extends object>(
  * @param error - The invocation error.
  * @returns The status, or undefined for a transport failure.
  */
-function httpStatusOf(error: unknown): number | undefined {
+export function httpStatusOf(error: unknown): number | undefined {
   if (typeof error !== 'object' || error === null || !('context' in error)) return undefined;
   const { context } = error;
   return typeof Response !== 'undefined' && context instanceof Response ? context.status : undefined;

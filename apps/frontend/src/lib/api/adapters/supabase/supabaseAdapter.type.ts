@@ -76,7 +76,7 @@ export interface SupabaseAdapterConfig extends AdapterConfig {
 }
 
 /**
- * What a data writer is constructed from: a {@link SupabaseAdapterConfig} whose project may be missing.
+ * What a data writer, or the writer of the operations on accounts, is constructed from: a {@link SupabaseAdapterConfig} whose project may be missing.
  */
 export type DataWriterConfig = Omit<SupabaseAdapterConfig, 'projectId'> & {
   /** The request's or the page's project, or `null` where none is named, as on the central host's login and password pages. A writer with a `null` project serves the session methods and the two requests that name no project, the claim of admin invitations and the Admin App password recovery; its project-scoped methods throw. */

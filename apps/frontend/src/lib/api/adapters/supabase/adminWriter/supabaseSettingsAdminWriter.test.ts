@@ -136,6 +136,7 @@ describe('saving settings', () => {
     ['42501', 'forbidden'],
     ['22023', 'invalid'],
     ['23514', 'invalid'],
+    ['OV112', 'contestant-limit'],
     ['XX000', 'failure']
   ])('answers %s as %s', async (code, type) => {
     const { writer } = writerAnswering({ code });
