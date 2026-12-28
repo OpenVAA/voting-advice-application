@@ -114,7 +114,7 @@ export function semanticDiff(input: SemanticDiffInput): Array<SemanticChange> {
 }
 
 /**
- * The texts a save rewords: those whose stored non-empty text differs, or is cleared, in a project locale the form carries. A person is asked about a new wording of an answered question, but the database does not refuse it, so that a program can make it after a preview.
+ * The texts a save rewords: those whose stored non-empty text differs, or is cleared, in a project locale the form carries. The database asks a person to confirm a new wording of an answered question, and lets a program make it after a preview.
  * @param before - The question as stored.
  * @param after - The form's contents.
  * @param locales - The project's locales, the default first.

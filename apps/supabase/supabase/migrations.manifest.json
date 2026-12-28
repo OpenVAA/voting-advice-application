@@ -351,7 +351,7 @@
     },
     {
       "file": "00087_content_rules.sql",
-      "sha256": "d03c6496abdeb938aa53b7af62d6f3b37e98900fc59a5ca5c99138ba2ae11eea"
+      "sha256": "e5fd3830c0f59afdd9eadc15fd810bb36757bfff9fa394194fd9c91e2f12ca6d"
     },
     {
       "file": "00088_connected_program_reading.sql",

@@ -364,7 +364,6 @@ export function semanticConfirmation(rows: ReadonlyArray<PlanningRow>, input: Pl
     const wording = wordingChanges(storedEditorRow, model, locales);
     if (!needsConfirmation({ changes, wording }, counts ? counts.candidates + counts.organizations : null)) continue;
     planned.row.confirm = { changes, wording, counts } satisfies QuestionConfirmation;
-    planned.meaningChanged = changes.length > 0;
   }
 }
 
@@ -393,5 +392,4 @@ function categoryTypeConfirmation(planned: PlanningRow, { stored, counts }: Plan
     wording: [],
     counts: total
   } satisfies QuestionConfirmation;
-  planned.meaningChanged = true;
 }

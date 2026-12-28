@@ -227,6 +227,7 @@ INSERT INTO
     category_id,
     type,
     name,
+    info,
     choices,
     custom_data,
     election_ids
@@ -238,6 +239,7 @@ VALUES
     'ffffffff-0000-0000-0000-000000000001',
     'singleChoiceOrdinal',
     '{"en": "Q", "fi": "K"}',
+    NULL,
     '[{"id": "a", "label": "Yksi", "normalizableValue": 1}, {"id": "b", "label": {"en": "Two", "fi": "Kaksi"}, "normalizableValue": 2}]',
     '{"info": "x"}',
     NULL
@@ -248,6 +250,7 @@ VALUES
     'ffffffff-0000-0000-0000-000000000001',
     'number',
     '{"en": "Q", "fi": "K"}',
+    '{"en": "Background"}',
     NULL,
     '{"min": 0, "max": 10}',
     jsonb_build_array(test_id ('election_a'), 'other')
@@ -279,9 +282,9 @@ VALUES
   (
     1,
     21,
-    $$name = '{"en": "Other", "fi": "Muu"}', custom_data = '{"info": "y"}', required = false$$,
+    $$short_name = '{"en": "Other", "fi": "Muu"}', custom_data = '{"info": "y"}', required = false$$,
     false,
-    'its name, description and entry settings'
+    'its short name and entry settings'
   ),
   (
     2,
@@ -366,6 +369,34 @@ VALUES
     $$category_id = 'ffffffff-0000-0000-0000-000000000002'$$,
     true,
     'a move to a category of another type'
+  ),
+  (
+    14,
+    21,
+    $$name = '{"en": "Other", "fi": "Muu"}'$$,
+    true,
+    'a new wording'
+  ),
+  (
+    15,
+    21,
+    $$info = '{"en": "Background", "fi": "Tausta"}'$$,
+    false,
+    'a background where there was none'
+  ),
+  (
+    16,
+    22,
+    $$info = '{"en": "Other"}'$$,
+    true,
+    'a new wording of its background'
+  ),
+  (
+    17,
+    22,
+    $$info = '{"en": "Background", "fi": "Tausta"}'$$,
+    false,
+    'an added translation of its background'
   );
 
 SELECT
@@ -451,7 +482,7 @@ SELECT
 
 SELECT
   throws_ok (
-    'SELECT private.require_answer_change_confirmed()',
+    'SELECT private.require_answer_change_confirmed(true)',
     '42501',
     NULL,
     'RULES: the confirmation is not the caller''s to ask about'
@@ -462,10 +493,19 @@ SELECT
 
 SELECT
   throws_ok (
-    'SELECT private.require_answer_change_confirmed()',
+    'SELECT private.require_answer_change_confirmed(true)',
     'OV020',
     NULL,
     'RULES: a connected program cannot confirm for its user'
+  );
+
+SELECT
+  pg_temp.confirm (false);
+
+SELECT
+  lives_ok (
+    'SELECT private.require_answer_change_confirmed(false)',
+    'RULES: a connected program needs no confirmation for a new wording, which its preview warned of'
   );
 
 SELECT
@@ -483,6 +523,74 @@ SELECT
     '00000',
     'RULES: the owner''s own write is not asked'
   );
+
+--------------------------------------------------------------------------------
+-- A scope names what the project has
+--------------------------------------------------------------------------------
+SELECT
+  is (
+    test_sqlstate_as (
+      'admin_a',
+      format(
+        $$UPDATE public.%s SET %s = jsonb_build_array(%L) WHERE id = %L$$,
+        s.collection,
+        s.field,
+        s.id,
+        s.row
+      )
+    ),
+    s.answer,
+    format(
+      'RULES: %s of %s in %s',
+      s.what,
+      s.collection,
+      s.field
+    )
+  )
+FROM
+  (
+    VALUES
+      (
+        'questions',
+        'election_ids',
+        test_id ('election_a')::text,
+        'ffffffff-0000-0000-0000-000000000012',
+        '00000',
+        'an own id'
+      ),
+      (
+        'questions',
+        'election_ids',
+        test_id ('election_b')::text,
+        'ffffffff-0000-0000-0000-000000000012',
+        '23503',
+        'the id of another project'
+      ),
+      (
+        'questions',
+        'constituency_ids',
+        'none',
+        'ffffffff-0000-0000-0000-000000000012',
+        '23503',
+        'an unknown id'
+      ),
+      (
+        'question_categories',
+        'election_ids',
+        'none',
+        'ffffffff-0000-0000-0000-000000000001',
+        '23503',
+        'an unknown id'
+      ),
+      (
+        'question_categories',
+        'constituency_ids',
+        test_id ('constituency_a')::text,
+        'ffffffff-0000-0000-0000-000000000001',
+        '00000',
+        'an own id'
+      )
+  ) AS s (collection, field, id, row, answer, what);
 
 --------------------------------------------------------------------------------
 -- A scope shortened by a delete
@@ -595,6 +703,72 @@ SELECT
     ),
     '00000',
     'RULES: and starts where it is on'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        j.author
+      FROM
+        public.admin_jobs j
+      WHERE
+        j.job_id = 'j1'
+    ),
+    (
+      SELECT
+        u.email::text
+      FROM
+        auth.users u
+      WHERE
+        u.id = test_user_id ('admin_a')
+    ),
+    'RULES: a job carries the address of the user who started it, whatever the insert says'
+  );
+
+SELECT
+  is (
+    test_sqlstate_as (
+      'admin_a',
+      $$UPDATE public.admin_jobs SET author = 'other@example.com', progress = 0.5 WHERE job_id = 'j1'$$
+    ),
+    '00000',
+    'RULES: an update of a started job that names another author is accepted'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        j.progress
+      FROM
+        public.admin_jobs j
+      WHERE
+        j.job_id = 'j1'
+    ),
+    0.5::real,
+    'RULES: and is written'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        j.author
+      FROM
+        public.admin_jobs j
+      WHERE
+        j.job_id = 'j1'
+    ),
+    (
+      SELECT
+        u.email::text
+      FROM
+        auth.users u
+      WHERE
+        u.id = test_user_id ('admin_a')
+    ),
+    'RULES: and no update changes it'
   );
 
 SELECT

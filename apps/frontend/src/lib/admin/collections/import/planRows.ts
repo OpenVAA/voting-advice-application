@@ -17,7 +17,6 @@ import type { ImportItem } from './importValues';
  * - `stored`: the stored item with its version, absent for a create.
  * - `merged`: the item after the merge, which a collection's own rules may complete.
  * - `cleared`: the values the clear token removed.
- * - `meaningChanged`: set by the rules on a row to confirm whose change the database refuses unless the write says it was confirmed.
  * - `recordPairs`: for each list of records the rules merged, the place of each record among the stored ones.
  */
 export type PlanningRow = {
@@ -28,7 +27,6 @@ export type PlanningRow = {
   stored?: ImportStoredItem;
   merged: ImportItem;
   cleared: ReadonlyArray<string>;
-  meaningChanged?: boolean;
   recordPairs?: RecordPairs;
 };
 

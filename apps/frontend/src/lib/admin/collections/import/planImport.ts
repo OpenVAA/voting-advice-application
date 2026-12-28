@@ -61,7 +61,7 @@ export type ImportRules = {
    */
   complete?: (rows: Array<PlanningRow>) => Array<PlanningRow>;
   /**
-   * Set `confirm` on the rows that need it, and `meaningChanged` on those the write must state as confirmed, once every row has its outcome.
+   * Set `confirm` on the rows whose change the database refuses unless the write says it was confirmed, once every row has its outcome.
    * @param rows - Every row.
    */
   confirm?: (rows: ReadonlyArray<PlanningRow>) => void;
@@ -386,7 +386,7 @@ function buildCommit(
     },
     ...(ownVersions?.(planned) ?? [])
   ]);
-  const confirmed = touched.filter(({ meaningChanged }) => meaningChanged).map(({ row }) => row.externalId);
+  const confirmed = touched.filter(({ row }) => row.confirm).map(({ row }) => row.externalId);
   return { items, versions, confirmed };
 }
 

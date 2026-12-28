@@ -299,6 +299,7 @@ describe('saveQuestionEdit', () => {
       status: 409,
       body: { type: 'changed', current, counts: { candidates: 7, organizations: 2 } }
     });
+    expect(writer.getQuestionAnswerCounts).toHaveBeenCalledOnce();
     expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
 
@@ -325,6 +326,7 @@ describe('saveQuestionEdit', () => {
     expect(writer.saveQuestion).toHaveBeenCalledWith(expect.anything(), expect.anything(), VERSION, {
       confirmed: false
     });
+    expect(writer.getQuestionAnswerCounts).toHaveBeenCalledOnce();
   });
 
   it('a semantic change with unknown counts unconfirmed → 409 confirm with counts null', async () => {
@@ -373,6 +375,7 @@ describe('saveQuestionEdit', () => {
       VERSION,
       { confirmed: true }
     );
+    expect(writer.getQuestionAnswerCounts).not.toHaveBeenCalled();
   });
 
   it('a change that leaves a published question lacking a translation, refused by the database → 422 notReady with its reasons', async () => {
@@ -403,14 +406,14 @@ describe('saveQuestionEdit', () => {
   it.each([
     ['answered', countsOf(2, 1), { candidates: 2, organizations: 1 }],
     ['uncounted', { type: 'failure' as const }, null]
-  ])('a new wording of an %s question unconfirmed → 409 confirm, no write', async (_, read, counts) => {
+  ])('a new wording of an %s question unconfirmed, refused by the database → 409 confirm', async (_, read, counts) => {
+    writer.saveQuestion.mockResolvedValue({ type: 'unconfirmed' });
     writer.getQuestion.mockResolvedValue({ type: 'success', question: storedText(), category: CATEGORIES[0] });
     writer.getQuestionAnswerCounts.mockResolvedValue(read);
     expect(await save(textModel({ name: { en: 'Tax policy', fi: 'Verot' } }))).toEqual({
       status: 409,
       body: { type: 'confirm', changes: [], wording: ['name'], counts }
     });
-    expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
 
   it('a text-only change of an unanswered question → only the changed columns, with the expected version', async () => {
@@ -478,13 +481,14 @@ describe('saveQuestionEdit', () => {
     writer.getQuestion
       .mockResolvedValueOnce({ type: 'success', question: storedText(), category: CATEGORIES[0] })
       .mockResolvedValueOnce({ type: 'success', question: current, category: CATEGORIES[0] });
-    writer.getQuestionAnswerCounts.mockResolvedValueOnce(countsOf(2, 1)).mockResolvedValueOnce(countsOf(4, 0));
+    writer.getQuestionAnswerCounts.mockResolvedValue(countsOf(4, 0));
     writer.saveQuestion.mockResolvedValue({ type: 'changed' });
     expect(await save(textModel({ name: { en: 'Tax policy', fi: 'Verot' } }), true)).toEqual({
       status: 409,
       body: { type: 'changed', current, counts: { candidates: 4, organizations: 0 } }
     });
     expect(writer.getQuestion).toHaveBeenCalledTimes(2);
+    expect(writer.getQuestionAnswerCounts).toHaveBeenCalledOnce();
   });
 
   it('a write refused as changed whose re-read finds no row → 404 refused not-found', async () => {

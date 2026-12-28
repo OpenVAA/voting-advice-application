@@ -1,14 +1,14 @@
 -- Content rules: what a signed-in user's write must satisfy beside the caller's permission
 --
 -- A permission says who may write; these rules say what may be written, whichever page, function or connected program writes it. Each is asked by a trigger on the table, so no caller can go around it:
--- - questions and question_categories: a change of what stored answers mean is confirmed, and a published one is complete (OV020, OV021)
--- - admin_jobs: a job of a feature the project has on (OV022)
+-- - questions and question_categories: a scope names what the project has (23503), a published one is complete (OV021), and a change of what stored answers mean, or of the wording they were given to, is confirmed (OV020)
+-- - admin_jobs: a job of a feature the project has on (OV022), whose author is the caller
 -- - projects: locales the deployment supports (OV023)
 --
 -- The first three bind a signed-in user, a connected program included. The service role and the owner are not bound, as seeds and tests write unfinished content.
 --
 -- Depends on:
--- - 103-questions.sql, 105-answers.sql, 108-admin-jobs.sql, 109-deployment-settings.sql, 100-tenancy.sql, 115-connected-programs.sql (private.current_program), 011-validation-functions.sql (private.blank_trimmed)
+-- - 103-questions.sql, 105-answers.sql, 108-admin-jobs.sql, 109-deployment-settings.sql, 100-tenancy.sql, 115-connected-programs.sql (private.current_program), 011-validation-functions.sql (private.blank_trimmed), 521-admin-mailing-rpcs.sql (private.project_locale_list)
 --------------------------------------------------------------------------------
 -- project_offered_locales: the locales a project offers, its default first
 --
@@ -18,7 +18,7 @@ CREATE OR REPLACE FUNCTION private.project_offered_locales (p_project_id uuid) R
 SET
   search_path = '' AS $$
   SELECT p.default_locale || array_remove(
-    COALESCE(p.locales, (SELECT s.supported_locales FROM private.deployment_settings s), '{}'::text[]),
+    COALESCE(private.project_locale_list(p.id), '{}'::text[]),
     p.default_locale
   )
   FROM public.projects p
@@ -120,9 +120,44 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- text_reworded: whether a stored text differs, or is cleared, in a locale it had text in
+--
+-- A plain string is the text of the project's default locale. A translation that was missing and is added is no rewording.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.text_reworded (
+  p_before jsonb,
+  p_after jsonb,
+  p_default_locale text
+) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM jsonb_each_text(
+      CASE jsonb_typeof(p_before) WHEN 'string' THEN jsonb_build_object(p_default_locale, p_before) WHEN 'object' THEN p_before ELSE '{}'::jsonb END
+    ) AS t (locale, text)
+    WHERE private.blank_trimmed(t.text) <> ''
+      AND private.blank_trimmed(t.text) IS DISTINCT FROM private.blank_trimmed(
+        CASE WHEN jsonb_typeof(p_after) = 'string' THEN CASE WHEN t.locale = p_default_locale THEN p_after #>> '{}' END ELSE p_after ->> t.locale END
+      )
+  );
+$$;
+
+--------------------------------------------------------------------------------
+-- question_reworded: whether an update of a question rewords what its stored answers were given to, its name or its background
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.question_reworded (p_old public.questions, p_new public.questions) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT private.text_reworded(p_old.name, p_new.name, p.default_locale) OR private.text_reworded(p_old.info, p_new.info, p.default_locale)
+  FROM public.projects p
+  WHERE p.id = p_old.project_id;
+$$;
+
+--------------------------------------------------------------------------------
 -- question_meaning_changed: whether an update of a question alters what its stored answers mean
 --
--- True for another type, a category of another type, a choice added or removed, a kept choice's text changed or cleared, a kept ordinal choice's value changed, another limit on the answers, or another scope of elections, constituencies or entity types. Choices are matched by id, so moving one is no change; adding a translation that was missing is none; an empty scope is the same as none, both meaning all. Names, descriptions and how an answer is entered never count. `semanticDiff.ts` in the Admin App lists the same changes one by one for the person who confirms them.
+-- True for another type, a category of another type, a choice added or removed, a kept choice's text changed or cleared, a kept ordinal choice's value changed, another limit on the answers, or another scope of elections, constituencies or entity types. Choices are matched by id, so moving one is no change; adding a translation that was missing is none; an empty scope is the same as none, both meaning all. A new wording is asked by question_reworded, and short names and how an answer is entered never count. `semanticDiff.ts` in the Admin App lists the same changes one by one for the person who confirms them.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.question_meaning_changed (p_old public.questions, p_new public.questions) RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
@@ -184,33 +219,61 @@ BEGIN
         p_new.type = 'singleChoiceOrdinal'
         AND private.json_number(o.choice -> 'normalizableValue') IS DISTINCT FROM private.json_number(n.choice -> 'normalizableValue')
       )
-      OR EXISTS (
-        SELECT 1
-        FROM jsonb_each_text(
-          CASE WHEN jsonb_typeof(o.choice -> 'label') = 'string' THEN jsonb_build_object(v_default_locale, o.choice -> 'label') ELSE COALESCE(o.choice -> 'label', '{}'::jsonb) END
-        ) AS t (locale, text)
-        WHERE private.blank_trimmed(t.text) <> ''
-          AND private.blank_trimmed(t.text) IS DISTINCT FROM private.blank_trimmed(
-            CASE WHEN jsonb_typeof(n.choice -> 'label') = 'string' THEN CASE WHEN t.locale = v_default_locale THEN n.choice ->> 'label' END ELSE n.choice -> 'label' ->> t.locale END
-          )
-      )
+      OR private.text_reworded(o.choice -> 'label', n.choice -> 'label', v_default_locale)
   );
 END;
 $$;
 
 --------------------------------------------------------------------------------
--- require_answer_change_confirmed: refuse an unconfirmed change of what stored answers mean
+-- require_answer_change_confirmed: refuse an unconfirmed change of an answered question
 --
--- A request confirms it with the header `x-openvaa-confirm: answers`. The confirmation is a person's, so a connected program is refused with or without it. SQLSTATE OV020.
+-- A person confirms it with the header `x-openvaa-confirm: answers`. A connected program has no person's confirmation to give, so it is refused a change of what the answers mean, `p_changes_meaning`, and let through with a new wording, which its preview has warned of (public.save_program_preview). SQLSTATE OV020.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.require_answer_change_confirmed () RETURNS void LANGUAGE plpgsql STABLE
+CREATE OR REPLACE FUNCTION private.require_answer_change_confirmed (p_changes_meaning boolean) RETURNS void LANGUAGE plpgsql STABLE
+SET
+  search_path = '' AS $$
+DECLARE
+  v_confirmed boolean;
+BEGIN
+  v_confirmed := CASE
+    WHEN private.current_program() IS NOT NULL THEN NOT p_changes_meaning
+    ELSE NULLIF(current_setting('request.headers', true), '')::jsonb ->> 'x-openvaa-confirm' IS NOT DISTINCT FROM 'answers'
+  END;
+  IF NOT v_confirmed THEN
+    RAISE EXCEPTION 'The change of an answered question is not confirmed'
+      USING ERRCODE = 'OV020';
+  END IF;
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- require_known_scope: refuse a scope that gains an id which is no election or constituency of the project
+--
+-- An unknown id already stored may stay. SQLSTATE 23503, as a foreign key would refuse it.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.require_known_scope (
+  p_project_id uuid,
+  p_before_elections jsonb,
+  p_elections jsonb,
+  p_before_constituencies jsonb,
+  p_constituencies jsonb
+) RETURNS void LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
 BEGIN
-  IF private.current_program() IS NOT NULL
-     OR NULLIF(current_setting('request.headers', true), '')::jsonb ->> 'x-openvaa-confirm' IS DISTINCT FROM 'answers' THEN
-    RAISE EXCEPTION 'The change alters what stored answers mean and is not confirmed'
-      USING ERRCODE = 'OV020';
+  IF EXISTS (
+    SELECT i.id FROM jsonb_array_elements(CASE jsonb_typeof(p_elections) WHEN 'array' THEN p_elections ELSE '[]'::jsonb END) AS i (id)
+    WHERE NOT COALESCE(p_before_elections @> i.id, false)
+    EXCEPT
+    SELECT to_jsonb(e.id) FROM public.elections e WHERE e.project_id = p_project_id
+  ) OR EXISTS (
+    SELECT i.id FROM jsonb_array_elements(CASE jsonb_typeof(p_constituencies) WHEN 'array' THEN p_constituencies ELSE '[]'::jsonb END) AS i (id)
+    WHERE NOT COALESCE(p_before_constituencies @> i.id, false)
+    EXCEPT
+    SELECT to_jsonb(c.id) FROM public.constituencies c WHERE c.project_id = p_project_id
+  ) THEN
+    RAISE EXCEPTION 'The scope names an election or a constituency that the project does not have'
+      USING ERRCODE = 'foreign_key_violation';
   END IF;
 END;
 $$;
@@ -218,9 +281,9 @@ $$;
 --------------------------------------------------------------------------------
 -- content_rule_question, content_rule_category: the rules on a question and on a category
 --
--- Completeness is asked first. Publishing needs everything publish_lacks asks for; a published row may keep a lack it already has, so content that was published incomplete can still be corrected, but may gain none. Publishing a category makes its published questions public, so each of them must be complete too: the reason `{"code": "questionsNotReady", "questionIds"}`. SQLSTATE OV021, with the reasons as DETAIL.
+-- The scope is asked first (require_known_scope), then completeness. Publishing needs everything publish_lacks asks for; a published row may keep a lack it already has, so content that was published incomplete can still be corrected, but may gain none. Publishing a category makes its published questions public, so each of them must be complete too: the reason `{"code": "questionsNotReady", "questionIds"}`. SQLSTATE OV021, with the reasons as DETAIL.
 --
--- Then a change of what stored answers mean must be confirmed: of an answered question itself, or of the type of a category that holds one. A scope that loses an election or a constituency because that is deleted is no such change: public.admin_delete_structure_row says so with `openvaa.scope_follows_delete`.
+-- Then a change of what stored answers mean, or of the wording they were given to, must be confirmed: of an answered question itself, or of the type of a category that holds one. A scope that loses an election or a constituency because that is deleted is no such change: public.admin_delete_structure_row says so with `openvaa.scope_follows_delete`.
 --
 -- SECURITY DEFINER, so an answer counts whether or not the writer may read it.
 --------------------------------------------------------------------------------
@@ -230,7 +293,10 @@ SET
 DECLARE
   v_locales text[];
   v_lacks jsonb;
+  v_changes_meaning boolean;
 BEGIN
+  PERFORM private.require_known_scope(NEW.project_id, OLD.election_ids, NEW.election_ids, OLD.constituency_ids, NEW.constituency_ids);
+
   IF NOT NEW.draft THEN
     v_locales := private.project_offered_locales(NEW.project_id);
     v_lacks := private.publish_lacks(to_jsonb(NEW), v_locales);
@@ -243,11 +309,12 @@ BEGIN
     END IF;
   END IF;
 
-  IF TG_OP = 'UPDATE'
-     AND current_setting('openvaa.scope_follows_delete', true) IS DISTINCT FROM 'true'
-     AND private.question_meaning_changed(OLD, NEW)
-     AND EXISTS (SELECT 1 FROM private.question_stored_answers(OLD.project_id, OLD.id)) THEN
-    PERFORM private.require_answer_change_confirmed();
+  IF TG_OP = 'UPDATE' AND current_setting('openvaa.scope_follows_delete', true) IS DISTINCT FROM 'true' THEN
+    v_changes_meaning := private.question_meaning_changed(OLD, NEW);
+    IF (v_changes_meaning OR private.question_reworded(OLD, NEW))
+       AND EXISTS (SELECT 1 FROM private.question_stored_answers(OLD.project_id, OLD.id)) THEN
+      PERFORM private.require_answer_change_confirmed(v_changes_meaning);
+    END IF;
   END IF;
   RETURN NULL;
 END;
@@ -262,6 +329,8 @@ DECLARE
   v_lacks jsonb;
   v_questions jsonb;
 BEGIN
+  PERFORM private.require_known_scope(NEW.project_id, OLD.election_ids, NEW.election_ids, OLD.constituency_ids, NEW.constituency_ids);
+
   IF NOT NEW.draft THEN
     v_locales := private.project_offered_locales(NEW.project_id);
     v_lacks := private.publish_lacks(to_jsonb(NEW), v_locales);
@@ -287,7 +356,7 @@ BEGIN
     CROSS JOIN LATERAL private.question_stored_answers(q.project_id, q.id) a
     WHERE q.category_id = NEW.id
   ) THEN
-    PERFORM private.require_answer_change_confirmed();
+    PERFORM private.require_answer_change_confirmed(true);
   END IF;
   RETURN NULL;
 END;
@@ -324,6 +393,28 @@ AFTER INSERT ON public.admin_jobs FOR EACH ROW WHEN (CURRENT_USER = 'authenticat
 EXECUTE FUNCTION private.content_rule_job ();
 
 --------------------------------------------------------------------------------
+-- set_job_author: a job is its caller's
+--
+-- A signed-in user's job carries the address of that user, whatever the insert says, and no update changes it. The owner and the service role give one of their own. SECURITY DEFINER because no API role reads auth.users.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.set_job_author () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    NEW.author := OLD.author;
+  ELSE
+    NEW.author := COALESCE((SELECT private.shown_email(u.email) FROM auth.users u WHERE u.id = (SELECT auth.uid())), '');
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER set_job_author
+BEFORE INSERT OR UPDATE ON public.admin_jobs FOR EACH ROW WHEN (CURRENT_USER = 'authenticated')
+EXECUTE FUNCTION private.set_job_author ();
+
+--------------------------------------------------------------------------------
 -- content_rule_locales: a project offers only locales the deployment supports
 --
 -- Asked of every writer, since the functions that write a project's locales run as the owner. A deployment that has stored no `supported_locales` is not checked. SQLSTATE OV023.
@@ -354,11 +445,15 @@ private.blank_locales (jsonb, text[]),
 private.publish_lacks (jsonb, text[]),
 private.added_lacks (jsonb, jsonb),
 private.json_number (jsonb),
+private.text_reworded (jsonb, jsonb, text),
+private.question_reworded (public.questions, public.questions),
 private.question_meaning_changed (public.questions, public.questions),
-private.require_answer_change_confirmed (),
+private.require_answer_change_confirmed (boolean),
+private.require_known_scope (uuid, jsonb, jsonb, jsonb, jsonb),
 private.content_rule_question (),
 private.content_rule_category (),
 private.content_rule_job (),
+private.set_job_author (),
 private.content_rule_locales ()
 FROM
   PUBLIC,

@@ -131,7 +131,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          author: string;
+          author?: string;
           created_at?: string;
           election_id?: string | null;
           end_status: string;

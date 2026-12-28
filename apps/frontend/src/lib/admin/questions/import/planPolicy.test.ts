@@ -418,7 +418,7 @@ describe('a semantic change to an answered question needs confirmation', () => {
     expect(result.summary).toMatchObject({ update: 1, confirm: 1 });
   });
 
-  it('asks for a new wording too, without stating a change of meaning in the commit', () => {
+  it('asks for a new wording too', () => {
     const result = plan([entry({ external_id: 'fx-q-text', name: { en: 'Who are you?' } })], [], {
       counts: { 'fx-q-text': { candidates: 3, organizations: 1 } }
     });
@@ -428,7 +428,7 @@ describe('a semantic change to an answered question needs confirmation', () => {
       counts: { candidates: 3, organizations: 1 }
     });
     expect(result.confirmSet).toEqual(['fx-q-text']);
-    expect(result.commit?.confirmed).toEqual([]);
+    expect(result.commit?.confirmed).toEqual(['fx-q-text']);
   });
 
   it('asks when the answers could not be counted, and not when there are none', () => {

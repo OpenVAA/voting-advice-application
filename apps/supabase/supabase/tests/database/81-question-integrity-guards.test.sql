@@ -1038,7 +1038,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+      $$UPDATE questions SET sort_order = 1, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
       (
         SELECT
           version
@@ -1079,7 +1079,7 @@ VALUES
     test_sqlstate_as (
       NULL,
       format(
-        $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+        $$UPDATE questions SET sort_order = 2, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
         (
           SELECT
             version
@@ -1100,7 +1100,7 @@ VALUES
     test_sqlstate_as (
       NULL,
       format(
-        $$UPDATE questions SET name = '{"en":"QS current"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+        $$UPDATE questions SET sort_order = 3, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
         (
           SELECT
             version
@@ -1196,12 +1196,12 @@ SELECT
     ARRAY[
       test_sqlstate_as (
         NULL,
-        $$UPDATE questions SET name = '{"en":"QS unversioned"}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$
+        $$UPDATE questions SET sort_order = 4 WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$
       ),
       test_sqlstate_as (
         NULL,
         format(
-          $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+          $$UPDATE questions SET sort_order = 5, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (
             SELECT
               version
@@ -1219,7 +1219,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$UPDATE questions SET name = '{"en":"QS null"}'::jsonb, updated_at = NULL WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+    $$UPDATE questions SET sort_order = 6, updated_at = NULL WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
     '22023',
     'questions: the version is required',
     'GUARD: a question update naming a NULL version is refused'
@@ -1235,7 +1235,7 @@ SELECT
       test_sqlstate_as (
         NULL,
         format(
-          $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+          $$UPDATE questions SET sort_order = 7, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (
             SELECT
               version
@@ -1276,7 +1276,7 @@ SELECT
       test_sqlstate_as (
         NULL,
         format(
-          $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+          $$UPDATE questions SET sort_order = 8, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (
             SELECT
               version
