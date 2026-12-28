@@ -2049,6 +2049,7 @@ export type TranslationKey =
   | 'adminApp.setup.done.message'
   | 'adminApp.setup.done.nested'
   | 'adminApp.setup.done.next'
+  | 'adminApp.setup.done.privacy'
   | 'adminApp.setup.done.questions'
   | 'adminApp.setup.done.workbook'
   | 'adminApp.setup.elections.add'

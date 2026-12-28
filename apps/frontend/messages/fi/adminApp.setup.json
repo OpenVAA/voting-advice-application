@@ -73,6 +73,7 @@
       "nested": "Valitse kullekin pienemmälle vaalipiirille se suurempi, johon se kuuluu.",
       "questions": "Kirjoita kysymykset ja julkaise ne.",
       "contestants": "Lisää puolueet ja ehdokkaat ehdokkuuksineen.",
+      "privacy": "Täytä, kuka vastaa henkilötiedoista. Äänestäjän ja ehdokkaan sovellusten tietosuojasivut nimeävät hänet.",
       "change": "Muuta vastauksia",
       "workbook": "Voit myös täyttää kaiken edellä mainitun yhdessä Excel-työkirjassa. Se on tehty tätä projektia varten: vie se, täytä se ja tuo se takaisin."
     },

@@ -98,6 +98,18 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
               {@render link('AdminAppContestants', 'adminApp.contestants.title')}
             </div>
           </li>
+          <li>
+            <div class="flex flex-col items-start">
+              <p>{t('adminApp.setup.done.privacy')}</p>
+              <Button
+                href={getRoute.current({ route: 'AdminAppSettingsGroup', group: 'privacy' })}
+                class="w-auto"
+                text={t('adminApp.settings.groups.privacy.title')}
+                icon="next"
+                iconPos="right"
+                data-testid="admin-setup-next-privacy" />
+            </div>
+          </li>
         </ol>
         <div class="flex flex-col items-start">
           <p>{t('adminApp.setup.done.workbook')}</p>

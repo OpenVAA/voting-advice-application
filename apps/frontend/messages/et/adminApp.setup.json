@@ -73,6 +73,7 @@
       "nested": "Vali iga väiksema valimisringkonna jaoks suurem, kuhu see kuulub.",
       "questions": "Kirjuta küsimused ja avalda need.",
       "contestants": "Lisa erakonnad ja kandidaadid koos kandideerimistega.",
+      "privacy": "Täida, kes vastutab isikuandmete eest. Valija ja kandidaadi rakenduste privaatsuslehed nimetavad teda.",
       "change": "Muuda vastuseid",
       "workbook": "Soovi korral võid kõik ülaltoodu täita ühes Exceli töövihikus. See on tehtud selle projekti jaoks: ekspordi see, täida ja impordi tagasi."
     },

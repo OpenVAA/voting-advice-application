@@ -73,6 +73,7 @@
       "nested": "Vælg for hver mindre valgkreds den større, som den er en del af.",
       "questions": "Skriv spørgsmålene, og udgiv dem.",
       "contestants": "Tilføj partierne og kandidaterne med deres opstillinger.",
+      "privacy": "Udfyld, hvem der er ansvarlig for personoplysningerne. Privatlivssiderne i vælgerens og kandidatens apps nævner dem.",
       "change": "Ret svarene",
       "workbook": "Du kan også udfylde alt det ovenstående i én Excel-projektmappe. Den er lavet til dette projekt: eksportér den, udfyld den, og importér den."
     },
