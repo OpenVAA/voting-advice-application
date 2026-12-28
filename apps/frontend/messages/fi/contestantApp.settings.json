@@ -1,5 +1,12 @@
 {
   "contestantApp.settings": {
+    "deleteAccount": {
+      "confirm": "Kyllä, poista tilini",
+      "error": "Tiliäsi ei voitu poistaa. Yritä uudelleen tai ota yhteyttä tukeen.",
+      "info": "Tämä poistaa kirjautumistilisi ja kaiken sen yhteyteen tallennetun. Julkinen profiilisi ja vastauksesi säilyvät, kunnes tämän vaalikoneen ylläpitäjä poistaa ne: pyydä sitä tuen kautta. Tätä ei voi perua.",
+      "start": "Poista tilini",
+      "title": "Poista tilisi"
+    },
     "emailDescription": "Käytämme tätä sähköpostia yhteydenottoon ja salasanan palauttamiseen. Se ei näy julkisessa profiilissasi.",
     "emailPendingInfo": "Tätä osoitetta ei ole vielä vahvistettu. Kunnes avaat linkin, jonka lähetimme siihen, kirjaudu pankkitunnuksilla.",
     "ingress": "Nämä asetukset vaikuttavat vain siihen, miten käytät tätä sovellusta. Mitään tänne antamiasi tietoja ei näytetä julkisesti.",

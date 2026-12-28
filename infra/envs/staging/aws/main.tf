@@ -84,6 +84,11 @@ module "frontend" {
   task_ceiling            = var.task_ceiling
   stop_timeout_seconds    = var.stop_timeout_seconds
   relay_rate_limit        = var.relay_rate_limit
+  managed_rules           = var.managed_rules
+  security_event_alarm    = var.security_event_alarm
+  log_bucket              = var.log_bucket
+  deletion_protection     = var.deletion_protection
+  llm                     = var.llm
   scheduled_floor_changes = var.scheduled_floor_changes
   log_retention_days      = var.log_retention_days
   debug_ingress_cidrs     = var.debug_ingress_cidrs

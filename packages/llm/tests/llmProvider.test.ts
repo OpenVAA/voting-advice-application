@@ -244,6 +244,7 @@ describe('LLMProvider', () => {
         messages: options.messages,
         allowSystemInMessages: false,
         temperature: undefined,
+        maxOutputTokens: 8000,
         maxRetries: 3
       });
 
@@ -295,6 +296,7 @@ describe('LLMProvider', () => {
         messages: options.messages,
         allowSystemInMessages: false,
         temperature: 0.7,
+        maxOutputTokens: 8000,
         maxRetries: 5
       });
     });
@@ -1512,6 +1514,50 @@ describe('LLMProvider', () => {
           total: 0.003
         });
       });
+    });
+  });
+
+  describe('limits', () => {
+    const schema = z.object({ name: z.string() });
+    const options = { schema, messages: [{ role: 'user' as const, content: 'Test' }] };
+
+    it("sends the configured output limit, and a call's own limit over it", async () => {
+      mockGenerateObject.mockResolvedValue({ object: { name: 'a' }, usage: makeUsage(10, 5) } as never);
+      provider = new LLMProvider({ ...mockProviderConfig, limits: { maxOutputTokens: 300 } });
+
+      await provider.generateObject(options);
+      await provider.generateObject({ ...options, maxOutputTokens: 50 });
+
+      expect(mockGenerateObject.mock.calls.map(([call]) => call.maxOutputTokens)).toEqual([300, 50]);
+    });
+
+    it('refuses a call once the token budget is used up, and reports each call without its text', async () => {
+      mockGenerateObject.mockResolvedValue({ object: { name: 'a' }, usage: makeUsage(100, 50) } as never);
+      const onCall = vi.fn();
+      provider = new LLMProvider({ ...mockProviderConfig, limits: { tokenBudget: 120, onCall } });
+
+      await provider.generateObject(options);
+      await expect(provider.generateObject(options)).rejects.toThrow('The token budget of this job is used up');
+
+      expect(mockGenerateObject).toHaveBeenCalledTimes(1);
+      expect(provider.cumulativeTokens).toBe(150);
+      expect(onCall.mock.calls.map(([record]) => record)).toEqual([
+        { model: 'gpt-4o-mini', outcome: 'success', inputTokens: 100, outputTokens: 50, latencyMs: expect.any(Number) },
+        { model: 'gpt-4o-mini', outcome: 'refused-budget', inputTokens: 0, outputTokens: 0, latencyMs: 0 }
+      ]);
+    });
+
+    it('reports a failed call, and a listener that throws fails nothing', async () => {
+      const onCall = vi.fn(() => {
+        throw new Error('listener');
+      });
+      provider = new LLMProvider({ ...mockProviderConfig, limits: { onCall } });
+      mockGenerateObject.mockRejectedValueOnce(new Error('network'));
+      await expect(provider.generateObject(options)).rejects.toThrow('network');
+      expect(onCall).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: 'error' }));
+
+      mockGenerateObject.mockResolvedValue({ object: { name: 'a' }, usage: makeUsage(1, 1) } as never);
+      await expect(provider.generateObject(options)).resolves.toMatchObject({ object: { name: 'a' } });
     });
   });
 });

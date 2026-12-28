@@ -1,5 +1,12 @@
 {
   "contestantApp.settings": {
+    "deleteAccount": {
+      "confirm": "Yes, delete my account",
+      "error": "Your account could not be deleted. Please try again or contact support.",
+      "info": "This removes your sign-in account and everything stored with it. Your public profile and answers stay until the organiser of this voting advice application removes them: ask them through Contact support. This cannot be undone.",
+      "start": "Delete my account",
+      "title": "Delete your account"
+    },
     "emailDescription": "We use this email to connect to you and for password reset. It will not be shown on your public profile.",
     "emailPendingInfo": "This address has not been confirmed yet. Until you open the link we sent to it, sign in with Bank ID.",
     "ingress": "These settings only affect the way you use this app. Any information you enter here will not be shown to the public.",

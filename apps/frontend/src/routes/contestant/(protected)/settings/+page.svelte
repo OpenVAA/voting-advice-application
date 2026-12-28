@@ -18,6 +18,10 @@ The signed-in user's own settings page: the account's address, which cannot be e
 - A failed save is announced as an alert.
 - A current password that is missing or wrong is said on its own field, which takes focus.
 - The message that the password could not be changed is an alert, and the line that it was changed a status message; both regions are always rendered.
+
+### Deleting the account
+
+- "Delete my account" shows a second button that confirms it, which takes focus, and Cancel. A confirmed deletion removes the account and signs the user out; a refusal is announced as an alert and the buttons stay.
 -->
 
 <script lang="ts">
@@ -40,7 +44,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
   ////////////////////////////////////////////////////////////////////
 
   const contestantCtx = getContestantContext();
-  const { getRoute, registerIdentityProviderAccount, setPassword, t } = contestantCtx;
+  const { deleteAccount, getRoute, logout, registerIdentityProviderAccount, setPassword, t } = contestantCtx;
   const { pageStyles } = getLayoutContext();
 
   ////////////////////////////////////////////////////////////////////
@@ -95,6 +99,32 @@ The signed-in user's own settings page: the account's address, which cannot be e
   }
 
   ////////////////////////////////////////////////////////////////////
+  // Handle account deletion
+  ////////////////////////////////////////////////////////////////////
+
+  let deleteStatus = $state<'idle' | 'confirming' | 'deleting' | 'failed'>('idle');
+
+  async function handleStartDelete(): Promise<void> {
+    deleteStatus = 'confirming';
+    await tick();
+    document.getElementById(deleteConfirmId)?.focus();
+  }
+
+  async function handleDelete(): Promise<void> {
+    deleteStatus = 'deleting';
+    const result = await deleteAccount().catch((e) => {
+      log.error(`Error deleting the account: ${e?.message}`);
+      return undefined;
+    });
+    if (result?.type !== 'success') {
+      deleteStatus = 'failed';
+      return;
+    }
+    // The account is gone, so the sign-out's request may fail: the page leaves for the entry either way.
+    await logout().catch(() => undefined);
+  }
+
+  ////////////////////////////////////////////////////////////////////
   // The address awaiting its link
   ////////////////////////////////////////////////////////////////////
 
@@ -108,6 +138,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
   const uid = $props.id();
   const emailFormId = `${uid}-email-form`;
   const currentPasswordId = `${uid}-current-password`;
+  const deleteConfirmId = `${uid}-delete-confirm`;
   const emailEntryId = `${uid}-email-entry`;
   /** Whether the user chose to give another address in place of the pending one. */
   let changingEmail = $state(false);
@@ -281,6 +312,38 @@ The signed-in user's own settings page: the account's address, which cannot be e
           disabled={status === 'success'}
           data-testid="settings-contact-support" />
       </div>
+    </div>
+  </section>
+
+  <section class="mt-lg self-stretch" data-testid="settings-delete-account">
+    <h2 class={subheadingClass}>{t('contestantApp.settings.deleteAccount.title')}</h2>
+    <p class="mx-md">{t('contestantApp.settings.deleteAccount.info')}</p>
+    <div class="mt-md flex flex-col items-center">
+      {#if deleteStatus === 'idle'}
+        <Button
+          onclick={handleStartDelete}
+          color="warning"
+          text={t('contestantApp.settings.deleteAccount.start')}
+          data-testid="settings-delete-account-start" />
+      {:else}
+        <Button
+          id={deleteConfirmId}
+          onclick={handleDelete}
+          variant="main"
+          color="warning"
+          text={t('contestantApp.settings.deleteAccount.confirm')}
+          loading={deleteStatus === 'deleting'}
+          data-testid="settings-delete-account-confirm" />
+        <Button
+          onclick={() => (deleteStatus = 'idle')}
+          disabled={deleteStatus === 'deleting'}
+          text={t('common.cancel')}
+          data-testid="settings-delete-account-cancel" />
+      {/if}
+      <LiveErrorMessage
+        class="my-md"
+        message={deleteStatus === 'failed' ? t('contestantApp.settings.deleteAccount.error') : undefined}
+        data-testid="settings-delete-account-error" />
     </div>
   </section>
 

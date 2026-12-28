@@ -117,7 +117,7 @@ export async function generateQuestionInfo({
     controller.initializePipeline(pipeline);
 
     // 3) LLM setup
-    const llm = getLLMProvider();
+    const llm = getLLMProvider({ jobId, projectId: source.locals.projectId });
 
     // 4) Build options object
     const options = {

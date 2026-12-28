@@ -1,0 +1,93 @@
+name: "Copy Supabase logs"
+
+# Copies the previous UTC day of the deployment's hosted Supabase logs into the deployment's log bucket, once a day,
+# because the platform keeps them for a few days only. infra/scripts/copy-supabase-logs.mjs reads them through the
+# Management API and writes hourly files; this workflow uploads them under supabase/ in the bucket of
+# infra/modules/audit-logging, with the role that module makes for it.
+#
+# The job runs only in a repository that sets the variable LOG_COPY_ROLE_ARN, so a repository with no log bucket
+# skips it. It reads:
+#   vars.LOG_COPY_ROLE_ARN      the role the module's log_copy input makes
+#   vars.LOG_COPY_BUCKET        the log bucket's name
+#   vars.LOG_COPY_REGION        the bucket's region
+#   vars.LOG_COPY_PROJECT_REF   the Supabase project's ref
+#   secrets.SUPABASE_ACCESS_TOKEN
+#
+# A manual run is a dry run unless its input says otherwise: it reads the last hour of each log table, prints the
+# number of rows and the names of their fields, and stores nothing.
+#
+# The repository's default token may write, so the top-level permissions are empty and the job names its own.
+
+on:
+  schedule:
+    - cron: "40 2 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Read the last hour and print field names only; store nothing"
+        type: boolean
+        default: true
+      date:
+        description: "UTC day to copy, YYYY-MM-DD; empty means yesterday"
+        type: string
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: copy-logs
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    if: ${{ vars.LOG_COPY_ROLE_ARN != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: "Checkout source code"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: "Setup Node.js"
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.21.0
+
+      - name: "Read the logs"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ vars.LOG_COPY_PROJECT_REF }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          COPY_DATE: ${{ inputs.date }}
+        run: |
+          set -uo pipefail
+          if [ "$DRY_RUN" = "true" ]; then
+            node infra/scripts/copy-supabase-logs.mjs --ref "$PROJECT_REF" --dry-run
+            exit 0
+          fi
+          args=(--ref "$PROJECT_REF" --out "$RUNNER_TEMP/logs")
+          if [ -n "$COPY_DATE" ]; then args+=(--date "$COPY_DATE"); fi
+          mkdir -p "$RUNNER_TEMP/logs"
+          node infra/scripts/copy-supabase-logs.mjs "${args[@]}"
+
+      # Also after a failed read, so the tables that were read are stored.
+      - name: "Assume the log copy role"
+        if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.LOG_COPY_ROLE_ARN }}
+          aws-region: ${{ vars.LOG_COPY_REGION }}
+          role-session-name: copy-logs-${{ github.run_id }}
+
+      - name: "Store the logs"
+        if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          BUCKET: ${{ vars.LOG_COPY_BUCKET }}
+        run: |
+          set -uo pipefail
+          aws s3 cp --recursive --only-show-errors "$RUNNER_TEMP/logs" "s3://$BUCKET/supabase/"

@@ -366,15 +366,15 @@ Each procedure below says what the secret protects, where it lives, how it reach
 
 `infra/scripts/rotate-secret.sh` runs the procedures below that can be run without a step in another party's console, and checks each step's answer before the next. It stops at the first answer that differs, names the step in a `failed=<step>` line, and writes every result to a log file, without any secret value. Run it from the repository's root, in a shell signed in to the AWS account and with the Supabase root's `TF_VAR_` variables set as for any plan of it. `infra/scripts/rotate-secret.sh --help` lists the options.
 
-| Procedure | What it runs | Section |
-| --- | --- | --- |
-| `status` | Reads the age of each parameter of the frontend and names the ones older than `--max-age-days`. Changes nothing | |
-| `parameter` | Overwrites one hand-made parameter with a value typed at the prompt, starts new tasks, reads the health check | [§ The two parameters](#the-two-parameters) |
-| `origin-header` | Applies the replacement only when the plan holds exactly its three changes, and measures the window of `403` answers | [§ The origin header secret](#the-origin-header-secret) |
-| `identity-callback` | Makes the value, sets both sides, and checks that the function takes the new value and refuses the old | [§ The identity-callback server secret](#the-identity-callback-server-secret) |
-| `database-password` | Makes the password, sets it, checks that it connects and that the old one is refused, sets the deploy job's secret | [§ The database password](#the-database-password) |
-| `smtp-key` | Replaces the key and applies the Supabase root with the new credential at once | [§ The SES SMTP key](#the-ses-smtp-key) |
-| `access-token` | Checks the new token, sets the deploy job's secret, and checks that the old token is refused once you have revoked it | [§ The Supabase access token](#the-supabase-access-token) |
+| Procedure           | What it runs                                                                                                          | Section                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `status`            | Reads the age of each parameter of the frontend and names the ones older than `--max-age-days`. Changes nothing       |                                                                               |
+| `parameter`         | Overwrites one hand-made parameter with a value typed at the prompt, starts new tasks, reads the health check         | [§ The two parameters](#the-two-parameters)                                   |
+| `origin-header`     | Applies the replacement only when the plan holds exactly its three changes, and measures the window of `403` answers  | [§ The origin header secret](#the-origin-header-secret)                       |
+| `identity-callback` | Makes the value, sets both sides, and checks that the function takes the new value and refuses the old                | [§ The identity-callback server secret](#the-identity-callback-server-secret) |
+| `database-password` | Makes the password, sets it, checks that it connects and that the old one is refused, sets the deploy job's secret    | [§ The database password](#the-database-password)                             |
+| `smtp-key`          | Replaces the key and applies the Supabase root with the new credential at once                                        | [§ The SES SMTP key](#the-ses-smtp-key)                                       |
+| `access-token`      | Checks the new token, sets the deploy job's secret, and checks that the old token is refused once you have revoked it | [§ The Supabase access token](#the-supabase-access-token)                     |
 
 A plan is applied only when it changes exactly what the procedure names; any other plan is listed by resource and action, and nothing is applied. The publishable and secret keys and the bank sign-in keys stay by hand: the old key's deletion cannot be undone, and a bank sign-in key is registered with the identity provider. The script is tested against stand-ins of the tools (`infra/scripts/rotate-secret.test.ts`), so make its first real run on a staging deployment. Which keys a deployment holds, and how often each is changed, is listed in [`security/KEYS.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/security/KEYS.md).
 

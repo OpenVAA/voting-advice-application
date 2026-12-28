@@ -3,11 +3,13 @@ import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers';
 import { generateObject, NoObjectGeneratedError, streamText } from 'ai';
+import { DEFAULT_MAX_OUTPUT_TOKENS, LLMBudgetExceededError } from './provider.types';
 import { getFallbackModel } from '../fallbackModels';
 import { calculateLLMCost, getModelPricing } from '../utils/costCalculation';
 import type { Controller } from '@openvaa/core';
 import type { LanguageModelUsage as TokenUsage, Provider, ToolSet } from 'ai';
 import type {
+  LLMCallRecord,
   LLMObjectGenerationOptions,
   LLMObjectGenerationResult,
   LLMStreamOptions,
@@ -26,6 +28,8 @@ export class LLMProvider {
   private provider: Provider;
   public config: ProviderConfig;
   public cumulativeCosts: number = 0;
+  /** The tokens, input and output together, the calls of this instance have used. */
+  public cumulativeTokens: number = 0;
 
   constructor(config: ProviderConfig) {
     this.config = config;
@@ -71,6 +75,12 @@ export class LLMProvider {
         // Check if an abort has been requested. Throws AbortError if so.
         options.controller?.checkAbort();
         const model = options.modelConfig?.primary ?? this.config.modelConfig.primary; // TODO: add fallback selection & osv.
+        const budget = this.config.limits?.tokenBudget;
+        if (budget !== undefined && this.cumulativeTokens >= budget) {
+          this.report({ model, outcome: 'refused-budget', inputTokens: 0, outputTokens: 0, latencyMs: 0 });
+          throw new LLMBudgetExceededError(this.cumulativeTokens, budget);
+        }
+        const callStart = performance.now();
 
         // Generation call which throws on validation failures
         const result = await generateObject({
@@ -82,7 +92,28 @@ export class LLMProvider {
           // The SDK rejects `role: 'system'` entries in `messages` unless this is set. Keep that safe default and let each caller opt in explicitly, so a caller that forwards a client-supplied message array never inherits the opt-in.
           allowSystemInMessages: options.allowSystemInMessages ?? false,
           temperature: this.temperatureFor(options.temperature),
+          maxOutputTokens: options.maxOutputTokens ?? this.config.limits?.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
           maxRetries: options.maxRetries ?? 3 // Retries for network errors
+        }).catch((error) => {
+          const usage = NoObjectGeneratedError.isInstance(error) ? error.usage : undefined;
+          this.cumulativeTokens += (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0);
+          this.report({
+            model,
+            outcome: 'error',
+            inputTokens: usage?.inputTokens ?? 0,
+            outputTokens: usage?.outputTokens ?? 0,
+            latencyMs: performance.now() - callStart
+          });
+          throw error;
+        });
+
+        this.cumulativeTokens += (result.usage.inputTokens ?? 0) + (result.usage.outputTokens ?? 0);
+        this.report({
+          model,
+          outcome: 'success',
+          inputTokens: result.usage.inputTokens ?? 0,
+          outputTokens: result.usage.outputTokens ?? 0,
+          latencyMs: performance.now() - callStart
         });
 
         const costs = this.calculateCosts(model, result.usage);
@@ -98,6 +129,8 @@ export class LLMProvider {
         };
       } catch (error) {
         lastError = error;
+
+        if (error instanceof LLMBudgetExceededError) throw error;
 
         // Retry on validation failure
         if (NoObjectGeneratedError.isInstance(error)) {
@@ -213,6 +246,15 @@ export class LLMProvider {
     });
 
     return enhancedResult as unknown as LLMStreamResult<TOOLS>; // it is this type, even if TS doesn't believe
+  }
+
+  /** Hand one call's record to the configured listener, whose failure never fails the call. */
+  private report(record: LLMCallRecord): void {
+    try {
+      this.config.limits?.onCall?.(record);
+    } catch {
+      // A listener that throws must not turn a finished call into a failed one.
+    }
   }
 
   /** The temperature sent with a call. The Claude models served through Amazon Bedrock refuse a request that sets a sampling parameter, so none is sent there. */

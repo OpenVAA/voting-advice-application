@@ -7,7 +7,7 @@ resource "aws_cloudwatch_log_group" "app" {
   retention_in_days = var.log_retention_days
 }
 
-# The task has an execution role, which pulls the image, reads the parameters and writes the logs, and no task role: the container itself calls no AWS API.
+# The task has an execution role, which pulls the image, reads the parameters and writes the logs. It has a task role only with llm set: then the container calls Amazon Bedrock, and no other AWS API.
 resource "aws_ecs_task_definition" "app" {
   family                   = "${local.name}-frontend"
   requires_compatibilities = ["FARGATE"]
@@ -15,6 +15,7 @@ resource "aws_ecs_task_definition" "app" {
   cpu                      = var.task_cpu
   memory                   = var.task_memory
   execution_role_arn       = var.execution_role_arn
+  task_role_arn            = try(var.llm.task_role_arn, null)
 
   runtime_platform {
     cpu_architecture        = var.cpu_architecture
@@ -28,8 +29,11 @@ resource "aws_ecs_task_definition" "app" {
       essential    = true
       portMappings = [{ containerPort = local.container_port, protocol = "tcp" }]
       stopTimeout  = var.stop_timeout_seconds
-      environment  = local.container_environment
+      environment  = concat(local.container_environment, local.llm_environment)
       secrets      = local.container_secrets
+
+      # The server writes no file, so nothing that runs in the container can change the image's contents.
+      readonlyRootFilesystem = true
 
       # The container is unhealthy unless its own server answers /api/health, so a task that starts but does not serve counts as failed.
       healthCheck = {

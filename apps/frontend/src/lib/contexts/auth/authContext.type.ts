@@ -1,3 +1,4 @@
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { SetPasswordOptions, SetPasswordResult } from '#lib/api/base/dataWriter.type.ts';
 
 export type AuthContext = {
@@ -31,4 +32,9 @@ export type AuthContext = {
    * @param password - The new password.
    */
   setPassword: (opts: SetPasswordOptions) => Promise<SetPasswordResult>;
+
+  /**
+   * Delete the current user's own account. The caller signs the user out afterwards. A stable function, safe to destructure.
+   */
+  deleteAccount: () => Promise<DataApiActionResult>;
 };

@@ -253,6 +253,58 @@ variable "relay_rate_limit" {
   }
 }
 
+variable "managed_rules" {
+  description = "How the web ACL treats a request that matches AWS's managed common or known-bad-inputs rule group: \"count\" only counts it, \"block\" refuses it. Null, the default, adds neither group. Start with count and read the metrics before blocking: the common group refuses a body over 8 KB, which the Admin App's imports and uploads exceed. Either value creates the web ACL, with the needs and the base cost relay_rate_limit describes, plus about 2 US dollars a month for the two groups."
+  type        = string
+  default     = null
+  nullable    = true
+
+  validation {
+    condition     = var.managed_rules == null ? true : contains(["count", "block"], var.managed_rules)
+    error_message = "managed_rules must be null, \"count\" or \"block\"."
+  }
+}
+
+variable "llm" {
+  description = "Switches the AI features of the Admin App to Amazon Bedrock in this region: model is the EU inference profile's id, such as eu.anthropic.claude-haiku-5-5, and task_role_arn the frontend task role the bootstrap root makes for a deployment whose entry names the same llm_model. The task then runs with that role and receives LLM_PROVIDER, LLM_MODEL and LLM_BEDROCK_REGION. Null, the default, gives the task no role and none of the three."
+  type = object({
+    model         = string
+    task_role_arn = string
+  })
+  default  = null
+  nullable = true
+
+  validation {
+    condition     = var.llm == null ? true : startswith(var.llm.model, "eu.") && startswith(var.llm.task_role_arn, "arn:aws:iam::")
+    error_message = "llm.model must be an EU inference profile id, beginning with eu., and llm.task_role_arn an IAM role ARN."
+  }
+}
+
+variable "security_event_alarm" {
+  description = "Refused sign-ins within five minutes above which the operator is mailed, on the deployment alert's topic. Null, the default, creates no alarm. Switching it on needs logs:PutMetricFilter, logs:DeleteMetricFilter, cloudwatch:PutMetricAlarm and cloudwatch:DeleteAlarms on the deploy role first."
+  type        = number
+  default     = null
+  nullable    = true
+
+  validation {
+    condition     = var.security_event_alarm == null ? true : var.security_event_alarm >= 1 && floor(var.security_event_alarm) == var.security_event_alarm
+    error_message = "security_event_alarm must be null or a whole number of at least 1."
+  }
+}
+
+variable "log_bucket" {
+  description = "Name of the bucket of the audit-logging module, in this account and region. Set, the load balancer writes its access logs there under requests/ and the network its flow logs under network/. Both hold network addresses, which are personal data: add them to the record of processing. Null, the default, writes neither. Switching it on needs ec2:CreateFlowLogs, ec2:DeleteFlowLogs, ec2:DescribeFlowLogs, logs:CreateLogDelivery and logs:DeleteLogDelivery on the deploy role first."
+  type        = string
+  default     = null
+  nullable    = true
+}
+
+variable "deletion_protection" {
+  description = "Whether the load balancer refuses to be deleted. On, a destroy of the root fails until it is switched off and applied."
+  type        = bool
+  default     = false
+}
+
 variable "task_ceiling" {
   description = "Most tasks the service's scaling may run. Not below task_floor."
   type        = number

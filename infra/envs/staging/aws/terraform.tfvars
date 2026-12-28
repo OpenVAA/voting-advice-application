@@ -20,6 +20,11 @@ log_retention_days = 90
 # SHUTDOWN_TIMEOUT 25, plus the 10-second analytics forward, plus 5: enough for the analytics shutdown flush, which forwards the whole queue in one request bounded by the analytics forward timeout, to complete or time out before the kill.
 stop_timeout_seconds = 40
 
+# The hardening inputs, which need hardening in this deployment's entry of the bootstrap root's map, applied first. The managed rules only count until their metrics have been read. Deletion protection stays off: this deployment is destroyed and rebuilt for evidence runs.
+managed_rules        = "count"
+security_event_alarm = 20
+log_bucket           = "openvaa-audit-logs-471112560111"
+
 # Bank authentication through Idura's test environment. The three secrets it adds, IDENTITY_PROVIDER_DECRYPTION_JWKS, IDENTITY_CALLBACK_SERVER_SECRET and IDURA_SIGNING_JWKS, are parameters under parameter_path, never here. The Supabase root sets identity_provider with the same type, client id, jwks_uri and issuer.
 identity_provider_type = "idura-ftn"
 

@@ -45,6 +45,7 @@ locals {
   ])
 
   log_group_arn = "arn:aws:logs:${local.regional}:log-group:/openvaa/${var.environment}/frontend"
+  flow_log_arn  = "arn:aws:ec2:${local.regional}:vpc-flow-log/*"
 }
 
 # The pipeline's own failure alert goes to the topic the rollout alert uses, so both reach the one confirmed subscription.
@@ -349,13 +350,13 @@ resource "aws_iam_role_policy_attachment" "deploy_ecs" {
   policy_arn = aws_iam_policy.deploy_ecs.arn
 }
 
-# The one IAM action of the deploy role: a task definition names the execution role, and only ECS tasks may receive it.
+# The one IAM action of the deploy role: a task definition names the execution role, and the task role when the deployment has one, and only ECS tasks may receive them.
 data "aws_iam_policy_document" "deploy_pass_role" {
   statement {
     sid       = "PassExecutionRole"
     effect    = "Allow"
     actions   = ["iam:PassRole"]
-    resources = [var.frontend_execution_role_arn]
+    resources = concat([var.frontend_execution_role_arn], var.frontend_task_role_arn[*])
 
     condition {
       test     = "StringEquals"
@@ -715,4 +716,140 @@ resource "aws_iam_policy" "deploy_scaling" {
 resource "aws_iam_role_policy_attachment" "deploy_scaling" {
   role       = aws_iam_role.deploy.name
   policy_arn = aws_iam_policy.deploy_scaling.arn
+}
+
+# Hardening: what the frontend root's optional inputs managed_rules and relay_rate_limit (the distribution's web ACL), log_bucket (the network's flow logs) and security_event_alarm (a metric filter and its alarm) create. Attached only to a deployment whose entry sets hardening, and each resource is held to the deployment by its name or by its tags.
+data "aws_iam_policy_document" "deploy_hardening" {
+  count = var.hardening ? 1 : 0
+
+  # A web ACL for CloudFront lives in us-east-1 whatever the root's region.
+  statement {
+    sid    = "WebAcl"
+    effect = "Allow"
+    actions = [
+      "wafv2:CreateWebACL",
+      "wafv2:UpdateWebACL",
+      "wafv2:DeleteWebACL",
+      "wafv2:GetWebACL",
+      "wafv2:TagResource",
+      "wafv2:UntagResource",
+      "wafv2:ListTagsForResource",
+    ]
+    resources = [
+      "arn:aws:wafv2:us-east-1:${var.aws_account_id}:global/webacl/${local.frontend_name}-relay/*",
+      "arn:aws:wafv2:us-east-1:${var.aws_account_id}:global/managedruleset/*",
+    ]
+  }
+
+  statement {
+    sid       = "ReadFlowLogsAndDeliveries"
+    effect    = "Allow"
+    actions   = ["ec2:DescribeFlowLogs", "logs:GetLogDelivery", "logs:ListLogDeliveries"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "CreateFlowLogOnTaggedVpc"
+    effect    = "Allow"
+    actions   = ["ec2:CreateFlowLogs"]
+    resources = [local.network_arns["vpc"]]
+
+    dynamic "condition" {
+      for_each = local.root_tags
+      content {
+        test     = "StringEquals"
+        variable = "aws:ResourceTag/${condition.key}"
+        values   = [condition.value]
+      }
+    }
+  }
+
+  statement {
+    sid       = "CreateTaggedFlowLog"
+    effect    = "Allow"
+    actions   = ["ec2:CreateFlowLogs"]
+    resources = [local.flow_log_arn]
+
+    dynamic "condition" {
+      for_each = local.root_tags
+      content {
+        test     = "StringEquals"
+        variable = "aws:RequestTag/${condition.key}"
+        values   = [condition.value]
+      }
+    }
+  }
+
+  statement {
+    sid       = "TagFlowLogOnCreate"
+    effect    = "Allow"
+    actions   = ["ec2:CreateTags"]
+    resources = [local.flow_log_arn]
+
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:CreateAction"
+      values   = ["CreateFlowLogs"]
+    }
+  }
+
+  statement {
+    sid       = "ChangeTaggedFlowLog"
+    effect    = "Allow"
+    actions   = ["ec2:DeleteFlowLogs", "ec2:CreateTags", "ec2:DeleteTags"]
+    resources = [local.flow_log_arn]
+
+    dynamic "condition" {
+      for_each = local.root_tags
+      content {
+        test     = "StringEquals"
+        variable = "aws:ResourceTag/${condition.key}"
+        values   = [condition.value]
+      }
+    }
+  }
+
+  # Delivering flow logs to a bucket goes through the log delivery calls, which name no resource.
+  statement {
+    sid       = "FlowLogDelivery"
+    effect    = "Allow"
+    actions   = ["logs:CreateLogDelivery", "logs:UpdateLogDelivery", "logs:DeleteLogDelivery"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "SecurityEventFilter"
+    effect    = "Allow"
+    actions   = ["logs:PutMetricFilter", "logs:DeleteMetricFilter", "logs:DescribeMetricFilters"]
+    resources = [local.log_group_arn, "${local.log_group_arn}:*"]
+  }
+
+  statement {
+    sid    = "SecurityEventAlarm"
+    effect = "Allow"
+    actions = [
+      "cloudwatch:PutMetricAlarm",
+      "cloudwatch:DeleteAlarms",
+      "cloudwatch:TagResource",
+      "cloudwatch:UntagResource",
+      "cloudwatch:ListTagsForResource",
+    ]
+    resources = ["arn:aws:cloudwatch:${local.regional}:alarm:${local.frontend_name}-frontend-security-events"]
+  }
+}
+
+resource "aws_iam_policy" "deploy_hardening" {
+  count = var.hardening ? 1 : 0
+
+  name        = "${var.iam_name_prefix}-deploy-hardening"
+  path        = var.iam_path
+  description = "Create, change and delete the frontend's web ACL, flow log, security event filter and alarm."
+  policy      = data.aws_iam_policy_document.deploy_hardening[0].json
+}
+
+resource "aws_iam_role_policy_attachment" "deploy_hardening" {
+  count = var.hardening ? 1 : 0
+
+  role       = aws_iam_role.deploy.name
+  policy_arn = aws_iam_policy.deploy_hardening[0].arn
 }

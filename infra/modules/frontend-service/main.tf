@@ -72,6 +72,15 @@ locals {
     if v.source == "parameter"
   ]
 
+  # The AI features' settings, outside task-environment.json because they come with the task role and not from the root's values.
+  llm_environment = [
+    for name, value in {
+      LLM_PROVIDER       = "bedrock"
+      LLM_MODEL          = try(var.llm.model, null)
+      LLM_BEDROCK_REGION = var.aws_region
+    } : { name = name, value = value } if var.llm != null
+  ]
+
   missing_values  = [for n in local.value_names : n if !contains(local.omitted, n) && !contains(keys(local.environment_values), n)]
   unknown_values  = [for k in keys(local.root_values) : k if !contains(local.value_names, k) || contains(concat(["PUBLIC_IDENTITY_PROVIDER_TYPE"], local.host_mode_names), k)]
   unknown_omitted = [for n in var.omit_environment : n if !contains(local.all_names, n)]
@@ -100,6 +109,20 @@ resource "aws_vpc" "this" {
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
+
+  tags = {
+    Name = local.name
+  }
+}
+
+# One record per connection the network accepted or refused.
+resource "aws_flow_log" "this" {
+  count = var.log_bucket == null ? 0 : 1
+
+  vpc_id               = aws_vpc.this.id
+  traffic_type         = "ALL"
+  log_destination_type = "s3"
+  log_destination      = "arn:aws:s3:::${var.log_bucket}/network/"
 
   tags = {
     Name = local.name

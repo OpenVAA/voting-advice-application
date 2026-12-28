@@ -54,7 +54,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix.** Fix F-001 and F-002 first. Then decide, as an architecture question for Phase 319: keep the direct browser client and record the exception with CSP as its compensating control, or move signed-in reads and writes behind the server so the cookie can be `HttpOnly` (large). The prefix: rename the application's own cookies to `__Host-…` (small; `assert:cookie-names` already lists them) and set the Supabase client's `cookieOptions.name`.
 
-**Proposed exception (2026-12-27), awaiting the operator's acceptance under `POLICY.md` § 8.** _Rule set aside:_ ASVS V3.3.4 (`HttpOnly` on the session cookie). _Reason:_ the browser talks to Supabase directly with the user's session, which row-level security is built around; putting every signed-in read and write behind the server is a rewrite of the data layer. _What limits the risk:_ the Content-Security-Policy and the strict sanitizer of contestants' text (F-001, F-002, fixed) remove the known ways to run script on the page; sessions end on a password change; administrators need a second factor. The cookie name prefix (`__Host-`) is small and still open. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
+**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V3.3.4 (`HttpOnly` on the session cookie). _Reason:_ the browser talks to Supabase directly with the user's session, which row-level security is built around; putting every signed-in read and write behind the server is a rewrite of the data layer. _What limits the risk:_ the Content-Security-Policy and the strict sanitizer of contestants' text (F-001, F-002, fixed) remove the known ways to run script on the page; sessions end on a password change; administrators need a second factor. The cookie name prefix (`__Host-`) is small and still open. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
 
 ## F-005 No size or shape limits on what a contestant can store in their public row — Medium
 
@@ -88,7 +88,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix (small).** Answer with the request's origin only when it is one of the deployment's own (the served project's verified hosts, which the functions already resolve), and with no CORS header otherwise.
 
-**Proposed exception (2026-12-27), awaiting the operator's acceptance under `POLICY.md` § 8.** _Rule set aside:_ ASVS V3.4.x (no wildcard origin on sensitive answers). _Reason:_ the functions take a bearer token and no cookie, so another site's script cannot use a visitor's session; an allowlist needs the functions to look the caller's origin up among every project's hosts before the request names a project. _What limits the risk:_ the functions that answer questions about codes and addresses are rate limited and answer the same for a known and an unknown address. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
+**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V3.4.x (no wildcard origin on sensitive answers). _Reason:_ the functions take a bearer token and no cookie, so another site's script cannot use a visitor's session; an allowlist needs the functions to look the caller's origin up among every project's hosts before the request names a project. _What limits the risk:_ the functions that answer questions about codes and addresses are rate limited and answer the same for a known and an unknown address. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
 
 ## F-008 The three applications share one origin in a single-project deployment — Low
 
@@ -100,7 +100,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix.** Document `host` mode, or a separate admin hostname, as the recommended production shape; decide in Phase 319 whether `single` mode should refuse to serve the Admin App on the voters' host (medium).
 
-**Proposed exception (2026-12-27), awaiting the operator's acceptance under `POLICY.md` § 8.** _Rule set aside:_ ASVS V3.6.x (separate origins for applications of different trust). _Reason:_ a small deployment runs on one hostname. _What limits the risk:_ `host` mode serves the Admin App on its own central hostname and is the recommended production shape; framing of the signed-in apps is forbidden; administrators need a second factor. The deployment guide should say so in its first section, which is still open. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
+**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V3.6.x (separate origins for applications of different trust). _Reason:_ a small deployment runs on one hostname. _What limits the risk:_ `host` mode serves the Admin App on its own central hostname and is the recommended production shape; framing of the signed-in apps is forbidden; administrators need a second factor. The deployment guide should say so in its first section, which is still open. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
 
 ## F-009 API paths redirect plain HTTP instead of refusing it — Low
 
@@ -236,7 +236,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 **Fix.** Accept and record as an exception (usual for ECS behind a load balancer), or terminate TLS in the container with a certificate the load balancer trusts (medium).
 
-**Proposed exception (2026-12-27), awaiting the operator's acceptance under `POLICY.md` § 8.** _Rule set aside:_ ASVS V12.3.x (encrypted traffic between internal components). _Reason:_ the load balancer and the container share a private network, the usual arrangement for ECS behind a load balancer. _What limits the risk:_ the container's security group admits traffic from the load balancer only, and the public side is HTTPS-only. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
+**Exception accepted by the operator on 2026-12-28 under `POLICY.md` § 8, review by 2027-06-28.** _Rule set aside:_ ASVS V12.3.x (encrypted traffic between internal components). _Reason:_ the load balancer and the container share a private network, the usual arrangement for ECS behind a load balancer. _What limits the risk:_ the container's security group admits traffic from the load balancer only, and the public side is HTTPS-only. _Accepted by:_ nobody yet. _Review by:_ 2027-06-27 if accepted.
 
 ## F-021 The server may call any outside host — Low
 
@@ -296,6 +296,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-026 Security events are not logged in one place or watched — Medium
 
+**Status: partly fixed on the audit branch, nothing applied.** `security/LOGGING.md` is the inventory. The server writes a `security-event` line for a refused, throttled or disallowed sign-in, and `frontend-service` can mail the operator above a threshold (`security_event_alarm`, off by default). A daily job (`copy-logs.yml`) copies Supabase's logs into the deployment's log bucket; it is not switched on anywhere and has not run against a hosted project. Open: no alarm on grant changes or a sign-in from a new place.
+
 **Fails:** ASVS V16.3.2; partial V16.1.1, V16.2.3, V16.3.1, V16.3.3, V16.4.3.
 
 **What.** The Edge Functions write careful structured lines, and the container's logs go to CloudWatch. But sign-ins and their failures are recorded only inside Supabase Auth, refused database requests leave no line anywhere the operator reads, there is no inventory of what is logged where and for how long, and the alarms cover availability only.
@@ -318,6 +320,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-028 Nothing screens what goes into the model or bounds what comes out — Medium
 
+**Status: partly fixed on the audit branch.** Each comment is normalised (NFKC), stripped of control and invisible characters and cut to 2,000 characters before it reaches a prompt; a comment that reads as an instruction to the model is left out, with a warning in the job's messages that names its entity (`cleanUntrustedText`, `looksLikeInjection` in `@openvaa/llm`); and every answer is bounded to 8,000 output tokens unless the caller sets another number. _Left open:_ the screen is a short pattern list in English, Finnish and Swedish, not a classifier; no moderation of inputs or outputs for hateful or unfit content (Bedrock Guardrails would be the place, and has a cost); no per-field length limit in the output schemas.
+
 **Fails:** AISVS C2.1.1, C2.1.2, C2.1.4, C2.1.5, C2.2.1, C2.2.2, C11.4.1, C11.4.2, C12.2.1, C12.2.3; partial C2.1.7, C7.1.2.
 
 **What.** Candidate text is sent as stored: no normalisation, no length or token limit per comment (only a count of 1000 comments per group), no character allow-list, no check for injection patterns or for hateful or otherwise unfit content, in any language. The output's shape is validated by a schema, but no maximum length or token count is set.
@@ -334,6 +338,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-030 AI use has no spending limit and no lasting usage log — Low
 
+**Status: partly fixed on the audit branch.** A job stops when it has used its token budget (`LLM_JOB_TOKEN_BUDGET`, 2,000,000 tokens unless set), and each call to a model writes one `llm-call` log line with the job, the project, the provider, the model, the token counts, the latency and the outcome, and no text. _Left open:_ no budget per project over time; the lines last as long as the container's log group keeps them.
+
 **Fails:** AISVS C9.1.2, C12.1.3; partial C12.1.1, C12.2.5.
 
 **What.** A job's cost is calculated after it ran. Nothing stops a job, or an administrator's repeated jobs, at a budget. Each job's row keeps its input, output and messages, but model, token counts and cost are not kept per project over time.
@@ -341,6 +347,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Fix (small).** A per-job and per-project token budget checked before each call, and one structured log line per model call (project, job, model, tokens in and out, latency, outcome), without the text.
 
 ## F-031 Most personal data has no retention rule, and an account cannot be erased — Medium
+
+**Status: partly fixed on the audit branch (migration `00093_retention.sql`).** A daily clean-up runs on a schedule; feedback, closed invitations and sign-in accounts with no access each have a period a deployment sets, shipped unset so that an update deletes nothing; and a contestant deletes their own account in the Contestant App settings. `security/RETENTION.md` is the table. _Left open:_ the periods themselves are the operator's to decide; the audit log and mailing records have no period inside a living project; no end-of-election action; deleting an account leaves the entity's profile and answers to the administrator.
 
 **Fails:** GDPR Articles 5(1)(e) and 17.
 
@@ -372,7 +380,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-034 Candidates are not told that their texts go to an AI provider in the United States — Low
 
-**Status: the provider changed and the privacy page tells candidates, on the audit branch; the terms template is open.** By the operator's decision (2026-12-27) the AI features call Claude Haiku 5.5 on Amazon Bedrock through the EU inference profile `eu.anthropic.claude-haiku-5-5` by default, with the server's own AWS role and no key; `LLM_PROVIDER=openai` keeps the earlier provider. The guide states what AWS says about access, training and retention, with the pages it rests on, and that the deployer keeps the privacy statement and the processor list in step. Not tested against Bedrock: this environment has no AWS credentials. The Contestant App's privacy page tells candidates and parties of the AI processing when the publisher turns on `privacy.aiProcessing` (F-033); the terms of use have no such sentence. Open: the Terraform module gives the task no role and has no entry for the `LLM_` variables; the retention default of the model on Bedrock was not confirmed from its card.
+**Status: the provider changed and the privacy page tells candidates, on the audit branch; the terms template is open.** By the operator's decision (2026-12-27) the AI features call Claude Haiku 5.5 on Amazon Bedrock through the EU inference profile `eu.anthropic.claude-haiku-5-5` by default, with the server's own AWS role and no key; `LLM_PROVIDER=openai` keeps the earlier provider. The guide states what AWS says about access, training and retention, with the pages it rests on, and that the deployer keeps the privacy statement and the processor list in step. Not tested against Bedrock: this environment has no AWS credentials. The Contestant App's privacy page tells candidates and parties of the AI processing when the publisher turns on `privacy.aiProcessing` (F-033); the terms of use have no such sentence. The Terraform now makes the task's role (`llm_model` in the deployment's entry of the account root: one EU inference profile, nothing else) and passes the three `LLM_` variables (`llm` in the deployment's root), both off by default and not applied anywhere. Open: the retention default of the model on Bedrock was not confirmed from its card.
 
 **Fails:** GDPR Articles 13, 28 and 44.
 
@@ -413,6 +421,8 @@ Open findings of the security audit, most severe first within each phase's batch
 **Fix (small).** Turn on secret scanning with push protection; require the CI checks and apply the rules to administrators; add CODEOWNERS for `apps/supabase`, `infra`, `.github` and `security`; pin every action by commit (Dependabot already updates them); add CodeQL; publish image provenance.
 
 ## F-038 The AWS reference deployment lacks audit logging and container hardening — Medium
+
+**Status: fixed in code on the audit branch, nothing applied.** The image runs as `node` and the task's root filesystem is read-only; the built server was run that way in the image's base and served its pages. `frontend-service` takes `managed_rules` (AWS's common and known-bad-inputs groups, `count` or `block`), `deletion_protection` and `log_bucket` (load balancer access logs and VPC flow logs), all off by default because each needs rights on the deploy role or costs money. The new module `audit-logging` makes the log bucket, which deletes after `retention_days`, and the account's trail. The account root calls the module when `audit_logging` is set, and a deployment's entry with `hardening` gives its deploy role the rights the web ACL, the flow log and the alarm need; the operator approved switching all of them on (2026-12-28). Open: CloudFront writes no access log, and none of it has been applied to an account.
 
 **Fails:** CIS AWS Foundations (logging, monitoring), CIS Docker 4.1; SOC 2 CC7; ISO 27001 A.8.9, A.8.15.
 

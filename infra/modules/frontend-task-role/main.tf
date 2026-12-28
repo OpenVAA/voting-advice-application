@@ -9,7 +9,7 @@ terraform {
   }
 }
 
-# The execution role of the frontend's ECS task: the identity the ECS agent uses to pull the image, write the container's logs and read the task's secret parameters. The task itself gets no task role, because the container calls no AWS API.
+# The execution role of the frontend's ECS task: the identity the ECS agent uses to pull the image, write the container's logs and read the task's secret parameters. The task itself gets a task role only with llm_model set, because the container then calls Amazon Bedrock and no other AWS API.
 
 locals {
   parameter_path = "/openvaa/${var.environment}/frontend"
@@ -85,4 +85,65 @@ resource "aws_iam_policy" "parameters" {
 resource "aws_iam_role_policy_attachment" "parameters" {
   role       = aws_iam_role.execution.name
   policy_arn = aws_iam_policy.parameters.arn
+}
+
+# The task role: the identity the container itself calls AWS with. It may invoke the one EU inference profile, and the model behind it only through that profile.
+resource "aws_iam_role" "task" {
+  count = var.llm_model == null ? 0 : 1
+
+  name               = "${var.name_prefix}-${var.environment}-frontend-task"
+  path               = var.iam_path
+  assume_role_policy = data.aws_iam_policy_document.trust.json
+}
+
+resource "aws_iam_role_policies_exclusive" "task" {
+  count = var.llm_model == null ? 0 : 1
+
+  role_name    = aws_iam_role.task[0].name
+  policy_names = []
+}
+
+locals {
+  llm_profile_arn = "arn:aws:bedrock:${var.aws_region}:${var.aws_account_id}:inference-profile/${coalesce(var.llm_model, "-")}"
+}
+
+data "aws_iam_policy_document" "llm" {
+  count = var.llm_model == null ? 0 : 1
+
+  statement {
+    sid       = "InvokeTheProfile"
+    effect    = "Allow"
+    actions   = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
+    resources = [local.llm_profile_arn]
+  }
+
+  # An inference profile forwards the request to the model in one of its Regions, and that call is authorised too.
+  statement {
+    sid       = "InvokeTheModelThroughTheProfile"
+    effect    = "Allow"
+    actions   = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
+    resources = ["arn:aws:bedrock:*::foundation-model/${trimprefix(coalesce(var.llm_model, "-"), "eu.")}*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "bedrock:InferenceProfileArn"
+      values   = [local.llm_profile_arn]
+    }
+  }
+}
+
+resource "aws_iam_policy" "llm" {
+  count = var.llm_model == null ? 0 : 1
+
+  name        = "${var.name_prefix}-${var.environment}-frontend-llm"
+  path        = var.iam_path
+  description = "Invoke the EU inference profile ${coalesce(var.llm_model, "-")} of Amazon Bedrock."
+  policy      = data.aws_iam_policy_document.llm[0].json
+}
+
+resource "aws_iam_role_policy_attachment" "llm" {
+  count = var.llm_model == null ? 0 : 1
+
+  role       = aws_iam_role.task[0].name
+  policy_arn = aws_iam_policy.llm[0].arn
 }

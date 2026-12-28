@@ -45,7 +45,7 @@ resource "random_password" "origin_verify" {
   special = false
 }
 
-# Deletion protection is off so that the root can be destroyed and created again.
+# With deletion_protection off, the default, the root can be destroyed and created again.
 resource "aws_lb" "this" {
   name                       = local.name
   load_balancer_type         = "application"
@@ -55,7 +55,18 @@ resource "aws_lb" "this" {
   security_groups            = [aws_security_group.load_balancer.id]
   idle_timeout               = 60
   drop_invalid_header_fields = true
-  enable_deletion_protection = false
+  enable_deletion_protection = var.deletion_protection
+
+  # One line per request the load balancer received, with the address it came from.
+  dynamic "access_logs" {
+    for_each = var.log_bucket[*]
+
+    content {
+      bucket  = access_logs.value
+      prefix  = "requests"
+      enabled = true
+    }
+  }
 }
 
 # A task receives traffic only while /api/health answers 200; a task that stops receiving it gets the deregistration delay to finish the requests it holds.

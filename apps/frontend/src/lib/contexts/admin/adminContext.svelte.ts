@@ -112,6 +112,7 @@ export class AdminContextProvider implements AdminContext {
 
   // A plain (non-reactive) fn — forwarding by reference as an arrow field is correct. (No authContext spread/assign exists, so it is never clobbered — see the class JSDoc getter-collision audit.)
   setPassword = this.#authContext.setPassword;
+  deleteAccount = this.#authContext.deleteAccount;
 
   get userData() {
     return this.#userData;

@@ -113,6 +113,43 @@ variable "relay_rate_limit" {
   nullable = true
 }
 
+variable "managed_rules" {
+  description = "How the web ACL treats a request that matches AWS's managed common or known-bad-inputs rule group: \"count\" or \"block\". Null, the default, adds neither group. Needs hardening in the deployment's entry of the bootstrap root's map, applied first."
+  type        = string
+  default     = null
+  nullable    = true
+}
+
+variable "security_event_alarm" {
+  description = "Refused sign-ins within five minutes above which the operator is mailed. Null, the default, creates no alarm. Needs hardening in the deployment's entry of the bootstrap root's map, applied first."
+  type        = number
+  default     = null
+  nullable    = true
+}
+
+variable "log_bucket" {
+  description = "Name of the account's log bucket, the bootstrap root's audit_logging output. Set, the load balancer's access logs and the network's flow logs are written there; both hold network addresses, which are personal data. Null, the default, writes neither. Needs hardening in the deployment's entry of the bootstrap root's map, applied first."
+  type        = string
+  default     = null
+  nullable    = true
+}
+
+variable "deletion_protection" {
+  description = "Whether the load balancer refuses to be deleted. On, a destroy of this root fails until it is switched off and applied."
+  type        = bool
+  default     = false
+}
+
+variable "llm" {
+  description = "Switches the AI features of the Admin App to Amazon Bedrock: model is the EU inference profile's id, the llm_model of the deployment's entry of the bootstrap root's map, and task_role_arn that root's frontend_task_role_arn output. Null, the default, gives the task no role and no AI settings."
+  type = object({
+    model         = string
+    task_role_arn = string
+  })
+  default  = null
+  nullable = true
+}
+
 variable "stop_timeout_seconds" {
   description = "Seconds between the stop signal and the kill of the container. The frontend-service module refuses a value below SHUTDOWN_TIMEOUT plus 15 seconds."
   type        = number

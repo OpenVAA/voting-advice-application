@@ -132,7 +132,7 @@ export async function condenseArguments({
     }
 
     // 4) LLM setup
-    const llm = getLLMProvider();
+    const llm = getLLMProvider({ jobId, projectId: source.locals.projectId });
 
     // 5) Run condensation sequentially per question
     for (let i = 0; i < supportedQuestions.length; i++) {

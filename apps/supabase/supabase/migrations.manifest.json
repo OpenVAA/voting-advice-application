@@ -372,6 +372,10 @@
     {
       "file": "00092_admin_upload_slot.sql",
       "sha256": "d94ef1f5ac199d883dd56a2154e023c86b742ccfd3c0bc31644c9035a653588b"
+    },
+    {
+      "file": "00093_retention.sql",
+      "sha256": "a5b349659533d2a172024264b762eff18964f5eb59385e4fac9ef2d161d1d245"
     }
   ]
 }

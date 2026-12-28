@@ -212,10 +212,11 @@ describe('AuthContextProvider', () => {
     expect(seen).toEqual([false, true]);
   });
 
-  it('offers the session flag, the failure flag, logout, clearLogoutFailure and setPassword, and no other member', () => {
+  it('offers the session flag, the failure flag, logout, clearLogoutFailure, setPassword and deleteAccount, and no other member', () => {
     const { auth } = setup();
     expect(Object.keys(auth).sort()).toEqual([
       'clearLogoutFailure',
+      'deleteAccount',
       'isAuthenticated',
       'logout',
       'logoutFailed',

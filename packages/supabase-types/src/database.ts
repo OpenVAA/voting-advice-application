@@ -1850,6 +1850,7 @@ export type Database = {
       };
       custom_access_token_hook: { Args: { p_event: Json }; Returns: Json };
       delete_account_invitation: { Args: { p_account_id: string; p_invitation_id: string }; Returns: undefined };
+      delete_own_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       delete_plan: { Args: { p_key: string }; Returns: undefined };
       delete_storage_object: { Args: { p_bucket: string; p_file_path: string }; Returns: undefined };
       dismiss_contestant_notice: { Args: { p_project_id: string; p_request_id: string }; Returns: undefined };
@@ -2082,6 +2083,7 @@ export type Database = {
         Args: { p_features: string[]; p_is_default: boolean; p_key: string; p_limits: Json; p_name: string };
         Returns: undefined;
       };
+      run_retention: { Args: Record<PropertyKey, never>; Returns: Json };
       send_email_hook: { Args: { event: Json }; Returns: Json };
       set_account_limits: {
         Args: { p_account_id: string; p_allowed_features: string[]; p_limits: Json };
