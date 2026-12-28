@@ -33,6 +33,8 @@ function t(key: string, payload?: Record<string, unknown>): string {
 const { context, box } = fakeContestantContext({ user: undefined as BasicUserData | undefined }, () => ({
   t,
   setPassword: vi.fn(),
+  deleteAccount: vi.fn(),
+  logout: vi.fn(async () => undefined),
   registerIdentityProviderAccount: register
 }));
 
@@ -532,5 +534,44 @@ describe('the settings page — a password change', () => {
     expect(one(target, '[data-testid="settings-current-password-error"]').textContent).toContain(message);
     expect(document.activeElement).toBe(current);
     expect(error.textContent?.trim()).toBe('');
+  });
+});
+
+describe('deleting the account', () => {
+  const START = '[data-testid="settings-delete-account-start"]';
+  const CONFIRM = '[data-testid="settings-delete-account-confirm"]';
+  const CANCEL = '[data-testid="settings-delete-account-cancel"]';
+  const ERROR = '[data-testid="settings-delete-account-error"]';
+
+  it('asks to confirm with focus on the confirming button, and Cancel deletes nothing', async () => {
+    const target = render(PROVED_USER);
+    await press(target, START);
+    expect(document.activeElement).toBe(one(target, CONFIRM));
+
+    await press(target, CANCEL);
+
+    expect(context.deleteAccount).not.toHaveBeenCalled();
+    expect(target.querySelector(CONFIRM)).toBeNull();
+  });
+
+  it('deletes the account once confirmed and then signs the user out', async () => {
+    context.deleteAccount.mockResolvedValue({ type: 'success' });
+    const target = render(PROVED_USER);
+    await press(target, START);
+    await press(target, CONFIRM);
+
+    expect(context.deleteAccount).toHaveBeenCalledTimes(1);
+    expect(context.logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('says a refusal as an alert, keeps the buttons and does not sign out', async () => {
+    context.deleteAccount.mockResolvedValue({ type: 'failure' });
+    const target = render(PROVED_USER);
+    await press(target, START);
+    await press(target, CONFIRM);
+
+    expect(one(target, ERROR).textContent).toContain('contestantApp.settings.deleteAccount.error');
+    expect(target.querySelector(CONFIRM)).not.toBeNull();
+    expect(context.logout).not.toHaveBeenCalled();
   });
 });

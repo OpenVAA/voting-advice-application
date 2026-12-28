@@ -145,6 +145,12 @@ export interface DataWriter {
    */
   setPassword: (opts: SetPasswordOptions) => DWReturnType<SetPasswordResult>;
 
+  /**
+   * Delete the signed-in user's own account with what is stored with it. Refused for an account that administers anything.
+   * @returns A `Promise` resolving to a success, or to a failure when the account may not delete itself.
+   */
+  deleteAccount: () => DWReturnType<DataApiActionResult>;
+
   ////////////////////////////////////////////////////////////////////
   // Second factor
   ////////////////////////////////////////////////////////////////////

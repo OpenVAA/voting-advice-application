@@ -3,6 +3,7 @@ import { withdrawAnyCount } from '#lib/auth/logoutDeadline.ts';
 import { page } from '$app/state';
 import { defineContext } from '../utils/defineContext';
 import { prepareDataWriter } from '../utils/prepareDataWriter';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { SetPasswordOptions, SetPasswordResult } from '#lib/api/base/dataWriter.type.ts';
 import type { AuthContext } from './authContext.type';
 
@@ -83,6 +84,8 @@ export class AuthContextProvider implements AuthContext {
     const dw = prepareDataWriter();
     return dw.setPassword({ password: opts.password, currentPassword: opts.currentPassword });
   };
+
+  deleteAccount = async (): Promise<DataApiActionResult> => prepareDataWriter().deleteAccount();
 }
 
 export function getAuthContext(): AuthContext {

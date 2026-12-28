@@ -41,7 +41,8 @@ import type {
   UpdateEntityPropertiesResult,
   UserEntity,
   UserSettings,
-  WithUserSettings} from './dataWriter.type';
+  WithUserSettings
+} from './dataWriter.type';
 
 /**
  * The abstract base class that all universal `DataWriter`s should extend.
@@ -144,6 +145,10 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
 
   setPassword(opts: SetPasswordOptions): DWReturnType<SetPasswordResult> {
     return this._setPassword(opts);
+  }
+
+  deleteAccount(): DWReturnType<DataApiActionResult> {
+    return this._deleteAccount();
   }
 
   getSecondFactor(): DWReturnType<SecondFactorState> {
@@ -266,6 +271,7 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _getProjectGrants(): DWReturnType<Array<GrantClaim>>;
   protected abstract _onSignOut(handler: (origin: SignOutOrigin) => void): () => void;
   protected abstract _setPassword(opts: SetPasswordOptions): DWReturnType<SetPasswordResult>;
+  protected abstract _deleteAccount(): DWReturnType<DataApiActionResult>;
   protected abstract _getSecondFactor(): DWReturnType<SecondFactorState>;
   protected abstract _enrollSecondFactor(): DWReturnType<SecondFactorEnrollment>;
   protected abstract _verifySecondFactor(opts: { code: string; factorId?: string }): DWReturnType<DataApiActionResult>;

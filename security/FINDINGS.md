@@ -342,6 +342,8 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-031 Most personal data has no retention rule, and an account cannot be erased — Medium
 
+**Status: partly fixed on the audit branch (migration `00075_retention.sql`).** A daily clean-up runs on a schedule; feedback, closed invitations and sign-in accounts with no access each have a period a deployment sets, shipped unset so that an update deletes nothing; and a contestant deletes their own account in the Contestant App settings. `security/RETENTION.md` is the table. _Left open:_ the periods themselves are the operator's to decide; the audit log and mailing records have no period inside a living project; no end-of-election action; deleting an account leaves the entity's profile and answers to the administrator.
+
 **Fails:** GDPR Articles 5(1)(e) and 17.
 
 **What.** Support tickets are erased 180 days after resolution, and throttle rows after their window. Everything else is kept without limit: feedback (with page address and user agent, and it outlives its project), the audit log, invitations with e-mail addresses, mailing records, contestants' sign-in accounts and their stored bank identifiers. Nothing runs on a schedule; even the ticket purge runs only when the next ticket is filed. An administrator can delete a candidate's row, but nothing in the application deletes the sign-in account behind it, and no user can delete their own.

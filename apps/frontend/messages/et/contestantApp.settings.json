@@ -1,5 +1,12 @@
 {
   "contestantApp.settings": {
+    "deleteAccount": {
+      "confirm": "Jah, kustuta minu konto",
+      "error": "Sinu kontot ei õnnestunud kustutada. Proovi uuesti või võta ühendust kasutajatoega.",
+      "info": "See kustutab sinu sisselogimiskonto ja kõik sellega salvestatu. Sinu avalik profiil ja vastused jäävad alles, kuni valimiskompassi korraldaja need eemaldab: palu seda kasutajatoe kaudu. Seda ei saa tagasi võtta.",
+      "start": "Kustuta minu konto",
+      "title": "Kustuta oma konto"
+    },
     "emailDescription": "Kasutame seda e-posti sinuga ühenduse võtmiseks ja parooli lähtestamiseks. Seda ei kuvata sinu avalikus profiilis.",
     "emailPendingInfo": "Seda aadressi ei ole veel kinnitatud. Kuni sa pole avanud linki, mille sellele saatsime, logi sisse pangatunnustega.",
     "ingress": "Need seaded mõjutavad ainult seda, kuidas sa seda rakendust kasutad. Siia sisestatud teavet ei kuvata avalikult.",

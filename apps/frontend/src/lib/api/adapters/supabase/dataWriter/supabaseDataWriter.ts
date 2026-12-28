@@ -290,6 +290,13 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return { type: 'success' };
   }
 
+  protected async _deleteAccount(): DWReturnType<DataApiActionResult> {
+    const { error } = await this.supabase.rpc('delete_own_account');
+    if (error?.code === '42501') return { type: 'failure' };
+    if (error) throw new Error(`deleteAccount: ${error.message}`);
+    return { type: 'success' };
+  }
+
   protected async _getSecondFactor(): DWReturnType<SecondFactorState> {
     const { data, error } = await this.supabase.rpc('get_caller_second_factor');
     if (error) throw new Error(`getSecondFactor: ${error.message}`);

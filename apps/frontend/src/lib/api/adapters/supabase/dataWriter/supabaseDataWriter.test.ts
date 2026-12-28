@@ -586,6 +586,24 @@ describe('SupabaseDataWriter', () => {
     });
   });
 
+  describe('deleteAccount', () => {
+    it('calls delete_own_account and answers a success', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+      expect(await writer.deleteAccount()).toEqual({ type: 'success' });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('delete_own_account');
+    });
+
+    it('answers a failure when the database refuses the caller', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'x' } });
+      expect(await writer.deleteAccount()).toEqual({ type: 'failure' });
+    });
+
+    it('throws on any other error', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: 'XX000', message: 'down' } });
+      await expect(writer.deleteAccount()).rejects.toThrow('deleteAccount: down');
+    });
+  });
+
   describe('updateUserSettings', () => {
     it("stores a supported locale as the preferred_locale of the user's own metadata", async () => {
       mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: null });

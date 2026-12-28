@@ -495,6 +495,7 @@ const PROJECT_SCOPED_RPCS = {
   dismiss_contestant_notice: 'requires p_project_id',
   get_entity_notices: 'requires p_project_id',
   request_entity_name_change: 'requires p_project_id',
+  delete_own_account: "scoped-by-identity: auth.uid() alone; deletes the caller's own account",
   request_upload_slot:
     "scoped-by-identity: an entity id argument, whose project the body reads from the entity's row and authorises with storage_path_can",
   claim_invitations: 'requires p_project_id',

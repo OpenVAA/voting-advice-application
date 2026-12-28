@@ -1824,6 +1824,7 @@ export type Database = {
       };
       create_test_data: { Args: Record<PropertyKey, never>; Returns: undefined };
       custom_access_token_hook: { Args: { p_event: Json }; Returns: Json };
+      delete_own_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       delete_storage_object: { Args: { p_bucket: string; p_file_path: string }; Returns: undefined };
       dismiss_contestant_notice: { Args: { p_project_id: string; p_request_id: string }; Returns: undefined };
       effective_contestant_editing: { Args: { p_project_id: string }; Returns: string };
@@ -2037,6 +2038,7 @@ export type Database = {
       };
       reset_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       resolve_external_ref: { Args: { p_project_id: string; p_ref: Json; p_target_table: string }; Returns: string };
+      run_retention: { Args: Record<PropertyKey, never>; Returns: Json };
       send_email_hook: { Args: { event: Json }; Returns: Json };
       set_admin_contact_opt_in: { Args: { p_opt_in: boolean; p_project_id: string }; Returns: undefined };
       set_entity_nominations: {
