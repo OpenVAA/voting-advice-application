@@ -8,7 +8,7 @@ import { mailNominationOutcome } from '#lib/server/admin/mailNominationOutcome.t
 import { contestantAppOrigin } from '#lib/server/project/appOrigins.ts';
 import type { ContestantLinkChoices } from '#lib/admin/contestants/contestantLinks.ts';
 import type { ContestantPageRefusal } from '#lib/admin/contestants/labels.ts';
-import type { AdminWriter, NominationActionsOutcome } from '#lib/api/adminWriter.ts';
+import type { AdminWriter, ApplyNominationActionsOutcome } from '#lib/api/adminWriter.ts';
 import type { CONTESTANT_COMMANDS } from '#lib/commands/admin/contestants.ts';
 import type { CommandHandlers } from '../command.type';
 import type { AdminCommandContext } from './adminCommandContext.type';
@@ -35,7 +35,7 @@ export const contestantCommands = {
 
   confirmNominations: async ({ writer }, { nominations, confirmed, withParents }) =>
     nominationAnswer(
-      await writer.nominationActions(
+      await writer.applyNominationActions(
         nominations.map((nomination) =>
           confirmed
             ? { action: 'confirm', ...nomination, ...(withParents && { with_parents: true }) }
@@ -47,12 +47,12 @@ export const contestantCommands = {
 
   saveNominationSymbol: async ({ writer }, { symbol, ...nomination }) =>
     nominationAnswer(
-      await writer.nominationActions([{ action: 'symbol', ...nomination, symbol: symbol || null }]),
+      await writer.applyNominationActions([{ action: 'symbol', ...nomination, symbol: symbol || null }]),
       writer
     ),
 
   detachAccount: async ({ writer }, { contestant, userId }) => {
-    const outcome = await writer.detachEditor(contestant.type, contestant.id, userId);
+    const outcome = await writer.detachAccount(contestant.type, contestant.id, userId);
     if (outcome.type === 'success') return { type: 'done' as const };
     return outcome.type === 'not-found' ? refused('not-found') : rpcRefusal(outcome.type, 'detachAccount');
   },
@@ -84,7 +84,7 @@ export const contestantCommands = {
   },
 
   changeAccountEmail: async ({ writer }, { contestant, userId, email }) => {
-    const outcome = await writer.changeAddress(contestant.type, contestant.id, userId, email);
+    const outcome = await writer.changeAccountEmail(contestant.type, contestant.id, userId, email);
     if (outcome.type !== 'success') return contestantAdminFailure(outcome, LOG_PREFIX, 'changeAccountEmail');
     return { type: 'done' as const, noticeFailed: outcome.noticeFailed, auditFailed: outcome.auditFailed };
   },
@@ -143,8 +143,8 @@ export const contestantCommands = {
 } satisfies CommandHandlers<typeof CONTESTANT_COMMANDS, AdminCommandContext>;
 
 /** The answer to a write on nominations, after the notices it recorded were mailed. */
-async function nominationAnswer(outcome: NominationActionsOutcome, writer: AdminWriter) {
-  if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'nominationActions');
+async function nominationAnswer(outcome: ApplyNominationActionsOutcome, writer: AdminWriter) {
+  if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'applyNominationActions');
   if (outcome.batchId !== null) await mailNominationOutcome(writer, outcome.batchId, LOG_PREFIX);
 
   const outcomes = outcome.results.map((result) => result.outcome);

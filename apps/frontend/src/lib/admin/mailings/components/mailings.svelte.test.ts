@@ -6,8 +6,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
-import type { Mailing, MailingPreview } from '@openvaa/app-shared';
+import type { MailingPreview } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
+import type { MailingDetails } from '#lib/api/adminWriter.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -49,7 +50,7 @@ vi.mock('$app/navigation', () => ({
 
 const { MailingForm, MailingProgress, MailingSend } = await import('./index');
 
-const DRAFT: Mailing = {
+const DRAFT: MailingDetails = {
   id: 'm',
   kind: 'message',
   entity_type: 'candidate',
@@ -63,7 +64,7 @@ const DRAFT: Mailing = {
   stalled: false,
   counts: {},
   templates: { en: { subject: 'Hi', body: 'Dear ' } },
-  group: { ids: 2 },
+  group: { count: 2 },
   problems: []
 };
 const PREVIEW: MailingPreview = {
@@ -299,7 +300,7 @@ describe('MailingSend', () => {
 });
 
 describe('MailingProgress', () => {
-  const SENDING: Mailing = {
+  const SENDING: MailingDetails = {
     ...DRAFT,
     status: 'sending',
     started_at: DRAFT.created_at,
@@ -359,7 +360,7 @@ describe('MailingProgress', () => {
   });
 
   it('moves focus to the page when the Continue button is gone, and leaves it when it is not', async () => {
-    const props = $state<{ mailing: Mailing }>({ mailing: { ...SENDING, stalled: true } });
+    const props = $state<{ mailing: MailingDetails }>({ mailing: { ...SENDING, stalled: true } });
     await render(MailingProgress, props);
     mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 500, data: { type: 'error' } });
     await press('admin-mailing-continue');

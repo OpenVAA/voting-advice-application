@@ -710,8 +710,6 @@ export type UpdateEntityPropertiesResult =
  */
 export type StartJobRecordOptions = {
   jobType: AdminFeature;
-  /** The email address of the admin who starts the job, read from the verified session. */
-  author: string;
   /** The election the run is scoped to. */
   electionId?: Id;
 };

@@ -7,9 +7,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runTestCommand } from '#lib/testing/adminCommands.testUtils.ts';
 import type { AdminCommandName } from './index';
 
-const { readScopeChoices } = vi.hoisted(() => ({ readScopeChoices: vi.fn() }));
-vi.mock('#lib/server/admin/scopeChoices.ts', () => ({ readScopeChoices }));
-
 const { projectLocales } = await import('#lib/admin/utils/localeNames.ts');
 const { inProject } = await import('#lib/server/i18n/requestScope.testUtils.ts');
 
@@ -22,8 +19,9 @@ const FOREIGN_ID = '99999999-9999-4999-8999-999999999999';
 const VERSION = '2026-12-05T10:00:00.123456+00:00';
 const NEW_VERSION = '2026-12-05T10:05:00.654321+00:00';
 const SCOPE = {
-  elections: [{ id: ELECTION_ID, name: 'Kuntavaalit', constituencyIds: [CONSTITUENCY_ID] }],
-  constituencies: [{ id: CONSTITUENCY_ID, name: 'Helsinki' }]
+  type: 'success',
+  elections: [{ id: ELECTION_ID, external_id: 'municipal' }],
+  constituencies: [{ id: CONSTITUENCY_ID, external_id: null }]
 };
 const POOL = projectLocales();
 
@@ -32,12 +30,13 @@ const writer = {
   getQuestionCategory: vi.fn(),
   getQuestionAnswerCounts: vi.fn(),
   listQuestionCategories: vi.fn(),
+  listScopeExternalIds: vi.fn(),
   createQuestion: vi.fn(),
   setQuestionDraft: vi.fn(),
   deleteQuestion: vi.fn(),
   createQuestionCategory: vi.fn(),
-  updateQuestionCategory: vi.fn(),
-  setCategoryDraft: vi.fn(),
+  saveQuestionCategory: vi.fn(),
+  setQuestionCategoryDraft: vi.fn(),
   deleteQuestionCategory: vi.fn(),
   reorderQuestions: vi.fn()
 };
@@ -77,8 +76,8 @@ function categoryRead(category = storedCategory(), questions: Array<object> = []
 }
 
 beforeEach(() => {
-  for (const mock of [readScopeChoices, ...Object.values(writer)]) mock.mockReset();
-  readScopeChoices.mockResolvedValue(SCOPE);
+  for (const mock of Object.values(writer)) mock.mockReset();
+  writer.listScopeExternalIds.mockResolvedValue(SCOPE);
   writer.getQuestion.mockResolvedValue(questionRead());
   writer.getQuestionCategory.mockResolvedValue(categoryRead());
   writer.getQuestionAnswerCounts.mockResolvedValue({
@@ -172,8 +171,12 @@ describe('publishing a question', () => {
   });
 
   it('keeps the status of a refused write and of a failed read', async () => {
-    writer.setQuestionDraft.mockResolvedValueOnce({ type: 'forbidden' }).mockResolvedValueOnce({ type: 'failure' });
+    writer.setQuestionDraft
+      .mockResolvedValueOnce({ type: 'forbidden' })
+      .mockResolvedValueOnce({ type: 'invalid' })
+      .mockResolvedValueOnce({ type: 'failure' });
     expect(await run('setQuestionDraft', PUBLISH)).toMatchObject({ status: 403 });
+    expect(await run('setQuestionDraft', PUBLISH)).toMatchObject({ status: 400 });
     expect(await run('setQuestionDraft', PUBLISH)).toMatchObject({ status: 500 });
     writer.getQuestion.mockResolvedValueOnce({ type: 'failure' }).mockResolvedValueOnce({ type: 'not-found' });
     expect(await run('setQuestionDraft', PUBLISH)).toMatchObject({ status: 500 });
@@ -192,22 +195,22 @@ describe('publishing a category', () => {
     ['categoryUnpublished', true]
   ])('tells it is %s and how many of its questions are not drafts, which stay as they are', async (notice, draft) => {
     writer.getQuestionCategory.mockResolvedValue(categoryRead(storedCategory(), QUESTIONS));
-    writer.setCategoryDraft.mockResolvedValue({ type: 'saved', version: NEW_VERSION });
+    writer.setQuestionCategoryDraft.mockResolvedValue({ type: 'saved', version: NEW_VERSION });
     expect(await run('setQuestionCategoryDraft', { id: CATEGORY_ID, draft })).toMatchObject({
       data: { type: 'done', notice, id: CATEGORY_ID, count: 1 }
     });
-    expect(writer.setCategoryDraft).toHaveBeenCalledWith(CATEGORY_ID, draft, VERSION);
+    expect(writer.setQuestionCategoryDraft).toHaveBeenCalledWith(CATEGORY_ID, draft, VERSION);
     expect(writer.setQuestionDraft).not.toHaveBeenCalled();
   });
 
   it('is refused with the questions that lack something, and as changed after a second change', async () => {
     const payload = { id: CATEGORY_ID, draft: false };
     const reasons = [{ code: 'questionsNotReady', questionIds: [QUESTION_ID] }];
-    writer.setCategoryDraft.mockResolvedValueOnce({ type: 'notReady', reasons });
+    writer.setQuestionCategoryDraft.mockResolvedValueOnce({ type: 'notReady', reasons });
     expect(await run('setQuestionCategoryDraft', payload)).toMatchObject({ status: 422, data: { reasons } });
-    writer.setCategoryDraft.mockReset().mockResolvedValue({ type: 'changed' });
+    writer.setQuestionCategoryDraft.mockReset().mockResolvedValue({ type: 'changed' });
     expect(await run('setQuestionCategoryDraft', payload)).toMatchObject({ status: 409, data: { type: 'changed' } });
-    expect(writer.setCategoryDraft).toHaveBeenCalledTimes(2);
+    expect(writer.setQuestionCategoryDraft).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -297,13 +300,15 @@ describe('adding a category', () => {
   });
 
   it('writes nothing when the elections cannot be read, and keeps the status of a refused write', async () => {
-    readScopeChoices.mockResolvedValueOnce(null);
+    writer.listScopeExternalIds.mockResolvedValueOnce({ type: 'failure' });
     expect(await run('createQuestionCategory', { category: category() })).toMatchObject({ status: 500 });
     expect(writer.createQuestionCategory).not.toHaveBeenCalled();
     writer.createQuestionCategory
       .mockResolvedValueOnce({ type: 'forbidden' })
+      .mockResolvedValueOnce({ type: 'invalid' })
       .mockResolvedValueOnce({ type: 'failure' });
     expect(await run('createQuestionCategory', { category: category() })).toMatchObject({ status: 403 });
+    expect(await run('createQuestionCategory', { category: category() })).toMatchObject({ status: 400 });
     expect(await run('createQuestionCategory', { category: category() })).toMatchObject({ status: 500 });
   });
 });
@@ -315,12 +320,12 @@ describe('saving a category', () => {
   }
   const RENAMED = { name: { en: 'Economy', fi: 'Talous ja työ', sv: 'Ekonomi' } };
 
-  beforeEach(() => writer.updateQuestionCategory.mockResolvedValue({ type: 'saved', version: NEW_VERSION }));
+  beforeEach(() => writer.saveQuestionCategory.mockResolvedValue({ type: 'saved', version: NEW_VERSION }));
 
   it('writes only what changed over the version given, and keeps the texts of other languages', async () => {
     const result = await save({ ...RENAMED, category_type: 'info', election_ids: [ELECTION_ID] }, { confirmed: true });
     expect(result).toMatchObject({ data: { type: 'saved', version: NEW_VERSION } });
-    expect(writer.updateQuestionCategory).toHaveBeenCalledExactlyOnceWith(
+    expect(writer.saveQuestionCategory).toHaveBeenCalledExactlyOnceWith(
       CATEGORY_ID,
       {
         name: { ...RENAMED.name, da: 'Økonomi' },
@@ -334,17 +339,17 @@ describe('saving a category', () => {
 
   it('writes nothing when nothing changed', async () => {
     expect(await save()).toMatchObject({ data: { type: 'saved', version: VERSION } });
-    expect(writer.updateQuestionCategory).not.toHaveBeenCalled();
+    expect(writer.saveQuestionCategory).not.toHaveBeenCalled();
   });
 
   it('is refused with the category as it now is when it changed before or during the save', async () => {
     const current = storedCategory({ updated_at: NEW_VERSION });
     writer.getQuestionCategory.mockResolvedValueOnce(categoryRead(current));
     expect(await save(RENAMED)).toMatchObject({ status: 409, data: { type: 'changed', current } });
-    expect(writer.updateQuestionCategory).not.toHaveBeenCalled();
+    expect(writer.saveQuestionCategory).not.toHaveBeenCalled();
 
     writer.getQuestionCategory.mockResolvedValueOnce(categoryRead()).mockResolvedValueOnce(categoryRead(current));
-    writer.updateQuestionCategory.mockResolvedValue({ type: 'changed' });
+    writer.saveQuestionCategory.mockResolvedValue({ type: 'changed' });
     expect(await save(RENAMED)).toMatchObject({ status: 409, data: { type: 'changed', current } });
   });
 
@@ -352,9 +357,9 @@ describe('saving a category', () => {
     writer.getQuestionCategory.mockResolvedValue(
       categoryRead(storedCategory(), [{ id: QUESTION_ID }, { id: OTHER_QUESTION_ID }])
     );
-    writer.updateQuestionCategory.mockResolvedValue({ type: 'unconfirmed' });
+    writer.saveQuestionCategory.mockResolvedValue({ type: 'unconfirmed' });
     expect(await save({ category_type: 'info' })).toMatchObject({ status: 409, data: { type: 'confirm', total: 6 } });
-    expect(writer.updateQuestionCategory.mock.calls[0][3]).toEqual({ confirmed: false });
+    expect(writer.saveQuestionCategory.mock.calls[0][3]).toEqual({ confirmed: false });
     writer.getQuestionAnswerCounts.mockResolvedValue({ type: 'failure' });
     expect(await save({ category_type: 'info' })).toMatchObject({ data: { type: 'confirm', total: null } });
   });
@@ -364,7 +369,7 @@ describe('saving a category', () => {
     writer.getQuestionCategory.mockResolvedValue(
       categoryRead(storedCategory(), [{ id: QUESTION_ID, name: { en: 'Taxes' } }, { id: OTHER_QUESTION_ID }])
     );
-    writer.updateQuestionCategory.mockResolvedValue({ type: 'notReady', reasons });
+    writer.saveQuestionCategory.mockResolvedValue({ type: 'notReady', reasons });
     expect(await save(RENAMED)).toMatchObject({
       status: 422,
       data: { type: 'notReady', reasons, questionNames: { [QUESTION_ID]: { en: 'Taxes' } } }
@@ -372,15 +377,17 @@ describe('saving a category', () => {
   });
 
   it('keeps the status of a refused write and of a failed read', async () => {
-    writer.updateQuestionCategory
+    writer.saveQuestionCategory
       .mockResolvedValueOnce({ type: 'forbidden' })
+      .mockResolvedValueOnce({ type: 'invalid' })
       .mockResolvedValueOnce({ type: 'failure' });
     expect(await save(RENAMED)).toMatchObject({ status: 403 });
+    expect(await save(RENAMED)).toMatchObject({ status: 400 });
     expect(await save(RENAMED)).toMatchObject({ status: 500 });
     writer.getQuestionCategory.mockResolvedValueOnce({ type: 'not-found' }).mockResolvedValueOnce({ type: 'failure' });
     expect(await save(RENAMED)).toMatchObject({ status: 404 });
     expect(await save(RENAMED)).toMatchObject({ status: 500 });
-    readScopeChoices.mockResolvedValue(null);
+    writer.listScopeExternalIds.mockResolvedValue({ type: 'failure' });
     expect(await save(RENAMED)).toMatchObject({ status: 500 });
   });
 });
@@ -413,7 +420,7 @@ describe('adding a question', () => {
   });
 
   it('writes nothing when the elections cannot be read, and keeps the status of a refused write', async () => {
-    readScopeChoices.mockResolvedValueOnce(null);
+    writer.listScopeExternalIds.mockResolvedValueOnce({ type: 'failure' });
     expect(await run('createQuestion', { question: question() })).toMatchObject({ status: 500 });
     expect(writer.createQuestion).not.toHaveBeenCalled();
     writer.createQuestion.mockResolvedValueOnce({ type: 'forbidden' });

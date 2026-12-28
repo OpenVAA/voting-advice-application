@@ -1,4 +1,3 @@
-import { vi } from 'vitest';
 import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { adminCommand } from '#lib/server/commands/admin/index.ts';
 import { runCommand } from '#lib/server/commands/runCommand.ts';
@@ -21,8 +20,7 @@ export function runTestCommand(
   { writer = {}, ...rest }: TestContext = {}
 ): Promise<CommandResult> {
   const context = {
-    fetch: vi.fn() as unknown as Fetch,
-    locals: {} as App.Locals,
+    jobRequest: undefined,
     origin: 'http://localhost',
     locales: projectLocales(),
     ...rest,

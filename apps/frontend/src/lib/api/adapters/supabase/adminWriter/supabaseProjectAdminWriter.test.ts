@@ -652,10 +652,10 @@ describe('SupabaseProjectAdminWriter', () => {
       });
     });
 
-    describe('setAdminContactOptIn', () => {
+    describe('setSupportNotices', () => {
       it.each([true, false])("records the caller's opt-in %s on the adapter's project", async (optIn) => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
-        await expect(writer.setAdminContactOptIn(optIn)).resolves.toEqual({ type: 'success' });
+        await expect(writer.setSupportNotices(optIn)).resolves.toEqual({ type: 'success' });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('set_admin_contact_opt_in', {
           p_project_id: PROJECT_ID,
           p_opt_in: optIn
@@ -668,7 +668,7 @@ describe('SupabaseProjectAdminWriter', () => {
         ['P0002', 'failure']
       ])('answers %s as %s', async (code, type) => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
-        await expect(writer.setAdminContactOptIn(true)).resolves.toEqual({ type });
+        await expect(writer.setSupportNotices(true)).resolves.toEqual({ type });
       });
     });
 
@@ -803,12 +803,12 @@ describe('SupabaseProjectAdminWriter', () => {
         });
       });
 
-      describe('resolveSupportTickets', () => {
+      describe('resolveTickets', () => {
         it('sends the items as id and version, the status and the note, and answers the parsed results', async () => {
           const results = [{ id: TICKET, outcome: 'changed' }];
           mockSupabase.rpc.mockResolvedValue({ data: results, error: null });
           await expect(
-            writer.resolveSupportTickets([{ id: TICKET, version: VERSION }], 'spam', 'Advertising')
+            writer.resolveTickets([{ id: TICKET, version: VERSION }], 'spam', 'Advertising')
           ).resolves.toEqual({ type: 'success', results });
           expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_resolve_support_tickets', {
             p_project_id: PROJECT_ID,
@@ -816,7 +816,7 @@ describe('SupabaseProjectAdminWriter', () => {
             p_status: 'spam',
             p_note: 'Advertising'
           });
-          await writer.resolveSupportTickets([{ id: TICKET, version: VERSION }], 'open');
+          await writer.resolveTickets([{ id: TICKET, version: VERSION }], 'open');
           expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_resolve_support_tickets', {
             p_project_id: PROJECT_ID,
             p_items: [{ id: TICKET, version: VERSION }],
@@ -826,7 +826,7 @@ describe('SupabaseProjectAdminWriter', () => {
         });
 
         it('answers an empty list as invalid without a call', async () => {
-          await expect(writer.resolveSupportTickets([], 'resolved')).resolves.toEqual({ type: 'invalid' });
+          await expect(writer.resolveTickets([], 'resolved')).resolves.toEqual({ type: 'invalid' });
           expect(mockSupabase.rpc).not.toHaveBeenCalled();
         });
 
@@ -836,7 +836,7 @@ describe('SupabaseProjectAdminWriter', () => {
           ['XX000', 'failure']
         ])('answers %s as %s', async (code, type) => {
           mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
-          await expect(writer.resolveSupportTickets([{ id: TICKET, version: VERSION }], 'resolved')).resolves.toEqual({
+          await expect(writer.resolveTickets([{ id: TICKET, version: VERSION }], 'resolved')).resolves.toEqual({
             type
           });
         });
@@ -844,17 +844,17 @@ describe('SupabaseProjectAdminWriter', () => {
         it('answers a reply out of shape as one failure', async () => {
           mockSupabase.rpc.mockResolvedValue({ data: [{ id: TICKET, outcome: 'lost' }], error: null });
           const { result, records } = await withCapturedLogs(() =>
-            writer.resolveSupportTickets([{ id: TICKET, version: VERSION }], 'resolved')
+            writer.resolveTickets([{ id: TICKET, version: VERSION }], 'resolved')
           );
           expect(result).toEqual({ type: 'failure' });
           expect(records).toHaveLength(1);
         });
       });
 
-      describe('deleteSupportTickets', () => {
+      describe('deleteTickets', () => {
         it('sends the ids on the adapter project and answers how many were deleted', async () => {
           mockSupabase.rpc.mockResolvedValue({ data: 1, error: null });
-          await expect(writer.deleteSupportTickets([TICKET])).resolves.toEqual({ type: 'success', deleted: 1 });
+          await expect(writer.deleteTickets([TICKET])).resolves.toEqual({ type: 'success', deleted: 1 });
           expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_delete_support_tickets', {
             p_project_id: PROJECT_ID,
             p_ids: [TICKET]
@@ -862,7 +862,7 @@ describe('SupabaseProjectAdminWriter', () => {
         });
 
         it('answers an empty list as invalid without a call', async () => {
-          await expect(writer.deleteSupportTickets([])).resolves.toEqual({ type: 'invalid' });
+          await expect(writer.deleteTickets([])).resolves.toEqual({ type: 'invalid' });
           expect(mockSupabase.rpc).not.toHaveBeenCalled();
         });
 
@@ -872,12 +872,12 @@ describe('SupabaseProjectAdminWriter', () => {
           ['XX000', 'failure']
         ])('answers %s as %s', async (code, type) => {
           mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
-          await expect(writer.deleteSupportTickets([TICKET])).resolves.toEqual({ type });
+          await expect(writer.deleteTickets([TICKET])).resolves.toEqual({ type });
         });
 
         it('answers a count out of shape as one failure', async () => {
           mockSupabase.rpc.mockResolvedValue({ data: 'one', error: null });
-          const { result, records } = await withCapturedLogs(() => writer.deleteSupportTickets([TICKET]));
+          const { result, records } = await withCapturedLogs(() => writer.deleteTickets([TICKET]));
           expect(result).toEqual({ type: 'failure' });
           expect(records).toHaveLength(1);
         });

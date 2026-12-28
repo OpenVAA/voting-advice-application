@@ -1,5 +1,5 @@
 /**
- * Every write of the Admin App is a Command: no page saves by a form action, no other endpoint of its API takes a write, browser code cannot reach the writer, and each Command that is declared can be carried out. The sign-in page, the start page, whose reader has no project yet, and a downstream's own pages, which the dispatcher serves, keep their form actions.
+ * Every write of the Admin App is a Command: no page saves by a form action, no other endpoint of its API takes a write, browser code cannot reach the writer, each Command that is declared can be carried out, and one is carried out through the abstract admin writer alone, which knows no database. The sign-in page, the start page, whose reader has no project yet, and a downstream's own pages, which the dispatcher serves, keep their form actions.
  *
  * @vitest-environment node
  */
@@ -72,9 +72,31 @@ describe('the Commands of the Admin App', () => {
     expect(Object.keys(adminCommandHandlers).sort()).toEqual(Object.keys(ADMIN_COMMANDS).sort());
   });
 
+  it('reach the database through the writer they are given, and by no client or request of their own', () => {
+    // `index.ts` is what builds the writer from the request.
+    const handlers = sourcesUnder('lib/server/commands/admin').filter(({ file }) => !file.endsWith('/index.ts'));
+    expect(handlers.length).toBeGreaterThan(0);
+    const around =
+      /\blocals\b|\bApp\.Locals\b|\bcreate\w*(?:Admin|Data)Writer\b|\bcreateDataProvider\b|supabase|\/adapters\//i;
+    expect(filesMatching(handlers, around)).toEqual([]);
+  });
+
   it('say why a connected program is not given one', () => {
     const definitions: Array<[string, CommandDefinition]> = Object.entries(ADMIN_COMMANDS);
     const silent = definitions.filter(([, { programUse }]) => !programUse.tool && programUse.reason.trim() === '');
     expect(silent.map(([name]) => name)).toEqual([]);
+  });
+});
+
+describe('the abstract admin writer', () => {
+  it('names no database it could be stored in', () => {
+    const base = sourcesUnder('lib/api/base/adminWriter');
+    expect(base.length).toBeGreaterThan(0);
+    expect(filesMatching(base, /supabase|postgres|\/adapters\/|\brpc\b|\bSQLSTATE\b/i)).toEqual([]);
+  });
+
+  it('is all the Admin App knows of the writer: only the factories name the Supabase classes', () => {
+    const outside = ['lib/admin', 'lib/commands', 'lib/contexts/admin', 'lib/server', 'routes'].flatMap(sourcesUnder);
+    expect(filesMatching(outside, /\bSupabase\w*AdminWriter\b/)).toEqual([]);
   });
 });

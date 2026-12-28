@@ -297,12 +297,11 @@ describe('SupabaseAdminWriter', () => {
       return entries[0].chain;
     }
 
-    it('startJobRecord inserts a running row for the configured project, authored as given, and reads it back as a job', async () => {
+    it('startJobRecord inserts a running row for the configured project, leaves its author to the database, and reads it back as a job', async () => {
       mockSupabase._mockResponses['admin_jobs_insert'] = { data: JOB_ROW, error: null };
 
       const outcome = await writer.startJobRecord({
         jobType: 'ArgumentCondensation',
-        author: 'admin@test.com',
         electionId: 'e1'
       });
 
@@ -310,10 +309,10 @@ describe('SupabaseAdminWriter', () => {
       expect(payload).toMatchObject({
         project_id: PROJECT_ID,
         job_type: 'ArgumentCondensation',
-        author: 'admin@test.com',
         election_id: 'e1',
         end_status: 'running'
       });
+      expect(payload).not.toHaveProperty('author');
       expect(typeof payload.job_id).toBe('string');
       expect(outcome).toEqual({
         type: 'success',
@@ -353,7 +352,7 @@ describe('SupabaseAdminWriter', () => {
         error: { code: '23505', message: 'duplicate key value violates unique constraint' }
       };
 
-      await expect(writer.startJobRecord({ jobType: 'ArgumentCondensation', author: 'a' })).resolves.toEqual({
+      await expect(writer.startJobRecord({ jobType: 'ArgumentCondensation' })).resolves.toEqual({
         type: 'running'
       });
     });
@@ -361,7 +360,7 @@ describe('SupabaseAdminWriter', () => {
     it('startJobRecord answers that the project does not have the feature', async () => {
       mockSupabase._mockResponses['admin_jobs_insert'] = { data: null, error: { code: 'OV022', message: 'off' } };
 
-      await expect(writer.startJobRecord({ jobType: 'ArgumentCondensation', author: 'a' })).resolves.toEqual({
+      await expect(writer.startJobRecord({ jobType: 'ArgumentCondensation' })).resolves.toEqual({
         type: 'featureOff'
       });
     });
@@ -372,7 +371,7 @@ describe('SupabaseAdminWriter', () => {
         error: { code: '42501', message: 'RLS violation' }
       };
 
-      await expect(writer.startJobRecord({ jobType: 'ArgumentCondensation', author: 'a' })).rejects.toThrow(
+      await expect(writer.startJobRecord({ jobType: 'ArgumentCondensation' })).rejects.toThrow(
         'startJobRecord: RLS violation'
       );
     });
@@ -430,10 +429,10 @@ describe('SupabaseAdminWriter', () => {
       expect(chain.gt).toHaveBeenCalledWith('updated_at', '2026-01-01T00:00:00.000Z');
     });
 
-    it('requestJobAbort sets a running job of the project aborting and counts the jobs it reached', async () => {
+    it('stopJobs sets a running job of the project aborting and counts the jobs it reached', async () => {
       mockSupabase._mockResponses['admin_jobs'] = { data: [{ job_id: 'j1' }], error: null };
 
-      await expect(writer.requestJobAbort('j1')).resolves.toBe(1);
+      await expect(writer.stopJobs('j1')).resolves.toBe(1);
 
       const chain = jobsChain();
       expect(chain.update).toHaveBeenCalledWith({ end_status: 'aborting' });
@@ -560,7 +559,7 @@ describe('SupabaseAdminWriter', () => {
           { type: 'success', value: '010190-123A', personal_identifiers: { birth_date: '1990-01-01' } }
         ],
         [
-          () => writer.changeAddress('candidate', ENTITY, USER, 'new@example.test'),
+          () => writer.changeAccountEmail('candidate', ENTITY, USER, 'new@example.test'),
           { operation: 'change-address', entity_id: ENTITY, user_id: USER, email: 'new@example.test' },
           { email: 'new@example.test', notice_failed: false, audit_failed: true },
           { type: 'success', email: 'new@example.test', noticeFailed: false, auditFailed: true }
@@ -600,7 +599,7 @@ describe('SupabaseAdminWriter', () => {
         error: { message: 'Edge Function returned a non-2xx status code', context: new Response('{}', { status: 403 }) }
       });
       const { result, records } = await withCapturedLogs(() =>
-        writer.changeAddress('candidate', ENTITY, USER, 'sentinel-address@example.test')
+        writer.changeAccountEmail('candidate', ENTITY, USER, 'sentinel-address@example.test')
       );
       expect(result).toEqual({ type: 'failure', status: 403 });
       expect(JSON.stringify(records)).not.toContain('sentinel-address');
@@ -744,7 +743,7 @@ describe('SupabaseAdminWriter', () => {
 
     it('detaches an editor by the entity and user pair', async () => {
       mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
-      await expect(writer.detachEditor('candidate', ENTITY, USER)).resolves.toEqual({ type: 'success' });
+      await expect(writer.detachAccount('candidate', ENTITY, USER)).resolves.toEqual({ type: 'success' });
       expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_detach_entity_editor', {
         p_entity_type: 'candidate',
         p_entity_id: ENTITY,
@@ -754,9 +753,9 @@ describe('SupabaseAdminWriter', () => {
 
     it('answers not-found for a user who is no editor and forbidden for a refused caller', async () => {
       mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0002', message: 'x' } });
-      await expect(writer.detachEditor('candidate', ENTITY, USER)).resolves.toEqual({ type: 'not-found' });
+      await expect(writer.detachAccount('candidate', ENTITY, USER)).resolves.toEqual({ type: 'not-found' });
       mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
-      await expect(writer.detachEditor('candidate', ENTITY, USER)).resolves.toEqual({ type: 'forbidden' });
+      await expect(writer.detachAccount('candidate', ENTITY, USER)).resolves.toEqual({ type: 'forbidden' });
     });
 
     it('replaces an invitation and returns its code once', async () => {
@@ -876,7 +875,7 @@ describe('SupabaseAdminWriter', () => {
       });
     });
 
-    describe('nominationActions', () => {
+    describe('applyNominationActions', () => {
       const ACTIONS: Array<NominationAction> = [
         { action: 'confirm', id: 'n1', version: VERSION },
         { action: 'accept', members: [{ id: 'n2', version: VERSION }] }
@@ -895,7 +894,7 @@ describe('SupabaseAdminWriter', () => {
           }
         ];
         mockSupabase.rpc.mockResolvedValue({ data: { batch_id: BATCH, results }, error: null });
-        await expect(writer.nominationActions([...ACTIONS])).resolves.toEqual({
+        await expect(writer.applyNominationActions([...ACTIONS])).resolves.toEqual({
           type: 'success',
           batchId: BATCH,
           results
@@ -912,7 +911,7 @@ describe('SupabaseAdminWriter', () => {
         ['XX000', { type: 'failure' }]
       ])('maps the call-level SQLSTATE %s', async (code, expected) => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'refused' } });
-        const { result, records } = await withCapturedLogs(() => writer.nominationActions([...ACTIONS]));
+        const { result, records } = await withCapturedLogs(() => writer.applyNominationActions([...ACTIONS]));
         expect(result).toEqual(expected);
         expect(records).toHaveLength(1);
       });
@@ -922,12 +921,12 @@ describe('SupabaseAdminWriter', () => {
           data: { batch_id: null, results: [{ index: 0, outcome: 'skipped' }] },
           error: null
         });
-        await expect(writer.nominationActions([...ACTIONS])).resolves.toEqual({ type: 'failure' });
+        await expect(writer.applyNominationActions([...ACTIONS])).resolves.toEqual({ type: 'failure' });
         mockSupabase.rpc.mockResolvedValueOnce({
           data: { batch_id: null, results: [{ index: 0, outcome: 'done' }] },
           error: null
         });
-        await expect(writer.nominationActions([...ACTIONS])).resolves.toEqual({ type: 'failure' });
+        await expect(writer.applyNominationActions([...ACTIONS])).resolves.toEqual({ type: 'failure' });
       });
     });
 
@@ -1735,16 +1734,32 @@ describe('SupabaseAdminWriter', () => {
         await expect(writer.setQuestionDraft(QUESTION_ID, true, VERSION)).resolves.toEqual({ type: 'forbidden' });
       });
 
+      it.each([['22023'], ['23503'], ['23514']])(
+        'answers %s from every write of a draft flag or a category as invalid',
+        async (code) => {
+          const refused = { data: null, error: { code, message: 'x' } };
+          mockSupabase._mockResponses.questions = refused;
+          mockSupabase._mockResponses.question_categories = refused;
+          await expect(writer.setQuestionDraft(QUESTION_ID, true, VERSION)).resolves.toEqual({ type: 'invalid' });
+          await expect(writer.setQuestionCategoryDraft(CATEGORY_ID, true, VERSION)).resolves.toEqual({
+            type: 'invalid'
+          });
+          await expect(writer.saveQuestionCategory(CATEGORY_ID, { info: null }, VERSION)).resolves.toEqual({
+            type: 'invalid'
+          });
+        }
+      );
+
       it('setQuestionDraft answers failure for another code and for no row', async () => {
-        mockSupabase._mockResponses.questions = { data: null, error: { code: '23514', message: 'x' } };
+        mockSupabase._mockResponses.questions = { data: null, error: { code: 'XX000', message: 'x' } };
         await expect(writer.setQuestionDraft(QUESTION_ID, true, VERSION)).resolves.toEqual({ type: 'failure' });
         mockSupabase._mockResponses.questions = { data: null, error: null };
         await expect(writer.setQuestionDraft(QUESTION_ID, true, VERSION)).resolves.toEqual({ type: 'failure' });
       });
 
-      it('setCategoryDraft names the read version and answers saved', async () => {
+      it('setQuestionCategoryDraft names the read version and answers saved', async () => {
         mockSupabase._mockResponses.question_categories = { data: { updated_at: NEW_VERSION }, error: null };
-        await expect(writer.setCategoryDraft(CATEGORY_ID, true, VERSION)).resolves.toEqual({
+        await expect(writer.setQuestionCategoryDraft(CATEGORY_ID, true, VERSION)).resolves.toEqual({
           type: 'saved',
           version: NEW_VERSION
         });
@@ -1754,20 +1769,28 @@ describe('SupabaseAdminWriter', () => {
         expect(chain.eq).toHaveBeenCalledWith('id', CATEGORY_ID);
       });
 
-      it('setCategoryDraft maps OV007, 42501, another code and no row', async () => {
+      it('setQuestionCategoryDraft maps OV007, 42501, another code and no row', async () => {
         mockSupabase._mockResponses.question_categories = { data: null, error: { code: 'OV007', message: 'x' } };
-        await expect(writer.setCategoryDraft(CATEGORY_ID, false, VERSION)).resolves.toEqual({ type: 'changed' });
+        await expect(writer.setQuestionCategoryDraft(CATEGORY_ID, false, VERSION)).resolves.toEqual({
+          type: 'changed'
+        });
         mockSupabase._mockResponses.question_categories = { data: null, error: { code: '42501', message: 'x' } };
-        await expect(writer.setCategoryDraft(CATEGORY_ID, false, VERSION)).resolves.toEqual({ type: 'forbidden' });
+        await expect(writer.setQuestionCategoryDraft(CATEGORY_ID, false, VERSION)).resolves.toEqual({
+          type: 'forbidden'
+        });
         mockSupabase._mockResponses.question_categories = { data: null, error: { code: 'XX000', message: 'x' } };
-        await expect(writer.setCategoryDraft(CATEGORY_ID, false, VERSION)).resolves.toEqual({ type: 'failure' });
+        await expect(writer.setQuestionCategoryDraft(CATEGORY_ID, false, VERSION)).resolves.toEqual({
+          type: 'failure'
+        });
         mockSupabase._mockResponses.question_categories = { data: null, error: null };
-        await expect(writer.setCategoryDraft(CATEGORY_ID, false, VERSION)).resolves.toEqual({ type: 'failure' });
+        await expect(writer.setQuestionCategoryDraft(CATEGORY_ID, false, VERSION)).resolves.toEqual({
+          type: 'failure'
+        });
       });
 
-      it('updateQuestionCategory sends only the keys given, with the version', async () => {
+      it('saveQuestionCategory sends only the keys given, with the version', async () => {
         mockSupabase._mockResponses.question_categories = { data: { updated_at: NEW_VERSION }, error: null };
-        await expect(writer.updateQuestionCategory(CATEGORY_ID, { name: { en: 'Tax' } }, VERSION)).resolves.toEqual({
+        await expect(writer.saveQuestionCategory(CATEGORY_ID, { name: { en: 'Tax' } }, VERSION)).resolves.toEqual({
           type: 'saved',
           version: NEW_VERSION
         });
@@ -1776,7 +1799,7 @@ describe('SupabaseAdminWriter', () => {
         expect(chain.eq).toHaveBeenCalledWith('id', CATEGORY_ID);
       });
 
-      it('updateQuestionCategory never writes a column outside the editable fields', async () => {
+      it('saveQuestionCategory never writes a column outside the editable fields', async () => {
         mockSupabase._mockResponses.question_categories = { data: { updated_at: NEW_VERSION }, error: null };
         const changes = {
           category_type: 'info',
@@ -1786,27 +1809,27 @@ describe('SupabaseAdminWriter', () => {
           external_id: 'x',
           color: { normal: '#000' },
           custom_data: {}
-        } as unknown as Parameters<SupabaseAdminWriter['updateQuestionCategory']>[1];
-        await writer.updateQuestionCategory(CATEGORY_ID, changes, VERSION);
+        } as unknown as Parameters<SupabaseAdminWriter['saveQuestionCategory']>[1];
+        await writer.saveQuestionCategory(CATEGORY_ID, changes, VERSION);
         const [chain] = chainsOf('question_categories');
         expect(chain.update).toHaveBeenCalledWith({ category_type: 'info', election_ids: null, updated_at: VERSION });
       });
 
-      it('updateQuestionCategory maps OV007, 42501, another code and no row', async () => {
+      it('saveQuestionCategory maps OV007, 42501, another code and no row', async () => {
         mockSupabase._mockResponses.question_categories = { data: null, error: { code: 'OV007', message: 'x' } };
-        await expect(writer.updateQuestionCategory(CATEGORY_ID, { info: null }, VERSION)).resolves.toEqual({
+        await expect(writer.saveQuestionCategory(CATEGORY_ID, { info: null }, VERSION)).resolves.toEqual({
           type: 'changed'
         });
         mockSupabase._mockResponses.question_categories = { data: null, error: { code: '42501', message: 'x' } };
-        await expect(writer.updateQuestionCategory(CATEGORY_ID, { info: null }, VERSION)).resolves.toEqual({
+        await expect(writer.saveQuestionCategory(CATEGORY_ID, { info: null }, VERSION)).resolves.toEqual({
           type: 'forbidden'
         });
-        mockSupabase._mockResponses.question_categories = { data: null, error: { code: '22023', message: 'x' } };
-        await expect(writer.updateQuestionCategory(CATEGORY_ID, { info: null }, VERSION)).resolves.toEqual({
+        mockSupabase._mockResponses.question_categories = { data: null, error: { code: 'XX000', message: 'x' } };
+        await expect(writer.saveQuestionCategory(CATEGORY_ID, { info: null }, VERSION)).resolves.toEqual({
           type: 'failure'
         });
         mockSupabase._mockResponses.question_categories = { data: null, error: null };
-        await expect(writer.updateQuestionCategory(CATEGORY_ID, { info: null }, VERSION)).resolves.toEqual({
+        await expect(writer.saveQuestionCategory(CATEGORY_ID, { info: null }, VERSION)).resolves.toEqual({
           type: 'failure'
         });
       });
@@ -1916,6 +1939,16 @@ describe('SupabaseAdminWriter', () => {
         mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
         await expect(writer.createQuestionCategory({ ...FIELDS })).resolves.toEqual({ type: 'failure' });
         expect(insertPayloadsFor(mockSupabase, 'question_categories')).toHaveLength(0);
+      });
+
+      it.each([
+        ['22023', 'invalid'],
+        ['23503', 'invalid'],
+        ['XX000', 'failure']
+      ])('answers %s as %s', async (code, type) => {
+        mockSupabase._mockResponses.question_categories = { data: [], error: null };
+        mockSupabase._inserts.question_categories = [{ data: null, error: { code, message: 'x' } }];
+        await expect(writer.createQuestionCategory({ ...FIELDS })).resolves.toEqual({ type });
       });
 
       it('answers forbidden for 42501 and failure for a failed order read', async () => {
@@ -2106,6 +2139,7 @@ describe('SupabaseAdminWriter', () => {
           ['P0001', 'invalid'],
           ['23514', 'invalid'],
           ['22023', 'invalid'],
+          ['23503', 'invalid'],
           ['XX000', 'failure']
         ])('answers %s as %s', async (code, type) => {
           mockSupabase._mockResponses.questions = { data: [], error: null };
@@ -2154,6 +2188,7 @@ describe('SupabaseAdminWriter', () => {
           ['P0001', 'invalid'],
           ['23514', 'invalid'],
           ['22023', 'invalid'],
+          ['23503', 'invalid'],
           ['XX000', 'failure']
         ])('answers %s as %s', async (code, type) => {
           mockSupabase._mockResponses.questions = { data: null, error: { code, message: 'x' } };

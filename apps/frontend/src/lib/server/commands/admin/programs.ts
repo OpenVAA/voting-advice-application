@@ -1,7 +1,6 @@
 import { fail } from '@sveltejs/kit';
-import { allowProgram, denyProgram, readProgramRequest, removeConnectedProgram } from '#lib/api/connectedPrograms.ts';
 import { programsSwitchedOn } from '#lib/server/admin/programsSwitchedOn.ts';
-import type { ProgramAnswer } from '#lib/api/connectedPrograms.ts';
+import type { ProgramAnswer } from '#lib/api/adminWriter.ts';
 import type { PROGRAM_COMMANDS } from '#lib/commands/admin/programs.ts';
 import type { CommandHandlers } from '../command.type';
 import type { AdminCommandContext } from './adminCommandContext.type';
@@ -15,22 +14,15 @@ import type { AdminCommandContext } from './adminCommandContext.type';
  * Each answers `fail(404, { type: 'off' })` unless the deployment lets programs in.
  */
 export const programCommands = {
-  allowProgram: async ({ locals }, { authorizationId, projectIds, canChange }) => {
-    if (!programsSwitchedOn()) return off();
-    const request = await readProgramRequest(locals, authorizationId);
-    return answerOf(
-      request.type === 'request' ? await allowProgram(locals, request, { projectIds, canChange }) : request
-    );
-  },
+  allowProgram: async ({ writer }, { authorizationId, ...access }) =>
+    programsSwitchedOn() ? answerOf(await writer.allowProgram(authorizationId, access)) : off(),
 
-  denyProgram: async ({ locals }, { authorizationId }) =>
-    programsSwitchedOn() ? answerOf(await denyProgram(locals, authorizationId)) : off(),
+  denyProgram: async ({ writer }, { authorizationId }) =>
+    programsSwitchedOn() ? answerOf(await writer.denyProgram(authorizationId)) : off(),
 
-  removeProgram: async ({ locals }, { id }) => {
+  removeProgram: async ({ writer }, { id }) => {
     if (!programsSwitchedOn()) return off();
-    return (await removeConnectedProgram(locals, id))
-      ? { type: 'removed' as const }
-      : fail(500, { type: 'failed' as const });
+    return (await writer.removeProgram(id)) ? { type: 'removed' as const } : fail(500, { type: 'failed' as const });
   }
 } satisfies CommandHandlers<typeof PROGRAM_COMMANDS, AdminCommandContext>;
 

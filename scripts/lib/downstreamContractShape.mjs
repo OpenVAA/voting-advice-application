@@ -84,7 +84,7 @@ const NAMED_WRITER_METHODS = [
   'withdrawProjectTemplate'
 ];
 /** The exported object types whose members are guarded besides every `*Props`, `*Query` and `*Options` type. */
-const NAMED_MEMBER_TYPES = ['AccountLimits', 'AdminNavEntry', 'ProjectChoice'];
+const NAMED_MEMBER_TYPES = ['AccountLimits', 'AdminNavEntry', 'EntityImportResult', 'ProjectChoice'];
 
 /** The exact paths of a downstream's own files, which upstream never tracks. */
 const RESERVED_EXACT = [

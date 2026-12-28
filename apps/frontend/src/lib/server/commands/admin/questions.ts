@@ -1,12 +1,13 @@
 import { fail } from '@sveltejs/kit';
 import { changedCategoryFields, checkCategory, newCategoryFields } from '#lib/admin/questions/categoryForm.ts';
-import { adminRpcFailure, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
+import { adminRpcFailure, badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { answerTotalOf } from '#lib/server/admin/answerTotal.ts';
 import { createQuestion, saveQuestionEdit } from '#lib/server/admin/questionEditor.ts';
-import { readScopeChoices } from '#lib/server/admin/scopeChoices.ts';
 import type { AdminQuestionRow, LocalizedString } from '@openvaa/app-shared';
 import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
+import type { EditorScope } from '#lib/admin/questions/scopeFields.ts';
 import type {
+  AdminRefusal,
   AdminWriter,
   ContentWriteOutcome,
   DeleteCategoryOutcome,
@@ -26,16 +27,16 @@ const WRITE_ATTEMPTS = 2;
 /**
  * The Commands on questions and their categories.
  *
- * The database decides each write: a stale version is answered `changed`, a change of what stored answers mean `confirm` until it is confirmed, and a publish of something that lacks what voters need `notReady` with the reasons. No reply carries a database message.
+ * The database decides each write: a stale version is answered `changed`, a change of what stored answers mean, or of the wording they were given to, `confirm` until it is confirmed, and a publish of something that lacks what voters need `notReady` with the reasons. No reply carries a database message.
  */
 export const questionCommands = {
-  createQuestion: async ({ writer, fetch, locals, locales }, { question }) => {
-    const scope = await readScopeChoices({ fetch, locals });
+  createQuestion: async ({ writer, locales }, { question }) => {
+    const scope = await scopeOf(writer);
     return createQuestion({ writer, question, locales, scope });
   },
 
-  saveQuestion: async ({ writer, fetch, locals, locales }, payload) => {
-    const scope = await readScopeChoices({ fetch, locals });
+  saveQuestion: async ({ writer, locales }, payload) => {
+    const scope = await scopeOf(writer);
     return saveQuestionEdit({ ...payload, writer, locales, scope });
   },
 
@@ -62,8 +63,8 @@ export const questionCommands = {
     return deleteRefusal(outcome, 'deleteQuestion');
   },
 
-  createQuestionCategory: async ({ writer, fetch, locals, locales }, { category }) => {
-    const scope = await readScopeChoices({ fetch, locals });
+  createQuestionCategory: async ({ writer, locales }, { category }) => {
+    const scope = await scopeOf(writer);
     if (!scope) return internalError(LOG_PREFIX, 'createQuestionCategory.scopeChoices');
     const checked = checkCategory(category, { locales, scope });
     if (checked.type === 'invalid') return fail(422, checked);
@@ -72,11 +73,11 @@ export const questionCommands = {
     return adminRpcFailure(outcome, LOG_PREFIX, 'createQuestionCategory.write');
   },
 
-  saveQuestionCategory: async ({ writer, fetch, locals, locales }, { id, expectedVersion, confirmed, category }) => {
+  saveQuestionCategory: async ({ writer, locales }, { id, expectedVersion, confirmed, category }) => {
     const [stored, counts, scope] = await Promise.all([
       writer.getQuestionCategory(id),
       writer.getQuestionAnswerCounts(),
-      readScopeChoices({ fetch, locals })
+      scopeOf(writer)
     ]);
     if (stored.type === 'not-found') return notFound();
     if (stored.type !== 'success') return internalError(LOG_PREFIX, 'saveQuestionCategory.read');
@@ -89,7 +90,7 @@ export const questionCommands = {
 
     const changes = changedCategoryFields(stored.category, checked.fields, locales);
     if (Object.keys(changes).length === 0) return { type: 'saved', version: stored.category.updated_at } as const;
-    const outcome = await writer.updateQuestionCategory(id, changes, expectedVersion, { confirmed });
+    const outcome = await writer.saveQuestionCategory(id, changes, expectedVersion, { confirmed });
     if (outcome.type === 'unconfirmed')
       return fail(409, { type: 'confirm' as const, total: answerTotalOf(stored.questions, counts) });
     if (outcome.type === 'notReady') return categoryNotReady(outcome.reasons, stored.questions);
@@ -102,7 +103,7 @@ export const questionCommands = {
       const stored = await writer.getQuestionCategory(id);
       if (stored.type === 'not-found') return notFound();
       if (stored.type !== 'success') return internalError(LOG_PREFIX, 'setQuestionCategoryDraft.read');
-      const outcome = await writer.setCategoryDraft(id, draft, stored.category.updated_at);
+      const outcome = await writer.setQuestionCategoryDraft(id, draft, stored.category.updated_at);
       if (outcome.type === 'saved') {
         const notice = draft ? 'categoryUnpublished' : 'categoryPublished';
         const count = stored.questions.filter((question) => !question.draft).length;
@@ -130,8 +131,14 @@ export const questionCommands = {
   }
 } satisfies CommandHandlers<typeof QUESTION_COMMANDS, AdminCommandContext>;
 
+/** The ids a question or a category can be scoped to, or `null` when they cannot be read. */
+async function scopeOf(writer: AdminWriter): Promise<EditorScope | null> {
+  const outcome = await writer.listScopeExternalIds();
+  return outcome.type === 'success' ? outcome : null;
+}
+
 /** The answer to a category write. `changed` carries the category as it now is, read afresh. */
-async function categoryAnswer(outcome: VersionedWriteOutcome, writer: AdminWriter, id: string) {
+async function categoryAnswer(outcome: VersionedWriteOutcome | AdminRefusal, writer: AdminWriter, id: string) {
   switch (outcome.type) {
     case 'saved':
       return { type: 'saved' as const, version: outcome.version };
@@ -168,6 +175,7 @@ function notReady(reasons: Array<ReadinessReason>) {
 function writeRefusal(outcome: Exclude<ContentWriteOutcome, { type: 'saved' }>, call: string) {
   if (outcome.type === 'changed') return fail(409, { type: 'changed' as const });
   if (outcome.type === 'forbidden') return forbidden();
+  if (outcome.type === 'invalid') return badInput();
   return internalError(LOG_PREFIX, call);
 }
 

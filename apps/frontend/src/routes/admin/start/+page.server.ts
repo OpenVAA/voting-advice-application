@@ -44,7 +44,7 @@ export async function load({ fetch, locals }: RequestEvent): Promise<{
   if (!session) redirect(307, buildRoute({ route: 'AdminAppLogin', locale }));
   if (locals.projectId !== undefined) redirect(303, buildRoute({ route: 'AdminAppHome', locale }));
   const [projects, accounts] = await Promise.all([
-    listCallerProjects({ locals }),
+    listCallerProjects({ fetch, locals }),
     createAccountAdminWriter({ fetch, locals }).listAccounts({ page: 1 })
   ]);
   if (projects.type !== 'success' || accounts.type !== 'success') error(503, t('error.default'));
@@ -100,7 +100,7 @@ export const actions = {
     if (outcome.type === 'success')
       redirect(303, buildRoute({ route: 'AdminAppHome', project: outcome.projectId, locale }));
     if (outcome.type === 'project-limit') {
-      const projects = await listCallerProjects({ locals });
+      const projects = await listCallerProjects({ fetch, locals });
       if (projects.type === 'success' && acceptedProjects(projects.projects, ADMIN_GRANTS).length > 0)
         redirect(303, buildRoute({ route: 'AdminAppHome', locale }));
       return refused(outcome.type, values);

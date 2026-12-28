@@ -7,6 +7,7 @@ import { configureLogger } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { themeFormValues } from '#lib/admin/branding/themeForm.ts';
 import {
+  ASSET_URL,
   branding,
   fakeWriter,
   IMAGES,
@@ -20,17 +21,15 @@ import {
 import { loadBranding } from './loadBranding';
 import type { LogRecord } from '@openvaa/app-shared';
 
-const SUPABASE_URL = 'http://127.0.0.1:54321';
-
 /** The public URL of a stored object. */
 function url(path: string): string {
-  return `${SUPABASE_URL}/storage/v1/object/public/public-assets/${path}`;
+  return `${ASSET_URL}/${path}`;
 }
 
 describe('loadBranding', () => {
   it('answers mayEdit false and reads nothing for a caller without project.edit_app_settings', async () => {
     const writer = fakeWriter({}, { may: false });
-    expect(await loadBranding({ writer, supabaseUrl: SUPABASE_URL })).toEqual({ mayEdit: false, loadFailed: false });
+    expect(await loadBranding({ writer })).toEqual({ mayEdit: false, loadFailed: false });
     expect(writer.callerMayOnProject).toHaveBeenCalledWith('project.edit_app_settings');
     expect(writer.getStoredCustomization).not.toHaveBeenCalled();
   });
@@ -41,7 +40,7 @@ describe('loadBranding', () => {
     const records: Array<LogRecord> = [];
     configureLogger({ level: 'error', sink: (record) => records.push(record) });
     try {
-      expect(await loadBranding({ writer, supabaseUrl: SUPABASE_URL })).toEqual({ mayEdit: false, loadFailed: false });
+      expect(await loadBranding({ writer })).toEqual({ mayEdit: false, loadFailed: false });
     } finally {
       configureLogger({ level: 'silent', sink: undefined });
     }
@@ -52,12 +51,12 @@ describe('loadBranding', () => {
   it('answers loadFailed when the row cannot be read', async () => {
     const writer = fakeWriter({});
     writer.getStoredCustomization.mockResolvedValue({ type: 'failure' } as never);
-    expect(await loadBranding({ writer, supabaseUrl: SUPABASE_URL })).toEqual({ mayEdit: true, loadFailed: true });
+    expect(await loadBranding({ writer })).toEqual({ mayEdit: true, loadFailed: true });
   });
 
   it('answers the default form values and no images for a project with no row', async () => {
     const writer = fakeWriter({}, { version: null });
-    const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
+    const data = await loadBranding({ writer });
     expect(data).toEqual({
       mayEdit: true,
       loadFailed: false,
@@ -87,7 +86,7 @@ describe('loadBranding', () => {
 
   it('answers the stored colours, font, images with their URLs and raw poster alts, and the version', async () => {
     const writer = fakeWriter({ theme: { light: LIGHT }, font: UPLOAD_FONT, ...IMAGES });
-    const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
+    const data = await loadBranding({ writer });
     if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
     expect(data.version).toBe(VERSION);
     expect(data.colors).toEqual(themeFormValues({ light: LIGHT }));
@@ -116,7 +115,7 @@ describe('loadBranding', () => {
       },
       poster: { path: branding('c1'), byLocale: { fi: { path: branding('c3') } } }
     });
-    const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
+    const data = await loadBranding({ writer });
     if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
     expect(data.images.publisherLogo.byLocale).toEqual({
       sv: { url: url(branding('a3')), urlDark: url(branding('a4')) }
@@ -131,7 +130,7 @@ describe('loadBranding', () => {
       shareImage: { path: branding('e2'), alt: { fi: 'Jako' } },
       partnerLogos: PARTNERS
     });
-    const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
+    const data = await loadBranding({ writer });
     if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
     expect(data.images.adminPoster).toEqual({
       url: url(branding('e1')),
@@ -188,7 +187,7 @@ describe('loadBranding', () => {
         results: { hero: { type: 'emoji' } }
       }
     });
-    const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
+    const data = await loadBranding({ writer });
     if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
     expect(data.invalidMembers).toEqual([]);
     expect(data.pageHeroes).toEqual({
@@ -209,7 +208,7 @@ describe('loadBranding', () => {
 
   it('shows an invalid page hero as absent and names it', async () => {
     const writer = fakeWriter({ pages: { about: { hero: { type: 'image', image: { path: 7 } } } } });
-    const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
+    const data = await loadBranding({ writer });
     if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
     expect(data.pageHeroes.aboutHero).toEqual({
       url: null,
@@ -223,7 +222,7 @@ describe('loadBranding', () => {
 
   it('shows an invalid partner logo list as empty and names it', async () => {
     const writer = fakeWriter({ partnerLogos: [{ id: 'x', path: 7 }] });
-    const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
+    const data = await loadBranding({ writer });
     if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
     expect(data.partnerLogos).toEqual([]);
     expect(data.invalidMembers.map(({ path }) => path.split('.')[0])).toContain('partnerLogos');
@@ -231,14 +230,14 @@ describe('loadBranding', () => {
 
   it('answers a stylesheet font with its URL', async () => {
     const font = { source: 'stylesheet', family: 'Web', style: 'serif', stylesheetUrl: 'https://fonts.example/a.css' };
-    const data = await loadBranding({ writer: fakeWriter({ font }), supabaseUrl: SUPABASE_URL });
+    const data = await loadBranding({ writer: fakeWriter({ font }) });
     if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
     expect(data.font).toEqual(font);
   });
 
   it('names every invalid member of the stored row and prefills nothing from an invalid theme', async () => {
     const writer = fakeWriter({ contestantAppFAQ: 'oops', theme: { light: { primary: 'red' } } });
-    const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
+    const data = await loadBranding({ writer });
     if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
     expect(data.colors).toEqual(themeFormValues(undefined));
     expect(data.customized.colors).toBe(true);

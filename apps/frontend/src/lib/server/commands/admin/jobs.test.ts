@@ -6,6 +6,7 @@
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runTestCommand } from '#lib/testing/adminCommands.testUtils.ts';
+import type { JobRequest } from '#lib/server/admin/jobs/jobSource.ts';
 
 const jobs = vi.hoisted(() => ({ condenseArguments: vi.fn(), generateQuestionInfo: vi.fn() }));
 vi.mock('#lib/server/admin/features/condenseArguments.ts', () => ({ condenseArguments: jobs.condenseArguments }));
@@ -13,8 +14,8 @@ vi.mock('#lib/server/admin/features/generateQuestionInfo.ts', () => ({
   generateQuestionInfo: jobs.generateQuestionInfo
 }));
 
-const writer = { startJobRecord: vi.fn(), requestJobAbort: vi.fn() };
-const locals = { safeGetSession: async () => ({ user: { email: 'admin@example.com' } }) } as unknown as App.Locals;
+const writer = { startJobRecord: vi.fn(), stopJobs: vi.fn() };
+const jobRequest = { fetch, locals: {} } as unknown as JobRequest;
 
 const ELECTION = '11111111-1111-4111-8111-111111111111';
 const JOB = { electionId: ELECTION, questionIds: [], language: 'en' };
@@ -32,7 +33,7 @@ type JobName = keyof typeof PAYLOADS;
 const JOB_NAMES = Object.keys(PAYLOADS) as Array<JobName>;
 
 function run(name: JobName, change: object = {}) {
-  return runTestCommand(name, { ...PAYLOADS[name], ...change }, { writer, locals });
+  return runTestCommand(name, { ...PAYLOADS[name], ...change }, { writer, jobRequest });
 }
 
 beforeEach(() => {
@@ -43,13 +44,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe.each(JOB_NAMES)('%s', (name) => {
-  it('starts the job as the caller and answers when it has ended', async () => {
+  it("starts the job with the request's own source and answers when it has ended", async () => {
     expect(await run(name)).toMatchObject({ type: 'success', data: { type: 'done' } });
-    expect(writer.startJobRecord).toHaveBeenCalledWith(
-      expect.objectContaining({ author: 'admin@example.com', electionId: ELECTION })
-    );
+    expect(writer.startJobRecord).toHaveBeenCalledWith(expect.objectContaining({ electionId: ELECTION }));
     expect(jobs[name]).toHaveBeenCalledWith(
-      expect.objectContaining({ jobId: 'job-1', electionId: ELECTION, locale: 'en' })
+      expect.objectContaining({ jobId: 'job-1', source: jobRequest, electionId: ELECTION, locale: 'en' })
     );
   });
 
@@ -67,9 +66,8 @@ describe.each(JOB_NAMES)('%s', (name) => {
     expect(writer.startJobRecord).not.toHaveBeenCalled();
   });
 
-  it('is refused to a caller with no session to run it by', async () => {
-    const context = { writer, locals: {} as App.Locals };
-    expect(await runTestCommand(name, PAYLOADS[name], context)).toMatchObject({ type: 'failure', status: 403 });
+  it('is refused to a caller whose request can start no job', async () => {
+    expect(await runTestCommand(name, PAYLOADS[name], { writer })).toMatchObject({ type: 'failure', status: 403 });
     expect(writer.startJobRecord).not.toHaveBeenCalled();
   });
 
@@ -112,7 +110,7 @@ describe('stopJobs', () => {
     [{ id: 'job-1' }, 0, { type: 'failure', status: 404, data: { type: 'not-running' } }],
     [{}, 0, { type: 'success', data: { type: 'stopping', count: 0 } }]
   ])('given %j with %i jobs running', async (payload, count, answer) => {
-    writer.requestJobAbort.mockResolvedValue(count);
+    writer.stopJobs.mockResolvedValue(count);
     expect(await runTestCommand('stopJobs', payload, { writer })).toMatchObject(answer);
   });
 });

@@ -46,6 +46,7 @@ export type CustomizationWriter = Pick<
   | 'saveCustomization'
   | 'uploadBrandingObject'
   | 'removeBrandingObjects'
+  | 'brandingObjectUrl'
   | 'callerMayOnProject'
 >;
 

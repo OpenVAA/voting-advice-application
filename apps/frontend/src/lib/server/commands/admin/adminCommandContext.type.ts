@@ -1,14 +1,14 @@
 import type { AdminWriter } from '#lib/api/adminWriter.ts';
+import type { JobRequest } from '#lib/server/admin/jobs/jobSource.ts';
 
-/** What an Admin App Command works with. */
+/** What an Admin App Command works with. It reads and writes through its `writer` and is given no database client. Besides the `origin`, the only thing it has of the request is `jobRequest`, what a long-running job is started with. */
 export type AdminCommandContext = {
   /** The admin's own writer on the request's project: every call through it is made as the admin, so the database decides it. */
   writer: AdminWriter;
   /** The locales the writer's project offers, its default first. */
   locales: ReadonlyArray<string>;
-  /** The request's `fetch` and `locals`, for the reads that are not the writer's. The `locals` of a call with a bearer token have no `safeGetSession`. */
-  fetch: Fetch;
-  locals: Pick<App.Locals, 'supabase' | 'projectId'> & Partial<Pick<App.Locals, 'safeGetSession'>>;
+  /** What a job that outlives the request is started with. A caller with a bearer token has none, and starts no job. */
+  jobRequest: JobRequest | undefined;
   /** The origin the admin is on. */
   origin: string;
 };

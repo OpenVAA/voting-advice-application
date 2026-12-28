@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readSettings } from '#lib/server/admin/settingsReading.ts';
 import { readBearerCaller } from './bearerCaller';
+import type * as AdminWriterModule from './adminWriter';
+import type { AdapterSource } from './dataProvider';
+
+const PROJECT_ID = '11111111-1111-4111-8111-111111111111';
 
 const { env, getUser, rpc, locales, forget, createWriter, createSupabaseJobClient } = vi.hoisted(() => {
   const getUser = vi.fn();
@@ -18,14 +22,22 @@ const { env, getUser, rpc, locales, forget, createWriter, createSupabaseJobClien
 vi.mock('#lib/server/privateEnv.ts', () => ({ env }));
 vi.mock('#lib/server/i18n/readProjectLocales.ts', () => ({ readProjectLocales: locales }));
 vi.mock('#lib/server/i18n/projectLocales.ts', () => ({ projectLocales: { forget } }));
-vi.mock('./adminWriter', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  createAdminWriter: createWriter
-}));
+vi.mock('./adminWriter', async (importOriginal) => {
+  const actual = await importOriginal<typeof AdminWriterModule>();
+  return {
+    ...actual,
+    createAdminWriter: (source: AdapterSource) => createWriter(source) ?? actual.createAdminWriter(source),
+    // The reads are stubbed; a save goes to the client the writer was made with.
+    createPreviewingAdminWriter: (source: AdapterSource) =>
+      Object.assign(actual.createPreviewingAdminWriter(source), EMPTY_PROJECT)
+  };
+});
 vi.mock('#lib/supabase/job.ts', () => ({ createSupabaseJobClient }));
 
 /** The reads of a project without settings of its own. */
 const EMPTY_PROJECT = {
+  listCollectionRows: async () => ({ type: 'success', rows: [] }),
+  listQuestionsAndCategories: async () => ({ type: 'success', questions: [], categories: [] }),
   getStoredSettings: async () => ({ type: 'success', settings: {} }),
   getNominatedTypes: async () => ({
     type: 'success',
@@ -45,6 +57,7 @@ function callerOf(authorization?: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  createWriter.mockReset();
   env.CONNECTED_PROGRAMS = 'true';
   env.CONNECTED_PROGRAMS_SECRET = 'the-secret';
   getUser.mockResolvedValue({ data: { user: { id: 'u-1' } }, error: null });
@@ -131,7 +144,7 @@ describe('a caller', () => {
   }
 
   it('is told its projects, those closed to programs among them', async () => {
-    const projects = [{ id: 'p-1', name: 'First', programs_on: false, can_change: true }];
+    const projects = [{ id: PROJECT_ID, name: 'First', programs_on: false, can_change: true }];
     answerCalls({ list_program_projects: { data: projects } });
     expect(await (await caller()).listProgramProjects()).toEqual(projects);
     expect(rpc).toHaveBeenLastCalledWith('list_program_projects');
@@ -144,23 +157,23 @@ describe('a caller', () => {
       rows: []
     }));
     createWriter.mockReturnValue({ listCollectionRows, getProjectName: async () => 'First' });
-    const result = await (await caller()).runCommand('p-1', 'exportRows', { transfer: 'structure' });
+    const result = await (await caller()).runCommand(PROJECT_ID, 'exportRows', { transfer: 'structure' });
     expect(result).toMatchObject({ type: 'success', data: { type: 'exported', projectName: 'First' } });
-    expect(locales).toHaveBeenCalledExactlyOnceWith('p-1');
-    expect(createWriter).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ projectId: 'p-1' }));
+    expect(locales).toHaveBeenCalledExactlyOnceWith(PROJECT_ID);
+    expect(createWriter).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ projectId: PROJECT_ID }));
   });
 
   it.each(['commitImport', 'startMailing', 'allowProgram', 'revealIdentifier', 'findContestants'] as const)(
     'is refused the Command %s',
     async (name) => {
       locales.mockResolvedValue(['en']);
-      expect(await (await caller()).runCommand('p-1', name, {})).toMatchObject({ type: 'failure', status: 403 });
+      expect(await (await caller()).runCommand(PROJECT_ID, name, {})).toMatchObject({ type: 'failure', status: 403 });
     }
   );
 
   it('is answered an error when the project’s languages could not be read', async () => {
     locales.mockResolvedValue(undefined);
-    expect(await (await caller()).runCommand('p-1', 'exportRows', { transfer: 'structure' })).toMatchObject({
+    expect(await (await caller()).runCommand(PROJECT_ID, 'exportRows', { transfer: 'structure' })).toMatchObject({
       type: 'error',
       status: 500
     });
@@ -173,22 +186,10 @@ describe('a program’s changes', () => {
   async function preview(saved: { data?: unknown; error?: { code: string } }, values: object = VALUES) {
     answerCalls({ save_program_preview: saved });
     locales.mockResolvedValue(['en']);
-    // The writer's reads are stubbed, and its save goes to the client it was made with.
-    createWriter.mockImplementation(({ client }) => ({
-      listCollectionRows: async () => ({ type: 'success', rows: [] }),
-      listQuestionsAndCategories: async () => ({ type: 'success', questions: [], categories: [] }),
-      saveAppSettings: async () => {
-        const { error } = await client.rpc('admin_save_app_settings', { p_project_id: 'p-1' });
-        return { type: error ? 'forbidden' : 'saved' };
-      }
-    }));
     const caller = (await callerOf(`Bearer ${token({ client_id: 'program-1' })}`))!;
-    const read = await readSettings(
-      { ...createWriter({}), ...EMPTY_PROJECT } as unknown as Parameters<typeof readSettings>[0],
-      'matching'
-    );
+    const read = await readSettings(EMPTY_PROJECT as unknown as Parameters<typeof readSettings>[0], 'matching');
     const { version } = read as Extract<typeof read, { type: 'read' }>;
-    return caller.previewCommand('p-1', 'saveSettings', { group: 'matching', values, expectedVersion: version });
+    return caller.previewCommand(PROJECT_ID, 'saveSettings', { group: 'matching', values, expectedVersion: version });
   }
 
   it('are previewed with a writer that writes nothing', async () => {
@@ -197,7 +198,7 @@ describe('a program’s changes', () => {
       previewId: 'v-1',
       data: { type: 'saved' }
     });
-    expect(rpc).toHaveBeenLastCalledWith('save_program_preview', expect.objectContaining({ p_project_id: 'p-1' }));
+    expect(rpc).toHaveBeenLastCalledWith('save_program_preview', expect.objectContaining({ p_project_id: PROJECT_ID }));
   });
 
   it('are none when nothing differs', async () => {
@@ -213,7 +214,7 @@ describe('a program’s changes', () => {
   it('are not previewed for any other Command', async () => {
     locales.mockResolvedValue(['en']);
     const caller = (await callerOf(`Bearer ${token({ client_id: 'program-1' })}`))!;
-    expect(await caller.previewCommand('p-1', 'startMailing' as never, {})).toMatchObject({
+    expect(await caller.previewCommand(PROJECT_ID, 'startMailing' as never, {})).toMatchObject({
       type: 'refused',
       result: { status: 403 }
     });
@@ -227,7 +228,7 @@ describe('a program’s changes', () => {
     locales.mockResolvedValue(['en']);
     const caller = (await callerOf(`Bearer ${token(claims)}`))!;
     const payload = { transfer: 'questions', patch: {}, versions: [], confirmed: [] };
-    expect(await caller.previewCommand('p-1', 'commitImport', payload)).toMatchObject({
+    expect(await caller.previewCommand(PROJECT_ID, 'commitImport', payload)).toMatchObject({
       type: 'refused',
       result: { type: 'failure', status: 403 }
     });
@@ -238,11 +239,11 @@ describe('a program’s changes', () => {
     locales.mockResolvedValue(['en']);
     const caller = (await callerOf(`Bearer ${token({})}`))!;
     const payload = { transfer: 'project', patch: {}, versions: [], confirmed: [] };
-    expect(await caller.previewCommand('p-1', 'commitImport', payload)).toMatchObject({
+    expect(await caller.previewCommand(PROJECT_ID, 'commitImport', payload)).toMatchObject({
       type: 'refused',
       result: { status: 403 }
     });
-    expect(createWriter).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -251,7 +252,7 @@ describe('a program’s changes', () => {
   ])('of %s have the languages read anew %i times', async (change, times) => {
     answerCalls({ apply_program_preview: { data: { change, result: null } } });
     const caller = (await callerOf(`Bearer ${token({ client_id: 'program-1' })}`))!;
-    expect(await caller.applyPreview('p-1', 'v-1')).toMatchObject({ type: 'applied' });
+    expect(await caller.applyPreview(PROJECT_ID, 'v-1')).toMatchObject({ type: 'applied' });
     expect(forget).toHaveBeenCalledTimes(times);
   });
 });

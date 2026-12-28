@@ -23,9 +23,9 @@ const USER = '55555555-5555-4555-8555-555555555555';
 const contestant = { type: 'candidate', id: ID };
 
 const writer = {
-  nominationActions: vi.fn(),
+  applyNominationActions: vi.fn(),
   notifyOutcome: vi.fn(),
-  detachEditor: vi.fn(),
+  detachAccount: vi.fn(),
   createInvitation: vi.fn(),
   replaceInvitation: vi.fn(),
   createCodes: vi.fn(),
@@ -33,7 +33,7 @@ const writer = {
   listContestantIds: vi.fn(),
   getProjectName: vi.fn(),
   getContestantAccount: vi.fn(),
-  changeAddress: vi.fn(),
+  changeAccountEmail: vi.fn(),
   revealIdentifier: vi.fn(),
   sendLink: vi.fn(),
   copyLink: vi.fn(),
@@ -62,18 +62,18 @@ function landed(...outcomes: Array<string>) {
 
 describe('the confirmation of nominations', () => {
   it('is given to each nomination at its version, and to what it is under when asked', async () => {
-    writer.nominationActions.mockResolvedValue(landed('done', 'done'));
+    writer.applyNominationActions.mockResolvedValue(landed('done', 'done'));
     const nominations = [NOMINATION, OTHER_NOMINATION];
     expect(await run('confirmNominations', { nominations, confirmed: true })).toMatchObject({ data: { type: 'done' } });
-    expect(writer.nominationActions).toHaveBeenLastCalledWith(
+    expect(writer.applyNominationActions).toHaveBeenLastCalledWith(
       nominations.map((nomination) => ({ action: 'confirm', ...nomination }))
     );
     await run('confirmNominations', { nominations: [NOMINATION], confirmed: true, withParents: true });
-    expect(writer.nominationActions).toHaveBeenLastCalledWith([
+    expect(writer.applyNominationActions).toHaveBeenLastCalledWith([
       { action: 'confirm', ...NOMINATION, with_parents: true }
     ]);
     await run('confirmNominations', { nominations: [NOMINATION], confirmed: false });
-    expect(writer.nominationActions).toHaveBeenLastCalledWith([{ action: 'unconfirm', ...NOMINATION }]);
+    expect(writer.applyNominationActions).toHaveBeenLastCalledWith([{ action: 'unconfirm', ...NOMINATION }]);
   });
 
   it.each([
@@ -82,7 +82,7 @@ describe('the confirmation of nominations', () => {
     ['a single one was refused', ['failed'], { status: 422, data: { type: 'nominationRefused', outcome: 'failed' } }],
     ['the caller may not', ['forbidden'], { status: 403 }]
   ])('tells when %s', async (_when, outcomes, answer) => {
-    writer.nominationActions.mockResolvedValue(landed(...outcomes));
+    writer.applyNominationActions.mockResolvedValue(landed(...outcomes));
     const nominations = [NOMINATION, OTHER_NOMINATION].slice(0, outcomes.length);
     expect(await run('confirmNominations', { nominations, confirmed: true })).toMatchObject(answer);
   });
@@ -92,12 +92,12 @@ describe('the confirmation of nominations', () => {
     ['invalid', 400],
     ['failure', 500]
   ])('answers a call refused as %s with %i', async (type, status) => {
-    writer.nominationActions.mockResolvedValue({ type });
+    writer.applyNominationActions.mockResolvedValue({ type });
     expect(await run('confirmNominations', { nominations: [NOMINATION], confirmed: true })).toMatchObject({ status });
   });
 
   it('has the notices it recorded mailed, and is done even when that fails', async () => {
-    writer.nominationActions.mockResolvedValue({ ...landed('done'), batchId: BATCH });
+    writer.applyNominationActions.mockResolvedValue({ ...landed('done'), batchId: BATCH });
     writer.notifyOutcome.mockResolvedValue({ type: 'failure' });
     expect(await run('confirmNominations', { nominations: [NOMINATION], confirmed: true })).toMatchObject({
       data: { type: 'done' }
@@ -113,34 +113,36 @@ describe('the confirmation of nominations', () => {
     ['one with a key it does not take', [{ ...NOMINATION, confirmed: false }]]
   ])('is refused for %s before any write', async (_what, nominations) => {
     expect(await run('confirmNominations', { nominations, confirmed: true })).toMatchObject({ status: 400 });
-    expect(writer.nominationActions).not.toHaveBeenCalled();
+    expect(writer.applyNominationActions).not.toHaveBeenCalled();
   });
 });
 
 describe('the election symbol', () => {
   it('is stored trimmed, and cleared when blank', async () => {
-    writer.nominationActions.mockResolvedValue(landed('done'));
+    writer.applyNominationActions.mockResolvedValue(landed('done'));
     for (const [symbol, stored] of [
       [' 12 ', '12'],
       ['  ', null]
     ]) {
       expect(await run('saveNominationSymbol', { ...NOMINATION, symbol })).toMatchObject({ data: { type: 'done' } });
-      expect(writer.nominationActions).toHaveBeenLastCalledWith([{ action: 'symbol', ...NOMINATION, symbol: stored }]);
+      expect(writer.applyNominationActions).toHaveBeenLastCalledWith([
+        { action: 'symbol', ...NOMINATION, symbol: stored }
+      ]);
     }
   });
 
   it('is refused when too long', async () => {
     expect(await run('saveNominationSymbol', { ...NOMINATION, symbol: 'x'.repeat(51) })).toMatchObject({ status: 400 });
-    expect(writer.nominationActions).not.toHaveBeenCalled();
+    expect(writer.applyNominationActions).not.toHaveBeenCalled();
   });
 });
 
 describe('accounts and invitations', () => {
   it('detach an account, and tell when there is none', async () => {
-    writer.detachEditor.mockResolvedValueOnce({ type: 'success' }).mockResolvedValueOnce({ type: 'not-found' });
+    writer.detachAccount.mockResolvedValueOnce({ type: 'success' }).mockResolvedValueOnce({ type: 'not-found' });
     const payload = { contestant, userId: USER };
     expect(await run('detachAccount', payload)).toMatchObject({ data: { type: 'done' } });
-    expect(writer.detachEditor).toHaveBeenCalledWith('candidate', ID, USER);
+    expect(writer.detachAccount).toHaveBeenCalledWith('candidate', ID, USER);
     expect(await run('detachAccount', payload)).toMatchObject({ status: 422, data: { reason: 'not-found' } });
   });
 
@@ -164,11 +166,11 @@ describe('accounts and invitations', () => {
 
   it('change an address and tell what of its notices failed, or the reason of a refusal', async () => {
     const payload = { contestant, userId: USER, email: 'new@example.org' };
-    writer.changeAddress.mockResolvedValueOnce({ type: 'success', noticeFailed: true, auditFailed: false });
+    writer.changeAccountEmail.mockResolvedValueOnce({ type: 'success', noticeFailed: true, auditFailed: false });
     expect(await run('changeAccountEmail', payload)).toMatchObject({ data: { type: 'done', noticeFailed: true } });
-    writer.changeAddress.mockResolvedValueOnce({ type: 'refused', reason: 'privileged' });
+    writer.changeAccountEmail.mockResolvedValueOnce({ type: 'refused', reason: 'privileged' });
     expect(await run('changeAccountEmail', payload)).toMatchObject({ status: 422, data: { reason: 'privileged' } });
-    writer.changeAddress.mockResolvedValueOnce({ type: 'failure', status: 403 });
+    writer.changeAccountEmail.mockResolvedValueOnce({ type: 'failure', status: 403 });
     expect(await run('changeAccountEmail', payload)).toMatchObject({ status: 403 });
   });
 });

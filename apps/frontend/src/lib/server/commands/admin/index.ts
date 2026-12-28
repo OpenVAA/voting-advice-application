@@ -59,11 +59,17 @@ export function adminCommandOf(name: string): AdminCommandName | undefined {
 export async function runAdminCommand(
   name: AdminCommandName,
   readPayload: () => Promise<unknown>,
-  request: Omit<AdminCommandContext, 'writer' | 'locales' | 'locals'> & { locals: App.Locals }
+  request: { fetch: Fetch; locals: App.Locals; origin: string }
 ): Promise<CommandResult> {
   const denied = await requireAdminAction(request);
   if (denied) return commandResult(denied);
-  const context = { ...request, writer: createAdminWriter(request), locales: projectLocales() };
+  const { fetch, locals, origin } = request;
+  const context: AdminCommandContext = {
+    writer: createAdminWriter(request),
+    locales: projectLocales(),
+    jobRequest: { fetch, locals },
+    origin
+  };
   return carryOut(name, context, await readPayload());
 }
 
@@ -109,8 +115,8 @@ export type PreviewedCommandName = (typeof PREVIEWED_COMMANDS)[number];
  * Run one of {@link PREVIEWED_COMMANDS} with a writer that previews what it writes.
  * @param name - The Command.
  * @param payload - The payload as received.
- * @param context - As in {@link runCommandForProgram}, its writer made with a `previewingClient`.
- * @returns The Command's result; a `failure` of 403 for one that is not previewed, among them an import of anything but a whole project, whose write the client would not preview.
+ * @param context - As in {@link runCommandForProgram}, its writer one that previews.
+ * @returns The Command's result; a `failure` of 403 for one that is not previewed, among them an import of anything but a whole project, whose write the writer would not preview.
  */
 export async function previewCommandForProgram(
   name: PreviewedCommandName,

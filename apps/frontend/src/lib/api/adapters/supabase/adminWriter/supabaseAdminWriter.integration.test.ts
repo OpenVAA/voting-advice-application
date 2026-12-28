@@ -397,11 +397,11 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
       expect(await writerOf(PA, P).setProjectFeatures(P, [])).toEqual({ type: 'forbidden' });
       expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'success', features: ['llm'] });
 
-      expect(await writerOf(PA, P).setAdminContactOptIn(true)).toEqual({ type: 'success' });
-      expect(await writerOf(PA, P).setAdminContactOptIn(false)).toEqual({ type: 'success' });
+      expect(await writerOf(PA, P).setSupportNotices(true)).toEqual({ type: 'success' });
+      expect(await writerOf(PA, P).setSupportNotices(false)).toEqual({ type: 'success' });
 
       const PE3 = await createActor('project-editor-3', { scope: 'project', role: 'editor', targetId: P });
-      expect(await writerOf(PE3, P).setAdminContactOptIn(true)).toEqual({ type: 'forbidden' });
+      expect(await writerOf(PE3, P).setSupportNotices(true)).toEqual({ type: 'forbidden' });
     },
     HANG_GUARD_MS
   );

@@ -70,6 +70,24 @@ describe('the other writes', () => {
   });
 });
 
+/** A mailing as the database answers it, without its group. */
+const MAILING = {
+  id: '00000000-0000-4000-8000-000000000001',
+  kind: 'message',
+  entity_type: 'candidate',
+  status: 'draft',
+  subject: { en: 'Hi' },
+  created_at: '2026-01-01T10:00:00+00:00',
+  updated_at: '2026-01-01T10:00:00+00:00',
+  started_at: null,
+  finished_at: null,
+  author: 'admin@example.org',
+  stalled: false,
+  counts: {},
+  templates: { en: { subject: 'Hi', body: 'Dear' } },
+  problems: []
+};
+
 describe('the reads', () => {
   it('asks for the page, and answers a missing mailing and an answer of another shape', async () => {
     rpc.mockResolvedValueOnce({ data: { total: 0, rows: [] }, error: null });
@@ -83,5 +101,16 @@ describe('the reads', () => {
     rpc.mockResolvedValue({ data: { id: 'm' }, error: null });
     expect(await writer.getMailing('m')).toEqual({ type: 'failure' });
     expect(await writer.listMailings(1)).toEqual({ type: 'failure' });
+  });
+
+  it.each([
+    [{ ids: 2 }, { count: 2 }],
+    [
+      { query: 'oak', filters: { unanswered: 'all', confirmed: false, organization_id: 'p' } },
+      { q: 'oak', filters: FILTERS }
+    ]
+  ])('answers the stored group %o as %o', async (stored, group) => {
+    rpc.mockResolvedValue({ data: { ...MAILING, group: stored }, error: null });
+    expect(await writer.getMailing(MAILING.id)).toEqual({ type: 'success', mailing: { ...MAILING, group } });
   });
 });

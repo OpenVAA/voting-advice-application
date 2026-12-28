@@ -9,7 +9,7 @@ import type {
   NominationChoices,
   NominationParent
 } from '#lib/admin/nominations/nominationDraft.ts';
-import type { AdminWriter, CollectionTable } from '#lib/api/adminWriter.ts';
+import type { AdminWriter, CollectionName } from '#lib/api/adminWriter.ts';
 
 const LOG_PREFIX = '[Admin App nominations]';
 
@@ -103,7 +103,7 @@ const NamedRowSchema = z.object({
 /** Every row of a table as the choices need it, or null when it could not be read. */
 async function read<TRow>(
   writer: AdminWriter,
-  table: CollectionTable,
+  table: CollectionName,
   columns: ReadonlyArray<string>,
   schema: z.ZodType<TRow>
 ): Promise<Array<TRow> | null> {
@@ -113,7 +113,7 @@ async function read<TRow>(
   return rows.success ? rows.data : reported(table);
 }
 
-function reported(table: CollectionTable): null {
+function reported(table: CollectionName): null {
   internalError(LOG_PREFIX, `choices.${table}`);
   return null;
 }

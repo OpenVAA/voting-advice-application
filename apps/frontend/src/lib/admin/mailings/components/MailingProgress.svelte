@@ -28,7 +28,7 @@ How far a mass mail has come, who was not sent it and why, and what was written,
   import { MAILING_STATUS_LABELS, RECIPIENT_PROBLEM_LABELS } from '../labels';
   import { MAILING_DEPENDENCY } from '../mailingDependency';
   import { mailingTally } from '../mailingTally';
-  import type { Mailing } from '@openvaa/app-shared';
+  import type { MailingDetails } from '#lib/api/adminWriter.ts';
   import type { MailingProgressProps } from './MailingProgress.type';
 
   let { mailing, paused = false }: MailingProgressProps = $props();
@@ -62,7 +62,7 @@ How far a mass mail has come, who was not sent it and why, and what was written,
     return () => clearInterval(timer);
   });
 
-  function nameOf(person: Mailing['problems'][number]): string {
+  function nameOf(person: MailingDetails['problems'][number]): string {
     return contestantDisplayName(
       mailing.entity_type,
       { firstName: person.first_name, lastName: person.last_name, name: person.name },
@@ -71,7 +71,7 @@ How far a mass mail has come, who was not sent it and why, and what was written,
     );
   }
 
-  function problemOf({ status, code }: Mailing['problems'][number]): string {
+  function problemOf({ status, code }: MailingDetails['problems'][number]): string {
     const problem = t(RECIPIENT_PROBLEM_LABELS[status]);
     return code ? t('adminApp.mailings.progress.problems.withCode', { problem, code }) : problem;
   }

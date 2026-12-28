@@ -19,6 +19,9 @@ export const ASSETS = join(
   '../../../../../../packages/dev-seed/src/assets/branding'
 );
 
+/** The address the public-assets bucket is served at. */
+export const ASSET_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets';
+
 /** A branding object path of this project. */
 export function branding(name: string, ext = 'png'): string {
   return `${PROJECT}/project/branding/00000000-0000-4000-8000-${name.padStart(12, '0')}.${ext}`;
@@ -87,6 +90,7 @@ export function fakeWriter(
       type: 'success' as const,
       path
     })),
+    brandingObjectUrl: vi.fn((path: string) => `${ASSET_URL}/${path}`),
     removeBrandingObjects: vi.fn(async (_paths: ReadonlyArray<string>) => undefined),
     callerMayOnProject: vi.fn(async () => may)
   } satisfies CustomizationWriter;

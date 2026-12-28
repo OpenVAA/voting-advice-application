@@ -13,7 +13,7 @@ import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityTy
 import { readEntityNominations } from '#lib/server/admin/nominations.ts';
 import { contestantAppOrigin } from '#lib/server/project/appOrigins.ts';
 import type { ServedEntityType } from '@openvaa/app-shared';
-import type { EntityTable } from '#lib/api/adminWriter.ts';
+import type { EntityCollection } from '#lib/api/adminWriter.ts';
 
 /** The prefix of every record this page logs. */
 const LOG_PREFIX = '[Admin App contestant]';
@@ -29,7 +29,7 @@ export async function load({ fetch, locals, params, parent, url, untrack }) {
     writer.getContestantAccount(type, params.entityId),
     readEntityNominations(writer, type, params.entityId),
     contestantAppOrigin({ url, untrack }, () => writer.getPrimaryHost()),
-    writer.getVoterVisibility(CONTESTANTS[type].name as EntityTable, params.entityId)
+    writer.getVoterVisibility(CONTESTANTS[type].name as EntityCollection, params.entityId)
   ]);
   if (entity.type === 'not-found' || (account.type === 'refused' && account.reason === 'not-found'))
     error(404, t('error.404'));

@@ -16,20 +16,20 @@ const LOG_PREFIX = '[Admin App support]';
  */
 export const supportCommands = {
   resolveTickets: async ({ writer }, { tickets, status, note }) => {
-    const outcome = await writer.resolveSupportTickets(tickets, status, note || undefined);
-    if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'resolveSupportTickets');
+    const outcome = await writer.resolveTickets(tickets, status, note || undefined);
+    if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'resolveTickets');
     return { type: 'resolved' as const, results: outcome.results };
   },
 
   deleteTickets: async ({ writer }, { ids }) => {
-    const outcome = await writer.deleteSupportTickets(ids);
-    if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'deleteSupportTickets');
+    const outcome = await writer.deleteTickets(ids);
+    if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'deleteTickets');
     return { type: 'deleted' as const, count: outcome.deleted };
   },
 
   setSupportNotices: async ({ writer }, { wanted }) => {
-    const outcome = await writer.setAdminContactOptIn(wanted);
-    if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'setAdminContactOptIn');
+    const outcome = await writer.setSupportNotices(wanted);
+    if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'setSupportNotices');
     return { type: 'saved' as const };
   }
 } satisfies CommandHandlers<typeof SUPPORT_COMMANDS, AdminCommandContext>;

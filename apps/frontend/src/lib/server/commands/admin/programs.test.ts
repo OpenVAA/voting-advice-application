@@ -5,6 +5,7 @@
  */
 import { log } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createAccountAdminWriter } from '#lib/api/adminWriter.ts';
 import { runTestCommand } from '#lib/testing/adminCommands.testUtils.ts';
 import type { AdminCommandName } from './index';
 
@@ -20,7 +21,10 @@ const { env, oauth, rpc } = vi.hoisted(() => ({
 }));
 vi.mock('#lib/server/privateEnv.ts', () => ({ env }));
 
-const locals = { supabase: { auth: { oauth }, rpc } } as unknown as App.Locals;
+const writer = createAccountAdminWriter({
+  fetch,
+  locals: { supabase: { auth: { oauth }, rpc } } as unknown as App.Locals
+});
 
 const FIRST = '11111111-1111-4111-8111-111111111111';
 const SECOND = '22222222-2222-4222-8222-222222222222';
@@ -28,7 +32,7 @@ const ALLOW = { authorizationId: 'abc', projectIds: [FIRST], canChange: false };
 const BACK = 'https://program.example.com/callback?code=1';
 
 function run(name: AdminCommandName, payload: object) {
-  return runTestCommand(name, payload, { locals });
+  return runTestCommand(name, payload, { writer });
 }
 
 function askedOf(redirect_uri: string) {

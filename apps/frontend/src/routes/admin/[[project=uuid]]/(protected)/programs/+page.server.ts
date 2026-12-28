@@ -1,11 +1,11 @@
 import { error, redirect } from '@sveltejs/kit';
-import { listConnectedPrograms, listProgramProjects, readProgramRequest } from '#lib/api/connectedPrograms.ts';
+import { createAccountAdminWriter } from '#lib/api/adminWriter.ts';
 import { readSessionGrants } from '#lib/auth/index.ts';
 import { AuthorizationIdSchema } from '#lib/commands/admin/programs.ts';
 import { t } from '#lib/i18n/index.ts';
 import { programsSwitchedOn } from '#lib/server/admin/programsSwitchedOn.ts';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { ProgramProject, ProgramRequest } from '#lib/api/connectedPrograms.ts';
+import type { AllowedProgram, ProgramProject, ProgramRequest } from '#lib/api/adminWriter.ts';
 
 /**
  * # The programs that may act for an administrator
@@ -17,25 +17,24 @@ import type { ProgramProject, ProgramRequest } from '#lib/api/connectedPrograms.
  * The page answers 404 unless `CONNECTED_PROGRAMS` is `true`. The protected layout decides who sees it, and Auth is asked nothing for a user it does not admit or who must pass a gate first.
  */
 
-export async function load({ locals, parent, setHeaders, url }) {
+export async function load({ fetch, locals, parent, setHeaders, url }) {
   // First, so that a refusal or a redirect of this load or of a layout's carries them too.
   forbidFraming({ setHeaders });
   requireSwitchedOn();
   const layout = await parent();
   if (!layout.admitted || layout.gate) return NOTHING;
 
+  const writer = createAccountAdminWriter({ fetch, locals });
   const authorizationId = authorizationIdOf(url);
-  if (authorizationId === undefined) return { ...NOTHING, programs: (await listConnectedPrograms(locals)) ?? null };
-  const request: ProgramRequest = authorizationId
-    ? await readProgramRequest(locals, authorizationId)
-    : { type: 'gone' };
+  if (authorizationId === undefined) return { ...NOTHING, programs: (await writer.listAllowedPrograms()) ?? null };
+  const request: ProgramRequest = authorizationId ? await writer.getProgramRequest(authorizationId) : { type: 'gone' };
   if (request.type === 'answered') redirect(303, request.redirectUrl, { external: true });
   if (request.type !== 'request') return { ...NOTHING, request };
 
   const { session } = await locals.safeGetSession();
   if (session && readSessionGrants(session).some(({ scope }) => scope === 'global'))
     return { ...NOTHING, request, choice: { type: 'tooWide' as const } };
-  const projects = await listProgramProjects(locals);
+  const projects = await writer.listProgramProjects();
   if (!projects) return { ...NOTHING, request: { type: 'failed' as const } };
   return { ...NOTHING, request, choice: { type: 'projects' as const, projects } };
 }
@@ -45,7 +44,7 @@ const NOTHING: {
   request: ProgramRequest | null;
   /** What the user can choose for the program of a `request`: some of the `projects`, or nothing for a user whose access is `tooWide`. */
   choice: { type: 'projects'; projects: Array<ProgramProject> } | { type: 'tooWide' } | null;
-  programs: Awaited<ReturnType<typeof listConnectedPrograms>> | null;
+  programs: Array<AllowedProgram> | null;
 } = { request: null, choice: null, programs: null };
 
 /**

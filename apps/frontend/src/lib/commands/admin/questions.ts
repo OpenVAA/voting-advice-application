@@ -8,7 +8,7 @@ import type { CategoryFormValues } from '#lib/admin/questions/categoryForm.ts';
 import type { FormChoice, QuestionFormModel } from '#lib/admin/questions/questionForm.ts';
 import type { CommandRegistry } from '../command.type';
 
-/** Whether a write that changes what stored answers mean has been agreed to by a person. */
+/** Whether a write that changes what stored answers mean or rewords an answered question has been agreed to by a person. */
 const ConfirmedSchema = z.boolean().default(false);
 
 const ChoicesSchema: z.ZodType<Array<FormChoice>> = z

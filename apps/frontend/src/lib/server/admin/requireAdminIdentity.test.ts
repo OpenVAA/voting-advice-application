@@ -422,14 +422,12 @@ describe('a Command of the Admin App', () => {
     expect(featureMocks.condenseArguments).not.toHaveBeenCalled();
   });
 
-  it('runs for a verified admin, as that admin', async () => {
+  it('runs for a verified admin', async () => {
     const { result } = await run(verifiedLocals({ grants: [ADMIN_GRANTS[0]] }));
     expect(result).toMatchObject({ type: 'success', data: { type: 'done' } });
-    // The author is the verified session's address; the payload names none.
     expect(jobStart.insert).toHaveBeenCalledWith(
       expect.objectContaining({
         job_type: 'ArgumentCondensation',
-        author: 'user-1@example.com',
         election_id: PAYLOAD.electionId,
         end_status: 'running'
       })

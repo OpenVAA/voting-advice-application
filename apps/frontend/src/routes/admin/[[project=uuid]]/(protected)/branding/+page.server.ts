@@ -6,10 +6,9 @@
 
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { loadBranding } from '#lib/server/branding/loadBranding.ts';
-import { constants } from '#lib/utils/constants.ts';
 
 export async function load({ fetch, locals, parent }) {
   const { admitted } = await parent();
   if (!admitted) return { mayEdit: false as const, loadFailed: false as const };
-  return loadBranding({ writer: createAdminWriter({ fetch, locals }), supabaseUrl: constants.PUBLIC_SUPABASE_URL });
+  return loadBranding({ writer: createAdminWriter({ fetch, locals }) });
 }

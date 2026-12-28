@@ -8,16 +8,11 @@ import { projectLocales } from '#lib/server/i18n/projectLocales.ts';
 import { readProjectLocales } from '#lib/server/i18n/readProjectLocales.ts';
 import { env } from '#lib/server/privateEnv.ts';
 import { verifyAccessToken } from '#lib/supabase/verifiedToken.ts';
-import { countProgramCall, readProgramProjects } from './adapters/supabase/utils/allowedPrograms';
-import { applyProgramPreview, previewingClient } from './adapters/supabase/utils/programPreviews';
-import { createAdminWriter, listCallerProjects } from './adminWriter';
+import { createAccountAdminWriter, createAdminWriter, createPreviewingAdminWriter } from './adminWriter';
 import type { CommandData, CommandResult } from '#lib/commands/index.ts';
 import type { AdminCommandContext } from '#lib/server/commands/admin/adminCommandContext.type.ts';
 import type { AdminCommandName, PreviewedCommandName } from '#lib/server/commands/admin/index.ts';
-import type { ProgramProject } from './adapters/supabase/utils/allowedPrograms';
-import type { ApplyPreviewOutcome } from './adapters/supabase/utils/programPreviews';
-import type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
-import type { AdminWriter } from './adminWriter';
+import type { AdminWriter, ApplyPreviewOutcome, ProgramProject, UserProjectsOutcome } from './adminWriter';
 
 export type { ApplyPreviewOutcome };
 
@@ -88,8 +83,9 @@ export async function readBearerCaller({
   if (!verified) return undefined;
   const { client, userId, clientId } = verified;
   if (clientId !== null && !programsSwitchedOn()) return undefined;
+  const accounts = createAccountAdminWriter({ fetch, locals: { supabase: client } });
   if (clientId !== null) {
-    const admitted = await countProgramCall(client);
+    const admitted = await accounts.countProgramCall();
     if (admitted === undefined) return undefined;
     if (!admitted) error(429);
   }
@@ -102,8 +98,7 @@ export async function readBearerCaller({
     return {
       writer,
       locales,
-      fetch,
-      locals: { supabase: client, projectId },
+      jobRequest: undefined,
       origin: new URL(request.url).origin
     };
   }
@@ -111,8 +106,8 @@ export async function readBearerCaller({
   return {
     userId,
     clientId,
-    listProjects: () => listCallerProjects({ locals: { supabase: client } }),
-    listProgramProjects: () => readProgramProjects(client),
+    listProjects: () => accounts.listCallerProjects(),
+    listProgramProjects: () => accounts.listProgramProjects(),
     runCommand: async (projectId, name, payload) => {
       const locales = await readProjectLocales(projectId);
       if (!locales) return commandError(500);
@@ -122,16 +117,15 @@ export async function readBearerCaller({
       if (clientId === null) return { type: 'refused', result: commandResult(forbidden()) };
       const locales = await readProjectLocales(projectId);
       if (!locales) return { type: 'refused', result: commandError(500) };
-      const { client: previewing, preview } = previewingClient(client);
-      const writer = createAdminWriter({ fetch, client: previewing, projectId });
+      const writer = createPreviewingAdminWriter({ fetch, client, projectId });
       const result = await previewCommandForProgram(name, payload, contextOf(projectId, locales, writer));
-      const { latest } = preview;
+      const latest = writer.latestPreview;
       if (latest && latest.type !== 'saved') return latest;
       if (result.type !== 'success') return isNothing(result) ? { type: 'unchanged' } : { type: 'refused', result };
       return latest ? { type: 'previewed', previewId: latest.id, data: result.data } : { type: 'unchanged' };
     },
     applyPreview: async (projectId, previewId) => {
-      const outcome = await applyProgramPreview(client, projectId, previewId);
+      const outcome = await createWriter(projectId).applyPreview(previewId);
       if (outcome.type === 'applied' && outcome.languages) projectLocales.forget(projectId);
       return outcome;
     },

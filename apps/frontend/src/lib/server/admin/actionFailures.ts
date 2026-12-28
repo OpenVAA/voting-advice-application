@@ -1,6 +1,6 @@
 import { log } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
-import type { AdminRpcRefusal } from '#lib/api/adminWriter.ts';
+import type { AdminRefusal } from '#lib/api/adminWriter.ts';
 
 /** A 400 for input that a write of the Admin App does not accept. */
 export function badInput() {
@@ -28,7 +28,7 @@ export function internalError(logPrefix: string, call: string) {
  * @param logPrefix - The prefix of the page's log records.
  * @param call - The call that was refused.
  */
-export function adminRpcFailure(outcome: AdminRpcRefusal, logPrefix: string, call: string) {
+export function adminRpcFailure(outcome: AdminRefusal, logPrefix: string, call: string) {
   switch (outcome.type) {
     case 'forbidden':
       return forbidden();

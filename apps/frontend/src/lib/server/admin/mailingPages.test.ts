@@ -7,7 +7,7 @@ import { loadMailing, loadMailings } from './mailingPages';
 import type { MailingWriter } from './mailingPages';
 
 const ADMIN = { admitted: true, permissions: null };
-const MAILING = { id: 'm', entity_type: 'candidate', status: 'draft', updated_at: 'v2', group: { ids: 3 } };
+const MAILING = { id: 'm', entity_type: 'candidate', status: 'draft', updated_at: 'v2', group: { count: 3 } };
 
 const writer = {
   listMailings: vi.fn(),
@@ -36,7 +36,7 @@ describe('the loads', () => {
 
   it('give the address of the search a mail goes to, and none for chosen contestants', async () => {
     expect((await loadMailing(asWriter, ADMIN, 'm'))?.search).toBeNull();
-    const group = { query: 'oak', filters: { unanswered: 'all', confirmed: false } };
+    const group = { q: 'oak', filters: { unanswered: 'all', confirmed: false } };
     writer.getMailing.mockResolvedValue({ type: 'success', mailing: { ...MAILING, group } });
     const search = new URLSearchParams((await loadMailing(asWriter, ADMIN, 'm'))?.search ?? '');
     expect(Object.fromEntries(search)).toEqual({ q: 'oak', unanswered: 'all', confirmed: 'no' });

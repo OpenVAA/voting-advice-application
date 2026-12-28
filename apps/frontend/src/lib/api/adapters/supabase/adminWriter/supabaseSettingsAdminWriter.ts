@@ -6,7 +6,14 @@ import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import type { ResultsSection } from '@openvaa/app-shared';
 import type { Json } from '@openvaa/supabase-types';
 import type { StoredMember } from '#lib/admin/settings/settingsForm.ts';
-import type { AdminRpcRefusal, OutcomeRefusalKey, RefusalType } from './adminRpcOutcome';
+import type {
+  ProjectSettings,
+  SaveAppSettingsOutcome,
+  SaveSettingsOutcome,
+  SettingsAdminWriter,
+  TextOverrides
+} from '#lib/api/base/adminWriter/settings.type.ts';
+import type { OutcomeRefusalKey, RefusalType } from './adminRpcOutcome';
 
 /** The columns of a project that its settings pages show. */
 const ProjectSettingsSchema = z.object({
@@ -34,26 +41,10 @@ const ConfirmedNominationsSchema = z.array(
 
 type ConfirmedNomination = z.infer<typeof ConfirmedNominationsSchema>[number];
 
-/** A project's own settings, and its status, which an account's administrator sets. */
-export type ProjectSettings = z.infer<typeof ProjectSettingsSchema>;
-
-/** Texts of the applications by locale, by key; null for one the project does not override. */
-export type TextOverrides = Record<string, Record<string, string | null>>;
-
-/** The outcome of a save of settings. `changed`: a setting that the save names has been stored with another value since it was read, and nothing was saved. */
-export type SaveSettingsOutcome = { type: 'saved' } | { type: 'changed' } | AdminRpcRefusal;
-
-/** The outcome of a save of app settings. `contestant-limit`: the Contestant App would serve an entity type that it does not serve now, and the project then has more contestants than it may. Nothing was saved. */
-export type SaveAppSettingsOutcome = SaveSettingsOutcome | { type: 'contestant-limit' };
-
 /**
  * Supabase implementation of reading and saving the settings of this adapter's project, on the admin's own session. A save names the values it was made against, and the database writes only the changed ones.
  */
-export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter {
-  /**
-   * Read the stored app settings as they are, unchecked and without the defaults.
-   * @returns The stored object, empty for a project without a row, or a failure.
-   */
+export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter implements SettingsAdminWriter {
   async getStoredSettings(): Promise<{ type: 'success'; settings: unknown } | { type: 'failure' }> {
     const { data, error } = await this.scopedFrom('app_settings').select('settings').maybeSingle();
     if (error) {
@@ -63,10 +54,6 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter {
     return { type: 'success', settings: data?.settings ?? {} };
   }
 
-  /**
-   * Read the project's own settings.
-   * @returns The columns, or a failure.
-   */
   async getProjectSettings(): Promise<{ type: 'success'; project: ProjectSettings } | { type: 'failure' }> {
     const { data, error } = await this.supabase
       .from('projects')
@@ -83,10 +70,6 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter {
       : reportAnswerFailure('projects.select', parsed.error);
   }
 
-  /**
-   * Read which types of entity voters can find in the results: those with a confirmed nomination whose entity, and everything it is under, is confirmed, and for alliances one with such an organization under it.
-   * @returns Whether there is one, by type, or a failure.
-   */
   async getNominatedTypes(): Promise<
     { type: 'success'; nominated: Record<ResultsSection, boolean> } | { type: 'failure' }
   > {
@@ -128,11 +111,6 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter {
     };
   }
 
-  /**
-   * Set and remove members of the stored app settings. Every other member is kept.
-   * @param expected - The members the save was made against, at least those of `changes`.
-   * @param changes - The members to write; one without a `value` is removed.
-   */
   async saveAppSettings(expected: Array<StoredMember>, changes: Array<StoredMember>): Promise<SaveAppSettingsOutcome> {
     const { error } = await this.supabase.rpc('admin_save_app_settings', {
       p_project_id: this.projectId,
@@ -142,11 +120,6 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter {
     return saveOutcome('admin_save_app_settings', error, ['contestantLimit']);
   }
 
-  /**
-   * Set and remove texts of the project's stored translation overrides. Every other text is kept.
-   * @param expected - The texts the save was made against, at least those of `changes`.
-   * @param changes - The texts to write; null removes one.
-   */
   async saveTextOverrides(expected: TextOverrides, changes: TextOverrides): Promise<SaveSettingsOutcome> {
     const { error } = await this.supabase.rpc('admin_save_text_overrides', {
       p_project_id: this.projectId,
@@ -156,11 +129,6 @@ export class SupabaseSettingsAdminWriter extends SupabaseImportAdminWriter {
     return saveOutcome('admin_save_text_overrides', error);
   }
 
-  /**
-   * Save the project's name, languages and openness to voters.
-   * @param expected - The values the save was made against, at least those of `changes`, by column.
-   * @param changes - The new values, by column.
-   */
   async saveProjectSettings(
     expected: Record<string, unknown>,
     changes: Record<string, unknown>

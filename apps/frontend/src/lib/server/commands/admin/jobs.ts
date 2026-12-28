@@ -48,7 +48,7 @@ export const jobCommands = {
   },
 
   stopJobs: async ({ writer }, { id }) => {
-    const count = await writer.requestJobAbort(id);
+    const count = await writer.stopJobs(id);
     return id && !count ? fail(404, { type: 'not-running' as const }) : { type: 'stopping' as const, count };
   }
 } satisfies CommandHandlers<typeof JOB_COMMANDS, AdminCommandContext>;
@@ -63,21 +63,15 @@ export function condensationLanguages(locales: ReadonlyArray<string>): Array<str
  * @param run - Runs the job. It is given the request's own source and not the writer, since a job builds one writer of its own for its whole run.
  */
 async function runJob(
-  { writer, fetch, locals }: AdminCommandContext,
+  { writer, jobRequest }: AdminCommandContext,
   jobType: AdminFeature,
   electionId: string,
   run: (job: { jobId: string; source: JobRequest }) => Promise<DataApiActionResult>
 ) {
-  const { safeGetSession } = locals;
-  if (!safeGetSession) return forbidden();
-  const { user } = await safeGetSession();
-  if (!user?.email) return forbidden();
-  const started = await writer.startJobRecord({ jobType, author: user.email, electionId });
+  if (!jobRequest) return forbidden();
+  const started = await writer.startJobRecord({ jobType, electionId });
   if (started.type === 'running') return fail(409, { type: 'running' as const });
   if (started.type === 'featureOff') return fail(403, { type: 'off' as const });
-  const result = await run({
-    jobId: started.job.id,
-    source: { fetch, locals: { projectId: locals.projectId, safeGetSession } }
-  });
+  const result = await run({ jobId: started.job.id, source: jobRequest });
   return result.type === 'success' ? { type: 'done' as const } : internalError(LOG_PREFIX, jobType);
 }

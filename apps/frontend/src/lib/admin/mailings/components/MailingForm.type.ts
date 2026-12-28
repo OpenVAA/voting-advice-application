@@ -1,4 +1,4 @@
-import type { Mailing } from '@openvaa/app-shared';
+import type { MailingDetails } from '#lib/api/adminWriter.ts';
 import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
 import type { CommandReply } from '#lib/commands/index.ts';
 
@@ -9,7 +9,7 @@ export type MailingFormProps = {
   /**
    * The draft.
    */
-  mailing: Mailing;
+  mailing: MailingDetails;
   /**
    * What the last save answered.
    */

@@ -7,9 +7,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runTestCommand } from '#lib/testing/adminCommands.testUtils.ts';
 
 const writer = {
-  resolveSupportTickets: vi.fn(),
-  deleteSupportTickets: vi.fn(),
-  setAdminContactOptIn: vi.fn()
+  resolveTickets: vi.fn(),
+  deleteTickets: vi.fn(),
+  setSupportNotices: vi.fn()
 };
 
 const TICKET = '11111111-1111-4111-8111-111111111111';
@@ -25,9 +25,9 @@ const VALID: Record<Name, Record<string, unknown>> = {
 };
 
 const METHODS = {
-  resolveTickets: writer.resolveSupportTickets,
-  deleteTickets: writer.deleteSupportTickets,
-  setSupportNotices: writer.setAdminContactOptIn
+  resolveTickets: writer.resolveTickets,
+  deleteTickets: writer.deleteTickets,
+  setSupportNotices: writer.setSupportNotices
 };
 
 function run(name: Name, payload: unknown = VALID[name]) {
@@ -62,23 +62,23 @@ describe('resolveTickets', () => {
     ['a note over 2000 characters', { note: 'x'.repeat(2001) }]
   ])('refuses %s and makes no call', async (_, change) => {
     expect(await run('resolveTickets', { ...VALID.resolveTickets, ...change })).toMatchObject({ status: 400 });
-    expect(writer.resolveSupportTickets).not.toHaveBeenCalled();
+    expect(writer.resolveTickets).not.toHaveBeenCalled();
   });
 
   it('resolves the tickets with the note and answers what became of each', async () => {
     const results = [{ id: TICKET, outcome: 'done' }];
-    writer.resolveSupportTickets.mockResolvedValue({ type: 'success', results });
+    writer.resolveTickets.mockResolvedValue({ type: 'success', results });
     expect(await run('resolveTickets', { ...VALID.resolveTickets, note: ' Answered by mail. ' })).toMatchObject({
       type: 'success',
       data: { type: 'resolved', results }
     });
-    expect(writer.resolveSupportTickets).toHaveBeenCalledWith([ticket], 'resolved', 'Answered by mail.');
+    expect(writer.resolveTickets).toHaveBeenCalledWith([ticket], 'resolved', 'Answered by mail.');
   });
 
   it('passes no note for a blank one', async () => {
-    writer.resolveSupportTickets.mockResolvedValue({ type: 'success', results: [] });
+    writer.resolveTickets.mockResolvedValue({ type: 'success', results: [] });
     await run('resolveTickets', { tickets: [ticket], status: 'open', note: '   ' });
-    expect(writer.resolveSupportTickets).toHaveBeenCalledWith([ticket], 'open', undefined);
+    expect(writer.resolveTickets).toHaveBeenCalledWith([ticket], 'open', undefined);
   });
 });
 
@@ -89,25 +89,25 @@ describe('deleteTickets', () => {
     ['more than 50 ids', Array.from({ length: 51 }, () => TICKET)]
   ])('refuses %s and makes no call', async (_, ids) => {
     expect(await run('deleteTickets', { ids })).toMatchObject({ status: 400 });
-    expect(writer.deleteSupportTickets).not.toHaveBeenCalled();
+    expect(writer.deleteTickets).not.toHaveBeenCalled();
   });
 
   it('deletes the tickets and answers how many', async () => {
-    writer.deleteSupportTickets.mockResolvedValue({ type: 'success', deleted: 2 });
+    writer.deleteTickets.mockResolvedValue({ type: 'success', deleted: 2 });
     expect(await run('deleteTickets', { ids: [TICKET, OTHER] })).toMatchObject({ data: { type: 'deleted', count: 2 } });
-    expect(writer.deleteSupportTickets).toHaveBeenCalledWith([TICKET, OTHER]);
+    expect(writer.deleteTickets).toHaveBeenCalledWith([TICKET, OTHER]);
   });
 });
 
 describe('setSupportNotices', () => {
   it('refuses anything but a yes or a no', async () => {
     expect(await run('setSupportNotices', { wanted: 'yes' })).toMatchObject({ status: 400 });
-    expect(writer.setAdminContactOptIn).not.toHaveBeenCalled();
+    expect(writer.setSupportNotices).not.toHaveBeenCalled();
   });
 
   it.each([true, false])('records %s', async (wanted) => {
-    writer.setAdminContactOptIn.mockResolvedValue({ type: 'success' });
+    writer.setSupportNotices.mockResolvedValue({ type: 'success' });
     expect(await run('setSupportNotices', { wanted })).toMatchObject({ type: 'success', data: { type: 'saved' } });
-    expect(writer.setAdminContactOptIn).toHaveBeenCalledWith(wanted);
+    expect(writer.setSupportNotices).toHaveBeenCalledWith(wanted);
   });
 });

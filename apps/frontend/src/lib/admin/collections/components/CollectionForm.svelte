@@ -48,7 +48,7 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
   import type { EditorSave } from '#lib/admin/components/editorForm/index.ts';
   import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
   import type { PickerOption } from '#lib/admin/components/picker/index.ts';
-  import type { CollectionTable, NominationName } from '#lib/api/adminWriter.ts';
+  import type { CollectionName, NominationName } from '#lib/api/adminWriter.ts';
   import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { CollectionFormError } from '../collectionForm';
@@ -251,7 +251,7 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
         {@const text = translate(references[to]?.[id], ctx.locale) || id}
         <li>
           {#if referenceHref}
-            <a class="link" href={referenceHref(to as CollectionTable, id)}>{text}</a>
+            <a class="link" href={referenceHref(to as CollectionName, id)}>{text}</a>
           {:else}
             {text}
           {/if}

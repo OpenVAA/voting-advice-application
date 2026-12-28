@@ -1,20 +1,11 @@
 import { ContestantAdminEnvelopeSchema, log } from '@openvaa/app-shared';
 import { reportAnswerFailure } from './adminRpcOutcome';
 import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
-import type { ContestantAdminOperation, ContestantAdminRefusal } from '@openvaa/app-shared';
+import type { ContestantAdminOperation } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { z } from 'zod';
-
-/**
- * What a `contestant-admin` operation resolves to: its result spread into the `success` arm, a refusal with its reason, or a failure.
- *
- * A failure is an invocation that did not answer 2xx (`status` is then its HTTP status, when the client reported one), or an answer that did not match its schema. Nothing of the request or the answer is carried on it.
- */
-export type ContestantAdminOutcome<TOk extends object> = ({ type: 'success' } & TOk) | ContestantAdminNoResult;
-
-type ContestantAdminNoResult =
-  { type: 'refused'; reason: ContestantAdminRefusal } | { type: 'failure'; status?: number };
+import type { ContestantAdminNoResult, ContestantAdminOutcome } from '#lib/api/base/adminWriter/outcomes.type.ts';
 
 /** Whose client a call is made with, and for which project. An admin writer is one. */
 type ContestantAdminCaller = { readonly supabase: SupabaseClient<Database>; readonly projectId: string };

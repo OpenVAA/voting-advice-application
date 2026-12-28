@@ -6,7 +6,7 @@ import { NOT_PREVIEWED } from './notPreviewed';
 import { EmailSchema, IdSchema, VersionedRowSchema, VersionSchema } from '../schemas';
 import type { ContestantInvitationInput } from '@openvaa/app-shared';
 import type { EntityAnswerChange } from '#lib/admin/collections/entityForm.ts';
-import type { CollectionTable } from '#lib/api/adminWriter.ts';
+import type { CollectionName } from '#lib/api/adminWriter.ts';
 import type { CommandRegistry } from '../command.type';
 
 /** The collections whose rows are edited one by one, by table. */
@@ -18,7 +18,7 @@ export const COLLECTION_NAMES = [
   'organizations',
   'factions',
   'alliances'
-] as const satisfies ReadonlyArray<CollectionTable>;
+] as const satisfies ReadonlyArray<CollectionName>;
 
 const CollectionSchema = z.enum(COLLECTION_NAMES);
 

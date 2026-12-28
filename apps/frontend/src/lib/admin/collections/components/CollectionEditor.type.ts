@@ -1,7 +1,7 @@
 import type { Snippet } from 'svelte';
 import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
 import type { AdminPageProps } from '#lib/admin/components/page/index.ts';
-import type { CollectionRow, CollectionTable, VoterVisibility } from '#lib/api/adminWriter.ts';
+import type { CollectionName, CollectionRow, VoterVisibility } from '#lib/api/adminWriter.ts';
 import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
 import type { CommandFormResult, CommandReply } from '#lib/commands/index.ts';
@@ -98,7 +98,7 @@ export type CollectionEditorProps = Omit<AdminPageProps, 'title' | 'children'> &
   /**
    * The address of the page of a row that a derived field names. Without it the names are plain text.
    */
-  referenceHref?: (collection: CollectionTable, id: string) => string;
+  referenceHref?: (collection: CollectionName, id: string) => string;
   /**
    * Fields of the page's own.
    */

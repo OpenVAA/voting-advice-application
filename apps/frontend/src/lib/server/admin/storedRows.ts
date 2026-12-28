@@ -11,7 +11,7 @@ import type {
   StoredUnservedText
 } from '@openvaa/app-shared';
 import type { ImportStoredRows, RefusedRow, StoredRecords } from '#lib/admin/collections/import/importPlan.type.ts';
-import type { CollectionRow, CollectionTable, createAdminWriter } from '#lib/api/adminWriter.ts';
+import type { CollectionName, CollectionRow, createAdminWriter } from '#lib/api/adminWriter.ts';
 
 /**
  * The stored rows, or why they could not be read.
@@ -83,9 +83,9 @@ export async function readStoredRows(
     ...collections.map(async ([name, collection]) => {
       const keys = Object.keys(collection.fields).filter((key) => !completion?.virtual.includes(key));
       const columns = [...keys.map((key) => columnOf(collection, key)), 'image'];
-      return [name, await writer.listCollectionRows(name as CollectionTable, columns)] as const;
+      return [name, await writer.listCollectionRows(name as CollectionName, columns)] as const;
     }),
-    ...[...outside].map(async (name) => [name, await writer.listCollectionRows(name as CollectionTable, [])] as const)
+    ...[...outside].map(async (name) => [name, await writer.listCollectionRows(name as CollectionName, [])] as const)
   ]);
   const rows: Record<string, Array<CollectionRow>> = {};
   for (const [name, outcome] of reads) {

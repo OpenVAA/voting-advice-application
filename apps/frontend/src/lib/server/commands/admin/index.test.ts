@@ -62,20 +62,20 @@ describe('commitImport', () => {
 
 describe('saveSettings', () => {
   const payload = { group: 'languages', values: {}, expectedVersion: '[]' };
-  const locals = { projectId: PROJECT } as App.Locals;
+  const writer = { projectId: PROJECT };
 
   it('has the next request read the languages anew only when they changed', async () => {
     mocks.saveSettings.mockResolvedValue({ type: 'saved' });
-    await runTestCommand('saveSettings', payload, { locals });
+    await runTestCommand('saveSettings', payload, { writer });
     expect(mocks.forget).not.toHaveBeenCalled();
     mocks.saveSettings.mockResolvedValue({ type: 'saved', routing: {} });
-    await runTestCommand('saveSettings', payload, { locals });
+    await runTestCommand('saveSettings', payload, { writer });
     expect(mocks.forget).toHaveBeenCalledExactlyOnceWith(PROJECT);
   });
 
   it('refuses stored values that are not JSON', async () => {
     const wrong = { ...payload, expectedVersion: '{' };
-    expect(await runTestCommand('saveSettings', wrong, { locals })).toMatchObject({ status: 400 });
+    expect(await runTestCommand('saveSettings', wrong, { writer })).toMatchObject({ status: 400 });
     expect(mocks.saveSettings).not.toHaveBeenCalled();
   });
 });

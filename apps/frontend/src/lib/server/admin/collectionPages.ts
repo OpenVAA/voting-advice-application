@@ -39,7 +39,7 @@ import type {
   createAdminWriter,
   CreateCollectionRowOutcome,
   CreateContestantOutcome,
-  EntityTable,
+  EntityCollection,
   NominationsRefusal,
   RowDeletion
 } from '#lib/api/adminWriter.ts';
@@ -142,7 +142,7 @@ async function readEntity(
 ): Promise<EntityEditorData> {
   const answered = row && editsAnswers(entity!) && readQuestions;
   const [visibility, panel, questions] = await Promise.all([
-    writer.getVoterVisibility(name as EntityTable, row?.id),
+    writer.getVoterVisibility(name as EntityCollection, row?.id),
     row && entity!.type !== ENTITY_TYPE.Candidate ? writer.getNominationPanel(entity!.type, row.id) : null,
     answered
       ? readQuestions().catch(() => {

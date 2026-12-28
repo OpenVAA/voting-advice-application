@@ -4,6 +4,7 @@ import { reportAnswerMismatch } from './parseOutcome';
 import { isRefusal, REFUSAL_CODES } from './refusalCodes';
 import type { Json } from '@openvaa/supabase-types';
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
+import type { ApplyPreviewOutcome, LatestPreview } from '#lib/api/base/adminWriter/previews.type.ts';
 import type { SupabaseDatabase } from '../supabaseAdapter.type';
 
 /**
@@ -31,21 +32,8 @@ const AppliedPreviewSchema = z.object({
 
 /** What a client of {@link previewingClient} has previewed. `latest`: what became of its latest preview, not set when the database refused it as it would the write itself. */
 export type PreviewRecord = {
-  latest?: { type: 'saved'; id: string } | { type: 'tooLarge' } | { type: 'changesOpinions' };
+  latest?: LatestPreview;
 };
-
-/**
- * What applying a preview did.
- * - `applied`: the change was made. `languages` says whether it was one of the project's languages, and `counts` how many rows an import created and updated.
- * - `gone`: there is no such preview: it was applied, a newer one replaced it, or it is more than an hour old.
- * - `changed`: something the change depends on has changed since the preview, and nothing was changed.
- */
-export type ApplyPreviewOutcome =
-  | { type: 'applied'; languages: boolean; counts: { created: number; updated: number } | null }
-  | { type: 'gone' }
-  | { type: 'changed' }
-  | { type: 'forbidden' }
-  | { type: 'failure' };
 
 /**
  * A client whose writes that a program may preview are previewed instead. Each answers what the write itself would, so a writer made with it cannot tell. Every other call goes on as it is, and the database refuses it if it writes.

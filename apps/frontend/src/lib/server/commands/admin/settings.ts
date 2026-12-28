@@ -12,17 +12,15 @@ import type { AdminCommandContext } from './adminCommandContext.type';
  * An answer with `routing` names the languages the project is now served in, since the caller's own address may no longer be.
  */
 export const settingsCommands = {
-  saveSettings: async ({ writer, locals, locales }, { group, values, expectedVersion }) => {
+  saveSettings: async ({ writer, locales }, { group, values, expectedVersion }) => {
     const reply = await saveSettings(writer, group, { values, expected: expectedVersion }, locales);
-    if ('routing' in reply) forgetLocales(locals);
+    if ('routing' in reply) projectLocales.forget(writer.projectId);
     return reply;
   },
 
-  setUpProject: ({ writer, locals }, { answers }) =>
-    saveProjectSetup(writer, answers, { ...setupOptions(), onLocalesSaved: () => forgetLocales(locals) })
+  setUpProject: ({ writer }, { answers }) =>
+    saveProjectSetup(writer, answers, {
+      ...setupOptions(),
+      onLocalesSaved: () => projectLocales.forget(writer.projectId)
+    })
 } satisfies CommandHandlers<typeof SETTINGS_COMMANDS, AdminCommandContext>;
-
-/** Have the next request read the project's languages anew. */
-function forgetLocales({ projectId }: Pick<App.Locals, 'projectId'>): void {
-  if (projectId) projectLocales.forget(projectId);
-}
