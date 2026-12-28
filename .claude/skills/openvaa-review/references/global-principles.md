@@ -40,7 +40,7 @@ When an issue touches several lenses, the most specific lens owns it and the oth
 | An RPC, trigger or policy duplicating an existing one; RLS shape | database | complexity-reuse, cross-cutting |
 | Authority disagreeing across layers; project scoping; visibility; settings merit | cross-cutting | database, server, behaviour |
 | Edge Function and SvelteKit server internals | server | database |
-| An affordance bypassing the context → adapter chain | behaviour | components, complexity-reuse |
+| A write leaving the canonical action chain (context → Command → abstract writer → rule in the database) | behaviour | components, complexity-reuse, server |
 | Event coverage, the event schema, sensitivity, consent gates | analytics | cross-cutting, behaviour |
 | A type, settings shape or predicate growing patchwork fields | data-structure-rot | complexity-reuse |
 | The same shape repeated 3+ times across the diff | common-patterns | complexity-reuse |

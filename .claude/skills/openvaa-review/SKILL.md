@@ -160,6 +160,7 @@ Before briefing a lens, pass along its "not a finding" notes from `.claude/skill
 **Lenses that apply regardless of which paths changed:**
 
 - **conciseness**: every PR containing code.
+- **behaviour**: whenever a write, a Command, a context method or a data API interface is added or changed, at least for its `beh-action-chain` check of the canonical action chain.
 - **analytics**: whenever behaviour applies, because it asks whether each new affordance is measured.
 - **cross-cutting**: every feature PR, because project scope, authority, visibility, settings, election cardinality, entity variants and registration modes cut across every layer.
 - **nomenclature**: whenever a new root term appears.
