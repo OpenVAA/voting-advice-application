@@ -652,7 +652,9 @@ subject of a deployment repository's default branch, and the role may only add o
 run is a dry run that prints, per log table, the number of rows of the last hour and the names of
 their fields, and stores nothing.
 
-A plan of the bootstrap root that adds the bucket and the trail passes
+[`bootstrap/apply.sh`](bootstrap/apply.sh) applies the bootstrap root on the operator's machine: it
+checks the account, refuses a checkout whose map lacks a deployment the account holds, runs the plan
+through the guard, applies it, and reads the trail and the bucket back. A plan of the bootstrap root that adds the bucket and the trail passes
 `scripts/check-bootstrap-plan.sh` with `--new-module audit_logging`, and one that adds a
 deployment's hardening policy or task role with `--new-key <key>`.
 
