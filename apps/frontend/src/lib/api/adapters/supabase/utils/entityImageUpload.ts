@@ -1,5 +1,5 @@
 import { log, STORED_IMAGE_CACHE_CONTROL } from '@openvaa/app-shared';
-import { StorageFullError } from '#lib/api/base/storageFullError.ts';
+import { StorageFullError } from './storageFullError';
 import { storageIsFull } from './storageIsFull';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';

@@ -24,6 +24,7 @@ import { hasProjectSelection } from 'virtual:openvaa/admin-extension-server';
 import { ADMIN_GATES } from '#lib/admin/gates/adminGates.ts';
 import { createAccountAdminWriter, createAdminWriter, listCallerProjects } from '#lib/api/adminWriter.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { createSessionWriter } from '#lib/api/sessionWriter.ts';
 import { firstNeededGate } from '#lib/auth/gates/index.ts';
 import {
   ADMIN_GRANTS,
@@ -135,7 +136,7 @@ export async function load({ fetch, locals, params }) {
    * Answer a read that failed: the login page with `loginFailed` when the request's client holds no session, and otherwise the error page, because the gate sends a live session straight back from the login page. Nobody is signed out.
    */
   async function readFailed(): Promise<never> {
-    if (await dataWriter.isSessionGone())
+    if (await createSessionWriter({ locals }).isSignedOut())
       redirect(307, buildRoute({ route: 'AdminAppLogin', locale: lang, errorMessage: 'loginFailed' }));
     error(503, t('error.default'));
   }

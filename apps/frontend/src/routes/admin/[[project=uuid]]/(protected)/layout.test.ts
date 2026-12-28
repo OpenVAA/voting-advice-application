@@ -4,37 +4,47 @@
  * What this file holds:
  *
  * 1. **No session in the page data** redirects to the login page with no error, before anything is read.
- * 2. **A read in the browser that answers nothing, with a session in the page data,** asks the writer whether the load's client still holds a session. When it holds none, the session ended elsewhere and the load redirects to the login page with `loginFailed`. When one is left, or the client cannot tell, it is an error in the reader's language: no redirect and no sign-out. The gate sends a live session straight back from the login page, so a redirect there would never end.
+ * 2. **A read in the browser that answers nothing, with a session in the page data,** asks a session writer whether the load's client still holds a session. When it holds none, the session ended elsewhere and the load redirects to the login page with `loginFailed`. When one is left, or the client cannot tell, it is an error in the reader's language: no redirect and no sign-out. The gate sends a live session straight back from the login page, so a redirect there would never end.
  * 3. **An admitted user** gets the user data and the gate the server load decided: during server rendering the server load's user data, with nothing read; in the browser the user data read with the tab's own client. The project's disabled features the server load answered are passed on. The project selection's choices the server load answered, when it answered any, are passed on too, `null` included; with none answered the result has no such member.
- * 4. **A user the server load did not admit** is signed out, with nothing read, and redirected to the login page with `userNotAuthorized` when the sign-out works. When it fails, the failure is logged. In the browser the writer is then asked whether a session is left: none redirects to the login page with `userNotAuthorized`, and one left, or no answer, throws a 503 in the reader's language, with no redirect, for the same reason as in 2. On the server it is not asked and the load throws the 503: the client there writes no cookies, so after its own failed sign-out it answers no session while the browser still holds one.
+ * 4. **A user the server load did not admit** is signed out, with nothing read, and redirected to the login page with `userNotAuthorized` when the sign-out works. When it fails, the failure is logged. In the browser a session writer is then asked whether a session is left: none redirects to the login page with `userNotAuthorized`, and one left, or no answer, throws a 503 in the reader's language, with no redirect, for the same reason as in 2. On the server it is not asked and the load throws the 503: the client there writes no cookies, so after its own failed sign-out it answers no session while the browser still holds one.
  * 5. **A user at home in the Contestant App alone,** whom the server load answered with `home: 'contestant'`, is redirected with a 303 to the Contestant App's home, on the server and in the browser, with no sign-out, no announcement, no draft removed and nothing read.
  * 6. **The load reads no `url`, `route` or `params`.** The event's getters for them throw, in every case, and one case reaches the end of the load to show it.
  * 7. **The Contestant App's drafts.** In the browser, a sign-out of a user who is no administrator that has ended the session removes them before the redirect: one that worked, and one that failed with no session left. One that failed with a session left removes none, and on the server nothing is removed. A load that finds no session removes none.
  * 8. **The announcements to the other tabs.** In the browser, the sign-out of a user who is no administrator is made between a `start` and an `end` announcement.
  *
- * `#lib/auth`, `#lib/api/dataWriter`, the drafts' module and the announcements' module are replaced, so no Supabase client is built and no storage is read, and `$app/env` answers the `browser` each case sets, the server's by default. `#lib/routes` is real, and the Paraglide stub answers a message's key.
+ * `#lib/auth`, `#lib/api/dataWriter`, `#lib/api/sessionWriter`, the drafts' module and the announcements' module are replaced, so no Supabase client is built and no storage is read, and `$app/env` answers the `browser` each case sets, the server's by default. `#lib/routes` is real, and the Paraglide stub answers a message's key.
  */
 
 import { log } from '@openvaa/app-shared';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildRoute } from '#lib/routes/index.ts';
 import { load } from './+layout';
 
-const { announceLogout, createDataWriter, discardContestantDrafts, environment, getUserData, isSessionGone, logout } =
-  vi.hoisted(() => ({
-    announceLogout: vi.fn(),
-    createDataWriter: vi.fn(),
-    discardContestantDrafts: vi.fn(),
-    environment: { browser: false },
-    getUserData: vi.fn(),
-    isSessionGone: vi.fn(),
-    logout: vi.fn()
-  }));
+const {
+  announceLogout,
+  createDataWriter,
+  createSessionWriter,
+  discardContestantDrafts,
+  environment,
+  getUserData,
+  isSignedOut,
+  logout
+} = vi.hoisted(() => ({
+  announceLogout: vi.fn(),
+  createDataWriter: vi.fn(),
+  createSessionWriter: vi.fn(),
+  discardContestantDrafts: vi.fn(),
+  environment: { browser: false },
+  getUserData: vi.fn(),
+  isSignedOut: vi.fn(),
+  logout: vi.fn()
+}));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
 vi.mock('#lib/auth/index.ts', () => ({ getUserData }));
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
+vi.mock('#lib/api/sessionWriter.ts', () => ({ createSessionWriter }));
 vi.mock('#lib/contexts/contestant/contestantDrafts.ts', () => ({ discardContestantDrafts }));
 vi.mock('#lib/auth/logoutAnnouncement.ts', () => ({ announceLogout }));
 vi.mock('$app/env', () => ({
@@ -152,6 +162,10 @@ function describeThrown(thrown: unknown): string {
   return thrown === undefined ? 'it returned' : String(thrown);
 }
 
+beforeEach(() => {
+  createSessionWriter.mockReturnValue({ isSignedOut });
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.resetAllMocks();
@@ -172,8 +186,8 @@ describe("the Admin App's protected load", () => {
   it('redirects to the login page with loginFailed when a read answers nothing and the client holds no session, and signs nobody out', async () => {
     environment.browser = true;
     getUserData.mockResolvedValue(undefined);
-    createDataWriter.mockReturnValue({ isSessionGone, logout });
-    isSessionGone.mockResolvedValue(true);
+    createDataWriter.mockReturnValue({ logout });
+    isSignedOut.mockResolvedValue(true);
 
     const redirected = await redirectFrom(makeEvent(SESSION));
 
@@ -181,20 +195,22 @@ describe("the Admin App's protected load", () => {
       status: 307,
       location: buildRoute({ route: 'AdminAppLogin', locale: 'en', errorMessage: 'loginFailed' })
     });
-    expect(isSessionGone).toHaveBeenCalledTimes(1);
+    expect(createSessionWriter).toHaveBeenCalledExactlyOnceWith({ client: CLIENT });
+    expect(isSignedOut).toHaveBeenCalledTimes(1);
     expect(logout).not.toHaveBeenCalled();
   });
 
   it('throws a 503 with the text of error.default when a read answers nothing and a session is left, and neither redirects nor signs out', async () => {
     environment.browser = true;
     getUserData.mockResolvedValue(undefined);
-    createDataWriter.mockReturnValue({ isSessionGone, logout });
-    isSessionGone.mockResolvedValue(false);
+    createDataWriter.mockReturnValue({ logout });
+    isSignedOut.mockResolvedValue(false);
 
     const failed = await httpErrorFrom(makeEvent(SESSION));
 
     expect(failed).toEqual({ status: 503, body: { status: 503, message: 'error.default' } });
-    expect(isSessionGone).toHaveBeenCalledTimes(1);
+    expect(createSessionWriter).toHaveBeenCalledExactlyOnceWith({ client: CLIENT });
+    expect(isSignedOut).toHaveBeenCalledTimes(1);
     expect(logout).not.toHaveBeenCalled();
   });
 
@@ -332,14 +348,14 @@ describe("the Admin App's protected load", () => {
 
   it('on the server, logs a sign-out that fails and throws a 503 with the text of error.default, with no redirect, and does not ask whether a session is left', async () => {
     const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({ isSessionGone, logout });
+    createDataWriter.mockReturnValue({ logout });
     logout.mockRejectedValue(new Error('The logout endpoint answered 502.'));
-    isSessionGone.mockResolvedValue(true);
+    isSignedOut.mockResolvedValue(true);
 
     const failed = await httpErrorFrom(makeEvent(SESSION, NOT_ADMITTED));
 
     expect(failed).toEqual({ status: 503, body: { status: 503, message: 'error.default' } });
-    expect(isSessionGone).not.toHaveBeenCalled();
+    expect(isSignedOut).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledTimes(1);
     expect(String(error.mock.calls[0][0])).toContain('The logout endpoint answered 502.');
     expect(getUserData).not.toHaveBeenCalled();
@@ -348,9 +364,9 @@ describe("the Admin App's protected load", () => {
   it('in the browser, logs a sign-out that fails and redirects with userNotAuthorized when no session is left', async () => {
     environment.browser = true;
     const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({ isSessionGone, logout });
+    createDataWriter.mockReturnValue({ logout });
     logout.mockRejectedValue(new Error('The logout endpoint answered 502.'));
-    isSessionGone.mockResolvedValue(true);
+    isSignedOut.mockResolvedValue(true);
 
     const redirected = await redirectFrom(makeEvent(SESSION, NOT_ADMITTED));
 
@@ -358,7 +374,8 @@ describe("the Admin App's protected load", () => {
       status: 307,
       location: buildRoute({ route: 'AdminAppLogin', locale: 'en', errorMessage: 'userNotAuthorized' })
     });
-    expect(isSessionGone).toHaveBeenCalledTimes(1);
+    expect(createSessionWriter).toHaveBeenCalledExactlyOnceWith({ client: CLIENT });
+    expect(isSignedOut).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledTimes(1);
     expect(String(error.mock.calls[0][0])).toContain('The logout endpoint answered 502.');
     expect(getUserData).not.toHaveBeenCalled();
@@ -367,14 +384,15 @@ describe("the Admin App's protected load", () => {
   it('in the browser, logs a sign-out that fails and throws a 503 with the text of error.default, with no redirect, when a session is left', async () => {
     environment.browser = true;
     const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({ isSessionGone, logout });
+    createDataWriter.mockReturnValue({ logout });
     logout.mockRejectedValue(new Error('The logout endpoint answered 502.'));
-    isSessionGone.mockResolvedValue(false);
+    isSignedOut.mockResolvedValue(false);
 
     const failed = await httpErrorFrom(makeEvent(SESSION, NOT_ADMITTED));
 
     expect(failed).toEqual({ status: 503, body: { status: 503, message: 'error.default' } });
-    expect(isSessionGone).toHaveBeenCalledTimes(1);
+    expect(createSessionWriter).toHaveBeenCalledExactlyOnceWith({ client: CLIENT });
+    expect(isSignedOut).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledTimes(1);
     expect(getUserData).not.toHaveBeenCalled();
   });
@@ -386,7 +404,7 @@ describe("the Admin App's protected load", () => {
     '%s, redirects a user at home in the Contestant App alone to its home with a 303, and signs nobody out',
     async (_where, inBrowser) => {
       environment.browser = inBrowser;
-      createDataWriter.mockReturnValue({ isSessionGone, logout });
+      createDataWriter.mockReturnValue({ logout });
 
       const redirected = await redirectFrom(makeEvent(SESSION, CONTESTANT_ONLY));
 
@@ -407,11 +425,10 @@ describe("the Admin App's protected load", () => {
 });
 
 describe("the Admin App's protected load and the request's project", () => {
-  it("in the browser, reads the user data and asks whether the session is gone for the request's project", async () => {
+  it("in the browser, reads the user data for the request's project and asks the same client whether a session is left", async () => {
     environment.browser = true;
     getUserData.mockResolvedValue(undefined);
-    isSessionGone.mockResolvedValue(true);
-    createDataWriter.mockReturnValue({ isSessionGone, logout });
+    isSignedOut.mockResolvedValue(true);
 
     await redirectFrom(makeEvent(SESSION));
 
@@ -419,7 +436,7 @@ describe("the Admin App's protected load and the request's project", () => {
       expect.objectContaining({ client: CLIENT, projectId: PROJECT }),
       expect.anything()
     );
-    expect(createDataWriter).toHaveBeenCalledWith(expect.objectContaining({ client: CLIENT, projectId: PROJECT }));
+    expect(createSessionWriter).toHaveBeenCalledExactlyOnceWith({ client: CLIENT });
   });
 
   it('answers 404 an admitted user on a request that names no project', async () => {
@@ -461,7 +478,7 @@ describe("the Admin App's protected load and the Contestant App's drafts", () =>
 
   it('in the browser, a sign-out of a user who is no administrator that works removes the drafts, and redirects with userNotAuthorized', async () => {
     environment.browser = true;
-    createDataWriter.mockReturnValue({ isSessionGone, logout });
+    createDataWriter.mockReturnValue({ logout });
     logout.mockResolvedValue({ type: 'success' });
 
     const redirected = await redirectFrom(makeEvent(SESSION, NOT_ADMITTED));
@@ -474,9 +491,9 @@ describe("the Admin App's protected load and the Contestant App's drafts", () =>
   it('in the browser, a sign-out that fails with no session left removes the drafts, and redirects with userNotAuthorized', async () => {
     environment.browser = true;
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({ isSessionGone, logout });
+    createDataWriter.mockReturnValue({ logout });
     logout.mockRejectedValue(new Error('The logout endpoint answered 502.'));
-    isSessionGone.mockResolvedValue(true);
+    isSignedOut.mockResolvedValue(true);
 
     const redirected = await redirectFrom(makeEvent(SESSION, NOT_ADMITTED));
 
@@ -488,9 +505,9 @@ describe("the Admin App's protected load and the Contestant App's drafts", () =>
   it('in the browser, a sign-out that fails with a session left removes no draft', async () => {
     environment.browser = true;
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({ isSessionGone, logout });
+    createDataWriter.mockReturnValue({ logout });
     logout.mockRejectedValue(new Error('The logout endpoint answered 502.'));
-    isSessionGone.mockResolvedValue(false);
+    isSignedOut.mockResolvedValue(false);
 
     const failed = await httpErrorFrom(makeEvent(SESSION, NOT_ADMITTED));
 
@@ -500,7 +517,7 @@ describe("the Admin App's protected load and the Contestant App's drafts", () =>
   });
 
   it('on the server, a sign-out that works removes no draft', async () => {
-    createDataWriter.mockReturnValue({ isSessionGone, logout });
+    createDataWriter.mockReturnValue({ logout });
     logout.mockResolvedValue({ type: 'success' });
 
     const redirected = await redirectFrom(makeEvent(SESSION, NOT_ADMITTED));
@@ -512,9 +529,9 @@ describe("the Admin App's protected load and the Contestant App's drafts", () =>
 
   it('on the server, a sign-out that fails removes no draft', async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({ isSessionGone, logout });
+    createDataWriter.mockReturnValue({ logout });
     logout.mockRejectedValue(new Error('The logout endpoint answered 502.'));
-    isSessionGone.mockResolvedValue(true);
+    isSignedOut.mockResolvedValue(true);
 
     const failed = await httpErrorFrom(makeEvent(SESSION, NOT_ADMITTED));
 
@@ -534,8 +551,8 @@ describe("the Admin App's protected load and the Contestant App's drafts", () =>
   it('in the browser, a read that answers nothing with no session left removes no draft', async () => {
     environment.browser = true;
     getUserData.mockResolvedValue(undefined);
-    createDataWriter.mockReturnValue({ isSessionGone, logout });
-    isSessionGone.mockResolvedValue(true);
+    createDataWriter.mockReturnValue({ logout });
+    isSignedOut.mockResolvedValue(true);
 
     await redirectFrom(makeEvent(SESSION));
 
@@ -546,7 +563,7 @@ describe("the Admin App's protected load and the Contestant App's drafts", () =>
 describe("the Admin App's protected load and the announcements to the other tabs", () => {
   it('in the browser, a user who is no administrator is signed out between a start and an end announcement', async () => {
     environment.browser = true;
-    createDataWriter.mockReturnValue({ isSessionGone, logout });
+    createDataWriter.mockReturnValue({ logout });
     logout.mockResolvedValue({ type: 'success' });
 
     const redirected = await redirectFrom(makeEvent(SESSION, NOT_ADMITTED));

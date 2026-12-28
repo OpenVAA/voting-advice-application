@@ -1,5 +1,4 @@
 import { isPlainObject, log } from '@openvaa/app-shared';
-import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { hasDefaultLocaleName } from '#lib/contestant/utils/identityProviderAccount.ts';
 import { readSameOriginJson } from '#lib/server/http/sameOriginJson.ts';
 import type { LocalizedString } from '@openvaa/app-shared';
@@ -17,7 +16,7 @@ import type {
  */
 export type OrganizationNamesWrite = {
   target: { type: 'organization'; id: string };
-  properties: OrganizationEditableProps;
+  properties: Pick<OrganizationEditableProps, 'name' | 'shortName'>;
   expectedVersion: string;
 };
 
@@ -234,18 +233,12 @@ async function saveNames(
   const stored = await deps.readOrganizationNames(ownId);
   if (!stored || hasDefaultLocaleName(stored.name, deps.defaultLocale)) return false;
 
-  const properties: OrganizationEditableProps = { name };
+  const properties: OrganizationNamesWrite['properties'] = { name };
   if (shortName !== undefined) properties.shortName = shortName;
-  try {
-    const saved = await deps.updateEntityProperties({
-      target: { type: 'organization', id: ownId },
-      properties,
-      expectedVersion: stored.version
-    });
-    return saved.type === 'saved';
-  } catch (error) {
-    // Answers locked after the check above leave the names unsaved, as the check itself does.
-    if (error instanceof AnswersLockedError) return false;
-    throw error;
-  }
+  const saved = await deps.updateEntityProperties({
+    target: { type: 'organization', id: ownId },
+    properties,
+    expectedVersion: stored.version
+  });
+  return saved.type === 'saved';
 }

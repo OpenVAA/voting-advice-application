@@ -17,7 +17,8 @@ export interface CommandDefinition<TPayload extends z.ZodType = z.ZodType> {
   /** What it is given. The caller's type and the server's check are both this schema. */
   payload: TPayload;
   effect: CommandEffect;
-  programUse: ProgramUse;
+  /** Without it, the Command is no program's tool. A Command of the Admin App always states it. */
+  programUse?: ProgramUse;
   /** Whether the payload may be larger than the server's ordinary limit, as an import or an image is. @default false */
   large?: boolean;
 }

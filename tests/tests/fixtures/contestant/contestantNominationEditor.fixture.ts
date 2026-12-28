@@ -233,7 +233,7 @@ const CHANGED_TEXT =
 
 /** The two reads and writes of the details step that a step can make fail, by the path of the request the browser makes. */
 const STUBBED_REQUESTS = Object.freeze({
-  save: '**/rest/v1/rpc/set_entity_nominations',
+  save: '**/api/contestant/commands/setEntityNominations',
   parentOptions: '**/rest/v1/rpc/get_nomination_parent_options'
 });
 

@@ -9,11 +9,8 @@ import {
 import { z } from 'zod';
 import { CODES_BATCH_SIZE } from '#lib/admin/contestants/contestantTargets.ts';
 import { NOT_PREVIEWED } from './notPreviewed';
-import { EmailSchema, IdSchema, VersionedRowSchema } from '../schemas';
+import { ContestantSchema, EmailSchema, IdSchema, VersionedRowSchema } from '../schemas';
 import type { CommandRegistry } from '../command.type';
-
-/** A candidate or a party. */
-export const ContestantSchema = z.strictObject({ type: z.enum(SERVED_ENTITY_TYPES), id: IdSchema });
 
 /** Several contestants of one type, each once. */
 export function contestantsSchema(max: number) {

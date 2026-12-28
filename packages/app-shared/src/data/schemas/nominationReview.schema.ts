@@ -55,7 +55,7 @@ const OrganizationNamesSchema = z.strictObject({
 });
 
 /** An entity's names, of a candidate or of an organization. */
-const EntityNamesSchema = z.union([CandidateNamesSchema, OrganizationNamesSchema]);
+export const EntityNamesSchema = z.union([CandidateNamesSchema, OrganizationNamesSchema]);
 
 /** The names an entity holds now. An organization's stored name may be null. */
 const CurrentNamesSchema = z.union([

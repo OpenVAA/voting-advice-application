@@ -8,6 +8,7 @@ import type {
   LocalizedEntityData,
   LocalizedEntityNames
 } from '#lib/api/base/dataWriter.type.ts';
+import type { ContestantAppCommands } from '#lib/commands/contestant/contestantAppCommands.type.ts';
 
 /**
  * What the store is built with. Each member is a getter, read when the store needs the value.
@@ -18,9 +19,13 @@ export type EntityUserDataStateOptions = {
    */
   answersLocked: () => boolean;
   /**
-   * A getter returning a `DataWriter` built for the call that is about to be made.
+   * The Commands the store writes with.
    */
-  dataWriter: () => DataWriter;
+  commands: Pick<ContestantAppCommands, 'updateAnswers' | 'updateEntityProperties'>;
+  /**
+   * A getter returning a `DataWriter` built for the read that is about to be made.
+   */
+  dataWriter: () => Pick<DataWriter, 'getEntityUserData'>;
   /**
    * The current locale, used for translating some data when it is fetched.
    */
@@ -40,10 +45,17 @@ export type EntityUserDataStateOptions = {
  * - `success`: the named answers were stored.
  * - `changed`: the entity changed since it was read, by its editor elsewhere or by an administrator, or a question answered was made a draft. Nothing was stored, the drafts are kept and the entity, or the questions, were read again, so saving again stores them over what is stored now.
  * - `answerOutsideLimit`: the answer to the question `questionId` names is outside one of its limits. Nothing was stored, the drafts are kept and the questions were read again, so the inputs hold the current limit. Saving again is refused until that answer is corrected.
+ * - `answersLocked`: the project's answers are locked. Nothing was stored, and the drafts are kept.
+ * - `storageFull`: there is no room for a file of the answers. Nothing was stored, and the drafts are kept.
  * - `failure`: the write could not be confirmed, and the drafts are kept.
  */
 export type SaveAnswersResult =
-  { type: 'success' } | { type: 'changed' } | { type: 'answerOutsideLimit'; questionId: Id } | { type: 'failure' };
+  | { type: 'success' }
+  | { type: 'changed' }
+  | { type: 'answerOutsideLimit'; questionId: Id }
+  | { type: 'answersLocked' }
+  | { type: 'storageFull' }
+  | { type: 'failure' };
 
 /**
  * What `save()` resolves to, discriminated by `type`.
@@ -51,6 +63,8 @@ export type SaveAnswersResult =
  * - `nameRefused`: the backend refused a changed name because the entity has been confirmed. The answers and the other properties of the same save were stored, the edited names were discarded, and nothing is unsaved.
  * - `changed`: the entity changed since it was read, by its editor elsewhere or by an administrator. What the save stored before the refusal stays stored; everything else unsaved is kept, and the entity was read again, so saving again stores it over what is stored now.
  * - `answerOutsideLimit`: the answer to the question `questionId` names is outside one of its limits. Nothing of the save was stored, everything unsaved is kept and the questions were read again, so the inputs hold the current limit. Saving again is refused until that answer is corrected.
+ * - `answersLocked`: the project's answers are locked. Every drafted answer and every property it did not store is kept.
+ * - `storageFull`: there is no room for the image or another file. Every drafted answer and every property it did not store is kept.
  * - `failure`: the save could not be confirmed. Every unsaved answer and property it did not store is kept, so the save can be made again.
  */
 export type SaveUserDataResult =
@@ -63,6 +77,8 @@ export type SaveUserDataResult =
     }
   | { type: 'changed' }
   | { type: 'answerOutsideLimit'; questionId: Id }
+  | { type: 'answersLocked' }
+  | { type: 'storageFull' }
   | { type: 'failure' };
 
 /**
@@ -107,21 +123,21 @@ export type EntityUserDataState = {
    */
   reloadEntityData: () => Promise<LocalizedEntityData>;
   /**
-   * Save all unsaved data of the loaded entity: its unsaved answers first, then its unsaved properties, of which only those that differ from the saved ones are sent. Queued behind any write in flight, it writes the draft as it is when its turn comes. The unsaved data is cleared when the save is stored, and kept when it fails or throws; of the answers, only those sent and still drafted unchanged are removed.
+   * Save all unsaved data of the loaded entity: its unsaved answers first, then its unsaved properties, of which only those that differ from the saved ones are sent. Queued behind any write in flight, it writes the draft as it is when its turn comes. The unsaved data is cleared when the save is stored, and kept when it is refused, fails or throws; of the answers, only those sent and still drafted unchanged are removed.
    * @returns A `Promise` resolving to a {@link SaveUserDataResult}.
-   * @throws An error if no entity is loaded or a property cannot be saved for any reason other than a refused name or a changed row, and whatever the writer throws, such as `AnswersLockedError` while answers are locked.
+   * @throws An error if no entity is loaded, a staged image holds no file, or a write fails for a reason that is not one of the results.
    */
   save: () => Promise<SaveUserDataResult>;
   /**
    * Store the named drafted answers of the loaded entity, and nothing else. Queued behind any write in flight, it writes the draft as it is when its turn comes. Once the write is stored, each named answer is removed from the draft only if the draft still holds what was sent, so text typed during the write stays drafted. A named question with no drafted answer is skipped; with none, nothing is written.
    * @param questionIds - The ids of the questions whose drafted answers are stored.
-   * @returns A `Promise` resolving to a {@link SaveAnswersResult}: a failure keeps the drafts.
-   * @throws An error if no entity is loaded, and whatever the writer throws, such as `AnswersLockedError` while answers are locked.
+   * @returns A `Promise` resolving to a {@link SaveAnswersResult}: any result but `success` keeps the drafts.
+   * @throws An error if no entity is loaded or the write fails for a reason that is not one of the results.
    */
   saveAnswers: (questionIds: ReadonlyArray<Id>) => Promise<SaveAnswersResult>;
   /**
    * Take a saver of the loaded entity: a function that stores the named drafted answers of the entity loaded when `answerSaver` is called, as `saveAnswers` does, even after that entity was left or another was loaded. The entity and its draft are fixed now; the drafted answers are read when the write's turn comes. A stored write merges into the loaded data only while the entity is still loaded, and removes the sent answers from the entity's own draft in either case.
-   * @returns A saver taking the ids of the questions whose drafted answers are stored and resolving to a {@link SaveAnswersResult}. It rejects if no entity was loaded when it was taken, and with whatever the writer throws.
+   * @returns A saver taking the ids of the questions whose drafted answers are stored and resolving to a {@link SaveAnswersResult}. It rejects if no entity was loaded when it was taken, and as `saveAnswers` throws.
    */
   answerSaver: () => (questionIds: ReadonlyArray<Id>) => Promise<SaveAnswersResult>;
 

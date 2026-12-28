@@ -57,6 +57,13 @@ describe('bodySizeHandle', () => {
     expect(await handleOversized(command)).toEqual({ status: 413, resolved: false });
   });
 
+  it('knows the Commands of the Contestant App by their own route', async () => {
+    const { adminCommand, contestantAppCommand } = UNIVERSAL_API_ROUTES;
+    expect(await handleOversized('updateAnswers', contestantAppCommand)).toMatchObject({ status: 200 });
+    expect(await handleOversized('setEntityNominations', contestantAppCommand)).toMatchObject({ status: 413 });
+    expect(await handleOversized('updateAnswers', adminCommand)).toMatchObject({ status: 413 });
+  });
+
   it('caps another route whose parameter names a large Command', async () => {
     expect((await handleOversized('commitImport', '/api/ext/[command]')).status).toBe(413);
   });

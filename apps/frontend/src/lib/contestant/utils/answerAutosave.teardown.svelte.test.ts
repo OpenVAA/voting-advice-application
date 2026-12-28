@@ -5,6 +5,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { editedAnswersKey, entityUserDataState } from '#lib/contexts/contestant/entityUserDataState.svelte.ts';
+import { testContestantAppCommands } from '#lib/testing/contestantAppCommands.testUtils.ts';
 import { createAnswerAutosave } from './answerAutosave.svelte';
 import type {
   DataWriter,
@@ -59,7 +60,8 @@ describe('answer autosave, the entity layout torn down while text is pending', (
     cleanup = $effect.root(() => {
       store = entityUserDataState({
         answersLocked: () => false,
-        dataWriter: () => ({ updateAnswers }) as unknown as DataWriter,
+        commands: testContestantAppCommands(() => ({ updateAnswers })),
+        dataWriter: () => ({}) as DataWriter,
         locale: () => 'en'
       });
     });

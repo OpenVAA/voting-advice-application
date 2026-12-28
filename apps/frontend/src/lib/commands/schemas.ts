@@ -1,8 +1,12 @@
+import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 
 /** The id of a stored row. */
 export const IdSchema = z.string().refine(isCanonicalUuid, 'Not a uuid');
+
+/** A candidate or a party. */
+export const ContestantSchema = z.strictObject({ type: z.enum(SERVED_ENTITY_TYPES), id: IdSchema });
 
 /** The version a row was read at, which a write names so that it never replaces a newer one. */
 export const VersionSchema = z.string().trim().min(1);

@@ -92,13 +92,6 @@ export interface DataWriter {
   ////////////////////////////////////////////////////////////////////
 
   /**
-   * Login a user.
-   * @param username - The username.
-   * @param password - The password.
-   * @returns A `Promise` resolving to an `DataApiActionResult` object. Authorisation is carried by the session, so no token is returned.
-   */
-  login: (opts: { username: string; password: string }) => DWReturnType<DataApiActionResult>;
-  /**
    * Logout a user from both the frontend and the backend.
    * @returns A `Promise` resolving to an `DataApiActionResult` object.
    */
@@ -114,11 +107,6 @@ export interface DataWriter {
    * @returns A `Promise` resolving to a `BasicUserData` object.
    */
   getBasicUserData: () => DWReturnType<BasicUserData>;
-  /**
-   * Tell whether this adapter's client holds no session any more. Asked after a failure, to decide between the login page and the error page: a redirect to the login page is safe only when no session is left, because the gate sends a live session straight back from it.
-   * @returns A `Promise` resolving to `true` when the client answers no session and no error, and to `false` when it holds a session, answers an error or cannot be read.
-   */
-  isSessionGone: () => Promise<boolean>;
   /**
    * Read the signed-in user's grants that reach the project this adapter serves: a project grant on it, an entity grant on one of its entities, any global grant and an account grant on its account, whatever the role. The app-entry gates decide on these, because the session's token lists the user's grants in every project and does not say which project an account or an entity belongs to. It decides no authority: the database's policies do.
    * @returns A `Promise` resolving to the grants, under the app's names, as the app reads those of the token. A user with no such grant resolves to an empty array.
@@ -226,8 +214,8 @@ export interface DataWriter {
    * @param target.id - The id of the entity.
    * @param answers - A `LocalizedAnswers` object containing the answers to update.
    * @param expectedVersion - The version of the entity row the answers were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; `changed` when the row has been written since `expectedVersion`; `questionsChanged` when an answer is to a question made a draft since the questions were read; or `answerOutsideLimit` when an answer is outside a limit of its question. Nothing was stored unless the write was saved.
-   * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, a `StorageFullError` when the project's account has no room for a file of the write, and an error when the write fails for any other reason.
+   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; `changed` when the row has been written since `expectedVersion`; `questionsChanged` when an answer is to a question made a draft since the questions were read; `answerOutsideLimit` when an answer is outside a limit of its question; `answersLocked` when the project's answers are locked; or `storageFull` when the project's account has no room for a file of the write. Nothing was stored unless the write was saved.
+   * @throws An error when the write fails for any other reason.
    */
   updateAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult>;
   /**
@@ -236,19 +224,19 @@ export interface DataWriter {
    * @param target.id - The id of the entity.
    * @param answers - A `LocalizedAnswers` object containing the new `answers`.
    * @param expectedVersion - The version of the entity row the answers were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; `changed` when the row has been written since `expectedVersion`; `questionsChanged` when an answer is to a question made a draft since the questions were read; or `answerOutsideLimit` when an answer is outside a limit of its question. Nothing was stored unless the write was saved.
-   * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, a `StorageFullError` when the project's account has no room for a file of the write, and an error when the write fails for any other reason.
+   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; `changed` when the row has been written since `expectedVersion`; `questionsChanged` when an answer is to a question made a draft since the questions were read; `answerOutsideLimit` when an answer is outside a limit of its question; `answersLocked` when the project's answers are locked; or `storageFull` when the project's account has no room for a file of the write. Nothing was stored unless the write was saved.
+   * @throws An error when the write fails for any other reason.
    */
   overwriteAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult>;
   /**
    * Update editable properties of an entity owned by the user. The properties given are written and no others, so the call carries the properties that changed.
    * @param target.type - The type of the entity.
    * @param target.id - The id of the entity.
-   * @param properties - The properties to store, of the entity's own type: {@link CandidateEditableProps} or {@link OrganizationEditableProps}.
+   * @param properties - The properties to store, of the entity's own type: {@link CandidateEditableProps} or {@link OrganizationEditableProps}, with an image as a {@link WrittenImage}.
    * @param locale - The locale the written names are translated to in the result, as `getEntityUserData` translates them.
    * @param expectedVersion - The version of the entity row the properties were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to an {@link UpdateEntityPropertiesResult}: the properties as stored with the row's new version; the name-refused result when the backend refuses a changed name because the entity has been confirmed; or `changed` when the row has been written since `expectedVersion`. Nothing of the call was stored unless it was saved.
-   * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, a `StorageFullError` when the project's account has no room for a file of the write, and an error if no property is given, if `properties.image` is neither `null` nor carries a file, if a property does not belong to the entity's type, if a value does not have the form its property is stored in, or if the write fails for any reason other than a refused name or a changed row.
+   * @returns A `Promise` resolving to an {@link UpdateEntityPropertiesResult}: the properties as stored with the row's new version; the name-refused result when the backend refuses a changed name because the entity has been confirmed; `changed` when the row has been written since `expectedVersion`; `answersLocked` when the project's answers are locked; or `storageFull` when the project's account has no room for the image. Nothing of the call was stored unless it was saved.
+   * @throws An error if no property is given, if `properties.image` is neither `null` nor carries a file, if a property does not belong to the entity's type, if a value does not have the form its property is stored in, or if the write fails for a reason that is not one of the results.
    */
   updateEntityProperties: (opts: SetPropertiesOptions) => DWReturnType<UpdateEntityPropertiesResult>;
   /**
@@ -386,13 +374,17 @@ export type LocalizedAnswers = {
  * - `changed`: the entity row has been written since the version the write carried, by its editor elsewhere or by an administrator. Nothing was stored.
  * - `questionsChanged`: an answer sent is to a question made a draft, or put in a draft category, since the questions were read. Nothing was stored, and no write that carries that answer can be until the questions are read again.
  * - `answerOutsideLimit`: the answer sent to the question `questionId` names is outside one of its limits, which the inputs refuse unless the limit has changed since the questions were read. Nothing was stored, and no write that carries that answer can be until the answer is corrected.
+ * - `answersLocked`: the project's answers are locked. Nothing was stored.
+ * - `storageFull`: the project's account has no room for a file of the write. Nothing was stored.
  */
 export type SetAnswersResult =
   | { type: 'saved'; answers: LocalizedAnswers; version: string }
   | { type: 'unverified'; version: string | undefined }
   | { type: 'changed' }
   | { type: 'questionsChanged' }
-  | { type: 'answerOutsideLimit'; questionId: Id };
+  | { type: 'answerOutsideLimit'; questionId: Id }
+  | { type: 'answersLocked' }
+  | { type: 'storageFull' };
 
 /**
  * `CandidateData` with localized `answers`. Used for editing.
@@ -691,11 +683,15 @@ export type SavedEntityProps = SavedCandidateProps | SavedOrganizationProps;
  * - `saved`: the properties given were stored. `properties` holds them as an entity read gives them, and `localizedNames` holds each written name as stored by locale; each holds a member only for a property that was written. `version` is the entity row's new version, which the next write of the entity carries.
  * - `nameRefused`: the backend refused the write because it changes a name of an entity that has been confirmed. Nothing of the call was stored.
  * - `changed`: the entity row has been written since the version the write carried. Nothing of the call was stored.
+ * - `answersLocked`: the project's answers are locked. Nothing of the call was stored.
+ * - `storageFull`: the project's account has no room for the image. Nothing of the call was stored.
  */
 export type UpdateEntityPropertiesResult =
   | { type: 'saved'; properties: SavedEntityProps; localizedNames: Partial<LocalizedEntityNames>; version: string }
   | { type: 'nameRefused' }
-  | { type: 'changed' };
+  | { type: 'changed' }
+  | { type: 'answersLocked' }
+  | { type: 'storageFull' };
 
 /**
  * What starts an admin job's `admin_jobs` row.
@@ -748,11 +744,26 @@ export type ListJobRecordsOptions = {
 export type SetAnswersOptions = WithTargetEntity & WithAnswerData & WithExpectedVersion;
 
 /**
+ * A new image as a write carries it: the file alone, without the preview the editor is shown, which holds the whole file again.
+ */
+export type WrittenImage = { file: File };
+
+/**
+ * Editable properties as a write carries them.
+ */
+export type WrittenProps<TProps extends { image?: ImageWithFile | null }> = Omit<TProps, 'image'> & {
+  /**
+   * A new image, or `null` to remove the stored one.
+   */
+  image?: WrittenImage | null;
+};
+
+/**
  * What a write of an entity's properties carries: the entity, and the properties of its own type that changed.
  */
 export type SetPropertiesOptions = (
-  | (WithTargetEntity<'candidate'> & { properties: CandidateEditableProps })
-  | (WithTargetEntity<'organization'> & { properties: OrganizationEditableProps })
+  | (WithTargetEntity<'candidate'> & { properties: WrittenProps<CandidateEditableProps> })
+  | (WithTargetEntity<'organization'> & { properties: WrittenProps<OrganizationEditableProps> })
 ) & {
   /**
    * The locale the written names are translated to in the result. Defaults to the adapter's default locale, as in `getEntityUserData`.

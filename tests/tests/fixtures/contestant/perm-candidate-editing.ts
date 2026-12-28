@@ -187,8 +187,8 @@ export async function bumpEntityVersion(): Promise<void> {
   await new SupabaseAdminClient().bumpEntityVersion(CANDIDATE_EDITOR.grant);
 }
 
-/** The address of the remote procedure that stores an entity's answers. */
-const ANSWER_WRITES = '**/rest/v1/rpc/upsert_answers';
+/** The address of the Command that stores an entity's answers. */
+const ANSWER_WRITES = '**/api/contestant/commands/updateAnswers';
 
 /**
  * Make every write of answers the page sends fail, as a backend that refuses it would, until the returned function is called.
