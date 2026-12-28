@@ -2,15 +2,16 @@
 
 How long the application keeps personal data, and what removes it. The clean-up is `private.retention_run` (`apps/supabase/supabase/schema/524-retention.sql`), run every day at 03:17 UTC by pg_cron; a database without pg_cron calls `public.run_retention` with the service role from outside.
 
-A period marked "set by the deployment" is a column of `private.retention_settings`, a number of days. The software ships it unset, which keeps the data without limit, so that an update deletes nothing an operator has not decided. Set it in SQL as the database owner:
+A period marked "set by the deployment" is a column of `private.retention_settings`, a number of days. The software ships it unset, which keeps the data without limit, so that an update deletes nothing an operator has not decided. Set it with `infra/scripts/retention.sql`, as the database owner. The script stores the periods, reads them back and prints how many rows the next daily clean-up would remove; run without a value it only reads.
 
-```sql
-UPDATE private.retention_settings
-SET
-  feedback_days = 365,
-  invitation_days = 180,
-  unused_account_days = 90;
+```bash
+RETENTION_FEEDBACK_DAYS=365 \
+  RETENTION_INVITATION_DAYS=180 \
+  RETENTION_UNUSED_ACCOUNT_DAYS=90 \
+  psql -X -f infra/scripts/retention.sql
 ```
+
+The operator's deployments use 365, 180 and 90 days (decided 2026-12-28).
 
 | Store                                 | Period                                                                                                                                                     | Removed by                                                                                                                                                                                           |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

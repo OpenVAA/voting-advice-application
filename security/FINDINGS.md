@@ -350,7 +350,7 @@ Open findings of the security audit, most severe first within each phase's batch
 
 ## F-031 Most personal data has no retention rule, and an account cannot be erased — Medium
 
-**Status: partly fixed on the audit branch (migration `00075_retention.sql`).** A daily clean-up runs on a schedule; feedback, closed invitations and sign-in accounts with no access each have a period a deployment sets, shipped unset so that an update deletes nothing; and a contestant deletes their own account in the Contestant App settings. `security/RETENTION.md` is the table. _Left open:_ the periods themselves are the operator's to decide; the audit log and mailing records have no period inside a living project; no end-of-election action; deleting an account leaves the entity's profile and answers to the administrator.
+**Status: partly fixed on the audit branch (migration `00075_retention.sql`).** A daily clean-up runs on a schedule; feedback, closed invitations and sign-in accounts with no access each have a period a deployment sets, shipped unset so that an update deletes nothing; and a contestant deletes their own account in the Contestant App settings. `security/RETENTION.md` is the table. The operator decided 365, 180 and 90 days (2026-12-28); `infra/scripts/retention.sql` sets and reads them, on each deployment's database by hand. _Left open:_ the audit log and mailing records have no period inside a living project; no end-of-election action; deleting an account leaves the entity's profile and answers to the administrator.
 
 **Fails:** GDPR Articles 5(1)(e) and 17.
 
