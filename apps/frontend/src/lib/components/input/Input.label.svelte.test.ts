@@ -80,8 +80,8 @@ describe('joined password fields', () => {
   it.each([
     ['below', 'rounded-b-none', 'rounded-t-none'],
     ['above', 'rounded-t-none', 'rounded-b-none']
-  ] as const)('have square corners only %s', (joined, square, round) => {
-    render({ type: 'password', value: '', hideLabel: true, joined });
+  ] as const)('have square corners only %s', (joinedSide, square, round) => {
+    render({ type: 'password', value: '', hideLabel: true, joinedSide });
     expect(control().classList.contains(square)).toBe(true);
     expect(control().classList.contains(round)).toBe(false);
   });

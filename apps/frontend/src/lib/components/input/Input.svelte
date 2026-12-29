@@ -24,8 +24,8 @@ Multilingual features are only available if the `locales` store contains more th
   - `textarea`: A multi-line text input.
   - `textarea-multilingual`: A multilingual multi-line text input.
 - `label`: The label shown above the input, or above the group of inputs if `multilingual`. The required and locked marks follow it, and it takes the warning colour while a `required` input is empty.
-- `hideLabel`: Whether a single-line input shows its label only as the placeholder, which is gone once something is typed. The label still names the input to screen readers, and the marks stand inside the field at its end. @default false
-- `joined`: The side on which a `password` input touches another one, `above` or `below`: the corners there are square and one line parts the two. Only with `hideLabel`. @default undefined
+- `hideLabel`: Whether a `text`, `url`, `email` or `password` input shows its label only as the placeholder, which is gone once something is typed. The label still names the input to screen readers, and the marks stand inside the field at its end. @default false
+- `joinedSide`: The side on which a `password` input touches another one, `above` or `below`: the corners there are square and one line parts the two. Only with `hideLabel`. @default undefined
 - `containerProps`: Any additional props to be passed to the container element of the input.
 - `id`: The id of the input. If not provided, a unique id will be generated.
 - `info`: Additional info displayed below the input.
@@ -144,12 +144,12 @@ Multilingual features are only available if the `locales` store contains more th
   import type { TranslationKey } from '#types/index.ts';
   import type { InputProps } from './Input.type';
 
-  // `validate` belongs to the `url` and `email` arms only, `joined` to the `password` arm, and `warnUnmetConstraint` and `rangeLabels` to the `ranking` arm; widened here so that they can be destructured from every arm.
+  // `validate` belongs to the `url` and `email` arms only, `hideLabel` to the single-line text arms, `joinedSide` to the `password` arm, and `warnUnmetConstraint` and `rangeLabels` to the `ranking` arm; widened here so that they can be destructured from every arm.
   let {
     type,
     label,
     hideLabel = false,
-    joined,
+    joinedSide,
     containerProps,
     id,
     info,
@@ -187,7 +187,8 @@ Multilingual features are only available if the `locales` store contains more th
     validate?: boolean;
     warnUnmetConstraint?: boolean;
     rangeLabels?: RankingRangeLabels;
-    joined?: 'above' | 'below';
+    hideLabel?: boolean;
+    joinedSide?: 'above' | 'below';
   } = $props();
 
   const uid = $props.id();
@@ -676,7 +677,7 @@ Multilingual features are only available if the `locales` store contains more th
     (hideLabel ? marks.length : 0) + (type === 'password' || (type === 'color' && !isColorAbsent) ? 1 : 0)
   );
   /** The place of the field among two joined ones. */
-  const joinIndex = $derived(joined && (joined === 'above' ? 1 : 0));
+  const joinIndex = $derived(joinedSide && (joinedSide === 'above' ? 1 : 0));
   /** What the control of every single-line kind carries. */
   const fieldProps = $derived({
     id: effectiveId,
