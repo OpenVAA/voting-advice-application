@@ -316,7 +316,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    deleted grant is denied at once, for the next read and the next write made with the same token. **A
    connected program's token is the exception**: one with a `client_id` gets the role and the audience
    `connected_program` and an empty `grants` claim, and `user_can` answers it only for a project the user
-   chose for the program that has the feature `connected_programs` on, never at account or global scope
+   chose for the program that has the feature `connected_programs` on, never at account or global scope,
+   and answers no when the user owes a second factor and allowed the program without one
    (`schema-reference.md`, `program_access`). The
    claim is written for the frontend's app-entry gates only (`apps/frontend/src/lib/auth/roles.ts`),
    which decide which app a signed-in user is shown, so a session is still refreshed after a claim.
@@ -798,7 +799,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        refused write is `42501`; and the trigger `enforce_row_version` on the nine content
        tables an admin edits, BEFORE UPDATE OF updated_at, sorting before `set_updated_at`: a write
        that names `updated_at` must name the stored one, NULL is `22023`, and a writer that does not
-       name it, `bulk_import` and `merge_question_custom_data_locale` included, is not checked. A writer sends
+       name it, `bulk_import` included, is not checked; `merge_question_custom_data_locale` is checked only when it
+       is given `p_expected_version`. A writer sends
        the exact `updated_at` string its read returned; a version passed through a JavaScript `Date` is a false `OV007` on
        every save, measured (`timestamptz` holds microseconds, `Date` milliseconds). PostgREST reports the trigger's SQLSTATE
        as `error.code` on a direct table `.update()` as it does for an RPC (probed in phase 245), so
@@ -2639,4 +2641,4 @@ three Edge Function directories are `account-access`, `identity-callback` and
 | pgTAP run | `Files=139, Tests=6401`, PASS |
 | lines of the pgTAP files | 122,150 |
 
-**Updated 2026-12-29** (merge of the content rules and connected programs with the second factor): `00101_connected_program_limits.sql` lets a program work for a user who owes a second factor only when the session that allowed it gave one (`private.program_access.second_factor`), and keeps it from approving a text a language model wrote (`enforce_program_ai_texts`, `533-program-changes.sql`). pgTAP: 145 files, 6490 tests, PASS. No other count of this file was rechecked.
+**Updated 2026-12-29** (merge of the content rules and connected programs with the second factor): `00101_connected_program_limits.sql` lets a program work for a user who owes a second factor only when the session that allowed it gave one (`private.program_access.second_factor`), and lets it store a new or reworded argument, info section or term only as a draft an administrator has yet to approve (`enforce_program_ai_texts`, `533-program-changes.sql`). It also adds `private.second_factor_required`, `private.program_project_ids`, `allow_again` in `list_allowed_programs` and `list_program_projects`, and the fourth argument `p_expected_version` of `merge_question_custom_data_locale`. pgTAP: 145 files, 6514 tests, PASS. No other count of this file was rechecked.

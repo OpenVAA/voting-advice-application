@@ -50,10 +50,13 @@ A program cannot:
 
 - change or remove an answer that a candidate or party has given to an opinion question, though it can add one that is missing
 - change what an answered question asks; it can give the question a new wording that means the same
+- approve a text that a language model wrote; you do that in the Admin App
 - invite people or send mail
 - open the application to voters or close it.
 
 Check its work [as you would check a file's](#what-to-check-yourself). To end its access, open **Connected programs** in the Admin App and remove it. To change what it may do, remove it and connect it again.
+
+If you allowed a program after signing in without the six-digit code, it stops working when the service asks administrators for the code. Sign in with the code, remove the program and connect it again.
 
 ## Personal data
 

@@ -254,7 +254,7 @@ Every row derived from `pg_policies`.
 
 **`program_reach`** (`531-connected-program-rpcs.sql`) is one restrictive policy on each content table that
 `private.program_request_kind` lists: `(SELECT private.current_program()) IS NULL OR
-private.within_program_reach(project_id)`. It keeps a connected program from the published rows of an open project
+project_id = ANY ((SELECT private.program_project_ids())::uuid[])`. It keeps a connected program from the published rows of an open project
 its user did not choose, or whose feature `connected_programs` is off, which `project_open_for_voters` would
 admit. For every other token it is one evaluation per query. A content table added to that list needs it too;
 `99x-connected-programs.test.sql` compares the two.
