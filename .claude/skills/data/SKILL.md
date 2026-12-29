@@ -242,8 +242,8 @@ ranked), `{ 1, n }` for `MultipleChoiceCategoricalQuestion`, whose `minSelection
 set 0 to 1. The constructor asserts the set bounds through the protected `selectionBoundsRules` hook and
 throws a `DataProvisionError` for a bound that is not a whole number, a minSelections below the rule's
 lowest (1 for a ranking, 0 for a categorical question), a maxSelections below 1, or minSelections above
-maxSelections; a ranking bound above `n` also throws, a categorical one is clamped to `n`. The input offers Start over instead of per-row Remove exactly
-when `effectiveMinSelections === n`. Validity: `MultipleChoiceQuestion.isAnswered` ensures the answer and
+maxSelections; a ranking bound above `n` also throws, a categorical one is clamped to `n`. The input gives its rows a Remove
+button unless `effectiveMinSelections === n`, in which case they can only be moved. Validity: `MultipleChoiceQuestion.isAnswered` ensures the answer and
 accepts it iff `isSelectionCountWithinBounds(length, bounds)` (exported); the matching encoding itself
 does not read the bounds. `ensureValue`: removed choice ids are
 dropped and the order of the rest kept, a duplicate or non-string item makes the whole value missing,
