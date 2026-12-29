@@ -43,7 +43,7 @@ An official nomination list compared with the project, and the nominations confi
   import ListSection from './ListSection.svelte';
   import UnknownValues from './UnknownValues.svelte';
   import { nominationRefusalKey } from '../../labels';
-  import { columnsOf, criteriaOf, guessMapping, headersOf, isHeaderRow, rowsOf } from '../columns';
+  import { columnsOf, criteriaOf, guessMapping, headersOf, isAge, isHeaderRow, rowsOf } from '../columns';
   import { changeOf, compareList, fullNameOf } from '../compareList';
   import { listLabelsOf, rowNameOf } from '../listLabels';
   import { ROW_STATUSES } from '../officialList.type';
@@ -144,6 +144,8 @@ An official nomination list compared with the project, and the nominations confi
       const given = rows.filter(({ identifiers }) => identifiers[kind]);
       const result = await postAction('match', {
         kind,
+        // The election whose date an age is counted on.
+        ...(kind === 'birth_date' && { election: data.election.id }),
         // An identifier longer than any there is names nobody.
         values: JSON.stringify(
           given.map(({ identifiers }) => identifiers[kind]!.slice(0, OFFICIAL_LIST_MAX_VALUE_LENGTH))
@@ -151,7 +153,8 @@ An official nomination list compared with the project, and the nominations confi
       });
       if (result?.type !== 'success' || !result.data) {
         busy = undefined;
-        notice = { tone: 'error', text: t('adminApp.officialList.compareFailed') };
+        const ages = kind === 'birth_date' && given.some(({ identifiers }) => isAge(identifiers.birth_date!));
+        notice = { tone: 'error', text: t(`adminApp.officialList.${ages ? 'compareFailedAge' : 'compareFailed'}`) };
         return;
       }
       const match = result.data as unknown as OfficialListMatch;

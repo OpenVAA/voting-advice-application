@@ -57,16 +57,19 @@ export class SupabaseOfficialListAdminWriter extends SupabaseMailingAdminWriter 
   /**
    * The candidates a list's personal identifiers name.
    * @param kind - What the identifiers are.
-   * @param values - The identifiers, a birth date as `YYYY-MM-DD`.
+   * @param values - The identifiers, a birth date as `YYYY-MM-DD` or as an age in full years on election day.
+   * @param electionId - The election whose date an age is counted on.
    */
   async matchIdentifiers(
     kind: PersonalIdentifierKind,
-    values: ReadonlyArray<string>
+    values: ReadonlyArray<string>,
+    electionId?: string
   ): Promise<({ type: 'success' } & OfficialListMatch) | AdminRpcRefusal> {
     const { data, error } = await this.supabase.rpc('admin_match_identifiers', {
       p_project_id: this.projectId,
       p_kind: kind,
-      p_values: [...values]
+      p_values: [...values],
+      ...(electionId && { p_election_id: electionId })
     });
     if (error) {
       reportRpcFailure('admin_match_identifiers', error.code);

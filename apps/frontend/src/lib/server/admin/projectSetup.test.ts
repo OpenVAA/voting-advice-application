@@ -16,7 +16,8 @@ const ANSWERS: SetupAnswers = {
   elections: [{ ...emptyElection(1), name: { fi: 'Valtuusto' } }],
   arrangement: 'shared',
   groupNames: { districts: { fi: 'Piirit' } },
-  registration: { candidate: { registrationModes: ['email'] } }
+  registration: { candidate: { registrationModes: ['email'] } },
+  privacy: { controllerName: 'Oak', contactEmail: '' }
 };
 
 type Rows = Record<string, Array<{ id: string; external_id: string | null; [column: string]: unknown }>>;

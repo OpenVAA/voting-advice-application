@@ -53,7 +53,7 @@ const SETUP_PERMISSIONS: ReadonlyArray<GrantPermission> = [
 ];
 
 /** The settings groups that hold a setting the answers decide. */
-const SETUP_SETTINGS_GROUPS = ['access', 'results'];
+const SETUP_SETTINGS_GROUPS = ['access', 'results', 'privacy'];
 
 /**
  * Whether a user may take the wizard. An unread list of permissions leaves it to the database.
@@ -110,7 +110,11 @@ export async function loadProjectSetup(
         elections,
         constituencyGroups,
         registration: settingOf(settings.settings, 'contestantApp.servedEntityTypes') as RegistrationValue | null,
-        contestantApp: settingOf(settings.settings, 'access.contestantApp') === true
+        contestantApp: settingOf(settings.settings, 'access.contestantApp') === true,
+        privacy: {
+          controllerName: (settingOf(settings.settings, 'privacy.controllerName') as string | null) ?? '',
+          contactEmail: (settingOf(settings.settings, 'privacy.contactEmail') as string | null) ?? ''
+        }
       },
       options
     )

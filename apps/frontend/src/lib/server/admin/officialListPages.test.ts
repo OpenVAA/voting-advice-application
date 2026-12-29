@@ -56,11 +56,22 @@ describe('matchListIdentifiers', () => {
   it.each([
     { kind: 'sub', values: '[]' },
     { kind: 'other', values: 'x' },
-    { kind: 'other', values: JSON.stringify(['a'.repeat(65)]) }
-  ])('refuses %j', async (fields) => {
+    { kind: 'other', values: JSON.stringify(['a'.repeat(65)]) },
+    { kind: 'birth_date', values: '["37"]', election: 'x' }
+  ] as Array<Record<string, string>>)('refuses %j', async (fields) => {
     const writer = writerWith({});
     expect(await matchListIdentifiers(writer, formOf(fields))).toMatchObject({ status: 400 });
     expect(writer.matchIdentifiers).not.toHaveBeenCalled();
+  });
+
+  it('passes the election an age is counted on', async () => {
+    const matchIdentifiers = vi.fn().mockResolvedValue({ type: 'success', matches: [], unidentified: [] });
+    const reply = await matchListIdentifiers(
+      writerWith({ matchIdentifiers }),
+      formOf({ kind: 'birth_date', values: '["37"]', election: ID })
+    );
+    expect(reply).toEqual({ type: 'matched', matches: [], unidentified: [] });
+    expect(matchIdentifiers).toHaveBeenCalledWith('birth_date', ['37'], ID);
   });
 
   it('logs no identifier when the look-up fails', async () => {

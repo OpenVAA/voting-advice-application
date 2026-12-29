@@ -9,6 +9,7 @@
       "types": "Vilka som nomineras",
       "constituencies": "Valkretsar",
       "registration": "Vilka som svarar på frågorna",
+      "privacy": "Dataskyddsuppgifter",
       "summary": "Kontrollera svaren"
     },
     "languages": {
@@ -49,6 +50,9 @@
     "registration": {
       "hint": "De svarar själva i kandidatappen. Välj ingen om ni själva matar in svaren: då är kandidatappen stängd.",
       "noBankId": "Inloggning med bank-id erbjuds inte, eftersom det inte har tagits i bruk i den här installationen."
+    },
+    "privacy": {
+      "hint": "Dataskyddssidorna skrivs utifrån dina inställningar. Bara de här två kan inte härledas. Du kan lämna dem tomma nu och fylla i dem senare i Inställningar, tillsammans med de övriga dataskyddsuppgifterna."
     },
     "summary": {
       "defaultLanguage": "{language} (standard)",

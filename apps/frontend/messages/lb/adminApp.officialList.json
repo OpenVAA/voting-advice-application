@@ -19,7 +19,7 @@
       "unnamed": "Kolonn {column}",
       "column": "{header} (zum Beispill {sample})",
       "matchBy": "Zouuerdnen no",
-      "matchByHint": "En eendeitegen Identifiant geet eleng duer fir e Kandidat ze fannen. E Gebuertsdatum nëmmen zesumme mam Numm. Déi aner Informatiounen ënnerscheede Kandidaten, déi déiselwecht hunn.",
+      "matchByHint": "En eendeitegen Identifiant geet eleng duer fir e Kandidat ze fannen. E Gebuertsdatum oder en Alter nëmmen zesumme mam Numm. Déi aner Informatiounen ënnerscheede Kandidaten, déi déiselwecht hunn.",
       "compare": "Vergläichen",
       "comparing": "Gëtt verglach…",
       "problems": {
@@ -29,7 +29,7 @@
       }
     },
     "fields": {
-      "birth_date": "Gebuertsdatum",
+      "birth_date": "Gebuertsdatum oder Alter um Walldag",
       "other": "En aneren Identifiant vum Bank-Login",
       "external_id": "Extern ID",
       "name": "Ganzen Numm",
@@ -175,6 +175,7 @@
     ],
     "summary": "Zeilen an der Lëscht: {rows}. Scho confirméiert: {confirmed}.",
     "compareFailed": "D’Lëscht konnt net verglach ginn. Probéiert nach eng Kéier.",
+    "compareFailedAge": "D’Lëscht konnt net verglach ginn. Eng Kolonn mat Alteren brauch den Datum vun der Wal: gitt en op der Säit vun der Wal un oder loosst d’Kolonn ewech.",
     "writeFailed": "D’Ännerunge konnten net gespäichert ginn. Probéiert nach eng Kéier.",
     "writeRefused": "{name}: {reason} Dofir gouf keng vun den Zeilen, déi zesumme gespäichert ginn, geännert.",
     "partlyWritten": "{refusal} Virdru gespäichert: {count}.",

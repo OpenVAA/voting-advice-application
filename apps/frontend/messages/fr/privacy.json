@@ -61,6 +61,10 @@
       },
       "title": "Données d’utilisation"
     },
+    "aiProcessing": {
+      "title": "Intelligence artificielle",
+      "content": "L’éditeur utilise des outils d’intelligence artificielle dans cette application. Les commentaires que vous écrivez à vos réponses peuvent être traités par un modèle de langage, par exemple pour rédiger des synthèses des arguments pour et contre une question. Une personne relit ce que les outils produisent avant qu’il ne soit affiché."
+    },
     "details": {
       "controllerTitle": "Qui est responsable de vos données",
       "controller": "{name} est le responsable du traitement des données personnelles que cette application traite.",

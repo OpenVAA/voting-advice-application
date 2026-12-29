@@ -61,6 +61,10 @@
       },
       "title": "Käyttötiedot"
     },
+    "aiProcessing": {
+      "title": "Tekoäly",
+      "content": "Julkaisija käyttää tässä sovelluksessa tekoälytyökaluja. Kielimalli voi käsitellä vastauksiisi kirjoittamiasi kommentteja esimerkiksi laatiakseen yhteenvetoja kysymyksen puolesta ja sitä vastaan esitetyistä perusteluista. Ihminen tarkistaa työkalujen tuottaman sisällön ennen kuin se näytetään."
+    },
     "details": {
       "controllerTitle": "Kuka vastaa tiedoistasi",
       "controller": "{name} on tämän sovelluksen käsittelemien henkilötietojen rekisterinpitäjä.",

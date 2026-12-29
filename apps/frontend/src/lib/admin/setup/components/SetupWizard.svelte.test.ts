@@ -37,7 +37,8 @@ const EMPTY: SetupAnswers = {
   elections: [emptyElection(1)],
   arrangement: null,
   groupNames: {},
-  registration: {}
+  registration: {},
+  privacy: { controllerName: '', contactEmail: '' }
 };
 
 let restoreDialogs: () => void;
@@ -147,7 +148,17 @@ describe('SetupWizard', () => {
     await expectNoAxeViolations(document.body);
     await submit();
 
+    expect(heading()).toContain('adminApp.setup.steps.privacy');
+    await type('#setup-privacy-contactEmail', 'nobody');
+    await submit();
+    expect(byTestId('admin-setup-errors').textContent).toContain('adminApp.settings.errors.email');
+    await type('#setup-privacy-contactEmail', 'privacy@example.org');
+    await type('#setup-privacy-controllerName', 'City of Oak');
+    await expectNoAxeViolations(document.body);
+    await submit();
+
     expect(byTestId('admin-setup-summary').textContent).toContain('Regions');
+    expect(byTestId('admin-setup-summary').textContent).toContain('City of Oak');
     await expectNoAxeViolations(document.body);
     const { posted: sent, handle } = await submit();
     expect(sent).toBe(true);
@@ -158,7 +169,8 @@ describe('SetupWizard', () => {
       ],
       arrangement: 'nested',
       groupNames: { 'larger-areas': { en: 'Regions' }, 'smaller-areas': { en: 'Municipalities' } },
-      registration: { candidate: { registrationModes: ['email'] } }
+      registration: { candidate: { registrationModes: ['email'] } },
+      privacy: { controllerName: 'City of Oak', contactEmail: 'privacy@example.org' }
     });
     const result = { type: 'success', data: { type: 'created', href: '/admin/setup' } };
     await (handle as (options: unknown) => Promise<void>)({ result, update: vi.fn() });
@@ -214,7 +226,7 @@ describe('SetupWizard', () => {
       ['Valtuusto', 'fi'],
       ['Alue', 'fi']
     ]);
-    for (let i = 0; i < 3; i += 1) await submit();
+    for (let i = 0; i < 4; i += 1) await submit();
     const summary = byTestId('admin-setup-summary');
     expect(summary.querySelector('h3[lang="fi"]')?.textContent).toBe('Valtuusto');
     expect(summary.querySelector('dd[lang="fi"]')?.textContent).toBe('Kaupunki');
@@ -247,7 +259,7 @@ describe('SetupWizard', () => {
   it('goes to the step the server refused', async () => {
     const elections = [{ ...emptyElection(1), name: { en: 'A' } }];
     await render({ ...EMPTY, elections, arrangement: 'single', groupNames: { 'whole-area': { en: 'City' } } });
-    for (let i = 0; i < 5; i += 1) await submit();
+    for (let i = 0; i < 6; i += 1) await submit();
     const { handle } = await submit();
     const errors = [{ step: 'constituencies', field: 'arrangement', code: 'missing' }];
     const result = { type: 'failure', data: { type: 'invalid', errors } };

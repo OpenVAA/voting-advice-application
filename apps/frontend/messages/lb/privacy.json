@@ -61,6 +61,10 @@
       },
       "title": "Notzungsdaten"
     },
+    "aiProcessing": {
+      "title": "Kënschtlech Intelligenz",
+      "content": "Den Editeur benotzt an dëser Applikatioun Tools mat kënschtlecher Intelligenz. D’Kommentaren, déi Dir zu Ären Äntwerte schreift, kënne vun engem Sproochmodell veraarbecht ginn, zum Beispill fir Zesummefaassunge vun den Argumenter fir a géint eng Fro ze erstellen. E Mënsch iwwerpréift, wat d’Tools produzéieren, ier et gewise gëtt."
+    },
     "details": {
       "controllerTitle": "Wien ass fir Är Date verantwortlech",
       "controller": "{name} ass de Verantwortleche fir d’Veraarbechtung vun de perséinlechen Daten, déi dës Applikatioun veraarbecht.",

@@ -61,6 +61,10 @@
       },
       "title": "Kasutusandmed"
     },
+    "aiProcessing": {
+      "title": "Tehisintellekt",
+      "content": "Väljaandja kasutab selles rakenduses tehisintellekti tööriistu. Keelemudel võib töödelda kommentaare, mille oma vastustele kirjutad, näiteks selleks, et koostada kokkuvõtteid küsimuse poolt- ja vastuargumentidest. Inimene vaatab tööriistade loodu üle enne selle näitamist."
+    },
     "details": {
       "controllerTitle": "Kes vastutab teie andmete eest",
       "controller": "{name} on selle rakenduse töödeldavate isikuandmete vastutav töötleja.",

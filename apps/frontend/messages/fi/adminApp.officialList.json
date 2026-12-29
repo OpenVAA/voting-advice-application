@@ -19,7 +19,7 @@
       "unnamed": "Sarake {column}",
       "column": "{header} (esimerkiksi {sample})",
       "matchBy": "Täsmäytysperusteet",
-      "matchByHint": "Yksilöivä tunniste riittää yksin ehdokkaan täsmäämiseen. Syntymäaika riittää vain yhdessä nimen kanssa. Muut tiedot erottavat ehdokkaat, joilla nämä ovat samat.",
+      "matchByHint": "Yksilöivä tunniste riittää yksin ehdokkaan täsmäämiseen. Syntymäaika tai ikä riittää vain yhdessä nimen kanssa. Muut tiedot erottavat ehdokkaat, joilla nämä ovat samat.",
       "compare": "Vertaa",
       "comparing": "Vertaillaan…",
       "problems": {
@@ -29,7 +29,7 @@
       }
     },
     "fields": {
-      "birth_date": "Syntymäaika",
+      "birth_date": "Syntymäaika tai ikä vaalipäivänä",
       "other": "Muu pankkitunnistautumisen tunniste",
       "external_id": "Ulkoinen tunniste",
       "name": "Koko nimi",
@@ -175,6 +175,7 @@
     ],
     "summary": "Rivejä luettelossa: {rows}. Jo vahvistettu: {confirmed}.",
     "compareFailed": "Luetteloa ei voitu verrata. Yritä uudelleen.",
+    "compareFailedAge": "Luetteloa ei voitu verrata. Ikäsarake tarvitsee vaalipäivän: aseta se vaalin sivulla tai jätä sarake pois.",
     "writeFailed": "Muutoksia ei voitu tallentaa. Yritä uudelleen.",
     "writeRefused": "{name}: {reason} Siksi mitään sen kanssa yhdessä tallennettavista riveistä ei muutettu.",
     "partlyWritten": "{refusal} Sitä ennen tallennettiin: {count}.",

@@ -19,7 +19,7 @@
       "unnamed": "Veerg {column}",
       "column": "{header} (näiteks {sample})",
       "matchBy": "Võrdluse alus",
-      "matchByHint": "Kordumatu tunnus määrab kandidaadi üksi. Sünniaeg teeb seda ainult koos nimega. Ülejäänud andmed eristavad kandidaate, kellel need kattuvad.",
+      "matchByHint": "Kordumatu tunnus määrab kandidaadi üksi. Sünniaeg või vanus teeb seda ainult koos nimega. Ülejäänud andmed eristavad kandidaate, kellel need kattuvad.",
       "compare": "Võrdle",
       "comparing": "Võrdlemine…",
       "problems": {
@@ -29,7 +29,7 @@
       }
     },
     "fields": {
-      "birth_date": "Sünniaeg",
+      "birth_date": "Sünniaeg või vanus valimispäeval",
       "other": "Muu pangaga sisselogimise tunnus",
       "external_id": "Väline ID",
       "name": "Täisnimi",
@@ -175,6 +175,7 @@
     ],
     "summary": "Ridu nimekirjas: {rows}. Juba kinnitatud: {confirmed}.",
     "compareFailed": "Nimekirja ei saanud võrrelda. Proovi uuesti.",
+    "compareFailedAge": "Nimekirja ei saanud võrrelda. Vanuste veerg vajab valimiste kuupäeva: määra see valimiste lehel või jäta veerg välja.",
     "writeFailed": "Muudatusi ei saanud salvestada. Proovi uuesti.",
     "writeRefused": "{name}: {reason} Seetõttu ei muudetud ühtegi koos sellega salvestatavat rida.",
     "partlyWritten": "{refusal} Enne seda salvestati: {count}.",

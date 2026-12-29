@@ -9,6 +9,7 @@
       "types": "Hvem der opstilles",
       "constituencies": "Valgkredse",
       "registration": "Hvem der svarer på spørgsmålene",
+      "privacy": "Oplysninger om databeskyttelse",
       "summary": "Kontrollér svarene"
     },
     "languages": {
@@ -49,6 +50,9 @@
     "registration": {
       "hint": "De svarer selv i kandidatappen. Vælg ingen, hvis I selv indtaster svarene: så er kandidatappen lukket.",
       "noBankId": "Login med bank-ID tilbydes ikke, fordi det ikke er taget i brug i denne installation."
+    },
+    "privacy": {
+      "hint": "Siderne om databeskyttelse skrives ud fra dine indstillinger. Kun disse to kan ikke udledes. Du kan lade dem stå tomme nu og udfylde dem senere i Indstillinger sammen med de øvrige oplysninger om databeskyttelse."
     },
     "summary": {
       "defaultLanguage": "{language} (standard)",

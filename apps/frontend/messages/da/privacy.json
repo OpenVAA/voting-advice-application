@@ -61,6 +61,10 @@
       },
       "title": "Brugsdata"
     },
+    "aiProcessing": {
+      "title": "Kunstig intelligens",
+      "content": "Udgiveren bruger værktøjer med kunstig intelligens i denne applikation. De kommentarer, du skriver til dine svar, kan blive behandlet af en sprogmodel, for eksempel for at udarbejde sammenfatninger af argumenterne for og imod et spørgsmål. Et menneske gennemgår det, værktøjerne producerer, før det vises."
+    },
     "details": {
       "controllerTitle": "Hvem er ansvarlig for dine oplysninger",
       "controller": "{name} er dataansvarlig for de personoplysninger, som denne applikation behandler.",

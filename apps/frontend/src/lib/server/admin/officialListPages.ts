@@ -56,12 +56,14 @@ export async function loadOfficialList(
   return { mayConfirm: true, list: outcome.type === 'success' ? outcome.data : null };
 }
 
-/** Ask whom the posted `values`, a JSON list of the posted `kind`, name. */
+/** Ask whom the posted `values`, a JSON list of the posted `kind`, name. The posted `election` is the one whose date an age among birth dates is counted on. */
 export async function matchListIdentifiers(writer: OfficialListWriter, form: FormData) {
   const kind = KindSchema.safeParse(form.get('kind'));
   const values = jsonFieldOf(form.get('values'), ValuesSchema);
-  if (!kind.success || !values) return badInput();
-  const outcome = await writer.matchIdentifiers(kind.data, values);
+  const election = form.get('election');
+  if (!kind.success || !values || (election !== null && !(typeof election === 'string' && isCanonicalUuid(election))))
+    return badInput();
+  const outcome = await writer.matchIdentifiers(kind.data, values, election ?? undefined);
   if (outcome.type !== 'success') return adminRpcFailure(outcome, LOG_PREFIX, 'matchIdentifiers');
   const { matches, unidentified } = outcome;
   return { type: 'matched' as const, matches, unidentified };

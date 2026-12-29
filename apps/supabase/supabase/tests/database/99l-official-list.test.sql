@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (55);
+  plan (61);
 
 SELECT
   create_test_data ();
@@ -616,6 +616,126 @@ SELECT
 DELETE FROM public.grants
 WHERE
   target_id = pg_temp.id ('eino');
+
+-- =====================================================================
+-- AGE ON ELECTION DAY
+-- =====================================================================
+UPDATE public.elections
+SET
+  election_date = '2027-01-15'
+WHERE
+  id = test_id ('election_a');
+
+SELECT
+  pg_temp.be ('admin_a');
+
+SELECT
+  is (
+    public.admin_match_identifiers (
+      test_id ('project_a'),
+      'birth_date',
+      ARRAY['36', '37', ' 37 '],
+      test_id ('election_a')
+    ) -> 'matches',
+    jsonb_build_array(
+      jsonb_build_object(
+        'index',
+        1,
+        'ids',
+        jsonb_build_array(test_id ('candidate_a'), test_id ('candidate_a2'))
+      ),
+      jsonb_build_object(
+        'index',
+        2,
+        'ids',
+        jsonb_build_array(test_id ('candidate_a'), test_id ('candidate_a2'))
+      )
+    ),
+    'OFFICIAL-LIST: an age names the candidates of that age on their birthday'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE public.elections
+SET
+  election_date = '2027-01-14'
+WHERE
+  id = test_id ('election_a');
+
+SELECT
+  pg_temp.be ('admin_a');
+
+SELECT
+  is (
+    public.admin_match_identifiers (
+      test_id ('project_a'),
+      'birth_date',
+      ARRAY['36', '37', '1990-01-15'],
+      test_id ('election_a')
+    ) -> 'matches',
+    jsonb_build_array(
+      jsonb_build_object(
+        'index',
+        0,
+        'ids',
+        jsonb_build_array(test_id ('candidate_a'), test_id ('candidate_a2'))
+      ),
+      jsonb_build_object(
+        'index',
+        2,
+        'ids',
+        jsonb_build_array(test_id ('candidate_a'), test_id ('candidate_a2'))
+      )
+    ),
+    'OFFICIAL-LIST: and one year less the day before, beside a birth date in the same list'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT public.admin_match_identifiers (test_id ('project_a'), 'birth_date', ARRAY['36'])$$,
+    '22023',
+    NULL,
+    'OFFICIAL-LIST: an age without an election is refused'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT public.admin_match_identifiers (test_id ('project_a'), 'birth_date', ARRAY['36'], test_id ('election_b'))$$,
+    '22023',
+    NULL,
+    'OFFICIAL-LIST: and with an election of another project'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE public.elections
+SET
+  election_date = NULL
+WHERE
+  id = test_id ('election_a');
+
+SELECT
+  pg_temp.be ('admin_a');
+
+SELECT
+  throws_ok (
+    $$SELECT public.admin_match_identifiers (test_id ('project_a'), 'birth_date', ARRAY['36'], test_id ('election_a'))$$,
+    '22023',
+    NULL,
+    'OFFICIAL-LIST: and with an election that has no date'
+  );
+
+SELECT
+  is (
+    private.birth_date_of ('19900231'),
+    NULL,
+    'OFFICIAL-LIST: a stored birth date of a day there is not has no age'
+  );
+
+SELECT
+  reset_role ();
 
 -- =====================================================================
 -- WHO MAY
