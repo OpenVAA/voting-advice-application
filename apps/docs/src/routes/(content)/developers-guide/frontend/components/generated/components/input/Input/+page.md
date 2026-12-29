@@ -17,24 +17,26 @@ Multilingual features are only available if the `locales` store contains more th
   - `multiple-text-multilingual`: A row list whose every row is a multilingual text input.
   - `number`: A numeric input.
   - `password`: A masked single-line text input with a button that shows and hides what was typed. The value is written on every input event, and is masked as the server renders it. The control asks the platform not to capitalise, correct or spell-check what is typed, masked and revealed alike. The button keeps one name and says whether it is pressed with `aria-pressed`, pressed while what was typed is shown. A pointer press on the button does not take focus from the control and leaves focus on the control with the caret at the end and nothing selected; a press from the keyboard leaves focus on the button, so that the next press toggles again.
-  - `ranking`: `RankingInput`, which ranks the options in order of preference. `minItems` and `maxItems` are the fewest and the most choices to rank. The label is above the input and names its group.
+  - `ranking`: `RankingInput`, which ranks the options in order of preference. `minItems` and `maxItems` are the fewest and the most choices to rank. The label names its group.
   - `select`: A combobox (`Select` with autocomplete) offering the options. While nothing is chosen, it shows a prompt (the `placeholder`). A choice cannot be cleared.
-  - `select-multiple`: A combobox offering the options not yet selected, from which multiple options can be selected, and the list of the selected ones. See also the `ordered` prop.
+  - `select-multiple`: A combobox offering the options not yet selected, from which multiple options can be selected, below the rows of the selected ones. See also the `ordered` prop.
   - `text`: A single-line text input.
   - `text-multilingual`: A multilingual single-line text input.
   - `textarea`: A multi-line text input.
   - `textarea-multilingual`: A multilingual multi-line text input.
-- `label`: The label to show for the input or group of inputs if `multilingual`.
+- `label`: The label shown above the input, or above the group of inputs if `multilingual`. The required and locked marks follow it, and it takes the warning colour while a `required` input is empty.
+- `hideLabel`: Whether a single-line input shows its label only as the placeholder, which is gone once something is typed. The label still names the input to screen readers, and the marks stand inside the field at its end. @default false
+- `joined`: The side on which a `password` input touches another one, `above` or `below`: the corners there are square and one line parts the two. Only with `hideLabel`. @default undefined
 - `containerProps`: Any additional props to be passed to the container element of the input.
 - `id`: The id of the input. If not provided, a unique id will be generated.
 - `info`: Additional info displayed below the input.
 - `disabled`: Works the same way as a normal `input`'s `disabled` attribute.
-- `locked`: If `locked` the input will be disabled and a lock icon is displayed.
+- `locked`: If `locked` the input will be disabled and a lock icon follows the label.
 - `autocomplete`: The `autocomplete` token of the control, for an input that collects a value the browser can fill in, such as the user's own name. @default undefined
 - `name`: The name the control is submitted under in a form. @default undefined
 - `autocorrect`: Whether the browser may correct what is typed into the control, as Safari does. @default undefined
 - `passwordrules`: A rule string for browsers that suggest passwords, for the `password` kind. @default undefined
-- `required`: If `true`, a badge will be displayed next to the input when its value is empty, and the control of a kind that renders one control is marked `aria-required`. @default false
+- `required`: If `true`, a mark follows the label while the value is empty, and the control of a kind that renders one control is marked `aria-required`. @default false
 - `requiredLocale`: The locale whose entry must not be blank, for the `text-multilingual` and `textarea-multilingual` kinds. On a `required` input, `required` is then judged on that entry instead of on the whole value, that locale's field is shown even while the translations are hidden, and the required language is named in the info line. A locale that is not a supported one is ignored. @default undefined
 - `value`: Bindable: the value of the input. Depends on the `type` prop.
 - `error`: Bindable: the message shown as the inline error. A caller sets it to put the input in error, and the input sets it itself when it refuses an entry. Cleared when the user edits the input.
@@ -42,7 +44,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `commitOn`: When the text kinds take an entry in: `'change'` when it is committed, or `'input'` while typing. A single-line kind (`text`, `url`, `email`) then takes it on every keystroke, as typed and without the judgement `validate` asks for, which then waits for the commit. A textarea kind reports the text once typing has paused for `TEXTAREA_COMMIT_DELAY_MS`, at once when the field is committed, and before the input is destroyed, always to the `onChange` given when the text was typed: a handler that depends on route state binds its target in the function it passes. @default 'change'
 - `errorTestId`: The test id of the inline error. @default 'input-error'
 - `errorReason`: A word naming why the input is in error, written on the inline error as `data-reason`. Nothing is written without one.
-- `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default false
+- `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background, where the fields are filled with `base-100` instead of `base-200`. @default false
 - `options`: The options to show for a `select` or `select-multiple` input, or the choices to rank for a `ranking` input.
 - `ordered`: If `true`, the selected values of a `select-multiple` input keep their order, and each can be moved up or down. @default false
 - `minItems`: The minimum number of rows for a `multiple-text` input, or the fewest choices to rank for a `ranking` input. @default 1
@@ -60,7 +62,7 @@ Multilingual features are only available if the `locales` store contains more th
 
 ### Snippets
 
-- `imageAction`: A control for the `image` kind's row, rendered before the button that opens the file dialog, as that button's sibling.
+- `imageAction`: A control for the `image` kind's row, rendered after the button that opens the file dialog, as that button's sibling.
 
 ### Functions
 
@@ -72,10 +74,9 @@ Multilingual features are only available if the `locales` store contains more th
 - The info line has the id `{id}-info` and the inline error the id `{id}-error`. Every control of the input names the ones that are rendered in its `aria-describedby`, after any `aria-describedby` the caller passed.
 - An entry the browser cannot read in the `number` or `date` kind is refused with its own error and reported as no change, as an invalid URL is.
 - The inline error is put into an assertive live region that is always rendered, so that it is announced, and the control is `aria-invalid` while it is shown. An error that appears as focus leaves the control, such as one judged when the entry is committed with Tab, is shown at once and, if focus is elsewhere `ANNOUNCEMENT_DELAY_MS` later, repeated with the field's label in a polite region, which a screen reader reads after the control it has moved to.
-- The `select` kind is the combobox of `Select`, named by the input's label: its list opens on focus, a click or an arrow key, the highlighted option is its `aria-activedescendant`, Enter chooses that option and Escape closes the list. Its row lets the list extend beyond it.
-- Each locale's field of a multilingual kind, and its language label, carries `lang`. The language label inside a `textarea-multilingual` field is stacked above the field, so that it stays visible while the field has focus.
+- The `select` kind is the combobox of `Select`, named by the input's label: its list opens on focus, a click or an arrow key, the highlighted option is its `aria-activedescendant`, Enter chooses that option and Escape closes the list.
+- Each locale's field of a multilingual kind, and its language label, carries `lang`. The language label is inside the field, above its text.
 - The translation info of a multilingual kind, shown in the info line, has the id `{id}-translation-info`. Only the displayed locale's field names it in its `aria-describedby`, the first row's for a multi-text kind, and only while the translations are hidden.
-- While the translations are shown, the translations toggle, whose visible text is then a bare "Hide", is named "Hide translations" (`components.input.hideTranslationsLabel`), which holds the visible text in every locale.
 - The field of the `number` kind is not written while the user steps or types its value, so that a screen reader reads each new value.
 - For `select-multiple` and the multi-text kinds, see the Accessibility sections of `SelectMultiplePart` and `MultipleTextPart` in `./parts`.
 - For `ranking`, see the Accessibility section of `RankingInput` in `#lib/components/ranking`. Its group is not marked `aria-required` or `aria-invalid`, which a group does not take: the `required` badge and the error, which describes every pool row, carry them.

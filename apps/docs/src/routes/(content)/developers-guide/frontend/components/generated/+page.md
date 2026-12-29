@@ -60,6 +60,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { DrawerHost } from '#lib/components/modal/drawerHost/index.ts';`
 
+- [DropCue](/developers-guide/frontend/components/generated/components/ranking/DropCue)
+
+  Internal: not exported from a barrel.
+
 - [ElectionSelector](/developers-guide/frontend/components/generated/components/electionSelector/ElectionSelector)
 
   `import { ElectionSelector } from '#lib/components/electionSelector/index.ts';`
@@ -135,10 +139,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [Input](/developers-guide/frontend/components/generated/components/input/Input)
 
   `import { Input } from '#lib/components/input/index.ts';`
-
-- [InputGroup](/developers-guide/frontend/components/generated/components/input/InputGroup)
-
-  `import { InputGroup } from '#lib/components/input/index.ts';`
 
 - [LiveErrorMessage](/developers-guide/frontend/components/generated/components/errorMessage/LiveErrorMessage)
 
@@ -275,6 +275,14 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [RankNumber](/developers-guide/frontend/components/generated/components/ranking/RankNumber)
 
   `import { RankNumber } from '#lib/components/ranking/index.ts';`
+
+- [RowButtons](/developers-guide/frontend/components/generated/components/ranking/RowButtons)
+
+  `import { RowButtons } from '#lib/components/ranking/index.ts';`
+
+- [RowHandle](/developers-guide/frontend/components/generated/components/ranking/RowHandle)
+
+  `import { RowHandle } from '#lib/components/ranking/index.ts';`
 
 - [ScoreGauge](/developers-guide/frontend/components/generated/components/scoreGauge/ScoreGauge)
 
@@ -662,4 +670,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 162 components
+Total: 164 components
