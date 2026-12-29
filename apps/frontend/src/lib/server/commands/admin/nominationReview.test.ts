@@ -90,10 +90,8 @@ describe('matchIdentifiers', () => {
   it('passes the election an age is counted on', async () => {
     writer.matchIdentifiers.mockResolvedValue({ type: 'success', matches: [], unidentified: [] });
     const payload = { kind: 'birth_date', values: ['37'], electionId: ID };
-    expect(await runTestCommand('matchIdentifiers', payload, { writer })).toEqual({
-      type: 'matched',
-      matches: [],
-      unidentified: []
+    expect(await runTestCommand('matchIdentifiers', payload, { writer })).toMatchObject({
+      data: { type: 'matched', matches: [], unidentified: [] }
     });
     expect(writer.matchIdentifiers).toHaveBeenCalledWith('birth_date', ['37'], ID);
   });

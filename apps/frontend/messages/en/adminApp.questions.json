@@ -1,7 +1,7 @@
 {
   "adminApp.questions": {
     "title": "Questions",
-    "intro": "The questions voters answer, grouped by category. Publish, reorder and delete them here.",
+    "intro": "The questions voters answer, grouped by category.",
     "list": {
       "total": [
         {
@@ -33,15 +33,18 @@
     },
     "actions": {
       "addCategory": "Add category",
-      "reorder": "Reorder questions"
+      "edit": "Edit",
+      "duplicate": "Duplicate",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "move": "Move to a category…",
+      "delete": "Delete…",
+      "addHere": "Add a question here"
     },
     "filters": {
       "entityType": "Answered by",
       "categoryType": "Category type",
-      "status": "Status",
-      "statusVisible": "Visible to voters",
-      "statusHidden": "Hidden from voters",
-      "statusDraft": "Draft"
+      "status": "Status"
     },
     "entityTypes": {
       "candidate": "Candidates",
@@ -65,17 +68,12 @@
       "multipleChoiceCategorical": "Several choices",
       "preferenceOrder": "Preference order"
     },
-    "table": {
-      "regionLabel": "Questions in {category}"
-    },
     "columns": {
-      "position": "#",
       "question": "Question",
       "type": "Type",
       "candidateAnswers": "Candidate answers",
       "partyAnswers": "Party answers",
-      "status": "Status",
-      "actions": "Actions"
+      "status": "Status"
     },
     "question": {
       "untitled": "Untitled question",
@@ -101,17 +99,6 @@
     },
     "category": {
       "untitled": "Untitled category",
-      "meta": [
-        {
-          "declarations": ["input count", "input type", "input status"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "{type} · No questions · {status}",
-            "count=1": "{type} · 1 question · {status}",
-            "count=*": "{type} · {count} questions · {status}"
-          }
-        }
-      ],
       "empty": "No questions in this category yet.",
       "edit": "Edit category",
       "publish": "Publish category",
@@ -148,7 +135,20 @@
         "tooLong": "Shorten the text: at most {max} characters in each language.",
         "invalidType": "Choose Opinion or Information.",
         "unknownScope": "Some of the chosen elections, constituencies or answerers are not in this project. Reload the page and choose again."
-      }
+      },
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question",
+            "count=*": "{count} questions"
+          }
+        }
+      ],
+      "deleteAsk": "Delete category…",
+      "notEmpty": "Only an empty category can be deleted.",
+      "draftHint": "Its questions are hidden from voters."
     },
     "publish": {
       "question": "Publish",
@@ -245,24 +245,12 @@
       ]
     },
     "reorder": {
-      "instructions": "Drag a row by its handle, or use Move up and Move down. Questions move within their own category. Save the order to apply it.",
-      "filtersActive": "Clear the filters to reorder: the order covers every question.",
-      "unchanged": "Nothing has moved yet.",
-      "save": "Save order",
-      "discard": "Discard new order",
-      "moveCategoryUp": "Move category {category} up",
-      "moveCategoryDown": "Move category {category} down",
-      "moveQuestionUp": "Move {question} up",
-      "moveQuestionDown": "Move {question} down",
       "movedCategory": "Category {category}: position {position} of {count}.",
       "movedQuestion": "{question}: position {position} of {count} in {category}.",
-      "saved": "The new order is saved.",
-      "failed": "The order could not be saved, and the previous order is unchanged. Try again, or discard the new order to go back to it.",
+      "failed": "The order could not be saved, and the previous order is unchanged. Try again.",
       "stale": "Questions or categories were added or removed since this page was loaded. Reload to reorder the current list.",
       "reload": "Reload questions",
-      "leaveTitle": "Leave without saving the order?",
-      "leaveBody": "The new order has not been saved. If you leave, the previous order stays.",
-      "leaveConfirm": "Leave without saving"
+      "off": "Clear the search, the filters and the sorting to change the order."
     },
     "fields": {
       "name": "Name",
@@ -480,9 +468,135 @@
         "unknownScope": "One of the checked items no longer exists. Reload the page.",
         "rangeEmpty": "The lowest and highest value must differ.",
         "rankingIdsNotText": "A preference order question cannot keep these choices: remove choices {positions} and add them again.",
-        "scaleFlat": "Give the choices at least two different values."
+        "scaleFlat": "Give the choices at least two different values.",
+        "scaleNotMonotonic": "Let the values rise, or fall, from each choice to the next."
       }
     },
-    "scopeFailed": "The elections and constituencies could not be loaded. Reload the page to try again."
+    "scopeFailed": "The elections and constituencies could not be loaded. Reload the page to try again.",
+    "duplicate": {
+      "name": "{name} (copy)",
+      "done": "Copied as a draft below the original: {question}.",
+      "media": "Its video and picture were not copied."
+    },
+    "search": "Name or external id",
+    "scope": {
+      "all": "Not limited",
+      "none": "None: its own limits and its category's have nothing in common"
+    },
+    "bulk": {
+      "label": "Actions on the selected questions",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question selected",
+            "count=*": "{count} questions selected"
+          }
+        }
+      ],
+      "selectRow": "Select {name}",
+      "selectAll": "Select every question",
+      "published": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question published.",
+            "count=*": "{count} questions published."
+          }
+        }
+      ],
+      "unpublished": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question unpublished.",
+            "count=*": "{count} questions unpublished."
+          }
+        }
+      ],
+      "notReady": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 stays a draft: something in it is missing.",
+            "count=*": "{count} stay drafts: something in them is missing."
+          }
+        }
+      ],
+      "failed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question could not be changed. Reload the page and try again.",
+            "count=*": "{count} questions could not be changed. Reload the page and try again."
+          }
+        }
+      ],
+      "deleteTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Delete 1 question?",
+            "count=*": "Delete {count} questions?"
+          }
+        }
+      ],
+      "deleteConfirm": "Delete questions",
+      "deleted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question deleted.",
+            "count=*": "{count} questions deleted."
+          }
+        }
+      ],
+      "deleteAnswers": "The answers to them are removed too, {total} in all. This cannot be undone."
+    },
+    "move": {
+      "title": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Move the question to",
+            "count=*": "Move {count} questions to"
+          }
+        }
+      ],
+      "newCategory": "New category",
+      "newName": "Name of the new category",
+      "newHint": "It is added as a draft: voters do not see its questions until you publish it.",
+      "create": "Create and move",
+      "done": [
+        {
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question moved to {category}.",
+            "count=*": "{count} questions moved to {category}."
+          }
+        }
+      ],
+      "confirmTitle": "Move answered questions to {category}?",
+      "confirmBody": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=1": "The questions have 1 answer. Opinion questions are used in matching and Information questions are not, so the move alters what voters' results are based on.",
+            "total=*": "The questions have {total} answers. Opinion questions are used in matching and Information questions are not, so the move alters what voters' results are based on."
+          }
+        }
+      ],
+      "confirm": "Move"
+    }
   }
 }

@@ -1,7 +1,7 @@
 {
   "adminApp.questions": {
     "title": "Questionnaire",
-    "intro": "Les questions auxquelles répondent les électeurs, regroupées par catégorie. Publiez-les, réordonnez-les et supprimez-les ici.",
+    "intro": "Les questions auxquelles les électeurs répondent, regroupées par catégorie.",
     "list": {
       "total": [
         {
@@ -33,15 +33,18 @@
     },
     "actions": {
       "addCategory": "Ajouter une catégorie",
-      "reorder": "Réordonner les questions"
+      "edit": "Modifier",
+      "duplicate": "Dupliquer",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "move": "Déplacer vers une catégorie…",
+      "delete": "Supprimer…",
+      "addHere": "Ajouter une question ici"
     },
     "filters": {
       "entityType": "Répondants",
       "categoryType": "Type de catégorie",
-      "status": "Statut",
-      "statusVisible": "Visible par les électeurs",
-      "statusHidden": "Masquée pour les électeurs",
-      "statusDraft": "Brouillon"
+      "status": "Statut"
     },
     "entityTypes": {
       "candidate": "Candidats",
@@ -65,17 +68,12 @@
       "multipleChoiceCategorical": "Choix multiple",
       "preferenceOrder": "Ordre de préférence"
     },
-    "table": {
-      "regionLabel": "Questions de la catégorie {category}"
-    },
     "columns": {
-      "position": "#",
       "question": "Intitulé",
       "type": "Type de question",
       "candidateAnswers": "Réponses des candidats",
       "partyAnswers": "Réponses des partis",
-      "status": "Statut",
-      "actions": "Opérations"
+      "status": "Statut"
     },
     "question": {
       "untitled": "Question sans titre",
@@ -101,17 +99,6 @@
     },
     "category": {
       "untitled": "Catégorie sans titre",
-      "meta": [
-        {
-          "declarations": ["input count", "input type", "input status"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "{type} · Aucune question · {status}",
-            "count=1": "{type} · Question : 1 · {status}",
-            "count=*": "{type} · Questions : {count} · {status}"
-          }
-        }
-      ],
       "empty": "Cette catégorie ne contient encore aucune question.",
       "edit": "Modifier la catégorie",
       "publish": "Publier la catégorie",
@@ -148,7 +135,20 @@
         "tooLong": "Raccourcissez le texte : {max} caractères au plus dans chaque langue.",
         "invalidType": "Choisissez Opinion ou Information.",
         "unknownScope": "Certaines des élections, circonscriptions ou répondants choisis n’appartiennent pas à ce projet. Rechargez la page et choisissez à nouveau."
-      }
+      },
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question",
+            "count=*": "{count} questions"
+          }
+        }
+      ],
+      "deleteAsk": "Supprimer la catégorie…",
+      "notEmpty": "Seule une catégorie vide peut être supprimée.",
+      "draftHint": "Ses questions sont masquées aux électeurs."
     },
     "publish": {
       "question": "Publier",
@@ -245,24 +245,12 @@
       ]
     },
     "reorder": {
-      "instructions": "Faites glisser une ligne par sa poignée, ou utilisez Monter et Descendre. Les questions se déplacent au sein de leur catégorie. Enregistrez l’ordre pour l’appliquer.",
-      "filtersActive": "Effacez les filtres pour réordonner : l’ordre porte sur toutes les questions.",
-      "unchanged": "Rien n’a encore été déplacé.",
-      "save": "Enregistrer l’ordre",
-      "discard": "Abandonner le nouvel ordre",
-      "moveCategoryUp": "Monter la catégorie {category}",
-      "moveCategoryDown": "Descendre la catégorie {category}",
-      "moveQuestionUp": "Monter {question}",
-      "moveQuestionDown": "Descendre {question}",
       "movedCategory": "Catégorie {category} : position {position} sur {count}.",
       "movedQuestion": "{question} : position {position} sur {count} dans {category}.",
-      "saved": "Le nouvel ordre est enregistré.",
-      "failed": "L’ordre n’a pas pu être enregistré et l’ordre précédent est inchangé. Réessayez, ou abandonnez le nouvel ordre pour y revenir.",
+      "failed": "L'ordre n'a pas pu être enregistré et l'ordre précédent reste inchangé. Réessayez.",
       "stale": "Des questions ou des catégories ont été ajoutées ou supprimées depuis le chargement de cette page. Rechargez pour réordonner la liste actuelle.",
       "reload": "Recharger les questions",
-      "leaveTitle": "Quitter sans enregistrer l’ordre ?",
-      "leaveBody": "Le nouvel ordre n’a pas été enregistré. Si vous quittez la page, l’ordre précédent est conservé.",
-      "leaveConfirm": "Quitter sans enregistrer"
+      "off": "Effacez la recherche, les filtres et le tri pour changer l'ordre."
     },
     "fields": {
       "name": "Nom",
@@ -480,9 +468,135 @@
         "unknownScope": "L’un des éléments cochés n’existe plus. Rechargez la page.",
         "rangeEmpty": "Les valeurs minimale et maximale doivent être différentes.",
         "rankingIdsNotText": "Une question d’ordre de préférence ne peut pas garder ces choix : supprimez les choix {positions} et ajoutez-les de nouveau.",
-        "scaleFlat": "Donnez aux choix au moins deux valeurs différentes."
+        "scaleFlat": "Donnez aux choix au moins deux valeurs différentes.",
+        "scaleNotMonotonic": "Faites augmenter, ou diminuer, les valeurs d’un choix au suivant."
       }
     },
-    "scopeFailed": "Les élections et les circonscriptions n’ont pas pu être chargées. Rechargez la page pour réessayer."
+    "scopeFailed": "Les élections et les circonscriptions n’ont pas pu être chargées. Rechargez la page pour réessayer.",
+    "duplicate": {
+      "name": "{name} (copie)",
+      "done": "Copiée comme brouillon sous l'original : {question}.",
+      "media": "Sa vidéo et son image n'ont pas été copiées."
+    },
+    "search": "Nom ou identifiant externe",
+    "scope": {
+      "all": "Sans limite",
+      "none": "Aucune : ses propres limites et celles de sa catégorie n'ont rien en commun"
+    },
+    "bulk": {
+      "label": "Actions sur les questions sélectionnées",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question sélectionnée",
+            "count=*": "{count} questions sélectionnées"
+          }
+        }
+      ],
+      "selectRow": "Sélectionner {name}",
+      "selectAll": "Sélectionner toutes les questions",
+      "published": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question publiée.",
+            "count=*": "{count} questions publiées."
+          }
+        }
+      ],
+      "unpublished": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question dépubliée.",
+            "count=*": "{count} questions dépubliées."
+          }
+        }
+      ],
+      "notReady": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 reste un brouillon : il y manque quelque chose.",
+            "count=*": "{count} restent des brouillons : il y manque quelque chose."
+          }
+        }
+      ],
+      "failed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question n'a pas pu être modifiée. Rechargez la page et réessayez.",
+            "count=*": "{count} questions n'ont pas pu être modifiées. Rechargez la page et réessayez."
+          }
+        }
+      ],
+      "deleteTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Supprimer 1 question ?",
+            "count=*": "Supprimer {count} questions ?"
+          }
+        }
+      ],
+      "deleteConfirm": "Supprimer les questions",
+      "deleted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question supprimée.",
+            "count=*": "{count} questions supprimées."
+          }
+        }
+      ],
+      "deleteAnswers": "Les réponses à ces questions sont aussi supprimées, {total} au total. Cette action est irréversible."
+    },
+    "move": {
+      "title": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Déplacer la question vers",
+            "count=*": "Déplacer {count} questions vers"
+          }
+        }
+      ],
+      "newCategory": "Nouvelle catégorie",
+      "newName": "Nom de la nouvelle catégorie",
+      "newHint": "Elle est ajoutée comme brouillon : les électeurs ne voient pas ses questions tant que vous ne la publiez pas.",
+      "create": "Créer et déplacer",
+      "done": [
+        {
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question déplacée vers {category}.",
+            "count=*": "{count} questions déplacées vers {category}."
+          }
+        }
+      ],
+      "confirmTitle": "Déplacer des questions déjà répondues vers {category} ?",
+      "confirmBody": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=1": "Les questions ont 1 réponse. Les questions d'opinion servent à la comparaison et les questions d'information non : le déplacement change donc ce sur quoi reposent les résultats des électeurs.",
+            "total=*": "Les questions ont {total} réponses. Les questions d'opinion servent à la comparaison et les questions d'information non : le déplacement change donc ce sur quoi reposent les résultats des électeurs."
+          }
+        }
+      ],
+      "confirm": "Déplacer"
+    }
   }
 }

@@ -1,34 +1,38 @@
-import { bySortOrderThenId } from '@openvaa/app-shared';
 import { effectiveFiltersApplyToIds } from '@openvaa/data';
-import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
+import { translate } from '#lib/i18n/index.ts';
+import { QUESTION_LIST_STATUSES } from './listQuery.ts';
+import type { AdminQuestionCategoryRow, AdminQuestionRow, ServedEntityType } from '@openvaa/app-shared';
 import type { QuestionFilters } from '@openvaa/data';
-import type { QuestionListQuery } from './listQuery.ts';
+import type { AnswerTotal } from '#lib/api/adminWriter.ts';
+import type { QuestionListQuery, QuestionListSort } from './listQuery.ts';
+import type { Arrangement } from './reorderModel.ts';
 
 /**
- * The admin question list as the page renders it: categories in stored order, each with its questions in stored order, narrowed by the list's filters.
+ * The admin question list as the page renders it: the questions of every category in the order they are arranged in, narrowed by the list's filters and sorted within their category.
  */
 
 /** Whether voters see a question: visible, a draft itself, or published but in a draft category. */
-export type EffectiveStatus = 'visible' | 'draft' | 'hiddenByCategory';
+export type EffectiveStatus = (typeof QUESTION_LIST_STATUSES)[number];
 
-/** One category of the list with the questions the filters match, and how many it holds in all. */
-export interface QuestionListSection {
+/** One question of the list. */
+export interface QuestionListRow {
+  id: string;
+  question: AdminQuestionRow;
+  /** The category the question is arranged in. */
   category: AdminQuestionCategoryRow;
-  /** The category's questions the filters match, in stored order. */
-  questions: Array<AdminQuestionRow>;
-  /** Every question in the category, whatever the filters. */
-  questionCount: number;
+  status: EffectiveStatus;
+  /** How many have answered it, or `null` when that could not be read. */
+  answers: AnswerTotal | null;
 }
 
 /** The list the page renders. */
 export interface QuestionList {
-  sections: Array<QuestionListSection>;
+  /** Every category in order. */
+  categories: Array<AdminQuestionCategoryRow>;
+  /** The questions the query matches. */
+  rows: Array<QuestionListRow>;
   /** Every question of the project. */
   total: number;
-  /** The questions the filters match. */
-  shown: number;
-  /** Every category of the project. */
-  categoryCount: number;
 }
 
 /**
@@ -46,85 +50,106 @@ export function effectiveStatus(
 }
 
 /**
- * A project's questions grouped by category id, each group in stored order, `sort_order` with nulls last and then id.
- * @param questions - The questions to group.
- * @returns The groups by category id; a category with no questions has no entry.
- */
-export function groupQuestionsByCategory(
-  questions: ReadonlyArray<AdminQuestionRow>
-): Map<string, Array<AdminQuestionRow>> {
-  const byCategory = new Map<string, Array<AdminQuestionRow>>();
-  for (const question of [...questions].sort(bySortOrderThenId)) {
-    const list = byCategory.get(question.category_id);
-    if (list) list.push(question);
-    else byCategory.set(question.category_id, [question]);
-  }
-  return byCategory;
-}
-
-/**
- * Group, order and filter a project's categories and questions for the list.
+ * Arrange, filter and sort a project's questions for the list.
  *
- * Categories and questions are in stored order, `sort_order` with nulls last and then id. A question matches an election, constituency or entity type only when its effective scope, the intersection of its own and its category's, admits the value, as `effectiveFiltersApplyToIds` of `@openvaa/data` rules for the `get_questions` RPC; so under any of these filters a question whose scope contradicts its category's matches nothing. Status `visible` matches visible questions, `hidden` every question voters do not see, and `draft` every question whose own flag is set. The category-type filter drops categories; under a question-level filter a category with no matching question is dropped too, unless it holds no questions at all.
- * @param input - The project's categories and questions and the list query.
- * @returns The sections to render with the totals the page states.
+ * A question matches an election, constituency or entity type only when its effective scope, the intersection of its own and its category's, admits one of the values, as `effectiveFiltersApplyToIds` of `@openvaa/data` rules for the `get_questions` RPC; so under any of these filters a question whose scope contradicts its category's matches nothing.
+ * @param input - The project's categories and questions, the order they are in, their answer counts, the list query, the locale the names are sorted in and the name of each question type.
+ * @returns The categories, the rows and the total.
  */
 export function buildQuestionList({
   categories,
   questions,
-  query
+  arrangement,
+  counts,
+  query,
+  locale,
+  typeName
 }: {
   categories: ReadonlyArray<AdminQuestionCategoryRow>;
   questions: ReadonlyArray<AdminQuestionRow>;
+  arrangement: Arrangement;
+  counts: Readonly<Record<string, AnswerTotal>> | null;
   query: QuestionListQuery;
+  locale: string;
+  typeName: (type: AdminQuestionRow['type']) => string;
 }): QuestionList {
-  const byCategory = groupQuestionsByCategory(questions);
-  const questionFiltered =
-    query.election !== null || query.constituency !== null || query.entityType !== null || query.status !== null;
-
-  const sections: Array<QuestionListSection> = [];
-  for (const category of [...categories].sort(bySortOrderThenId)) {
-    if (query.categoryType && category.category_type !== query.categoryType) continue;
-    const all = byCategory.get(category.id) ?? [];
-    const matched = all.filter((question) => questionMatches(question, category, query));
-    if (questionFiltered && matched.length === 0 && all.length > 0) continue;
-    sections.push({ category, questions: matched, questionCount: all.length });
+  const categoryById = new Map(categories.map((category) => [category.id, category]));
+  const questionById = new Map(questions.map((question) => [question.id, question]));
+  const ordered = arrangement.categories.flatMap(({ id }) => categoryById.get(id) ?? []);
+  const rows = arrangement.categories.flatMap(({ id: categoryId, questionIds }) => {
+    const category = categoryById.get(categoryId);
+    if (!category) return [];
+    return questionIds.flatMap((id): Array<QuestionListRow> => {
+      const question = questionById.get(id);
+      if (!question) return [];
+      const answers = counts && (counts[id] ?? { candidates: 0, organizations: 0 });
+      const row = { id, question, category, status: effectiveStatus(question, category), answers };
+      return matches(row, query) ? [row] : [];
+    });
+  });
+  if (query.sort) {
+    const { column, direction } = query.sort;
+    const compare = comparator(column, locale, typeName);
+    rows.sort((a, b) => (direction === 'descending' ? compare(b, a) : compare(a, b)));
   }
-  return {
-    sections,
-    total: questions.length,
-    shown: sections.reduce((sum, { questions }) => sum + questions.length, 0),
-    categoryCount: categories.length
-  };
+  return { categories: ordered, rows, total: questions.length };
 }
 
-/** Whether a question passes the question-level filters. */
-function questionMatches(
-  question: AdminQuestionRow,
-  category: AdminQuestionCategoryRow,
-  { election, constituency, entityType, status }: QuestionListQuery
+/**
+ * The ids a question is limited to in one dimension of its scope: those its own and its category's limit share.
+ * @param row - The question with its category.
+ * @param dimension - The dimension.
+ * @returns The ids, none of them when the two limits share none, or `undefined` when neither limits it.
+ */
+export function effectiveScope(
+  { question, category }: Pick<QuestionListRow, 'question' | 'category'>,
+  dimension: 'election_ids' | 'constituency_ids' | 'entity_type'
+): Array<string> | undefined {
+  const own = question[dimension];
+  const shared = category[dimension];
+  if (own?.length && shared?.length) return own.filter((id: string) => (shared as Array<string>).includes(id));
+  return own?.length ? own : shared?.length ? shared : undefined;
+}
+
+/** Whether a question passes the search and every filter. */
+function matches(
+  { question, category, status }: QuestionListRow,
+  { q, type, election, constituency, entityType, categoryType, status: statuses }: QuestionListQuery
 ): boolean {
-  if (
-    (election || constituency || entityType) &&
-    !effectiveFiltersApplyToIds(
-      { category: toFilters(category), question: toFilters(question) },
-      {
-        electionIds: election ?? undefined,
-        constituencyIds: constituency ?? undefined,
-        entityType: entityType ?? undefined
-      }
-    )
-  )
-    return false;
-  switch (status) {
-    case 'visible':
-      return effectiveStatus(question, category) === 'visible';
-    case 'hidden':
-      return effectiveStatus(question, category) !== 'visible';
-    case 'draft':
-      return question.draft;
+  if (type && !type.includes(question.type)) return false;
+  if (categoryType && !categoryType.includes(category.category_type)) return false;
+  if (statuses && !statuses.includes(status)) return false;
+  if (q && !searchedTexts(question).some((text) => text.toLowerCase().includes(q.toLowerCase()))) return false;
+  if (!election && !constituency && !entityType) return true;
+  return effectiveFiltersApplyToIds(
+    { category: toFilters(category), question: toFilters(question) },
+    { electionIds: election, constituencyIds: constituency, entityType: entityType as Array<ServedEntityType> }
+  );
+}
+
+/** The texts a search reads: the names in every language and the external id. */
+function searchedTexts({ name, short_name, external_id }: AdminQuestionRow): Array<string> {
+  return [...Object.values(name ?? {}), ...Object.values(short_name ?? {}), external_id].filter(
+    (text) => !!text
+  ) as Array<string>;
+}
+
+/** The order of two rows by a column. */
+function comparator(
+  column: QuestionListSort,
+  locale: string,
+  typeName: (type: AdminQuestionRow['type']) => string
+): (a: QuestionListRow, b: QuestionListRow) => number {
+  const { compare } = new Intl.Collator(locale, { numeric: true });
+  switch (column) {
+    case 'name':
+      return (a, b) => compare(translate(a.question.name, locale), translate(b.question.name, locale));
+    case 'type':
+      return (a, b) => compare(typeName(a.question.type), typeName(b.question.type));
+    case 'status':
+      return (a, b) => QUESTION_LIST_STATUSES.indexOf(a.status) - QUESTION_LIST_STATUSES.indexOf(b.status);
     default:
-      return true;
+      return (a, b) => (a.answers?.[column] ?? 0) - (b.answers?.[column] ?? 0);
   }
 }
 

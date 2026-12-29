@@ -17,13 +17,14 @@ const ADMIN_ANSWER_PARSE_FAILURE_MESSAGE = 'An admin answer did not match its sc
 /** The event name of an admin write RPC that failed or replied out of shape. The RPC and the SQLSTATE go in the attributes. */
 const ADMIN_RPC_FAILURE_MESSAGE = 'An admin write did not complete.';
 
-/** The refusals of a value the database does not take: a trigger's own check, a check constraint, an argument check, a write that names a row that does not exist and an answer outside a limit of its question. */
+/** The refusals of a value the database does not take: a trigger's own check, a check constraint, an argument check, a write that names a row that does not exist, an answer outside a limit of its question and a scale in no order. */
 const INVALID_VALUE_REFUSALS: ReadonlyArray<RefusalKey> = [
   'raised',
   'checkViolation',
   'invalid',
   'referenced',
-  'answerOutsideLimit'
+  'answerOutsideLimit',
+  'scaleNotMonotonic'
 ];
 
 /** The outcome type each database refusal an admin write tells apart is answered with. */

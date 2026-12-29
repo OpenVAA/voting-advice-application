@@ -1,7 +1,7 @@
 {
   "adminApp.questions": {
     "title": "Kysymykset",
-    "intro": "Kysymykset, joihin äänestäjät vastaavat, teemoittain. Täällä voit julkaista, järjestää ja poistaa niitä.",
+    "intro": "Kysymykset, joihin äänestäjät vastaavat, teemoittain.",
     "list": {
       "total": [
         {
@@ -33,15 +33,18 @@
     },
     "actions": {
       "addCategory": "Lisää teema",
-      "reorder": "Järjestä kysymyksiä"
+      "edit": "Muokkaa",
+      "duplicate": "Monista",
+      "moveUp": "Siirrä ylös",
+      "moveDown": "Siirrä alas",
+      "move": "Siirrä teemaan…",
+      "delete": "Poista…",
+      "addHere": "Lisää kysymys tähän"
     },
     "filters": {
       "entityType": "Vastaajat",
       "categoryType": "Teeman tyyppi",
-      "status": "Tila",
-      "statusVisible": "Näkyy äänestäjille",
-      "statusHidden": "Piilotettu äänestäjiltä",
-      "statusDraft": "Luonnos"
+      "status": "Tila"
     },
     "entityTypes": {
       "candidate": "Ehdokkaat",
@@ -65,17 +68,12 @@
       "multipleChoiceCategorical": "Useita vaihtoehtoja",
       "preferenceOrder": "Tärkeysjärjestys"
     },
-    "table": {
-      "regionLabel": "Teeman {category} kysymykset"
-    },
     "columns": {
-      "position": "#",
       "question": "Kysymys",
       "type": "Tyyppi",
       "candidateAnswers": "Ehdokkaiden vastaukset",
       "partyAnswers": "Puolueiden vastaukset",
-      "status": "Tila",
-      "actions": "Toiminnot"
+      "status": "Tila"
     },
     "question": {
       "untitled": "Nimetön kysymys",
@@ -101,17 +99,6 @@
     },
     "category": {
       "untitled": "Nimetön teema",
-      "meta": [
-        {
-          "declarations": ["input count", "input type", "input status"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "{type} · Ei kysymyksiä · {status}",
-            "count=1": "{type} · 1 kysymys · {status}",
-            "count=*": "{type} · {count} kysymystä · {status}"
-          }
-        }
-      ],
       "empty": "Tässä teemassa ei ole vielä kysymyksiä.",
       "edit": "Muokkaa teemaa",
       "publish": "Julkaise teema",
@@ -148,7 +135,20 @@
         "tooLong": "Lyhennä tekstiä: enintään {max} merkkiä kullakin kielellä.",
         "invalidType": "Valitse Mielipide tai Taustatieto.",
         "unknownScope": "Osa valituista vaaleista, vaalipiireistä tai vastaajista ei kuulu tähän projektiin. Lataa sivu uudelleen ja valitse uudestaan."
-      }
+      },
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kysymys",
+            "count=*": "{count} kysymystä"
+          }
+        }
+      ],
+      "deleteAsk": "Poista teema…",
+      "notEmpty": "Vain tyhjän teeman voi poistaa.",
+      "draftHint": "Sen kysymyksiä ei näytetä äänestäjille."
     },
     "publish": {
       "question": "Julkaise",
@@ -245,24 +245,12 @@
       ]
     },
     "reorder": {
-      "instructions": "Vedä riviä sen kahvasta tai käytä Siirrä ylös- ja Siirrä alas -painikkeita. Kysymykset liikkuvat oman teemansa sisällä. Ota järjestys käyttöön tallentamalla se.",
-      "filtersActive": "Tyhjennä suodattimet järjestääksesi: järjestys koskee kaikkia kysymyksiä.",
-      "unchanged": "Mitään ei ole vielä siirretty.",
-      "save": "Tallenna järjestys",
-      "discard": "Hylkää uusi järjestys",
-      "moveCategoryUp": "Siirrä teemaa {category} ylös",
-      "moveCategoryDown": "Siirrä teemaa {category} alas",
-      "moveQuestionUp": "Siirrä kysymystä {question} ylös",
-      "moveQuestionDown": "Siirrä kysymystä {question} alas",
       "movedCategory": "Teema {category}: sijalla {position}/{count}.",
       "movedQuestion": "{question}: sijalla {position}/{count} teemassa {category}.",
-      "saved": "Uusi järjestys on tallennettu.",
-      "failed": "Järjestystä ei voitu tallentaa, ja aiempi järjestys on ennallaan. Yritä uudelleen tai palaa siihen hylkäämällä uusi järjestys.",
+      "failed": "Järjestystä ei voitu tallentaa, ja aiempi järjestys on ennallaan. Yritä uudelleen.",
       "stale": "Kysymyksiä tai teemoja on lisätty tai poistettu sivun lataamisen jälkeen. Lataa sivu uudelleen järjestääksesi nykyisen listan.",
       "reload": "Lataa kysymykset uudelleen",
-      "leaveTitle": "Poistutaanko tallentamatta järjestystä?",
-      "leaveBody": "Uutta järjestystä ei ole tallennettu. Jos poistut, aiempi järjestys säilyy.",
-      "leaveConfirm": "Poistu tallentamatta"
+      "off": "Tyhjennä haku, suodattimet ja lajittelu, niin voit muuttaa järjestystä."
     },
     "fields": {
       "name": "Nimi",
@@ -480,9 +468,135 @@
         "unknownScope": "Yksi valituista kohteista ei ole enää olemassa. Lataa sivu uudelleen.",
         "rangeEmpty": "Pienimmän ja suurimman arvon on oltava eri.",
         "rankingIdsNotText": "Tärkeysjärjestyskysymys ei voi säilyttää näitä vaihtoehtoja: poista vaihtoehdot {positions} ja lisää ne uudelleen.",
-        "scaleFlat": "Anna vaihtoehdoille vähintään kaksi eri arvoa."
+        "scaleFlat": "Anna vaihtoehdoille vähintään kaksi eri arvoa.",
+        "scaleNotMonotonic": "Anna arvojen nousta tai laskea vaihtoehdosta seuraavaan."
       }
     },
-    "scopeFailed": "Vaaleja ja vaalipiirejä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen."
+    "scopeFailed": "Vaaleja ja vaalipiirejä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
+    "duplicate": {
+      "name": "{name} (kopio)",
+      "done": "Monistettu luonnokseksi alkuperäisen alle: {question}.",
+      "media": "Sen videota ja kuvaa ei kopioitu."
+    },
+    "search": "Nimi tai ulkoinen tunniste",
+    "scope": {
+      "all": "Ei rajattu",
+      "none": "Ei mitään: sen omilla ja teeman rajauksilla ei ole mitään yhteistä"
+    },
+    "bulk": {
+      "label": "Valittujen kysymysten toiminnot",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kysymys valittu",
+            "count=*": "{count} kysymystä valittu"
+          }
+        }
+      ],
+      "selectRow": "Valitse {name}",
+      "selectAll": "Valitse kaikki kysymykset",
+      "published": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kysymys julkaistu.",
+            "count=*": "{count} kysymystä julkaistu."
+          }
+        }
+      ],
+      "unpublished": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kysymyksen julkaisu peruttu.",
+            "count=*": "{count} kysymyksen julkaisu peruttu."
+          }
+        }
+      ],
+      "notReady": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 jää luonnokseksi: siitä puuttuu jotain.",
+            "count=*": "{count} jää luonnoksiksi: niistä puuttuu jotain."
+          }
+        }
+      ],
+      "failed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kysymystä ei voitu muuttaa. Lataa sivu uudelleen ja yritä uudestaan.",
+            "count=*": "{count} kysymystä ei voitu muuttaa. Lataa sivu uudelleen ja yritä uudestaan."
+          }
+        }
+      ],
+      "deleteTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Poistetaanko 1 kysymys?",
+            "count=*": "Poistetaanko {count} kysymystä?"
+          }
+        }
+      ],
+      "deleteConfirm": "Poista kysymykset",
+      "deleted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kysymys poistettu.",
+            "count=*": "{count} kysymystä poistettu."
+          }
+        }
+      ],
+      "deleteAnswers": "Myös niihin annetut vastaukset poistetaan, yhteensä {total}. Tätä ei voi perua."
+    },
+    "move": {
+      "title": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Siirrä kysymys teemaan",
+            "count=*": "Siirrä {count} kysymystä teemaan"
+          }
+        }
+      ],
+      "newCategory": "Uusi teema",
+      "newName": "Uuden teeman nimi",
+      "newHint": "Se lisätään luonnoksena: äänestäjät eivät näe sen kysymyksiä ennen kuin julkaiset sen.",
+      "create": "Luo ja siirrä",
+      "done": [
+        {
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kysymys siirretty teemaan {category}.",
+            "count=*": "{count} kysymystä siirretty teemaan {category}."
+          }
+        }
+      ],
+      "confirmTitle": "Siirretäänkö vastattuja kysymyksiä teemaan {category}?",
+      "confirmBody": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=1": "Kysymyksissä on 1 vastaus. Mielipidekysymyksiä käytetään vertailussa ja taustatietokysymyksiä ei, joten siirto muuttaa sitä, mihin äänestäjien tulokset perustuvat.",
+            "total=*": "Kysymyksissä on {total} vastausta. Mielipidekysymyksiä käytetään vertailussa ja taustatietokysymyksiä ei, joten siirto muuttaa sitä, mihin äänestäjien tulokset perustuvat."
+          }
+        }
+      ],
+      "confirm": "Siirrä"
+    }
   }
 }

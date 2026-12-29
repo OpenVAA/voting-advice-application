@@ -96,6 +96,7 @@ export type QuestionFormCode =
   | 'rangeEmpty'
   | 'rankingIdsNotText'
   | 'scaleFlat'
+  | 'scaleNotMonotonic'
   | 'unknownScope';
 
 /** One error of the form, with the values its message needs. */

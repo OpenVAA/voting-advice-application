@@ -14,7 +14,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
 - With `groups`, the rows are listed below the heading of their group, which folds them, selects them together and has its own actions.
 - With `drag`, a row or a group is moved by its handle, and a line shows where it would land, only where it may be dropped. A drag is for the pointer alone, so `actions` must offer the same moves.
 - With a pagination, a `Pagination` is rendered below the table, also when there are no rows.
-- With no rows and an `empty` snippet, the snippet is rendered in place of the table.
+- With no rows, no empty group to show and an `empty` snippet, the snippet is rendered in place of the table.
 
 ### Properties
 
@@ -32,7 +32,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
 - `drag`: `{ enabled, onDrop }`.
 - `columnsKey`: the key the choice of columns is kept under.
 - `pagination`: the properties of the `Pagination` below the table.
-- `empty`: rendered in place of the table when there are no rows.
+- `empty`: rendered in place of the table when it has nothing to show.
 - Any valid attributes of a `<div>` element, given to the region.
 
 ### Usage
@@ -254,7 +254,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
   {/if}
 {/snippet}
 
-{#if rows.length === 0 && empty}
+{#if entries.length === 0 && empty}
   {@render empty()}
 {:else}
   <!-- svelte-warning: accepted — a region that scrolls sideways must take focus so a keyboard user can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). -->
@@ -334,7 +334,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
             {@const ids = own!.filter(isSelectable).map(rowId)}
             <tr
               class={cn(index > 0 && '[&>*]:border-t-base-100 [&>*]:border-t-10', dragClassOf(key, index))}
-              data-entry
+              data-entry={key}
               data-testid={rowTestId && `${rowTestId}-group`}>
               {#if selection}
                 <td class={cn(BOX_CLASS, BAND_CLASS)}>
@@ -377,7 +377,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
             {@const isSelected = !!selection?.selected.has(key)}
             <tr
               class={cn(isSelected ? 'bg-primary/10' : 'hover:bg-base-200', dragClassOf(key, index))}
-              data-entry
+              data-entry={key}
               data-testid={rowTestId}>
               {#if selection}
                 <td class={cn(BOX_CLASS, LINE_CLASS)}>

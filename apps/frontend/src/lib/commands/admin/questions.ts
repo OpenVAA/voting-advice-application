@@ -119,8 +119,19 @@ export const QUESTION_COMMANDS = {
     programUse: { tool: false, reason: NOT_PREVIEWED }
   },
   reorderQuestions: {
-    description: 'Set the order of every question category and of the questions in each.',
-    payload: z.strictObject({ order: QuestionReorderPayloadSchema }),
+    description:
+      'Set the order of every question category and of the questions in each, and move questions between them.',
+    payload: z.strictObject({
+      order: QuestionReorderPayloadSchema,
+      moved: z.array(z.strictObject({ id: IdSchema, from: IdSchema })).default([]),
+      confirmed: ConfirmedSchema
+    }),
+    effect: 'change',
+    programUse: { tool: false, reason: NOT_PREVIEWED }
+  },
+  duplicateQuestion: {
+    description: 'Copy a question as a draft right below it, without its answers.',
+    payload: RowSchema,
     effect: 'change',
     programUse: { tool: false, reason: NOT_PREVIEWED }
   }

@@ -10,6 +10,7 @@ import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelt
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands, UNANSWERED } from '#lib/testing/fakeCommands.testUtils.ts';
+import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import { collectionListPage } from '../collectionListPage';
 import {
   NORTH,
@@ -29,6 +30,8 @@ import type { CollectionEditorProps } from './CollectionEditor.type';
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
+
+installResizeObserver();
 
 const mocks = vi.hoisted(() => ({
   track: vi.fn(),
@@ -119,11 +122,14 @@ describe('CollectionPage', () => {
     const headers = [...document.querySelectorAll('thead th')];
     expect(headers).toHaveLength(SAMPLES.columns.length);
     expect(headers[0].getAttribute('aria-sort')).toBe('ascending');
-    expect(headers[1].querySelector('a')?.getAttribute('href')).toBe('/admin/samples?sort=seats');
     const cells = [...document.querySelectorAll('tbody tr')].map((row) => row.textContent);
     expect(cells[1]).toContain('Birch');
     expect(cells[1]).toContain('South');
     expect(document.querySelector(`a[href="/admin/samples/${ROW_1}"]`)?.textContent).toBe('Birch');
+    headers[1].querySelector('button')!.focus();
+    await press('Enter');
+    const sorts = [...document.querySelectorAll('[role="dialog"] a')].map((link) => link.getAttribute('href'));
+    expect(sorts).toContain('/admin/samples?sort=seats');
     await expectNoAxeViolations(document.body);
   });
 

@@ -225,7 +225,7 @@ export type AdminTableProps<TRow> = SvelteHTMLElements['div'] & {
    */
   pagination?: PaginationProps;
   /**
-   * Rendered in place of the table when there are no rows.
+   * Rendered in place of the table when there are no rows and no empty group to show.
    */
   empty?: Snippet;
 };

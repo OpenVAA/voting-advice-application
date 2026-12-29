@@ -1,7 +1,7 @@
 {
   "adminApp.questions": {
     "title": "Froen",
-    "intro": "D’Froen, op déi d’Wieler äntweren, no Kategorie gruppéiert. Hei publizéiert, sortéiert a läscht Dir se.",
+    "intro": "D'Froen, op déi d'Wieler äntweren, no Kategorie gruppéiert.",
     "list": {
       "total": [
         {
@@ -33,15 +33,18 @@
     },
     "actions": {
       "addCategory": "Kategorie bäifügen",
-      "reorder": "Froen nei sortéieren"
+      "edit": "Änneren",
+      "duplicate": "Duplizéieren",
+      "moveUp": "Erop réckelen",
+      "moveDown": "Erof réckelen",
+      "move": "An eng Kategorie réckelen…",
+      "delete": "Läschen…",
+      "addHere": "Hei eng Fro derbäisetzen"
     },
     "filters": {
       "entityType": "Beäntwert vun",
       "categoryType": "Kategorietyp",
-      "status": "Publikatiounsstatus",
-      "statusVisible": "Fir d’Wieler siichtbar",
-      "statusHidden": "Fir d’Wieler verstoppt",
-      "statusDraft": "Entworf"
+      "status": "Publikatiounsstatus"
     },
     "entityTypes": {
       "candidate": "Kandidaten",
@@ -65,17 +68,12 @@
       "multipleChoiceCategorical": "Méi Wieler",
       "preferenceOrder": "Präferenzuerdnung"
     },
-    "table": {
-      "regionLabel": "Froen an {category}"
-    },
     "columns": {
-      "position": "#",
       "question": "Fro",
       "type": "Typ",
       "candidateAnswers": "Äntwerte vun de Kandidaten",
       "partyAnswers": "Äntwerte vun de Parteien",
-      "status": "Publikatiounsstatus",
-      "actions": "Aktiounen"
+      "status": "Publikatiounsstatus"
     },
     "question": {
       "untitled": "Fro ouni Titel",
@@ -101,17 +99,6 @@
     },
     "category": {
       "untitled": "Kategorie ouni Titel",
-      "meta": [
-        {
-          "declarations": ["input count", "input type", "input status"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "{type} · Keng Froen · {status}",
-            "count=1": "{type} · 1 Fro · {status}",
-            "count=*": "{type} · {count} Froen · {status}"
-          }
-        }
-      ],
       "empty": "An dëser Kategorie sinn nach keng Froen.",
       "edit": "Kategorie änneren",
       "publish": "Kategorie publizéieren",
@@ -148,7 +135,20 @@
         "tooLong": "Kierzt den Text: héchstens {max} Zeechen a all Sprooch.",
         "invalidType": "Wielt Meenung oder Hannergrondinformatioun.",
         "unknownScope": "E puer vun de gewielte Walen, Walbezierker oder Äntwerter gehéieren net zu dësem Projet. Luet d’Säit nei a wielt nach eng Kéier."
-      }
+      },
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Fro",
+            "count=*": "{count} Froen"
+          }
+        }
+      ],
+      "deleteAsk": "Kategorie läschen…",
+      "notEmpty": "Nëmmen eng eidel Kategorie ka geläscht ginn.",
+      "draftHint": "Hir Froe si fir d'Wieler verstoppt."
     },
     "publish": {
       "question": "Publizéieren",
@@ -245,24 +245,12 @@
       ]
     },
     "reorder": {
-      "instructions": "Zitt eng Zeil un hirem Grëff, oder benotzt Erop réckelen an Erof réckelen. D’Froe bleiwen an hirer eegener Kategorie. Späichert d’Reiefolleg, fir se unzewenden.",
-      "filtersActive": "Läscht d’Filteren, fir nei ze sortéieren: d’Reiefolleg betrëfft all Froen.",
-      "unchanged": "Nach näischt gouf geréckelt.",
-      "save": "Reiefolleg späicheren",
-      "discard": "Nei Reiefolleg verwerfen",
-      "moveCategoryUp": "Kategorie {category} erop réckelen",
-      "moveCategoryDown": "Kategorie {category} erof réckelen",
-      "moveQuestionUp": "{question} erop réckelen",
-      "moveQuestionDown": "{question} erof réckelen",
       "movedCategory": "Kategorie {category}: Positioun {position} vun {count}.",
       "movedQuestion": "{question}: Positioun {position} vun {count} an {category}.",
-      "saved": "Déi nei Reiefolleg ass gespäichert.",
-      "failed": "D’Reiefolleg konnt net gespäichert ginn, an déi vireg Reiefolleg ass onverännert. Probéiert nach eng Kéier, oder verwerft déi nei Reiefolleg, fir bei déi al zréckzegoen.",
+      "failed": "D'Reiefolleg konnt net gespäichert ginn an déi virdrun ass onverännert. Probéiert nach eng Kéier.",
       "stale": "Zënter dës Säit geluede gouf, goufe Froen oder Kategorien derbäigesat oder ewechgeholl. Luet nei, fir déi aktuell Lëscht ze sortéieren.",
       "reload": "Froen nei lueden",
-      "leaveTitle": "Ouni d’Reiefolleg ze späicheren erausgoen?",
-      "leaveBody": "Déi nei Reiefolleg gouf net gespäichert. Wann Dir erausgitt, bleift déi vireg Reiefolleg.",
-      "leaveConfirm": "Ouni Späicheren erausgoen"
+      "off": "Maacht d'Sich, d'Filteren an d'Sortéierung eidel, fir d'Reiefolleg z'änneren."
     },
     "fields": {
       "name": "Numm",
@@ -480,9 +468,135 @@
         "unknownScope": "Eent vun den ugehokten Elementer gëtt et net méi. Luet d’Säit nei.",
         "rangeEmpty": "De klengsten an de gréisste Wäert mussen ënnerschiddlech sinn.",
         "rankingIdsNotText": "Eng Fro mat Präferenzuerdnung kann dës Wielméiglechkeeten net behalen: läscht d’Wielméiglechkeeten {positions} a setzt se nei derbäi.",
-        "scaleFlat": "Gitt de Wielméiglechkeeten op d’mannst zwee verschidde Wäerter."
+        "scaleFlat": "Gitt de Wielméiglechkeeten op d’mannst zwee verschidde Wäerter.",
+        "scaleNotMonotonic": "Loosst d’Wäerter vun enger Wielméiglechkeet op déi nächst klammen oder falen."
       }
     },
-    "scopeFailed": "D’Walen an d’Walbezierker konnten net geluede ginn. Luet d’Säit nei, fir et nach eng Kéier ze probéieren."
+    "scopeFailed": "D’Walen an d’Walbezierker konnten net geluede ginn. Luet d’Säit nei, fir et nach eng Kéier ze probéieren.",
+    "duplicate": {
+      "name": "{name} (Kopie)",
+      "done": "Als Entworf ënner dem Original kopéiert: {question}.",
+      "media": "Säi Video a säi Bild goufen net kopéiert."
+    },
+    "search": "Numm oder extern ID",
+    "scope": {
+      "all": "Net limitéiert",
+      "none": "Keng: hir eege Limitten an déi vun hirer Kategorie hunn näischt gemeinsam"
+    },
+    "bulk": {
+      "label": "Aktiounen op déi ausgewielte Froen",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Fro ausgewielt",
+            "count=*": "{count} Froen ausgewielt"
+          }
+        }
+      ],
+      "selectRow": "{name} auswielen",
+      "selectAll": "All Froen auswielen",
+      "published": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Fro publizéiert.",
+            "count=*": "{count} Froe publizéiert."
+          }
+        }
+      ],
+      "unpublished": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "D'Publikatioun vun 1 Fro zréckgezunn.",
+            "count=*": "D'Publikatioun vun {count} Froen zréckgezunn."
+          }
+        }
+      ],
+      "notReady": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 bleift en Entworf: et feelt eppes dran.",
+            "count=*": "{count} bleiwen Entwërf: et feelt eppes dran."
+          }
+        }
+      ],
+      "failed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Fro konnt net geännert ginn. Luet d'Säit nei a probéiert nach eng Kéier.",
+            "count=*": "{count} Froe konnten net geännert ginn. Luet d'Säit nei a probéiert nach eng Kéier."
+          }
+        }
+      ],
+      "deleteTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Fro läschen?",
+            "count=*": "{count} Froe läschen?"
+          }
+        }
+      ],
+      "deleteConfirm": "Froe läschen",
+      "deleted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Fro geläscht.",
+            "count=*": "{count} Froe geläscht."
+          }
+        }
+      ],
+      "deleteAnswers": "D'Äntwerten dorop ginn och ewechgeholl, {total} am Ganzen. Dat kann net réckgängeg gemaach ginn."
+    },
+    "move": {
+      "title": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "D'Fro réckelen an",
+            "count=*": "{count} Froe réckelen an"
+          }
+        }
+      ],
+      "newCategory": "Nei Kategorie",
+      "newName": "Numm vun der neier Kategorie",
+      "newHint": "Si gëtt als Entworf derbäigesat: d'Wieler gesinn hir Froen eréischt, wann Dir se publizéiert.",
+      "create": "Uleeën a réckelen",
+      "done": [
+        {
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Fro an {category} geréckelt.",
+            "count=*": "{count} Froen an {category} geréckelt."
+          }
+        }
+      ],
+      "confirmTitle": "Beäntwert Froen an {category} réckelen?",
+      "confirmBody": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=1": "D'Froen hunn 1 Äntwert. Meenungsfroe ginn am Verglach benotzt an Froen zum Hannergrond net, dofir ännert d'Réckelen, op wat d'Resultater vun de Wieler baséieren.",
+            "total=*": "D'Froen hunn {total} Äntwerten. Meenungsfroe ginn am Verglach benotzt an Froen zum Hannergrond net, dofir ännert d'Réckelen, op wat d'Resultater vun de Wieler baséieren."
+          }
+        }
+      ],
+      "confirm": "Réckelen"
+    }
   }
 }

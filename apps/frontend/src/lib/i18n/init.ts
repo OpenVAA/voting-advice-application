@@ -5,7 +5,7 @@ import { getLocale, locales as paraglideLocales, setLocale } from '#lib/paraglid
 import { currentI18nScope } from './scope';
 
 export { clearOverrides, setOverrides } from './overrides';
-export { t } from './wrapper';
+export { t, tIn } from './wrapper';
 export { getLocale, setLocale };
 
 const { supportedLocales } = staticSettings;

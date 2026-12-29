@@ -438,7 +438,8 @@
       "unknown": "Seda väärtust ei saa importida.",
       "near_clear_token": "See lahter on peaaegu tühjendusmärk {token}. Salvestatud väärtuse eemaldamiseks kirjuta täpselt {token}, või kirjuta muu tekst.",
       "min_above_max": "Väikseim väärtus on suurimast suurem.",
-      "ranking_ids_not_text": "Järjestusküsimuse valikute tunnused peavad olema tekst."
+      "ranking_ids_not_text": "Järjestusküsimuse valikute tunnused peavad olema tekst.",
+      "scale_not_monotonic": "Skaala väärtused peavad igast valikust järgmiseni kas kasvama või kahanema."
     }
   }
 }

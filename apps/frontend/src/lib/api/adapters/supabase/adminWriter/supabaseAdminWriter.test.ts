@@ -1443,7 +1443,8 @@ describe('SupabaseAdminWriter', () => {
         expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_reorder_questions', {
           p_project_id: PROJECT_ID,
           p_order: ORDER,
-          p_order_keys: { categories: [], questions: [] }
+          p_order_keys: { categories: [], questions: [] },
+          p_moved: []
         });
         for (const [table, columns] of [
           ['question_categories', 'id, sort_order'],
@@ -1454,6 +1455,43 @@ describe('SupabaseAdminWriter', () => {
           expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
           expect(chain.order.mock.calls).toEqual([['sort_order', { nullsFirst: false }], ['id']]);
         }
+      });
+
+      it('keys a question that moves to another category among its new siblings, and says where it was', async () => {
+        storeKeys(
+          [
+            { id: C1, sort_order: 0 },
+            { id: C2, sort_order: 1 }
+          ],
+          [
+            { id: Q1, category_id: C1, sort_order: 0 },
+            { id: Q2, category_id: C2, sort_order: 1 },
+            { id: Q3, category_id: C2, sort_order: 2 }
+          ]
+        );
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+        const moved = [{ id: Q1, from: C1 }];
+        await writer.reorderQuestions(
+          [
+            { category_id: C1, question_ids: [] },
+            { category_id: C2, question_ids: [Q2, Q1, Q3] }
+          ],
+          { moved }
+        );
+        expect(keysSent(0)).toEqual({ categories: [], questions: [{ id: Q1, sort_order: 1.5 }] });
+        expect(mockSupabase.rpc.mock.calls[0][1]).toMatchObject({ p_moved: moved });
+      });
+
+      it('states the confirmation in a header, and answers an unconfirmed move as such', async () => {
+        storeKeys([{ id: CATEGORY_ID, sort_order: 0 }], [{ id: QUESTION_ID, category_id: CATEGORY_ID, sort_order: 0 }]);
+        const setHeader = vi.fn();
+        mockSupabase.rpc.mockReturnValueOnce(
+          Object.assign(Promise.resolve({ data: null, error: null }), { setHeader })
+        );
+        await expect(writer.reorderQuestions(ORDER, { confirmed: true })).resolves.toEqual({ type: 'saved' });
+        expect(setHeader).toHaveBeenCalledExactlyOnceWith('x-openvaa-confirm', 'answers');
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: 'OV020', message: 'x' } });
+        await expect(writer.reorderQuestions(ORDER)).resolves.toEqual({ type: 'unconfirmed' });
       });
 
       it('sends one question key, and no category key, when one question moves within its category', async () => {
@@ -2090,6 +2128,22 @@ describe('SupabaseAdminWriter', () => {
       });
 
       describe('createQuestion', () => {
+        it('places a copy between the question it was made of and the next one, and else last', async () => {
+          const Q2 = '44444444-4444-4444-8444-444444444442';
+          mockSupabase._mockResponses.question_categories = { data: [{ id: CATEGORY_ID, sort_order: 0 }], error: null };
+          mockSupabase._mockResponses.questions = {
+            data: [
+              { id: QUESTION_ID, category_id: CATEGORY_ID, sort_order: 1 },
+              { id: Q2, category_id: CATEGORY_ID, sort_order: 2 }
+            ],
+            error: null
+          };
+          const created = { data: { id: Q2 }, error: null };
+          mockSupabase._inserts.questions = [created, created];
+          for (const after of [QUESTION_ID, Q2]) await writer.createQuestion({ ...FIELDS }, { after });
+          expect(insertPayloadsFor(mockSupabase, 'questions').map(({ sort_order }) => sort_order)).toEqual([1.5, 3]);
+        });
+
         it('inserts a draft, last in its category, with a generated external id and the project', async () => {
           mockSupabase._mockResponses.questions = { data: [{ sort_order: 4.5 }], error: null };
           mockSupabase._inserts.questions = [{ data: { id: QUESTION_ID }, error: null }];

@@ -120,6 +120,7 @@ import type {
   QuestionCategoryFields,
   QuestionCategoryReadOutcome,
   QuestionInterchangeRowsOutcome,
+  QuestionMove,
   QuestionReadOutcome,
   QuestionsAndCategoriesOutcome,
   ReorderQuestionsOutcome,
@@ -972,11 +973,36 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
     return { type: 'failure' };
   }
 
+  /**
+   * The order key that places a new question right after another of its category, or after all of them when that one is not there or no key fits below it.
+   * @param categoryId - The category.
+   * @param after - The question to place it after.
+   */
+  async #sortOrderAfter(categoryId: string, after: string): Promise<NextSortOrderOutcome> {
+    const read = async () => {
+      const stored = await this.#readOrderKeys();
+      return stored?.questions.filter((row) => row.category_id === categoryId);
+    };
+    let siblings = await read();
+    if (siblings?.some(({ sort_order }) => sort_order === null)) {
+      const keyed = await this.#keyUnkeyedSiblings(categoryId);
+      if (keyed.type === 'failure') return keyed;
+      siblings = await read();
+    }
+    if (!siblings) return { type: 'failure' };
+    const at = siblings.findIndex(({ id }) => id === after);
+    const key = at < 0 ? undefined : orderKeyBetween(siblings[at].sort_order, siblings[at + 1]?.sort_order);
+    return key === undefined ? this.nextSortOrder(categoryId) : { type: 'success', sortOrder: key };
+  }
+
   /** Only the columns of {@link QUESTION_FIELD_KEYS} are taken from `fields`. */
-  async createQuestion(fields: AdminQuestionFields): Promise<CreateQuestionOutcome> {
+  async createQuestion(
+    fields: AdminQuestionFields,
+    { after }: { after?: string } = {}
+  ): Promise<CreateQuestionOutcome> {
     const { category_id: categoryId, type } = fields;
     if (!categoryId || !type) return { type: 'invalid' };
-    const next = await this.nextSortOrder(categoryId);
+    const next = await (after ? this.#sortOrderAfter(categoryId, after) : this.nextSortOrder(categoryId));
     if (next.type === 'failure') return next;
     for (let attempt = 0; attempt < 2; attempt++) {
       const { data, error } = await this.scopedFrom('questions')
@@ -1042,17 +1068,23 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
   }
 
   /** The stored keys are read first, and each sibling list (the categories, and each category's questions) is diffed with `orderKeyMoves`, so only the rows that move are sent a new key. A list whose ids differ from the stored ones is sent without keys, and the function refuses the call as stale. On a stale refusal the keys are read and diffed again and the call is made once more. */
-  async reorderQuestions(order: QuestionReorderPayload): Promise<ReorderQuestionsOutcome> {
+  async reorderQuestions(
+    order: QuestionReorderPayload,
+    { moved = [], confirmed = false }: { moved?: ReadonlyArray<QuestionMove>; confirmed?: boolean } = {}
+  ): Promise<ReorderQuestionsOutcome> {
     let error: { code?: string } | null = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       const stored = await this.#readOrderKeys();
       if (!stored) return { type: 'failure' };
       try {
-        ({ error } = await this.supabase.rpc('admin_reorder_questions', {
+        const write = this.supabase.rpc('admin_reorder_questions', {
           p_project_id: this.projectId,
           p_order: order,
-          p_order_keys: arrangementKeyMoves(order, stored)
-        }));
+          p_order_keys: arrangementKeyMoves(order, stored, moved),
+          p_moved: [...moved]
+        });
+        if (confirmed) write.setHeader(...CONFIRM_ANSWER_CHANGE);
+        ({ error } = await write);
       } catch {
         reportRpcFailure('admin_reorder_questions', 'threw');
         return { type: 'failure' };
@@ -1061,6 +1093,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
       if (!isRefusal(error, 'questionSetChanged')) break;
     }
     if (!error) return { type: 'saved' };
+    if (isRefusal(error, 'unconfirmed')) return { type: 'unconfirmed' };
     const refusal = rpcRefusalOf(error, ['questionSetChanged', 'forbidden', 'invalid']);
     if (refusal.type === 'failure') reportRpcFailure('admin_reorder_questions', error.code);
     return refusal;
@@ -1252,18 +1285,24 @@ type StoredOrderKeys = {
  * The new keys of the rows an order moves, one sibling list at a time: the categories, and each category's questions. A list whose ids are not exactly the stored ones, or a category the order names twice, contributes no key, so the function refuses the order as stale.
  * @param order - The arranged categories, each with its questions.
  * @param stored - The stored keys.
+ * @param moved - The questions the order puts in another category. Each is a row without a key among its new siblings.
  * @returns The `p_order_keys` argument of `admin_reorder_questions`.
  */
 function arrangementKeyMoves(
   order: QuestionReorderPayload,
-  stored: StoredOrderKeys
+  stored: StoredOrderKeys,
+  moved: ReadonlyArray<QuestionMove>
 ): { categories: Array<OrderKeyMove>; questions: Array<OrderKeyMove> } {
   const categoryIds = order.map((entry) => entry.category_id);
   const categories = sameIds(stored.categories, categoryIds) ? orderKeyMoves(stored.categories, categoryIds) : [];
   const repeated = categoryIds.filter((id, index) => categoryIds.indexOf(id) !== index);
+  const movedIds = new Set(moved.map(({ id }) => id));
   const questions = order.flatMap((entry) => {
     if (repeated.includes(entry.category_id)) return [];
-    const siblings = stored.questions.filter((row) => row.category_id === entry.category_id);
+    const siblings = stored.questions.flatMap((row) => {
+      if (!movedIds.has(row.id)) return row.category_id === entry.category_id ? [row] : [];
+      return entry.question_ids.includes(row.id) ? [{ ...row, sort_order: null }] : [];
+    });
     return sameIds(siblings, entry.question_ids) ? orderKeyMoves(siblings, entry.question_ids) : [];
   });
   return { categories, questions };

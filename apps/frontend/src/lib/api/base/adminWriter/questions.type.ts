@@ -112,11 +112,12 @@ export interface QuestionAdminWriter {
    */
   nextSortOrder(categoryId: string | null): Promise<NextSortOrderOutcome>;
   /**
-   * Create a question in the project: a draft, placed after every question of its category (see {@link nextSortOrder}), with a generated external id.
+   * Create a question in the project: a draft with a generated external id.
    * @param fields - The question's editable fields; `category_id` and `type` are required.
+   * @param options.after - The question of the same category to place it right after. @default the last one (see {@link nextSortOrder})
    * @returns The new question's id; `forbidden`; `invalid` for no category or type or a value the database does not take; or a failure.
    */
-  createQuestion(fields: AdminQuestionFields): Promise<CreateQuestionOutcome>;
+  createQuestion(fields: AdminQuestionFields, options?: { after?: string }): Promise<CreateQuestionOutcome>;
   /**
    * Set fields of a question, while it still holds the version it was read with. The draft flag, the external id and the id are never written.
    * @param id - The question.
@@ -146,9 +147,14 @@ export interface QuestionAdminWriter {
   /**
    * Store a new order of the project's categories and of every category's questions: all of it, or nothing. An order built from a view whose set is unchanged still lands after a concurrent reorder.
    * @param order - Every category of the project in its new order, each with every one of its questions' ids in their new order.
-   * @returns `saved`; `stale` when the order does not name exactly the stored categories and questions; `forbidden`; `invalid`; or a failure.
+   * @param options.moved - The questions that the order puts in another category, each with the category it is moved from. @default none
+   * @param options.confirmed - Whether the person confirmed that a move alters what stored answers mean. @default false
+   * @returns `saved`; `stale` when the order and the moves do not name exactly the stored categories and questions; `unconfirmed`; `forbidden`; `invalid`; or a failure.
    */
-  reorderQuestions(order: QuestionReorderPayload): Promise<ReorderQuestionsOutcome>;
+  reorderQuestions(
+    order: QuestionReorderPayload,
+    options?: { moved?: ReadonlyArray<QuestionMove>; confirmed?: boolean }
+  ): Promise<ReorderQuestionsOutcome>;
 }
 
 /** The outcome of reading every category and question of the project, drafts included, each list in its stored order. */
@@ -247,5 +253,8 @@ export type SaveQuestionOutcome =
 /** The outcome of deleting a question category. `inUse`: questions still belong to it. */
 export type DeleteCategoryOutcome = DeleteOutcome | { type: 'inUse' };
 
-/** The outcome of storing a new question order: `stale` when the categories or questions changed since the order was made. */
-export type ReorderQuestionsOutcome = { type: 'saved' } | { type: 'stale' } | AdminRefusal;
+/** A question that changes category, and the id of the category it is moved from. */
+export type QuestionMove = { id: string; from: string };
+
+/** The outcome of storing a new question order: `stale` when the categories or questions changed since the order was made, `unconfirmed` when a move alters what stored answers mean. */
+export type ReorderQuestionsOutcome = { type: 'saved' } | { type: 'stale' } | { type: 'unconfirmed' } | AdminRefusal;

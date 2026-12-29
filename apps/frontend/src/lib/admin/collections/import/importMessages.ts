@@ -207,6 +207,7 @@ const ISSUE_PARAMS: Readonly<Record<InterchangeErrorCode, ParamsOf<ImportIssue>>
   invalid_selection_bounds: NONE,
   missing_normalizable_value: NONE,
   zero_value_range: NONE,
+  scale_not_monotonic: NONE,
   missing_external_id: (issue, ctx) => ({ item: itemName(issue.path, ctx) }),
   unresolved_reference: (issue) => ({ id: param(issue, 'id') }),
   image_omitted: NONE,

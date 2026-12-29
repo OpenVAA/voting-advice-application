@@ -7,11 +7,12 @@ import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
  */
 
 vi.mock('#lib/paraglide/messages.js', () => ({
-  'test.greeting': (i?: Record<string, unknown>) => `Hello ${i?.name}!`,
+  'test.greeting': (i?: Record<string, unknown>, options?: { locale: string }) =>
+    `${options?.locale === 'fi' ? 'Hei' : 'Hello'} ${i?.name}!`,
   'test.selector': (i?: Record<string, unknown>) => (i?.kind === 'a' ? 'A' : 'other')
 }));
 
-const { t } = await import('../wrapper');
+const { t, tIn } = await import('../wrapper');
 
 const GREETING = 'test.greeting' as TranslationKey;
 const SELECTOR = 'test.selector' as TranslationKey;
@@ -35,5 +36,12 @@ describe('t() over a compiled message', () => {
 
   test('reaches the catch-all variant of a selector with no parameters', () => {
     expect(t(SELECTOR)).toBe('other');
+  });
+});
+
+describe('tIn() over a compiled message', () => {
+  test("renders the message of the language given, and the page's for one the catalog lacks", () => {
+    expect(tIn(GREETING, { name: 'Aino' }, 'fi')).toBe('Hei Aino!');
+    expect(tIn(GREETING, { name: 'Aino' }, 'xx')).toBe('Hello Aino!');
   });
 });

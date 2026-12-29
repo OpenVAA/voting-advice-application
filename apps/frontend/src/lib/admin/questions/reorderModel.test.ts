@@ -1,14 +1,6 @@
 import { QuestionReorderPayloadSchema } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import {
-  arrangementOf,
-  isUnchanged,
-  moveCategory,
-  moveCategoryBy,
-  moveQuestion,
-  moveQuestionBy,
-  toReorderPayload
-} from './reorderModel';
+import { arrangementOf, categoryMoves, moveCategory, placeQuestions, toReorderPayload } from './reorderModel';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { Arrangement } from './reorderModel';
 
@@ -99,20 +91,12 @@ describe('arrangementOf', () => {
   });
 });
 
-describe('moveCategory and moveCategoryBy', () => {
+describe('moveCategory', () => {
   it('moves the second category first', () => {
     const a = stored();
-    const moved = moveCategoryBy(a, catId(2), -1);
+    const moved = moveCategory(a, catId(2), 0);
     expect(moved?.categories.map((c) => c.id)).toEqual([catId(2), catId(1), catId(3)]);
     expect(a.categories.map((c) => c.id)).toEqual([catId(1), catId(2), catId(3)]);
-  });
-
-  it('refuses a move up from the first position', () => {
-    expect(moveCategoryBy(stored(), catId(1), -1)).toBeNull();
-  });
-
-  it('refuses a move down from the last position', () => {
-    expect(moveCategoryBy(stored(), catId(3), 1)).toBeNull();
   });
 
   it('refuses an index past the end, a negative index and a no-op', () => {
@@ -124,7 +108,6 @@ describe('moveCategory and moveCategoryBy', () => {
 
   it('refuses an absent category id', () => {
     expect(moveCategory(stored(), catId(9), 0)).toBeNull();
-    expect(moveCategoryBy(stored(), qId(1), 1)).toBeNull();
   });
 
   it('moves a category to an index, carrying its questions', () => {
@@ -137,54 +120,46 @@ describe('moveCategory and moveCategoryBy', () => {
   });
 });
 
-describe('moveQuestion and moveQuestionBy', () => {
-  it('moves a question within its category only', () => {
+describe('placeQuestions', () => {
+  it('moves a question within its category', () => {
     const a = stored();
-    const moved = moveQuestionBy(a, catId(1), qId(3), -1);
-    expect(moved?.categories[0].questionIds).toEqual([qId(1), qId(3), qId(2)]);
-    expect(moved?.categories[1]).toBe(a.categories[1]);
+    expect(placeQuestions(a, [qId(3)], catId(1), 1)?.categories[0].questionIds).toEqual([qId(1), qId(3), qId(2)]);
+    expect(placeQuestions(a, [qId(1)], catId(1), 2)?.categories[0].questionIds).toEqual([qId(2), qId(3), qId(1)]);
     expect(a.categories[0].questionIds).toEqual([qId(1), qId(2), qId(3)]);
   });
 
-  it('moves a question to an index', () => {
-    expect(moveQuestion(stored(), catId(1), qId(1), 2)?.categories[0].questionIds).toEqual([qId(2), qId(3), qId(1)]);
+  it('moves several to a place in another category, in the order they are in', () => {
+    const moved = placeQuestions(stored(), [qId(3), qId(1)], catId(2), 0);
+    expect(moved?.categories.map(({ questionIds }) => questionIds)).toEqual([[qId(2)], [qId(1), qId(3), qId(4)], []]);
   });
 
-  it('refuses a question of another category', () => {
-    expect(moveQuestion(stored(), catId(2), qId(1), 0)).toBeNull();
-    expect(moveQuestionBy(stored(), catId(1), qId(4), -1)).toBeNull();
+  it('moves to the end when no place is given', () => {
+    const moved = placeQuestions(stored(), [qId(1)], catId(2));
+    expect(moved?.categories[1].questionIds).toEqual([qId(4), qId(1)]);
   });
 
-  it('refuses an absent category, an out-of-range target and a no-op', () => {
-    const a = stored();
-    expect(moveQuestion(a, catId(9), qId(1), 0)).toBeNull();
-    expect(moveQuestionBy(a, catId(1), qId(1), -1)).toBeNull();
-    expect(moveQuestionBy(a, catId(1), qId(3), 1)).toBeNull();
-    expect(moveQuestion(a, catId(1), qId(2), 1)).toBeNull();
-    expect(moveQuestion(a, catId(1), qId(2), 3)).toBeNull();
+  it('refuses an absent question or category, and a move that changes nothing', () => {
+    expect(placeQuestions(stored(), [qId(9)], catId(2))).toBeNull();
+    expect(placeQuestions(stored(), [qId(1)], catId(9))).toBeNull();
+    expect(placeQuestions(stored(), [qId(2)], catId(1), 1)).toBeNull();
+    expect(placeQuestions(stored(), [qId(4)], catId(2))).toBeNull();
   });
 });
 
-describe('isUnchanged', () => {
-  it('is true for the stored order, false after a move and true again after its inverse', () => {
-    const base = stored();
-    const again = arrangementOf(
-      [category(1), category(2), category(3)],
-      [question(1, 1), question(2, 1), question(3, 1), question(4, 2)]
-    );
-    expect(isUnchanged(again, base)).toBe(true);
-    const moved = moveQuestionBy(base, catId(1), qId(2), 1)!;
-    expect(isUnchanged(moved, base)).toBe(false);
-    expect(isUnchanged(moveQuestionBy(moved, catId(1), qId(2), -1)!, base)).toBe(true);
-    const movedCategory = moveCategoryBy(base, catId(3), -1)!;
-    expect(isUnchanged(movedCategory, base)).toBe(false);
-    expect(isUnchanged(moveCategoryBy(movedCategory, catId(3), 1)!, base)).toBe(true);
+describe('categoryMoves', () => {
+  it('names each question in another category than it is stored in, with that category', () => {
+    const questions = [question(3, 1), question(4, 2), question(1, 1), question(2, 1)];
+    expect(categoryMoves(stored(), questions)).toEqual([]);
+    expect(categoryMoves(placeQuestions(stored(), [qId(1), qId(4)], catId(3))!, questions)).toEqual([
+      { id: qId(1), from: catId(1) },
+      { id: qId(4), from: catId(2) }
+    ]);
   });
 });
 
 describe('toReorderPayload', () => {
   it('lists every category and every question id once, in arrangement order', () => {
-    const a = moveCategoryBy(moveQuestionBy(stored(), catId(1), qId(1), 1)!, catId(2), -1)!;
+    const a = moveCategory(placeQuestions(stored(), [qId(1)], catId(1), 1)!, catId(2), 0)!;
     const payload = toReorderPayload(a);
     expect(payload).toEqual([
       { category_id: catId(2), question_ids: [qId(4)] },

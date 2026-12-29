@@ -5,7 +5,13 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runTestCommand } from '#lib/testing/adminCommands.testUtils.ts';
+import type * as I18n from '#lib/i18n/index.ts';
 import type { AdminCommandName } from './index';
+
+vi.mock('#lib/i18n/index.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof I18n>()),
+  tIn: (_key: string, { name }: { name: string }, locale: string) => `${name} (copy, ${locale})`
+}));
 
 const { projectLocales } = await import('#lib/admin/utils/localeNames.ts');
 const { inProject } = await import('#lib/server/i18n/requestScope.testUtils.ts');
@@ -247,7 +253,19 @@ describe('reordering', () => {
   it('saves the order given', async () => {
     writer.reorderQuestions.mockResolvedValue({ type: 'saved' });
     expect(await run('reorderQuestions', { order: ORDER })).toMatchObject({ data: { type: 'reordered' } });
-    expect(writer.reorderQuestions).toHaveBeenCalledExactlyOnceWith(ORDER);
+    expect(writer.reorderQuestions).toHaveBeenCalledExactlyOnceWith(ORDER, { moved: [], confirmed: false });
+  });
+
+  it('asks before a move that changes what stored answers are used for, naming their number', async () => {
+    writer.reorderQuestions.mockResolvedValue({ type: 'unconfirmed' });
+    const moved = [{ id: QUESTION_ID, from: CATEGORY_ID }];
+    expect(await run('reorderQuestions', { order: ORDER, moved })).toMatchObject({
+      status: 409,
+      data: { type: 'confirm', total: 4 }
+    });
+    writer.reorderQuestions.mockResolvedValue({ type: 'saved' });
+    await run('reorderQuestions', { order: ORDER, moved, confirmed: true });
+    expect(writer.reorderQuestions).toHaveBeenLastCalledWith(ORDER, { moved, confirmed: true });
   });
 
   it.each([
@@ -258,6 +276,28 @@ describe('reordering', () => {
   ])('answers %s with %i', async (type, status) => {
     writer.reorderQuestions.mockResolvedValue({ type });
     expect(await run('reorderQuestions', { order: ORDER })).toMatchObject({ type: 'failure', status });
+  });
+});
+
+describe('duplicating a question', () => {
+  it('stores a copy after the question, and says when its media was left out', async () => {
+    const stored = { id: QUESTION_ID, name: { en: 'Tax' }, type: 'text', custom_data: { hero: {}, placeholder: 'x' } };
+    writer.getQuestion.mockResolvedValue({ ...questionRead(), question: stored });
+    writer.createQuestion.mockResolvedValue({ type: 'created', id: OTHER_QUESTION_ID });
+    expect(await run('duplicateQuestion', { id: QUESTION_ID })).toMatchObject({
+      data: { type: 'created', id: OTHER_QUESTION_ID, isMediaLeftOut: true }
+    });
+    expect(writer.createQuestion).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ name: { en: 'Tax (copy, en)' }, custom_data: { placeholder: 'x' } }),
+      { after: QUESTION_ID }
+    );
+  });
+
+  it('answers what the read and the write refuse', async () => {
+    writer.getQuestion.mockResolvedValueOnce({ type: 'not-found' });
+    expect(await run('duplicateQuestion', { id: QUESTION_ID })).toMatchObject({ type: 'failure', status: 404 });
+    writer.createQuestion.mockResolvedValue({ type: 'forbidden' });
+    expect(await run('duplicateQuestion', { id: QUESTION_ID })).toMatchObject({ type: 'failure', status: 403 });
   });
 });
 

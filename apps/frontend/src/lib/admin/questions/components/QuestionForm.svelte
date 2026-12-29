@@ -43,10 +43,17 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EditorForm } from '#lib/admin/components/editorForm/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { IconText } from '#lib/admin/components/iconText/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { newChoiceId } from '#lib/admin/questions/choiceId.ts';
-  import { CATEGORY_TYPE_KEYS, categoryTitle, QUESTION_TYPE_KEYS } from '#lib/admin/questions/labels.ts';
+  import {
+    CATEGORY_TYPE_KEYS,
+    categoryTitle,
+    QUESTION_TYPE_KEYS,
+    STATUS_ICONS,
+    STATUS_KEYS
+  } from '#lib/admin/questions/labels.ts';
   import { effectiveStatus } from '#lib/admin/questions/listModel.ts';
   import {
     CHOICE_TYPES,
@@ -69,7 +76,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { isBlankText } from '#lib/utils/localizedText.ts';
   import ChoiceEditor from './ChoiceEditor.svelte';
-  import QuestionStatus from './QuestionStatus.svelte';
   import ScopeFields from './ScopeFields.svelte';
   import SemanticChanges from './SemanticChanges.svelte';
   import TypeSettings from './TypeSettings.svelte';
@@ -372,7 +378,8 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       default: {
         const first = model.choices[0];
         if (!first) return `${IDS.choices}-choice-add`;
-        return error.code === 'scaleFlat' && model.type === 'singleChoiceOrdinal'
+        return (error.code === 'scaleFlat' || error.code === 'scaleNotMonotonic') &&
+          model.type === 'singleChoiceOrdinal'
           ? choiceValueControl(first.key)
           : choiceLabelControl(first.key);
       }
@@ -573,7 +580,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     <dl class="rounded-box bg-base-200 p-md gap-md grid" data-testid="admin-question-editor-summary">
       <div class="gap-xs flex flex-col">
         <dt class="font-bold">{t('adminApp.questions.editor.summary.status')}</dt>
-        <dd><QuestionStatus status={storedStatus} reasons={[]} id="{uid}-status-readiness" /></dd>
+        <dd><IconText icon={STATUS_ICONS[storedStatus]} text={t(STATUS_KEYS[storedStatus])} mode="full" /></dd>
       </div>
       <div class="gap-xs flex flex-col">
         <dt class="font-bold">{t('adminApp.questions.editor.summary.answers')}</dt>

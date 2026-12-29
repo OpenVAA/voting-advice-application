@@ -19,10 +19,11 @@ import type { QuestionSafetyCode } from '#lib/admin/questions/questionSafety.ts'
  * The question import's planner: the shared planner over the question format, with the rules of categories and questions.
  */
 
-/** The voter-safety codes as plan issue codes; a choice without a value, an empty range and a flat scale are the interchange codes for them. */
+/** The voter-safety codes as plan issue codes; a choice without a value, an empty range, a flat scale and one in no order are the interchange codes for them. */
 const SAFETY_CODES: Record<QuestionSafetyCode, ImportIssue['code']> = {
   rangeEmpty: 'zero_value_range',
   scaleFlat: 'zero_value_range',
+  scaleNotMonotonic: 'scale_not_monotonic',
   minAboveMax: 'min_above_max',
   rankingIdsNotText: 'ranking_ids_not_text',
   choiceValueMissing: 'missing_normalizable_value'

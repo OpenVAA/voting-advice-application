@@ -154,6 +154,23 @@ export function uuidKey(): ListKey<string> {
 }
 
 /**
+ * A key that holds several values of another key, written with commas between; not set when none is known.
+ * @param key - The key of one value.
+ * @returns The key.
+ */
+export function severalKey<TValue>(key: ListKey<TValue>): ListKey<Array<TValue>> {
+  return {
+    default: undefined,
+    parse(text) {
+      const values = new Set(text.split(',').map((value) => key.parse(value)));
+      values.delete(undefined);
+      return values.size ? [...(values as Set<TValue>)] : undefined;
+    },
+    format: (values) => values.map((value) => key.format(value)).join(',')
+  };
+}
+
+/**
  * A key of a search text, trimmed and cut to the length the server accepts; a blank one is not set.
  * @returns The key.
  */

@@ -1,7 +1,7 @@
 {
   "adminApp.questions": {
     "title": "Spørgsmål",
-    "intro": "De spørgsmål, vælgerne besvarer, grupperet efter kategori. Her kan du udgive, ordne og slette dem.",
+    "intro": "De spørgsmål, vælgerne svarer på, grupperet efter kategori.",
     "list": {
       "total": [
         {
@@ -33,15 +33,18 @@
     },
     "actions": {
       "addCategory": "Tilføj kategori",
-      "reorder": "Omarranger spørgsmål"
+      "edit": "Rediger",
+      "duplicate": "Dupliker",
+      "moveUp": "Flyt op",
+      "moveDown": "Flyt ned",
+      "move": "Flyt til en kategori…",
+      "delete": "Slet…",
+      "addHere": "Tilføj et spørgsmål her"
     },
     "filters": {
       "entityType": "Besvares af",
       "categoryType": "Kategoritype",
-      "status": "Publiceringsstatus",
-      "statusVisible": "Synlig for vælgerne",
-      "statusHidden": "Skjult for vælgerne",
-      "statusDraft": "Kladde"
+      "status": "Publiceringsstatus"
     },
     "entityTypes": {
       "candidate": "Kandidater",
@@ -65,17 +68,12 @@
       "multipleChoiceCategorical": "Flere valg",
       "preferenceOrder": "Prioriteret rækkefølge"
     },
-    "table": {
-      "regionLabel": "Spørgsmål i {category}"
-    },
     "columns": {
-      "position": "#",
       "question": "Spørgsmål",
       "type": "Spørgsmålstype",
       "candidateAnswers": "Kandidaternes svar",
       "partyAnswers": "Partiernes svar",
-      "status": "Publiceringsstatus",
-      "actions": "Handlinger"
+      "status": "Publiceringsstatus"
     },
     "question": {
       "untitled": "Unavngivet spørgsmål",
@@ -101,17 +99,6 @@
     },
     "category": {
       "untitled": "Unavngivet kategori",
-      "meta": [
-        {
-          "declarations": ["input count", "input type", "input status"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "{type} · Ingen spørgsmål · {status}",
-            "count=1": "{type} · 1 spørgsmål · {status}",
-            "count=*": "{type} · {count} spørgsmål · {status}"
-          }
-        }
-      ],
       "empty": "Der er endnu ingen spørgsmål i denne kategori.",
       "edit": "Rediger kategori",
       "publish": "Udgiv kategori",
@@ -148,7 +135,20 @@
         "tooLong": "Gør teksten kortere: højst {max} tegn på hvert sprog.",
         "invalidType": "Vælg Holdning eller Baggrundsoplysninger.",
         "unknownScope": "Nogle af de valgte valg, valgkredse eller besvarere hører ikke til dette projekt. Genindlæs siden, og vælg igen."
-      }
+      },
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 spørgsmål",
+            "count=*": "{count} spørgsmål"
+          }
+        }
+      ],
+      "deleteAsk": "Slet kategorien…",
+      "notEmpty": "Kun en tom kategori kan slettes.",
+      "draftHint": "Dens spørgsmål er skjult for vælgerne."
     },
     "publish": {
       "question": "Udgiv",
@@ -245,24 +245,12 @@
       ]
     },
     "reorder": {
-      "instructions": "Træk en række i dens håndtag, eller brug Flyt op og Flyt ned. Spørgsmål flyttes inden for deres egen kategori. Gem rækkefølgen for at anvende den.",
-      "filtersActive": "Ryd filtrene for at omarrangere: rækkefølgen omfatter alle spørgsmål.",
-      "unchanged": "Intet er flyttet endnu.",
-      "save": "Gem rækkefølge",
-      "discard": "Kassér ny rækkefølge",
-      "moveCategoryUp": "Flyt kategorien {category} op",
-      "moveCategoryDown": "Flyt kategorien {category} ned",
-      "moveQuestionUp": "Flyt {question} op",
-      "moveQuestionDown": "Flyt {question} ned",
       "movedCategory": "Kategorien {category}: plads {position} af {count}.",
       "movedQuestion": "{question}: plads {position} af {count} i {category}.",
-      "saved": "Den nye rækkefølge er gemt.",
-      "failed": "Rækkefølgen kunne ikke gemmes, og den tidligere rækkefølge er uændret. Prøv igen, eller kassér den nye rækkefølge for at vende tilbage til den.",
+      "failed": "Rækkefølgen kunne ikke gemmes, og den tidligere rækkefølge er uændret. Prøv igen.",
       "stale": "Der er tilføjet eller fjernet spørgsmål eller kategorier, siden siden blev indlæst. Genindlæs for at omarrangere den aktuelle liste.",
       "reload": "Genindlæs spørgsmål",
-      "leaveTitle": "Forlad uden at gemme rækkefølgen?",
-      "leaveBody": "Den nye rækkefølge er ikke gemt. Hvis du forlader siden, bevares den tidligere rækkefølge.",
-      "leaveConfirm": "Forlad uden at gemme"
+      "off": "Ryd søgningen, filtrene og sorteringen for at ændre rækkefølgen."
     },
     "fields": {
       "name": "Navn",
@@ -480,9 +468,135 @@
         "unknownScope": "Et af de markerede elementer findes ikke længere. Genindlæs siden.",
         "rangeEmpty": "Laveste og højeste værdi skal være forskellige.",
         "rankingIdsNotText": "Et spørgsmål med prioriteret rækkefølge kan ikke beholde disse valgmuligheder: fjern valgmulighed {positions} og tilføj dem igen.",
-        "scaleFlat": "Giv valgmulighederne mindst to forskellige værdier."
+        "scaleFlat": "Giv valgmulighederne mindst to forskellige værdier.",
+        "scaleNotMonotonic": "Lad værdierne stige, eller falde, fra hver valgmulighed til den næste."
       }
     },
-    "scopeFailed": "Valgene og valgkredsene kunne ikke indlæses. Genindlæs siden for at prøve igen."
+    "scopeFailed": "Valgene og valgkredsene kunne ikke indlæses. Genindlæs siden for at prøve igen.",
+    "duplicate": {
+      "name": "{name} (kopi)",
+      "done": "Kopieret som en kladde under originalen: {question}.",
+      "media": "Dets video og billede blev ikke kopieret."
+    },
+    "search": "Navn eller eksternt id",
+    "scope": {
+      "all": "Ikke begrænset",
+      "none": "Ingen: dets egne og kategoriens begrænsninger har intet til fælles"
+    },
+    "bulk": {
+      "label": "Handlinger for de valgte spørgsmål",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 spørgsmål valgt",
+            "count=*": "{count} spørgsmål valgt"
+          }
+        }
+      ],
+      "selectRow": "Vælg {name}",
+      "selectAll": "Vælg alle spørgsmål",
+      "published": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 spørgsmål udgivet.",
+            "count=*": "{count} spørgsmål udgivet."
+          }
+        }
+      ],
+      "unpublished": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 spørgsmål trukket tilbage.",
+            "count=*": "{count} spørgsmål trukket tilbage."
+          }
+        }
+      ],
+      "notReady": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 forbliver en kladde: der mangler noget i det.",
+            "count=*": "{count} forbliver kladder: der mangler noget i dem."
+          }
+        }
+      ],
+      "failed": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 spørgsmål kunne ikke ændres. Genindlæs siden, og prøv igen.",
+            "count=*": "{count} spørgsmål kunne ikke ændres. Genindlæs siden, og prøv igen."
+          }
+        }
+      ],
+      "deleteTitle": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Slet 1 spørgsmål?",
+            "count=*": "Slet {count} spørgsmål?"
+          }
+        }
+      ],
+      "deleteConfirm": "Slet spørgsmålene",
+      "deleted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 spørgsmål slettet.",
+            "count=*": "{count} spørgsmål slettet."
+          }
+        }
+      ],
+      "deleteAnswers": "Svarene på dem fjernes også, {total} i alt. Det kan ikke fortrydes."
+    },
+    "move": {
+      "title": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Flyt spørgsmålet til",
+            "count=*": "Flyt {count} spørgsmål til"
+          }
+        }
+      ],
+      "newCategory": "Ny kategori",
+      "newName": "Den nye kategoris navn",
+      "newHint": "Den tilføjes som en kladde: vælgerne ser ikke dens spørgsmål, før du udgiver den.",
+      "create": "Opret og flyt",
+      "done": [
+        {
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 spørgsmål flyttet til {category}.",
+            "count=*": "{count} spørgsmål flyttet til {category}."
+          }
+        }
+      ],
+      "confirmTitle": "Flyt besvarede spørgsmål til {category}?",
+      "confirmBody": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=1": "Spørgsmålene har 1 svar. Holdningsspørgsmål bruges i matchningen, og spørgsmål om baggrundsoplysninger gør ikke, så flytningen ændrer, hvad vælgernes resultater bygger på.",
+            "total=*": "Spørgsmålene har {total} svar. Holdningsspørgsmål bruges i matchningen, og spørgsmål om baggrundsoplysninger gør ikke, så flytningen ændrer, hvad vælgernes resultater bygger på."
+          }
+        }
+      ],
+      "confirm": "Flyt"
+    }
   }
 }

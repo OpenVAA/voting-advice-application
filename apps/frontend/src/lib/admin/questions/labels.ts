@@ -1,5 +1,6 @@
 import { translate } from '#lib/i18n/index.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
+import type { IconName } from '#lib/components/icon/index.ts';
 import type { t as TranslateMessage } from '#lib/i18n/wrapper.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { EffectiveStatus } from './listModel.ts';
@@ -33,6 +34,13 @@ export const STATUS_KEYS: Readonly<Record<EffectiveStatus, TranslationKey>> = {
   visible: 'adminApp.questions.status.visible',
   draft: 'adminApp.questions.status.draft',
   hiddenByCategory: 'adminApp.questions.status.hiddenByCategory'
+};
+
+/** The icon of each effective status. */
+export const STATUS_ICONS: Readonly<Record<EffectiveStatus, IconName>> = {
+  visible: 'show',
+  draft: 'create',
+  hiddenByCategory: 'hide'
 };
 
 /**
