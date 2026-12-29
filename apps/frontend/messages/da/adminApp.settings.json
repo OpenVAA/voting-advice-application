@@ -36,6 +36,10 @@
         "title": "Valg og spørgsmål",
         "intro": "Vælgerens vej fra valg af valg til spørgsmålene."
       },
+      "answerSaving": {
+        "title": "Gemte svar",
+        "intro": "Om vælgernes svar gemmes på deres egen enhed, og hvor længe."
+      },
       "matching": {
         "title": "Match",
         "intro": "Hvordan vælgere matches med kandidater og partier."
@@ -239,6 +243,15 @@
       "video": {
         "waitingLoop": "Afspil videoens venteloop, indtil vælgeren trykker på afspil",
         "startMode": "Hvordan en video uden venteloop starter"
+      },
+      "answerSaving": {
+        "prompt": "Spørg vælgerne, om deres svar skal gemmes",
+        "saveByDefault": "Gem svarene på vælgerens enhed, indtil vælgeren har valgt",
+        "saveByDefaultHint": "Når dette er slået fra, forsvinder svarene fra en vælger, der ikke har valgt, når fanen lukkes.",
+        "expireFrom": "Regn dagene fra",
+        "expireFromHint": "Hvis intet valg har en dato, eller hvis dagen for fjernelse er passeret, fjernes gemte svar 30 dage efter vælgerens seneste ændring.",
+        "expireAfterDays": "Fjern gemte svar efter (dage)",
+        "expireAfterDaysHint": "Med 0 beholdes de, indtil vælgeren rydder dem."
       }
     },
     "options": {
@@ -317,7 +330,16 @@
         "results": "Resultaterne",
         "picker": "Hvor vælgerne vælger valg eller valgkreds"
       },
-      "own": "En indstilling lavet uden for adminappen"
+      "own": "En indstilling lavet uden for adminappen",
+      "answerSaving": {
+        "beforeQuestions": "På en side før spørgsmålene",
+        "popup": "I en boks over spørgsmålene, der peger på menuen",
+        "never": "Aldrig"
+      },
+      "answerExpiry": {
+        "lastElection": "Den sidste valgdag",
+        "lastChange": "Vælgerens seneste ændring"
+      }
     },
     "card": {
       "questions": {

@@ -46,12 +46,20 @@ async function advanceClick(page: Page, target: Locator): Promise<string | undef
 /**
  * The voter-flow pages the walkers recognise, each identified by its route AND a rendered anchor.
  *  - `home`, `intro`, `elections`, `constituencies`: the pages before the questions.
+ *  - `answer-saving`: the question whether to save the answers, shown in place of any question page.
  *  - `questions-intro`: the questions intro page, with its start button.
  *  - `category-intro`: a category intro page, with its start link.
  *  - `question`: a question page, with a choice, a number slider or a ranking list.
  */
 export type VoterStage =
-  'home' | 'intro' | 'elections' | 'constituencies' | 'questions-intro' | 'category-intro' | 'question';
+  | 'home'
+  | 'intro'
+  | 'elections'
+  | 'constituencies'
+  | 'answer-saving'
+  | 'questions-intro'
+  | 'category-intro'
+  | 'question';
 
 /** Every stage, in walk order. */
 const ALL_STAGES: ReadonlyArray<VoterStage> = [
@@ -59,6 +67,7 @@ const ALL_STAGES: ReadonlyArray<VoterStage> = [
   'intro',
   'elections',
   'constituencies',
+  'answer-saving',
   'questions-intro',
   'category-intro',
   'question'
@@ -73,6 +82,7 @@ const STAGE_PATH: Record<VoterStage, RegExp> = {
   intro: new RegExp(`^${LOCALE}/intro/?$`),
   elections: new RegExp(`^${LOCALE}/elections/?$`),
   constituencies: new RegExp(`^${LOCALE}/constituencies/?$`),
+  'answer-saving': new RegExp(`^${LOCALE}/questions(?:/|$)`),
   'questions-intro': new RegExp(`^${LOCALE}/questions/?$`),
   'category-intro': new RegExp(`^${LOCALE}/questions/category/[^/]+/?$`),
   question: new RegExp(`^${LOCALE}/questions/(?!category/)[^/]+/?$`)
@@ -95,6 +105,8 @@ function stageAnchor(page: Page, stage: VoterStage): Locator {
       return page.getByTestId(testIds.voter.elections.list);
     case 'constituencies':
       return page.getByTestId(testIds.voter.constituencies.list);
+    case 'answer-saving':
+      return page.getByTestId(testIds.voter.answerSaving.dontSave);
     case 'questions-intro':
       return page.getByTestId(testIds.voter.questions.startButton);
     case 'category-intro':
@@ -219,6 +231,9 @@ async function leaveStage(page: Page, stage: VoterStage): Promise<string | undef
         actionError = await advanceClick(page, target);
         break;
       }
+      case 'answer-saving':
+        // The page changes in place, so no change of route is awaited.
+        return await advanceClick(page, stageAnchor(page, stage));
       case 'constituencies':
         await continueFromConstituencies(page);
         break;

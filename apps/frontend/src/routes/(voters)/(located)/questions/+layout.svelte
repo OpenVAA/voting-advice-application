@@ -14,6 +14,7 @@
 
 ## Settings
 
+- `answerSaving.prompt`: With `beforeQuestions`, the voter is asked where to keep their answers before the first question page they come to.
 - `questions.questionsIntro.show` and `frontPage.skipIntro`: Where Back on the first question leads: the questions intro, otherwise the front page when the main intro is skipped, or the main intro.
 - `questions.interactiveInfo.enabled`: Whether to display interactive information popup or just a basic info expander.
 - `questions.showArgumentsInBasicInfo`: Whether the basic info expander also shows the question's pros and cons. A question with arguments but no info text then still gets the expander.
@@ -26,7 +27,7 @@
   import { getCustomData, log } from '@openvaa/app-shared';
   import { isBooleanQuestion, isSingleChoiceQuestion } from '@openvaa/data';
   import { error } from '@sveltejs/kit';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Hero } from '#lib/components/hero/index.ts';
@@ -35,6 +36,7 @@
   import { OpinionQuestionInput, QuestionActions, QuestionWeightInput } from '#lib/components/questions/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { AnswerSavingPage } from '#lib/dynamic-components/answerSaving/index.ts';
   import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
   import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';
   import { QuestionInfo } from '#lib/dynamic-components/questionInfo/index.ts';
@@ -59,6 +61,13 @@
   const { topBarSettings, progress, video } = getLayoutContext();
 
   let { children }: { children: Snippet } = $props();
+
+  /** Whether the voter is asked where to keep their answers, in place of the page they came to. */
+  const asksToSaveAnswers = $derived(
+    voterCtx.appSettings.answerSaving.prompt === 'beforeQuestions' &&
+      !voterCtx.answerSaving.choice &&
+      voterCtx.opinionQuestions.length > 0
+  );
 
   ////////////////////////////////////////////////////////////////////
   // Edit layout and set progress max
@@ -100,6 +109,15 @@
 
   // Handle side effects (progress, video, redirect) in a separate effect
   $effect(() => {
+    if (asksToSaveAnswers) {
+      // The question is not shown, so neither is its video. Untracked, because pausing reads the player's own state.
+      untrack(() => {
+        video.player?.togglePlay('pause');
+        video.hasContent = false;
+        video.show = false;
+      });
+      return;
+    }
     if (!questionBlock) {
       if (question) {
         const questionId = parseParams(page).questionId;
@@ -253,7 +271,9 @@
   {/if}
 {/snippet}
 
-{#if voterCtx.opinionQuestions.length > 0}
+{#if asksToSaveAnswers}
+  <AnswerSavingPage />
+{:else if voterCtx.opinionQuestions.length > 0}
   {#if question && questionBlock}
     {@const { text } = question}
     {@const customData = getCustomData(question)}

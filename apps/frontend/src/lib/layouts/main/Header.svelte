@@ -56,9 +56,9 @@ Accesses `AppContext` and renders the static `Banner` component with the actions
   };
 </script>
 
-<!-- `view-transition-name` makes the header a stacking context, which the page after it is painted over: it is raised while the share toast hangs below it. -->
+<!-- `view-transition-name` makes the header a stacking context, which the page after it is painted over: it is raised while an element marked `data-header-overlay` hangs below it. -->
 <header
-  class="pt-safet relative flex max-h-fit min-h-0 has-[[data-share-toast]]:z-10"
+  class="pt-safet relative flex max-h-fit min-h-0 has-[[data-header-overlay]]:z-10"
   style:view-transition-name="persistent-header">
   {#if topBarSettings.current.progress === 'show'}
     <progress

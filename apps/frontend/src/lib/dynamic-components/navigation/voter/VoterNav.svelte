@@ -15,6 +15,8 @@
 - `elections.startFromConstituencyGroup`: Affects the order of the items shown and under which conditions they are disabled.
 - `entities.showAllNominations`: Affects whether the 'All nominations' route is shown.
 
+A switch sets whether the voter's answers are saved on the device, whatever `answerSaving.prompt` is, and keeps the menu open.
+
 The Contact support item opens the support dialog, and is shown while the root layout's dialog is mounted.
 
 ### Usage
@@ -27,6 +29,7 @@ The Contact support item opens the support dialog, and is shown while the root l
 -->
 
 <script lang="ts">
+  import { Icon } from '#lib/components/icon/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { NavGroup, Navigation, NavItem } from '#lib/dynamic-components/navigation/index.ts';
@@ -40,8 +43,8 @@ The Contact support item opens the support dialog, and is shown while the root l
 
   // The reactive context getters (constituenciesSelectable, electionsSelectable, resultsAvailable, selectedElections, selectedConstituencies) are read via voterCtx.X.
   const voterCtx = getVoterContext();
-  // `appSettings` is a bare reactive accessor — read via voterCtx.X / $derived, never destructure (destructuring captures the mount-time snapshot and freezes when mergeAppSettings returns a new object). Stable members (getRoute, openFeedbackModal, openSupportModal, resetVoterData, surveyLink, t) destructure safely.
-  const { getRoute, openFeedbackModal, openSupportModal, resetVoterData, surveyLink, t } = voterCtx;
+  // `appSettings` is a bare reactive accessor — read via voterCtx.X / $derived, never destructure (destructuring captures the mount-time snapshot and freezes when mergeAppSettings returns a new object). Stable members (answerSaving, getRoute, openFeedbackModal, openSupportModal, resetVoterData, surveyLink, t) destructure safely; the members of `answerSaving` are read as `answerSaving.X`.
+  const { answerSaving, getRoute, openFeedbackModal, openSupportModal, resetVoterData, surveyLink, t } = voterCtx;
   const appSettings = $derived(voterCtx.appSettings);
   const elections = $derived(voterCtx.selectedElections);
   const constituencies = $derived(voterCtx.selectedConstituencies);
@@ -86,6 +89,18 @@ The Contact support item opens the support dialog, and is shown while the root l
       data-testid="voter-nav-results" />
   </NavGroup>
   <NavGroup>
+    <NavItem
+      onclick={() => answerSaving.choose(answerSaving.savesToDevice ? 'session' : 'device', 'menu')}
+      autoCloseNav={false}
+      role="switch"
+      aria-checked={answerSaving.savesToDevice}
+      icon={answerSaving.savesToDevice ? 'save' : 'saveOff'}
+      text={t('components.answerSaving.menu.start')}
+      data-testid="voter-nav-answer-saving">
+      {#if answerSaving.savesToDevice}
+        <Icon name="check" />
+      {/if}
+    </NavItem>
     <NavItem onclick={() => resetVoterData()} icon="close" text={t('common.resetAnswers')} />
   </NavGroup>
   <NavGroup>

@@ -15,6 +15,7 @@ const SKELETON_FIELDS: Readonly<Record<string, string>> = {
   'year=numeric': 'y',
   'month=numeric': 'M',
   'month=2-digit': 'MM',
+  'month=long': 'MMMM',
   'day=numeric': 'd',
   'day=2-digit': 'dd'
 };

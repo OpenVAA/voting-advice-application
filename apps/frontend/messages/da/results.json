@@ -51,6 +51,9 @@
         }
       ]
     },
+    "clearAnswers": {
+      "question": "Vil du rydde alle dine svar? De kan ikke gendannes."
+    },
     "faction": {
       "numShown": [
         {

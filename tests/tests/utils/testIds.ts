@@ -575,6 +575,11 @@ export const testIds = {
       // The intro text, rendered as Markdown above the steps.
       ingress: 'voter-intro-ingress'
     },
+    answerSaving: {
+      // The two answers to whether the voter's answers are saved on the device, on the page before the questions and in the popup.
+      save: 'voter-answer-saving-save',
+      dontSave: 'voter-answer-saving-dont-save'
+    },
     questions: {
       answerOption: 'question-choice',
       // The group of the choices where answers are shown; where a question is answered the group is `answerInput`.
@@ -667,6 +672,8 @@ export const testIds = {
       allianceSection: 'voter-results-alliance-section',
       entityTabs: 'voter-results-entity-tabs',
       ingress: 'voter-results-ingress',
+      // Shown while the voter has answers. Its question and buttons carry the id followed by `-prompt`, `-confirm` and `-cancel`.
+      clearAnswers: 'voter-results-clear-answers',
       // The results page's hero, under the same rule as `voter.intro.hero`.
       hero: 'voter-results-hero',
       electionAccordion: 'voter-results-election-select',

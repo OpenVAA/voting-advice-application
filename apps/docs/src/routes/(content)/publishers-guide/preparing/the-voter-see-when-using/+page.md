@@ -18,9 +18,10 @@ When voters use the VAA, the process they go through includes the steps below, s
    3. Optional selection of elections if the VAA has multiple elections and you have allowed voters to choose from them. An election without any nominations yet is shown but cannot be selected, with a note such as ‘No candidates yet’. If only one election has nominations, it is selected automatically and the selection is skipped. When voters choose their constituency first, the selection is still shown if the VAA has an election that is not held there. A link that names an election without nominations still works: the voter is told that no candidates or parties are available for it.
    4. Constituency selection if applicable
 2. Answering statements
-   1. Optional introduction to statements and statement categories with possible category selection
-   2. Optional introduction to each statement category, possibly with option to skip the category
-   3. View each statement with options to:
+   1. Optional question whether to save the voter’s answers on their device, on a page before the statements or in a popup
+   2. Optional introduction to statements and statement categories with possible category selection
+   3. Optional introduction to each statement category, possibly with option to skip the category
+   4. View each statement with options to:
       - view supporting information
       - return to previous statement
       - skip the statement
@@ -34,6 +35,7 @@ When voters use the VAA, the process they go through includes the steps below, s
    2. Selection of the election for which to show results if the VAA has multiple elections and more than one of the voter’s elections has nominations. If only one of them does, its name and, if you have written one, its info text are shown instead.
    3. Selection between candidates and parties if both are available (for the selected election)
    4. Apply filters to the results if available
+   5. Clear the answers the voter has given
 4. Details of a single candidate or party
    1. The user may click on any candidate or party to show their details (with regard to the selected election if there are many) which may include:
       - answers to statements compared to the voter’s answers
@@ -49,8 +51,18 @@ In addition to them they may use the application menu at any time to access othe
 - View information on how the VAA works
 - View privacy information
 - Send feedback
+- Choose whether their answers are saved on the device
 - Clear the answers they have given
 - Change application language (if multiple are available)
+
+## Should the voter be asked whether to save their answers?
+
+Voters may use the VAA on a computer they share with others, for example at a school or a library, where the next person could see their answers. By default the voter is therefore asked, on a page before the statements, whether to save their answers on the device. The question can also be shown in a popup that leaves the statement usable, or not be asked at all.
+
+- **Saved answers** are there when the voter returns with the same browser. They are removed the next time the voter opens the VAA with that browser at least 7 days after its last election date, unless you choose another time.
+- **Answers that are not saved** are kept only until the voter closes the browser tab. This is also where the answers are kept until the voter chooses, unless you change it.
+
+The voter can change the choice in the application menu at any time, whether or not they are asked. See [Application settings](/publishers-guide/app-settings#answersaving).
 
 ## Which intro screens should there be?
 

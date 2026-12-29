@@ -4,6 +4,47 @@
       "collapsedAriaInfo": "Puuduta kõigi valikute kuvamiseks",
       "listboxAriaLabel": "Vali suvand"
     },
+    "answerSaving": {
+      "ask": {
+        "content": "Kui salvestad need, saad hiljem jätkata ja oma tulemuste juurde naasta. Siis näevad neid ka teised selle brauseri kasutajad.",
+        "dontSave": "Ära salvesta",
+        "heroEmoji": "💾",
+        "save": "Salvesta sellesse seadmesse",
+        "sharedDevice": "Jagatud arvutis, näiteks koolis või raamatukogus, vali „Ära salvesta“. Sinu vastused eemaldatakse siis kaardi sulgemisel.",
+        "title": "Kas salvestada vastused sellesse seadmesse?"
+      },
+      "changeLater": "Saad oma valikut menüüs muuta.",
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "Salvestatud vastused eemaldatakse, kui rakendus avatakse selles brauseris järgmine kord pärast seda, kui neid pole 1 päeva muudetud.",
+              "days=*": "Salvestatud vastused eemaldatakse, kui rakendus avatakse selles brauseris järgmine kord pärast seda, kui neid pole {days} päeva muudetud."
+            }
+          }
+        ],
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "Salvestatud vastused eemaldatakse, kui rakendus avatakse selles brauseris järgmine kord alates kuupäevast {formattedDate}."
+            }
+          }
+        ]
+      },
+      "menu": {
+        "start": "Salvesta vastused sellesse seadmesse"
+      },
+      "popup": {
+        "notSaved": "Kui salvestad need, saad hiljem jätkata ja oma tulemuste juurde naasta. Kuni sa pole valinud, säilivad need vaid kaardi sulgemiseni. Ära salvesta neid jagatud arvutisse.",
+        "saved": "Need salvestatakse praegu siia, nii et saad hiljem jätkata ja oma tulemuste juurde naasta. Ära salvesta neid jagatud arvutisse."
+      }
+    },
     "constituencySelector": {
       "selectPrompt": "Vali {constituencyGroup}"
     },

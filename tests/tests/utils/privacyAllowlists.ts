@@ -50,6 +50,9 @@ export const ALLOWED_DEVICE_STATE: Readonly<Record<DeviceStore, StoreAllowlist>>
     exact: [
       'appContext-userPreferences',
       'VoterContext-answerStore',
+      // The voter's choice to save the answers here, and when what is saved last changed.
+      'VoterContext-answerSaving',
+      'VoterContext-answersChangedAt',
       // The weights the voter gave the questions.
       'VoterContext-questionWeights',
       // The viewer's caption style and playback speed in the video player.
@@ -62,6 +65,10 @@ export const ALLOWED_DEVICE_STATE: Readonly<Record<DeviceStore, StoreAllowlist>>
   sessionStorage: {
     exact: [
       'voterContext-firstQuestionId',
+      // What the localStorage keys of the same names hold, for a voter who does not save on the device.
+      'VoterContext-answerSaving',
+      'VoterContext-answerStore',
+      'VoterContext-questionWeights',
       // Whether the voter opened or closed the preview of their top matches on the question pages.
       'voterContext-resultsPreviewOpen',
       // Whether the voter paused the video player's waiting loop.

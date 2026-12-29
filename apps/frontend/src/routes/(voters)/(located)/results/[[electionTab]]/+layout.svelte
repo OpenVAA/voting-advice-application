@@ -12,6 +12,7 @@ The outermost of the three results route levels. It owns the page chrome — the
 - Chooser instead of children: when no election can be implied, this layout renders the select-an-election prompt INSTEAD of its children. The entity-tab layout below applies the same rule to its own param.
 
 Content concerns:
+- While the voter has answers, a button below the ingress clears them, after a question in its place. The page then shows the browse state, and focus moves to its heading.
 - `customization.pages.results.hero`: the hero, through `PageHero`. A video hero plays in the layout's video player, loaded once from this layout with `retainWithin` set to the results routes: it keeps playing on tab switches, pauses without vanishing when the entity drawer opens, and is cleared when the voter leaves the results.
 - The ingress, `dynamic.results.ingress.results` or `.browse`, renders as Markdown; the browse ingress's `{questionsLink}` is a Markdown link to the Questions route.
 
@@ -27,12 +28,14 @@ Sibling tracking concerns:
   import { MainContent } from '#layouts/main/index.ts';
   import AccordionSelect from '#lib/components/accordionSelect/AccordionSelect.svelte';
   import { Button } from '#lib/components/button/index.ts';
+  import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { Markdown } from '#lib/components/markdown/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { PageHero, usePageHero } from '#lib/dynamic-components/pageHero/index.ts';
   import { overrideLang } from '#lib/i18n/overrides.ts';
   import { buildListRoute, narrowEntityPlural, pluralForEntityType, ROUTE } from '#lib/routes/index.ts';
+  import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { markdownLink } from '#lib/utils/markdown.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import { goto } from '$app/navigation';
@@ -51,7 +54,8 @@ Sibling tracking concerns:
   //
   // appSettings and dataRoot are NOT in that set. Both are bare reactive accessors, so per CLAUDE.md's Context Destructuring Rule neither may be destructured: appSettings is value-replacing, so a destructured local stops updating, and dataRoot is identity-stable behind a #version bridge, so the destructure takes the version dependency once at init and never again.
   const voterCtx = getVoterContext();
-  const { answers, getRoute, track, startFeedbackPopupCountdown, startSurveyPopupCountdown, t } = voterCtx;
+  const { answers, getRoute, resetVoterData, track, startFeedbackPopupCountdown, startSurveyPopupCountdown, t } =
+    voterCtx;
   // appSettings is value-replacing: a $derived read alias is safe and correct.
   const appSettings = $derived(voterCtx.appSettings);
   // dataRoot is identity-stable: read `voterCtx.dataRoot.<prop>` directly inside the consuming tracking scope, never through an intermediate $derived alias (referential equality would suppress downstream notification and the cold/direct-URL snapshot would stay empty). See CLAUDE.md "Context Destructuring Rule" and its stable-reference carve-out.
@@ -124,6 +128,11 @@ Sibling tracking concerns:
     track('results_changeElection', { electionId: id });
   }
 
+  function clearAnswers(): void {
+    resetVoterData();
+    focusNavigationTarget();
+  }
+
   function getName(e: unknown): string {
     return (e as Election).name;
   }
@@ -156,6 +165,17 @@ Sibling tracking concerns:
       {/if}
       {#if electionsWithNominations.length > 1}
         <p lang={overrideLang('dynamic.results.multipleElections')}>{t('dynamic.results.multipleElections')}</p>
+      {/if}
+      {#if Object.keys(answers.answers).length > 0}
+        <div class="mt-md mx-auto max-w-sm">
+          <ButtonWithConfirmation
+            text={t('common.resetAnswers')}
+            color="warning"
+            modalTitle={t('results.clearAnswers.question')}
+            confirmLabel={t('common.resetAnswers')}
+            onConfirm={clearAnswers}
+            data-testid="voter-results-clear-answers" />
+        </div>
       {/if}
     </div>
 

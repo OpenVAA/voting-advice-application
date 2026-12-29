@@ -1,25 +1,27 @@
 import { log } from '@openvaa/app-shared';
 import { deepFreeze } from '#lib/utils/freeze.ts';
-import { localStorageState } from '../utils/persistedState.svelte';
 import type { Answer, Answers } from '@openvaa/data';
 import type { Frozen } from '#lib/utils/freeze.ts';
 import type { TrackingService } from '../app/tracking';
+import type { PersistedState } from '../utils/persistedState.svelte';
 import type { AnswerState } from './answerState.type';
 
+/** The storage key of the voter's answers. */
+export const ANSWER_STORE_KEY = 'VoterContext-answerStore';
+
 /**
- * A Svelte 5 class implementation of the voter's `Answer` store. The persistence
- * + version bridge is INHERITED from `localStorageState`/`PersistedStateImpl` — this class does NOT own a `#version`; the `{ version, data }` payload + expiry live in `persistedState.svelte.ts`, so the silent-spin caveat of a hand-rolled version bridge is mitigated upstream and is NOT re-implemented here.
+ * A Svelte 5 class implementation of the voter's `Answer` store. The given `PersistedState` owns the storage and its reactivity.
  *
  * The answers can be read via the reactive `answers` getter, but setting and deleting them can only be done using the dedicated methods. The returned `Answers` are deep-frozen to prevent accidental modifications.
  *
  * `setAnswer`/`deleteAnswer`/`reset` are ARROW-FUNCTION FIELDS so they survive being destructured/passed by consumers as detached callbacks (they cross the context boundary). `answers` is a prototype getter read in-place (answerState is NOT spread by any consumer, so a prototype getter is safe).
  */
 class AnswerStateImpl implements AnswerState {
-  // The persistence + version bridge is inherited from `localStorageState` unchanged: the `{ version, data }` payload + expiry live in `persistedState.svelte.ts`, not here.
-  #store = localStorageState('VoterContext-answerStore', Object.freeze({}) as Frozen<Answers>);
+  #store: PersistedState<Frozen<Answers>>;
   #track: TrackingService['track'];
 
-  constructor(track: TrackingService['track']) {
+  constructor(track: TrackingService['track'], store: PersistedState<Frozen<Answers>>) {
+    this.#store = store;
     this.#track = track;
   }
 
@@ -56,9 +58,16 @@ class AnswerStateImpl implements AnswerState {
 }
 
 /**
- * Create an extended reactive store saved in `localStorage` for holding the voter's `Answer`s. The answers can be read via the `answers` getter, but setting and deleting them can only be done using the dedicated methods.
+ * Create an extended reactive store, kept in the given `store`, for holding the voter's `Answer`s. The answers can be read via the `answers` getter, but setting and deleting them can only be done using the dedicated methods.
  * The returned `Answers` are frozen to prevent accidental modifications.
  */
-export function answerState({ track }: { track: TrackingService['track'] }): AnswerState {
-  return new AnswerStateImpl(track);
+export function answerState({
+  track,
+  store
+}: {
+  track: TrackingService['track'];
+  /** Where the answers are kept. */
+  store: PersistedState<Frozen<Answers>>;
+}): AnswerState {
+  return new AnswerStateImpl(track, store);
 }

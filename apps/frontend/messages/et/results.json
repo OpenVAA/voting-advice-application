@@ -51,6 +51,9 @@
         }
       ]
     },
+    "clearAnswers": {
+      "question": "Kas tühjendada kõik sinu vastused? Neid ei saa taastada."
+    },
     "faction": {
       "numShown": [
         {

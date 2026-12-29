@@ -72,6 +72,8 @@ export const ICONS = {
   replay: ['material', 'replay'],
   research: ['material', 'science'],
   results: ['material', 'format_list_numbered'],
+  save: ['material', 'save'],
+  saveOff: ['custom', 'save_off'],
   search: ['material', 'search'],
   settings: ['material', 'settings'],
   share: ['material', 'share'],

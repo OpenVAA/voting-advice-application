@@ -173,13 +173,15 @@ Two dynamic components show the served project, not the deployment:
      `disabled` for in-flight states. A field whose `Input` refuses an entry
      (`QuestionInput`'s bindable `error`, `EntityProfileFields`' `color.onErrorChange`) blocks its
      page's save this way, so the refused entry is never dropped unsaid.
-   - **A destructive action on one item among several confirms inline.**
+   - **A destructive action on one item among several, or on the user's own data in the Voter or
+     Contestant App, confirms inline.**
      `ButtonWithConfirmation` confirms inline only, with a bindable `open`: the button is replaced by a
      warning asking `modalTitle` with Confirm (focused on open, described by the question, loading while
      `onConfirm`'s promise is pending) and Cancel (disabled while pending, returns focus to the button);
-     a `data-testid` on the button yields `-prompt`, `-confirm` and `-cancel`. An action on the page or
-     the whole of its data confirms in the Admin kit's `ConfirmDialog`. The nominations view's delete
-     and the Admin App's row actions are its users.
+     a `data-testid` on the button yields `-prompt`, `-confirm` and `-cancel`. In the Admin App, an
+     action on the page or the whole of its data confirms in the Admin kit's `ConfirmDialog`. The
+     nominations view's delete, the Admin App's row actions and the results page's clear button are its
+     users.
 
 7. **Accepted Svelte compiler warnings are annotated, never silently tolerated.** Use
    `// svelte-warning: accepted — <one-sentence-rationale>` immediately above the offending line.

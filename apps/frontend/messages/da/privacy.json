@@ -12,8 +12,47 @@
       "trackingId": "Denne browserfane har en forskningsidentifikator fra det link, der åbnede applikationen. Den gemmes, indtil fanen lukkes, følger med hver brugshændelse, som applikationen sender, også dem, der afslører dine svar, og tilføjes til linket til brugerundersøgelsen, når undersøgelsen beder om den.",
       "title": "Analyse"
     },
+    "answerSaving": {
+      "change": "Du kan altid ændre dit valg og rydde dine svar i menuen.",
+      "choice": {
+        "asked": "Applikationen spørger, om dine svar skal gemmes på denne enhed.",
+        "menu": "Du kan vælge i menuen, om dine svar skal gemmes på denne enhed."
+      },
+      "default": {
+        "notSaved": "Indtil du vælger, gemmes de ikke.",
+        "saved": "Indtil du vælger, gemmes de."
+      },
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "De fjernes, næste gang applikationen åbnes i denne browser efter 1 dag uden ændringer.",
+              "days=*": "De fjernes, næste gang applikationen åbnes i denne browser efter {days} dage uden ændringer."
+            }
+          }
+        ],
+        "never": "De beholdes, indtil du rydder dem.",
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "De fjernes, næste gang applikationen åbnes i denne browser den {formattedDate} eller senere."
+            }
+          }
+        ]
+      },
+      "notSaved": "Svar, der ikke gemmes, beholdes i browserfanen, indtil du lukker den.",
+      "saved": "Gemte svar og den vægt, du giver spørgsmålene, ligger i din browsers lokale lagring, hvor alle, der bruger den samme browser, kan se dem.",
+      "title": "Dine svar",
+      "usageData": "Når der indsamles brugsdata, kan dine svar også blive sendt som en del af dem, som beskrevet under Analyse."
+    },
     "cookies": {
-      "content": "Applikationen bruger ikke cookies til at gemme dine data. Dine svar og præferencer gemmes i din browsers lokale lagring for en bedre brugeroplevelse, og den gemte kopi forbliver på din enhed. Når der indsamles brugsdata, kan dine svar også blive sendt som en del af dem, som beskrevet under Analyse.",
+      "content": "Applikationen bruger ikke cookies til at gemme dine data. Dine præferencer gemmes i din browsers lokale lagring for en bedre brugeroplevelse, og den gemte kopi forbliver på din enhed.",
       "title": "Cookies"
     },
     "dataCollection": {
