@@ -34,8 +34,8 @@ const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 360, height: 780 
       ['default', {}],
       ['b', { categories: 'column', header: 'sort', indicators: 'icon', density: 'roomy', lines: 'zebra', field: 'columns', choices: 'fold', save: 'float', saveShown: 'always', title: 'center', place: 'center' }],
       ['c', { categories: 'tabs', indicators: 'full', lines: 'none', field: 'today', choices: 'cards', save: 'top', saveShown: 'always', width: 'wide', languages: '5', translations: 'all' }],
-      ['d', { choices: 'today', save: 'today', languages: '2', values: 'auto', translations: 'none' }],
-      ['e', { choices: 'grid', languages: '5', values: 'auto' }]
+      ['d', { choices: 'today', save: 'today', languages: '2', scaleValues: 'hidden', translations: 'none' }],
+      ['e', { choices: 'grid', languages: '5', scaleValues: 'hidden' }]
     ];
     for (const [s, v] of [['desktop', DESKTOP], ['phone', PHONE]])
       await Promise.all(variants.map(async ([n, k]) => {
@@ -44,6 +44,11 @@ const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 360, height: 780 
           if ('de'.includes(n) && name !== 'Edit') continue;
           await view(p, name);
           await look(p, `${s}-${n}-${name}`);
+          if (name === 'Edit') {
+            await p.getByRole('button', { name: 'Edit choices' }).click();
+            await p.getByRole('dialog').getByRole('button', { name: 'Only this question' }).click();
+            await look(p, `${s}-${n}-Edit-open`);
+          }
         }
         await p.close();
       }));
@@ -167,6 +172,10 @@ const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 360, height: 780 
   const edit = async () => {
     const p = await page(DESKTOP);
     await view(p, 'Edit');
+    await p.getByLabel('Choice 2, English').click();
+    ok('asks before the choices are edited', (await p.getByRole('dialog').innerText()).includes('other questions have the same choices'));
+    await look(p, 'share', false);
+    await p.getByRole('dialog').getByRole('button', { name: 'Only this question' }).click();
     ok('no bar before a change', !(await p.locator('.save-bar').isVisible()));
     await p.locator('#question-text-en').fill('A new wording');
     ok('bar after a change', await p.locator('.save-bar').isVisible());
@@ -212,10 +221,63 @@ const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 360, height: 780 
     await look(q, 'options', false);
   };
 
-  const parts = { looks, tables, edit };
+  const scales = async () => {
+    const p = await page(DESKTOP);
+    const values = () => p.locator('.choices .value').evaluateAll((all) => all.map((v) => v.value ?? v.innerText.replace(/\D/g, '')).join());
+    const open = async (name, whom) => {
+      await view(p, 'Questions');
+      await p.locator('.name', { hasText: name }).first().click();
+      if (!whom) return;
+      await p.getByRole('button', { name: 'Edit choices' }).click();
+      await p.getByRole('dialog').getByRole('button', { name: whom }).click();
+    };
+    const save = async () => { await p.getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(800); };
+    await open('Building a new', /^Change all 3/);
+    ok('values are automatic', (await values()) === '1,2,3,4', await values());
+    await p.getByRole('button', { name: 'Actions of choice 1' }).click();
+    await p.getByRole('menuitem', { name: 'Move down' }).click();
+    ok('and follow the order', (await values()) === '1,2,3,4' && (await p.getByLabel('Choice 2, English').inputValue()) === 'Strongly disagree');
+    await p.getByRole('button', { name: 'Set the values by hand…' }).click();
+    await look(p, 'by-hand', false);
+    await p.getByRole('dialog').getByRole('button', { name: 'Set by hand' }).click();
+    await p.getByLabel('Value of choice 4').fill('5.5');
+    ok('warns of uneven values', await p.getByText('not evenly spaced').isVisible());
+    await look(p, 'uneven', false);
+    await p.getByRole('button', { name: 'Actions of choice 4' }).click();
+    await p.getByRole('menuitem', { name: 'Add a choice above' }).click();
+    ok('a new value goes between', (await values()) === '1,2,3,4.25,5.5', await values());
+    await p.keyboard.type('Between');
+    await p.getByLabel('Value of choice 4').fill('9');
+    await save();
+    ok('values must rise or fall', (await p.locator('.save-state').innerText()).includes('1 thing') && (await p.getByText('Each value must be higher').isVisible()));
+    await p.getByRole('button', { name: 'Use automatic values' }).click();
+    await save();
+    await open('Forests should');
+    ok('all questions got the change', (await p.getByLabel('Choice 4, English').inputValue()) === 'Between' && (await p.locator('.shared-info').innerText()).startsWith('2 other'), await p.locator('.shared-info').innerText());
+    await open('Phones should', 'Only this question');
+    await p.getByRole('button', { name: 'Use a ready-made set' }).click();
+    await p.getByRole('menuitem', { name: 'From another question…' }).click();
+    await p.waitForTimeout(400);
+    await look(p, 'from-question', false);
+    await p.getByLabel('Search questions and choices').fill('state should take');
+    ok('finds the choices by a question', (await p.locator('.scales button').count()) === 1);
+    await p.locator('.scales button').click();
+    ok('uses them', (await p.locator('.choice').count()) === 3 && (await p.getByLabel('Choice 1, English').inputValue()) === 'Much less');
+    await save();
+    await open('The state should');
+    ok('only this question was changed', (await p.locator('.shared-info').innerText()).startsWith('2 other'), await p.locator('.shared-info').innerText());
+    await view(p, 'Questions');
+    await p.getByRole('button', { name: /^Actions of Forests/ }).click();
+    await p.getByRole('menuitem', { name: 'Duplicate' }).click();
+    const names = await rows(p);
+    ok('duplicates below the original', names[names.findIndex((x) => x === 'Forests should be felled less than today.') + 1] === 'Forests should be felled less than today. (copy)');
+    await p.close();
+  };
+
+  const parts = { looks, tables, edit, scales };
   const only = process.argv[3];
   const results = await Promise.allSettled(Object.entries(parts).filter(([n]) => !only || n === only).map(([, run]) => run()));
-  for (const r of results) if (r.status === 'rejected') ok('ran to the end', false, r.reason.message.slice(0, 500));
+  for (const r of results) if (r.status === 'rejected') ok('ran to the end', false, r.reason.message.slice(0, 1500));
   await b.close();
   console.log(bad ? `${bad} failed` : 'all passed');
   process.exit(bad ? 1 : 0);

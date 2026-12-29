@@ -40,3 +40,13 @@ A page built from the app's own components and styles, with invented data, on wh
 - A settings button at the end of the header row chooses the columns, kept per table for the browser session. The questions table can show election, constituency and entity type, each only when the project has several, with "—" for a question that is not limited.
 - The dialog that moves questions to a category has "New category": name it, and the questions move there.
 - "Add question" and "Add category" are both buttons in the page's header, each with a plus icon. Export and import are icon buttons after them, and fold with "Add category" into the "…" menu on a phone, where the buttons do not fit.
+- The translations of a choice are joined fields, a variant of the updated `Input`'s multilingual field: by a container query the languages stand side by side where each has 10rem, otherwise one below the other with their labels inside (`JoinedTexts.svelte`). The labels above the columns are `small-label`.
+- A scale's value stands at the end of its row and follows the order by default. "Set the values by hand…" asks first and advises against it. Decimals are allowed, uneven spacing gives a warning, and values that neither rise nor fall all the way stop the saving.
+- "Use a ready-made set" also has "From another question…", which lists every scale in use and finds one by its choices or its questions. A question's "…" menu has "Duplicate": a draft copy below the original, without the answers.
+- A scale that other questions have too is locked at first. Editing it asks whether to change them all or this question only.
+
+### For the build
+
+- `validate_question_choices` refuses a `singleChoiceOrdinal` question whose `normalizableValue`s are not strictly rising or falling in the order of the choices. Look for stored questions that break the rule before the migration, and check the same in the forms, the import and `ordinalScaleIssues`.
+- Questions share no scale in the database, so "the same choices" means equal labels and values in the same order. The choices' ids differ by question: a change to all is matched by the place of each choice, keeps each question's own ids, and is one command, all or nothing.
+- The confirmation of changes that touch given answers (`semanticDiff.ts`) must count the answers of every question the change goes to.

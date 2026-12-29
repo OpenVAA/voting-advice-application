@@ -2,6 +2,8 @@ import type { Snippet } from 'svelte';
 import type { IconName } from '#lib/components/icon/index.ts';
 
 export type Item = { label: string; icon?: IconName; run: () => void; danger?: boolean; disabled?: boolean; line?: boolean };
+/** The choices of a scale question, in order. */
+export type Scale = Array<{ label: Record<string, string>; value: number }>;
 export type Column<T> = {
   id: string;
   header: string;

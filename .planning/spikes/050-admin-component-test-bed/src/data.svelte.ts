@@ -1,3 +1,6 @@
+import { LESS_TO_MORE, SETS, UNEVEN } from './sets';
+import type { Scale } from './types';
+
 export type Category = { id: string; name: string; type: 'Opinion' | 'Information'; draft: boolean };
 export type Question = {
   id: string;
@@ -12,6 +15,8 @@ export type Question = {
   elections: Array<string>;
   districts: Array<string>;
   entities: Array<string>;
+  /** The choices of a scale. */
+  scale?: Scale;
 };
 export type Status = 'visible' | 'draft' | 'hidden';
 
@@ -77,12 +82,16 @@ const LIMITS: Record<number, Limits> = {
   25: { ...NO_LIMIT, entities: ['Candidates'] }
 };
 
+/** The scales that are not the usual five steps, by the question's number. */
+const SCALES: Record<number, Scale> = { 2: LESS_TO_MORE, 7: SETS[1].choices, 8: SETS[1].choices, 9: SETS[1].choices, 19: LESS_TO_MORE, 21: UNEVEN };
+const scaleKey = (scale: Scale) => JSON.stringify(scale.map((c) => [c.label, c.value]));
+
 function questions(): Array<Question> {
   let n = 0;
   return Object.entries(QUESTIONS).flatMap(([category, list]) =>
     list.map(([name, type = 'Scale', missing]) => {
       n++;
-      return { id: `q${n}`, name, category, type, candidates: missing ? 0 : 60 + ((n * 37) % 90), parties: missing ? 0 : (n * 5) % 9, draft: !!missing, missing, ...(LIMITS[n] ?? NO_LIMIT) };
+      return { id: `q${n}`, name, category, type, candidates: missing ? 0 : 60 + ((n * 37) % 90), parties: missing ? 0 : (n * 5) % 9, draft: !!missing, missing, ...(LIMITS[n] ?? NO_LIMIT), scale: type === 'Scale' ? (SCALES[n] ?? SETS[0].choices) : undefined };
     })
   );
 }
@@ -154,6 +163,29 @@ class Data {
     const a = this.questions.indexOf(q);
     const b = this.questions.indexOf(other);
     [this.questions[a], this.questions[b]] = [other, q];
+  }
+  /** Every scale in use, the commonest first, with the questions that have it. */
+  scales(exceptId = ''): Array<{ choices: Scale; questions: Array<Question> }> {
+    const found = new Map<string, { choices: Scale; questions: Array<Question> }>();
+    for (const q of this.questions) {
+      if (!q.scale || q.id === exceptId) continue;
+      const key = scaleKey(q.scale);
+      if (!found.has(key)) found.set(key, { choices: q.scale, questions: [] });
+      found.get(key)!.questions.push(q);
+    }
+    return [...found.values()].sort((a, b) => b.questions.length - a.questions.length);
+  }
+  /** The other questions that have the same scale. */
+  peers(id: string, scale: Scale): Array<Question> {
+    const key = scaleKey(scale);
+    return this.questions.filter((q) => q.id !== id && q.scale && scaleKey(q.scale) === key);
+  }
+  /** Put a draft copy of a question, without its answers, below it. */
+  duplicate(id: string): Question {
+    const at = this.questions.findIndex((q) => q.id === id);
+    const copy = { ...$state.snapshot(this.questions[at]), id: `${id}-copy${Date.now()}`, name: `${this.questions[at].name} (copy)`, candidates: 0, parties: 0, draft: true };
+    this.questions.splice(at + 1, 0, copy);
+    return copy;
   }
   reset() {
     this.categories = CATEGORIES.map(([id, name, type, draft]) => ({ id, name, type, draft }));

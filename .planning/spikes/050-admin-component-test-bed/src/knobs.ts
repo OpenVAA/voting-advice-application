@@ -114,11 +114,11 @@ export const KNOBS: Array<{ title: string; views: Array<View>; knobs: Array<Knob
         ]
       },
       {
-        id: 'values',
+        id: 'scaleValues',
         name: 'Values of a scale',
         options: [
-          ['shown', 'Shown and editable'],
-          ['auto', 'Numbered by order, hidden']
+          ['shown', 'Automatic, by hand if needed'],
+          ['hidden', 'Automatic, hidden']
         ]
       }
     ]

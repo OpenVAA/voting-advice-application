@@ -91,6 +91,7 @@
     return [
       { label: 'Edit', icon: 'create', run: () => onOpen(q.id) },
       { label: q.draft ? 'Publish' : 'Unpublish', icon: q.draft ? 'show' : 'hide', run: () => publish([q.id], !q.draft) },
+      { label: 'Duplicate', icon: 'addToList', run: () => (done = { text: `“${data.duplicate(q.id).name}” was added as a draft, below the original.` }) },
       { label: 'Move up', icon: 'moveUp', disabled: peers[0] === q, run: () => data.step(q.id, -1), line: true },
       { label: 'Move down', icon: 'moveDown', disabled: peers.at(-1) === q, run: () => data.step(q.id, 1) },
       { label: 'Move to a category…', icon: 'list', run: () => askMove([q.id]) },

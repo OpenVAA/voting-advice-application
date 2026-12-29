@@ -9,7 +9,7 @@
   import MultilingualField from './MultilingualField.svelte';
   import Page from './Page.svelte';
   import SaveBar from './SaveBar.svelte';
-  import { SETS } from './sets';
+  import { isMonotonic, SETS } from './sets';
   import type { Choice } from './ChoiceList.svelte';
   import type { Outcome, Problem } from './SaveBar.svelte';
 
@@ -31,12 +31,14 @@
     const text: Texts = name === FIRST.en ? { ...FIRST } : name ? Object.fromEntries(['en', 'fi', 'sv', 'da', 'et'].map((l) => [l, l === 'en' ? name : `(${l}) ${name}`])) : {};
     if (existing?.missing?.includes('Finnish')) delete text.fi;
     if (existing?.missing?.includes('Swedish')) delete text.sv;
-    const labels = scaled(type) ? SETS[0].labels : existing ? OPTIONS.map((o) => ({ en: o, fi: `(fi) ${o}` }) as Texts) : [{}, {}];
-    return { text, short: name === FIRST.en ? { en: 'Income tax', fi: 'Ansiotulovero' } : {}, info: {}, category: existing?.category ?? 'economy', type, choices: labels.map((label, i) => ({ key: `c${i}`, label: { ...label }, value: i + 1 })) };
+    const choices = scaled(type) ? (existing?.scale ?? SETS[0].choices) : OPTIONS.map((o, i) => ({ label: { en: o, fi: `(fi) ${o}` } as Texts, value: i + 1 }));
+    return { text, short: name === FIRST.en ? { en: 'Income tax', fi: 'Ansiotulovero' } : {}, info: {}, category: existing?.category ?? 'economy', type, choices: choices.map((c, i) => ({ key: `c${i}`, label: { ...c.label }, value: c.value })) };
   }
 
   let stored = $state.raw(load());
   let draft = $state<Draft>(load());
+  let sharing = $state<'all' | 'this'>();
+  const peers = $derived(scaled(stored.type) && existing ? data.peers(existing.id, stored.choices) : []);
   let version = $state(0);
   let saving = $state(false);
   let tried = $state(false);
@@ -49,7 +51,7 @@
     const found: Array<Problem> = [];
     if (!draft.text.en?.trim()) found.push({ fieldId: 'question-text-en', message: 'Write the question in English' });
     if (hasChoices(draft.type)) draft.choices.forEach((c, i) => { if (!c.label.en?.trim()) found.push({ fieldId: `choice-${i}`, message: `Write choice ${i + 1} in English` }); });
-    if (scaled(draft.type) && new Set(draft.choices.map((c) => c.value)).size < draft.choices.length) found.push({ fieldId: 'choices', message: 'Two choices have the same value' });
+    if (scaled(draft.type) && !isMonotonic(draft.choices.map((c) => c.value))) found.push({ fieldId: 'choices', message: 'Put the values of the choices in rising or falling order' });
     return found;
   });
 
@@ -67,14 +69,18 @@
       outcome = { kind: bed.knobs.result === 'conflict' ? 'conflict' : 'fail' };
       return;
     }
+    const scale = scaled(draft.type) ? draft.choices.map((c) => ({ label: $state.snapshot(c.label), value: c.value })) : undefined;
+    if (sharing === 'all' && scale) for (const q of peers) q.scale = scale;
     stored = $state.snapshot(draft);
     tried = false;
-    if (existing) Object.assign(existing, { name: draft.text.en, category: draft.category, type: draft.type });
+    sharing = undefined;
+    if (existing) Object.assign(existing, { name: draft.text.en, category: draft.category, type: draft.type, scale });
     outcome = { kind: 'saved' };
   }
   function revert() {
     draft = structuredClone(stored);
     tried = false;
+    sharing = undefined;
     outcome = undefined;
     version++;
   }
@@ -101,7 +107,7 @@
       <FormField type="select" label="Type" bind:value={draft.type} onchange={edited}>{#each ['Scale', 'One choice', 'Several choices', 'Preference order', 'Number', 'Text'] as type (type)}<option>{type}</option>{/each}</FormField>
     </div>
     {#if hasChoices(draft.type)}
-      {#key version}<ChoiceList bind:choices={draft.choices} scale={scaled(draft.type)} onEdit={edited} />{/key}
+      {#key version}<ChoiceList bind:choices={draft.choices} bind:sharing {peers} questionId={id} scale={scaled(draft.type)} onEdit={edited} />{/key}
     {/if}
     {#if bed.knobs.save !== 'top'}{@render bar()}{/if}
   </form>
