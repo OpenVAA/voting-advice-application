@@ -839,6 +839,7 @@ Multilingual features are only available if the `locales` store contains more th
       {rangeLabels}
       deletable={!required}
       {onShadedBg}
+      class="max-w-none"
       aria-labelledby="{effectiveId}-label"
       onChange={handleRankingChange} />
 
