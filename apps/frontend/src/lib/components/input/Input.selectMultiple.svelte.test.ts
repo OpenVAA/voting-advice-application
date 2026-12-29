@@ -81,6 +81,22 @@ describe('Input select-multiple mounted through a spread props object', () => {
     expect(optionLabels).toEqual(expect.arrayContaining(['A', 'B']));
   });
 
+  it('shows a locked ordered selection as a list named by the label, in its order', () => {
+    mountHarness({
+      type: 'select-multiple',
+      ordered: true,
+      locked: true,
+      options: OPTIONS,
+      label: 'L',
+      value: ['b', 'a']
+    } as InputProps);
+
+    const list = target.querySelector('ol[role="list"]');
+    expect(target.querySelector(`#${CSS.escape(list!.getAttribute('aria-labelledby')!)}`)?.textContent).toBe('L');
+    const items = [...list!.querySelectorAll('li [data-testid="input-option-selected"]')];
+    expect(items.map((item) => item.textContent)).toEqual(['B', 'A']);
+  });
+
   it('drops an id that no option carries', () => {
     mountHarness({
       type: 'select-multiple',
