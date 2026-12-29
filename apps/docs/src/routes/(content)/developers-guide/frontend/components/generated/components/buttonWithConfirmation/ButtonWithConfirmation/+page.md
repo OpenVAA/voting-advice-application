@@ -36,7 +36,8 @@ Reactivity is not supported for the properties: `variant`, `iconPos`.
   color="warning"
   modalTitle="Delete this nomination?"
   confirmLabel="Delete"
-  onConfirm={deleteNomination} />
+  onConfirm={deleteNomination}
+/>
 ```
 
 ## Source
