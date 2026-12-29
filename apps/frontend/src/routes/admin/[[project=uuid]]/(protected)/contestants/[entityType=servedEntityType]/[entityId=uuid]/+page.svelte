@@ -4,7 +4,7 @@
 
 One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab; Edit nominations beside it opens the entity's nominations there. Both are disabled, as are the buttons that send or copy a link, and a sentence beside the two links says why, when no address was found for the project's Contestant App.
 
-- **Details**: the names, edited per locale for a localized name; the portrait; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
+- **Details**: the names, edited per locale for a localized name, and the portrait or logo, saved together; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
 - **Nominations**: each nomination with its parent's status, symbol and confirmation, added, edited and removed by an admin who may; a nomination whose parent is requested links to the Pending tasks queue narrowed to that request. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor confirms nothing. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
 - **Accounts**: each account with its support summary and its controls: reveal the identifier, change the address, send or copy a password reset link or a sign-in link, remove access. After access is removed, focus moves to the new-invitation address.
 - **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address or by a registration code, where the project lets the contestant register that way. A registration code that is made is kept above the list until the admin dismisses it, whatever else is done on the page, and focus moves to it when it is made.
@@ -22,7 +22,6 @@ Every form calls a Command: a write that landed reloads the page's data, and its
 
 <script lang="ts">
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
-  import { FormField } from '#lib/admin/components/formField/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { VisibilityNote } from '#lib/admin/components/visibilityNote/index.ts';
@@ -38,7 +37,6 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   import { refusalKey } from '#lib/admin/contestants/labels.ts';
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
   import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
-  import { ACCEPTED_IMAGE_TYPES } from '#lib/admin/imageUpload.ts';
   import { confirmedUnderAll } from '#lib/admin/nominations/labels.ts';
   import { PENDING_TASKS_QUERY } from '#lib/admin/pendingTasks/listQuery.ts';
   import { actionRefusal, refusalReason } from '#lib/admin/utils/actionRefusal.ts';
@@ -72,7 +70,6 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   /** What is said once each write has landed, for those whose form gives no announcement. */
   const NOTICE_KEYS: Readonly<Partial<Record<ContestantWrite, TranslationKey>>> = {
     saveNames: 'adminApp.contestants.notices.saved',
-    uploadImage: 'adminApp.contestants.notices.saved',
     setConfirmed: 'adminApp.contestants.notices.saved',
     detach: 'adminApp.contestants.notices.detached',
     invite: 'adminApp.contestants.notices.invitationCreated'
@@ -108,7 +105,7 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   let nominationsChanged = $state(false);
 
   /** The writes of the contestant's own fields. */
-  const ENTITY_WRITES: ReadonlySet<ContestantWrite> = new Set(['saveNames', 'uploadImage', 'setConfirmed']);
+  const ENTITY_WRITES: ReadonlySet<ContestantWrite> = new Set(['saveNames', 'setConfirmed']);
 
   /** The writes of the nominations panel's rows. */
   const NOMINATION_WRITES: ReadonlySet<ContestantWrite> = new Set([
@@ -216,15 +213,13 @@ Every form calls a Command: a write that landed reloads the page's data, and its
   }
 
   /** Save fields of the contestant over the version the page shows. */
-  function saveRow(
-    fields: Pick<Parameters<typeof commands.saveRow>[0], 'values' | 'image'>
-  ): ReturnType<typeof commands.saveRow> {
+  function saveRow(values: Parameters<typeof commands.saveRow>[0]['values']): ReturnType<typeof commands.saveRow> {
     const { type, entity } = contestant!;
     return commands.saveRow({
       collection: CONTESTANTS[type].name,
       id: entity.id,
       expectedVersion: entity.version,
-      ...fields
+      values
     });
   }
 
@@ -330,45 +325,13 @@ Every form calls a Command: a write that landed reloads the page's data, and its
               : undefined} />
         {/key}
 
-        <form
-          method="POST"
-          use:commandForm={send('uploadImage', (fields) => saveRow({ values: {}, image: fields.get('image') as File }))}
-          class="gap-sm flex flex-col"
-          data-testid="admin-contestant-image-form">
-          <span class="font-bold">{t(`common.entityImage.${entity.entityType}`)}</span>
-          {#if entity.imageUrl}
-            <img
-              src={entity.imageUrl}
-              alt={t(`common.entityImage.${entity.entityType}`)}
-              class="max-h-40 max-w-40 rounded-lg object-contain"
-              data-testid="admin-contestant-image" />
-          {:else}
-            <p data-testid="admin-contestant-no-image">{t('adminApp.contestants.fields.noImage')}</p>
-          {/if}
-          <div class="gap-sm flex flex-wrap items-end">
-            <FormField
-              type="file"
-              label={t(`common.entityImage.${entity.entityType}`)}
-              labelClass="sr-only"
-              name="image"
-              required
-              accept={ACCEPTED_IMAGE_TYPES.join(',')}
-              data-testid="admin-contestant-image-input" />
-            <Button
-              type="submit"
-              text={t('adminApp.contestants.actions.uploadImage')}
-              class="w-auto"
-              data-testid="admin-contestant-image-upload" />
-          </div>
-        </form>
-
         <div class="gap-sm flex flex-wrap items-center">
           <span data-testid="admin-contestant-confirmed"
             >{t(entity.confirmed ? 'adminApp.contestants.confirmed.yes' : 'adminApp.contestants.confirmed.no')}</span>
           <!-- The form holds no button: the confirmation outside it submits it, so no button of the dialog can. -->
           <form
             method="POST"
-            use:commandForm={send('setConfirmed', () => saveRow({ values: { confirmed: !entity.confirmed } }))}
+            use:commandForm={send('setConfirmed', () => saveRow({ confirmed: !entity.confirmed }))}
             bind:this={confirmForm}
             class="hidden">
           </form>

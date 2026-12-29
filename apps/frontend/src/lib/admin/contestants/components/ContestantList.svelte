@@ -48,7 +48,7 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
   /** How each column is shown and filtered. */
   const OPTIONS: Partial<Record<ContestantFieldColumn['kind'], Partial<AdminColumn<ContestantListRow>>>> = {
     state: { filter: 'state' },
-    confirmed: { filter: 'confirmed' },
+    confirmed: { filter: 'confirmed', hideBelow: 'sm' },
     email: { hideBelow: 'lg' },
     identifier: { optional: true },
     externalId: { optional: true }

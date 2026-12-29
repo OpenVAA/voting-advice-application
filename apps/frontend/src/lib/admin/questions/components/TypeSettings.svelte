@@ -38,6 +38,7 @@ The settings of one question type in the Admin App's question editor, each poste
   import { TYPE_SETTING_KEYS } from '#lib/admin/questions/questionForm.ts';
   import { questionFormErrorMessage } from '#lib/admin/questions/questionFormMessages.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { labelClass } from '#lib/components/input/shared.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import type { TranslationKey } from '#types/index.ts';
@@ -165,7 +166,7 @@ The settings of one question type in the Admin App's question editor, each poste
 <div {...concatClass(restProps, 'gap-md flex flex-col')}>
   {#if hasSettings}
     <fieldset class="gap-md flex flex-col">
-      <legend class="font-bold">{t('adminApp.questions.editor.settings.legend')}</legend>
+      <legend class={labelClass}>{t('adminApp.questions.editor.settings.legend')}</legend>
       {#if type === 'text'}
         <FormField
           type="checkbox"

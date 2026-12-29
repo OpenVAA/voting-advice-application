@@ -32,12 +32,11 @@
       "detach": "Fjern adgang",
       "replaceInvitation": "Forny invitation",
       "reveal": "Vis personlig identifikator",
-      "save": "Gem navnene",
-      "saveAgain": "Gem navnene igen",
+      "save": "Gem oplysningerne",
+      "saveAgain": "Gem oplysningerne igen",
       "sendLink": "Send login-link",
       "sendReset": "Send nulstilling af adgangskode",
-      "unconfirm": "Fjern bekræftelse",
-      "uploadImage": "Upload billede"
+      "unconfirm": "Fjern bekræftelse"
     },
     "changed": "En anden ændrede denne kandidat, mens du redigerede. Siden viser nu de nuværende værdier: foretag dine ændringer igen, og gem.",
     "columns": {
@@ -96,8 +95,7 @@
     "emailMore": "+{count}",
     "empty": "Der er endnu ingen kandidater af denne type.",
     "fields": {
-      "nameMissing": "Udfyld de navne, der er markeret som påkrævede, for at gemme.",
-      "noImage": "Intet billede"
+      "nameMissing": "Udfyld de navne, der er markeret som påkrævede, for at gemme."
     },
     "filters": {
       "confirmed": "Bekræftelse",

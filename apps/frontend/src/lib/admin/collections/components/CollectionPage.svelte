@@ -69,7 +69,9 @@ The list page of a described collection: its title, its rows with a search, sort
       header: t(collection.fields[key]?.label ?? 'adminApp.collections.editor.externalId'),
       cell: index === 0 ? nameCell : valueCell,
       rowHeader: index === 0,
-      sortable: true
+      sortable: true,
+      // The name and the column after it tell the rows apart where there is no room for more.
+      ...(index > 1 && { hideBelow: key === 'external_id' ? 'md' : 'sm' })
     }))
   );
 

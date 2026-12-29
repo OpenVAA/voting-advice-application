@@ -32,12 +32,11 @@
       "detach": "Remove access",
       "replaceInvitation": "Reissue invitation",
       "reveal": "Show personal identifier",
-      "save": "Save names",
-      "saveAgain": "Save names again",
+      "save": "Save details",
+      "saveAgain": "Save details again",
       "sendLink": "Send sign-in link",
       "sendReset": "Send password reset",
-      "unconfirm": "Remove confirmation",
-      "uploadImage": "Upload image"
+      "unconfirm": "Remove confirmation"
     },
     "changed": "Someone else changed this contestant while you were editing. The page now shows the current values: make your changes again and save.",
     "columns": {
@@ -96,8 +95,7 @@
     "emailMore": "+{count}",
     "empty": "There are no contestants of this type yet.",
     "fields": {
-      "nameMissing": "Fill in the names marked as required to save.",
-      "noImage": "No image"
+      "nameMissing": "Fill in the names marked as required to save."
     },
     "filters": {
       "confirmed": "Confirmation",

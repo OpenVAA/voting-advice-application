@@ -32,12 +32,11 @@
       "detach": "Ta bort åtkomst",
       "replaceInvitation": "Förnya inbjudan",
       "reveal": "Visa personlig identifierare",
-      "save": "Spara namnen",
-      "saveAgain": "Spara namnen igen",
+      "save": "Spara uppgifterna",
+      "saveAgain": "Spara uppgifterna igen",
       "sendLink": "Skicka inloggningslänk",
       "sendReset": "Skicka lösenordsåterställning",
-      "unconfirm": "Ta bort bekräftelse",
-      "uploadImage": "Ladda upp bild"
+      "unconfirm": "Ta bort bekräftelse"
     },
     "changed": "Någon annan ändrade den här kandidaten medan du redigerade. Sidan visar nu de nuvarande uppgifterna: gör dina ändringar igen och spara.",
     "columns": {
@@ -96,8 +95,7 @@
     "emailMore": "+{count}",
     "empty": "Det finns ännu inga kandidater av den här typen.",
     "fields": {
-      "nameMissing": "Fyll i namnen som är markerade som obligatoriska för att spara.",
-      "noImage": "Ingen bild"
+      "nameMissing": "Fyll i namnen som är markerade som obligatoriska för att spara."
     },
     "filters": {
       "confirmed": "Bekräftelse",

@@ -870,6 +870,7 @@ props FormFieldProps.containerProps?: HTMLAttributes<HTMLDivElement> | undefined
 props FormFieldProps.error?: string | undefined
 props FormFieldProps.hint?: string | undefined
 props FormFieldProps.id?: string | undefined
+props FormFieldProps.invalid?: boolean | undefined
 props FormFieldProps.label: string
 props FormFieldProps.labelClass?: string | undefined
 props FormFieldProps.required?: boolean | undefined

@@ -25,6 +25,7 @@ Open it with `open(ids)`.
 <script lang="ts">
   import { tick } from 'svelte';
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
+  import { OptionList } from '#lib/admin/components/optionList/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -89,21 +90,15 @@ Open it with `open(ids)`.
   pending={creating}
   {error}
   data-testid="admin-questions-move">
-  <ul class="gap-xs flex flex-col">
-    {#each categories as category (category.id)}
-      <li>
-        <button
-          type="button"
-          class="btn btn-ghost bg-base-200 min-h-touch px-md h-auto w-full justify-between text-start font-normal"
-          disabled={creating}
-          onclick={() => choose(category.id)}
-          data-testid="admin-questions-move-category">
-          {categoryTitle(category, ctx.locale, t)}
-          <span class="text-secondary text-sm">{t(CATEGORY_TYPE_KEYS[category.category_type])}</span>
-        </button>
-      </li>
-    {/each}
-  </ul>
+  <OptionList
+    options={categories.map((category) => ({
+      id: category.id,
+      text: categoryTitle(category, ctx.locale, t),
+      detail: t(CATEGORY_TYPE_KEYS[category.category_type])
+    }))}
+    disabled={creating}
+    onChoose={choose}
+    itemTestId="admin-questions-move-category" />
   {#if newName === undefined}
     <Button
       type="button"

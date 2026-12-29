@@ -1,5 +1,5 @@
-/** The image types an Admin App upload accepts, for both the server's check and the file input's `accept`. */
-export const ACCEPTED_IMAGE_TYPES: ReadonlyArray<string> = [
+/** The image types an Admin App upload accepts. */
+const ACCEPTED_IMAGE_TYPES: ReadonlyArray<string> = [
   'image/jpeg',
   'image/png',
   'image/webp',

@@ -35,6 +35,10 @@ Each can be changed later. "Open" ones wait for the operator.
 29. **Values belong to the place in the order**: a moved choice takes the value of its new place, which on an answered question is asked about first.
 30. **Ready-made sets**: agree/disagree with 5 and with 4 steps, and yes/no. A set, or another question's choices, replaces the choices with new ones, so on an answered question it is refused as removing choices.
 31. **The choice table is at most 72 rem wide**; other tables take the whole window.
+32. **On a phone a list shows the name and one more column.** The others can be added from the column settings.
+33. **A contestant's names and picture are one form with one Save** ("Save details"), in place of a separate upload button.
+34. **Yes/no fields in the Admin forms stay checkboxes**, not the switch the new Inputs have, because most of them are options in a list of several.
+35. **The save bar is hidden until something changes on every page**, Branding included. A new partner logo's bar always shows, as Cancel is there.
 
 ## Open
 

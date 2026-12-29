@@ -2,10 +2,10 @@
 
 # Entity fields form
 
-The names of a contestant as an admin edits them.
+The names and the portrait or logo of a contestant as an admin edits them, saved together.
 
 - The name fields are `EntityProfileFields`, as in the Contestant App's profile: a candidate's first and last name, an organization's name and short name with a field for each locale. A candidate's short name is one more field for each locale beside them. Saving keeps every stored locale the form does not edit: the server merges what was sent over what is stored.
-- The form ends in the save row, `FormActions`: Save, the primary button, stays at the bottom of the window while the form is on screen. There is no Cancel: the page has several sections and a Back link, so a Cancel here would have no single meaning.
+- The form ends in the save row, `FormActions`: Save, the primary button, stays at the bottom of the window while there is something to save or to say. There is no Cancel: the page has several sections and a Back link, so a Cancel here would have no single meaning.
 - While a required name is empty (a candidate's first or last name, an organization's name in the required locale) the Save button is blocked: a sentence above it says why, and pressing it moves focus to the first empty field. The server refuses such a save as well.
 - The outcome of the latest fields save (`status`) is shown above Save as a visible copy the admin can dismiss; it is not a live region, because the page remounts the form on every new version and announces the outcome from a live region of its own.
 - The save names the version the entity was loaded with, so a save over a newer row is refused.
@@ -71,6 +71,15 @@ The names of a contestant as an admin edits them.
         : { ...values, byLocale: { ...values.byLocale, [property]: isLocalizedString(plain) ? plain : undefined } };
   }
 
+  /** The portrait or logo as shown, with its `file` once another is chosen. */
+  let image = $state.raw<ImageWithFile | { url: string } | null>(
+    untrack(() => (entity.imageUrl ? { url: entity.imageUrl } : null))
+  );
+  const imageFile = $derived(image && 'file' in image ? image.file : undefined);
+
+  const saved = untrack(() => JSON.stringify(payloadValues()));
+  const dirty = $derived(!!imageFile || JSON.stringify(payloadValues()) !== saved);
+
   /** The required name fields that are empty, in the order they are shown. */
   const missingFields = $derived(
     entityDescriptorOf(entity.entityType).identityFields.filter((field) => isRequiredNameMissing(field, values))
@@ -94,21 +103,39 @@ The names of a contestant as an admin edits them.
     return Object.fromEntries(locales.map((code) => [code, Object.hasOwn(value, code) ? value[code] : '']));
   }
 
-  function save(): ReturnType<typeof commands.saveRow> {
+  function payloadValues() {
     const { text, byLocale } = values;
+    return {
+      ...(entity.entityType === 'candidate'
+        ? { first_name: text.firstName ?? '', last_name: text.lastName ?? '' }
+        : { name: textsOf(byLocale.name) }),
+      short_name: textsOf(byLocale.shortName)
+    };
+  }
+
+  function save(): ReturnType<typeof commands.saveRow> {
     return commands.saveRow({
       collection: CONTESTANTS[entity.entityType].name,
       id: entity.id,
       expectedVersion: entity.version,
-      values: {
-        ...(entity.entityType === 'candidate'
-          ? { first_name: text.firstName ?? '', last_name: text.lastName ?? '' }
-          : { name: textsOf(byLocale.name) }),
-        short_name: textsOf(byLocale.shortName)
-      }
+      values: payloadValues(),
+      ...(imageFile && { image: imageFile })
     });
   }
 </script>
+
+{#snippet messages()}
+  {#if missingFields.length > 0}
+    <p id="{uid}-name-missing" class="small-info">{t('adminApp.contestants.fields.nameMissing')}</p>
+  {/if}
+  {#if changed}
+    <StatusBanner
+      mode="static"
+      tone="warning"
+      message={t('adminApp.contestants.changed')}
+      data-testid="admin-contestant-fields-changed" />
+  {/if}
+{/snippet}
 
 <form
   method="POST"
@@ -120,6 +147,7 @@ The names of a contestant as an admin edits them.
     {values}
     nameEditable
     onNameChange={handleNameChange}
+    image={{ value: image, onChange: (value) => (image = value as ImageWithFile | null) }}
     testIdPrefix={TEST_ID_PREFIX} />
 
   {#if entity.entityType === 'candidate'}
@@ -138,21 +166,10 @@ The names of a contestant as an admin edits them.
     submitDisabled={missingFields.length > 0}
     submitDisabledReasonId={missingFields.length > 0 ? `${uid}-name-missing` : undefined}
     onDisabledPress={focusMissingField}
+    {dirty}
     {status}
     statusLive={false}
+    messages={missingFields.length > 0 || changed ? messages : undefined}
     submitTestId="admin-contestant-fields-save"
-    statusTestId="admin-contestant-fields-status">
-    {#snippet messages()}
-      {#if missingFields.length > 0}
-        <p id="{uid}-name-missing" class="small-info">{t('adminApp.contestants.fields.nameMissing')}</p>
-      {/if}
-      {#if changed}
-        <StatusBanner
-          mode="static"
-          tone="warning"
-          message={t('adminApp.contestants.changed')}
-          data-testid="admin-contestant-fields-changed" />
-      {/if}
-    {/snippet}
-  </FormActions>
+    statusTestId="admin-contestant-fields-status" />
 </form>

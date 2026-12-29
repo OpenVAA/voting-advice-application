@@ -35,6 +35,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
   import { tick, untrack } from 'svelte';
   import { ActionMenu } from '#lib/admin/components/actionMenu/index.ts';
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
   import { besideClass, JoinedTexts } from '#lib/admin/components/localizedField/index.ts';
   import { newChoiceId } from '#lib/admin/questions/choiceId.ts';
   import { isAutomatic, isEven, isMonotonic, widened } from '#lib/admin/questions/choiceScale.ts';
@@ -43,7 +44,7 @@ The choices of a choice question in the Admin App's question editor, as a table:
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
-  import { fieldClass, labelClass } from '#lib/components/input/shared.ts';
+  import { labelClass } from '#lib/components/input/shared.ts';
   import { RANKED_ROWS, RowHandle } from '#lib/components/ranking/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
@@ -342,17 +343,22 @@ The choices of a choice question in the Admin App's question editor, as a table:
   </div>
 
   {#if ordinal && peers.length > 0}
-    <p class="small-info mx-md" data-testid="admin-question-editor-choice-shared">
+    <div
+      class="small-info mx-md gap-x-sm flex flex-wrap items-center"
+      data-testid="admin-question-editor-choice-shared">
       {#if locked}
         {t('adminApp.questions.editor.choices.shared.count', { count: peers.length })}
       {:else}
         {sharing === 'all'
           ? t('adminApp.questions.editor.choices.shared.goesToAll', { count: peers.length + 1 })
           : t('adminApp.questions.editor.choices.shared.goesToThis')}
-        <button type="button" class="link" onclick={() => sharedDialog?.open()}
-          >{t('adminApp.questions.editor.choices.shared.change')}</button>
+        <Button
+          type="button"
+          class="w-auto"
+          text={t('adminApp.questions.editor.choices.shared.change')}
+          onclick={() => sharedDialog?.open()} />
       {/if}
-    </p>
+    </div>
   {/if}
 
   {#if listError}
@@ -419,18 +425,16 @@ The choices of a choice question in the Admin App's question editor, as a table:
           </div>
           {#if ordinal}
             {#if editsValues}
-              <input
+              <FormField
                 type="number"
                 step="any"
                 id="{rowId(row.key)}-value"
                 name="choices.{row.key}.value"
-                class={cn(
-                  fieldClass,
-                  VALUE_CLASS,
-                  'px-sm [appearance:textfield] text-end [&::-webkit-inner-spin-button]:appearance-none'
-                )}
-                aria-label={t('adminApp.questions.editor.choices.valueOf', { position })}
-                aria-invalid={valueError ? 'true' : undefined}
+                class="px-sm [appearance:textfield] text-end [&::-webkit-inner-spin-button]:appearance-none"
+                containerProps={{ class: VALUE_CLASS }}
+                label={t('adminApp.questions.editor.choices.valueOf', { position })}
+                labelClass="sr-only"
+                invalid={!!valueError}
                 aria-describedby={valueError ? `${rowId(row.key)}-error` : undefined}
                 required
                 value={row.value}

@@ -196,6 +196,32 @@ describe('EntityFieldsForm', () => {
     expect(saved(target).values).toMatchObject({ name: { en: 'Renamed', fi: 'Puolue', sv: '' } });
   });
 
+  it('shows the save row only once something is edited', () => {
+    const target = render(candidate);
+    const row = target.querySelector('form > [role="group"]')!;
+    const field = control(target, 'admin-contestant-profile-first-name');
+    expect(row.classList).toContain('invisible');
+    edit(field, 'Anni');
+    expect(row.classList).not.toContain('invisible');
+    edit(field, 'Anna');
+    expect(row.classList).toContain('invisible');
+  });
+
+  it('shows the stored image and saves another chosen one with the names', async () => {
+    const target = render({ ...candidate, imageUrl: 'https://storage.test/anna.png' });
+    const image = target.querySelector('[data-testid="admin-contestant-profile-image-upload"]')!;
+    expect(image.querySelector('img')!.getAttribute('src')).toBe('https://storage.test/anna.png');
+    expect(saved(target)).not.toHaveProperty('image');
+
+    const file = new File(['png'], 'new.png', { type: 'image/png' });
+    const input = image.querySelector<HTMLInputElement>('input[type="file"]')!;
+    Object.defineProperty(input, 'files', { value: [file] });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.waitFor(() => expect(saved(target)).toMatchObject({ image: file, values: { first_name: 'Anna' } }));
+    flushSync();
+    expect(target.querySelector('form > [role="group"]')!.classList).not.toContain('invisible');
+  });
+
   it('on a changed result says so and holds the given entity, so every field and the version are the current row', () => {
     const current: AdminContestantEntity = { ...candidate, firstName: 'Anni', version: NEXT_VERSION };
     const target = render(current, true);

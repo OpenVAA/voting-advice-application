@@ -59,7 +59,9 @@
       <div class="card-body">
         <h2 class="card-title text-base-content">{t('adminApp.jobs.systemHealth')}</h2>
 
-        <div class="stats stats-horizontal shadow" data-testid="admin-jobs-stats">
+        <div
+          class="stats sm:stats-horizontal grid-flow-row grid-cols-2 shadow sm:grid-flow-col sm:grid-cols-none"
+          data-testid="admin-jobs-stats">
           <div class="stat">
             <div class="stat-title text-secondary">{t('adminApp.jobs.activeJobs')}</div>
             <div class="stat-value {activeJobsCount > 0 ? 'text-primary' : 'text-success'}">{activeJobsCount}</div>

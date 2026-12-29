@@ -32,12 +32,11 @@
       "detach": "Retirer l’accès",
       "replaceInvitation": "Renouveler l’invitation",
       "reveal": "Afficher l’identifiant personnel",
-      "save": "Enregistrer les noms",
-      "saveAgain": "Enregistrer à nouveau les noms",
+      "save": "Enregistrer les informations",
+      "saveAgain": "Enregistrer à nouveau les informations",
       "sendLink": "Envoyer le lien de connexion",
       "sendReset": "Envoyer la réinitialisation du mot de passe",
-      "unconfirm": "Retirer la confirmation",
-      "uploadImage": "Téléverser une image"
+      "unconfirm": "Retirer la confirmation"
     },
     "changed": "Quelqu’un d’autre a modifié ce candidat pendant que vous le modifiiez. La page affiche maintenant les valeurs actuelles : refaites vos modifications et enregistrez.",
     "columns": {
@@ -96,8 +95,7 @@
     "emailMore": "+{count}",
     "empty": "Il n’y a pas encore de candidats de ce type.",
     "fields": {
-      "nameMissing": "Renseignez les noms marqués comme obligatoires pour enregistrer.",
-      "noImage": "Aucune image"
+      "nameMissing": "Renseignez les noms marqués comme obligatoires pour enregistrer."
     },
     "filters": {
       "confirmed": "État de confirmation",

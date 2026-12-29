@@ -16,6 +16,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
 - `label`: the visible label.
 - `hint`: a sentence below the control.
 - `error`: the field's error.
+- `invalid`: whether the control is marked invalid, for a field whose error is shown elsewhere. Default: whether there is an `error`
 - `required`: whether the field must be filled. Default: `false`
 - `id`: the control's id. Default: `$props.id()`
 - `value`: the bindable value of every type but `file` and `checkbox`.
@@ -49,8 +50,8 @@ One labelled control of an Admin form: the label, the control, an optional hint 
 -->
 
 <script lang="ts">
-  import { cn, concatClass } from '#lib/utils/components.ts';
   import { fieldClass, labelClass as aboveClass, surfaceClass, textareaClass } from '#lib/components/input/shared.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import FieldMessages from './FieldMessages.svelte';
   import RequiredMark from './RequiredMark.svelte';
   import type { FormFieldControlElement, FormFieldProps } from './FormField.type';
@@ -62,6 +63,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
     label,
     hint,
     error,
+    invalid = !!error,
     required = false,
     id = uid,
     value = $bindable(),
@@ -86,7 +88,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
 
   const controlAria = $derived({
     'aria-describedby': describedBy,
-    'aria-invalid': error ? ('true' as const) : undefined
+    'aria-invalid': invalid ? ('true' as const) : undefined
   });
 
   /** `aria-required` is added where the native attribute alone is not announced consistently. */
@@ -124,7 +126,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
     </label>
     {#if type === 'select'}
       <select
-        {...concatClass(restProps, `${surfaceClass} select ps-md min-h-touch w-full max-w-none`)}
+        {...concatClass(restProps, `${surfaceClass} select ps-md pe-32 min-h-touch w-full max-w-none text-ellipsis`)}
         {...controlAria}
         {id}
         {required}

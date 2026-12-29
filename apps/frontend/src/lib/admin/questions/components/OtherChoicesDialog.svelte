@@ -15,10 +15,11 @@ The choices the project's other scale questions have, each different scale once 
 
 <script lang="ts">
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { OptionList } from '#lib/admin/components/optionList/index.ts';
   import { isAutomatic, sameChoices } from '#lib/admin/questions/choiceScale.ts';
   import { questionTitle } from '#lib/admin/questions/labels.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { fieldClass } from '#lib/components/input/shared.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import type { ScaleQuestion } from '#lib/admin/questions/choiceScale.ts';
@@ -100,38 +101,31 @@ The choices the project's other scale questions have, each different scale once 
   }}
   data-testid="admin-question-editor-other-choices">
   <!-- The dialog is inside the question's form, which must neither read the search nor be sent by Enter in it -->
-  <input
+  <FormField
     type="search"
     id={searchId}
-    class={fieldClass}
-    aria-label={t('adminApp.questions.editor.choices.other.search')}
+    label={t('adminApp.questions.editor.choices.other.search')}
+    labelClass="sr-only"
     placeholder={t('adminApp.questions.editor.choices.other.search')}
-    value={search}
-    oninput={(event) => {
-      event.stopPropagation();
-      search = event.currentTarget.value;
-    }}
+    bind:value={search}
+    oninput={(event) => event.stopPropagation()}
     onchange={(event) => event.stopPropagation()}
     onkeydown={(event) => {
       if (event.key === 'Enter') event.preventDefault();
     }}
     data-testid="admin-question-editor-other-choices-search" />
-  <ul class="gap-xs m-0 flex list-none flex-col p-0">
-    {#each offered as { first, text, named, values } (first.id)}
-      <li>
-        <button
-          type="button"
-          class="btn btn-ghost bg-base-200 min-h-touch px-md py-sm h-auto w-full flex-col items-start gap-2 text-start font-normal"
-          onclick={() => choose(first)}
-          data-testid="admin-question-editor-other-choices-item">
-          <span class="font-bold">{text}</span>
-          <span class="text-secondary text-sm">{named}{values ? ` · ${values}` : ''}</span>
-        </button>
-      </li>
-    {:else}
-      <li>{t('adminApp.questions.editor.choices.other.noMatch')}</li>
-    {/each}
-  </ul>
+  {#if offered.length > 0}
+    <OptionList
+      options={offered.map(({ first, text, named, values }) => ({
+        id: first.id,
+        text,
+        detail: values ? `${named} · ${values}` : named
+      }))}
+      onChoose={(id) => choose(offered.find(({ first }) => first.id === id)!.first)}
+      itemTestId="admin-question-editor-other-choices-item" />
+  {:else}
+    <p>{t('adminApp.questions.editor.choices.other.noMatch')}</p>
+  {/if}
   {#snippet actions()}
     <Button type="button" text={t('common.cancel')} onclick={() => dialog?.closeModal()} />
   {/snippet}

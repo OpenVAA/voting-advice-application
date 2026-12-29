@@ -205,6 +205,28 @@ describe('a front page image slot', () => {
     expect(fileInput('dark').disabled).toBe(false);
   });
 
+  it('shows its save row only once a file is chosen or the alt text differs', async () => {
+    const reload = renderReloadable({ url: LIGHT_URL, urlDark: null, byLocale: {}, alt: { en: 'Front' } });
+    const { classList } = saveButton().closest('[role="group"]')!;
+    const alt = target.querySelector<HTMLInputElement>('[data-testid="branding-image-alt"] input[lang="en"]')!;
+    function type(value: string): void {
+      alt.value = value;
+      alt.dispatchEvent(new Event('input', { bubbles: true }));
+      alt.dispatchEvent(new Event('change', { bubbles: true }));
+      flushSync();
+    }
+    await tick();
+    expect(classList).toContain('invisible');
+    type('Candidates');
+    expect(classList).not.toContain('invisible');
+    type('Front');
+    expect(classList).toContain('invisible');
+    chooseFile(fileInput('dark'), 'dark.png');
+    await vi.waitFor(() => expect(classList).not.toContain('invisible'));
+    reload({ url: LIGHT_URL, urlDark: null, byLocale: {}, alt: { en: 'Front' } });
+    expect(classList).not.toContain('invisible');
+  });
+
   it('gives an empty file input when the stored address changes', async () => {
     const reload = renderReloadable({ url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null });
     chooseFile(fileInput('light'), 'front.png');

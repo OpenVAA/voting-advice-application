@@ -32,12 +32,11 @@
       "detach": "Eemalda juurdepääs",
       "replaceInvitation": "Uuenda kutset",
       "reveal": "Näita isikutunnust",
-      "save": "Salvesta nimed",
-      "saveAgain": "Salvesta nimed uuesti",
+      "save": "Salvesta andmed",
+      "saveAgain": "Salvesta andmed uuesti",
       "sendLink": "Saada sisselogimislink",
       "sendReset": "Saada parooli lähtestamise link",
-      "unconfirm": "Eemalda kinnitus",
-      "uploadImage": "Laadi pilt üles"
+      "unconfirm": "Eemalda kinnitus"
     },
     "changed": "Keegi teine muutis seda kandidaati sinu muutmise ajal. Lehel on nüüd praegused andmed: tee oma muudatused uuesti ja salvesta.",
     "columns": {
@@ -96,8 +95,7 @@
     "emailMore": "+{count}",
     "empty": "Seda tüüpi kandidaate veel pole.",
     "fields": {
-      "nameMissing": "Salvestamiseks täida kohustuslikuks märgitud nimed.",
-      "noImage": "Pilt puudub"
+      "nameMissing": "Salvestamiseks täida kohustuslikuks märgitud nimed."
     },
     "filters": {
       "confirmed": "Kinnitus",

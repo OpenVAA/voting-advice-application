@@ -32,12 +32,11 @@
       "detach": "Poista oikeus",
       "replaceInvitation": "Uusi kutsu",
       "reveal": "Näytä henkilötunniste",
-      "save": "Tallenna nimet",
-      "saveAgain": "Tallenna nimet uudelleen",
+      "save": "Tallenna tiedot",
+      "saveAgain": "Tallenna tiedot uudelleen",
       "sendLink": "Lähetä kirjautumislinkki",
       "sendReset": "Lähetä salasanan vaihtolinkki",
-      "unconfirm": "Poista vahvistus",
-      "uploadImage": "Lataa kuva"
+      "unconfirm": "Poista vahvistus"
     },
     "changed": "Joku muu muutti tätä ehdokasta muokkauksesi aikana. Sivulla näkyvät nyt nykyiset tiedot: tee muutoksesi uudelleen ja tallenna.",
     "columns": {
@@ -96,8 +95,7 @@
     "emailMore": "+{count}",
     "empty": "Tämän tyyppisiä ehdokkaita ei vielä ole.",
     "fields": {
-      "nameMissing": "Täytä pakollisiksi merkityt nimet tallentaaksesi.",
-      "noImage": "Ei kuvaa"
+      "nameMissing": "Täytä pakollisiksi merkityt nimet tallentaaksesi."
     },
     "filters": {
       "confirmed": "Vahvistus",
