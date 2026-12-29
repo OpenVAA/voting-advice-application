@@ -1,5 +1,6 @@
 {
   "contestantApp.common": {
+    "answerOutsideLimit": "Ei salvestatud, sest sinu vastus küsimusele „{question}“ ei vasta küsimuse piirangule. Sinu muudatused säilivad: paranda vastus piirangule vastavaks, et need saaks salvestada.",
     "autosave": {
       "changed": "Ei salvestatud, sest sinu andmeid muudeti vahepeal mujal. Sinu tekst säilib: selle salvestamiseks vajuta Salvesta uuesti.",
       "failed": "Pole veel salvestatud. Sinu tekst säilib ja salvestatakse järgmise muudatusega või kui vajutad Salvesta.",

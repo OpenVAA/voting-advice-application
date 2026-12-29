@@ -214,7 +214,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   }
 
   /**
-   * Read the questions again after a write was refused for an answer to a question made a draft since they were read, so that the next write leaves that answer out. A failed read keeps the questions held, and the next write that carries the answer is refused again.
+   * Read the questions again after a write was refused for an answer to a question made a draft since they were read, or for one outside a limit of its question, so that the next write leaves the first out and the inputs hold the limit of the second. A failed read keeps the questions held, and the next write that carries the answer is refused again.
    */
   async #reloadQuestionsAfterChange(): Promise<void> {
     try {
@@ -518,19 +518,19 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   /**
    * Write answers of an entity over the version given and take in what the write answered.
    *
-   * A write refused because the row changed since it was read reads the entity again, and one refused for an answer to a question made a draft since the questions were read reads the questions again. A write whose read-back could not be validated holds the version it answered and stores nothing else: the caller keeps its draft, since clearing it on the strength of an unverified read-back would discard the editor's typing. A stored write holds its version and, while the entity is the loaded one, applies its reply with `#applyWrite`, which lays the updated answers over the entity's, removes those it deleted, and records them as written.
+   * A write refused because the row changed since it was read reads the entity again, and one refused for an answer to a question made a draft since the questions were read, or for one outside a limit of its question, reads the questions again. A write whose read-back could not be validated holds the version it answered and stores nothing else: the caller keeps its draft, since clearing it on the strength of an unverified read-back would discard the editor's typing. A stored write holds its version and, while the entity is the loaded one, applies its reply with `#applyWrite`, which lays the updated answers over the entity's, removes those it deleted, and records them as written.
    * @param key - The key the entity's draft is stored under.
    * @param target - The entity written.
    * @param sent - The answers sent, a copy the caller compares its draft with once they are stored.
    * @param expectedVersion - The version the write carries.
-   * @returns `changed`, `failure` for a nullish or unverified answer, or `saved` with the version the stored write answered.
+   * @returns `changed`, `answerOutsideLimit` with the question whose answer was refused, `failure` for a nullish or unverified answer, or `saved` with the version the stored write answered.
    */
   async #writeAnswers(
     key: string,
     target: { type: ServedEntityType; id: Id },
     sent: LocalizedAnswers,
     expectedVersion: string
-  ): Promise<{ type: 'changed' } | { type: 'failure' } | { type: 'saved'; version: string }> {
+  ): Promise<Exclude<SaveAnswersResult, { type: 'success' }> | { type: 'saved'; version: string }> {
     const result = await this.#dataWriter().updateAnswers({ target, answers: sent, expectedVersion });
     if (result?.type === 'changed') {
       await this.#reloadAfterChange(key);
@@ -539,6 +539,10 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     if (result?.type === 'questionsChanged') {
       await this.#reloadQuestionsAfterChange();
       return { type: 'changed' };
+    }
+    if (result?.type === 'answerOutsideLimit') {
+      await this.#reloadQuestionsAfterChange();
+      return result;
     }
     if (!result || result.type === 'unverified') {
       this.#recordVersion(key, result?.version);
@@ -584,7 +588,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
 
     if (answers && Object.keys(answers).length > 0) {
       const written = await this.#writeAnswers(key, { type, id }, answers, version);
-      // A changed row stores nothing of this save and keeps everything unsaved. A failure is returned, not thrown, so that it reaches the caller's `result?.type !== 'success'` branch and the `contestantApp.error.saveFailed` message, while the structured `error` record was already emitted at the adapter. Both exits come before the resets below, which would discard the editor's typing on the strength of an unverified read-back.
+      // A refused write stores nothing of this save and keeps everything unsaved. A failure is returned, not thrown, so that it reaches the caller's `result?.type !== 'success'` branch and the `contestantApp.error.saveFailed` message, while the structured `error` record was already emitted at the adapter. Both exits come before the resets below, which would discard the editor's typing on the strength of an unverified read-back.
       if (written.type !== 'saved') return written;
       version = written.version;
     }

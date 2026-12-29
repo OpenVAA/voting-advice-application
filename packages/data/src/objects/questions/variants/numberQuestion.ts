@@ -29,7 +29,7 @@ export class NumberQuestion
 
   constructor({ data, root }: { data: NumberQuestionData; root: DataRoot }) {
     super({ data, root });
-    if (numberRangeIssues(this.min, this.max).length)
+    if (numberRangeIssues(this.min, this.max).some(({ code }) => code === 'zeroRange'))
       throw new DataProvisionError('If defined, the min-max range must be greater than zero.');
   }
 
@@ -91,15 +91,16 @@ export class NumberQuestion
  * One reason the value range of a number question is invalid.
  */
 export interface NumberRangeIssue {
-  code: 'zeroRange';
+  code: 'zeroRange' | 'minAboveMax';
 }
 
 /**
- * The reasons the value range of a number question is invalid: `zeroRange` when both bounds are set and equal. A bound pair whose `min` is above its `max` is valid, since the range is their distance.
+ * The reasons the value range of a number question is invalid: `zeroRange` when both bounds are set and equal, and `minAboveMax` when both are set and `min` is above `max`, a range that no value is within. The `NumberQuestion` constructor throws for `zeroRange` alone, so a stored reversed range does not stop the data from loading.
  * @param min - The optional minimum value.
  * @param max - The optional maximum value.
  * @returns The issues; empty when the range is valid.
  */
 export function numberRangeIssues(min?: number | null, max?: number | null): Array<NumberRangeIssue> {
-  return min != null && max != null && min === max ? [{ code: 'zeroRange' }] : [];
+  if (min == null || max == null || min < max) return [];
+  return [{ code: min === max ? 'zeroRange' : 'minAboveMax' }];
 }

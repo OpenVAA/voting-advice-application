@@ -8,7 +8,7 @@ import {
 import type { AdminQuestionEditorRow } from '@openvaa/app-shared';
 
 /**
- * The rules that keep a question constructible for voters, read from `@openvaa/data`'s checkers: a question that breaks one makes `@openvaa/data` throw when the voter app builds it. The question editor and the question import both apply them, so neither can save what the other would refuse. The only rules kept here are those the data package does not state: a number range or an item count whose lowest is above its highest, and a ranking choice id that is a number.
+ * The rules that keep a question constructible for voters, read from `@openvaa/data`'s checkers: a question that breaks one makes `@openvaa/data` throw when the voter app builds it, except a number question whose lowest value is above its highest, which loads and takes no answer. The question editor and the question import both apply them, so neither can save what the other would refuse. The only rules kept here are those the data package does not state: an item count whose lowest is above its highest, and a ranking choice id that is a number.
  *
  * The rules judge values only, never their form: a setting that is not a number, or a choice value that is not a finite number, is left to the caller's own format checks, and so is each selection bound alone, whose limits {@link boundRule} gives. Rules about texts, scope and the number of choices belong to the caller.
  */
@@ -116,7 +116,7 @@ export function questionSafetyIssues(question: QuestionSafetyInput): Array<Quest
   return issues;
 }
 
-/** The issues of a bound pair whose values are both finite numbers: a selection pair is judged by `selectionBoundsIssues`, whose single-bound issues {@link boundRule}'s limits leave to the caller. */
+/** The issues of a bound pair whose values are both finite numbers: a number range is judged by `numberRangeIssues`, and a selection pair by `selectionBoundsIssues`, whose single-bound issues {@link boundRule}'s limits leave to the caller. */
 function boundIssues(
   type: QuestionType,
   rule: BoundRule,
@@ -128,9 +128,12 @@ function boundIssues(
     const issues = selectionBoundsIssues(lower, upper, selectionBoundsRulesFor(type, choiceCount));
     return issues.some(({ code }) => code === 'minAboveMax') ? [{ code: 'minAboveMax', key: rule.lower }] : [];
   }
-  if (lower > upper) return [{ code: 'minAboveMax', key: rule.lower }];
-  if (type === 'number' && numberRangeIssues(lower, upper).length) return [{ code: 'rangeEmpty', key: rule.lower }];
-  return [];
+  if (type === 'number')
+    return numberRangeIssues(lower, upper).map(({ code }) => ({
+      code: code === 'zeroRange' ? 'rangeEmpty' : code,
+      key: rule.lower
+    }));
+  return lower > upper ? [{ code: 'minAboveMax', key: rule.lower }] : [];
 }
 
 /** Whether a value is a finite number. */

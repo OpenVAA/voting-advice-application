@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createImportSession, MAX_PAYLOAD_BYTES } from '#lib/admin/collections/import/importSession.svelte.ts';
 import { writeXlsxBlob } from '#lib/admin/collections/import/xlsx.ts';
 import { fakeAdminCommands, UNANSWERED } from '#lib/testing/fakeCommands.testUtils.ts';
-import { ENTITY_TRANSFER } from './entityTransfer';
+import { ENTITY_TRANSFER, ENTITY_TRANSFER_TEXTS } from './entityTransfer';
 import { nominationKey } from './import/mergeNominations';
 import type { CheckedReply, ImportStoredItem } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { FakeCommandRun } from '#lib/testing/fakeCommands.testUtils.ts';
@@ -156,6 +156,17 @@ describe('a sheet of candidates', () => {
     await session.choose(await fileOf([ROWS[0].with(cell, value)], 'csv'));
     expect(session.plan!.rows[0].issues).toEqual([expect.objectContaining({ code, row: 1, column: HEADER[cell] })]);
     expect(session.commitReason).not.toBeNull();
+  });
+});
+
+describe('the message of an answer outside a limit', () => {
+  it('names the limits, with a dash for the one that is not set', () => {
+    const { params } = ENTITY_TRANSFER_TEXTS.issues.answer_outside_limit;
+    expect(params({ code: 'answer_outside_limit', path: ['age'], params: { id: 'age', max: 79 } })).toEqual({
+      id: 'age',
+      min: '–',
+      max: 79
+    });
   });
 });
 

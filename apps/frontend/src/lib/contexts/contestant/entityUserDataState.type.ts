@@ -30,7 +30,7 @@ export type EntityUserDataStateOptions = {
    */
   questionIds?: () => ReadonlySet<Id> | undefined;
   /**
-   * Read the questions again, after an answer write was refused because an answer sent is to a question made a draft since they were read. Once it settles, `questionIds` no longer holds that question, so the next write leaves its answer out. Without it, every write that carries the answer is refused until the questions are read some other way.
+   * Read the questions again, after an answer write was refused because an answer sent is to a question made a draft since they were read, or is outside a limit of its question. Once it settles, `questionIds` no longer holds a question made a draft, so the next write leaves its answer out, and the inputs hold the current limits. Without it, every write that carries an answer to a draft is refused until the questions are read some other way.
    */
   reloadQuestions?: () => Promise<void>;
 };
@@ -39,15 +39,18 @@ export type EntityUserDataStateOptions = {
  * The result of `saveAnswers`, discriminated by `type`.
  * - `success`: the named answers were stored.
  * - `changed`: the entity changed since it was read, by its editor elsewhere or by an administrator, or a question answered was made a draft. Nothing was stored, the drafts are kept and the entity, or the questions, were read again, so saving again stores them over what is stored now.
+ * - `answerOutsideLimit`: the answer to the question `questionId` names is outside one of its limits. Nothing was stored, the drafts are kept and the questions were read again, so the inputs hold the current limit. Saving again is refused until that answer is corrected.
  * - `failure`: the write could not be confirmed, and the drafts are kept.
  */
-export type SaveAnswersResult = { type: 'success' } | { type: 'changed' } | { type: 'failure' };
+export type SaveAnswersResult =
+  { type: 'success' } | { type: 'changed' } | { type: 'answerOutsideLimit'; questionId: Id } | { type: 'failure' };
 
 /**
  * What `save()` resolves to, discriminated by `type`.
  * - `success`: everything unsaved was stored, and nothing is unsaved.
  * - `nameRefused`: the backend refused a changed name because the entity has been confirmed. The answers and the other properties of the same save were stored, the edited names were discarded, and nothing is unsaved.
  * - `changed`: the entity changed since it was read, by its editor elsewhere or by an administrator. What the save stored before the refusal stays stored; everything else unsaved is kept, and the entity was read again, so saving again stores it over what is stored now.
+ * - `answerOutsideLimit`: the answer to the question `questionId` names is outside one of its limits. Nothing of the save was stored, everything unsaved is kept and the questions were read again, so the inputs hold the current limit. Saving again is refused until that answer is corrected.
  * - `failure`: the save could not be confirmed. Every unsaved answer and property it did not store is kept, so the save can be made again.
  */
 export type SaveUserDataResult =
@@ -59,6 +62,7 @@ export type SaveUserDataResult =
       listedPropertySaved: boolean;
     }
   | { type: 'changed' }
+  | { type: 'answerOutsideLimit'; questionId: Id }
   | { type: 'failure' };
 
 /**

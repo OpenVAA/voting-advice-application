@@ -1,7 +1,7 @@
-import { isClearToken, isPlainObject } from '@openvaa/app-shared';
+import { isClearToken, isEqualJson, isPlainObject } from '@openvaa/app-shared';
 import { QUESTION_TYPE } from '@openvaa/data';
 import { isEmptyValue } from '#lib/admin/collections/import/importValues.ts';
-import { readAnswer } from './readAnswer';
+import { isOutsideLimits, readAnswer } from './readAnswer';
 import type { ImportItem } from '#lib/admin/collections/import/importValues.ts';
 import type { EntityIssue, EntityIssueCode } from './entityImportCodes';
 import type { ImportQuestion } from './entityImportContext';
@@ -29,7 +29,7 @@ export type AnswerMergeOptions = {
 };
 
 /**
- * Join the given answers with the stored ones. A given value replaces the stored one. The answer to a text question, when it is text by locale on either side, and a comment join the stored one locale by locale, a plain text counting as text in the default locale. The clear token removes an answer or one locale of a comment.
+ * Join the given answers with the stored ones. A given value replaces the stored one. The answer to a text question, when it is text by locale on either side, and a comment join the stored one locale by locale, a plain text counting as text in the default locale. The clear token removes an answer or one locale of a comment. A joined answer that differs from the stored one is held to the question's limits, as the database holds it.
  * @param given - The answers the file gives.
  * @param stored - The stored answers.
  * @param options - See {@link AnswerMergeOptions}.
@@ -77,6 +77,11 @@ export function mergeAnswers(
       }
       if (question!.type === QUESTION_TYPE.Text && (isPlainObject(after) || isPlainObject(before?.value)))
         after = joined(textByLocale(before?.value, defaultLocale), textByLocale(after, defaultLocale));
+      if (!isEqualJson(after, before?.value) && isOutsideLimits(question!, after)) {
+        const { min, max } = question!;
+        issues.push({ code: 'answer_outside_limit', path: [id], params: { id, min, max } });
+        continue;
+      }
     }
     const comment = isEmptyValue(info)
       ? before?.info

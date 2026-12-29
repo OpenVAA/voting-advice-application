@@ -7,6 +7,10 @@ export type AutosaveStatusProps = HTMLAttributes<HTMLParagraphElement> & {
    */
   status: AutosaveState;
   /**
+   * The name of the question the field answers. The line gives it while `status` is `'answerOutsideLimit'`.
+   */
+  questionName: string;
+  /**
    * Store the field's text again. While `status` is `'failed'` or `'changed'` a button that calls it follows the line.
    */
   onSaveAgain?: () => void;

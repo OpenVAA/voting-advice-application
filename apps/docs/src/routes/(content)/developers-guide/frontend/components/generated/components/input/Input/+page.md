@@ -46,7 +46,8 @@ Multilingual features are only available if the `locales` store contains more th
 - `options`: The options to show for a `select` or `select-multiple` input, or the choices to rank for a `ranking` input.
 - `ordered`: If `true`, the selected values of a `select-multiple` input keep their order, and each can be moved up or down. @default false
 - `minItems`: The minimum number of rows for a `multiple-text` input, or the fewest choices to rank for a `ranking` input. @default 1
-- `maxItems`: The maximum number of rows for a `multiple-text` input, or the most choices to rank for a `ranking` input.
+- `maxItems`: The maximum number of rows for a `multiple-text` input, the most options to select in a `select-multiple` input, or the most choices to rank for a `ranking` input. In a `select-multiple` input an option over the limit is not added, which is no error; the info line states a limit below the number of options.
+- `min`, `max`: The least and the greatest value a `number` input takes. The info line states them, and an entry outside them is refused with an error.
 - `warnUnmetConstraint`: Whether the sentence of a `ranking` input stating how many choices to rank is drawn in the warning colour while the number ranked is outside the bounds. @default false
 - `rangeLabels`: The labels of the two ends of a `ranking` input, shown above and below the ranking when given and not blank.
 - `maxFilesize`: The maximum file size for `image` inputs. @default `20 * 1024**2` (20MB)

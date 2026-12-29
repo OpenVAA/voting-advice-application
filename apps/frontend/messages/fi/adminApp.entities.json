@@ -130,6 +130,7 @@
         "draft_question": "Kysymys {id} on luonnos, eikä siihen voi vastata. Julkaise se ensin tai jätä solu tyhjäksi.",
         "image_answer": "Kysymykseen {id} vastataan kuvalla, jota tiedosto ei voi sisältää.",
         "invalid_answer": "Tämä ei käy vastaukseksi kysymykseen {id}. Kirjoita vaihtoehtojen tunnisteet, ei niiden tekstejä.",
+        "answer_outside_limit": "Vastaus kysymykseen {id} ei ole kysymyksen rajojen sisällä (pienin: {min}, suurin: {max}). Tekstistä lasketaan merkit kullakin kielellä, luettelosta tekstien määrä.",
         "comment_without_answer": "Kysymykseen {id} on perustelu mutta ei vastausta.",
         "invalid_invitation": "Kirjoita sähköpostiosoite tai sana {code}, jos haluat rekisteröintikoodin.",
         "invitation_email_off": "Projektin asetukset eivät salli kutsumista sähköpostilla tässä.",

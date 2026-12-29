@@ -119,11 +119,15 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      (`private.multiple_choice_selection_fits(value, choices, custom_data)`, IMMUTABLE, over
      `public.effective_selection_bounds`, the data model's `getEffectiveSelectionBounds`, with the multiple-choice defaults: least `minSelections ?? 1`, at
      least 1, most `maxSelections ?? n`, each at most n). An answer already outside the old bounds, an
-     empty or non-array selection, and every loosening are accepted. **Answers are not bound-checked at
-     write time**: `validate_answer_value`'s `multipleChoiceCategorical` branch checks no selection
-     count, so `bulk_import`, dev-seed and direct writes can store an answer outside the bounds (16 of
-     327 on `seed_q_025` in the default template); the decision on checking them at write is a pending
-     todo (`.planning/todos/pending/2026-12-13-multiple-choice-answer-bounds-at-write.md`).
+     empty or non-array selection, and every loosening are accepted. The most choices are also checked when an answer is written, see the next point.
+   - A new answer is held to its question's limits (migration `00090`): `validate_answers_jsonb` refuses with `OV025`,
+     for every writer, a value outside `min`/`max` of a number, `maxlength` of a text in any language, `maxItems` of a list
+     of texts or `maxSelections` of a multiple-choice question; `private.answer_outside_limit` names the limit. A
+     ranking over its `maxSelections` is refused by `validate_answer_value` with the same code, which the trigger catches
+     to raise its own refusal. The error's DETAIL is always the JSON `{"questionId", "limit"}`. Too few texts or
+     choices is stored, since an answer may be incomplete, except in a ranking. Only a changed `value` is checked, so
+     an answer older than a limit stays, and its open answer can still be edited; changing a limit other than the
+     selection bounds re-checks no stored answer. `99za-answer-limits.test.sql`.
    - A question's `category_id` must name a category of the question's own project
      (`validate_question_category_project`, SECURITY DEFINER, EXECUTE revoked from the API roles,
      `23514` for every writer, `bulk_import`'s bare-UUID reference included); the same function
@@ -298,9 +302,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    - **The one exception is a self-row table for a statement a user makes about themself.**
      `public.terms_of_use_acceptances` (`304-terms-of-use-acceptances.sql`) records a user's acceptance of
      a project's terms of use: its two policies are keyed on `user_id = (SELECT auth.uid())` and ask no
-     grant, and nothing that decides authority or visibility reads it. Columns, keys and privileges are
-     in `schema-reference.md`; the policies, the linter exemption and the pgTAP census that keeps the
-     table unread are in `rls-policy-map.md` § _The one table outside the grant model_.
+     grant, and an acceptance gives no authority. It lifts one refusal: `enforce_terms_of_use_accepted`
+     refuses an editor's write before it with `OV026`. Columns, keys and privileges are
+     in `schema-reference.md`; the policies, the linter exemption and the pgTAP census of the table's
+     readers are in `rls-policy-map.md` § _The one table outside the grant model_.
 
 2. **JWT claims via Access Token Hook**: `custom_access_token_hook(event jsonb)` in
    `301-auth-functions.sql` runs on every token refresh/issue. It projects `public.grants` and injects
@@ -834,7 +839,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        project a locale outside `deployment_settings.supported_locales`, unchecked while that is NULL. The first
        three bind the role `authenticated` alone, so a seed or a service-role write is not refused; `OV023` binds
        everyone. `99y-content-rules.test.sql`. `OV024` binds a connected program alone: a change of a stored answer to an
-       opinion question (`enforce_program_answers`, `533-program-changes.sql`).
+       opinion question (`enforce_program_answers`, `533-program-changes.sql`). `OV025` binds everyone: an answer outside a
+       limit of its question (`validate_answers_jsonb`), with the question's id and the limit's name as JSON in the DETAIL.
+       `OV026` binds an entity's editor who has not accepted the
+       project's terms of use (`private.enforce_terms_of_use_accepted`, `304-terms-of-use-acceptances.sql`), on the four entity
+       tables, on nominations and in `request_entity_name_change`; `storage_path_can` answers false for the same caller.
+       An organization with no name in the default locale still takes its names. `99zb-terms-before-saves.test.sql`.
      - **The project-domain refusals take a block of their own, `OV101` to `OV104`**, all raised by the
        triggers of `public.project_domains` (`306-project-domains.sql`) for every writer: `OV101` a
        subdomain host that is not one lower-case DNS label under the tenant zone, `OV102` a reserved
@@ -1773,7 +1783,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      from `public.grants` by `test_grants_claim`, the same path the Access Token Hook takes; `user_can`
      reads the table for the `sub`, so a file that edits the claim by hand changes nothing it decides. The third
      argument WRITES the rows it describes AND asserts they are set-equal to the table's projection;
-     pass `'[]'::jsonb` when the identity's authority is already in the table.
+     pass `'[]'::jsonb` when the identity's authority is already in the table. The call also records the user's
+     acceptance of every project's terms of use, so a file that tests the acceptance itself first runs
+     `SET LOCAL test.terms_of_use = 'as stored'`.
 
 4. **User impersonation pattern**: Always call `set_test_user('authenticated',
 test_user_id('admin_a'), test_user_grants('admin_a'))` before assertions, and `reset_role()`

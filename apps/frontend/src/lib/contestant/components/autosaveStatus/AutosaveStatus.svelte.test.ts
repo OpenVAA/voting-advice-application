@@ -7,10 +7,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AutosaveState } from '#lib/contestant/utils/answerAutosave.svelte.ts';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
+  getComponentContext: () => ({
+    t: (key: string, params?: { question?: string }) => (params?.question ? `${key} ${params.question}` : key),
+    darkMode: false
+  })
 }));
 
 const { AutosaveStatus, MIN_SAVING_MS } = await import('.');
+
+const QUESTION = 'Your website';
 
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
@@ -25,7 +30,7 @@ afterEach(() => {
 function render(status: AutosaveState, onSaveAgain?: () => void): HTMLElement {
   target = document.createElement('div');
   document.body.appendChild(target);
-  component = mount(AutosaveStatus, { target, props: { status, onSaveAgain } });
+  component = mount(AutosaveStatus, { target, props: { status, questionName: QUESTION, onSaveAgain } });
   flushSync();
   const line = target.querySelector<HTMLElement>('[data-testid="contestant-autosave-status"]');
   if (!line) throw new Error('No status line');
@@ -44,7 +49,8 @@ describe('AutosaveStatus', () => {
     ['saving', 'contestantApp.common.autosave.saving'],
     ['saved', 'contestantApp.common.autosave.saved'],
     ['failed', 'contestantApp.common.autosave.failed'],
-    ['changed', 'contestantApp.common.autosave.changed']
+    ['changed', 'contestantApp.common.autosave.changed'],
+    ['answerOutsideLimit', `contestantApp.common.answerOutsideLimit ${QUESTION}`]
   ] as const)('says %s', (status, text) => {
     const line = render(status);
     expect(line.getAttribute('role')).toBe('status');
@@ -66,16 +72,19 @@ describe('AutosaveStatus', () => {
     }
   );
 
-  it.each(['idle', 'saving', 'saved'] as const)('offers no save-again button while %s', (status) => {
-    render(status, vi.fn());
-    expect(target.querySelector('[data-testid="contestant-autosave-save-again"]')).toBeNull();
-  });
+  it.each(['idle', 'saving', 'saved', 'answerOutsideLimit'] as const)(
+    'offers no save-again button while %s',
+    (status) => {
+      render(status, vi.fn());
+      expect(target.querySelector('[data-testid="contestant-autosave-save-again"]')).toBeNull();
+    }
+  );
 });
 
 describe('AutosaveStatus — the least time of "Saving…"', () => {
   /** Mount the line with a status a case changes, and return the line and the setter. */
   function renderLive(initial: AutosaveState): { line: () => HTMLElement; set: (status: AutosaveState) => void } {
-    const props = $state({ status: initial });
+    const props = $state({ status: initial, questionName: QUESTION });
     target = document.createElement('div');
     document.body.appendChild(target);
     component = mount(AutosaveStatus, { target, props });
@@ -148,7 +157,10 @@ describe('AutosaveStatus — the saved state and the floating form', () => {
   function renderFloating(status: AutosaveState): HTMLElement {
     target = document.createElement('div');
     document.body.appendChild(target);
-    component = mount(AutosaveStatus, { target, props: { status, floating: true, onSaveAgain: vi.fn() } });
+    component = mount(AutosaveStatus, {
+      target,
+      props: { status, questionName: QUESTION, floating: true, onSaveAgain: vi.fn() }
+    });
     flushSync();
     return target.querySelector<HTMLElement>('[data-testid="contestant-autosave-status"]')!;
   }
@@ -160,7 +172,7 @@ describe('AutosaveStatus — the saved state and the floating form', () => {
     expect(line.getAttribute('role')).toBe('status');
   });
 
-  it.each(['failed', 'changed'] as const)('takes its room while %s', (status) => {
+  it.each(['failed', 'changed', 'answerOutsideLimit'] as const)('takes its room while %s', (status) => {
     const line = renderFloating(status);
     expect(line.classList.contains('h-0')).toBe(false);
   });
@@ -171,7 +183,7 @@ describe('AutosaveStatus — the saved state and the floating form', () => {
     expect(line.classList.contains('text-warning')).toBe(false);
   });
 
-  it.each(['failed', 'changed'] as const)(
+  it.each(['failed', 'changed', 'answerOutsideLimit'] as const)(
     'sets the sentence in sentence-case small text in the warning colour while %s',
     (status) => {
       const line = render(status);

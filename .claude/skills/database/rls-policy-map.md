@@ -104,7 +104,7 @@ both writers.
 
 **One table stands outside this model.** `public.terms_of_use_acceptances` records a statement a user makes
 about themself, so its two policies ask who the caller is and never `user_can`. It is the single exception,
-and nothing that decides authority or visibility reads it: see § _The one table outside the grant model_.
+and an acceptance gives no authority; it only lifts the refusal of an editor's writes before it: see § _The one table outside the grant model_.
 
 ## Scopes and roles
 
@@ -368,12 +368,12 @@ it, and its two policies ask who the caller is and nothing else:
   ignore-duplicates (`ON CONFLICT DO NOTHING`) form, because the `DO UPDATE` form needs the UPDATE
   privilege.
 - **The INSERT policy checks who and not which project**, so a user can record an acceptance for any
-  existing project. That opens nothing, because nothing in the schema reads the table.
+  existing project. That opens nothing by itself: an acceptance lifts the refusal of an editor's writes
+  (`OV026`), and the grant model decides the rest.
 - **Nothing may start reading it unnoticed.** Section 7 of `37-terms-of-use-acceptances.test.sql` is a
-  standing census over the applied catalogue: it goes red, naming the offender, when a policy in `public`
-  or `storage`, a function in `public` or `private`, or a column in `public` contains `terms_of_use`, the
-  table's own name included. A policy or function with a reason to read the table is exempted in that
-  assertion by name, with the reason beside it.
+  standing census over the applied catalogue: no policy in `public` or `storage` and no column in `public`
+  contains `terms_of_use`, and the functions in `public` and `private` that do are the four it names, the
+  helper `private.terms_of_use_accepted` and the three that ask it. A further one is added there by name.
 
 ### The eight entity SELECT assemblies
 
@@ -627,7 +627,8 @@ These apply to every policy in the schema.
 | the authenticated entity reads' disjunct order | `29-authenticated-disjunct-order.test.sql` |
 | a project that is not open for voters: `get_nominations`/`get_questions` to anon before and after closing, anon and authenticated EXECUTE on `project_open_for_voters`, and grant holders' reads that make the preview possible | `30-closed-project.test.sql` |
 | `get_public_app_settings`: both EXECUTE rights, the definer shape, the eight settings values and the ten branding members of `customization` as stored when their shape is accepted and as `"invalid"` otherwise, the exact key set at every level of the answer (overrides, FAQ and an unknown root stored beside them never leak), the one all-null answer, and `anon_select_app_settings` left unwidened | `38-get-public-app-settings.test.sql` |
-| `terms_of_use_acceptances`: what the catalogue declares, the self-row read and insert, the `42501` refusals, another user and anon, project scope, the user cascade, a confirmed candidate public with the table empty, and the census that nothing in the schema names terms of use | `37-terms-of-use-acceptances.test.sql` |
+| `terms_of_use_acceptances`: what the catalogue declares, the self-row read and insert, the `42501` refusals, another user and anon, project scope, the user cascade, a confirmed candidate public with the table empty, and the census of what names terms of use | `37-terms-of-use-acceptances.test.sql` |
+| An editor's writes before the acceptance: `OV026` on every path, a refused file, who is not judged, and a party's first names | `99zb-terms-before-saves.test.sql` |
 | `invitations`: what the catalogue declares, the authority map through the function and through the table, no rewrite, duplicates, the code, seeding confirming a named entity when the call says so, who reads and deletes a row, the claim (exactly the promised grants, nobody else, each row by itself), the used code, who may be mailed, the limits, the slot given back, the witness, what each function exposes, the registration-mode condition, recovery, and the identity provider's account | `39a-invitations-seeding.test.sql` (the catalogue, the authority map, no rewrite, duplicates, who reads and deletes a row, the code), `39b-invitations-claim.test.sql` (the claim and the pending address), `39c-invitations-service-helpers.test.sql` (the service-role helpers, the limits, the slot given back, the witness, exposure), `39d-invitations-registration-mode.test.sql` (the registration-mode condition), `39e-invitations-recovery-identity-provider.test.sql` (recovery and the identity provider's account) |
 | the test-only witness installed from `tests/fixtures/invitation-link-witness.psql`, its table and its two service-role functions | `00z-invitation-link-witness.test.sql` |
 | `email_confirmation_request` / `email_confirmation_release`: the two slots, a project the user holds no registration in, and nothing else written | `48-email-confirmation-request.test.sql` |

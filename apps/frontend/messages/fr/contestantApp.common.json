@@ -1,5 +1,6 @@
 {
   "contestantApp.common": {
+    "answerOutsideLimit": "Non enregistré, car votre réponse à « {question} » ne respecte pas la limite fixée pour la question. Vos modifications sont conservées. Corrigez la réponse pour qu’elle respecte la limite afin de pouvoir les enregistrer.",
     "autosave": {
       "changed": "Non enregistré, car vos informations ont été modifiées ailleurs entre-temps. Votre texte est conservé. Appuyez sur Enregistrer à nouveau pour l’enregistrer.",
       "failed": "Pas encore enregistré. Votre texte est conservé et sera enregistré lors de votre prochaine modification ou lorsque vous appuierez sur Enregistrer.",

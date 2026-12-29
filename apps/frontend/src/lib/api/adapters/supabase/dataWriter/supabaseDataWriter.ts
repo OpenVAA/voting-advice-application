@@ -24,6 +24,7 @@ import { constants } from '#lib/utils/constants.ts';
 import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
 import { isSessionGone } from '../sessionGone';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
+import { questionOutsideLimitOf } from '../utils/answerOutsideLimit';
 import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
 import { removeUploadedEntityImages, uploadEntityImage } from '../utils/entityImageUpload';
 import { parseEntityNominations } from '../utils/entityNominations';
@@ -706,6 +707,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       // A write over a newer row, or with an answer to a question made a draft since it was read, stored nothing; the caller keeps what it sent and reads the entity, or the questions, again.
       if (isRefusal(error, 'rowChanged')) return { type: 'changed' };
       if (isRefusal(error, 'questionDraft')) return { type: 'questionsChanged' };
+      if (isRefusal(error, 'answerOutsideLimit'))
+        return { type: 'answerOutsideLimit', questionId: questionOutsideLimitOf(error) };
       throw new Error(`setAnswers: ${error.message}`);
     }
     // The reply is `{ answers, updated_at }`. A reply without a version leaves the write as unverified as a malformed one.

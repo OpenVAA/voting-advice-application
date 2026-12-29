@@ -1,5 +1,6 @@
 import { log } from '@openvaa/app-shared';
 import { ReadinessReasonsSchema } from '#lib/admin/questions/readiness.ts';
+import { jsonOf } from '../utils/jsonOf';
 import { reportAnswerMismatch } from '../utils/parseOutcome';
 import { isRefusal } from '../utils/refusalCodes';
 import type { z } from 'zod';
@@ -16,8 +17,14 @@ const ADMIN_ANSWER_PARSE_FAILURE_MESSAGE = 'An admin answer did not match its sc
 /** The event name of an admin write RPC that failed or replied out of shape. The RPC and the SQLSTATE go in the attributes. */
 const ADMIN_RPC_FAILURE_MESSAGE = 'An admin write did not complete.';
 
-/** The refusals of a value the database does not take: a trigger's own check, a check constraint, an argument check and a write that names a row that does not exist. */
-const INVALID_VALUE_REFUSALS: ReadonlyArray<RefusalKey> = ['raised', 'checkViolation', 'invalid', 'referenced'];
+/** The refusals of a value the database does not take: a trigger's own check, a check constraint, an argument check, a write that names a row that does not exist and an answer outside a limit of its question. */
+const INVALID_VALUE_REFUSALS: ReadonlyArray<RefusalKey> = [
+  'raised',
+  'checkViolation',
+  'invalid',
+  'referenced',
+  'answerOutsideLimit'
+];
 
 /** The outcome type each database refusal an admin write tells apart is answered with. */
 const REFUSAL_OUTCOMES = {
@@ -205,15 +212,6 @@ export function contentWriteOutcome(
   if (refusal) return refusal;
   const outcome = versionedWriteOutcome(call, error, data);
   return outcome.type === 'failure' && error && isInvalidValue(error) ? { type: 'invalid' } : outcome;
-}
-
-/** The value of a JSON text, or undefined when it is not one. */
-export function jsonOf(text: string | null | undefined): unknown {
-  try {
-    return JSON.parse(text ?? '');
-  } catch {
-    return undefined;
-  }
 }
 
 /** Whether a create, a save or an import was refused for a value the database does not take, told by its SQLSTATE alone. */

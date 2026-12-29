@@ -144,3 +144,27 @@ describe('Input — an entry the browser cannot read', () => {
     expect(target.querySelector('[aria-live="assertive"] > *')?.textContent).toContain(key);
   });
 });
+
+describe('Input — the range of a number', () => {
+  it.each([
+    ['0', 'components.input.error.numberTooSmall'],
+    ['11', 'components.input.error.numberTooLarge']
+  ])('refuses %s outside 1 to 10 with an error and reports no change', (text, key) => {
+    const onChange = vi.fn();
+    const field = render({ min: 1, max: 10, onChange });
+
+    step(field, text);
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(target.querySelector('[aria-live="assertive"] > *')?.textContent).toContain(key);
+  });
+
+  it('takes a number at either end and a cleared field', () => {
+    const onChange = vi.fn();
+    const field = render({ min: 1, max: 10, onChange });
+
+    for (const text of ['1', '10', '']) step(field, text);
+
+    expect(onChange.mock.calls).toEqual([[1], [10], [undefined]]);
+  });
+});

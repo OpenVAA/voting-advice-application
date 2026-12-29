@@ -7,9 +7,12 @@ import type { AnyQuestionVariant } from '@openvaa/data';
 import type { EntityUserDataState, SaveAnswersResult } from '#lib/contexts/contestant/entityUserDataState.type.ts';
 
 /**
- * Where the autosave of one question stands: nothing staged yet, a write running, the last write stored, the last write not stored, or the last write refused because the entity changed elsewhere since it was read. After `'changed'` the text is kept and the entity holds the data read again; one `saveAgain` stores the text.
+ * Where the autosave of one question stands: nothing staged yet, a write running, the last write stored, the last write not stored, the last write refused because the entity changed elsewhere since it was read, or the last write refused because the answer is outside a limit of the question. After `'changed'` the text is kept and the entity holds the data read again; one `saveAgain` stores the text. After `'answerOutsideLimit'` the answer is kept too, but only a corrected one can be stored.
  */
-export type AutosaveState = 'idle' | 'saving' | 'saved' | 'failed' | 'changed';
+export type AutosaveState = 'idle' | 'saving' | 'saved' | 'failed' | 'changed' | 'answerOutsideLimit';
+
+/** How a write of a question ended. */
+type WriteOutcome = Exclude<AutosaveState, 'idle' | 'saving'>;
 
 /**
  * The autosave of a page: answers staged through it are drafted and stored one question at a time, each with a status.
@@ -60,9 +63,9 @@ type StagerAnswerStore = Pick<EntityUserDataState, 'current' | 'savedEntityData'
  *
  * Each write of a question is made to the entity loaded when the question was last staged, or when `saveAgain` was asked: one more write made after a running one ends goes to that entity even if the user left it, or loaded another, meanwhile.
  *
- * A failed write keeps the draft, in the browser too, and is logged with the question's id and the kind of failure, never the text. A draft the user changed after its last stage, by a deletion or another answer, while its entity is still loaded is not written by the one more write: it is an ordinary unsaved change. A write refused because the entity changed elsewhere keeps the draft too and is not repeated on its own, even for stages made while it ran. A failed or refused draft is stored by `saveAgain` (the status line's button), by the next stage of the question, or by the profile's Save.
+ * A failed write keeps the draft, in the browser too, and is logged with the question's id and the kind of failure, never the text. A draft the user changed after its last stage, by a deletion or another answer, while its entity is still loaded is not written by the one more write: it is an ordinary unsaved change. A write refused because the entity changed elsewhere keeps the draft too and is not repeated on its own, even for stages made while it ran. A write refused because the answer is outside a limit of the question keeps the draft and is not repeated on its own either, but an answer staged while it ran is written, since it can be the corrected one. A failed or refused draft is stored by `saveAgain` (the status line's button), by the next stage of the question, or by the profile's Save.
  * @param userData - The answer store.
- * @param onFailed - Called after a write of a question that was not stored, with whether the database refused it because answers are locked. Not called for a write refused because the entity changed elsewhere.
+ * @param onFailed - Called after a write of a question that was not stored, with whether the database refused it because answers are locked. Not called for a write refused because the entity changed elsewhere or the answer is outside a limit.
  * @param onSaved - Called once after each write of a question that was stored, including each further write made because the question was staged while one ran.
  * @returns The autosave.
  */
@@ -109,7 +112,7 @@ export function createAnswerAutosave({
   const refusedByLock = new Map<Id, boolean>();
 
   /** Store a question's draft once, and say how the write ended. */
-  async function attempt(questionId: Id): Promise<'saved' | 'failed' | 'changed'> {
+  async function attempt(questionId: Id): Promise<WriteOutcome> {
     refusedByLock.set(questionId, false);
     try {
       const save = targets.get(questionId);
@@ -117,7 +120,7 @@ export function createAnswerAutosave({
       if (!save) throw new Error(`Autosave of question ${questionId} has no entity bound to it`);
       const result = await save([questionId]);
       if (result.type === 'success') return 'saved';
-      if (result.type === 'changed') return 'changed';
+      if (result.type === 'changed' || result.type === 'answerOutsideLimit') return result.type;
       log.error(`Autosave of question ${questionId} failed: the write was not verified`);
     } catch (e) {
       refusedByLock.set(questionId, e instanceof AnswersLockedError);
@@ -134,7 +137,7 @@ export function createAnswerAutosave({
 
   async function write(questionId: Id): Promise<void> {
     running.add(questionId);
-    let outcome: 'saved' | 'failed' | 'changed';
+    let outcome: WriteOutcome;
     do {
       again.delete(questionId);
       states[questionId] = 'saving';

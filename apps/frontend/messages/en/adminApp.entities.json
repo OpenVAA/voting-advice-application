@@ -130,6 +130,7 @@
         "draft_question": "The question {id} is a draft and takes no answers. Publish it first, or leave the cell empty.",
         "image_answer": "The question {id} is answered with an image, which a file cannot carry.",
         "invalid_answer": "This is not an answer the question {id} takes. Write the ids of choices, not their labels.",
+        "answer_outside_limit": "The answer to the question {id} is outside the question’s limits (lowest: {min}, highest: {max}). A text is measured in characters in each language, a list by its number of texts.",
         "comment_without_answer": "There is a comment on the question {id} but no answer to it.",
         "invalid_invitation": "Write an email address, or the word {code} for a registration code.",
         "invitation_email_off": "The project’s settings do not allow inviting by email here.",

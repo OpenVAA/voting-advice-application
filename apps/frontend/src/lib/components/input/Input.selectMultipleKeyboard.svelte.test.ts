@@ -190,6 +190,56 @@ describe('Input select-multiple — adding an option', () => {
     await expectAnnounced(`components.input.optionAdded:${JSON.stringify({ option: 'B', selection: selection('B') })}`);
   });
 
+  it('adds no option over its most, saying so without an error each time one is chosen', async () => {
+    const onChange = vi.fn();
+    let error: string | undefined = $state();
+    render({
+      value: ['a'],
+      maxItems: 1,
+      onChange,
+      get error() {
+        return error;
+      },
+      set error(next) {
+        error = next;
+      }
+    });
+    const limit = `components.input.selectionLimitReached:${JSON.stringify({ max: '1' })}`;
+    const note = target.querySelector(`#${ID}-limit`);
+    expect(note?.textContent).toBe(limit);
+    expect(note?.closest('[aria-live]')).toBeNull();
+    expect(combobox().getAttribute('aria-describedby')?.split(' ')).toContain(`${ID}-limit`);
+    expect(combobox().placeholder).toBe('');
+
+    for (const index of [0, 1]) {
+      await open();
+      target.querySelectorAll<HTMLElement>('[role="option"]')[index].click();
+      await settle();
+
+      expect(target.querySelector(STATUS)?.textContent).toBe('');
+      await expectAnnounced(limit);
+    }
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(selected()).toEqual(['A']);
+    expect(combobox().hasAttribute('aria-invalid')).toBe(false);
+    expect(error).toBeUndefined();
+  });
+
+  it('shows no limit note below its most, with every option selected or while locked', () => {
+    for (const props of [
+      { value: ['a'], maxItems: 2 },
+      { value: ['a', 'b', 'c'], maxItems: 3 },
+      { value: ['a'], maxItems: 1, locked: true }
+    ]) {
+      render(props);
+      expect(target.querySelector(`#${ID}-limit`)).toBeNull();
+      unmount(component!);
+      component = undefined;
+      target.remove();
+    }
+  });
+
   it('adds nothing on Enter while no option is highlighted', async () => {
     const onChange = vi.fn();
     render({ value: [], onChange });

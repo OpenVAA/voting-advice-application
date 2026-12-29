@@ -956,6 +956,32 @@ describe('SupabaseDataWriter', () => {
       expect(result).toEqual({ type: 'questionsChanged' });
     });
 
+    it('names the question whose answer is outside its limit, from the detail of the refusal', async () => {
+      const questionId = '00000000-0000-0000-0000-0000000000a1';
+      mockSupabase.rpc.mockResolvedValue({
+        data: null,
+        error: { code: 'OV025', message: 'outside its limit', details: JSON.stringify({ questionId, limit: 'max' }) }
+      });
+
+      const result = await writer.updateAnswers({ expectedVersion: VERSION, target, answers });
+
+      expect(result).toEqual({ type: 'answerOutsideLimit', questionId });
+    });
+
+    it.each([null, 'max', '{"limit":"max"}'])(
+      'throws when the refusal of an answer outside its limit names no question: %s',
+      async (details) => {
+        mockSupabase.rpc.mockResolvedValue({
+          data: null,
+          error: { code: 'OV025', message: 'outside its limit', details }
+        });
+
+        await expect(writer.updateAnswers({ expectedVersion: VERSION, target, answers })).rejects.toThrow(
+          'The answer of validate_answers_jsonb did not match its schema'
+        );
+      }
+    );
+
     it('still throws on an RPC error — a failed write is not an unverified one', async () => {
       mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'RPC failed' } });
 

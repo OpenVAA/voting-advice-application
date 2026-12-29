@@ -1,5 +1,6 @@
 {
   "contestantApp.common": {
+    "answerOutsideLimit": "Inte sparat, eftersom ditt svar på ”{question}” ligger utanför frågans gräns. Dina ändringar finns kvar: rätta svaret så att det ryms inom gränsen, så kan de sparas.",
     "autosave": {
       "changed": "Inte sparat, eftersom dina uppgifter ändrades på annat håll under tiden. Din text finns kvar: tryck på Spara igen för att spara den.",
       "failed": "Inte sparat ännu. Din text finns kvar och sparas vid nästa ändring eller när du trycker på Spara.",
