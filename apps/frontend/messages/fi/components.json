@@ -138,6 +138,7 @@
           }
         }
       ],
+      "cleared": "Järjestys tyhjennetty.",
       "complete": "Järjestys on valmis.",
       "emptyHint": "Valitse alla olevat vaihtoehdot mieluisuusjärjestyksessä.",
       "left": [

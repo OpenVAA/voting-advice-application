@@ -138,6 +138,7 @@
           }
         }
       ],
+      "cleared": "Järjestus tühjendatud.",
       "complete": "Järjestus on valmis.",
       "emptyHint": "Vali allolevad valikud eelistuse järjekorras.",
       "left": [

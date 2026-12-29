@@ -138,6 +138,7 @@
           }
         }
       ],
+      "cleared": "Ranking cleared.",
       "complete": "Ranking complete.",
       "emptyHint": "Choose the options below in your order of preference.",
       "left": [

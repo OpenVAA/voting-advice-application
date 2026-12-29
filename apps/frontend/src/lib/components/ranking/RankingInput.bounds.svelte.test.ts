@@ -1,5 +1,5 @@
 /**
- * `RankingInput` under its bounds: Remove for a partial ranking only, the cap, the count sentence, and the locked and disabled states.
+ * `RankingInput` under its bounds: Remove for a partial ranking, Delete answer for a complete one, the cap, the count sentence, and the locked and disabled states.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -34,6 +34,7 @@ afterEach(cleanup);
 
 const COUNT = '[data-testid="ranking-count"]';
 const CAP = '[data-testid="ranking-cap"]';
+const DELETE = '[data-testid="ranking-delete"]';
 const DISPLAY = '[data-testid="ranking-display"]';
 const DISPLAY_UNRANKED = '[data-testid="ranking-display-unranked"]';
 
@@ -48,12 +49,35 @@ describe('RankingInput — a complete ranking required', () => {
     const { root } = renderRanking({ value: ['b', 'a'] });
     expect(root.querySelectorAll('[data-move]')).toHaveLength(4);
     expect(root.querySelector('[data-remove]')).toBeNull();
+    expect(root.querySelector(DELETE)).toBeNull();
+  });
+
+  it('has Delete answer once something is ranked when deletable, also when finished', async () => {
+    const { root } = renderRanking({ deletable: true, options: choices(2) });
+    expect(root.querySelector(DELETE)).toBeNull();
+    await press(poolButton(root, 'A'));
+    expect(root.querySelector(DELETE)).not.toBeNull();
+    await press(poolButton(root, 'B'));
+    expect(root.querySelector(DELETE)).not.toBeNull();
+  });
+
+  it('empties the ranking on Delete answer, focuses the first pool row and announces it', async () => {
+    const h = renderRanking({ deletable: true, value: ['b', 'a'] });
+    await press(h.root.querySelector(DELETE));
+    expect(h.onChange).toHaveBeenLastCalledWith([]);
+    expect(h.value).toEqual([]);
+    expect(document.activeElement).toBe(poolButtons(h.root)[0]);
+    await expectAnnounced(
+      h.root,
+      `${msg('components.ranking.cleared')} ${msg('components.ranking.left', { count: 3 })}`
+    );
   });
 });
 
 describe('RankingInput — a partial ranking allowed', () => {
-  it('gives every row a Remove named after the choice, its rank and the label', () => {
-    const { root } = renderRanking({ minSelections: 1, value: ['a', 'b'] });
+  it('gives every row a Remove named after the choice, its rank and the label, and has no Delete answer', () => {
+    const { root } = renderRanking({ deletable: true, minSelections: 1, value: ['a', 'b'] });
+    expect(root.querySelector(DELETE)).toBeNull();
     expect(root.querySelectorAll('[data-remove]')).toHaveLength(2);
     expect(rowButton(root, 'remove', 1)?.getAttribute('aria-label')).toBe(
       msg('components.ranking.rowControl', {

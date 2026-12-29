@@ -53,6 +53,10 @@ export type RankingInputProps = SvelteHTMLElements['div'] & {
    */
   rangeLabels?: RankingRangeLabels;
   /**
+   * Whether the answer may be deleted: a ranking that needs every choice, whose rows have no Remove, then has a Delete answer button. For a caller with no delete control of its own. @default false
+   */
+  deletable?: boolean;
+  /**
    * Whether the ranking is shown on a shaded (`base-300`) background, where its cards are drawn in `base-100`. @default false
    */
   onShadedBg?: boolean;

@@ -138,6 +138,7 @@
           }
         }
       ],
+      "cleared": "Rangordningen har tömts.",
       "complete": "Rangordningen är klar.",
       "emptyHint": "Välj alternativen nedan i den ordning du föredrar dem.",
       "left": [

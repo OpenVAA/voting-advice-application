@@ -138,6 +138,7 @@
           }
         }
       ],
+      "cleared": "Classement effacé.",
       "complete": "Classement terminé.",
       "emptyHint": "Choisissez les options ci-dessous par ordre de préférence.",
       "left": [
