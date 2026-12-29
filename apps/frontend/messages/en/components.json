@@ -56,7 +56,6 @@
       "allSelected": "All selected",
       "changeImage": "Change the image",
       "colorPicker": "Colour picker",
-      "deleteOption": "Deselect {option}",
       "error": {
         "fileLoadingError": "Failed to load the file.",
         "invalidColor": "The colour is not valid. Enter a hex code such as #2546a8.",

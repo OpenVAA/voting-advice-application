@@ -2426,7 +2426,6 @@ export type TranslationKey =
   | 'components.input.allSelected'
   | 'components.input.changeImage'
   | 'components.input.colorPicker'
-  | 'components.input.deleteOption'
   | 'components.input.error.fileLoadingError'
   | 'components.input.error.invalidColor'
   | 'components.input.error.invalidDate'

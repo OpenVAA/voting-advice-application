@@ -56,7 +56,6 @@
       "allSelected": "Alle valgt",
       "changeImage": "Skift billede",
       "colorPicker": "Farvevælger",
-      "deleteOption": "Fravælg {option}",
       "error": {
         "fileLoadingError": "Kunne ikke indlæse filen.",
         "invalidColor": "Farven er ugyldig. Indtast en hex-kode, f.eks. #2546a8.",
