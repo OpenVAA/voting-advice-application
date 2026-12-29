@@ -21,7 +21,6 @@ How far a mass mail has come, who was not sent it and why, and what was written,
   import { contestantDisplayName } from '#lib/admin/contestants/contestantDisplayName.ts';
   import { formatDateTime } from '#lib/admin/utils/formatDateTime.ts';
   import { localeName, projectLocales } from '#lib/admin/utils/localeNames.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
@@ -29,14 +28,14 @@ How far a mass mail has come, who was not sent it and why, and what was written,
   import { MAILING_STATUS_LABELS, RECIPIENT_PROBLEM_LABELS } from '../labels';
   import { MAILING_DEPENDENCY } from '../mailingDependency';
   import { mailingTally } from '../mailingTally';
-  import type { Mailing } from '@openvaa/app-shared';
+  import type { MailingDetails } from '#lib/api/adminWriter.ts';
   import type { MailingProgressProps } from './MailingProgress.type';
 
   let { mailing, paused = false }: MailingProgressProps = $props();
 
-  // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t`, `getRoute` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, getRoute } = ctx;
+  const { t, getRoute, commands } = ctx;
 
   const POLL_MS = 3000;
 
@@ -63,7 +62,7 @@ How far a mass mail has come, who was not sent it and why, and what was written,
     return () => clearInterval(timer);
   });
 
-  function nameOf(person: Mailing['problems'][number]): string {
+  function nameOf(person: MailingDetails['problems'][number]): string {
     return contestantDisplayName(
       mailing.entity_type,
       { firstName: person.first_name, lastName: person.last_name, name: person.name },
@@ -72,15 +71,15 @@ How far a mass mail has come, who was not sent it and why, and what was written,
     );
   }
 
-  function problemOf({ status, code }: Mailing['problems'][number]): string {
+  function problemOf({ status, code }: MailingDetails['problems'][number]): string {
     const problem = t(RECIPIENT_PROBLEM_LABELS[status]);
     return code ? t('adminApp.mailings.progress.problems.withCode', { problem, code }) : problem;
   }
 
   async function control(action: 'stop' | 'continue'): Promise<string | void> {
-    const result = await postAction(action, {});
+    const result = await commands[`${action}Mailing`]({ id: mailing.id });
     // A mailing that is no longer under way has ended by itself, which the page then shows.
-    if (result?.type === 'success' || (result?.type === 'failure' && result.status === 409)) return refreshAll();
+    if (result.type === 'success' || (result.type === 'failure' && result.status === 409)) return refreshAll();
     return t('adminApp.mailings.refusals.failure');
   }
 

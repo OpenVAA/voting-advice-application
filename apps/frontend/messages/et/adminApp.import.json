@@ -178,7 +178,7 @@
       "update": "Uuendatakse ({count})",
       "unchanged": "Muutmata ({count})",
       "errorsIntro": "Midagi ei saa importida enne, kui need on parandatud. Paranda need failis ja vali see siis uuesti.",
-      "confirmIntro": "Neile küsimustele on vastatud ja import muudab vastuste tähendust. Muudatused on loetletud iga küsimuse juures."
+      "confirmIntro": "Neil küsimustel ja teemadel on vastuseid ja import muudab vastuste tähendust. Muudatused on loetletud igaühe juures."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -314,9 +314,9 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Impordi vastatud küsimuste muudatused",
-            "count=1": "Impordi 1 vastatud küsimuse muudatused",
-            "count=*": "Impordi {count} vastatud küsimuse muudatused"
+            "count=0": "Impordi vastustega küsimuste ja teemade muudatused",
+            "count=1": "Impordi 1 vastustega küsimuse või teema muudatused",
+            "count=*": "Impordi {count} vastustega küsimuse ja teema muudatused"
           }
         }
       ],
@@ -334,9 +334,10 @@
           }
         }
       ],
-      "reasonConfirm": "Märgi kõigepealt vastatud küsimuste kinnitus.",
+      "reasonConfirm": "Märgi kõigepealt vastustega küsimuste ja teemade kinnitus.",
       "recheck": "Kontrolli faili uuesti",
       "refusedAnswers": "Midagi ei imporditud: muudatus muudaks juba antud vastused kehtetuks. Kontrolli faili uuesti, et näha, millised read.",
+      "refusedIncomplete": "Midagi ei imporditud: avaldatud küsimusel või teemal puuduks tõlge või valik, mida valijad vajavad.",
       "refusedInvalid": "Midagi ei imporditud: andmebaas lükkas tagasi küsimuse valikud, piirid või teema. Kontrolli faili uuesti, et näha, millised read.",
       "failed": "Vea tõttu ei imporditud midagi. Proovi uuesti."
     },
@@ -432,6 +433,7 @@
       "clear_required": "Välja {field} ei saa tühjendada: see on kohustuslik.",
       "clear_not_allowed": "Välja {field} ei saa impordiga tühjendada.",
       "not_ready": "Ei saa impordil avaldada. Pole valmis: {reasons}. Jäta mustandi lahter tühjaks, et see mustandina importida.",
+      "published_incomplete": "On juba avaldatud, seega saab selle importida ainult täielikuna: {reasons}.",
       "refused_answers": "Muudatus muudaks juba antud vastused kehtetuks. Jäta vastatud valikud alles, sea piirid, millesse vastused mahuvad, või jäta tüüp samaks.",
       "unknown": "Seda väärtust ei saa importida.",
       "near_clear_token": "See lahter on peaaegu tühjendusmärk {token}. Salvestatud väärtuse eemaldamiseks kirjuta täpselt {token}, või kirjuta muu tekst.",

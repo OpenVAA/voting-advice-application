@@ -2,8 +2,8 @@ import type { CustomizationValidationIssue } from '@openvaa/app-shared';
 import type { Attachment } from 'svelte/attachments';
 import type { HTMLAttributes } from 'svelte/elements';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
-import type { SubmitFunction } from '$app/forms';
 import type { BrandingPartnerLogoSummary } from '../brandingAction.type';
+import type { BrandingSend } from '../brandingSend';
 
 export type PartnerLogoListProps = HTMLAttributes<HTMLDivElement> & {
   /**
@@ -11,7 +11,7 @@ export type PartnerLogoListProps = HTMLAttributes<HTMLDivElement> & {
    */
   entries: Array<BrandingPartnerLogoSummary>;
   /**
-   * The version of the settings row the list was loaded on, posted as `expectedVersion` by every form.
+   * The version of the settings row the list was loaded on, sent as `expectedVersion` by every form.
    */
   version: string | null;
   /**
@@ -23,9 +23,9 @@ export type PartnerLogoListProps = HTMLAttributes<HTMLDivElement> & {
    */
   blockedReasonId?: string;
   /**
-   * The enhance callback of every form of the list.
+   * How every form of the list calls its Command.
    */
-  submit: SubmitFunction;
+  send: BrandingSend;
   /**
    * The outcome of the latest save or action of one partner logo, by its id or `new`: shown above Save while its form is open, else under its buttons. The caller announces it from a live region of its own.
    */

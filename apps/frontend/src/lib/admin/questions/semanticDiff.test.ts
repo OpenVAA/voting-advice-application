@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rowToFormModel } from './questionForm';
-import { needsConfirmation, SEMANTIC_CHANGE_ORDER, semanticDiff } from './semanticDiff';
+import { needsConfirmation, SEMANTIC_CHANGE_ORDER, semanticDiff, wordingChanges } from './semanticDiff';
 import type { AdminQuestionEditorRow } from '@openvaa/app-shared';
 import type { QuestionFormModel } from './questionForm';
 import type { CategoryType, SemanticChange, SemanticDiffInput } from './semanticDiff';
@@ -198,10 +198,9 @@ describe('semanticDiff', () => {
     ]);
   });
 
-  it('finds nothing in text-only and flag-only changes', () => {
+  it('finds nothing in short names, added texts and flags', () => {
     expect(
       diff(storedRow({ custom_data: { longText: true, maxlength: 200 } }), (model) => {
-        model.name.en = 'Tax policy';
         model.short_name.sv = 'Skattepolitik';
         model.info.en = 'About taxes';
         model.allowOpen = false;
@@ -295,14 +294,37 @@ describe('semanticDiff', () => {
   });
 });
 
+describe('wordingChanges', () => {
+  function reworded(edit: (model: QuestionFormModel) => void) {
+    const stored = storedRow({ info: { en: 'Background' } });
+    const model = modelOf(stored);
+    edit(model);
+    return wordingChanges(stored, model, LOCALES);
+  }
+
+  it('finds a new or cleared text of the question and of its background, which is no semantic change', () => {
+    function edit(model: QuestionFormModel): void {
+      model.name.sv = 'Avgifter';
+      model.info.en = '';
+    }
+    expect(reworded(edit)).toEqual(['name', 'info']);
+    expect(diff(storedRow({ info: { en: 'Background' } }), edit)).toEqual([]);
+  });
+
+  it('finds nothing in an added translation or a new short name', () => {
+    expect(reworded((model) => void (model.info.sv = 'Bakgrund'))).toEqual([]);
+    expect(reworded((model) => void (model.short_name.en = 'Fees'))).toEqual([]);
+  });
+});
+
 describe('needsConfirmation', () => {
   const change: SemanticChange = { code: 'choiceAdded', count: 1 };
 
-  it('asks only for a semantic change to a question that has or may have answers', () => {
-    expect(needsConfirmation([], null)).toBe(false);
-    expect(needsConfirmation([], 3)).toBe(false);
-    expect(needsConfirmation([change], 0)).toBe(false);
-    expect(needsConfirmation([change], null)).toBe(true);
-    expect(needsConfirmation([change], 3)).toBe(true);
+  it('asks only for a semantic change or a new wording of a question that has or may have answers', () => {
+    expect(needsConfirmation({ changes: [], wording: [] }, null)).toBe(false);
+    expect(needsConfirmation({ changes: [], wording: [] }, 3)).toBe(false);
+    expect(needsConfirmation({ changes: [change], wording: ['name'] }, 0)).toBe(false);
+    expect(needsConfirmation({ changes: [change], wording: [] }, null)).toBe(true);
+    expect(needsConfirmation({ changes: [], wording: ['info'] }, 3)).toBe(true);
   });
 });

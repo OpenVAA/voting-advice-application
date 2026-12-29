@@ -60,7 +60,17 @@ CREATE TABLE IF NOT EXISTS private.deployment_settings (
     )
   ),
   -- The feature keywords of a project whose own list is NULL.
-  default_features text[] NOT NULL DEFAULT '{llm}' CONSTRAINT deployment_settings_default_features_check CHECK (private.feature_keywords_valid (default_features))
+  default_features text[] NOT NULL DEFAULT '{llm,connected_programs}' CONSTRAINT deployment_settings_default_features_check CHECK (private.feature_keywords_valid (default_features)),
+  -- The SHA-256, in lower-case hex, of the secret with which the deployment's server proves that it sends a connected program's request. NULL refuses every program (private.admit_program_request).
+  program_secret_hash text CONSTRAINT deployment_settings_program_secret_hash_check CHECK (program_secret_hash ~ '^[0-9a-f]{64}$'),
+  -- The locales the deployment's application is built with, which every project's are drawn from (private.content_rule_locales). NULL when the deployment has not stored them, and then they are not checked.
+  supported_locales text[] CONSTRAINT deployment_settings_supported_locales_check CHECK (
+    private.project_locales_valid (supported_locales, supported_locales[1])
+  ),
+  -- The calls a connected program may make for one user in a minute.
+  program_calls_per_minute integer NOT NULL DEFAULT 120 CONSTRAINT deployment_settings_program_calls_per_minute_check CHECK (program_calls_per_minute > 0),
+  -- The largest change a connected program may preview, in bytes of its JSON.
+  program_change_max_bytes integer NOT NULL DEFAULT 2000000 CONSTRAINT deployment_settings_program_change_max_bytes_check CHECK (program_change_max_bytes > 0)
 );
 
 INSERT INTO

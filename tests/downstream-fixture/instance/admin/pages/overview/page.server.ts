@@ -18,12 +18,12 @@ export interface OverviewData {
 
 /**
  * Reads the caller's projects, and the first page of the pending tasks across them through the request's admin writer.
- * @param event - The request.
+ * @param event - The request, for its `fetch` and `locals`.
  * @returns The projects and the queue summary, each `failure` when it could not be read.
  */
-export async function load(event: RequestEvent): Promise<OverviewData> {
-  const writer = createAdminWriter({ fetch: event.fetch, locals: event.locals });
-  const [projects, queue] = await Promise.all([listCallerProjects({ locals: event.locals }), readQueueSummary(writer)]);
+export async function load({ fetch, locals }: RequestEvent): Promise<OverviewData> {
+  const writer = createAdminWriter({ fetch, locals });
+  const [projects, queue] = await Promise.all([listCallerProjects({ fetch, locals }), readQueueSummary(writer)]);
   return {
     projects:
       projects.type === 'success'

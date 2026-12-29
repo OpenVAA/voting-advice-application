@@ -178,7 +178,7 @@
       "update": "Mettre à jour ({count})",
       "unchanged": "Inchangées ({count})",
       "errorsIntro": "Rien ne peut être importé tant que ces erreurs ne sont pas corrigées. Corrigez-les dans le fichier, puis choisissez-le à nouveau.",
-      "confirmIntro": "Ces questions ont des réponses, et l’importation change ce que ces réponses signifient. Leurs modifications sont listées avec chacune."
+      "confirmIntro": "Ces questions et catégories ont des réponses, et l’importation change ce que ces réponses signifient. Leurs modifications sont listées avec chacune."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -314,9 +314,9 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Importer les modifications des questions ayant des réponses",
-            "count=1": "Importer les modifications de 1 question ayant des réponses",
-            "count=*": "Importer les modifications de {count} questions ayant des réponses"
+            "count=0": "Importer les modifications des questions et catégories ayant des réponses",
+            "count=1": "Importer les modifications de 1 question ou catégorie ayant des réponses",
+            "count=*": "Importer les modifications de {count} questions et catégories ayant des réponses"
           }
         }
       ],
@@ -334,9 +334,10 @@
           }
         }
       ],
-      "reasonConfirm": "Cochez d’abord la confirmation pour les questions ayant des réponses.",
+      "reasonConfirm": "Cochez d’abord la confirmation pour les questions et catégories ayant des réponses.",
       "recheck": "Vérifier à nouveau le fichier",
       "refusedAnswers": "Rien n’a été importé : une modification rendrait invalides des réponses déjà données. Vérifiez à nouveau le fichier pour voir quelles lignes.",
+      "refusedIncomplete": "Rien n’a été importé : il manquerait à une question ou à une catégorie publiée une traduction ou un choix nécessaire aux électeurs.",
       "refusedInvalid": "Rien n’a été importé : la base de données a refusé les choix, les limites ou la catégorie d’une question. Vérifiez à nouveau le fichier pour voir quelles lignes.",
       "failed": "Rien n’a été importé à cause d’une erreur. Réessayez."
     },
@@ -432,6 +433,7 @@
       "clear_required": "{field} ne peut pas être effacé : il est obligatoire.",
       "clear_not_allowed": "{field} ne peut pas être effacé par une importation.",
       "not_ready": "Ne peut pas être publié à l’importation. Pas prêt : {reasons}. Laissez la cellule brouillon vide pour l’importer en brouillon.",
+      "published_incomplete": "Déjà publié, donc importé seulement s’il est complet : {reasons}.",
       "refused_answers": "La modification rendrait invalides des réponses déjà données. Gardez les choix déjà répondus, fixez des limites que les réponses respectent, ou gardez le type.",
       "unknown": "Cette valeur ne peut pas être importée.",
       "near_clear_token": "Cette cellule ressemble presque au marqueur d’effacement {token}. Écrivez exactement {token} pour supprimer la valeur enregistrée, ou un autre texte.",

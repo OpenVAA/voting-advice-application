@@ -273,6 +273,11 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.action'
     },
     {
+      why: 'an access the page does not offer',
+      input: withAttributes('adminProgram_answered', { access: 'delete' }),
+      path: 'attributes.access'
+    },
+    {
       why: 'the name of a program',
       input: withAttributes('adminProgram_answered', { name: 'Helper' }),
       path: 'attributes.name'

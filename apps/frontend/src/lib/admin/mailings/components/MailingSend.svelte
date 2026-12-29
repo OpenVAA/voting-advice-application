@@ -23,23 +23,23 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { Picker } from '#lib/admin/components/picker/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { refusalReason } from '#lib/admin/utils/actionRefusal.ts';
   import { localeName } from '#lib/admin/utils/localeNames.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { refreshAll } from '$app/navigation';
   import { MAIL_PROBLEM_LABELS, MAILING_REFUSAL_LABELS } from '../labels';
-  import type { ContestantAdminRefusal, MailingPreview, MassMailProblem } from '@openvaa/app-shared';
+  import type { MailingPreview, MassMailProblem } from '@openvaa/app-shared';
   import type { StatusBannerTone } from '#lib/admin/components/statusBanner/index.ts';
-  import type { ActionResult } from '$app/forms';
+  import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
   import type { MailingSendProps } from './MailingSend.type';
 
   let { mailing, inactive = false }: MailingSendProps = $props();
 
-  // `t` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t, track } = ctx;
+  // `t`, `track` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, track, commands } = ctx;
   const uid = $props.id();
   const REASON_ID = `${uid}-reason`;
 
@@ -94,12 +94,10 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
     });
   }
 
-  function reasonOf(result: ActionResult | null): ContestantAdminRefusal | undefined {
-    return result?.type === 'failure' ? result.data?.reason : undefined;
-  }
-
-  function refusalText(result: ActionResult | null): string {
-    const reason = reasonOf(result);
+  function refusalText(
+    result: Awaited<ReturnType<AdminCommands['previewMailing' | 'testMailing' | 'startMailing']>>
+  ): string {
+    const reason = refusalReason(result);
     return t((reason && MAILING_REFUSAL_LABELS[reason]) || 'adminApp.mailings.refusals.failure');
   }
 
@@ -110,10 +108,10 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
   async function count(): Promise<boolean> {
     busy = 'preview';
     notice = undefined;
-    const result = await postAction('preview', { recipient });
+    const result = await commands.previewMailing({ id: mailing.id, recipient: Number(recipient) });
     busy = undefined;
-    if (result?.type === 'success' && result.data) {
-      preview = result.data.preview as MailingPreview;
+    if (result.type === 'success') {
+      preview = result.data.preview;
       return true;
     }
     notice = { tone: 'error', text: refusalText(result) };
@@ -123,28 +121,27 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
   async function test(): Promise<void> {
     if (busy) return;
     busy = 'test';
-    const result = await postAction('test', { recipient });
+    const result = await commands.testMailing({ id: mailing.id, recipient: Number(recipient) });
     busy = undefined;
     notice =
-      result?.type === 'success'
-        ? { tone: 'success', text: t('adminApp.mailings.send.tested', { email: String(result.data?.email) }) }
+      result.type === 'success'
+        ? { tone: 'success', text: t('adminApp.mailings.send.tested', { email: result.data.email }) }
         : { tone: 'error', text: refusalText(result) };
-    if (preview && result?.type === 'success') preview = { ...preview, left: Math.max(preview.left - 1, 0) };
+    if (preview && result.type === 'success') preview = { ...preview, left: Math.max(preview.left - 1, 0) };
   }
 
   async function start(): Promise<string | void> {
     if (!preview) return;
-    const before = preview.recipients;
-    const result = await postAction('start', {
-      digest: preview.digest,
-      updatedAt: preview.updated_at,
-      recipients: `${before}`
+    const { digest, updated_at, recipients: before } = preview;
+    const result = await commands.startMailing({
+      id: mailing.id,
+      preview: { digest, updated_at, recipients: before }
     });
-    if (result?.type === 'success') {
+    if (result.type === 'success') {
       track('adminMailing_started', {
         kind: 'message',
         entityType: mailing.entity_type,
-        recipients: result.data?.recipients as number
+        recipients: result.data.recipients
       });
       await refreshAll();
       // The progress has replaced this component, and with it the dialog and the button that had focus.
@@ -152,7 +149,7 @@ The preview of a saved draft, its test copy and its sending. Mounted, it counts 
       focusNavigationTarget();
       return;
     }
-    if (reasonOf(result) !== 'changed') return refusalText(result);
+    if (refusalReason(result) !== 'changed') return refusalText(result);
     recipient = '0';
     if (await count())
       notice = { tone: 'warning', text: t('adminApp.mailings.send.changed', { before, now: recipients }) };

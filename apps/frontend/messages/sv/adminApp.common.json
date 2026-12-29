@@ -24,6 +24,7 @@
     },
     "notInPlan": {
       "branding": "Ditt paket innehåller inte egna färger, eget typsnitt, egen favicon och utgivarens logotyp. Du kan ange dem här, men apparna använder dem inte.",
+      "connected_programs": "Ditt paket låter inte andra program, till exempel AI-appar, använda projektet.",
       "hide_credit": "Ditt paket innehåller inte möjligheten att dölja raden om OpenVAA. Den visas alltid.",
       "identity_provider": "Ditt paket innehåller inte inloggning med bank eller någon annan identitetstjänst. Ingen kan registrera sig så, även om det är valt här.",
       "llm": "Ditt paket innehåller inte språkmodellsfunktionerna."

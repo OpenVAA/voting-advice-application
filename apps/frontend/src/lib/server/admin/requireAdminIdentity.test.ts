@@ -1,6 +1,7 @@
 import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/roles.ts';
+import { runAdminCommand } from '#lib/server/commands/admin/index.ts';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { requireAdminAction } from './requireAdminAction';
 import { requireAdminIdentity } from './requireAdminIdentity';
@@ -8,11 +9,11 @@ import { requireVerifiedAdmin } from './requireVerifiedAdmin';
 import type { GrantShape } from '#lib/auth/roles.ts';
 
 /**
- * The admin-identity decision and its two presentations, plus the two admin form actions, each of which carries a gate of its own.
+ * The admin-identity decision and its two presentations, plus a Command that starts a job.
  *
  * ## What this spec is a control for
  *
- * An admin form action that verified a session and tested nothing about it would let an authenticated non-admin's POST start an LLM job, stopped only by the `admin_jobs` row-level security, and the refusal would reach the caller as a database error rather than as an authorization status. The form-action cases below assert the refusal AND that no privileged call was made, because a gate that refuses after doing the work is not a gate.
+ * A Command that verified a session and tested nothing about it would let an authenticated non-admin's POST start an LLM job, stopped only by the `admin_jobs` row-level security, and the refusal would reach the caller as a database error rather than as an authorization status. The cases of the Commands below assert the refusal AND that no privileged call was made, because a gate that refuses after doing the work is not a gate.
  *
  * ## Why the fixtures name no role
  *
@@ -24,8 +25,8 @@ import type { GrantShape } from '#lib/auth/roles.ts';
  */
 
 const featureMocks = vi.hoisted(() => ({
-  condenseArguments: vi.fn(async () => true),
-  generateQuestionInfo: vi.fn(async () => true)
+  condenseArguments: vi.fn(async () => ({ type: 'success' })),
+  generateQuestionInfo: vi.fn(async () => ({ type: 'success' }))
 }));
 vi.mock('#lib/server/admin/features/condenseArguments.ts', () => ({
   condenseArguments: featureMocks.condenseArguments
@@ -35,7 +36,7 @@ vi.mock('#lib/server/admin/features/generateQuestionInfo.ts', () => ({
 }));
 
 /**
- * The `admin_jobs` insert a form action makes to start its job, through the admin writer over the request's client: `insert(row).select(columns).single()`, resolving to `result`. A case sets `result` to the answer it needs; `insert` records the row the action sent.
+ * The `admin_jobs` insert a Command makes to start its job, through the admin writer over the request's client: `insert(row).select(columns).single()`, resolving to `result`. A case sets `result` to the answer it needs; `insert` records the row the Command sent.
  */
 const jobStart = vi.hoisted(() => {
   const state: {
@@ -63,9 +64,6 @@ function accessTokenFor(shapes: ReadonlyArray<GrantShape>): string {
   )}.signature`;
 }
 
-/** The `rpc` stub of each `locals` built by `localsWith`, so a case can read which RPCs a request asked without reaching through the client. */
-const RPC_STUBS = new WeakMap<App.Locals, { mock: { calls: Array<Array<unknown>> } }>();
-
 /** A stand-in for the client's `rpc`, which a case passes to record the `user_can` calls made on it. */
 type RpcStub = (name: string, args?: unknown) => Promise<{ data: unknown; error: unknown }>;
 
@@ -82,14 +80,12 @@ function localsWith({
   verifiedUser,
   userCan = { data: true, error: null },
   passwordFact = { data: { password_set: true, pending_email_taken: false }, error: null },
-  features = { data: ['llm'], error: null },
   rpc
 }: {
   session: { user: Record<string, unknown>; access_token: string; expires_at: number } | null;
   verifiedUser: Record<string, unknown> | null;
   userCan?: { data: unknown; error: unknown };
   passwordFact?: { data: unknown; error: unknown };
-  features?: { data: unknown; error: unknown };
   rpc?: RpcStub;
 }): App.Locals {
   // The one table read the identity read makes: the caller's terms-of-use acceptance. It answers with no row, the answer for a user who has not accepted, and the decision does not depend on it.
@@ -109,11 +105,10 @@ function localsWith({
           : { data: { user: null }, error: { message: 'invalid JWT: unable to parse or verify signature' } }
       )
     },
-    // The RPCs the decision reaches, answered by name. `get_caller_account_state` is the identity read's own call, for the caller's password fact; it defaults to the answer for a user who has a password. `get_user_entities`, which the identity read makes only for an account an identity provider made, answers no entity and no registered organization. `project_features` is the feature gate's read of the project's enabled features, and defaults to the deployment default `['llm']`. Every other name is the database's `user_can` for this caller on the deployment's project, which defaults to `true` so the cases about the SESSION and the ROLE keep measuring those; the cases about the project set it explicitly, and a case that passes `rpc` records those calls on it.
+    // The RPCs the decision reaches, answered by name. `get_caller_account_state` is the identity read's own call, for the caller's password fact; it defaults to the answer for a user who has a password. `get_user_entities`, which the identity read makes only for an account an identity provider made, answers no entity and no registered organization. Every other name is the database's `user_can` for this caller on the deployment's project, which defaults to `true` so the cases about the SESSION and the ROLE keep measuring those; the cases about the project set it explicitly, and a case that passes `rpc` records those calls on it.
     rpc: vi.fn(async (name: string, args?: unknown) => {
       if (name === 'get_caller_account_state') return passwordFact;
       if (name === 'get_user_entities') return { data: { entities: [] }, error: null };
-      if (name === 'project_features') return features;
       return rpc ? rpc(name, args) : userCan;
     })
   };
@@ -136,7 +131,6 @@ function localsWith({
     currentLocale: 'en',
     projectId: TEST_PROJECT_ID
   } as unknown as App.Locals;
-  RPC_STUBS.set(locals, supabase.rpc);
   return locals;
 }
 
@@ -146,14 +140,12 @@ function verifiedLocals({
   userId = 'user-1',
   userCan,
   passwordFact,
-  features,
   rpc
 }: {
   grants: ReadonlyArray<GrantShape>;
   userId?: string;
   userCan?: { data: unknown; error: unknown };
   passwordFact?: { data: unknown; error: unknown };
-  features?: { data: unknown; error: unknown };
   rpc?: RpcStub;
 }): App.Locals {
   const user = { id: userId, email: `${userId}@example.com`, user_metadata: {} };
@@ -162,19 +154,8 @@ function verifiedLocals({
     verifiedUser: user,
     userCan,
     passwordFact,
-    features,
     rpc
   });
-}
-
-/**
- * The names of every RPC a request's client was asked, in call order.
- * @param locals - The locals built by {@link localsWith}.
- */
-function rpcNamesOf(locals: App.Locals): Array<string> {
-  const rpc = RPC_STUBS.get(locals);
-  if (!rpc) throw new Error('locals not built by localsWith');
-  return rpc.mock.calls.map(([name]) => String(name));
 }
 
 /** A verified session whose access token cannot be decoded, so the identity read throws and `getUserData` swallows it into `undefined`. */
@@ -386,7 +367,7 @@ describe('requireVerifiedAdmin — the endpoint presentation, unchanged in name,
   });
 });
 
-describe('requireAdminAction — the form-action presentation, differing from its sibling ONLY in the rejection shape', () => {
+describe('requireAdminAction — the presentation of a write, differing from its sibling ONLY in the rejection shape', () => {
   it('refuses a request with no session with a 401 action failure', async () => {
     const denied = await requireAdminAction({
       fetch: globalThis.fetch,
@@ -418,273 +399,39 @@ describe('requireAdminAction — the form-action presentation, differing from it
 });
 
 /**
- * THE ROUND TRIP. Each action gates itself before it reads the form or starts the job, so an authenticated non-admin's POST never reaches the `admin_jobs` insert.
+ * THE ROUND TRIP. Every Command of the Admin App passes the gate before its payload is read, so an authenticated non-admin's request never reaches the `admin_jobs` insert.
  */
-describe('the two admin form actions refuse an authenticated non-admin THEMSELVES, before any privileged work', () => {
-  /**
-   * POST a form to an action.
-   * @param action - The action under test.
-   * @param locals - The request's locals.
-   * @param fields - The form fields to submit.
-   * @returns The action's return value.
-   */
-  async function post(
-    action: (event: never) => unknown,
-    locals: App.Locals,
-    fields: Record<string, string>
-  ): Promise<unknown> {
-    return (await postWatchingForm(action, locals, fields)).result;
+describe('a Command of the Admin App', () => {
+  const PAYLOAD = { electionId: '11111111-1111-4111-8111-111111111111', questionIds: [], language: 'en' };
+
+  /** Run a Command for a caller, watching whether its payload is read. */
+  async function run(locals: App.Locals) {
+    const readPayload = vi.fn(async () => PAYLOAD);
+    const request = { fetch: vi.fn() as unknown as Fetch, locals, origin: 'http://localhost' };
+    return { result: await runAdminCommand('condenseArguments', readPayload, request), readPayload };
   }
 
-  /**
-   * POST a form to an action, spying on the read of the request's body.
-   * @param action - The action under test.
-   * @param locals - The request's locals.
-   * @param fields - The form fields to submit.
-   * @returns The action's return value and the spy on `request.formData`.
-   */
-  async function postWatchingForm(
-    action: (event: never) => unknown,
-    locals: App.Locals,
-    fields: Record<string, string>
-  ): Promise<{ result: unknown; formData: ReturnType<typeof vi.fn> }> {
-    // URL-encoded rather than `FormData`: jsdom's `Request` does not derive a `Content-Type` boundary header from a `FormData` body, so `request.formData()` rejects it before the action reaches its own first line — which would make the refusal cases below a property of the harness instead of a property of the gate.
-    // reason: serialised with `.toString()` because undici's `Request` validates `init.body` with `instanceof URLSearchParams` against its own realm, which vitest's global does not reliably satisfy across Node releases; the serialised form is byte-identical on the wire and the content-type is set explicitly just below, so nothing about this request changes.
-    const body = new URLSearchParams(Object.entries(fields)).toString();
-    const request = new Request('http://localhost/admin/x', {
-      method: 'POST',
-      body,
-      headers: { 'content-type': 'application/x-www-form-urlencoded' }
-    });
-    const formData = vi.spyOn(request, 'formData');
-    const result = await action({
-      fetch: vi.fn(),
-      locals,
-      request
-      // reason: the actions destructure exactly these three members of the event; the parameter type is read off the handler itself so a route-generated `RequestEvent` shape cannot drift from this call.
-    } as unknown as never);
-    return { result, formData: formData as unknown as ReturnType<typeof vi.fn> };
-  }
-
-  it('argument-condensation refuses a verified non-admin with 403 and never starts a job', async () => {
-    const { actions } =
-      await import('../../../routes/admin/[[project=uuid]]/(protected)/argument-condensation/+page.server');
-    const locals = verifiedLocals({ grants: [CONTESTANT_GRANTS[0]] });
-    const result = await post(actions.default, locals, {
-      electionId: 'election-1',
-      questionIds: 'q1'
-    });
-
-    expect((result as { status: number }).status).toBe(403);
-    expect((result as { data: unknown }).data).toEqual({ type: 'error', error: 'Administrator access required' });
-    expect(jobStart.insert).not.toHaveBeenCalled();
-    expect(featureMocks.condenseArguments).not.toHaveBeenCalled();
-    expect(rpcNamesOf(locals)).not.toContain('project_features');
-  });
-
-  it('argument-condensation refuses a language it has no prompts for with 400 and never starts a job', async () => {
-    const { actions } =
-      await import('../../../routes/admin/[[project=uuid]]/(protected)/argument-condensation/+page.server');
-    const result = await post(actions.default, verifiedLocals({ grants: [ADMIN_GRANTS[0]] }), {
-      electionId: 'election-1',
-      questionIds: 'q1',
-      language: 'sv'
-    });
-
-    expect((result as { status: number }).status).toBe(400);
-    expect((result as { data: unknown }).data).toEqual({ type: 'error', error: 'Unsupported language' });
+  it.each([
+    ['a request with no session', 401, () => localsWith({ session: null, verifiedUser: null })],
+    ['a verified non-admin', 403, () => verifiedLocals({ grants: [CONTESTANT_GRANTS[0]] })]
+  ])('is refused to %s with %i, before its payload is read or anything is written', async (_who, status, localsOf) => {
+    const { result, readPayload } = await run(localsOf());
+    expect(result).toMatchObject({ type: 'failure', status, data: { type: 'error' } });
+    expect(readPayload).not.toHaveBeenCalled();
     expect(jobStart.insert).not.toHaveBeenCalled();
     expect(featureMocks.condenseArguments).not.toHaveBeenCalled();
   });
 
-  it('question-info refuses a verified non-admin with 403 and never starts a job', async () => {
-    const { actions } = await import('../../../routes/admin/[[project=uuid]]/(protected)/question-info/+page.server');
-    const locals = verifiedLocals({ grants: [CONTESTANT_GRANTS[0]] });
-    const result = await post(actions.default, locals, {
-      electionId: 'election-1',
-      questionIds: 'q1',
-      operations: 'terms'
-    });
-
-    expect((result as { status: number }).status).toBe(403);
-    expect((result as { data: unknown }).data).toEqual({ type: 'error', error: 'Administrator access required' });
-    expect(jobStart.insert).not.toHaveBeenCalled();
-    expect(featureMocks.generateQuestionInfo).not.toHaveBeenCalled();
-    expect(rpcNamesOf(locals)).not.toContain('project_features');
-  });
-
-  it.each(['argument-condensation', 'question-info'] as const)(
-    '%s refuses a request with no session with 401 before the feature check',
-    async (which) => {
-      const { actions } =
-        which === 'argument-condensation'
-          ? await import('../../../routes/admin/[[project=uuid]]/(protected)/argument-condensation/+page.server')
-          : await import('../../../routes/admin/[[project=uuid]]/(protected)/question-info/+page.server');
-      const locals = localsWith({ session: null, verifiedUser: null });
-      const result = await post(actions.default, locals, {
-        electionId: 'election-1',
-        questionIds: 'q1',
-        operations: 'terms'
-      });
-
-      expect((result as { status: number }).status).toBe(401);
-      expect(jobStart.insert).not.toHaveBeenCalled();
-      expect(rpcNamesOf(locals)).not.toContain('project_features');
-    }
-  );
-
-  it('argument-condensation refuses a verified admin of a project without `llm` with 403, before the form or any job', async () => {
-    const { actions } =
-      await import('../../../routes/admin/[[project=uuid]]/(protected)/argument-condensation/+page.server');
-    const locals = verifiedLocals({ grants: [ADMIN_GRANTS[0]], features: { data: [], error: null } });
-    const { result, formData } = await postWatchingForm(actions.default, locals, {
-      electionId: 'election-1',
-      questionIds: 'q1'
-    });
-
-    expect((result as { status: number }).status).toBe(403);
-    expect((result as { data: unknown }).data).toEqual({ type: 'error', error: 'Feature not enabled' });
-    expect(jobStart.insert).not.toHaveBeenCalled();
-    expect(formData).not.toHaveBeenCalled();
-    expect(featureMocks.condenseArguments).not.toHaveBeenCalled();
-  });
-
-  it('question-info refuses a verified admin of a project without `llm` with 403, before the form or any job', async () => {
-    const { actions } = await import('../../../routes/admin/[[project=uuid]]/(protected)/question-info/+page.server');
-    const locals = verifiedLocals({ grants: [ADMIN_GRANTS[0]], features: { data: [], error: null } });
-    const { result, formData } = await postWatchingForm(actions.default, locals, {
-      electionId: 'election-1',
-      questionIds: 'q1',
-      operations: 'terms'
-    });
-
-    expect((result as { status: number }).status).toBe(403);
-    expect((result as { data: unknown }).data).toEqual({ type: 'error', error: 'Feature not enabled' });
-    expect(jobStart.insert).not.toHaveBeenCalled();
-    expect(formData).not.toHaveBeenCalled();
-    expect(featureMocks.generateQuestionInfo).not.toHaveBeenCalled();
-  });
-
-  it('argument-condensation ADMITS a verified admin and starts the job as that admin — the control that makes the refusal discriminating', async () => {
-    const { actions } =
-      await import('../../../routes/admin/[[project=uuid]]/(protected)/argument-condensation/+page.server');
-    const result = await post(actions.default, verifiedLocals({ grants: [ADMIN_GRANTS[0]] }), {
-      electionId: 'election-1',
-      questionIds: 'q1'
-    });
-
-    expect(result).toEqual({ type: 'success' });
-    // The author is the verified session's address; the form names none.
+  it('runs for a verified admin', async () => {
+    const { result } = await run(verifiedLocals({ grants: [ADMIN_GRANTS[0]] }));
+    expect(result).toMatchObject({ type: 'success', data: { type: 'done' } });
     expect(jobStart.insert).toHaveBeenCalledWith(
       expect.objectContaining({
         job_type: 'ArgumentCondensation',
-        author: 'user-1@example.com',
-        election_id: 'election-1',
+        election_id: PAYLOAD.electionId,
         end_status: 'running'
       })
     );
     expect(featureMocks.condenseArguments).toHaveBeenCalledWith(expect.objectContaining({ jobId: 'job-1' }));
-  });
-
-  it('question-info ADMITS a verified admin and starts the job as that admin — the control that makes the refusal discriminating', async () => {
-    const { actions } = await import('../../../routes/admin/[[project=uuid]]/(protected)/question-info/+page.server');
-    const result = await post(actions.default, verifiedLocals({ grants: [ADMIN_GRANTS[0]] }), {
-      electionId: 'election-1',
-      questionIds: 'q1',
-      operations: 'terms'
-    });
-
-    expect(result).toEqual({ type: 'success' });
-    expect(jobStart.insert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        job_type: 'QuestionInfoGeneration',
-        author: 'user-1@example.com',
-        election_id: 'election-1',
-        end_status: 'running'
-      })
-    );
-    expect(featureMocks.generateQuestionInfo).toHaveBeenCalledWith(expect.objectContaining({ jobId: 'job-1' }));
-  });
-});
-
-/**
- * THE FAILURE SHAPE.
- *
- * The gate above keeps a non-admin from the job start. Past it, the start can still be refused: by the one-live-job index when the feature already has a live job, or by any other database error. Both siblings must answer each the same way, and the second with a generic body: the adapter's message names the writer method and the table, which a caller can act on neither of.
- *
- * These cases run the SAME drive against both actions, as a verified ADMIN, so what is under test is the failure shape and not the gate.
- */
-describe('the two admin form actions answer a refused job start with ONE shape, carrying no internal detail', () => {
-  /** Anything that would identify the internals to a caller: the writer method, the table, the adapter class or an internal API route. */
-  const INTERNAL_DETAIL = /startJobRecord|admin_jobs|UniversalAdapter|\/api\/admin\//;
-
-  /**
-   * Drive one action as a verified admin against a job start the database refuses.
-   * @param which - Which of the two sibling actions to drive.
-   * @param code - The SQLSTATE the insert is refused with.
-   * @returns The action's return value.
-   */
-  async function driveAgainstRefusal(which: 'argument-condensation' | 'question-info', code: string): Promise<unknown> {
-    jobStart.result = {
-      data: null,
-      error: { code, message: 'new row violates row-level security policy for table "admin_jobs"' }
-    };
-    const fields =
-      which === 'argument-condensation'
-        ? { electionId: 'election-1', questionIds: 'q1' }
-        : { electionId: 'election-1', questionIds: 'q1', operations: 'terms' };
-    const { actions } =
-      which === 'argument-condensation'
-        ? await import('../../../routes/admin/[[project=uuid]]/(protected)/argument-condensation/+page.server')
-        : await import('../../../routes/admin/[[project=uuid]]/(protected)/question-info/+page.server');
-    // reason: serialised with `.toString()` because undici's `Request` validates `init.body` with `instanceof URLSearchParams` against its own realm and vitest's global comes from a different one, so whether the object form throws depends on the Node release; the wire form is identical and the content-type is set explicitly below rather than inferred from the body type.
-    const body = new URLSearchParams(Object.entries(fields)).toString();
-    return actions.default({
-      fetch: vi.fn(),
-      locals: verifiedLocals({ grants: [ADMIN_GRANTS[0]] }),
-      request: new Request('http://localhost/admin/x', {
-        method: 'POST',
-        body,
-        headers: { 'content-type': 'application/x-www-form-urlencoded' }
-      })
-      // reason: the actions destructure exactly these three members of the event; the parameter type is read off the handler itself so a route-generated `RequestEvent` shape cannot drift from this call.
-    } as unknown as never);
-  }
-
-  it('both actions answer 409 when the feature already has a live job, and start nothing', async () => {
-    const condensation = (await driveAgainstRefusal('argument-condensation', '23505')) as {
-      status: number;
-      data: unknown;
-    };
-    const questionInfo = (await driveAgainstRefusal('question-info', '23505')) as { status: number; data: unknown };
-
-    expect(condensation.status).toBe(409);
-    expect(questionInfo.status).toBe(409);
-    expect(condensation.data).toEqual(questionInfo.data);
-    expect(condensation.data).toEqual({ type: 'error', error: 'A job of this feature is already running' });
-    expect(featureMocks.condenseArguments).not.toHaveBeenCalled();
-    expect(featureMocks.generateQuestionInfo).not.toHaveBeenCalled();
-  });
-
-  it('the pattern that stands for "internal detail" DOES match the message the adapter actually produces', () => {
-    // The self-test for the case below: a non-match there is the action withholding the detail, not a pattern that could never have seen it.
-    expect('startJobRecord: new row violates row-level security policy for table "admin_jobs"').toMatch(
-      INTERNAL_DETAIL
-    );
-  });
-
-  it('both actions return the identical generic 500 when the start fails otherwise', async () => {
-    const condensation = (await driveAgainstRefusal('argument-condensation', '42501')) as {
-      status: number;
-      data: unknown;
-    };
-    const questionInfo = (await driveAgainstRefusal('question-info', '42501')) as { status: number; data: unknown };
-
-    expect(condensation.status).toBe(500);
-    expect(questionInfo.status).toBe(500);
-    // Not "both are 500" — the same status can carry two different bodies. The bodies themselves must agree.
-    expect(condensation.data).toEqual(questionInfo.data);
-    expect(condensation.data).toEqual({ type: 'error', error: 'Internal server error' });
-    expect(JSON.stringify(condensation.data)).not.toMatch(INTERNAL_DETAIL);
   });
 });

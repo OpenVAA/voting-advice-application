@@ -1,11 +1,8 @@
 import { log, UserProjectsSchema } from '@openvaa/app-shared';
 import { reportAnswerMismatch } from './parseOutcome';
-import type { UserProject } from '@openvaa/app-shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { UserProjectsOutcome } from '#lib/api/base/adminWriter/accounts.type.ts';
 import type { SupabaseDatabase } from '../supabaseAdapter.type';
-
-/** The outcome of reading the caller's projects. */
-export type UserProjectsOutcome = { type: 'success'; projects: Array<UserProject> } | { type: 'failure' };
 
 /**
  * Read every project the signed-in caller's grants reach, through `get_user_projects`, which is scoped by identity and takes no project.

@@ -6,6 +6,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands, UNANSWERED } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { ContestantLinkChoices } from '../contestantLinks';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -15,12 +16,16 @@ const track = vi.fn();
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({ t, track: (...args: Array<unknown>) => track(...args) })
 }));
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({
+    commands: fakeAdminCommands((name, payload) => runCommand(name, payload)),
+    t,
+    track: (...args: Array<unknown>) => track(...args)
+  })
+}));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t }) }));
 
-const postAction = vi.fn();
-vi.mock('#lib/admin/utils/postAction.ts', () => ({
-  postAction: (action: string, fields: Record<string, string>) => postAction(action, fields)
-}));
+const runCommand = vi.fn();
 
 const ContestantLinkDialog = (await import('./ContestantLinkDialog.svelte')).default;
 
@@ -44,7 +49,7 @@ beforeAll(() => {
 });
 afterAll(() => restoreDialogs());
 beforeEach(() => {
-  postAction.mockReset();
+  runCommand.mockReset();
   onSent.mockReset();
   track.mockReset();
 });
@@ -57,7 +62,7 @@ async function settle(): Promise<void> {
 }
 
 async function open(answer: unknown): Promise<HTMLElement> {
-  postAction.mockResolvedValueOnce(answer);
+  runCommand.mockResolvedValueOnce(answer);
   const target = document.body.appendChild(document.createElement('div'));
   const component = mount(ContestantLinkDialog, { target, props: { type: 'candidate', onSent } });
   teardown = () => {
@@ -86,7 +91,7 @@ async function press(element: HTMLElement): Promise<void> {
 describe('ContestantLinkDialog', () => {
   it('offers both links to an account, a sign-in link to an invitation and none to a privileged account', async () => {
     const target = await open(choices());
-    expect(postAction).toHaveBeenCalledWith('getLinkChoices', { entityType: 'candidate', entityId: 'c1' });
+    expect(runCommand).toHaveBeenCalledWith('getLinkChoices', { contestant: { type: 'candidate', id: 'c1' } });
     const [account, privileged, invitation, ...others] = all(target, 'recipient');
     expect(others).toEqual([]);
     expect([...account.querySelectorAll('button')].map(({ textContent }) => textContent?.trim())).toEqual([
@@ -104,13 +109,11 @@ describe('ContestantLinkDialog', () => {
 
   it('closes and says what was sent', async () => {
     const target = await open(choices());
-    postAction.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'done' } });
+    runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'done' } });
     await press(all(target, 'send-recovery')[0]);
-    expect(postAction).toHaveBeenLastCalledWith('sendLink', {
-      entityType: 'candidate',
-      entityId: 'c1',
-      userId: 'u1',
-      mail: 'recovery'
+    expect(runCommand).toHaveBeenLastCalledWith('sendLink', {
+      contestant: { type: 'candidate', id: 'c1' },
+      target: { userId: 'u1', mail: 'recovery' }
     });
     expect(onSent).toHaveBeenCalledWith('adminApp.contestants.links.resetSentTo{"name":"Anna Aalto"}');
     expect(target.querySelector('dialog')?.open).toBe(false);
@@ -121,21 +124,20 @@ describe('ContestantLinkDialog', () => {
 
   it('warns before it makes a link, moves focus to the link, and drops it when the dialog closes', async () => {
     const target = await open(choices());
-    postAction.mockResolvedValueOnce({
+    runCommand.mockResolvedValueOnce({
       type: 'success',
       status: 200,
       data: { type: 'link', link: 'https://a.test/l' }
     });
     await press(all(target, 'copy-sign-in')[1]);
-    expect(postAction).toHaveBeenCalledTimes(1);
+    expect(runCommand).toHaveBeenCalledTimes(1);
     expect(target.textContent).toContain('dialogs.copyLink.body');
     const [show] = all(target, 'show');
     expect(document.activeElement).toBe(show);
     await press(show);
-    expect(postAction).toHaveBeenLastCalledWith('copyLink', {
-      entityType: 'candidate',
-      entityId: 'c1',
-      invitationId: 'i1'
+    expect(runCommand).toHaveBeenLastCalledWith('copyLink', {
+      contestant: { type: 'candidate', id: 'c1' },
+      target: { invitationId: 'i1' }
     });
     const field = all(target, 'copied-value')[0] as HTMLInputElement;
     expect(field.value).toBe('https://a.test/l');
@@ -154,7 +156,7 @@ describe('ContestantLinkDialog', () => {
 
   it('stays open and says why a link was refused', async () => {
     const target = await open(choices());
-    postAction.mockResolvedValueOnce({ type: 'failure', status: 422, data: { type: 'refused', reason: 'throttled' } });
+    runCommand.mockResolvedValueOnce({ type: 'failure', status: 422, data: { type: 'refused', reason: 'throttled' } });
     await press(all(target, 'send-sign-in')[0]);
     expect(target.textContent).toContain('adminApp.contestants.refusals.throttled');
     expect(target.querySelector('dialog')?.open).toBe(true);
@@ -181,6 +183,6 @@ describe('ContestantLinkDialog', () => {
     expect(all(noApp, 'no-app')).toHaveLength(1);
     expect(all(noApp, 'recipient')).toEqual([]);
     teardown();
-    expect((await open(null)).textContent).toContain('adminApp.contestants.refusals.failure');
+    expect((await open(UNANSWERED)).textContent).toContain('adminApp.contestants.refusals.failure');
   });
 });

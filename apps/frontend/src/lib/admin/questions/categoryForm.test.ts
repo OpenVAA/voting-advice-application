@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { changedCategoryFields, newCategoryFields, parseCategoryForm } from './categoryForm';
+import { changedCategoryFields, checkCategory, newCategoryFields, readCategoryForm } from './categoryForm';
 import { MAX_INFO_LENGTH, MAX_NAME_LENGTH } from './formInputs';
 import type { AdminQuestionCategoryRow } from '@openvaa/app-shared';
 import type { QuestionCategoryFields } from '#lib/api/adminWriter.ts';
+import type { CategoryFormResult } from './categoryForm';
 
 const LOCALES = ['en', 'fi', 'sv'] as const;
 const ELECTION_ID = '44444444-4444-4444-8444-444444444444';
@@ -63,12 +64,17 @@ function stored(overrides: Partial<AdminQuestionCategoryRow> = {}): AdminQuestio
 }
 
 function parsedFields(form: FormData): QuestionCategoryFields {
-  const result = parseCategoryForm(form, OPTIONS);
+  const result = checkForm(form);
   if (result.type !== 'ok') throw new Error(`Expected ok, got ${JSON.stringify(result)}`);
   return result.fields;
 }
 
-describe('parseCategoryForm', () => {
+/** Read and check a form as its page and the Command do. */
+function checkForm(form: FormData): CategoryFormResult {
+  return checkCategory(readCategoryForm(form, OPTIONS.locales), OPTIONS);
+}
+
+describe('readCategoryForm and checkCategory', () => {
   it('reads the localized texts per locale, trimmed, and the type', () => {
     const fields = parsedFields(fullForm({ 'name.en': '  Economy  ', 'info.sv': ' Om pengar\n' }));
     expect(fields.name).toEqual({ en: 'Economy', fi: 'Talous', sv: 'Ekonomi' });
@@ -84,7 +90,7 @@ describe('parseCategoryForm', () => {
 
   it('an empty or absent default-locale name → nameMissing', () => {
     for (const form of [fullForm({ 'name.en': '  ' }), formOf({ 'name.fi': 'Talous', category_type: 'opinion' })]) {
-      const result = parseCategoryForm(form, OPTIONS);
+      const result = checkForm(form);
       expect(result.type).toBe('invalid');
       if (result.type === 'invalid') expect(result.errors).toEqual([{ field: 'name', code: 'nameMissing' }]);
     }
@@ -92,16 +98,16 @@ describe('parseCategoryForm', () => {
 
   it('a text over the bound → tooLong on its own field', () => {
     const long = 'x'.repeat(MAX_NAME_LENGTH + 1);
-    expect(parseCategoryForm(fullForm({ 'name.fi': long }), OPTIONS)).toMatchObject({
+    expect(checkForm(fullForm({ 'name.fi': long }))).toMatchObject({
       type: 'invalid',
       errors: [{ field: 'name', code: 'tooLong' }]
     });
-    expect(parseCategoryForm(fullForm({ 'short_name.sv': long }), OPTIONS)).toMatchObject({
+    expect(checkForm(fullForm({ 'short_name.sv': long }))).toMatchObject({
       type: 'invalid',
       errors: [{ field: 'short_name', code: 'tooLong' }]
     });
     expect(parsedFields(fullForm({ 'info.en': 'x'.repeat(MAX_INFO_LENGTH) })).info?.en).toHaveLength(MAX_INFO_LENGTH);
-    expect(parseCategoryForm(fullForm({ 'info.en': 'x'.repeat(MAX_INFO_LENGTH + 1) }), OPTIONS)).toMatchObject({
+    expect(checkForm(fullForm({ 'info.en': 'x'.repeat(MAX_INFO_LENGTH + 1) }))).toMatchObject({
       type: 'invalid',
       errors: [{ field: 'info', code: 'tooLong' }]
     });
@@ -110,7 +116,7 @@ describe('parseCategoryForm', () => {
 
   it('a type other than opinion or info → invalidType; an absent type → opinion', () => {
     for (const type of ['default', 'Opinion', '', 'info ']) {
-      expect(parseCategoryForm(fullForm({ category_type: type }), OPTIONS)).toMatchObject({
+      expect(checkForm(fullForm({ category_type: type }))).toMatchObject({
         type: 'invalid',
         errors: [{ field: 'category_type', code: 'invalidType' }]
       });
@@ -149,7 +155,7 @@ describe('parseCategoryForm', () => {
       { entity_type: ['faction'] }
     ];
     for (const overrides of cases) {
-      expect(parseCategoryForm(fullForm(overrides), OPTIONS)).toMatchObject({
+      expect(checkForm(fullForm(overrides))).toMatchObject({
         type: 'invalid',
         errors: [{ field: 'scope', code: 'unknownScope' }]
       });
@@ -157,9 +163,8 @@ describe('parseCategoryForm', () => {
   });
 
   it('invalid carries every error and the submitted values back', () => {
-    const result = parseCategoryForm(
-      fullForm({ 'name.en': '', category_type: 'default', election_ids: [FOREIGN_ID], entity_type: ['candidate'] }),
-      OPTIONS
+    const result = checkForm(
+      fullForm({ 'name.en': '', category_type: 'default', election_ids: [FOREIGN_ID], entity_type: ['candidate'] })
     );
     expect(result).toEqual({
       type: 'invalid',
@@ -183,7 +188,7 @@ describe('parseCategoryForm', () => {
   it('a file in place of a text is read as no text', () => {
     const form = fullForm();
     form.set('name.en', new File(['x'], 'x.txt'));
-    expect(parseCategoryForm(form, OPTIONS)).toMatchObject({
+    expect(checkForm(form)).toMatchObject({
       type: 'invalid',
       errors: [{ field: 'name', code: 'nameMissing' }]
     });

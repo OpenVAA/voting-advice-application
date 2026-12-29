@@ -5,19 +5,26 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
-import type { Mailing } from '@openvaa/app-shared';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { Component } from 'svelte';
+import type { MailingDetails } from '#lib/api/adminWriter.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
-const context = { t, locale: 'en', getRoute: { current: () => '/route' } };
 const mocks = vi.hoisted(() => ({
-  postAction: vi.fn(),
+  runCommand: vi.fn(),
   refreshAll: vi.fn(async () => undefined),
   focusNavigationTarget: vi.fn()
 }));
+const context = {
+  t,
+  locale: 'en',
+  getRoute: { current: () => '/route' },
+  track: vi.fn(),
+  commands: fakeAdminCommands(mocks.runCommand)
+};
 
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
@@ -30,7 +37,6 @@ vi.mock('#lib/admin/utils/localeNames.ts', () => ({
   localeNames: () => ({ en: 'English' }),
   localeName: (code: string) => code
 }));
-vi.mock('#lib/admin/utils/postAction.ts', () => ({ postAction: mocks.postAction }));
 vi.mock('#lib/utils/focusNavigationTarget.ts', () => ({ focusNavigationTarget: mocks.focusNavigationTarget }));
 vi.mock('$app/navigation', () => ({
   beforeNavigate: vi.fn(),
@@ -38,11 +44,10 @@ vi.mock('$app/navigation', () => ({
   invalidate: async () => undefined,
   refreshAll: mocks.refreshAll
 }));
-vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
 
 const Page = (await import('./+page.svelte')).default;
 
-const DRAFT: Mailing = {
+const DRAFT: MailingDetails = {
   id: 'm',
   kind: 'message',
   entity_type: 'candidate',
@@ -56,7 +61,7 @@ const DRAFT: Mailing = {
   stalled: false,
   counts: {},
   templates: {},
-  group: { ids: 2 },
+  group: { count: 2 },
   problems: []
 };
 const SAVED = 'adminApp.collections.editor.saved';
@@ -97,7 +102,7 @@ function render(initial = dataOf()) {
   return props;
 }
 
-function dataOf(changes: Partial<Mailing> = {}, { paused = false, projectStatus = 'active' } = {}) {
+function dataOf(changes: Partial<MailingDetails> = {}, { paused = false, projectStatus = 'active' } = {}) {
   return { mail: { mailing: { ...DRAFT, ...changes }, search: null, paused }, projectStatus };
 }
 
@@ -146,7 +151,7 @@ describe('the mass mail page', () => {
     ['suspended', true],
     ['archived', true]
   ])('says of a draft in a project that is %s that it cannot be sent: %s', (projectStatus, inactive) => {
-    mocks.postAction.mockReturnValue(new Promise(() => undefined));
+    mocks.runCommand.mockReturnValue(new Promise(() => undefined));
     const templates = { en: { subject: 'Hi', body: 'Text' } };
     render(dataOf({ templates }, { projectStatus }));
     expect(byTestId('admin-mailing-blocked').textContent?.includes('send.inactive')).toBe(inactive);
@@ -154,7 +159,7 @@ describe('the mass mail page', () => {
 
   it('shows the mail when the draft to delete was sent meanwhile, and moves focus to the page', async () => {
     const props = render();
-    mocks.postAction.mockResolvedValue({ type: 'failure', status: 409 });
+    mocks.runCommand.mockResolvedValue({ type: 'failure', status: 409, data: { type: 'changed' } });
     mocks.refreshAll.mockImplementationOnce(async () => {
       props.data = dataOf({ status: 'sent' });
     });
@@ -162,7 +167,7 @@ describe('the mass mail page', () => {
     flushSync();
     byTestId('admin-mailing-delete-confirm').click();
     await vi.waitFor(() => expect(mocks.focusNavigationTarget).toHaveBeenCalledTimes(1));
-    expect(mocks.postAction).toHaveBeenCalledWith('delete', {});
+    expect(mocks.runCommand).toHaveBeenCalledWith('deleteMailing', { id: 'm' });
     expect(byTestId('admin-mailing-state').textContent).toContain('statuses.sent');
   });
 });

@@ -10,7 +10,7 @@ Five modules at the root of `#lib/api` are the only way in. Each exports a facto
 | ------------------- | ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `dataProvider.ts`   | `createDataProvider`   | `SupabaseDataProvider`   | Reading public data: app settings, app customization, elections, constituencies, nominations, entities and questions                                          |
 | `dataWriter.ts`     | `createDataWriter`     | `SupabaseDataWriter`     | Contestant authentication, registration, address confirmation and passwords; reading and writing the signed-in user's entities; the Admin App's job endpoints |
-| `adminWriter.ts`    | `createAdminWriter`    | `SupabaseAdminWriter`    | Admin App writes: question updates, job results and email                                                                                                     |
+| `adminWriter.ts`    | `createAdminWriter`    | `SupabaseAdminWriter`    | The `AdminWriter` interface: everything the Admin App writes                                                                                                  |
 | `feedbackWriter.ts` | `createFeedbackWriter` | `SupabaseFeedbackWriter` | Feedback from the Voter App and the Contestant App                                                                                                            |
 | `supportWriter.ts`  | `createSupportWriter`  | `SupabaseSupportWriter`  | Support requests from the support form                                                                                                                        |
 
@@ -65,13 +65,13 @@ In `host` mode the Admin App is served on the deployment's central host, which s
 
 ## Writing data
 
-- **`SupabaseDataWriter`** extends `UniversalDataWriter`. It uses Supabase Auth through `this.supabase.auth`, with the session kept in cookies. A few methods call the app's own server routes instead of Supabase: `logout` and the Admin App's job methods (`abortJob`, `abortAllJobs`). Their URLs are in `UNIVERSAL_API_ROUTES`.
-- **`SupabaseAdminWriter`** handles the Admin App's own writes: `updateQuestion`, `updateQuestionLocale`, the `admin_jobs` methods (`startJobRecord`, `updateJobRecord`, `listJobRecords`, `getJobRecord` and `requestJobAbort`) and `callerMayOnProject`, which checks the caller's grant. It inherits the rest from a chain of classes in the same folder, one per subject, such as `SupabaseMailingAdminWriter` for mass mail and `SupabaseCollectionAdminWriter`, which lists, reads, creates, saves (over the version the row was read with) and deletes the rows of a collection the Admin App describes. The long-running job features in `#lib/server/admin/features` build it with a job client, so every write runs as the admin who started the job.
+- **`SupabaseDataWriter`** extends `UniversalDataWriter`. It uses Supabase Auth through `this.supabase.auth`, with the session kept in cookies. `logout` calls the app's own server route instead of Supabase. Its URL is in `UNIVERSAL_API_ROUTES`.
+- **`SupabaseAdminWriter`** implements `AdminWriter`, the interface in `apps/frontend/src/lib/api/base/adminWriter/` that the Admin App's [Commands](/developers-guide/admin-app#commands) are written against and that names nothing of Supabase or Postgres. Its own part is `updateQuestionLocale`, the methods on jobs (`startJobRecord`, `updateJobRecord`, `listJobRecords`, `getJobRecord` and `stopJobs`) and `callerMayOnProject`, which checks the caller's grant. It inherits the rest from a chain of classes in the same folder, one per subject, such as `SupabaseMailingAdminWriter` for mass mail, `SupabaseProgramAdminWriter` for connected programs and `SupabaseCollectionAdminWriter`, which lists, reads, creates, saves (over the version the row was read with) and deletes the rows of a collection the Admin App describes. The long-running job features in `#lib/server/admin/features` build it with a job client, so every write runs as the admin who started the job.
   Among its project-administration methods, `setProjectLocales(projectId, locales, defaultLocale)` writes the offered locales and the default of the project it names through `set_project_locales`. A holder of `project.edit_project_settings` on that project may call it: its admins, its account's admins and a global admin. A `null` list offers every supported locale. A locale outside `supportedLocales`, an empty list, a repeat or a default outside the list is answered `invalid` before any request is made. `createProject` checks the locales of the project it creates in the same way, with the same helper, and answers `invalid-locales` before any request for a locale outside `supportedLocales`. The Admin App's own Languages form saves through `saveProjectSettings` instead; `setProjectLocales` is for downstream pages. A server that calls it through `setProjectLocalesAndRefresh` (`#lib/server/i18n/setProjectLocales.ts`) serves the change from its next request of that project, and another server process picks it up on the project's first request at least 10 seconds after its last read, and serves it from the requests after that read has finished ([Locale resolution](/developers-guide/localization/locale-resolution#one-address-per-locale)).
 - **`SupabaseFeedbackWriter`** inserts into `public.feedback`, with the project id of the adapter, filling in a missing date and, in the browser, the page's route id and the user agent, which it cuts to 512 characters. The `anon_insert_feedback` policy, or `authenticated_insert_feedback` for a signed-in user, and a rate-limit trigger gate the insert. The database also refuses feedback for an archived project (`OV105`), a rating outside 1 to 5, a description over 4,000 characters, a `url` (the route id) over 256 and a user agent over 512. When the client's date is more than a day off, it stores the time of the insert instead.
 - **`SupabaseSupportWriter`** files a support request in the adapter's project through `file_support_ticket`, and answers an outcome rather than throwing. `SupportForm` builds it itself, with the `browser` arm.
 
-In components, the writers are reached through the contexts: `ContestantContext` and `AuthContext` wrap the data writer, `AdminContext` wraps the data and admin writers, and `AppContext.sendFeedback` posts feedback. These wrappers build their writers with the `browser` arm.
+In components, the writers are reached through the contexts: `ContestantContext` and `AuthContext` wrap the data writer, `AdminContext` offers the Admin App's [Commands](/developers-guide/admin-app#commands), and `AppContext.sendFeedback` posts feedback. These wrappers build their writers with the `browser` arm.
 
 ## `UniversalAdapter`
 
@@ -89,7 +89,7 @@ The signed-in candidate's own data is not in the `DataRoot`. It is in the `userD
 
 - [`src/lib/api/`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api)
   - `dataProvider.ts`, `dataWriter.ts`, `adminWriter.ts`, `feedbackWriter.ts`, `supportWriter.ts`: the five factories. `dataProvider.ts` also defines `AdapterSource` and re-exports the client factories that routes may use.
-  - `bearerCaller.ts`: `readBearerCaller`, the user that a request with a bearer token acts for, with a writer of any of their projects. `connectedPrograms.ts`: the programs that may act for the signed-in user.
+  - `bearerCaller.ts`: `readBearerCaller`, the user that a request with a bearer token acts for, with a writer of any of their projects.
   - `base/`: the interfaces (`DataProvider`, `DataWriter`, `FeedbackWriter`), `UniversalAdapter`, `UniversalDataWriter` and `UNIVERSAL_API_ROUTES`.
   - `adapters/supabase/`: the Supabase adapters and `supabaseAdapterMixin`.
   - `utils/`: helpers for parsing and translating data and for the OIDC exchange.
@@ -118,6 +118,11 @@ class UniversalDataWriter:::abstract {
   #_fooMethod(options)*
 }
 
+class AdminWriter:::abstract {
+  <<Interface>>
+  What the Admin App reads and writes
+}
+
 class SupabaseAdapter:::abstract {
   <<Mixin>>
   supabase, projectId, locale, defaultLocale
@@ -131,6 +136,7 @@ UniversalDataWriter <|-- SupabaseDataWriter
 UniversalAdapter <|-- SupabaseFeedbackWriter
 UniversalAdapter <|-- SupabaseSupportWriter
 UniversalAdapter <|-- SupabaseAdminWriter
+AdminWriter <|.. SupabaseAdminWriter
 SupabaseAdapter <|-- SupabaseDataProvider : mixin
 SupabaseAdapter <|-- SupabaseDataWriter : mixin
 SupabaseAdapter <|-- SupabaseFeedbackWriter : mixin

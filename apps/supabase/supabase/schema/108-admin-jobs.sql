@@ -12,8 +12,8 @@ CREATE TABLE public.admin_jobs (
   job_type text NOT NULL,
   -- The election the run was scoped to; set to null when the election is deleted.
   election_id uuid REFERENCES public.elections (id) ON DELETE SET NULL,
-  -- The email address of the admin who ran the job.
-  author text NOT NULL,
+  -- The email address of the admin who ran the job, set by private.set_job_author (532-content-rules.sql).
+  author text NOT NULL DEFAULT '',
   -- The job's state: `running` and `aborting` while it is live, then how it ended; `aborting` means an admin asked it to stop and `aborted` that it did.
   end_status text NOT NULL CHECK (
     end_status IN (

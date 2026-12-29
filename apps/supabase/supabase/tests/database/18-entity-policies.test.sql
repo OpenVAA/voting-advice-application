@@ -1327,13 +1327,14 @@ SELECT
             )
             AND 'authenticated' = ANY (roles)
             AND cmd = 'SELECT'
+            AND permissive = 'PERMISSIVE'
         ) f
     ),
     1,
     'SELECT family: the four entity tables'' SELECT predicates are ONE expression modulo the table name and the table''s own entity-type literal'
   );
 
--- The SELECT-family normaliser replaces only the table's own type, so a foreign type literal would already split it into two expressions. This assertion names the property on all eight entity SELECT policies, anon ones included: each passes its own type, and none passes another table's.
+-- The SELECT-family normaliser replaces only the table's own type, so a foreign type literal would already split it into two expressions. This assertion names the property on all eight permissive entity SELECT policies, anon ones included: each passes its own type, and none passes another table's.
 SELECT
   is (
     (
@@ -1365,6 +1366,7 @@ SELECT
               'alliances'
             )
             AND cmd = 'SELECT'
+            AND permissive = 'PERMISSIVE'
         ) p
     ),
     '8/8/0',

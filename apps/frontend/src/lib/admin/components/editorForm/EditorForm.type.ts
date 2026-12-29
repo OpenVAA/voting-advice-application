@@ -1,5 +1,6 @@
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { CommandFormResult } from '#lib/commands/index.ts';
 import type { ErrorSummaryItem } from '../errorSummary';
 import type { FormStatus } from '../formActions';
 
@@ -11,7 +12,21 @@ export type EditorSubmitCheck = (options: {
   confirmed: boolean;
 }) => 'invalid' | 'ask' | undefined;
 
-export type EditorFormProps = Omit<SvelteHTMLElements['form'], 'children' | 'onsubmit' | 'method' | 'novalidate'> & {
+/** Saves an editor's form: reads its fields into a payload and calls a Command. */
+export type EditorSave = (
+  fields: FormData,
+  options: {
+    /** Whether the save follows an answered question. */
+    confirmed: boolean;
+    /** The version of the row the save replaces, empty for a new one. */
+    version: string;
+  }
+) => Promise<CommandFormResult>;
+
+export type EditorFormProps = Omit<
+  SvelteHTMLElements['form'],
+  'children' | 'onsubmit' | 'action' | 'method' | 'novalidate'
+> & {
   /**
    * The start of the `data-testid`s of the form's parts.
    */
@@ -25,7 +40,11 @@ export type EditorFormProps = Omit<SvelteHTMLElements['form'], 'children' | 'ons
    */
   cancelHref: string;
   /**
-   * The version of the row a save replaces, posted as `expectedVersion`. Leave it out for a new row.
+   * Save what the form holds, by calling a Command.
+   */
+  save: EditorSave;
+  /**
+   * The version of the row a save replaces. Leave it out for a new row.
    */
   version?: string;
   /**
@@ -33,9 +52,13 @@ export type EditorFormProps = Omit<SvelteHTMLElements['form'], 'children' | 'ons
    */
   conflict?: boolean;
   /**
-   * Whether the form posts only what was edited, so that a save over a newer version keeps the other changes in it. The conflict message then says so. @default false
+   * Whether the form sends only what was edited, so that a save over a newer version keeps the other changes in it. The conflict message then says so. @default false
    */
   editsOnly?: boolean;
+  /**
+   * What the editor holds outside the form's fields, JSON-serializable. A change of it is an unsaved change, as a change of a field is.
+   */
+  edits?: unknown;
   /**
    * Called once the page's data has been read again from the conflict's Reload.
    */
@@ -61,7 +84,7 @@ export type EditorFormProps = Omit<SvelteHTMLElements['form'], 'children' | 'ons
    */
   refusalAction?: Snippet;
   /**
-   * What the page's action last answered. A dismissed refusal is shown again when it changes.
+   * What the last save answered. A dismissed refusal is shown again when it changes.
    */
   reply?: unknown;
   /**

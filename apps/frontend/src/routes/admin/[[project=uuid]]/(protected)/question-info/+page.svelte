@@ -16,11 +16,9 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { enhance } from '$app/forms';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { ActionResult, SubmitFunction } from '$app/forms';
 
   ////////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -30,6 +28,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   const ctx = getAdminContext();
   const {
     t,
+    commands,
     jobs: { activeJobsByFeature }
   } = ctx;
 
@@ -72,10 +71,11 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   // Generation options state
   ////////////////////////////////////////////////////////////////////////
 
+  let language = $state(ctx.locale);
   let selectedOperations = $state<Array<string>>(['terms', 'infoSections']);
   const operationOptions = [
-    { value: 'terms', label: t('adminApp.questionInfo.options.terms') },
-    { value: 'infoSections', label: t('adminApp.questionInfo.options.infoSections') }
+    { value: 'terms' as const, label: t('adminApp.questionInfo.options.terms') },
+    { value: 'infoSections' as const, label: t('adminApp.questionInfo.options.infoSections') }
   ];
   let sectionTopics = $state('');
   let customInstructions = $state('');
@@ -124,28 +124,23 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   // Form handlers
   ////////////////////////////////////////////////////////////////////////
 
-  async function handleSubmit({ cancel }: Parameters<SubmitFunction>[0]) {
-    // The submit is disabled while a blocker holds; a submission by other means is cancelled the same way.
-    if (blocker) {
-      cancel();
-      return;
-    }
-
+  /** Run the job. The answer comes when it has ended; the job panel below shows how it goes. */
+  async function start(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    // Generate is disabled while a blocker holds; a submission by other means does nothing either.
+    if (blocker || loading) return;
     status = 'loading';
-
-    return async ({ result, update: _update }: { result: ActionResult; update: () => Promise<void> }) => {
-      outcome = {};
-      if (result.type === 'error') {
-        status = 'error';
-      } else if (result.type === 'failure') {
-        status = 'error';
-      } else if (result.type === 'success') {
-        status = 'success';
-      } else if (result.type === 'redirect') {
-        status = 'success';
-      }
-      // Don't call update() — prevents default form action behavior (page reload)
-    };
+    const result = await commands.generateQuestionInfo({
+      electionId: selectedElectionId,
+      questionIds: selectedOption === 'selectedQuestions' ? selectedQuestionIds : [],
+      language,
+      operations: operationOptions.map(({ value }) => value).filter((value) => selectedOperations.includes(value)),
+      sectionTopics: sectionTopics.split(',').filter((topic) => topic.trim()),
+      customInstructions,
+      questionContext
+    });
+    outcome = {};
+    status = result.type === 'success' ? 'success' : 'error';
   }
 </script>
 
@@ -154,16 +149,10 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
     <p>{t('adminApp.questionInfo.description')}</p>
   {/snippet}
 
-  <form method="POST" class="gap-lg grid w-full" use:enhance={handleSubmit} data-testid="admin-question-info-form">
-    <input type="hidden" name="operations" value={selectedOperations.join(',')} />
-    <input type="hidden" name="sectionTopics" value={sectionTopics} />
-    <input type="hidden" name="customInstructions" value={customInstructions} />
-    <input type="hidden" name="questionContext" value={questionContext} />
-
+  <form class="gap-lg grid w-full" onsubmit={start} data-testid="admin-question-info-form">
     <FormField
       type="select"
       id="electionId"
-      name="electionId"
       label={t('adminApp.questionInfo.selectElection')}
       bind:value={selectedElectionId}>
       <!-- An enabled prompt, so that a screen reader does not open the menu on a dimmed item -->
@@ -192,7 +181,6 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
         {:else if availableQuestions.length > 0}
           <CheckboxGroup
             legend={t('adminApp.questionInfo.selectQuestions')}
-            name="questionIds"
             scrollable
             options={availableQuestions.map((question, i) => ({
               value: question.id,
@@ -208,7 +196,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
     <div class="divider"></div>
     <h2 class="text-lg font-bold">{t('adminApp.questionInfo.options.heading')}</h2>
 
-    <LanguageSelector name="language" />
+    <LanguageSelector bind:selected={language} />
 
     <CheckboxGroup
       legend={t('adminApp.questionInfo.options.whatToGenerate')}

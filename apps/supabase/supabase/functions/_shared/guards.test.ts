@@ -9,6 +9,7 @@ import {
   isAbsent,
   isBareAddress,
   isPlainObject,
+  isProgramToken,
   isUuid,
   MALFORMED,
   normalizedEmail,
@@ -150,4 +151,20 @@ describe('bearerToken', () => {
       expect(bearerToken(header)).toBeNull();
     }
   );
+});
+
+describe('isProgramToken', () => {
+  function token(claims: unknown) {
+    return `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
+  }
+
+  it('tells a program’s token from one of a user’s own sign-in', () => {
+    // The non-ASCII name makes the payload use the URL-safe alphabet.
+    expect(isProgramToken(token({ sub: 'u', name: 'ÿþ?~ÿ', client_id: 'c-1' }))).toBe(true);
+    expect(isProgramToken(token({ sub: 'u' }))).toBe(false);
+  });
+
+  it.each([[''], ['abc'], ['a.b.c'], [token(null)]])('is false for %j', (value) => {
+    expect(isProgramToken(value)).toBe(false);
+  });
 });

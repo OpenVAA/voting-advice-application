@@ -565,6 +565,9 @@ BEGIN
     (test_user_id('super_admin'),     '00000000-0000-0000-0000-000000000000', 'super_admin@test.com',     crypt('testpass', gen_salt('bf')), 'authenticated', 'authenticated', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
     (test_user_id('account_admin_a'), '00000000-0000-0000-0000-000000000000', 'account_admin_a@test.com', crypt('testpass', gen_salt('bf')), 'authenticated', 'authenticated', now(), '{}'::jsonb, '{}'::jsonb, now(), now());
 
+  -- ===== Deployment settings ===== No list of supported locales, so each project offers its default locale alone and the English fixture content is complete.
+  UPDATE private.deployment_settings SET supported_locales = NULL;
+
   -- ===== Accounts =====
   INSERT INTO accounts (id, name) VALUES
     (test_id('account_a'), 'Account A'),

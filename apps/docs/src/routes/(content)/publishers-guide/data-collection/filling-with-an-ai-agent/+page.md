@@ -1,6 +1,6 @@
 # Filling a project with an AI agent
 
-An AI agent, such as Claude or ChatGPT, can do the typing for you: turn a list of candidates into the right form, write the constituencies out, or draft and translate the questions. The agent writes a file, and you import it in the Admin App. You see every change before it is saved, and the agent never touches the application itself.
+An AI agent, such as Claude or ChatGPT, can do the typing for you: turn a list of candidates into the right form, write the constituencies out, or draft and translate the questions. The agent writes a file, and you import it in the Admin App. You see every change before it is saved, and the agent never touches the application itself. Some services also let an AI app work in the project directly: see [Let a program work in the project](#let-a-program-work-in-the-project).
 
 You need an account that administers the project or edits its content, and an agent that can read and write files.
 
@@ -35,9 +35,31 @@ If the agent cannot open web pages, download these files and attach them:
 - **Answers:** that each comes from the candidate or party. An agent must not deduce them.
 - **Confirmed nominations:** let the agent mark someone as confirmed only from an official list. Voters see those who are confirmed.
 
+## Let a program work in the project
+
+Some services that run OpenVAA let you connect a program, such as an AI app, to the Admin App. It then reads the project and changes it for you, without files going back and forth. Whoever runs the service can tell you whether it offers this and which address to give to the program.
+
+You need an account that administers the project. Start in the program: it takes you to the Admin App, which asks whether to let it act for you. Allow it only if you started this yourself and trust the program. You choose:
+
+- **The projects it may use.** Choose only those it needs.
+- **What it may do:** only read, or read and change. Reading is enough for questions about the project and for checking its content.
+
+A program changes a project in two steps. It first gets a preview of what the change would do, and only then can it make that change. Read the preview in the program before you accept the change there.
+
+A program cannot:
+
+- change or remove an answer that a candidate or party has given to an opinion question, though it can add one that is missing
+- change what an answered question asks; it can give the question a new wording that means the same
+- invite people or send mail
+- open the application to voters or close it.
+
+Check its work [as you would check a file's](#what-to-check-yourself). To end its access, open **Connected programs** in the Admin App and remove it. To change what it may do, remove it and connect it again.
+
 ## Personal data
 
 A list of candidates with email addresses is personal data, and so are candidates' answers about their politics. Before you give them to an agent, check that your organization has an agreement with its provider that allows it. Leave out what the agent does not need. You can add the email addresses to its file yourself.
+
+The same goes for a connected program: what it reads, candidates' names and answers included, goes to the service behind it. It also learns your own email address, but not the addresses of the candidates' accounts.
 
 ## Do not connect the agent to the database
 

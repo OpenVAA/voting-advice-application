@@ -431,6 +431,11 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `admin_project_host` answers the verified primary host of one project to a caller whose Admin App
  * grant reaches it. It takes the project as a required argument, and the admin writer passes its
  * own, so it is held to check 4.
+ *
+ * `allow_program`, `list_allowed_programs` and `remove_allowed_program` act on the caller's own
+ * choices of what a connected program may reach. `allow_program` takes a list of projects and
+ * refuses one the caller may not read, so each is dispositioned by identity. So are `list_program_projects`
+ * and `count_program_call`, which take no argument and answer only about the caller and its program.
  */
 const PROJECT_SCOPED_RPCS = {
   admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
@@ -523,6 +528,13 @@ const PROJECT_SCOPED_RPCS = {
     "scoped-by-identity: one published snapshot, for whoever holds project.edit_app_settings in some grant, a project's editor included",
   publish_project_template: 'scoped-by-identity: a project id argument, for a global admin alone',
   withdraw_project_template: 'scoped-by-identity: a project id argument, for a global admin alone',
+  allow_program:
+    'scoped-by-identity: auth.uid() and a project list, refused unless user_can grants project.read_entities on each',
+  list_allowed_programs: "scoped-by-identity: auth.uid() alone; lists the caller's own choices",
+  remove_allowed_program: "scoped-by-identity: auth.uid() alone; removes the caller's own choice",
+  list_program_projects:
+    "scoped-by-identity: auth.uid() alone; for a user the projects user_can grants project.read_entities on, for a program its user's choices",
+  count_program_call: "scoped-by-identity: auth.uid() and the token's program; counts that program's own calls",
   admin_project_host: 'requires p_project_id',
   project_features: 'requires p_project_id',
   set_admin_contact_opt_in: 'requires p_project_id',
@@ -540,7 +552,6 @@ const PROJECT_SCOPED_RPCS = {
   upsert_answers: 'scoped-by-identity: entity type + entity id + RLS',
   update_entity_properties: 'scoped-by-identity: entity type + entity id + RLS',
   set_entity_nominations: 'scoped-by-identity: entity type + entity id + RLS',
-  merge_question_custom_data: 'scoped-by-identity: question id + RLS',
   merge_question_custom_data_locale: 'scoped-by-identity: question id + RLS',
   project_open_for_voters: 'requires p_project_id',
   project_default_locale: 'requires p_project_id',
@@ -614,7 +625,6 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/supabaseAdapter.ts`,
   `${ADAPTER_DIR}/dataProvider/supabaseDataProvider.ts`,
   `${ADAPTER_DIR}/dataWriter/supabaseDataWriter.ts`,
-  `${ADAPTER_DIR}/adminWriter/accountAdminOutcomes.ts`,
   `${ADAPTER_DIR}/adminWriter/adminRpcOutcome.ts`,
   `${ADAPTER_DIR}/adminWriter/adminWriteChecks.ts`,
   `${ADAPTER_DIR}/adminWriter/contestantAdminFunction.ts`,
@@ -628,6 +638,8 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/adminWriter/supabaseMailingAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseNominationAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseOfficialListAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabasePreviewingAdminWriter.ts`,
+  `${ADAPTER_DIR}/adminWriter/supabaseProgramAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseSettingsAdminWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseStructureAdminWriter.ts`,
   `${ADAPTER_DIR}/feedbackWriter/supabaseFeedbackWriter.ts`,
@@ -662,7 +674,8 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/userAgent.ts`,
   `${ADAPTER_DIR}/utils/userEntities.ts`,
   `${ADAPTER_DIR}/utils/userProjects.ts`,
-  `${ADAPTER_DIR}/utils/withinFeatures.ts`
+  `${ADAPTER_DIR}/utils/withinFeatures.ts`,
+  `${ADAPTER_DIR}/utils/programPreviews.ts`
 ];
 
 /**

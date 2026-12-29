@@ -178,7 +178,7 @@
       "update": "Päivitetään ({count})",
       "unchanged": "Ennallaan ({count})",
       "errorsIntro": "Mitään ei voi tuoda ennen kuin nämä on korjattu. Korjaa ne tiedostossa ja valitse se sitten uudelleen.",
-      "confirmIntro": "Näihin kysymyksiin on vastattu, ja tuonti muuttaa vastausten merkitystä. Muutokset näkyvät kunkin kysymyksen kohdalla."
+      "confirmIntro": "Näihin kysymyksiin ja teemoihin on vastattu, ja tuonti muuttaa vastausten merkitystä. Muutokset näkyvät kunkin kohdalla."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -314,9 +314,9 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Tuo vastattuihin kysymyksiin tehdyt muutokset",
-            "count=1": "Tuo muutokset 1 vastattuun kysymykseen",
-            "count=*": "Tuo muutokset {count} vastattuun kysymykseen"
+            "count=0": "Tuo muutokset vastattuihin kysymyksiin ja teemoihin",
+            "count=1": "Tuo muutokset 1 vastattuun kysymykseen tai teemaan",
+            "count=*": "Tuo muutokset {count} vastattuun kysymykseen ja teemaan"
           }
         }
       ],
@@ -334,9 +334,10 @@
           }
         }
       ],
-      "reasonConfirm": "Rastita ensin vastattujen kysymysten vahvistus.",
+      "reasonConfirm": "Rastita ensin vastattujen kysymysten ja teemojen vahvistus.",
       "recheck": "Tarkista tiedosto uudelleen",
       "refusedAnswers": "Mitään ei tuotu: muutos tekisi jo annetuista vastauksista virheellisiä. Tarkista tiedosto uudelleen nähdäksesi, mitkä rivit.",
+      "refusedIncomplete": "Mitään ei tuotu: julkaistusta kysymyksestä tai teemasta puuttuisi käännös tai vastausvaihtoehto, jonka äänestäjät tarvitsevat.",
       "refusedInvalid": "Mitään ei tuotu: tietokanta hylkäsi kysymyksen vastausvaihtoehdot, rajat tai teeman. Tarkista tiedosto uudelleen nähdäksesi, mitkä rivit.",
       "failed": "Mitään ei tuotu virheen vuoksi. Yritä uudelleen."
     },
@@ -432,6 +433,7 @@
       "clear_required": "Kenttää {field} ei voi tyhjentää: se on pakollinen.",
       "clear_not_allowed": "Kenttää {field} ei voi tyhjentää tuonnilla.",
       "not_ready": "Ei voi julkaista tuonnissa. Ei valmis: {reasons}. Jätä luonnossolu tyhjäksi, niin se tuodaan luonnoksena.",
+      "published_incomplete": "On jo julkaistu, joten sen voi tuoda vain valmiina: {reasons}.",
       "refused_answers": "Muutos tekisi jo annetuista vastauksista virheellisiä. Säilytä vastatut vaihtoehdot, aseta rajat, joihin vastaukset mahtuvat, tai säilytä tyyppi.",
       "unknown": "Tätä arvoa ei voi tuoda.",
       "near_clear_token": "Tämä solu on melkein tyhjennysmerkki {token}. Kirjoita täsmälleen {token} poistaaksesi tallennetun arvon, tai kirjoita muuta tekstiä.",

@@ -417,9 +417,23 @@
         "countsUnknown": "Le nombre de réponses n’a pas pu être lu, elle a donc peut-être des réponses.",
         "listIntro": "Cet enregistrement modifie :",
         "consequence": "Les réponses sont conservées, mais elles ne disent peut-être plus ce que les candidats et les partis voulaient dire. Un changement qui rendrait une réponse invalide est refusé.",
-        "confirm": "Enregistrer les modifications"
+        "confirm": "Enregistrer les modifications",
+        "categoryCounts": [
+          {
+            "declarations": ["input total"],
+            "selectors": ["total"],
+            "match": {
+              "total=0": "Ses questions n’ont encore aucune réponse.",
+              "total=1": "Ses questions ont 1 réponse.",
+              "total=*": "Ses questions ont {total} réponses."
+            }
+          }
+        ],
+        "categoryCountsUnknown": "Le nombre de réponses à ses questions n’a pas pu être lu : elles ont peut-être des réponses."
       },
       "changes": {
+        "questionText": "Le texte de la question.",
+        "infoText": "Les informations de contexte affichées avec la question.",
         "type": "Le type de réponse, de {from} à {to}.",
         "categoryType": "Le type de catégorie, de {from} à {to} : les questions d’opinion sont utilisées dans la correspondance et les questions d’information ne le sont pas.",
         "choiceLabel": "Le libellé du choix {position} ({label}).",

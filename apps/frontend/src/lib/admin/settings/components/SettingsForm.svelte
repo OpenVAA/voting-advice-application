@@ -7,13 +7,13 @@ The form of one group of settings: an `EditorForm` with the control of every set
 - **Defaults:** a setting whose value is not the default shows the default and a button that returns to it.
 - **Contradictions:** what the values contradict, in each other or in the project, is said at the setting that fixes it, as the values change. None of it keeps the form from being saved.
 - **Effects:** a save that does more than change the setting, such as opening the project to voters, first says what it does and asks.
-- **Two admins:** a save of a group that somebody else has changed since says so, as `EditorForm` does. Only what the admin edited is posted, so saving again leaves the other settings, and the other languages of a text, as they are now.
+- **Two admins:** a save of a group that somebody else has changed since says so, as `EditorForm` does. Only what the admin edited is sent, so saving again leaves the other settings, and the other languages of a text, as they are now.
 
 ### Properties
 
 - `group`: the group.
 - `data`: what the page's load answered.
-- `form`: what the page's `save` action last answered.
+- `form`: what the last save answered.
 - `cancelHref`: where Cancel goes.
 -->
 
@@ -26,7 +26,7 @@ The form of one group of settings: an `EditorForm` with the control of every set
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { localeName, namedLocales, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { idRefs } from '#lib/utils/components.ts';
   import SettingControl from './SettingControl.svelte';
@@ -45,8 +45,8 @@ The form of one group of settings: an `EditorForm` with the control of every set
   let { group, data, form, cancelHref }: SettingsFormProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t } = ctx;
+  const ctx = getAdminContext();
+  const { t, commands } = ctx;
 
   const LOCALE_CODES = projectLocales();
   const POOL = supportedLocaleCodes();
@@ -61,7 +61,7 @@ The form of one group of settings: an `EditorForm` with the control of every set
   let effectsDialog = $state<ConfirmDialog | undefined>();
 
   const conflict = $derived(form?.type === 'changed' && form.version !== data.version ? form.version : undefined);
-  /** What a save posts: only what the admin edited, so that it leaves the settings that somebody else changed. */
+  /** What a save sends: only what the admin edited, so that it leaves the settings that somebody else changed. */
   const edited = $derived(editedValues(group, initial, values, LOCALE_CODES));
   /** What a save leads to, told from the newest values known. */
   const effects = $derived.by(() => {
@@ -235,12 +235,18 @@ The form of one group of settings: an `EditorForm` with the control of every set
   version={conflict ?? data.version}
   conflict={conflict !== undefined}
   editsOnly
+  edits={edited}
+  save={(_fields, { version }) =>
+    commands.saveSettings({
+      group: group.id,
+      values: edited as Parameters<typeof commands.saveSettings>[0]['values'],
+      expectedVersion: version
+    })}
   saved={form?.type === 'saved'}
   errors={summaryItems}
   {refusal}
   reply={form}
   status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved'), key: form } : undefined}>
-  <input type="hidden" name="values" value={JSON.stringify(edited)} />
   <div class="gap-xl flex flex-col">
     {#each group.fields as field (keyOf(field))}
       {@const key = keyOf(field)}

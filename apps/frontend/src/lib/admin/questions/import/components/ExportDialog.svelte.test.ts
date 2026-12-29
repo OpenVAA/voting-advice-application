@@ -1,5 +1,5 @@
 /**
- * `ExportDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters and a fake `postAction`: the export posted when the dialog opens, the scope sentence, the format radios with Excel (XLSX) first and chosen, the Columns select shown for XLSX and CSV, the dialog held open with Download loading while the file is built, the notices of the images and the languages left out, the download under its file name with the dialog closed, the outcome reported and the `adminQuestions_exported` event sent, the refusal and failure banners with nothing downloaded, and no axe violation in any state.
+ * `ExportDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters and fake Commands: the export posted when the dialog opens, the scope sentence, the format radios with Excel (XLSX) first and chosen, the Columns select shown for XLSX and CSV, the dialog held open with Download loading while the file is built, the notices of the images and the languages left out, the download under its file name with the dialog closed, the outcome reported and the `adminQuestions_exported` event sent, the refusal and failure banners with nothing downloaded, and no axe violation in any state.
  */
 
 import { flattenTable, QUESTION_FORMAT } from '@openvaa/app-shared';
@@ -9,10 +9,11 @@ import { exportFileName } from '#lib/admin/collections/import/writeExportFile.ts
 import { readXlsxRows, XLSX_MIME_TYPE } from '#lib/admin/collections/import/xlsx.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands, UNANSWERED } from '#lib/testing/fakeCommands.testUtils.ts';
 import { failureReply, IMPORT_LOCALES, importFixture } from '../fixtures/importFiles';
-import type { ImportPostAction } from '#lib/admin/collections/import/importSession.svelte.ts';
 import type * as WriteExportFile from '#lib/admin/collections/import/writeExportFile.ts';
-import type { ActionResult } from '$app/forms';
+import type { CommandResult } from '#lib/commands/index.ts';
+import type { FakeCommandRun } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { ExportDialogProps } from './ExportDialog.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -33,6 +34,11 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
       return 'en';
     }
   })
+}));
+
+const runCommand = vi.fn<FakeCommandRun>();
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({ t, locale: 'en', commands: fakeAdminCommands(runCommand) })
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -80,12 +86,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function exportedReply(imageCount = 2, unservedLocales?: Array<string>): ActionResult {
+function exportedReply(imageCount = 2, unservedLocales?: Array<string>): CommandResult {
   const { exported } = importFixture();
   return {
     type: 'success',
     status: 200,
-    location: '/admin/questions',
     data: {
       type: 'exported',
       document: exported,
@@ -101,7 +106,7 @@ function exportedReply(imageCount = 2, unservedLocales?: Array<string>): ActionR
 type Rendered = {
   target: HTMLElement;
   opener: HTMLButtonElement;
-  post: ReturnType<typeof vi.fn<ImportPostAction>>;
+  post: ReturnType<typeof vi.fn<FakeCommandRun>>;
   onExported: ReturnType<typeof vi.fn>;
 };
 
@@ -111,14 +116,13 @@ async function settle(): Promise<void> {
 }
 
 /** Mount the dialog beside its opener and open it. */
-async function open(reply: ActionResult | null = exportedReply()): Promise<Rendered> {
+async function open(reply: CommandResult = exportedReply()): Promise<Rendered> {
   const target = document.body.appendChild(document.createElement('div'));
   const opener = target.appendChild(document.createElement('button'));
   opener.textContent = 'Export';
-  const post = vi.fn<ImportPostAction>(async () => reply);
+  runCommand.mockReset().mockResolvedValue(reply);
   const onExported = vi.fn();
   const props: ExportDialogProps = {
-    postAction: post,
     locales: IMPORT_LOCALES,
     counts: { categories: 3, questions: 10 },
     onExported,
@@ -135,7 +139,7 @@ async function open(reply: ActionResult | null = exportedReply()): Promise<Rende
   flushSync();
   vi.advanceTimersByTime(1000);
   await settle();
-  return { target, opener, post, onExported };
+  return { target, opener, post: runCommand, onExported };
 }
 
 function byTestId<TElement extends HTMLElement = HTMLElement>(target: HTMLElement, testId: string): TElement | null {
@@ -169,7 +173,7 @@ describe('ExportDialog', () => {
   it('posts the export on open and shows the scope, the format with XLSX first and chosen and the Columns select', async () => {
     const { target, post } = await open();
     expect(post).toHaveBeenCalledTimes(1);
-    expect(post).toHaveBeenCalledWith('exportRows', {});
+    expect(post).toHaveBeenCalledWith('exportRows', { transfer: 'questions', options: [] });
     const dialog = dialogOf(target);
     expect(dialog.open).toBe(true);
     expect(dialog.querySelector('h2')?.textContent).toBe(`${X}.title`);
@@ -315,7 +319,7 @@ describe('ExportDialog', () => {
     await expectAccessible(target);
   });
 
-  it.each([[null], [failureReply(500, { type: 'failed' })]])(
+  it.each([[UNANSWERED], [failureReply(500, { type: 'failed' })]])(
     'shows the failure when the export cannot be read (%#), downloading nothing',
     async (reply) => {
       const { target, post } = await open(reply);

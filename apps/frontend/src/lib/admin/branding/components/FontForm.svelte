@@ -2,27 +2,27 @@
 
 # Font form
 
-The font group of the branding editor: the font's name, its style, and where it is loaded from, either woff2 files uploaded for its regular, bold, italic and bold italic faces or the URL of a stylesheet that declares it, posted to the page's `saveFont` action.
+The font group of the branding editor: the font's name, its style, and where it is loaded from, either woff2 files uploaded for its regular, bold, italic and bold italic faces or the URL of a stylesheet that declares it, saved with the Command `saveFont`.
 
-- Regular is required only when no uploaded font is stored: with one stored, a save with no file keeps its faces and takes the posted name and style.
-- Only the chosen source's fields are rendered, so only they are posted.
+- Regular is required only when no uploaded font is stored: with one stored, a save with no file keeps its faces and takes the given name and style.
+- Only the chosen source's fields are rendered, so only they are sent.
 - Save stays in the Tab order while `blockedReasonId` is given, described by that box; pressing it then moves focus to the box.
 
 ### Properties
 
 - `font`: the stored font, or `null`. Only the fields' initial values are read once; whether Regular is required follows it.
 - `pending`: whether a submit is in progress.
-- `version`: the settings row's version, posted as `expectedVersion`.
+- `version`: the settings row's version, sent as `expectedVersion`.
 - `blockedReasonId`: the id of the box saying why this group cannot be saved.
 - `status`: the outcome of the latest save, shown above Save, as `FormActions` takes it. The caller announces it.
 - `issues`: the validation issues of the latest refused save, each shown at its field, and by path and message above Save where it concerns none. The first field in error takes focus. Default: `[]`
-- `submit`: the enhance callback of the form.
+- `send`: how the form calls its Command.
 - Any valid attributes of a `<form>` element.
 
 ### Usage
 
 ```tsx
-<FontForm font={data.font} pending={submitting === 'saveFont'} version={data.version} {submit} />
+<FontForm font={data.font} pending={submitting === 'saveFont'} version={data.version} {send} />
 ```
 -->
 
@@ -31,21 +31,23 @@ The font group of the branding editor: the font's name, its style, and where it 
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { commandForm } from '#lib/commands/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { enhance } from '$app/forms';
   import { FONT_MAX_SIZE, formatSize } from './imageSlotInfo';
   import IssueList from './IssueList.svelte';
   import { FONT_SLOTS } from '../brandingGroups';
+  import { filesOf } from '../brandingSend';
   import type { FontSlot } from '../brandingGroups';
+  import type { BrandingPayload } from '../brandingSend';
   import type { FontFormProps } from './FontForm.type';
 
   type FontSource = 'upload' | 'stylesheet';
   type FontStyle = 'sans' | 'serif';
   type FieldName = 'family' | 'stylesheetUrl' | FontSlot;
 
-  let { font, pending, version, blockedReasonId, submit, status, issues = [], ...restProps }: FontFormProps = $props();
+  let { font, pending, version, blockedReasonId, send, status, issues = [], ...restProps }: FontFormProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -90,6 +92,17 @@ The font group of the branding editor: the font's name, its style, and where it 
       if (first) document.getElementById(`${uid}-${first}`)?.focus();
     });
   });
+
+  function payloadOf(fields: FormData): BrandingPayload<'saveFont'> {
+    const shared = { family, style: fontStyle };
+    return {
+      font:
+        fontSource === 'upload'
+          ? { source: fontSource, ...shared, files: filesOf(fields) }
+          : { source: fontSource, ...shared, stylesheetUrl },
+      expectedVersion: version
+    };
+  }
 
   function handleBlockedSave(): void {
     if (blockedReasonId) document.getElementById(blockedReasonId)?.focus();
@@ -136,14 +149,11 @@ The font group of the branding editor: the font's name, its style, and where it 
 
 <form
   method="POST"
-  action="?/saveFont"
-  enctype="multipart/form-data"
-  use:enhance={submit}
+  data-save
+  use:commandForm={send('saveFont', payloadOf)}
   {...concatClass(restProps, 'gap-lg flex flex-col')}
   aria-busy={pending || undefined}
   data-testid="branding-font-form">
-  <input type="hidden" name="expectedVersion" value={version ?? ''} />
-
   <FormField
     type="text"
     id="{uid}-family"

@@ -10,11 +10,11 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
 - A registration code that was made is shown above the list, in a read-only field with a copy button, until the admin dismisses it: it cannot be read again. The field carries `issuedCodeInputId`, so the page can move focus to it once the code is made.
 - A suspended invitation is open but not honoured while the project does not allow its way of registering or the Contestant App is closed: it can be reissued, and no link is offered for it.
 - The new-invitation form's address input carries `inviteInputId`, so the page can move focus to it, as it does after removing an account's access.
-- Every control is a form posted to one of the page's actions, enhanced with `submit`.
+- Every control is a form that calls a Command, whose outcome the page tells.
 
 ### Properties
 
-- `entityType`: the contestant's type.
+- `contestant`: the contestant's type and id.
 - `invitations`: the invitations.
 - `modes`: the ways of inviting that the project allows.
 - `issuedCode`: Bindable. The registration code just made, or `null`. Dismissing it sets it to `null`.
@@ -22,32 +22,33 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
 - `inviteInputId`: the id of the new-invitation address input.
 - `issuedCodeInputId`: the id of the read-only field that shows an issued registration code.
 - `noLinkReasonId`: the id of the visible sentence that says why no sign-in link can be made; while it is set, the buttons that send or copy one are disabled and described by it.
-- `submit`: the enhance callback of every form.
+- `send`: gives each form its Command and the page the outcome.
 - Any valid attributes of a `<div>` element.
 
 ### Usage
 
 ```tsx
-<InvitationList entityType="candidate" {invitations} modes={['email', 'code']} bind:issuedCode contestantName="Anna Aalto" inviteInputId="invite" issuedCodeInputId="issued-code" {submit} />
+<InvitationList {contestant} {invitations} modes={['email', 'code']} bind:issuedCode contestantName="Anna Aalto" inviteInputId="invite" issuedCodeInputId="issued-code" {send} />
 ```
 -->
 
 <script lang="ts">
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { commandForm } from '#lib/commands/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { enhance } from '$app/forms';
   import ContestantLinkButtons from './ContestantLinkButtons.svelte';
   import CopyableValue from './CopyableValue.svelte';
   import { preventImplicitSubmit, submitIfValid } from '../confirmedForm';
+  import { refusalKey } from '../labels';
   import type { ContestantInvitationDetail } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/index.ts';
   import type { InvitationListProps } from './InvitationList.type';
 
   let {
-    entityType,
+    contestant,
     invitations,
     modes,
     issuedCode = $bindable(null),
@@ -55,13 +56,13 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
     inviteInputId,
     issuedCodeInputId,
     noLinkReasonId,
-    submit,
+    send,
     ...restProps
   }: InvitationListProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t } = ctx;
+  // `t`, `track` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, track, commands } = ctx;
 
   const uid = $props.id();
   const codeShownId = `${uid}-code-shown`;
@@ -137,11 +138,21 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
             <div class="gap-sm flex flex-wrap items-end">
               <form
                 method="POST"
-                action="?/replaceInvitation"
-                use:enhance={submit}
+                use:commandForm={send(
+                  'replaceInvitation',
+                  (fields) =>
+                    commands.replaceInvitation({
+                      contestant,
+                      invitationId: invitation.id,
+                      email: String(fields.get('email') ?? '') || undefined
+                    }),
+                  ({ code }) => {
+                    if (code) issuedCode = code;
+                    return { key: 'adminApp.contestants.notices.invitationReplaced' };
+                  }
+                )}
                 bind:this={replaceForms[invitation.id]}
                 class={invitation.kind === 'email' ? 'flex grow flex-col' : 'hidden'}>
-                <input type="hidden" name="invitationId" value={invitation.id} />
                 {#if invitation.kind === 'email'}
                   <FormField
                     type="email"
@@ -168,11 +179,11 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
             {#if invitation.kind === 'email' && invitation.state === 'open'}
               <div class="gap-sm flex flex-wrap">
                 <ContestantLinkButtons
-                  {entityType}
+                  {contestant}
                   target={{ invitationId: invitation.id }}
                   {contestantName}
                   {noLinkReasonId}
-                  {submit}
+                  {send}
                   testIdPrefix="admin-contestant-invitation" />
               </div>
             {/if}
@@ -188,8 +199,9 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
   {#if modes.includes('email')}
     <form
       method="POST"
-      action="?/createInvitation"
-      use:enhance={submit}
+      use:commandForm={send('invite', (fields) =>
+        commands.createInvitation({ contestant, email: String(fields.get('email')) })
+      )}
       class="gap-sm flex flex-wrap items-end"
       data-testid="admin-contestant-create-invitation-form">
       <FormField
@@ -210,7 +222,18 @@ The invitations of a contestant on the Admin App's contestant page, the form tha
     </form>
   {/if}
   {#if modes.includes('code')}
-    <form method="POST" action="?/createCode" use:enhance={submit}>
+    <form
+      method="POST"
+      use:commandForm={send(
+        'createCode',
+        () => commands.createCodes({ entityType: contestant.type, ids: [contestant.id], existing: 'add' }),
+        ({ codes: [{ code }] }) => {
+          if (!code) return { key: refusalKey('not-found'), error: true, reload: false };
+          issuedCode = code;
+          track('adminContestants_codesCreated', { entityType: contestant.type, created: 1 });
+          return { key: 'adminApp.invitations.codeCreated' };
+        }
+      )}>
       <Button
         type="submit"
         text={t('adminApp.invitations.makeCode')}

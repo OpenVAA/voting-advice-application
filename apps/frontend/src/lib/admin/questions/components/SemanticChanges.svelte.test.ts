@@ -1,5 +1,5 @@
 /**
- * `SemanticChanges.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: one list item per change in the given order, each worded by its catalogue key with type and category-type labels, choice labels in the UI locale with the default-locale fallback and a position or id when both are empty, value numbers, the added count, the limit and scope parts joined in the UI locale, the rest props on the list, the answer counts' paragraph and then the intro paragraph before the list only when each is given, and no axe violation.
+ * `SemanticChanges.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: one list item per reworded text and then per change in the given order, each worded by its catalogue key with type and category-type labels, choice labels in the UI locale with the default-locale fallback and a position or id when both are empty, value numbers, the added count, the limit and scope parts joined in the UI locale, the rest props on the list, the answer counts' paragraph and then the intro paragraph before the list only when each is given, and no axe violation.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -101,6 +101,15 @@ describe('SemanticChanges', () => {
       `${C}.scope${JSON.stringify({ parts: joined([`${C}.scopeElections`, `${C}.scopeConstituencies`, `${C}.scopeEntityTypes`]) })}`
     ]);
     await expectNoAxeViolations(target);
+  });
+
+  it('lists the reworded texts before the changes', () => {
+    const target = render({ wording: ['name', 'info'], changes: [{ code: 'choiceAdded', count: 1 }] });
+    expect([...target.querySelectorAll('li')].map((li) => li.textContent?.trim())).toEqual([
+      `${C}.questionText`,
+      `${C}.infoText`,
+      `${C}.choiceAdded${JSON.stringify({ count: 1 })}`
+    ]);
   });
 
   it('names a multiple-choice limit by its selections label', () => {

@@ -11,9 +11,9 @@ import type { CollectionRow, NominationName } from '#lib/api/adminWriter.ts';
 import type { AdminCollection } from './collectionDescription';
 
 /**
- * The editor of a described collection, read on the server: the posted inputs parsed into column values or into codes, and the columns a save changes.
+ * The editor of a described collection: its inputs read into values in the browser, and on the server those values checked into column values or into codes, and the columns a save changes.
  *
- * A localized field is posted as `<field>.<locale>` inputs, a colour as `<field>.normal` and `<field>.dark`, a list as one input per value, a true or false as a checkbox and any other field as one input, each under the field's key. Errors are codes, never text: the page maps them to its messages.
+ * A localized field is held by `<field>.<locale>` inputs, a colour as `<field>.normal` and `<field>.dark`, a list as one input per value, a true or false as a checkbox and any other field as one input, each under the field's key. Errors are codes, never text: the page maps them to its messages.
  */
 
 /** What is wrong with a field. */
@@ -35,21 +35,23 @@ export type CollectionFormError = { field: string; code: CollectionFormCode };
 /** The stored nominations that contradict a save: how many, and who the first of them nominate and where. */
 export type ContradictingNominations = { total: number; items: ReadonlyArray<NominationName> };
 
-/** One field as it was posted. */
-type PostedValue = string | boolean | Array<string> | Record<string, string>;
+/** One field as it was entered. */
+export type EnteredValue = string | boolean | Array<string> | Record<string, string>;
 
-/** The inputs as they were posted, by field, for the page to fill the form again after a refusal. */
-export type CollectionFormValues = Record<string, PostedValue>;
+/** What was entered, by field, with the row's external id under `external_id`. */
+export type CollectionFormValues = Record<string, EnteredValue>;
 
-/** What a form is read against. */
+/** What the values are checked against. */
 export type CollectionFormOptions = {
-  /** The project's locales, the default first: an input in any other locale is ignored. */
+  /** The project's locales, the default first: a text in any other locale is refused. */
   locales: ReadonlyArray<string>;
   /** The ids of the project's rows that a field can refer to, by collection. */
   references: Readonly<Record<string, ReadonlySet<string>>>;
+  /** The stored row, for a save of it. A field without a value then keeps its own, and in a new row it is empty. */
+  stored?: CollectionRow;
 };
 
-/** The values of a form by column, or its errors, each with the posted values. A localized value holds the posted texts, a cleared one as an empty text; the external id is null when none was given. */
+/** The values by column, or their errors, each with what was entered. A localized value holds the entered texts, a cleared one as an empty text; the external id is null when none was given. */
 export type CollectionFormResult =
   | { type: 'ok'; columns: Record<string, unknown>; externalId: string | null; values: CollectionFormValues }
   | { type: 'invalid'; errors: Array<CollectionFormError>; values: CollectionFormValues };
@@ -58,41 +60,64 @@ export type CollectionFormResult =
 export type ParsedCollectionForm = Extract<CollectionFormResult, { type: 'ok' }>;
 
 /**
- * Read a posted editor form.
+ * Read the inputs of an editor form.
  * @param collection - The collection.
- * @param form - The posted form.
- * @param options - See {@link CollectionFormOptions}.
- * @returns `ok` with the values, or `invalid` with one error per failing field.
+ * @param form - The form's fields.
+ * @param locales - The project's locales.
  */
-export function parseCollectionForm(
-  collection: AdminCollection,
+export function readCollectionForm(
+  { editor, interchange }: AdminCollection,
   form: FormData,
+  locales: ReadonlyArray<string>
+): CollectionFormValues {
+  return {
+    ...Object.fromEntries(editor.map((key) => [key, enteredValue(form, key, interchange.fields[key], locales)])),
+    external_id: (textOf(form.get('external_id')) ?? '').trim()
+  };
+}
+
+/**
+ * Check the values of an editor.
+ * @param collection - The collection.
+ * @param values - The values, as {@link readCollectionForm} reads them.
+ * @param options - See {@link CollectionFormOptions}.
+ * @returns `ok` with the values by column, or `invalid` with one error per failing field.
+ */
+export function checkCollectionValues(
+  collection: AdminCollection,
+  values: CollectionFormValues,
   options: CollectionFormOptions
 ): CollectionFormResult {
-  const errors: Array<CollectionFormError> = [];
-  const values: CollectionFormValues = {};
+  const { editor, interchange, fields } = collection;
+  const errors: Array<CollectionFormError> = Object.keys(values)
+    .filter((key) => key !== 'external_id' && !editor.includes(key))
+    .map((field) => ({ field, code: 'invalid' }));
   const columns: Record<string, unknown> = {};
-  for (const key of collection.editor) {
-    const field = collection.interchange.fields[key];
-    const posted = postedValue(form, key, field, options.locales);
-    values[key] = posted;
-    const read = readValue(field, posted, options, collection.fields[key].maxLength);
+  for (const key of editor) {
+    const field = interchange.fields[key];
+    const column = columnOf(interchange, key);
+    if (!Object.hasOwn(values, key) && options.stored) {
+      columns[column] = options.stored[column] ?? null;
+      continue;
+    }
+    const read = readValue(field, values[key] ?? emptyValue(field), options, fields[key].maxLength);
     if ('code' in read) errors.push({ field: key, code: read.code });
-    else columns[columnOf(collection.interchange, key)] = read.value;
+    else columns[column] = read.value;
   }
   if (errors.length === 0) errors.push(...misfits(collection, columns));
 
-  const externalId = textOf(form.get('external_id'))?.trim() || null;
-  values.external_id = externalId ?? '';
+  const given = values.external_id ?? '';
+  const externalId = typeof given === 'string' ? given.trim() || null : null;
   // A uuid names a row of one project only, so the interchange format refuses it as a reference.
-  if (externalId && isCanonicalUuid(externalId.toLowerCase())) errors.push({ field: 'external_id', code: 'invalid' });
+  if (typeof given !== 'string' || (externalId && isCanonicalUuid(externalId.toLowerCase())))
+    errors.push({ field: 'external_id', code: 'invalid' });
   return errors.length > 0 ? { type: 'invalid', errors, values } : { type: 'ok', columns, externalId, values };
 }
 
 /**
  * The columns a new row is created with: every value the form gives, and an external id, generated when the form gives none.
  * @param collection - The collection.
- * @param parsed - What {@link parseCollectionForm} read.
+ * @param parsed - What {@link checkCollectionValues} read.
  * @param locales - The project's locales.
  */
 export function newRowColumns(
@@ -115,21 +140,21 @@ export function newRowColumns(
 const EXTERNAL_ID_LENGTH = 10;
 
 /**
- * The columns a save changes, each merged over the stored row, so that a locale the form does not carry is kept. An external id is set only where the row has none.
+ * The columns a save changes, each merged over the stored row, so that a locale without a given text is kept, as is a field left out of the values. An external id is set only where the row has none.
  * @param collection - The collection.
  * @param stored - The row as stored.
- * @param parsed - What {@link parseCollectionForm} read.
+ * @param parsed - What {@link checkCollectionValues} read.
  * @param locales - The project's locales.
  * @returns The changed columns; empty when the save changes nothing.
  */
 export function changedColumns(
   collection: AdminCollection,
   stored: CollectionRow,
-  { columns, externalId }: ParsedCollectionForm,
+  { columns, externalId, values }: ParsedCollectionForm,
   locales: ReadonlyArray<string>
 ): Record<string, unknown> {
   const changes: Record<string, unknown> = {};
-  for (const key of collection.editor) {
+  for (const key of collection.editor.filter((name) => Object.hasOwn(values, name))) {
     const field = collection.interchange.fields[key];
     const column = columnOf(collection.interchange, key);
     const value = storedValue(field, columns[column], stored[column], locales);
@@ -154,13 +179,13 @@ function misfits(
   return editor.filter((key) => found.has(key)).map((field) => ({ field, code: 'misfit' }));
 }
 
-/** One field as the form posted it. */
-function postedValue(
+/** One field as the form holds it. */
+function enteredValue(
   form: FormData,
   key: string,
   { type }: InterchangeField,
   locales: ReadonlyArray<string>
-): PostedValue {
+): EnteredValue {
   switch (type) {
     case 'localized':
       return Object.fromEntries(
@@ -183,37 +208,64 @@ function postedValue(
   }
 }
 
+/** What a form without an input of a field would hold of it. */
+function emptyValue({ type }: InterchangeField): EnteredValue {
+  switch (type) {
+    case 'localized':
+    case 'color':
+      return {};
+    case 'choiceList':
+    case 'referenceList':
+      return [];
+    case 'boolean':
+      return false;
+    default:
+      return '';
+  }
+}
+
+/** Whether a value has the form its field is entered in. */
+function hasForm(field: InterchangeField, value: EnteredValue): boolean {
+  const empty = emptyValue(field);
+  return typeof value === typeof empty && Array.isArray(value) === Array.isArray(empty);
+}
+
 /** The colours a colour field holds, the first of them required for the other. */
 export const COLOR_PARTS = ['normal', 'dark'] as const;
 
-/** The value of a posted field, `null` for none, or what is wrong with it. */
+/** The value of an entered field, `null` for none, or what is wrong with it. */
 function readValue(
   field: InterchangeField,
-  posted: PostedValue,
+  entered: EnteredValue,
   { locales, references }: CollectionFormOptions,
   maxLength = Infinity
 ): { value: unknown } | { code: CollectionFormCode } {
-  if (typeof posted === 'boolean') return { value: posted };
+  if (!hasForm(field, entered)) return { code: 'invalid' };
+  if (typeof entered === 'boolean') return { value: entered };
   if (field.type === 'localized') {
-    const texts = posted as Record<string, string>;
+    const texts = entered as Record<string, string>;
+    if (Object.keys(texts).some((locale) => !locales.includes(locale))) return { code: 'invalid' };
     if (isRequired(field) && !texts[locales[0]]) return { code: 'missingLanguage' };
     return Object.values(texts).some(({ length }) => length > maxLength) ? { code: 'tooLong' } : { value: texts };
   }
-  if (field.type === 'color') return readColor(posted as Record<string, string>);
-  if (posted.length === 0) return isRequired(field) ? { code: 'missing' } : { value: null };
+  if (field.type === 'color') return readColor(entered as Record<string, string>);
+  if (entered.length === 0) return isRequired(field) ? { code: 'missing' } : { value: null };
   if (field.reference) {
     const known = references[field.reference.to];
-    const ids = [posted].flat() as Array<string>;
+    const ids = [entered].flat() as Array<string>;
     if (!ids.every((id) => known?.has(id))) return { code: 'unknownReference' };
-    return { value: Array.isArray(posted) ? [...new Set(posted)] : posted };
+    return { value: Array.isArray(entered) ? [...new Set(entered)] : entered };
   }
-  if (typeof posted === 'string' && posted.length > maxLength) return { code: 'tooLong' };
-  const parsed = field.schema.safeParse(field.type === 'number' ? Number(posted) : posted);
+  if (typeof entered === 'string' && entered.length > maxLength) return { code: 'tooLong' };
+  const parsed = field.schema.safeParse(field.type === 'number' ? Number(entered) : entered);
   return parsed.success ? { value: parsed.data } : { code: 'invalid' };
 }
 
-/** The value of a posted colour. The dark one replaces the other in dark mode, so it is not given alone. */
-function readColor({ normal, dark }: Record<string, string>): { value: unknown } | { code: CollectionFormCode } {
+/** The value of an entered colour. The dark one replaces the other in dark mode, so it is not given alone. */
+function readColor({
+  normal,
+  dark
+}: Partial<Record<string, string>>): { value: unknown } | { code: CollectionFormCode } {
   if (dark && !HEX_COLOR.test(dark)) return { code: 'invalidDark' };
   if (!normal) return dark ? { code: 'missing' } : { value: null };
   return HEX_COLOR.test(normal) ? { value: { normal, ...(dark ? { dark } : {}) } } : { code: 'invalid' };

@@ -3,9 +3,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ELECTIONS } from '#lib/admin/structure/structure.ts';
-import { changedColumns, newRowColumns, parseCollectionForm } from './collectionForm';
+import { changedColumns, checkCollectionValues, newRowColumns, readCollectionForm } from './collectionForm';
 import { NORTH, sampleRows, SAMPLES, SOUTH } from './fixtures/sampleCollection';
-import type { ParsedCollectionForm } from './collectionForm';
+import type { AdminCollection } from './collectionDescription';
+import type { CollectionFormOptions, ParsedCollectionForm } from './collectionForm';
 
 const LOCALES = ['en', 'fi'];
 const references = { constituencies: new Set([NORTH, SOUTH]) };
@@ -33,8 +34,13 @@ function posted(changes: Record<string, string | Array<string> | null> = {}): Fo
   return form;
 }
 
+/** Read a form as the browser does, and check its values as the server does. */
+function readAndCheck(collection: AdminCollection, form: FormData, options: CollectionFormOptions) {
+  return checkCollectionValues(collection, readCollectionForm(collection, form, options.locales), options);
+}
+
 function parse(changes?: Parameters<typeof posted>[0]) {
-  return parseCollectionForm(SAMPLES, posted(changes), { locales: LOCALES, references });
+  return readAndCheck(SAMPLES, posted(changes), { locales: LOCALES, references });
 }
 
 function parsed(changes?: Parameters<typeof posted>[0]): ParsedCollectionForm {
@@ -45,7 +51,7 @@ function parsed(changes?: Parameters<typeof posted>[0]): ParsedCollectionForm {
 
 const [stored] = sampleRows();
 
-describe('parseCollectionForm', () => {
+describe('readCollectionForm and checkCollectionValues', () => {
   it('reads every kind of input into its column', () => {
     expect(parsed().columns).toEqual({
       name: { en: 'Birch', fi: 'Koivu' },
@@ -67,9 +73,9 @@ describe('parseCollectionForm', () => {
     for (const [name, value] of Object.entries(inputs)) form.set(name, value);
     const context = { locales: LOCALES, references: { constituency_groups: new Set<string>() } };
     form.set('election_start_date', '2027-04-07');
-    expect(parseCollectionForm(ELECTIONS, form, context).type).toBe('ok');
+    expect(readAndCheck(ELECTIONS, form, context).type).toBe('ok');
     form.set('election_start_date', '2027-04-19');
-    expect(parseCollectionForm(ELECTIONS, form, context)).toMatchObject({
+    expect(readAndCheck(ELECTIONS, form, context)).toMatchObject({
       type: 'invalid',
       errors: [{ field: 'election_start_date', code: 'misfit' }]
     });
@@ -103,6 +109,33 @@ describe('parseCollectionForm', () => {
   });
 });
 
+describe('checkCollectionValues', () => {
+  const options = { locales: LOCALES, references };
+
+  it('keeps the stored value of a field left out of a save, and takes it as empty in a new row', () => {
+    const values = { name: { en: 'Alder' } };
+    expect(checkCollectionValues(SAMPLES, values, { ...options, stored })).toMatchObject({
+      type: 'ok',
+      columns: { name: { en: 'Alder' }, seats: 12, home_id: SOUTH }
+    });
+    expect(checkCollectionValues(SAMPLES, values, options)).toMatchObject({
+      type: 'invalid',
+      errors: [{ field: 'status', code: 'missing' }]
+    });
+  });
+
+  it.each([
+    ['a field the collection does not have', 'project_id', NORTH],
+    ['a value of another form', 'seats', true],
+    ['a text in a language the project does not have', 'name', { en: 'Alder', sv: 'Al' }]
+  ])('refuses %s', (_what, field, value) => {
+    expect(checkCollectionValues(SAMPLES, { [field]: value }, { ...options, stored })).toMatchObject({
+      type: 'invalid',
+      errors: [{ field, code: 'invalid' }]
+    });
+  });
+});
+
 describe('newRowColumns', () => {
   it('leaves out blank locales, and makes an external id only when none is given', () => {
     const form = parsed({ 'name.fi': '', external_id: '' });
@@ -115,6 +148,13 @@ describe('newRowColumns', () => {
 });
 
 describe('changedColumns', () => {
+  it('changes nothing of a field left out, whatever is stored', () => {
+    const row = { ...stored, name: null };
+    const result = checkCollectionValues(SAMPLES, { seats: '4' }, { locales: LOCALES, references, stored: row });
+    if (result.type !== 'ok') throw new Error(JSON.stringify(result.errors));
+    expect(changedColumns(SAMPLES, row, result, LOCALES)).toEqual({ seats: 4 });
+  });
+
   it('finds no change in a form that says what is stored, whatever the order of its lists', () => {
     expect(changedColumns(SAMPLES, stored, parsed(), LOCALES)).toEqual({});
   });

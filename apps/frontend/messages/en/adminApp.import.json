@@ -178,7 +178,7 @@
       "update": "Update ({count})",
       "unchanged": "Unchanged ({count})",
       "errorsIntro": "Nothing can be imported until these are fixed. Fix them in the file, then choose it again.",
-      "confirmIntro": "These questions have answers, and the import changes what those answers mean. Their changes are listed with each."
+      "confirmIntro": "These questions and categories have answers, and the import changes what those answers mean. Their changes are listed with each."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -314,9 +314,9 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Import the changes to the answered questions",
-            "count=1": "Import the changes to 1 answered question",
-            "count=*": "Import the changes to {count} answered questions"
+            "count=0": "Import the changes to the questions and categories with answers",
+            "count=1": "Import the changes to 1 question or category with answers",
+            "count=*": "Import the changes to {count} questions and categories with answers"
           }
         }
       ],
@@ -334,9 +334,10 @@
           }
         }
       ],
-      "reasonConfirm": "Tick the confirmation for the answered questions first.",
+      "reasonConfirm": "Tick the confirmation for the questions and categories with answers first.",
       "recheck": "Check the file again",
       "refusedAnswers": "Nothing was imported: a change would make answers already given invalid. Check the file again to see which rows.",
+      "refusedIncomplete": "Nothing was imported: a published question or category would lack a translation or a choice that voters need.",
       "refusedInvalid": "Nothing was imported: the database refused a question's choices, limits or category. Check the file again to see which rows.",
       "failed": "Nothing was imported because of an error. Try again."
     },
@@ -432,6 +433,7 @@
       "clear_required": "{field} cannot be cleared: it is required.",
       "clear_not_allowed": "{field} cannot be cleared by an import.",
       "not_ready": "Cannot be published on import. Not ready: {reasons}. Leave the draft cell empty to import it as a draft.",
+      "published_incomplete": "Already published, so it is imported only when complete: {reasons}.",
       "refused_answers": "The change would make answers already given invalid. Keep the answered choices, set limits the answers fit, or keep the type.",
       "unknown": "This value cannot be imported.",
       "near_clear_token": "This cell is almost the clear token {token}. Write exactly {token} to remove the stored value, or other text.",

@@ -141,7 +141,7 @@
           }
         }
       ],
-      "typeChangeBodyUnknown": "D’Zuel vun den Äntwerten op hir Froe konnt net gelies ginn, also kënnen et Äntwerten ginn. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
+      "typeChangeBodyUnknown": "D’Zuel vun den Äntwerten op hir Froe konnt net gelies ginn, also kënnen et Äntwerte ginn. Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
       "typeChangeConfirm": "Typ änneren",
       "errors": {
         "nameMissing": "Schreift den Numm an der Sprooch: {language}.",
@@ -417,9 +417,23 @@
         "countsUnknown": "D’Zuel vun den Äntwerten konnt net gelies ginn, dofir kann se Äntwerten hunn.",
         "listIntro": "Dëst Späicheren ännert:",
         "consequence": "D’Äntwerte bleiwen, mä si soen eventuell net méi dat, wat d’Kandidaten an d’Parteie gemengt hunn. Eng Ännerung, déi eng Äntwert ongëlteg géif maachen, gëtt refuséiert.",
-        "confirm": "Ännerunge späicheren"
+        "confirm": "Ännerunge späicheren",
+        "categoryCounts": [
+          {
+            "declarations": ["input total"],
+            "selectors": ["total"],
+            "match": {
+              "total=0": "Hir Froen hunn nach keng Äntwerten.",
+              "total=1": "Hir Froen hunn 1 Äntwert.",
+              "total=*": "Hir Froen hunn {total} Äntwerten."
+            }
+          }
+        ],
+        "categoryCountsUnknown": "D’Zuel vun den Äntwerten op hir Froe konnt net gelies ginn, also kënnen et Äntwerte ginn."
       },
       "changes": {
+        "questionText": "Den Text vun der Fro.",
+        "infoText": "D’Hannergrondinformatioun, déi mat der Fro gewise gëtt.",
         "type": "Den Äntwerttyp, vun {from} op {to}.",
         "categoryType": "De Kategorietyp, vun {from} op {to}: Meenungsfroe gi beim Matching benotzt an Hannergrondfroen net.",
         "choiceLabel": "D’Bezeechnung vun der Wielméiglechkeet {position} ({label}).",

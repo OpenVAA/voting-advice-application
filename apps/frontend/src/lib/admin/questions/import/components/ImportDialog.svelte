@@ -21,7 +21,6 @@ The dialog that imports categories and questions from a file: the shared `Import
 ```tsx
 <ImportDialog
   bind:this={importDialog}
-  {postAction}
   locales={projectLocales()}
   defaultLocale={getDefaultLocale()}
   onImported={refreshList}

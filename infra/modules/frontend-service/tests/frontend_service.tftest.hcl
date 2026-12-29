@@ -206,8 +206,26 @@ run "environment_split" {
   }
 
   assert {
-    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && try(v.project_resolution, null) != "host"])
-    error_message = "With nothing omitted and no tenant zone, the task must receive every entry of the list but the three host-mode ones."
+    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host"])
+    error_message = "With nothing omitted, no tenant zone and connected programs switched off, the task must receive every entry of the list but the three host-mode ones and the programs' secret."
+  }
+}
+
+run "connected_programs_on" {
+  command = apply
+
+  variables {
+    environment_overrides = {
+      CONNECTED_PROGRAMS = "true"
+    }
+  }
+
+  assert {
+    condition = (
+      sort([for s in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].secrets : s.name])
+      == tolist(["ANALYTICS_POSTHOG_KEY", "CONNECTED_PROGRAMS_SECRET", "PUBLIC_SUPABASE_PUBLISHABLE_KEY"])
+    )
+    error_message = "With connected programs switched on, the secrets must add the one that proves the server to the database."
   }
 }
 
@@ -242,7 +260,7 @@ run "identity_provider_idura" {
   }
 
   assert {
-    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && try(v.project_resolution, null) != "host"]) + length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if contains(try(v.identity_providers, []), "idura-ftn")])
+    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host"]) + length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if contains(try(v.identity_providers, []), "idura-ftn")])
     error_message = "With Idura and no tenant zone, the task must also receive every entry that names it."
   }
 }
@@ -320,7 +338,7 @@ run "omit_removes_an_entry" {
   }
 
   assert {
-    condition     = !contains(output.task_environment_names, "ORIGIN") && length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && try(v.project_resolution, null) != "host"]) - 1
+    condition     = !contains(output.task_environment_names, "ORIGIN") && length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers) && !can(v.switched_on_by) && try(v.project_resolution, null) != "host"]) - 1
     error_message = "An omitted name must be the only one missing from the task's names."
   }
 }
@@ -487,7 +505,7 @@ run "host_mode_from_the_tenant_zone" {
       sort(output.task_environment_names)
       == sort([
         for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name
-        if !can(v.identity_providers) && !contains(["ORIGIN", "PUBLIC_PROJECT_ID"], v.name)
+        if !can(v.identity_providers) && !can(v.switched_on_by) && !contains(["ORIGIN", "PUBLIC_PROJECT_ID"], v.name)
       ])
     )
     error_message = "With tenant_zone set the task must receive the list less ORIGIN and PUBLIC_PROJECT_ID, plus the three host-mode entries."

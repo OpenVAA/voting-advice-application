@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionRefusal } from './actionRefusal';
-import type { ActionResult } from '$app/forms';
+import { actionRefusal, refusalReason } from './actionRefusal';
 
 describe('actionRefusal', () => {
   it.each([
@@ -10,13 +9,29 @@ describe('actionRefusal', () => {
     [409, 'failed'],
     [500, 'failed']
   ] as const)('reads a failure with the status %s as %s', (status, refusal) => {
-    expect(actionRefusal({ type: 'failure', status, location: '/' })).toBe(refusal);
+    expect(actionRefusal({ type: 'failure', status })).toBe(refusal);
   });
 
-  it.each<[string, ActionResult]>([
-    ['an error', { type: 'error', status: 403, error: { status: 403, message: 'x' } }],
-    ['a success with an unexpected answer', { type: 'success', status: 200, location: '/' }]
+  it.each<[string, Parameters<typeof actionRefusal>[0]]>([
+    ['an error', { type: 'error', status: 403 }],
+    ['a success with an unexpected answer', { type: 'success', status: 200 }]
   ])('reads %s as failed', (_name, result) => {
     expect(actionRefusal(result)).toBe('failed');
+  });
+});
+
+describe('refusalReason', () => {
+  it('is what a failure gives as its reason', () => {
+    expect(refusalReason({ type: 'failure', status: 422, data: { type: 'refused', reason: 'changed' } })).toBe(
+      'changed'
+    );
+  });
+
+  it.each<[string, Parameters<typeof refusalReason>[0]]>([
+    ['a failure that gives none', { type: 'failure', status: 403, data: { type: 'error' } }],
+    ['an error', { type: 'error', error: { status: 500, message: 'Offline' } }],
+    ['a success', { type: 'success', status: 200, data: { reason: 'changed' } }]
+  ])('is undefined for %s', (_name, result) => {
+    expect(refusalReason(result)).toBeUndefined();
   });
 });

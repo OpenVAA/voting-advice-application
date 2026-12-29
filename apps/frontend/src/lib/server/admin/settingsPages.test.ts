@@ -4,6 +4,7 @@
 import { log } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadSettings, loadSettingsGroup, saveSettings } from './settingsPages';
+import type { StoredMember } from '#lib/admin/settings/settingsForm.ts';
 import type { SettingsWriter } from './settingsPages';
 
 const PROJECT = {
@@ -45,17 +46,12 @@ function writerWith(overrides: Partial<Record<keyof SettingsWriter, unknown>> = 
   } as unknown as SettingsWriter;
 }
 
-/** The form of a group as its page posts it, with some values edited. */
-async function formOf(writer: SettingsWriter, id: string, edited: Record<string, unknown>): Promise<FormData> {
+/** An edit of a group as its page sends it, over the settings the page was loaded with. */
+async function editOf(writer: SettingsWriter, id: string, edited: Record<string, unknown>) {
   const { version } = (await loadSettingsGroup(writer, ADMIN, id))!;
-  const members = JSON.parse(version) as Array<{ path: Array<string>; value?: unknown }>;
-  const form = new FormData();
-  form.set('expectedVersion', version);
-  form.set(
-    'values',
-    JSON.stringify({ ...Object.fromEntries(members.map(({ path, value }) => [path.join('.'), value])), ...edited })
-  );
-  return form;
+  const expected = JSON.parse(version) as Array<StoredMember>;
+  const values = Object.fromEntries(expected.map(({ path, value }) => [path.join('.'), value]));
+  return { expected, values: { ...values, ...edited } };
 }
 
 /** Every value of the matching group. */
@@ -162,26 +158,24 @@ describe('loadSettingsGroup', () => {
 describe('saveSettings', () => {
   it('sends the one change with every value the form was loaded with', async () => {
     const writer = writerWith();
-    const form = await formOf(writer, 'matching', { ...MATCHING, 'matching.minimumAnswers': 8 });
-    expect(await saveSettings(writer, 'matching', form, ['en'])).toEqual({ type: 'saved' });
+    const edit = await editOf(writer, 'matching', { ...MATCHING, 'matching.minimumAnswers': 8 });
+    expect(await saveSettings(writer, 'matching', edit, ['en'])).toEqual({ type: 'saved' });
     expect(writer.saveAppSettings).toHaveBeenCalledExactlyOnceWith(
       Object.keys(MATCHING).map((key) => ({ path: key.split('.') })),
       [{ path: ['matching', 'minimumAnswers'], value: 8 }]
     );
   });
 
-  it('leaves alone a setting that somebody else changed and the form does not post', async () => {
+  it('leaves alone a setting that somebody else changed and the edit does not name', async () => {
     const writer = writerWith();
-    const form = new FormData();
-    form.set(
-      'expectedVersion',
-      JSON.stringify([
+    const edit = {
+      expected: [
         { path: ['name'], value: 'Vote' },
         { path: ['open_for_voters'], value: true }
-      ])
-    );
-    form.set('values', JSON.stringify({ name: 'Vote 2027' }));
-    expect(await saveSettings(writer, 'project', form, ['en'])).toEqual({ type: 'saved' });
+      ],
+      values: { name: 'Vote 2027' }
+    };
+    expect(await saveSettings(writer, 'project', edit, ['en'])).toEqual({ type: 'saved' });
     expect(writer.saveProjectSettings).toHaveBeenCalledExactlyOnceWith(
       { name: 'Vote', open_for_voters: true },
       { name: 'Vote 2027' }
@@ -190,11 +184,11 @@ describe('saveSettings', () => {
 
   it('writes nothing when nothing changed or a value is refused', async () => {
     const writer = writerWith();
-    expect(await saveSettings(writer, 'matching', await formOf(writer, 'matching', MATCHING), ['en'])).toEqual({
+    expect(await saveSettings(writer, 'matching', await editOf(writer, 'matching', MATCHING), ['en'])).toEqual({
       type: 'saved'
     });
-    const form = await formOf(writer, 'matching', { ...MATCHING, 'matching.minimumAnswers': 0 });
-    expect(await saveSettings(writer, 'matching', form, ['en'])).toMatchObject({
+    const edit = await editOf(writer, 'matching', { ...MATCHING, 'matching.minimumAnswers': 0 });
+    expect(await saveSettings(writer, 'matching', edit, ['en'])).toMatchObject({
       status: 422,
       data: { type: 'invalid', errors: [{ field: 'matching.minimumAnswers', code: 'tooSmall' }] }
     });
@@ -203,9 +197,9 @@ describe('saveSettings', () => {
 
   it('answers the values stored now when somebody else changed the group', async () => {
     const writer = writerWith({ saveAppSettings: vi.fn(async () => ({ type: 'changed' })) });
-    const form = await formOf(writer, 'matching', { ...MATCHING, 'matching.minimumAnswers': 8 });
+    const edit = await editOf(writer, 'matching', { ...MATCHING, 'matching.minimumAnswers': 8 });
     stored = { matching: { minimumAnswers: 6 } };
-    const reply = await saveSettings(writer, 'matching', form, ['en']);
+    const reply = await saveSettings(writer, 'matching', edit, ['en']);
     expect(reply).toMatchObject({ status: 409, data: { type: 'changed' } });
     expect(JSON.parse((reply as { data: { version: string } }).data.version)[0]).toEqual({
       path: ['matching', 'minimumAnswers'],
@@ -213,18 +207,16 @@ describe('saveSettings', () => {
     });
   });
 
-  it('refuses a form that expects other settings than the group’s', async () => {
+  it('refuses an edit that expects other settings than the group’s', async () => {
     const writer = writerWith();
-    const form = await formOf(writer, 'matching', MATCHING);
-    expect(await saveSettings(writer, 'header', form, ['en'])).toMatchObject({ status: 400 });
-    form.set('expectedVersion', '{');
-    expect(await saveSettings(writer, 'matching', form, ['en'])).toMatchObject({ status: 400 });
+    const edit = await editOf(writer, 'matching', MATCHING);
+    expect(await saveSettings(writer, 'header', edit, ['en'])).toMatchObject({ status: 400 });
   });
 
   it('answers a save past the contestant limit as one of its own', async () => {
     const writer = writerWith({ saveAppSettings: vi.fn(async () => ({ type: 'contestant-limit' })) });
-    const form = await formOf(writer, 'matching', { ...MATCHING, 'matching.minimumAnswers': 8 });
-    expect(await saveSettings(writer, 'matching', form, ['en'])).toMatchObject({
+    const edit = await editOf(writer, 'matching', { ...MATCHING, 'matching.minimumAnswers': 8 });
+    expect(await saveSettings(writer, 'matching', edit, ['en'])).toMatchObject({
       status: 422,
       data: { type: 'contestant-limit' }
     });
@@ -232,16 +224,16 @@ describe('saveSettings', () => {
 
   it('answers 403 when the database refuses the caller', async () => {
     const writer = writerWith({ saveProjectSettings: vi.fn(async () => ({ type: 'forbidden' })) });
-    const form = await formOf(writer, 'project', { open_for_voters: true });
-    expect(await saveSettings(writer, 'project', form, ['en'])).toMatchObject({ status: 403 });
+    const edit = await editOf(writer, 'project', { open_for_voters: true });
+    expect(await saveSettings(writer, 'project', edit, ['en'])).toMatchObject({ status: 403 });
   });
 
   it('answers the languages the project then has', async () => {
     const writer = writerWith();
-    const form = await formOf(writer, 'languages', { locales: ['fi'], default_locale: 'fi' });
-    expect(await saveSettings(writer, 'languages', form, ['en', 'fi'])).toEqual({
+    const edit = await editOf(writer, 'languages', { locales: ['fi'], default_locale: 'fi' });
+    expect(await saveSettings(writer, 'languages', edit, ['en', 'fi'])).toEqual({
       type: 'saved',
-      locales: { defaultLocale: 'fi', locales: ['fi'] }
+      routing: { defaultLocale: 'fi', locales: ['fi'] }
     });
     expect(writer.saveProjectSettings).toHaveBeenCalledExactlyOnceWith(
       { locales: ['en', 'fi'], default_locale: 'en' },

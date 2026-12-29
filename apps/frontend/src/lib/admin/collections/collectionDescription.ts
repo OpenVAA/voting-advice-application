@@ -3,7 +3,7 @@ import { defineListQuery, pageKey, searchKey, sortKey } from '#lib/admin/utils/l
 import type { GrantPermission, InterchangeCollection, InterchangeField, InterchangeFormat } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { ListQueryOf } from '#lib/admin/utils/listQuery.ts';
-import type { CollectionTable, DeletionCount } from '#lib/api/adminWriter.ts';
+import type { CollectionName, DeletionCount } from '#lib/api/adminWriter.ts';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
@@ -59,7 +59,7 @@ export type AdminCollectionInput<
 > = {
   format: TFormat;
   /** The collection's name in the format, which is its table. */
-  name: TName & CollectionTable;
+  name: TName & CollectionName;
   /** The start of the page's `data-testid`s, in lower-case ASCII. */
   testId: string;
   /** The permission on the project that reading and editing the collection needs. */
@@ -91,7 +91,7 @@ export type AdminCollectionEntity = {
 
 /** A described collection. */
 export type AdminCollection = {
-  name: CollectionTable;
+  name: CollectionName;
   testId: string;
   permission: GrantPermission;
   texts: AdminCollectionTexts;
@@ -110,7 +110,7 @@ export type AdminCollection = {
   /** The columns of the table that the editor reads. */
   rowColumns: ReadonlyArray<string>;
   /** The collections the list and the editor name rows of, each a table with a localized `name`. */
-  references: ReadonlyArray<CollectionTable>;
+  references: ReadonlyArray<CollectionName>;
   /** The list's query in the address bar. */
   query: ReturnType<typeof collectionQuery>;
 };
@@ -183,7 +183,7 @@ export function defineAdminCollection<
     rowColumns: [...shown.map((key) => columnOf(interchange, key)), ...entityColumns],
     references: [
       ...new Set(shown.flatMap((key) => interchange.fields[key].reference?.to ?? []))
-    ] as Array<CollectionTable>,
+    ] as Array<CollectionName>,
     query: collectionQuery(columns)
   };
 }

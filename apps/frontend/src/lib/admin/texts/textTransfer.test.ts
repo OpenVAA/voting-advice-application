@@ -4,9 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import { createImportSession } from '#lib/admin/collections/import/importSession.svelte.ts';
 import { TEXT_CATALOG } from '#lib/testing/__mocks__/text-catalog.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import { TEXT_TRANSFER } from './textTransfer';
 import type { CheckedReply } from '#lib/admin/collections/import/importPlan.type.ts';
-import type { ActionResult } from '$app/forms';
 
 const KEYS = ['common.greeting', 'common.next'];
 const HEADER = 'format_version,kind,external_id,text.en,text.fi';
@@ -28,7 +28,7 @@ const CHECKED: CheckedReply = {
 async function sessionOf(...rows: Array<string>) {
   const session = createImportSession({
     description: TEXT_TRANSFER,
-    postAction: async (): Promise<ActionResult> => ({ type: 'success', status: 200, data: CHECKED, location: '' }),
+    commands: fakeAdminCommands(() => ({ type: 'success', status: 200, data: CHECKED })),
     locales: ['en', 'fi'],
     defaultLocale: 'en'
   });

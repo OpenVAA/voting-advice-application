@@ -24,6 +24,7 @@
     },
     "notInPlan": {
       "branding": "Din pakke omfatter ikke egne farver, egen skrifttype, eget favicon og udgiverens logo. Du kan angive dem her, men apperne bruger dem ikke.",
+      "connected_programs": "Din pakke lader ikke andre programmer, for eksempel AI-apps, bruge projektet.",
       "hide_credit": "Din pakke omfatter ikke at skjule linjen om OpenVAA. Den vises altid.",
       "identity_provider": "Din pakke omfatter ikke login med bank eller en anden identitetsudbyder. Ingen kan registrere sig på den måde, selv om det er valgt her.",
       "llm": "Din pakke omfatter ikke sprogmodelfunktionerne."

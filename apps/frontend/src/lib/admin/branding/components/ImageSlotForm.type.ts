@@ -1,9 +1,9 @@
 import type { CustomizationValidationIssue } from '@openvaa/app-shared';
 import type { HTMLFieldsetAttributes } from 'svelte/elements';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
-import type { SubmitFunction } from '$app/forms';
 import type { BrandingImageSummary } from '../brandingAction.type';
 import type { ImageSlot, PageHeroSlot } from '../brandingGroups';
+import type { BrandingSend } from '../brandingSend';
 
 export type ImageSlotFormProps = HTMLFieldsetAttributes & {
   /**
@@ -19,7 +19,7 @@ export type ImageSlotFormProps = HTMLFieldsetAttributes & {
    */
   pending: boolean;
   /**
-   * The version of the settings row the slot was loaded on, posted as `expectedVersion` by its save and its removals. `null` when the project has no row.
+   * The version of the settings row the slot was loaded on, sent as `expectedVersion` by its save and its removals. `null` when the project has no row.
    */
   version: string | null;
   /**
@@ -35,9 +35,9 @@ export type ImageSlotFormProps = HTMLFieldsetAttributes & {
    */
   issues?: ReadonlyArray<CustomizationValidationIssue>;
   /**
-   * The enhance callback of the slot's save and removal forms.
+   * How the slot's save and removal forms call their Commands.
    */
-  submit: SubmitFunction;
+  send: BrandingSend;
   /**
    * A note shown before the inputs and describing the slot, e.g. that a page's hero is currently set to a video by import. @default undefined
    */

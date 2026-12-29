@@ -2,12 +2,12 @@
 
 # Nomination dialog
 
-The dialog in which an administrator adds a nomination to an entity or edits one, posted to the page's `saveNomination` action. A refused save stays open and says why; after one over a nomination that has changed, the page's data is read again.
+The dialog in which an administrator adds a nomination to an entity or edits one. A refused save stays open and says why; after one over a nomination that has changed, the page's data is read again.
 
 ### Properties
 
 - `choices`: what can be chosen.
-- `type`: the nominated entity's type.
+- `entity`: the nominated entity's type and id.
 - `mayConfirm`: whether the caller may confirm nominations.
 - `onSaved`: called with the sentence that says the nomination was saved.
 
@@ -18,15 +18,15 @@ The dialog in which an administrator adds a nomination to an entity or edits one
 ### Usage
 
 ```tsx
-<NominationDialog bind:this={dialog} {choices} type="alliance" mayConfirm {onSaved} />
+<NominationDialog bind:this={dialog} {choices} entity={{ type: 'alliance', id }} mayConfirm {onSaved} />
 ```
 -->
 
 <script lang="ts">
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { refusalReason } from '#lib/admin/utils/actionRefusal.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { refreshAll } from '$app/navigation';
   import NominationFields from './NominationFields.svelte';
   import { nominationRefusalKey } from '../labels';
@@ -35,11 +35,11 @@ The dialog in which an administrator adds a nomination to an entity or edits one
   import type { NominationDraftField } from '../nominationDraft';
   import type { NominationDialogProps } from './NominationDialog.type';
 
-  let { choices, type, mayConfirm, onSaved }: NominationDialogProps = $props();
+  let { choices, entity, mayConfirm, onSaved }: NominationDialogProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t } = ctx;
+  // `t` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, commands } = ctx;
 
   const uid = $props.id();
 
@@ -67,23 +67,24 @@ The dialog in which an administrator adds a nomination to an entity or edits one
   }
 
   async function save(): Promise<string | void> {
-    missing = missingFields(draft, choices, type);
+    missing = missingFields(draft, choices, entity.type);
     if (missing.length > 0) {
       document.getElementById(`${uid}-${missing[0]}`)?.focus();
       return t(`adminApp.nominations.errors.${missing[0]}`);
     }
-    const result = await postAction('saveNomination', {
-      nomination: JSON.stringify(nominationInput(draft, mayConfirm)),
-      ...(stored && { nominationId: stored.id, version: stored.updated_at })
+    const result = await commands.saveNomination({
+      entity,
+      nomination: nominationInput(draft, mayConfirm),
+      stored: stored && { id: stored.id, version: stored.updated_at }
     });
-    if (result?.type !== 'success') {
-      const data = result?.type === 'failure' ? result.data : undefined;
-      if (data?.reason === 'changed') await refreshAll();
-      return t(nominationRefusalKey(data));
+    if (result.type !== 'success') {
+      const reason = refusalReason(result);
+      if (reason === 'changed') await refreshAll();
+      return t(nominationRefusalKey(reason));
     }
     await refreshAll();
     onSaved(
-      t(SAVED_KEYS[loseConfirmation ? 'unconfirmed' : 'saved'][result.data?.parentsCreated ? 'withParents' : 'alone'])
+      t(SAVED_KEYS[loseConfirmation ? 'unconfirmed' : 'saved'][result.data.parentsCreated ? 'withParents' : 'alone'])
     );
   }
 </script>
@@ -98,7 +99,7 @@ The dialog in which an administrator adds a nomination to an entity or edits one
   data-testid="admin-nomination-dialog">
   <NominationFields
     {choices}
-    {type}
+    type={entity.type}
     bind:draft
     {mayConfirm}
     {loseConfirmation}

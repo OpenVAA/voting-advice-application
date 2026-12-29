@@ -20,7 +20,6 @@ import { t } from '#lib/i18n/index.ts';
 import { projectTextOf } from '#lib/i18n/projectText.ts';
 import { adminRpcFailure, badInput, internalError } from './actionFailures';
 import { mayRead } from './collectionPages';
-import { jsonFieldOf } from './formFields';
 import type { CatalogText } from '#lib/admin/texts/catalog.type.ts';
 import type { StoredTexts } from '#lib/admin/texts/storedTexts.ts';
 import type { TextQuery } from '#lib/admin/texts/textQuery.ts';
@@ -64,14 +63,6 @@ export type TextData = {
 /** What is wrong with a text in one language. */
 export type TextError = { locale: string; problems: Array<TextProblem> };
 
-/** What a save of a text answers. */
-export type TextReply =
-  | { type: 'saved' }
-  | { type: 'removed'; count: number }
-  | { type: 'invalid'; errors: Array<TextError> }
-  | { type: 'changed'; version?: string }
-  | { type: 'error'; error: string };
-
 const LOG_PREFIX = '[Admin App texts]';
 
 /** How many texts one page of the list shows. */
@@ -81,12 +72,7 @@ const PAGE_SIZE = 50;
 const EXCERPT_LENGTH = 200;
 const EXCERPT_LEAD = 60;
 
-/** The longest form taken, in characters. */
-const MAX_FORM_LENGTH = 200_000;
-
-const ValuesSchema = z.record(z.string(), z.string());
 const VersionSchema = z.record(z.string(), z.string().nullable());
-const KeysSchema = z.array(z.string());
 
 /**
  * Load one page of the list.
@@ -177,14 +163,17 @@ export async function loadText(
 /**
  * Save one text: only the languages the form changes, against the texts it was loaded with. A text that breaks a rule is refused unless it is stored so already.
  * @param writer - The admin's writer.
- * @param key - The key the address names.
- * @param form - `values`, the edited texts by locale, and `expectedVersion`, the project's own texts the form was loaded with, both as JSON.
+ * @param key - The text's key.
+ * @param edit - `values`, the edited texts by locale, and `expected`, the project's own texts the edit was made on, null where it had none.
  * @param locales - The project's locales, the default first.
  */
-export async function saveText(writer: TextWriter, key: string, form: FormData, locales: ReadonlyArray<string>) {
-  const values = jsonFieldOf(form.get('values'), ValuesSchema, MAX_FORM_LENGTH);
-  const expected = jsonFieldOf(form.get('expectedVersion'), VersionSchema, MAX_FORM_LENGTH);
-  if (!values || !expected || !Object.keys(expected).every((locale) => locales.includes(locale))) return badInput();
+export async function saveText(
+  writer: TextWriter,
+  key: string,
+  { values, expected }: { values: Record<string, string>; expected: Record<string, string | null> },
+  locales: ReadonlyArray<string>
+) {
+  if (!Object.keys(expected).every((locale) => locales.includes(locale))) return badInput();
   const text = shippedOf(key);
   if (!text) return fail(404, { type: 'error' as const, error: t('error.404') });
 
@@ -213,11 +202,9 @@ export async function saveText(writer: TextWriter, key: string, form: FormData, 
 /**
  * Remove the project's texts of keys the apps no longer have.
  * @param writer - The admin's writer.
- * @param form - `keys`, the keys that were shown, as JSON.
+ * @param keys - The keys that were shown.
  */
-export async function removeUnusedTexts(writer: TextWriter, form: FormData) {
-  const keys = jsonFieldOf(form.get('keys'), KeysSchema);
-  if (!keys || keys.length === 0) return badInput();
+export async function removeUnusedTexts(writer: TextWriter, keys: ReadonlyArray<string>) {
   const stored = await readTexts(writer);
   if (!stored) return internalError(LOG_PREFIX, 'readTexts');
   const unused = new Set(unusedKeys(stored));

@@ -17,12 +17,17 @@
  * - `invalid`: a value or an argument the function does not take, raised by the admin RPCs' argument checks.
  * - `duplicate`: a row a unique index refused, such as a second open invitation, a second live job or a host already taken.
  * - `notFound`: something the call names does not exist or is not the project's, told only to a caller allowed to know.
- * - `referenced`: a foreign-key violation: a delete of a row that other rows still reference, or a write naming a row that does not exist. It is raised by the `questions_category_id_fkey` foreign key in `103-questions.sql`, on a category delete while questions still name it, and by `public.admin_delete_structure_row` while nominations or questions depend on the row alone.
+ * - `referenced`: a foreign-key violation: a delete of a row that other rows still reference, or a write naming a row that does not exist. It is raised by the `questions_category_id_fkey` foreign key in `103-questions.sql`, on a category delete while questions still name it, and by `public.admin_delete_structure_row` while nominations or questions depend on the row alone, and by the trigger `enforce_content_rule` in `532-content-rules.sql` for a question's or category's scope that names an election or constituency the project does not have.
  * - `questionSetChanged`: a new order of a project's categories and questions that does not name exactly the categories and questions stored, raised by `public.admin_reorder_questions` in `505-question-rpcs.sql`.
  * - `questionDraft`: an answer to a draft question, or to a question of a draft category, raised by `public.validate_answers_jsonb` in `105-answers.sql`.
  * - `answersInvalidated`: a type, choices or bounds change of a question that would make a stored answer invalid, raised by `public.validate_question_type_change` in `105-answers.sql`, and passed through unchanged by `public.admin_import_questions`.
  * - `parentCycle`: a parent that would nest a constituency in itself, raised by `public.validate_constituency_parent` in `514-structure-rpcs.sql`.
  * - `nominationsContradict`: a signed-in user's change of a link, a constituency group or a nomination shape that stored nominations contradict, raised by `private.structure_change_refused` in the same file with the number of nominations and the ids of the first of them in its detail.
+ * - `unconfirmed`: a change of what stored answers mean or of the wording they were given to, sent without the confirmation that {@link CONFIRM_ANSWER_CHANGE} states, raised by the trigger `enforce_content_rule` in `532-content-rules.sql`.
+ * - `incomplete`: a published question or category that would lack a text or a choice it needs, raised by the same trigger, its detail the JSON of the reasons.
+ * - `featureOff`: a job of a feature the project does not have on, raised by the trigger `enforce_job_feature` in the same file.
+ * - `localeNotSupported`: a project locale the deployment does not support, raised by the trigger `enforce_supported_locales` in the same file.
+ * - `opinionAnswerKept`: a connected program's change of a stored answer to an opinion question, raised by the trigger `enforce_program_answers` in `533-program-changes.sql`.
  * - `invalidLabel`: a subdomain that is no valid DNS label, raised by the trigger of `public.project_domains` in `306-project-domains.sql` and passed through by `public.create_project`.
  * - `reservedLabel`: a subdomain that is a label the deployment reserves, raised by the same trigger.
  * - `noTenantZone`: a subdomain given where the deployment has no tenant zone to put it under, raised by the same trigger.
@@ -64,6 +69,11 @@ export const REFUSAL_CODES = {
   answersInvalidated: 'OV012',
   parentCycle: 'OV014',
   nominationsContradict: 'OV015',
+  unconfirmed: 'OV020',
+  incomplete: 'OV021',
+  featureOff: 'OV022',
+  localeNotSupported: 'OV023',
+  opinionAnswerKept: 'OV024',
   invalidLabel: 'OV101',
   reservedLabel: 'OV102',
   noTenantZone: 'OV103',
@@ -81,6 +91,9 @@ export const REFUSAL_CODES = {
   checkViolation: '23514',
   raised: 'P0001'
 } as const;
+
+/** The request header, as its name and value, by which a person confirms a change of an answered question. */
+export const CONFIRM_ANSWER_CHANGE = ['x-openvaa-confirm', 'answers'] as const;
 
 /** A refusal the writers tell apart, a key of {@link REFUSAL_CODES}. */
 export type RefusalKey = keyof typeof REFUSAL_CODES;

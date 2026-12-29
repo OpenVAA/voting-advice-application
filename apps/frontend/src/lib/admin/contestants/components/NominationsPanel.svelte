@@ -6,10 +6,10 @@ The nominations of an entity on its page in the Admin App: each one's election, 
 
 - With `choices`, a nomination is added, edited and removed in a dialog. One that others are listed under cannot be removed, and the dialog says so.
 
-- With `mayConfirm` and `rowForms`, each row of a contestant's panel has its symbol in a form posted to `saveNominationSymbol`, and Confirm or Remove confirmation, asked inline beside the row with what voters will see, posted to `setNominationConfirmed`. A row whose parent is still requested offers no confirm: a note says the request is resolved in Pending tasks first, and links to the queue narrowed to that request. Confirm all, asked in a dialog, posts every unconfirmed row without a pending request to `confirmAllNominations`.
+- With `mayConfirm` and `rowForms`, each row of a contestant's panel has its symbol in a form, and Confirm or Remove confirmation, asked inline beside the row with what voters will see. A row whose parent is still requested offers no confirm: a note says the request is resolved in Pending tasks first, and links to the queue narrowed to that request. Confirm all, asked in a dialog, confirms every unconfirmed row without a pending request.
 - A nomination is confirmed only under a confirmed parent: where the parent is not, the confirmation says that it is confirmed too, and does so. Removing a confirmation says how many nominations under it lose theirs.
 - Without `mayConfirm`, a confirmed nomination with confirmed ones under it is not edited, and says why.
-- Every form carries the version each row was read at, so a write over a newer nomination is refused. After such a refusal (`rowForms.changed` set) the panel says so in visible text, the page's status line being what announces it, and the page gives it the nominations as they now are.
+- Every write names the version each row was read at, so a write over a newer nomination is refused. After such a refusal (`rowForms.changed` set) the panel says so in visible text, the page's status line being what announces it, and the page gives it the nominations as they now are.
 - Without `mayConfirm` the panel is read-only and says so.
 
 ### Properties
@@ -17,17 +17,18 @@ The nominations of an entity on its page in the Admin App: each one's election, 
 - `nominations`: the nominations, or null when they could not be read.
 - `entityConfirmed`: whether the contestant is confirmed, which decides what the confirmations say voters will see.
 - `mayConfirm`: whether the caller holds `nomination.confirm`.
+- `entityId`: the entity.
 - `entityType`: the entity's type; a candidate's parent is a party, an organization's an alliance, and an alliance has none.
 - `contestantName`: the entity's name, which the confirmations name.
 - `choices`: what a nomination can be made of, for a caller who may add, edit and remove them.
-- `rowForms`: the forms on each row, which only a contestant's page has: `submit`, the enhance callback of every form; `pendingTasksHref`, the address of the Pending tasks queue narrowed to a nomination's requested parent, by nomination; and `changed`, whether the last write was refused because a nomination had changed. Without it, a nomination is confirmed and given its symbol in the dialog alone.
+- `rowForms`: the forms on each row, which only a contestant's page has: `send`, which gives each form its Command and the page the outcome; `pendingTasksHref`, the address of the Pending tasks queue narrowed to a nomination's requested parent, by nomination; and `changed`, whether the last write was refused because a nomination had changed. Without it, a nomination is confirmed and given its symbol in the dialog alone.
 - `onSaved`: called with a sentence that says so after a nomination was added, edited or removed and the page's data read again.
 - Any valid attributes of a `<section>` element.
 
 ### Usage
 
 ```tsx
-<NominationsPanel {nominations} {entityConfirmed} {mayConfirm} {entityType} {contestantName} {choices} rowForms={{ submit, pendingTasksHref, changed }} {onSaved} />
+<NominationsPanel {nominations} {entityConfirmed} {mayConfirm} {entityId} {entityType} {contestantName} {choices} rowForms={{ send, pendingTasksHref, changed }} {onSaved} />
 ```
 -->
 
@@ -40,22 +41,25 @@ The nominations of an entity on its page in the Admin App: each one's election, 
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
   import { NominationDialog } from '#lib/admin/nominations/components/index.ts';
   import { nominationRefusalKey, PARENT_LABELS } from '#lib/admin/nominations/labels.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
+  import { refusalReason } from '#lib/admin/utils/actionRefusal.ts';
+  import { commandForm } from '#lib/commands/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { enhance } from '$app/forms';
   import { refreshAll } from '$app/navigation';
   import type { NominationPanelElement } from '@openvaa/app-shared';
+  import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
   import type { TranslationKey } from '#types/index.ts';
+  import type { ContestantAnnouncement } from '../contestantWrite.type';
   import type { NominationsPanelProps } from './NominationsPanel.type';
 
   let {
     nominations,
     entityConfirmed,
     mayConfirm,
+    entityId,
     entityType,
     contestantName,
     choices,
@@ -64,9 +68,15 @@ The nominations of an entity on its page in the Admin App: each one's election, 
     ...restProps
   }: NominationsPanelProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t } = ctx;
+  // `t` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, commands } = ctx;
+
+  /** What a write of a row's form answers once it has landed. */
+  type WriteAnswer = Extract<
+    Awaited<ReturnType<AdminCommands['confirmNominations'] | AdminCommands['saveNominationSymbol']>>,
+    { type: 'success' }
+  >['data'];
 
   const uid = $props.id();
 
@@ -108,17 +118,33 @@ The nominations of an entity on its page in the Admin App: each one's election, 
   }
 
   async function remove(): Promise<string | void> {
-    const result = await postAction('deleteNomination', { nominationId: removing!.id, version: removing!.updated_at });
-    if (result?.type !== 'success') {
-      const data = result?.type === 'failure' ? result.data : undefined;
-      if (data?.reason === 'changed') await refreshAll();
-      return t(nominationRefusalKey(data));
+    const result = await commands.deleteNomination(versionOf(removing!));
+    if (result.type !== 'success') {
+      const reason = refusalReason(result);
+      if (reason === 'changed') await refreshAll();
+      return t(nominationRefusalKey(reason));
     }
     // The button that opened the dialog goes with its row.
     removeDialog?.closeModal();
     await refreshAll();
     document.getElementById(`${uid}-title`)?.focus();
     onSaved?.(t('adminApp.nominations.removed'));
+  }
+
+  /** What is said of nominations that were written, all of them or only some. */
+  function announcementOf(answer: WriteAnswer, key: TranslationKey): ContestantAnnouncement {
+    return answer.type === 'partial'
+      ? {
+          key: 'adminApp.contestants.nominations.partial',
+          params: { done: String(answer.done), total: String(answer.total) },
+          error: true
+        }
+      : { key };
+  }
+
+  /** A nomination as the Commands name it. */
+  function versionOf({ id, updated_at }: NominationPanelElement): { id: string; version: string } {
+    return { id, version: updated_at };
   }
 
   /** The election and the constituency, as the confirmations name them. */
@@ -199,12 +225,14 @@ The nominations of an entity on its page in the Admin App: each one's election, 
             {#if quickForms}
               <form
                 method="POST"
-                action="?/saveNominationSymbol"
-                use:enhance={quickForms.submit}
+                use:commandForm={quickForms.send(
+                  'saveSymbol',
+                  (fields) =>
+                    commands.saveNominationSymbol({ ...versionOf(nomination), symbol: String(fields.get('symbol')) }),
+                  (answer) => announcementOf(answer, 'adminApp.contestants.nominations.notices.symbolSaved')
+                )}
                 class="gap-sm flex flex-wrap items-end"
                 data-testid="admin-contestant-nomination-symbol">
-                <input type="hidden" name="nominationId" value={nomination.id} />
-                <input type="hidden" name="version" value={nomination.updated_at} />
                 <FormField
                   type="text"
                   id="{uid}-symbol-{nomination.id}"
@@ -230,16 +258,24 @@ The nominations of an entity on its page in the Admin App: each one's election, 
                 <!-- The form holds no button: the confirmation outside it submits it. -->
                 <form
                   method="POST"
-                  action="?/setNominationConfirmed"
-                  use:enhance={quickForms.submit}
+                  use:commandForm={quickForms.send(
+                    nomination.confirmed ? 'unconfirmNomination' : 'confirmNomination',
+                    () =>
+                      commands.confirmNominations({
+                        nominations: [versionOf(nomination)],
+                        confirmed: !nomination.confirmed,
+                        withParents: nomination.parent_confirmed === false
+                      }),
+                    (answer) =>
+                      announcementOf(
+                        answer,
+                        nomination.confirmed
+                          ? 'adminApp.contestants.nominations.notices.nominationUnconfirmed'
+                          : 'adminApp.contestants.nominations.notices.nominationConfirmed'
+                      )
+                  )}
                   bind:this={confirmForms[nomination.id]}
                   class="hidden">
-                  <input type="hidden" name="nominationId" value={nomination.id} />
-                  <input type="hidden" name="version" value={nomination.updated_at} />
-                  <input type="hidden" name="confirmed" value={nomination.confirmed ? 'false' : 'true'} />
-                  {#if !nomination.confirmed && nomination.parent_confirmed === false}
-                    <input type="hidden" name="withParents" value="true" />
-                  {/if}
                 </form>
                 <div class="flex flex-wrap">
                   <ButtonWithConfirmation
@@ -314,17 +350,18 @@ The nominations of an entity on its page in the Admin App: each one's election, 
     {#if quickForms && confirmable.length > 0}
       <form
         method="POST"
-        action="?/confirmAllNominations"
-        use:enhance={quickForms.submit}
+        use:commandForm={quickForms.send(
+          'confirmAllNominations',
+          () =>
+            commands.confirmNominations({
+              nominations: confirmable.map(versionOf),
+              confirmed: true,
+              withParents: confirmsParents
+            }),
+          (answer) => announcementOf(answer, 'adminApp.contestants.nominations.notices.nominationsConfirmed')
+        )}
         bind:this={confirmAllForm}
         class="hidden">
-        <input
-          type="hidden"
-          name="nominations"
-          value={JSON.stringify(confirmable.map(({ id, updated_at }) => ({ id, version: updated_at })))} />
-        {#if confirmsParents}
-          <input type="hidden" name="withParents" value="true" />
-        {/if}
       </form>
       <div class="flex flex-wrap">
         <Button
@@ -371,7 +408,7 @@ The nominations of an entity on its page in the Admin App: each one's election, 
     <NominationDialog
       bind:this={nominationDialog}
       {choices}
-      type={entityType}
+      entity={{ type: entityType, id: entityId }}
       {mayConfirm}
       onSaved={(message) => onSaved?.(message)} />
     <!-- bind: keep — removeDialog is a $state single ref; read in the triggers' handlers -->

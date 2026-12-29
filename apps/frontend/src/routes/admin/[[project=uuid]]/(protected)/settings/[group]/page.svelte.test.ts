@@ -6,9 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { Component } from 'svelte';
 
 const mocks = vi.hoisted(() => ({
-  track: vi.fn(),
-  postAction: vi.fn(),
-  confirm: undefined as (() => Promise<string | void>) | undefined
+  track: vi.fn()
 }));
 vi.mock('#lib/contexts/admin/index.ts', () => ({
   getAdminContext: () => ({

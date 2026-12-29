@@ -1,5 +1,5 @@
 import { TEXT_FORMAT } from '@openvaa/app-shared';
-import { TRANSFER_ACTIONS, TRANSFER_SENTENCES } from '#lib/admin/collections/collectionTransfer.ts';
+import { TRANSFER_SENTENCES } from '#lib/admin/collections/collectionTransfer.ts';
 import { planImport } from '#lib/admin/collections/import/planImport.ts';
 import { TEXT_APP_LABELS, TEXT_PROBLEM_LABELS } from './textLabels';
 import { TEXT_APPS, textProblems } from './textRules';
@@ -19,7 +19,6 @@ export type TextImportContext = { texts: TextCatalog; total: number };
 /** The export and import of the applications' texts. */
 export const TEXT_TRANSFER: CollectionTransfer<'texts'> = {
   format: TEXT_FORMAT,
-  actions: TRANSFER_ACTIONS,
   fileSlug: 'texts',
   exportOptions: TEXT_APPS.map((app) => ({
     key: app,

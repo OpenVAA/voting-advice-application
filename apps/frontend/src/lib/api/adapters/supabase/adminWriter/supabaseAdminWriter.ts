@@ -5,7 +5,6 @@ import {
   ADMIN_QUESTION_EDITOR_COLUMNS,
   ADMIN_QUESTION_INTERCHANGE_COLUMNS,
   AdminCandidateRowSchema,
-  AdminEntityUpdateReplySchema,
   AdminInvitationReplySchema,
   AdminOrganizationRowSchema,
   AdminQuestionCategoryInterchangeRowSchema,
@@ -37,9 +36,11 @@ import {
 } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
-import { StorageFullError } from '#lib/api/base/storageFullError.ts';
+import { JOB_LIST_LIMIT, PENDING_TASKS_PAGE_SIZE } from '#lib/api/base/adminWriter/pageSizes.ts';
 import { constants } from '#lib/utils/constants.ts';
 import {
+  contentPolicyRefusalOf,
+  contentWriteOutcome,
   isInvalidValue,
   reportAnswerFailure,
   reportRpcFailure,
@@ -50,70 +51,91 @@ import { pageOffset } from './adminWriteChecks';
 import { contestantAdminResult, invokeContestantAdmin } from './contestantAdminFunction';
 import { contestantFilterFields } from './contestantFilters';
 import { SupabaseOfficialListAdminWriter } from './supabaseOfficialListAdminWriter';
-import { PENDING_TASKS_PAGE_SIZE } from './supabaseProjectAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
-import {
-  removePublicAssets,
-  removeUploadedEntityImages,
-  uploadEntityImage as uploadEntityImageFile
-} from '../utils/entityImageUpload';
-import { mapRowToDb } from '../utils/mapRow';
-import { isRefusal } from '../utils/refusalCodes';
+import { removePublicAssets } from '../utils/entityImageUpload';
+import { CONFIRM_ANSWER_CHANGE, isRefusal } from '../utils/refusalCodes';
 import { storageIsFull } from '../utils/storageIsFull';
-import { parseStoredImage } from '../utils/storageUrl';
+import { parseStoredImage, toPublicAssetUrl } from '../utils/storageUrl';
 import type {
   AdminCandidateRow,
   AdminOrganizationRow,
-  AdminQuestionCategoryFields,
-  AdminQuestionCategoryInterchangeRow,
   AdminQuestionCategoryRow,
-  AdminQuestionEditorRow,
   AdminQuestionFields,
-  AdminQuestionInterchangeRow,
-  AdminQuestionRow,
   ContestantAccountSummary,
   ContestantAdminResults,
   ContestantLinkMail,
   ContestantListPage,
   ContestantNameRow,
-  LocalizedString,
   NominationAction,
-  NominationActionResult,
   NominationPanelElement,
   OrderKeyedRow,
   OrderKeyMove,
-  ParentEntity,
-  PendingTaskKind,
-  PendingTasksPage,
   QuestionReorderPayload,
   ServedEntityType,
-  StoredCustomization,
-  StoredImage
+  StoredCustomization
 } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { Enums, Json, TablesUpdate } from '@openvaa/supabase-types';
 import type { ImportCommit, ImportRowVersion } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { AdminFeature } from '#lib/admin/features.ts';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { AdminWriter } from '#lib/api/base/adminWriter/adminWriter.type.ts';
+import type { CustomizationReadOutcome, CustomizationSaveOutcome } from '#lib/api/base/adminWriter/branding.type.ts';
+import type { EntityCollection } from '#lib/api/base/adminWriter/collections.type.ts';
+import type {
+  AdminContestantEntity,
+  AdminContestantEntityOutcome,
+  AdminEntityFields,
+  ContestantLinkTarget,
+  ContestantSearch,
+  CreateInvitationOutcome,
+  DetachAccountOutcome,
+  ListContestantsOptions,
+  ReplaceInvitationOutcome
+} from '#lib/api/base/adminWriter/contestants.type.ts';
+import type {
+  AdminEntityReadOutcome,
+  ApplyNominationActionsOutcome,
+  NotifyOutcome,
+  ParentEntitiesOutcome,
+  PendingTasksOutcome,
+  PendingTasksQuery
+} from '#lib/api/base/adminWriter/nominations.type.ts';
+import type {
+  ContentWriteOutcome,
+  ContestantAdminOutcome,
+  DeleteOutcome
+} from '#lib/api/base/adminWriter/outcomes.type.ts';
+import type {
+  AnswerCounts,
+  AnswerCountsOutcome,
+  AnswersFitItem,
+  AnswersFitOutcome,
+  CreateCategoryOutcome,
+  CreateQuestionOutcome,
+  DeleteCategoryOutcome,
+  ImportQuestionsOutcome,
+  NextSortOrderOutcome,
+  QuestionCategoriesOutcome,
+  QuestionCategoryFields,
+  QuestionCategoryReadOutcome,
+  QuestionInterchangeRowsOutcome,
+  QuestionReadOutcome,
+  QuestionsAndCategoriesOutcome,
+  ReorderQuestionsOutcome,
+  SaveQuestionOutcome,
+  ScopeExternalIdsOutcome
+} from '#lib/api/base/adminWriter/questions.type.ts';
 import type {
   ListJobRecordsOptions,
   SetQuestionLocaleOptions,
-  SetQuestionOptions,
+  StartJobOutcome,
   StartJobRecordOptions,
   UpdateJobRecordOptions
 } from '#lib/api/base/dataWriter.type.ts';
 import type { JobInfo, JobMessage, JobMessageParams, JobStatus } from '#lib/server/admin/jobs/jobInfo.type.ts';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
-import type { EntityTable } from '../utils/entityImageUpload';
-import type {
-  AdminRpcRefusal,
-  DeleteOutcome,
-  OutcomeRefusalKey,
-  RefusalType,
-  VersionedWriteOutcome
-} from './adminRpcOutcome';
-import type { ContestantAdminOutcome } from './contestantAdminFunction';
-import type { ContestantListFilters } from './contestantFilters';
+import type { OutcomeRefusalKey, RefusalType } from './adminRpcOutcome';
 
 /** The event name of replaced branding files that could not be removed. */
 const ORPHAN_BRANDING_MESSAGE = 'Replaced branding files could not be removed.';
@@ -122,87 +144,10 @@ const ORPHAN_BRANDING_MESSAGE = 'Replaced branding files could not be removed.';
 const ADMIN_ENTITY_TABLES = {
   candidate: 'candidates',
   organization: 'organizations'
-} as const satisfies Record<ServedEntityType, EntityTable>;
+} as const satisfies Record<ServedEntityType, EntityCollection>;
 
 /** The ids one request reads by, few enough that its address stays under the 8 KB the local API gateway takes. */
 const IDS_PER_READ = 100;
-
-/** A search of the contestant list. */
-export interface ContestantSearch {
-  /** The entity type listed. */
-  tab: ServedEntityType;
-  /** The search text. */
-  q?: string;
-  filters: ContestantListFilters;
-}
-
-/** What one list page is asked with. The page size is the Edge Function's and is never sent. */
-export interface ListContestantsOptions extends ContestantSearch {
-  /** The page, from 1. */
-  page: number;
-  /** The locale names are sorted in; the project's default when absent. */
-  locale?: string;
-}
-
-/** What a link is made for: an account, with the kind of link it gets, or an open invitation, which only gets a sign-in link. */
-export type ContestantLinkTarget = { userId: string; mail: ContestantLinkMail } | { invitationId: string };
-
-/** The properties an administrator sets on an entity through `update_entity_properties`, the one writer of an entity's properties, mapped to their columns on the way. A candidate takes the person names, an organization `name`; both take the rest. */
-export type AdminEntityChanges = {
-  firstName?: string;
-  lastName?: string;
-  name?: LocalizedString;
-  shortName?: LocalizedString | null;
-  image?: StoredImage | null;
-  confirmed?: boolean;
-};
-
-/** The outcome of an admin entity write, a {@link VersionedWriteOutcome}. */
-export type AdminEntityUpdateOutcome = VersionedWriteOutcome;
-
-/** The outcome of an admin write that uploads a file first. `storage-full`: the project's account has no room for the file, and nothing was written. */
-export type AdminEntityUploadOutcome = AdminEntityUpdateOutcome | { type: 'storage-full' };
-
-/**
- * The outcome of reading the project's stored customization: the column as it is, unvalidated, so the editor can show a member that no longer passes, with the row's `updated_at` as the version a save carries. `version` is null when the project has no settings row yet.
- */
-export type CustomizationReadOutcome =
-  { type: 'success'; customization: Record<string, unknown>; version: string | null } | { type: 'failure' };
-
-/** The outcome of saving the project's customization, a {@link VersionedWriteOutcome}. */
-export type CustomizationSaveOutcome = VersionedWriteOutcome;
-
-/** An entity as the admin page edits it, with `version` the exact `updated_at` string every write of it carries. */
-export type AdminContestantEntity =
-  | ({ entityType: 'candidate' } & AdminEntityFields & { firstName: string; lastName: string })
-  | ({ entityType: 'organization' } & AdminEntityFields & { name: LocalizedString | null });
-
-/** The fields every entity the admin page edits has. */
-interface AdminEntityFields {
-  id: string;
-  shortName: LocalizedString | null;
-  image: StoredImage | null;
-  /** The public address of `image`, or null when the entity has none. */
-  imageUrl: string | null;
-  confirmed: boolean;
-  externalId: string | null;
-  version: string;
-}
-
-/** The outcome of reading an entity for the admin page. `not-found` is an entity the caller's row-level security does not show in this project. */
-export type AdminContestantEntityOutcome =
-  { type: 'success'; entity: AdminContestantEntity } | { type: 'not-found' } | { type: 'failure' };
-
-/** The outcome of detaching an editor. `not-found`: the user is no editor of the entity. */
-export type AdminDetachOutcome = { type: 'success' } | { type: 'not-found' } | AdminRpcRefusal;
-
-/** The outcome of replacing an invitation: the new invitation, and its code once for a code invitation. */
-export type AdminReplaceInvitationOutcome =
-  { type: 'success'; invitationId: string; code: string | null } | AdminRpcRefusal;
-
-/** The outcome of creating an invitation. `duplicate`: the address already holds an unclaimed invitation to the entity, expired or not. */
-export type AdminCreateInvitationOutcome =
-  { type: 'success'; invitationId: string } | { type: 'duplicate' } | AdminRpcRefusal;
 
 /** The columns of an `admin_jobs` row a `JobInfo` is read from. */
 const JOB_RECORD_COLUMNS =
@@ -213,129 +158,6 @@ const LIVE_JOB_STATUSES: Array<JobStatus> = ['running', 'aborting'];
 
 /** Every value of `admin_jobs.end_status`. */
 const JOB_STATUSES: ReadonlyArray<JobStatus> = ['running', 'aborting', 'completed', 'failed', 'aborted'];
-
-/** The most jobs one listing returns. */
-export const JOB_LIST_LIMIT = 100;
-
-/**
- * What one page of the pending-tasks queue is asked with. An absent filter does not narrow the queue.
- *
- * The keys are the ones the queue's address bar carries, so a query parsed from the URL is passed here as it is.
- */
-export interface PendingTasksQuery {
-  /** The kind of task shown; absent for every kind. */
-  kind?: PendingTaskKind;
-  /** An election id, in lower case; absent for every election. */
-  election?: string;
-  /** The search text, trimmed; absent for none. */
-  q?: string;
-  /** The page, from 1. */
-  page: number;
-}
-
-/** The outcome of reading one page of the pending-tasks queue. */
-export type PendingTasksOutcome = { type: 'success'; page: PendingTasksPage } | { type: 'failure' };
-
-/**
- * The outcome of applying a list of nomination actions: `success` with the batch the call's notices share (null when it recorded none) and one result per action in their order, or a refusal of the whole call.
- *
- * `forbidden`: the caller may not resolve nominations in the project. `invalid`: an argument of another shape, which nothing was read for.
- */
-export type NominationActionsOutcome =
-  | { type: 'success'; batchId: string | null; results: Array<NominationActionResult> }
-  | { type: 'forbidden' }
-  | { type: 'invalid' }
-  | { type: 'failure' };
-
-/** The outcome of mailing a batch's request outcomes: how many mails the transport accepted and how many it did not, or a failure. */
-export type NotifyOutcome = { type: 'success'; mailed: number; failed: number } | { type: 'failure' };
-
-/** The outcome of an admin read of one entity. `not-found`: the entity is not the project's, or the caller may not read it. */
-export type AdminEntityReadOutcome<TOk extends object> =
-  ({ type: 'success' } & TOk) | { type: 'not-found' } | { type: 'failure' };
-
-/** The outcome of listing a project's parties or alliances. */
-export type ParentEntitiesOutcome = { type: 'success'; entities: Array<ParentEntity> } | { type: 'failure' };
-
-/** The outcome of reading every category and question of the project, drafts included, each table in its stored order. */
-export type QuestionsAndCategoriesOutcome =
-  | { type: 'success'; categories: Array<AdminQuestionCategoryRow>; questions: Array<AdminQuestionRow> }
-  | { type: 'failure' };
-
-/** How many candidates and organizations answered one question. */
-export type AnswerTotal = { candidates: number; organizations: number };
-
-/** The answer counts of the project's questions, keyed by question id. A question with no entry has no answers. */
-export type AnswerCounts = Map<string, AnswerTotal>;
-
-/** The outcome of reading the answer counts. */
-export type AnswerCountsOutcome = { type: 'success'; counts: AnswerCounts } | { type: 'failure' };
-
-/** The outcome of reading one question, with the columns the editor writes, and its category. `not-found`: no such question is visible to the caller in this project. */
-export type QuestionReadOutcome =
-  | { type: 'success'; question: AdminQuestionEditorRow; category: AdminQuestionCategoryRow }
-  | { type: 'not-found' }
-  | { type: 'failure' };
-
-/** The outcome of reading one category with its questions in their stored order. `not-found`: no such category is visible to the caller in this project. */
-export type QuestionCategoryReadOutcome =
-  | { type: 'success'; category: AdminQuestionCategoryRow; questions: Array<AdminQuestionRow> }
-  | { type: 'not-found' }
-  | { type: 'failure' };
-
-/** The columns of a question category the admin edits. A null list means every election, constituency or entity type. */
-export type QuestionCategoryFields = AdminQuestionCategoryFields;
-
-/** The outcome of creating a question category: its id, or a refusal for the caller, or a failure. */
-export type CreateCategoryOutcome = { type: 'created'; id: string } | { type: 'forbidden' } | { type: 'failure' };
-
-/** The outcome of deleting a question category. `inUse`: questions still belong to it. */
-export type DeleteCategoryOutcome = DeleteOutcome | { type: 'inUse' };
-
-/** The outcome of storing a new question order: `stale` when the categories or questions changed since the order was made. */
-export type AdminReorderOutcome =
-  { type: 'saved' } | { type: 'stale' } | { type: 'forbidden' } | { type: 'invalid' } | { type: 'failure' };
-
-/** A question category as an export or an import reads it: every column the interchange maps, and its version, without its image. */
-export type QuestionCategoryInterchangeRow = Omit<AdminQuestionCategoryInterchangeRow, 'image'>;
-
-/** A question as an export or an import reads it: every column the interchange maps, the editor's columns and its version, without its image. */
-export type QuestionInterchangeRow = Omit<AdminQuestionInterchangeRow, 'image'>;
-
-/** The outcome of reading every category and question of the project for an export or an import, with how many of them carry an image. */
-export type QuestionInterchangeRowsOutcome =
-  | {
-      type: 'success';
-      categories: Array<QuestionCategoryInterchangeRow>;
-      questions: Array<QuestionInterchangeRow>;
-      imageCount: number;
-    }
-  | { type: 'failure' };
-
-/** A row of the project's elections or constituencies with its external id, which is null when it has none. */
-export type ScopeExternalIdRow = { id: string; external_id: string | null };
-
-/** The outcome of reading the external ids of the project's elections and constituencies. */
-export type ScopeExternalIdsOutcome =
-  | { type: 'success'; elections: Array<ScopeExternalIdRow>; constituencies: Array<ScopeExternalIdRow> }
-  | { type: 'failure' };
-
-/** One question the answer-fit check asks about: its external id and the type, choices and custom data it would have. A key left out stands for the stored value, a null for no value. */
-export type AnswersFitItem = { external_id: string; type?: string; choices?: unknown; custom_data?: unknown };
-
-/** The outcome of the answer-fit check: by question external id, whether every stored answer still fits. A question the project lacks has no entry. */
-export type AnswersFitOutcome = { type: 'success'; fits: Record<string, boolean> } | { type: 'failure' };
-
-/**
- * The outcome of an import. `imported`: the rows created and updated across both collections. `changed` (OV007): a row the import touches was written, or an external id it creates was taken, since the plan's versions were read. `answersInvalidated` (OV012): the import would make a stored answer invalid. `invalid`: a payload or a value the database does not take.
- */
-export type ImportQuestionsOutcome =
-  | { type: 'imported'; created: number; updated: number }
-  | { type: 'changed' }
-  | { type: 'answersInvalidated' }
-  | { type: 'invalid' }
-  | { type: 'forbidden' }
-  | { type: 'failure' };
 
 /** The keys of {@link QuestionCategoryFields}, the only columns a category write sets. */
 const QUESTION_CATEGORY_FIELD_KEYS = [
@@ -348,31 +170,8 @@ const QUESTION_CATEGORY_FIELD_KEYS = [
   'entity_type'
 ] as const satisfies ReadonlyArray<keyof QuestionCategoryFields>;
 
-/** The outcome of reading every category of the project, drafts included, in their stored order. */
-export type QuestionCategoriesOutcome =
-  { type: 'success'; categories: Array<AdminQuestionCategoryRow> } | { type: 'failure' };
-
 /** The outcome of reading the highest order key of a sibling list: null when the list is empty. */
 type LastKeyOutcome = { type: 'success'; sortOrder: number | null } | { type: 'failure' };
-
-/** The outcome of computing the order key that places a new row after every sibling. */
-export type NextSortOrderOutcome = { type: 'success'; sortOrder: number } | { type: 'failure' };
-
-/** The outcome of creating a question: its id, a refusal for the caller or for a value the database does not take, or a failure. */
-export type CreateQuestionOutcome =
-  { type: 'created'; id: string } | { type: 'forbidden' } | { type: 'invalid' } | { type: 'failure' };
-
-/**
- * The outcome of saving a question's columns. `changed` (OV007): the row was written since it was read. `answersInvalidated` (OV012): the change would make a stored answer invalid. `invalid`: a value the database does not take. `not-found`: no such question is visible to the caller in this project.
- */
-export type SaveQuestionOutcome =
-  | { type: 'saved'; version: string }
-  | { type: 'changed' }
-  | { type: 'answersInvalidated' }
-  | { type: 'invalid' }
-  | { type: 'forbidden' }
-  | { type: 'not-found' }
-  | { type: 'failure' };
 
 /** The keys of {@link AdminQuestionFields}, the only columns a question write from the editor sets. */
 export const QUESTION_FIELD_KEYS = [
@@ -413,7 +212,7 @@ const ProjectNameRowSchema = z.strictObject({ name: z.string() });
  * Supabase implementation of admin-specific write operations.
  *
  * It provides the access point for:
- * - Question custom data operations (the merge_question_custom_data and merge_question_custom_data_locale RPCs)
+ * - A question's custom data in one locale (the merge_question_custom_data_locale RPC)
  * - The admin job store (admin_jobs table)
  * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
  * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel and the parent list
@@ -434,16 +233,8 @@ const ProjectNameRowSchema = z.strictObject({ name: z.string() });
  *
  * TODO: Rename to something more descriptive (future requirement).
  */
-export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
-  /**
-   * Whether the caller holds `permission` on this adapter's configured project, as the database's `user_can` answers it.
-   *
-   * Asked through this adapter's own client, so the answer is about the request's verified session and its `grants` claim -- the same claim every RLS policy reads -- and the matrix is never re-derived in TypeScript. The project is the adapter's configured one, never a caller-supplied id.
-   *
-   * Fails closed: an RPC error, which is logged by its SQLSTATE, or any answer other than a literal `true` is `false`.
-   * @param permission - A member of the database's `grant_permission` enum.
-   * @returns `true` only when `user_can` answers `true`.
-   */
+export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter implements AdminWriter {
+  /** Asked through `user_can` on this writer's own client, so the answer is about the request's verified session and its `grants` claim, the same claim every policy reads. Any answer other than a literal `true` is `false`. */
   async callerMayOnProject(permission: Enums<'grant_permission'>): Promise<boolean> {
     const { data, error } = await this.supabase.rpc('user_can', {
       p_scope: 'project',
@@ -457,26 +248,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return data === true;
   }
 
-  /**
-   * Update a question's custom data by merging new data into the existing JSONB.
-   * Uses the `merge_question_custom_data` RPC function.
-   */
-  async updateQuestion({ id, data: { customData } }: SetQuestionOptions): Promise<DataApiActionResult> {
-    if (!customData || typeof customData !== 'object')
-      throw new Error(`Expected a customData object but got type: ${typeof customData}`);
-
-    const { error } = await this.supabase.rpc('merge_question_custom_data', {
-      p_question_id: id,
-      p_patch: customData
-    });
-    if (error) throw new Error(`updateQuestion: ${error.message}`);
-    return { type: 'success' as const };
-  }
-
-  /**
-   * Write one locale's lists of a question's locale-keyed custom data (`arguments`, `infoSections`, `terms`), keeping the other locales' lists.
-   * Uses the `merge_question_custom_data_locale` RPC function.
-   */
   async updateQuestionLocale({
     id,
     locale,
@@ -494,37 +265,24 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success' as const };
   }
 
-  /**
-   * Start an admin job: insert its `admin_jobs` row as `running`.
-   *
-   * The database admits one live job per project and feature, so a start while the feature has a live job is refused by the unique index and answers `undefined`. A live job whose task has stopped writing is set to `failed` before the row is inserted, so it does not hold the feature.
-   * @param options - The feature, the admin starting it and the election it is scoped to.
-   * @returns The new job, or `undefined` when a job of the feature is already live.
-   */
-  async startJobRecord({ jobType, author, electionId }: StartJobRecordOptions): Promise<JobInfo | undefined> {
+  /** The database's one-live-job index and its feature rule refuse the insert. A live row whose task has stopped writing is set to `failed` first, so it does not hold the feature. */
+  async startJobRecord({ jobType, electionId }: StartJobRecordOptions): Promise<StartJobOutcome> {
     const { data, error } = await this.scopedFrom('admin_jobs')
       .insert({
         job_id: crypto.randomUUID(),
         job_type: jobType,
-        author,
         election_id: electionId ?? null,
         end_status: 'running',
         start_time: new Date().toISOString()
       })
       .select(JOB_RECORD_COLUMNS)
       .single();
-    if (error && isRefusal(error, 'duplicate')) return undefined;
+    if (error && isRefusal(error, 'duplicate')) return { type: 'running' };
+    if (error && isRefusal(error, 'featureOff')) return { type: 'featureOff' };
     if (error) throw new Error(`startJobRecord: ${error.message}`);
-    return jobInfoFromRow(data);
+    return { type: 'success', job: jobInfoFromRow(data) };
   }
 
-  /**
-   * Write a live job's row, as the task running the job does about once a second and once more when the job ends.
-   *
-   * Only a live row (`running` or `aborting`) is written: a finished row, or one the stale rule has set to `failed`, is left as it is.
-   * @param options - The job and the columns to write.
-   * @returns The job's status after the write, `aborting` when an admin has asked it to stop, or `undefined` when the job is no longer live.
-   */
   async updateJobRecord({ jobId, data }: UpdateJobRecordOptions): Promise<JobStatus | undefined> {
     const { progress, messages, endStatus, input, output, metadata } = data;
     const { data: row, error } = await this.scopedFrom('admin_jobs')
@@ -544,11 +302,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return row ? toJobStatus(row.end_status) : undefined;
   }
 
-  /**
-   * List the project's live or ended jobs, newest first. The project's stale live jobs are first set to `failed`, so a job whose task has stopped is listed as ended.
-   * @param options - Which jobs to list.
-   * @returns The jobs, at most {@link JOB_LIST_LIMIT}.
-   */
+  /** The project's stale live rows are first set to `failed`. */
   async listJobRecords({ live, jobType, statuses, updatedAfter }: ListJobRecordsOptions): Promise<Array<JobInfo>> {
     const { error: staleError } = await this.supabase.rpc('fail_stale_admin_jobs', { p_project_id: this.projectId });
     if (staleError) throw new Error(`listJobRecords: ${staleError.message}`);
@@ -565,11 +319,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return data.map(jobInfoFromRow);
   }
 
-  /**
-   * Read one job of the project.
-   * @param jobId - The job's id.
-   * @returns The job, or `undefined` when the project has no such job.
-   */
   async getJobRecord(jobId: string): Promise<JobInfo | undefined> {
     const { error: staleError } = await this.supabase.rpc('fail_stale_admin_jobs', { p_project_id: this.projectId });
     if (staleError) throw new Error(`getJobRecord: ${staleError.message}`);
@@ -581,24 +330,14 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return data ? jobInfoFromRow(data) : undefined;
   }
 
-  /**
-   * Ask running jobs of the project to stop by setting them `aborting`. The task running each job reads this on its next write and stops at its next abort check.
-   * @param jobId - The job to stop, or none to stop every running job of the project.
-   * @returns The number of jobs asked to stop.
-   */
-  async requestJobAbort(jobId?: string): Promise<number> {
+  async stopJobs(jobId?: string): Promise<number> {
     let query = this.scopedFrom('admin_jobs').update({ end_status: 'aborting' }).eq('end_status', 'running');
     if (jobId) query = query.eq('job_id', jobId);
     const { data, error } = await query.select('job_id');
-    if (error) throw new Error(`requestJobAbort: ${error.message}`);
+    if (error) throw new Error(`stopJobs: ${error.message}`);
     return data.length;
   }
 
-  /**
-   * One page of the contestant list.
-   * @param options - The list query and the locale names are sorted in.
-   * @returns The page, or a refusal or a failure.
-   */
   async listContestants({
     tab,
     q,
@@ -616,11 +355,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return outcome.type === 'success' ? { type: 'success', page: outcome.result } : outcome;
   }
 
-  /**
-   * The ids of every contestant a search of the list finds, on every page, in one answer.
-   * @param search - The list query without its page.
-   * @returns The ids, or a refusal or a failure.
-   */
   async listContestantIds({
     tab,
     q,
@@ -633,11 +367,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     });
   }
 
-  /**
-   * Read what names each of the given entities, those of the project that the admin can see.
-   * @param type - The entities' type.
-   * @param ids - The entities.
-   */
   async listContestantNames(
     type: ServedEntityType,
     ids: ReadonlyArray<string>
@@ -672,12 +401,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { data: data?.map((row) => ({ ...row, first_name: null, last_name: null })), error };
   }
 
-  /**
-   * The support summary of an entity's accounts, invitations and history.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @returns The summary, `refused` with `not-found` for an entity that is not the project's, or a failure.
-   */
   async getContestantAccount(
     type: ServedEntityType,
     id: string
@@ -689,13 +412,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return outcome.type === 'success' ? { type: 'success', summary: outcome.result } : outcome;
   }
 
-  /**
-   * The full identifier of one account of the entity. The Edge Function records the reveal.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @param userId - The account.
-   * @returns `{ value }`, null when the account has none, or a refusal or a failure.
-   */
   async revealIdentifier(
     type: ServedEntityType,
     id: string,
@@ -708,15 +424,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     });
   }
 
-  /**
-   * Change the address of one account of the entity, and mail a notice to the old and the new address.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @param userId - The account.
-   * @param email - The new address.
-   * @returns The address now set and whether a notice failed, or `taken`, `placeholder`, `privileged` or `not-found`, or a failure.
-   */
-  async changeAddress(
+  async changeAccountEmail(
     type: ServedEntityType,
     id: string,
     userId: string,
@@ -738,13 +446,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
       : outcome;
   }
 
-  /**
-   * Mail a password reset or a sign-in link to an account of the entity, or a sign-in link to an open invitation of it.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @param target - The account or the invitation.
-   * @returns The mail sent, or `throttled`, `no-address`, `privileged` or `not-found`, or a failure.
-   */
   async sendLink(
     type: ServedEntityType,
     id: string,
@@ -753,13 +454,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return contestantAdminResult(this, 'send-link', ContestantLinkSentSchema, linkBody(type, id, target));
   }
 
-  /**
-   * Make the link {@link sendLink} would mail and return it instead, once. The link is as good as a password: it is returned only inside the `success` arm and is never logged here.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @param target - The account or the invitation.
-   * @returns The mail kind and the link, or the refusals of {@link sendLink}, or a failure.
-   */
+  /** The link is as good as a password: it is returned only inside the `success` arm and is never logged here. */
   async copyLink(
     type: ServedEntityType,
     id: string,
@@ -768,14 +463,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return contestantAdminResult(this, 'copy-link', ContestantLinkCopySchema, linkBody(type, id, target));
   }
 
-  /**
-   * Read an entity for the admin page, through the caller's own row-level security in this project.
-   *
-   * `version` is the row's `updated_at` exactly as PostgREST delivered it, never passed through `Date`, so the database compares it with the stored value unchanged.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @returns The entity, `not-found` when no row is visible, or a failure for a read error or a row out of shape.
-   */
   async getContestantEntity(type: ServedEntityType, id: string): Promise<AdminContestantEntityOutcome> {
     if (type === 'candidate') {
       const { data, error } = await this.scopedFrom('candidates')
@@ -797,80 +484,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     });
   }
 
-  /**
-   * Set columns of an entity as an administrator, while the row still holds the version the edit was made on.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @param changes - The columns to set; a column left out keeps its value.
-   * @param expectedVersion - The `updated_at` the entity was read with.
-   * @returns `saved` with the new version, `changed` when the row was written since it was read, `forbidden`, or a failure.
-   */
-  async updateEntity(
-    type: ServedEntityType,
-    id: string,
-    changes: AdminEntityChanges,
-    expectedVersion: string
-  ): Promise<AdminEntityUpdateOutcome> {
-    const { data, error } = await this.supabase.rpc('update_entity_properties', {
-      p_entity_type: type,
-      p_entity_id: id,
-      p_properties: mapRowToDb(changes) as Json,
-      p_expected_version: expectedVersion
-    });
-    if (error) {
-      if (isRefusal(error, 'rowChanged')) return { type: 'changed' };
-      reportRpcFailure('update_entity_properties', error.code);
-      if (isRefusal(error, 'forbidden')) return { type: 'forbidden' };
-      return { type: 'failure' };
-    }
-    const reply = AdminEntityUpdateReplySchema.safeParse(data);
-    if (!reply.success) return reportAnswerFailure('update_entity_properties', reply.error);
-    return { type: 'saved', version: reply.data.updated_at };
-  }
-
-  /**
-   * Upload a new image for an entity and set it, while the row still holds the version the edit was made on.
-   *
-   * The file goes through the shared upload helper, so its path is `<project>/<table>/<id>/<uuid>.<known-ext>`. When the write does not land, `changed` included, the uploaded file is removed, best effort, so no file is left that no row names.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @param file - The image file.
-   * @param expectedVersion - The `updated_at` the entity was read with. Never null: the database refuses a write without a version.
-   * @returns The {@link updateEntity} outcome, `storage-full` when the project's account has no room for the file, or a failure when the upload is refused for another reason.
-   */
-  async uploadEntityImage(
-    type: ServedEntityType,
-    id: string,
-    file: File,
-    expectedVersion: string
-  ): Promise<AdminEntityUploadOutcome> {
-    let path: string;
-    try {
-      path = await uploadEntityImageFile({
-        client: this.supabase,
-        projectId: this.projectId,
-        table: ADMIN_ENTITY_TABLES[type],
-        id,
-        file
-      });
-    } catch (e) {
-      if (e instanceof StorageFullError) return { type: 'storage-full' };
-      reportRpcFailure('storage.upload', undefined);
-      return { type: 'failure' };
-    }
-    const outcome = await this.updateEntity(type, id, { image: { path } }, expectedVersion);
-    if (outcome.type !== 'saved') await removeUploadedEntityImages(this.supabase, [path]);
-    return outcome;
-  }
-
-  /**
-   * Remove one user's editor grant on the entity. The user's account stays.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @param userId - The editor.
-   * @returns `success`, `not-found` when the user is no editor of the entity, `forbidden`, `invalid` or a failure.
-   */
-  async detachEditor(type: ServedEntityType, id: string, userId: string): Promise<AdminDetachOutcome> {
+  async detachAccount(type: ServedEntityType, id: string, userId: string): Promise<DetachAccountOutcome> {
     const { error } = await this.supabase.rpc('admin_detach_entity_editor', {
       p_entity_type: type,
       p_entity_id: id,
@@ -881,21 +495,12 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return rpcRefusalOf(error, ['notFound', 'forbidden', 'invalid']);
   }
 
-  /**
-   * Replace an unclaimed invitation of the entity, in the project this writer serves: an email invitation by one to the given or the same address, a code invitation by one with a new code.
-   * @param type - The entity type.
-   * @param id - The entity the invitation must be to.
-   * @param invitationId - The invitation.
-   * @param options.email - The new address of an email invitation.
-   * @param options.expiresAt - When the new invitation expires; never when absent.
-   * @returns The new invitation and its code, once, or `forbidden` (an invitation of another entity or project included), `invalid` or a failure.
-   */
   async replaceInvitation(
     type: ServedEntityType,
     id: string,
     invitationId: string,
     { email, expiresAt }: { email?: string; expiresAt?: string } = {}
-  ): Promise<AdminReplaceInvitationOutcome> {
+  ): Promise<ReplaceInvitationOutcome> {
     const { data, error } = await this.supabase.rpc('admin_replace_invitation', {
       p_project_id: this.projectId,
       p_entity_type: type,
@@ -913,20 +518,12 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success', invitationId: reply.data.invitation_id, code: reply.data.code };
   }
 
-  /**
-   * Invite an address to edit the entity. Nothing is mailed: {@link sendLink} mails the invitation's link.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @param email - The address.
-   * @param expiresAt - When the invitation expires; never when absent.
-   * @returns The invitation, `duplicate` when the address holds an unclaimed invitation to the entity, expired or not, `invalid` for an address no invitation can go to, `forbidden`, or a failure.
-   */
   async createInvitation(
     type: ServedEntityType,
     id: string,
     email: string,
     expiresAt?: string
-  ): Promise<AdminCreateInvitationOutcome> {
+  ): Promise<CreateInvitationOutcome> {
     const { data, error } = await this.supabase.rpc('admin_create_invitation', {
       p_entity_type: type,
       p_entity_id: id,
@@ -942,11 +539,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success', invitationId: reply.data.invitation_id };
   }
 
-  /**
-   * One page of the project's pending tasks, oldest first.
-   * @param query - The filters and the page.
-   * @returns The page, or a failure for an error, a refused read or a page out of shape.
-   */
   async listPendingTasks({ kind, election, q, page }: PendingTasksQuery): Promise<PendingTasksOutcome> {
     const { data, error } = await this.supabase.rpc('admin_pending_tasks', {
       p_project_id: this.projectId,
@@ -965,12 +557,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success', page: parsed.data };
   }
 
-  /**
-   * Apply a list of nomination actions. Each action is written on its own, so its result is its own; versions are passed exactly as they were read.
-   * @param actions - The actions, 1 to 1000.
-   * @returns `success` with one result per action, or `forbidden`, `invalid` or a failure for the whole call.
-   */
-  async nominationActions(actions: Array<NominationAction>): Promise<NominationActionsOutcome> {
+  async applyNominationActions(actions: Array<NominationAction>): Promise<ApplyNominationActionsOutcome> {
     const { data, error } = await this.supabase.rpc('admin_nomination_actions', {
       p_project_id: this.projectId,
       p_actions: actions as Array<Json>
@@ -989,13 +576,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success', batchId: reply.data.batch_id, results };
   }
 
-  /**
-   * Mail the request outcomes a call of {@link nominationActions} recorded under its batch. The resolution stands whether or not a mail goes out.
-   *
-   * One call of the function mails the notices of a limited number of contestants and answers `more` while others remain, so the call is repeated until none do. Each call claims the notices it mails, so every repetition makes progress.
-   * @param batchId - The batch the call answered.
-   * @returns The counts of mails accepted and failed over every call, or a failure when a call fails.
-   */
+  /** One call of the function mails the notices of a limited number of contestants and answers `more` while others remain, so the call is repeated until none do. Each call claims the notices it mails, so every repetition makes progress. */
   async notifyOutcome(batchId: string): Promise<NotifyOutcome> {
     let mailed = 0;
     let failed = 0;
@@ -1011,12 +592,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     }
   }
 
-  /**
-   * The nominations of one entity, each with its parent's status, for the admin panel.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @returns The nominations, `not-found`, or a failure.
-   */
   async getNominationPanel(
     type: EntityType,
     id: string
@@ -1036,11 +611,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success', nominations: parsed.data };
   }
 
-  /**
-   * The project's parties or alliances, by id and name, for a link or merge choice.
-   * @param kind - `organization` for parties, `alliance` for alliances.
-   * @returns The entities, or a failure.
-   */
   async listParentEntities(kind: 'organization' | 'alliance'): Promise<ParentEntitiesOutcome> {
     const table = kind === 'organization' ? 'organizations' : 'alliances';
     const { data, error } =
@@ -1056,12 +626,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success', entities: parsed.data };
   }
 
-  /**
-   * Read every category and every question of the project, drafts included, from the tables on the admin's own session under row-level security. Each table is in its stored order: `sort_order` with unset last, then `id`.
-   *
-   * `updated_at` is the version every write of the row carries, exactly as PostgREST delivered it, never passed through `Date`.
-   * @returns Both tables' rows, or a failure for a read error or any row out of shape.
-   */
   async listQuestionsAndCategories(): Promise<QuestionsAndCategoriesOutcome> {
     let categories: QuestionCategoriesOutcome;
     let questionRows: Array<unknown>;
@@ -1080,10 +644,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success', categories: categories.categories, questions: questions.data };
   }
 
-  /**
-   * Read how many candidates and organizations answered each question of the project, through `admin_question_answer_counts` on the admin's own session. The project is this adapter's, never a caller's.
-   * @returns The counts keyed by question id, or a failure for an error, no answer or a row out of shape.
-   */
   async getQuestionAnswerCounts(): Promise<AnswerCountsOutcome> {
     const { data, error } = await this.supabase.rpc('admin_question_answer_counts', { p_project_id: this.projectId });
     if (error || data === null) {
@@ -1098,12 +658,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success', counts };
   }
 
-  /**
-   * Read every category and every question of the project, drafts included, with every column an export or an import maps, on the admin's own session under row-level security. Each table is in its stored order: `sort_order` with unset last, then `id`.
-   *
-   * The image column is read only to be counted: each row is answered without it, because the interchange format does not carry images. `updated_at` is the row version an import carries, exactly as PostgREST delivered it, never passed through `Date`.
-   * @returns Both tables' rows without their images and the number of rows with an image, or a failure for a read error or any row out of shape.
-   */
+  /** The image column is read only to be counted. */
   async listQuestionInterchangeRows(): Promise<QuestionInterchangeRowsOutcome> {
     let categoryRows: Array<unknown>;
     let questionRows: Array<unknown>;
@@ -1133,10 +688,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     };
   }
 
-  /**
-   * Read the id and external id of every election and every constituency of the project, on the admin's own session under row-level security, for mapping scope lists between uuids and external ids.
-   * @returns Both tables' rows, or a failure for a read error or any row out of shape.
-   */
   async listScopeExternalIds(): Promise<ScopeExternalIdsOutcome> {
     let electionRows: Array<unknown>;
     let constituencyRows: Array<unknown>;
@@ -1162,10 +713,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success', elections: elections.data, constituencies: constituencies.data };
   }
 
-  /**
-   * Read the name of this adapter's project, which an export names its file after, on the admin's own session. The project row is read by the adapter's own project id, never a caller's.
-   * @returns The name, or null when the row cannot be read or has no usable name.
-   */
   async getProjectName(): Promise<string | null> {
     try {
       const { data, error } = await this.supabase
@@ -1185,11 +732,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     }
   }
 
-  /**
-   * Ask the database whether every stored answer of each given question still fits the type, choices and custom data it would have, through the read-only `admin_question_answers_fit` on the admin's own session. The project is this adapter's, never a caller's. Nothing is written and no row is locked.
-   * @param items - The questions by external id, each with only the keys that change.
-   * @returns The verdicts by external id, or a failure, reported by its SQLSTATE alone.
-   */
   async questionAnswersFit(items: ReadonlyArray<AnswersFitItem>): Promise<AnswersFitOutcome> {
     let response: { data: unknown; error: { code?: string } | null };
     try {
@@ -1213,25 +755,20 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     };
   }
 
-  /**
-   * Commit an import in one transaction through `admin_import_questions`, on the admin's own session. The project is this adapter's, never a caller's: the function stamps it on every item, locks the rows the versions name and refuses the whole import when any of them differs.
-   *
-   * The versions are the `updated_at` strings exactly as PostgREST delivered them, never passed through `Date`, so the database compares them at full precision; a created external id carries `null`.
-   * @param items - The categories and questions to write, categories first, referencing rows only by external id.
-   * @param versions - The version of every row the import touches.
-   * @returns `imported` with the created and updated counts; `changed` (OV007); `answersInvalidated` (OV012); `forbidden` (42501); `invalid` (P0001, 23514, 22023); or a failure for any other code, a thrown call or an answer out of shape. Only the SQLSTATE is logged.
-   */
   async importQuestions(
     items: ImportCommit['items'],
-    versions: ReadonlyArray<ImportRowVersion>
+    versions: ReadonlyArray<ImportRowVersion>,
+    { confirmed = false }: { confirmed?: boolean } = {}
   ): Promise<ImportQuestionsOutcome> {
     let response: { data: unknown; error: { code?: string } | null };
     try {
-      response = await this.supabase.rpc('admin_import_questions', {
+      const write = this.supabase.rpc('admin_import_questions', {
         p_project_id: this.projectId,
         p_data: items as Json,
         p_versions: [...versions] as Json
       });
+      if (confirmed) write.setHeader(...CONFIRM_ANSWER_CHANGE);
+      response = await write;
     } catch {
       reportRpcFailure('admin_import_questions', 'threw');
       return { type: 'failure' };
@@ -1239,7 +776,13 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     const { data, error } = response;
     if (error) {
       reportRpcFailure('admin_import_questions', error.code);
-      return questionWriteRefusalOf(error, ['rowChanged', 'answersInvalidated', 'forbidden']);
+      return questionWriteRefusalOf(error, [
+        'rowChanged',
+        'answersInvalidated',
+        'unconfirmed',
+        'incomplete',
+        'forbidden'
+      ]);
     }
     const parsed = QuestionImportResultSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('admin_import_questions', parsed.error);
@@ -1251,13 +794,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     };
   }
 
-  /**
-   * Read one question of the project, draft or not, with the columns the editor writes and its category, on the admin's own session under row-level security.
-   *
-   * `updated_at` is the version every write of the row carries, exactly as PostgREST delivered it, never passed through `Date`.
-   * @param id - The question.
-   * @returns The question and its category, `not-found`, or a failure for a read error or a row out of shape.
-   */
   async getQuestion(id: string): Promise<QuestionReadOutcome> {
     const { data, error } = await this.scopedFrom('questions')
       .select(ADMIN_QUESTION_EDITOR_COLUMNS)
@@ -1279,13 +815,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success', question: question.data, category: category.category };
   }
 
-  /**
-   * Read one category of the project, draft or not, with every question in it in the list's order, on the admin's own session under row-level security.
-   *
-   * `updated_at` is the version every write of the row carries, exactly as PostgREST delivered it, never passed through `Date`.
-   * @param id - The category.
-   * @returns The category and its questions, `not-found`, or a failure for a read error or a row out of shape.
-   */
   async getQuestionCategory(id: string): Promise<QuestionCategoryReadOutcome> {
     const category = await this.#readCategory(id);
     if (category.type !== 'success') return category;
@@ -1301,43 +830,24 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success', category: category.category, questions: questions.data };
   }
 
-  /**
-   * Publish or unpublish a question, while the row still holds the version it was read with, on the admin's own session under row-level security.
-   * @param id - The question.
-   * @param draft - Whether the question is a draft afterwards.
-   * @param expectedVersion - The `updated_at` the question was read with.
-   * @returns `saved` with the new version, `changed` (OV007) when the row was written since it was read, `forbidden` (42501), or a failure.
-   */
-  async setQuestionDraft(id: string, draft: boolean, expectedVersion: string): Promise<VersionedWriteOutcome> {
+  async setQuestionDraft(id: string, draft: boolean, expectedVersion: string): Promise<ContentWriteOutcome> {
     const { data, error } = await this.scopedFrom('questions')
       .update({ draft, updated_at: expectedVersion })
       .eq('id', id)
       .select('updated_at')
       .maybeSingle();
-    return versionedWriteOutcome('questions.update', error, data);
+    return contentWriteOutcome('questions.update', error, data);
   }
 
-  /**
-   * Publish or unpublish a question category, while the row still holds the version it was read with, on the admin's own session under row-level security. Its questions keep their own draft flags.
-   * @param id - The category.
-   * @param draft - Whether the category is a draft afterwards.
-   * @param expectedVersion - The `updated_at` the category was read with.
-   * @returns `saved` with the new version, `changed` (OV007) when the row was written since it was read, `forbidden` (42501), or a failure.
-   */
-  async setCategoryDraft(id: string, draft: boolean, expectedVersion: string): Promise<VersionedWriteOutcome> {
+  async setQuestionCategoryDraft(id: string, draft: boolean, expectedVersion: string): Promise<ContentWriteOutcome> {
     const { data, error } = await this.scopedFrom('question_categories')
       .update({ draft, updated_at: expectedVersion })
       .eq('id', id)
       .select('updated_at')
       .maybeSingle();
-    return versionedWriteOutcome('question_categories.update', error, data);
+    return contentWriteOutcome('question_categories.update', error, data);
   }
 
-  /**
-   * Create a question category in the project on the admin's own session under row-level security: a draft, placed after every stored category (see {@link nextSortOrder}), with a generated external id that is generated again once if it collides.
-   * @param fields - The category's editable columns.
-   * @returns The new category's id, `forbidden` (42501), or a failure, a second collision and a failed key read or keying write included.
-   */
   async createQuestionCategory(fields: QuestionCategoryFields): Promise<CreateCategoryOutcome> {
     const next = await this.nextSortOrder(null);
     if (next.type === 'failure') return next;
@@ -1354,35 +864,27 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
       if (!error) return { type: 'created', id: data.id };
       reportRpcFailure('question_categories.insert', error.code);
       if (isRefusal(error, 'duplicate')) continue;
-      return rpcRefusalOf(error, ['forbidden']);
+      return questionWriteRefusalOf(error, ['forbidden']);
     }
     return { type: 'failure' };
   }
 
-  /**
-   * Set editable columns of a question category, while the row still holds the version it was read with, on the admin's own session under row-level security. Only the keys present are written, and only the columns of {@link QuestionCategoryFields}.
-   * @param id - The category.
-   * @param changes - The columns to set; a column left out keeps its value.
-   * @param expectedVersion - The `updated_at` the category was read with.
-   * @returns `saved` with the new version, `changed` (OV007) when the row was written since it was read, `forbidden` (42501), or a failure.
-   */
-  async updateQuestionCategory(
+  /** Only the columns of {@link QUESTION_CATEGORY_FIELD_KEYS} are written. */
+  async saveQuestionCategory(
     id: string,
     changes: Partial<QuestionCategoryFields>,
-    expectedVersion: string
-  ): Promise<VersionedWriteOutcome> {
-    const { data, error } = await this.scopedFrom('question_categories')
+    expectedVersion: string,
+    { confirmed = false }: { confirmed?: boolean } = {}
+  ): Promise<ContentWriteOutcome> {
+    const write = this.scopedFrom('question_categories')
       .update({ ...pickFields(QUESTION_CATEGORY_FIELD_KEYS, changes), updated_at: expectedVersion })
       .eq('id', id)
-      .select('updated_at')
-      .maybeSingle();
-    return versionedWriteOutcome('question_categories.update', error, data);
+      .select('updated_at');
+    if (confirmed) write.setHeader(...CONFIRM_ANSWER_CHANGE);
+    const { data, error } = await write.maybeSingle();
+    return contentWriteOutcome('question_categories.update', error, data);
   }
 
-  /**
-   * Read every category of the project, drafts included, in their stored order, on the admin's own session under row-level security.
-   * @returns The categories, or a failure for a read error or a row out of shape.
-   */
   async listQuestionCategories(): Promise<QuestionCategoriesOutcome> {
     let rows: Array<unknown>;
     try {
@@ -1400,13 +902,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success', categories: categories.data };
   }
 
-  /**
-   * The order key that places a new row after every sibling, on the admin's own session under row-level security: after every question of a category, or after every category of the project.
-   *
-   * Every reader orders a row without a key after every keyed one, so no key alone places a row after such a row. When the list holds a row without a key, its rows without one are therefore first given keys that keep the stored order, through `admin_reorder_questions`, and the key is placed after the highest key then stored.
-   * @param categoryId - The category whose questions are the siblings, or `null` for the project's categories.
-   * @returns The key, or a failure for a read error, a refused keying write or no key left above the highest one, which is reported.
-   */
+  /** Every reader orders a row without a key after every keyed one, so no key alone places a row after such a row. When the list holds a row without a key, its rows without one are therefore first given keys that keep the stored order, and the key is placed after the highest key then stored. */
   async nextSortOrder(categoryId: string | null): Promise<NextSortOrderOutcome> {
     const table = categoryId === null ? 'question_categories' : 'questions';
     const { data, error } =
@@ -1473,11 +969,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'failure' };
   }
 
-  /**
-   * Create a question in the project on the admin's own session under row-level security: a draft, placed after every question of its category (see {@link nextSortOrder}), with a generated external id that is generated again once if it collides. Only the columns of {@link QUESTION_FIELD_KEYS} are taken from `fields`.
-   * @param fields - The question's editable columns; `category_id` and `type` are required.
-   * @returns The new question's id; `forbidden` (42501); `invalid` for no category or type or a value the database does not take; or a failure, a second collision and a failed key read included.
-   */
+  /** Only the columns of {@link QUESTION_FIELD_KEYS} are taken from `fields`. */
   async createQuestion(fields: AdminQuestionFields): Promise<CreateQuestionOutcome> {
     const { category_id: categoryId, type } = fields;
     if (!categoryId || !type) return { type: 'invalid' };
@@ -1503,20 +995,22 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'failure' };
   }
 
-  /**
-   * Set editable columns of a question, while the row still holds the version it was read with, on the admin's own session under row-level security. Only the keys present are written, and only the columns of {@link QUESTION_FIELD_KEYS}; the draft flag, the external id and the id never are. The version is sent exactly as it was read.
-   * @param id - The question.
-   * @param changes - The columns to set; a column left out keeps its value.
-   * @param expectedVersion - The `updated_at` the question was read with.
-   * @returns `saved` with the new version; `changed` (OV007); `answersInvalidated` (OV012); `forbidden` (42501); `invalid` (P0001, 23514, 22023); `not-found` when no row was updated; or a failure for any other code.
-   */
-  async saveQuestion(id: string, changes: AdminQuestionFields, expectedVersion: string): Promise<SaveQuestionOutcome> {
-    const { data, error } = await this.scopedFrom('questions')
+  /** Only the columns of {@link QUESTION_FIELD_KEYS} are written. */
+  async saveQuestion(
+    id: string,
+    changes: AdminQuestionFields,
+    expectedVersion: string,
+    { confirmed = false }: { confirmed?: boolean } = {}
+  ): Promise<SaveQuestionOutcome> {
+    const write = this.scopedFrom('questions')
       .update({ ...questionColumns(changes), updated_at: expectedVersion })
       .eq('id', id)
-      .select('updated_at')
-      .maybeSingle();
+      .select('updated_at');
+    if (confirmed) write.setHeader(...CONFIRM_ANSWER_CHANGE);
+    const { data, error } = await write.maybeSingle();
     if (error) {
+      const policy = contentPolicyRefusalOf(error);
+      if (policy) return policy;
       const refusal = questionWriteRefusalOf(error, ['rowChanged', 'answersInvalidated', 'forbidden']);
       if (refusal.type !== 'changed') reportRpcFailure('questions.update', error.code);
       return refusal;
@@ -1525,11 +1019,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'saved', version: data.updated_at };
   }
 
-  /**
-   * Delete a question of the project on the admin's own session under row-level security. The answers to it go with it.
-   * @param id - The question.
-   * @returns `deleted`, `not-found` when no such question is visible, `forbidden` (42501), or a failure.
-   */
   async deleteQuestion(id: string): Promise<DeleteOutcome> {
     const { data, error } = await this.scopedFrom('questions').delete().eq('id', id).select('id');
     if (error) {
@@ -1539,11 +1028,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return data.length > 0 ? { type: 'deleted' } : { type: 'not-found' };
   }
 
-  /**
-   * Delete a question category of the project on the admin's own session under row-level security. A category that still holds questions is refused by the database.
-   * @param id - The category.
-   * @returns `deleted`, `inUse` (23503) while questions belong to it, `not-found` when no such category is visible, `forbidden` (42501), or a failure.
-   */
   async deleteQuestionCategory(id: string): Promise<DeleteCategoryOutcome> {
     const { data, error } = await this.scopedFrom('question_categories').delete().eq('id', id).select('id');
     if (error) {
@@ -1554,16 +1038,8 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return data.length > 0 ? { type: 'deleted' } : { type: 'not-found' };
   }
 
-  /**
-   * Store a new order of the project's categories and of every category's questions through `admin_reorder_questions`, on the admin's own session. The project is this adapter's, never a caller's.
-   *
-   * The stored keys are read first, and each sibling list -- the categories, and each category's questions -- is diffed with `orderKeyMoves`, so only the rows that move are sent a new key. A list whose ids differ from the stored ones is sent without keys, and the function refuses the call as stale. On a stale refusal the keys are read and diffed again and the call is made once more, so an order built from a view whose set is unchanged still lands after a concurrent reorder.
-   *
-   * The order is written in one transaction and refused whole: a refusal leaves the stored order as it was.
-   * @param order - Every category of the project in its new order, each with every one of its questions' ids in their new order.
-   * @returns `saved`; `stale` (OV013) when the order does not name exactly the stored categories and questions, or its keys no longer give that order, twice; `forbidden` (42501); `invalid` (22023) for a payload the function does not take; or a failure for a failed key read or any other error, which is reported.
-   */
-  async reorderQuestions(order: QuestionReorderPayload): Promise<AdminReorderOutcome> {
+  /** The stored keys are read first, and each sibling list (the categories, and each category's questions) is diffed with `orderKeyMoves`, so only the rows that move are sent a new key. A list whose ids differ from the stored ones is sent without keys, and the function refuses the call as stale. On a stale refusal the keys are read and diffed again and the call is made once more. */
+  async reorderQuestions(order: QuestionReorderPayload): Promise<ReorderQuestionsOutcome> {
     let error: { code?: string } | null = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       const stored = await this.#readOrderKeys();
@@ -1653,12 +1129,6 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'success', category: category.data };
   }
 
-  /**
-   * Read the project's stored customization: its settings row's `customization` and `updated_at`, through the caller's own client.
-   *
-   * The column is returned unvalidated: a member the read side would drop is still shown to the editor, who can then correct or reset it. A column that is not an object is answered as an empty customization.
-   * @returns The customization and its version, null when the project has no settings row, or a failure.
-   */
   async getStoredCustomization(): Promise<CustomizationReadOutcome> {
     const { data, error } = await this.scopedFrom('app_settings').select('customization, updated_at').maybeSingle();
     if (error) {
@@ -1673,16 +1143,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     };
   }
 
-  /**
-   * Write the project's customization, while its settings row still holds the version the edit was made on.
-   *
-   * The update is filtered by the project and by `updated_at`, so a row written since it was read matches nothing and is never overwritten. Row-level security refuses an update silently as well, by matching no row, so when nothing matched the caller's `project.edit_app_settings` is asked through `user_can` to tell a concurrent edit (`changed`) from a refusal (`forbidden`). With no version the project has no row yet and one is inserted: a row inserted meanwhile answers `changed`, a refusal `forbidden`.
-   *
-   * A failure is logged by the call and its SQLSTATE alone, never the customization.
-   * @param customization - The whole customization to store, already validated.
-   * @param expectedVersion - The `updated_at` the customization was read with, or null when it was read with no row.
-   * @returns The outcome, `saved` carrying the row's new version.
-   */
+  /** The update is filtered by the project and by `updated_at`, so a row written since it was read matches nothing and is never overwritten. Row-level security refuses an update silently as well, by matching no row, so when nothing matched the caller's `project.edit_app_settings` is asked through `user_can` to tell a concurrent edit (`changed`) from a refusal (`forbidden`). With no version the project has no row yet and one is inserted: a row inserted meanwhile answers `changed`, a refusal `forbidden`. */
   async saveCustomization(
     customization: StoredCustomization,
     expectedVersion: string | null
@@ -1705,16 +1166,7 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return versionedWriteOutcome('app_settings.update', error, row ?? null);
   }
 
-  /**
-   * Store one branding file in `public-assets`, never overwriting an object already there.
-   *
-   * The path is built by the caller; this method only refuses one that is not a file directly under this project's branding prefix, `<project>/project/branding/`.
-   * @param object.path - The object path, `<project>/project/branding/<uuid>.<ext>`.
-   * @param object.bytes - The file's bytes.
-   * @param object.contentType - The content type the file is served with.
-   * @returns The stored path, `storage-full` when the project's account has no room for the file, or a failure, logged by kind alone, when Storage refuses the upload for another reason.
-   * @throws When the path is not a file directly under this project's branding prefix.
-   */
+  /** The path is built by the caller; this method only refuses one that is not a file directly under the branding prefix. */
   async uploadBrandingObject({
     path,
     bytes,
@@ -1739,12 +1191,10 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter {
     return { type: 'failure' };
   }
 
-  /**
-   * Remove branding files no longer referenced, best effort, in one call.
-   *
-   * Only the paths of files directly under this project's branding prefix are removed; any other path is ignored. A failure is logged with a fixed message and never thrown: the save it follows has already landed.
-   * @param paths - The object paths to remove.
-   */
+  brandingObjectUrl(path: string): string {
+    return toPublicAssetUrl(path, constants.PUBLIC_SUPABASE_URL);
+  }
+
   async removeBrandingObjects(paths: ReadonlyArray<string>): Promise<void> {
     await removePublicAssets({
       client: this.supabase,
@@ -1868,7 +1318,7 @@ function questionColumns(fields: AdminQuestionFields): Omit<TablesUpdate<'questi
   };
 }
 
-/** {@link rpcRefusalOf} for a question write, which answers `invalid` for a value the database does not take. */
+/** {@link rpcRefusalOf} for a write of a question or a category, which answers `invalid` for a value the database does not take. */
 function questionWriteRefusalOf<TKey extends OutcomeRefusalKey>(
   error: { code?: string },
   accepted: ReadonlyArray<TKey>

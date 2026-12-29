@@ -135,7 +135,14 @@
       "name": "CONNECTED_PROGRAMS",
       "source": "value",
       "required": false,
-      "description": "Set to true to serve the Admin App page on which an administrator allows another program to act for them, and to let the /api/ext endpoints accept such a program's token; it needs the OAuth server of the Supabase project. While it is not true, a program allowed earlier still reaches Supabase's own API: remove the programs before switching this off, and switch the OAuth server off too."
+      "description": "Set to true to serve the Admin App page on which an administrator allows another program to act for them, and to let the /api/ext endpoints accept such a program's token; it needs the OAuth server of the Supabase project. CONNECTED_PROGRAMS_SECRET must then be in the parameter store and its hash in the database."
+    },
+    {
+      "name": "CONNECTED_PROGRAMS_SECRET",
+      "source": "parameter",
+      "required": false,
+      "switched_on_by": "CONNECTED_PROGRAMS",
+      "description": "The secret with which the server proves to the database that a connected program's request comes through it; the database refuses every other request of a program. At least 32 random bytes; infra/scripts/bootstrap-deployment.sql stores its SHA-256 from the same variable."
     },
     {
       "name": "PUBLIC_IDENTITY_PROVIDER_TYPE",

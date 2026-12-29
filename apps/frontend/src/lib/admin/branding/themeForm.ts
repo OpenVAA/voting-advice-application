@@ -1,7 +1,7 @@
 /**
  * The colour form of the Admin App's branding editor, mapped to and from a {@link ThemeInput}.
  *
- * The browser builds the input it previews from the form's field state, and the form action builds the input it validates from the posted fields, both through {@link themeInputFromFields}, so the two cannot disagree on what a form means.
+ * The browser builds the input it previews from the form's field state, and `ColorForm` builds the input it sends from the fields sent, both through {@link themeInputFromFields}, so the two cannot disagree on what a form means.
  */
 
 import { DERIVED_KEYS, HexColorSchema, staticSettings, THEME_INPUT_KEYS } from '@openvaa/app-shared';

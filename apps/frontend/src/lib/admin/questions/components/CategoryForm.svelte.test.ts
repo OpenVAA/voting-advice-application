@@ -6,6 +6,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type * as AppShared from '@openvaa/app-shared';
 import type { AdminQuestionCategoryRow } from '@openvaa/app-shared';
 import type { CategoryFormProps } from './CategoryForm.type';
@@ -32,22 +33,18 @@ const mocks = vi.hoisted(() => ({
   goto: vi.fn(async (_url: unknown) => undefined),
   /** The callbacks the form registered with `beforeNavigate`. */
   navigationGuards: [] as Array<(navigation: unknown) => void>,
-  /** The enhance callback of the form, and the form. */
-  enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
+  runCommand: vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined)
 }));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({ ...context, commands: fakeAdminCommands(mocks.runCommand) })
+}));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
 vi.mock('$app/navigation', () => ({
   beforeNavigate: (guard: (navigation: unknown) => void) => mocks.navigationGuards.push(guard),
   goto: mocks.goto,
   refreshAll: mocks.refreshAll
-}));
-vi.mock('$app/forms', () => ({
-  enhance: (form: HTMLFormElement, submit: (input: unknown) => unknown) => {
-    mocks.enhanced.push({ form, submit });
-    return { destroy: () => undefined };
-  }
 }));
 
 const LOCALES = ['en', 'fi', 'sv'];
@@ -114,7 +111,7 @@ afterAll(() => {
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
-  mocks.enhanced.length = 0;
+  mocks.runCommand.mockClear();
   mocks.navigationGuards.length = 0;
   mocks.refreshAll.mockClear();
   mocks.goto.mockClear();
@@ -155,19 +152,14 @@ async function settle(): Promise<void> {
   flushSync();
 }
 
-/** Submit the form through its enhance callback; answers whether it was cancelled, and the callback it returned. */
-async function submit(): Promise<{
-  cancelled: boolean;
-  after?: (input: { update: () => Promise<void>; result: { type: string } }) => unknown;
-}> {
-  const entry = mocks.enhanced.at(-1)!;
-  let cancelled = false;
-  const after = (await entry.submit({
-    cancel: () => (cancelled = true),
-    formElement: entry.form,
-    formData: new FormData(entry.form)
-  })) as ((input: { update: () => Promise<void>; result: { type: string } }) => unknown) | undefined;
-  return { cancelled, after };
+/** Submit the form of the page's last editor; answers what its Command was given, or nothing when the form stopped the submit. */
+async function submit(): Promise<Record<string, unknown> | undefined> {
+  mocks.runCommand.mockClear();
+  [...document.querySelectorAll('form[data-testid="admin-question-category-form"]')]
+    .at(-1)!
+    .dispatchEvent(new SubmitEvent('submit', { cancelable: true, bubbles: true }));
+  await settle();
+  return mocks.runCommand.mock.calls[0]?.[1] as Record<string, unknown> | undefined;
 }
 
 function row(root: ParentNode): HTMLElement {
@@ -199,8 +191,6 @@ describe('CategoryForm', () => {
   it('for a new category: the names in every project locale, Opinion by default, the scope groups, no external id', async () => {
     const target = render();
     const form = target.querySelector('form')!;
-    expect(form.getAttribute('method')?.toUpperCase()).toBe('POST');
-    expect(form.getAttribute('action')).toBe('?/save');
     expect([...form.querySelectorAll('h2')].map((heading) => heading.textContent?.trim())).toEqual([
       `${Q}.category.sections.names`,
       `${Q}.category.sections.scope`
@@ -227,7 +217,6 @@ describe('CategoryForm', () => {
       ['candidate', 'organization']
     );
     expect(byTestId(target, 'admin-question-category-external-id')).toBeNull();
-    expect(target.querySelector('input[name="expectedVersion"]')).toBeNull();
     const save = byTestId(target, 'admin-question-category-save')!;
     expect(save.textContent?.trim()).toBe(`${Q}.category.save`);
     expect(save.getAttribute('type')).toBe('submit');
@@ -245,7 +234,6 @@ describe('CategoryForm', () => {
     expect(externalId.value).toBe('category-abcdefghij');
     expect(externalId.readOnly).toBe(true);
     expect(externalId.name).toBe('');
-    expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(VERSION);
     function checked(name: string): Array<string> {
       return [...target.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)]
         .filter((box) => box.checked)
@@ -313,7 +301,7 @@ describe('CategoryForm', () => {
     expect(banner.getAttribute('role')).toBe('alert');
     expect(banner.textContent).toContain('adminApp.components.editorForm.conflict');
     expect(byTestId(target, 'admin-question-category-save')?.textContent?.trim()).toBe(`${Q}.category.saveAgain`);
-    expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(NEWER);
+    expect(await submit()).toMatchObject({ expectedVersion: NEWER });
     expect(input(target, 'admin-question-category-name-en').value).toBe('Economy');
     const reload = byTestId(banner, 'admin-question-category-reload')!;
     expect(reload.textContent?.trim()).toBe('adminApp.components.editorForm.reload');
@@ -340,20 +328,19 @@ describe('CategoryForm', () => {
   });
 
   it('submits without asking when the type is unchanged, keeping the inputs', async () => {
-    render({ mode: 'edit', category: CATEGORY, answerTotal: 4 });
-    const update = vi.fn(async () => undefined);
-    const { cancelled, after } = await submit();
-    expect(cancelled).toBe(false);
-    await after?.({ update, result: { type: 'failure' } });
-    expect(update).toHaveBeenCalledWith({ reset: false });
+    const target = render({ mode: 'edit', category: CATEGORY, answerTotal: 4 });
+    const name = input(target, 'admin-question-category-name-en');
+    await typeInto(name, 'Economy and work');
+    mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 400, data: { type: 'malformed' } });
+    expect(await submit()).toMatchObject({ id: CATEGORY.id, expectedVersion: VERSION, confirmed: false });
+    expect(name.value).toBe('Economy and work');
   });
 
   it('asks before changing the type of an answered category, naming the total; Cancel sends nothing, Change type submits', async () => {
     const target = render({ mode: 'edit', category: CATEGORY, answerTotal: 4 });
     target.querySelector<HTMLInputElement>('input[value="info"]')!.click();
     flushSync();
-    const first = await submit();
-    expect(first.cancelled).toBe(true);
+    expect(await submit()).toBeUndefined();
     await settle();
     const dialog = openDialog();
     expect(dialog?.textContent).toContain(`${Q}.category.typeChangeTitle{"category":"Economy"}`);
@@ -370,18 +357,13 @@ describe('CategoryForm', () => {
     expect(openDialog()).toBeUndefined();
     expect(requestSubmit).not.toHaveBeenCalled();
 
-    expect((await submit()).cancelled).toBe(true);
+    expect(await submit()).toBeUndefined();
     await settle();
     byTestId(openDialog()!, 'admin-question-category-type-change-confirm')!.click();
     await settle();
     expect(requestSubmit).toHaveBeenCalledTimes(1);
-    const form = mocks.enhanced.at(-1)!.form;
-    expect(new FormData(form).get('saveConfirmed')).toBe('true');
-    const second = await submit();
-    expect(second.cancelled).toBe(false);
-    await settle();
-    expect(new FormData(form).get('saveConfirmed')).toBeNull();
-    expect((await submit()).cancelled).toBe(true);
+    expect(await submit()).toMatchObject({ confirmed: true });
+    expect(await submit()).toBeUndefined();
   });
 
   it("opens the confirmation when the server asks for it, naming the server's total, and posts confirmed", async () => {
@@ -392,7 +374,7 @@ describe('CategoryForm', () => {
     byTestId(dialog!, 'admin-question-category-type-change-confirm')!.click();
     await settle();
     expect(requestSubmit).toHaveBeenCalledTimes(1);
-    expect(new FormData(mocks.enhanced.at(-1)!.form).get('saveConfirmed')).toBe('true');
+    expect(await submit()).toMatchObject({ confirmed: true });
   });
 
   it('says what a published category, and the questions in it, lack when a save would leave it not ready', async () => {
@@ -422,7 +404,7 @@ describe('CategoryForm', () => {
     const target = render({ mode: 'edit', category: CATEGORY, answerTotal: null });
     target.querySelector<HTMLInputElement>('input[value="info"]')!.click();
     flushSync();
-    expect((await submit()).cancelled).toBe(true);
+    expect(await submit()).toBeUndefined();
     await settle();
     expect(openDialog()?.textContent).toContain(`${Q}.category.typeChangeBodyUnknown`);
   });
@@ -431,11 +413,11 @@ describe('CategoryForm', () => {
     const edit = render({ mode: 'edit', category: CATEGORY, answerTotal: 0 });
     edit.querySelector<HTMLInputElement>('input[value="info"]')!.click();
     flushSync();
-    expect((await submit()).cancelled).toBe(false);
+    expect(await submit()).toBeDefined();
     const created = render();
     created.querySelector<HTMLInputElement>('input[value="info"]')!.click();
     flushSync();
-    expect((await submit()).cancelled).toBe(false);
+    expect(await submit()).toBeDefined();
   });
 });
 
@@ -601,8 +583,8 @@ describe('CategoryForm — leave guard', () => {
     const cancelled = vi.fn();
     hold({ type: 'link', to: { url: away }, cancel: cancelled });
     await typeInto(input(target, 'admin-question-category-name-en'), 'Economy and work');
-    const { cancelled: stopped } = await submit();
-    expect(stopped).toBe(false);
+    mocks.runCommand.mockReturnValueOnce(new Promise(() => undefined));
+    expect(await submit()).toBeDefined();
     hold({ type: 'goto', to: { url: away }, cancel: cancelled });
     expect(cancelled).not.toHaveBeenCalled();
     expect(openDialog()).toBeUndefined();

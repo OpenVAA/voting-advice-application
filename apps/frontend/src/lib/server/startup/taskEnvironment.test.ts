@@ -1,5 +1,5 @@
 /**
- * Specification for the frontend task's environment list, `infra/modules/frontend-service/task-environment.json`: one entry per variable, each with a unique name, a source of `value` (set by the root) or `parameter` (read from the parameter store), a boolean `required` and a non-empty description. An entry of bank authentication also carries `identity_providers`, a non-empty list of the provider types that need it, and is never required: the task receives it only from a root whose `identity_provider_type` is one of them. An entry of one project resolution carries `project_resolution`: the task receives a `host` entry only with `tenant_zone` set and a `single` entry only without it. Its required entries are exactly the names the start-up check reports for an empty environment, it holds every name of `ANALYTICS_ENV`, and every name it holds appears in the root `.env.example`, on a live or a commented line. No name contains `SERVICE_ROLE` or `SUPABASE_SECRET_KEY`, because the privileged Supabase key must reach the task in no form, under its secret-key name or its legacy service-role name, and every name ending in `KEY`, `SECRET`, `PASSWORD`, `TOKEN` or `JWKS` has source `parameter`, so no secret is ever a tracked value. The `environment_values` block of every AWS root's `terraform.tfvars` sets every `value` name the root's task receives, sets no `parameter` name, no identity-provider name its `identity_provider_type` does not select and never `PUBLIC_IDENTITY_PROVIDER_TYPE`, which the module sets from that type, nor a `host` entry, which it sets from `tenant_zone`, and sets no name the list does not hold. Each AWS root agrees with the `terraform.tfvars` of its sibling Supabase root, `infra/envs/<env>/supabase/`: its `PUBLIC_PROJECT_ID` is that root's `public_project_id`, its `ORIGIN` is that root's `public_origin`, and its `PUBLIC_SUPABASE_URL` is `https://`, that root's `project_ref` and `.supabase.co`. Both roots turn bank authentication on or neither does: an AWS root that sets `identity_provider_type` has a sibling that sets the `identity_provider` object, whose `type` is that type and whose `client_id`, `jwks_uri` and `issuer` are the AWS root's `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`, `IDENTITY_PROVIDER_JWKS_URI` and `IDENTITY_PROVIDER_ISSUER`; a commented-out block or line sets nothing. Every problem found names the variable or the file it concerns.
+ * Specification for the frontend task's environment list, `infra/modules/frontend-service/task-environment.json`: one entry per variable, each with a unique name, a source of `value` (set by the root) or `parameter` (read from the parameter store), a boolean `required` and a non-empty description. An entry of bank authentication also carries `identity_providers`, a non-empty list of the provider types that need it, and is never required: the task receives it only from a root whose `identity_provider_type` is one of them. An entry of one project resolution carries `project_resolution`: the task receives a `host` entry only with `tenant_zone` set and a `single` entry only without it. An entry that names another in `switched_on_by` is never required, and the task receives it only while the root's value of the other, a `value` entry of the list, is `true`. Its required entries are exactly the names the start-up check reports for an empty environment, it holds every name of `ANALYTICS_ENV`, and every name it holds appears in the root `.env.example`, on a live or a commented line. No name contains `SERVICE_ROLE` or `SUPABASE_SECRET_KEY`, because the privileged Supabase key must reach the task in no form, under its secret-key name or its legacy service-role name, and every name ending in `KEY`, `SECRET`, `PASSWORD`, `TOKEN` or `JWKS` has source `parameter`, so no secret is ever a tracked value. The `environment_values` block of every AWS root's `terraform.tfvars` sets every `value` name the root's task receives, sets no `parameter` name, no identity-provider name its `identity_provider_type` does not select and never `PUBLIC_IDENTITY_PROVIDER_TYPE`, which the module sets from that type, nor a `host` entry, which it sets from `tenant_zone`, and sets no name the list does not hold. Each AWS root agrees with the `terraform.tfvars` of its sibling Supabase root, `infra/envs/<env>/supabase/`: its `PUBLIC_PROJECT_ID` is that root's `public_project_id`, its `ORIGIN` is that root's `public_origin`, and its `PUBLIC_SUPABASE_URL` is `https://`, that root's `project_ref` and `.supabase.co`. Both roots turn bank authentication on or neither does: an AWS root that sets `identity_provider_type` has a sibling that sets the `identity_provider` object, whose `type` is that type and whose `client_id`, `jwks_uri` and `issuer` are the AWS root's `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`, `IDENTITY_PROVIDER_JWKS_URI` and `IDENTITY_PROVIDER_ISSUER`; a commented-out block or line sets nothing. Every problem found names the variable or the file it concerns.
  *
  * @vitest-environment node
  */
@@ -324,7 +324,8 @@ function taskEnvironmentProblems({
       required,
       description,
       identity_providers: providers,
-      project_resolution: resolution
+      project_resolution: resolution,
+      switched_on_by: switchName
     } = entry;
 
     if (seen.has(name)) problems.push(`${name}: listed more than once`);
@@ -351,6 +352,11 @@ function taskEnvironmentProblems({
     }
     if (resolution !== undefined && (typeof resolution !== 'string' || !PROJECT_RESOLUTIONS.includes(resolution)))
       problems.push(`${name}: project_resolution must be one of ${PROJECT_RESOLUTIONS.join(', ')}`);
+    if (switchName !== undefined) {
+      if (!entries.some((other) => isRecord(other) && other.name === switchName && other.source === 'value'))
+        problems.push(`${name}: switched_on_by must name a value entry of the list`);
+      if (required === true) problems.push(`${name}: is switched on by another entry, so it cannot be required`);
+    }
     if (resolution === 'host') derivedNames.add(name);
     if (source === 'value') valueNames.push(name);
     if (source === 'parameter') parameterNames.push(name);
@@ -406,6 +412,7 @@ type FixtureEntry = {
   description: string;
   identity_providers?: ReadonlyArray<string>;
   project_resolution?: string;
+  switched_on_by?: string;
 };
 
 /**
@@ -916,6 +923,23 @@ describe('taskEnvironmentProblems for the project-resolution entries', () => {
   it('asks a root for a single entry', () => {
     expect(problemsWith('single', [...SOUND_VALUE_NAMES, name])).toEqual([]);
     expect(problemsWith('single', SOUND_VALUE_NAMES)).toEqual([expect.stringContaining(name)]);
+  });
+
+  it('accepts an entry switched on by a value entry, and names one switched on by anything else or required', () => {
+    const name = 'EXTRA_SECRET';
+    function problems(switchName: string, required: boolean) {
+      return fixtureProblems(
+        [...SOUND_ENTRIES, { ...entry(name, 'parameter', required), switched_on_by: switchName }],
+        `${SOUND_ENV_EXAMPLE}\n${name}=x`
+      );
+    }
+    expect(problems('ANALYTICS_PROVIDER', false)).toEqual([]);
+    expect(problems('ANALYTICS_POSTHOG_KEY', false)).toEqual([
+      `${name}: switched_on_by must name a value entry of the list`
+    ]);
+    expect(problems('ANALYTICS_PROVIDER', true)).toContain(
+      `${name}: is switched on by another entry, so it cannot be required`
+    );
   });
 
   it('names an entry with an unknown project_resolution', () => {

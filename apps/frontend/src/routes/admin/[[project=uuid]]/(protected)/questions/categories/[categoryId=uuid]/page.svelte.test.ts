@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { AdminQuestionCategoryRow } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
 
@@ -14,8 +15,11 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const runCommand = vi.fn();
+
 const context = {
   t,
+  commands: fakeAdminCommands(runCommand),
   getRoute: { current: (route: string) => `/route/${route}` },
   get locale() {
     return 'en';
@@ -38,7 +42,6 @@ vi.mock('$app/navigation', () => ({
   goto: vi.fn(async () => undefined),
   refreshAll: vi.fn(async () => undefined)
 }));
-vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
 
 const Page = (await import('./+page.svelte')).default;
 
@@ -74,6 +77,7 @@ afterAll(() => restoreDialogs());
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  runCommand.mockReset();
 });
 
 function dataOf(category: AdminQuestionCategoryRow = CATEGORY) {
@@ -90,6 +94,16 @@ function render(form: unknown = null) {
     target.remove();
   });
   return { target, props };
+}
+
+/** The version a save of the form is made on. */
+function versionSent(root: ParentNode): unknown {
+  byTestId(root, 'admin-question-category-form')!.dispatchEvent(
+    new SubmitEvent('submit', { cancelable: true, bubbles: true })
+  );
+  const [name, payload] = runCommand.mock.lastCall!;
+  expect(name).toBe('saveQuestionCategory');
+  return (payload as { expectedVersion: string }).expectedVersion;
 }
 
 function byTestId(root: ParentNode, testId: string): HTMLElement | null {
@@ -152,6 +166,6 @@ describe('the category page', () => {
     props.data = dataOf({ ...CATEGORY, name: { en: 'Stored' }, updated_at: NEWER });
     flushSync();
     expect((byTestId(target, 'admin-question-category-name-en') as HTMLInputElement).value).toBe('Stored');
-    expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(NEWER);
+    expect(versionSent(target)).toBe(NEWER);
   });
 });

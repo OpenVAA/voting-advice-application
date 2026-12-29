@@ -27,7 +27,8 @@ export const PROJECT_AUDIT_ACTIONS = [
   'template.publish',
   'template.withdraw',
   'project.plan',
-  'project.extras'
+  'project.extras',
+  'program.change'
 ] as const;
 
 /** An action of a project's history. */

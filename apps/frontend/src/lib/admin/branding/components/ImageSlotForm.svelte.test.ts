@@ -1,5 +1,5 @@
 /**
- * `ImageSlotForm.svelte`: one image slot of the branding editor. What the save and the removal forms post is read through `FormData` of each form, as the browser would submit it, so the inputs that belong to the save form by their `form` attribute are included.
+ * `ImageSlotForm.svelte`: one image slot of the branding editor. What the save and the removal forms send is read through `FormData` of each form, as the browser would submit it, so the inputs that belong to the save form by their `form` attribute are included.
  *
  * The context's `t` returns its key followed by its parameters.
  */
@@ -9,7 +9,9 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setProjectLocales } from '#lib/i18n/index.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
-import { IMAGE_SLOTS, isPageHeroSlot, PAGE_HERO_SLOTS } from '../brandingGroups';
+import { IMAGE_SLOTS, PAGE_HERO_SLOTS } from '../brandingGroups';
+import { textFieldsOf } from '../brandingSend';
+import { recordSend, submitForm } from '../brandingSend.testUtils';
 import type { BrandingImageSummary } from '../brandingAction.type';
 import type { ImageSlot, PageHeroSlot } from '../brandingGroups';
 import type { ImageSlotFormProps } from './ImageSlotForm.type';
@@ -48,26 +50,13 @@ const EMPTY: BrandingImageSummary = { url: null, urlDark: null, byLocale: {}, al
 
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
-/** The forms submitted, with what each posted. */
-let submissions: Array<{ action: string; values: Record<string, string> }>;
-
-function captureSubmit(event: Event): void {
-  event.preventDefault();
-  const form = event.target as HTMLFormElement;
-  submissions.push({
-    action: form.getAttribute('action') ?? '',
-    values: Object.fromEntries(
-      [...new FormData(form)].filter(([, value]) => typeof value === 'string').map(([name, value]) => [name, value])
-    ) as Record<string, string>
-  });
-}
+let recorded = recordSend();
 
 afterEach(() => {
   setProjectLocales(null);
   if (component) unmount(component);
   component = undefined;
   target?.remove();
-  document.removeEventListener('submit', captureSubmit, true);
 });
 
 function render(
@@ -76,8 +65,7 @@ function render(
   props: Partial<ImageSlotFormProps> = {}
 ) {
   target = document.body.appendChild(document.createElement('div'));
-  submissions = [];
-  document.addEventListener('submit', captureSubmit, true);
+  recorded = recordSend();
   component = mount(ImageSlotForm, {
     target,
     props: {
@@ -85,7 +73,7 @@ function render(
       current,
       pending: false,
       version: VERSION,
-      submit: () => undefined,
+      send: recorded.send,
       ...props
     } as ImageSlotFormProps
   });
@@ -100,7 +88,7 @@ function renderReloadable(current: BrandingImageSummary): (next: BrandingImageSu
     current,
     pending: false,
     version: VERSION,
-    submit: () => undefined
+    send: recorded.send
   });
   component = mount(ImageSlotForm, { target, props });
   flushSync();
@@ -110,8 +98,8 @@ function renderReloadable(current: BrandingImageSummary): (next: BrandingImageSu
   };
 }
 
-function saveForm(action = '?/saveImage'): HTMLFormElement {
-  const form = target.querySelector<HTMLFormElement>(`form[action="${action}"]`);
+function saveForm(): HTMLFormElement {
+  const form = target.querySelector<HTMLFormElement>('form[data-save]');
   if (!form) throw new Error('The save form is not rendered');
   return form;
 }
@@ -125,12 +113,14 @@ function saveButton(): HTMLButtonElement {
   return save;
 }
 
-function posted(action = '?/saveImage'): Record<string, string> {
-  return Object.fromEntries(
-    [...new FormData(saveForm(action))]
-      .filter(([, value]) => typeof value === 'string')
-      .map(([name, value]) => [name, value])
-  ) as Record<string, string>;
+function posted(): Record<string, string> {
+  return textFieldsOf(new FormData(saveForm()));
+}
+
+/** What a form gives its Command. */
+function payloadOf(form: HTMLFormElement): unknown {
+  submitForm(form);
+  return recorded.sent.at(-1)?.payload;
 }
 
 function fileInput(variant: 'light' | 'dark'): HTMLInputElement {
@@ -233,10 +223,12 @@ describe('a front page image slot', () => {
     expect(hidden.map((input) => input.name).sort()).toEqual(codes.map((code) => `alt.${code}`).sort());
     const alt = target.querySelector('[data-testid="branding-image-alt"]')!;
     expect(alt.querySelectorAll('input[type="text"]').length).toBeGreaterThan(0);
-    const values = posted();
-    expect(values['alt.fi']).toBe('Kuva');
-    expect(values.slot).toBe('contestantPoster');
-    expect(values.expectedVersion).toBe(VERSION);
+    expect(payloadOf(saveForm())).toEqual({
+      slot: 'contestantPoster',
+      files: {},
+      alt: { ...Object.fromEntries(codes.map((code) => [code, ''])), fi: 'Kuva' },
+      expectedVersion: VERSION
+    });
   });
 
   it('shows and posts only the locales the project offers', () => {
@@ -262,13 +254,13 @@ describe('a front page image slot', () => {
 
   it('keeps the alt text being edited when the data reloads with the same stored alt', () => {
     target = document.body.appendChild(document.createElement('div'));
-    submissions = [];
+    recorded = recordSend();
     const props = $state({
       imageSlot: 'poster' as ImageSlot,
       current: { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null } as BrandingImageSummary,
       pending: false,
       version: VERSION,
-      submit: () => undefined
+      send: recorded.send
     });
     component = mount(ImageSlotForm, { target, props });
     flushSync();
@@ -302,7 +294,7 @@ describe('the admin poster and the share image', () => {
       const codes = staticSettings.supportedLocales.map(({ code }) => code);
       for (const code of codes) expect(Object.hasOwn(values, `alt.${code}`)).toBe(true);
       expect(values['alt.en']).toBe('Image');
-      expect(values.slot).toBe(slot);
+      expect(payloadOf(saveForm())).toMatchObject({ slot });
       await expectNoAxeViolations(target);
     }
   );
@@ -335,8 +327,8 @@ describe('the logo slot', () => {
     target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-light-confirm"]')!.click();
     flushSync();
     await tick();
-    expect(submissions).toEqual([
-      { action: '?/removeImage', values: { slot: 'publisherLogo', variant: 'light', expectedVersion: VERSION } }
+    expect(recorded.sent).toEqual([
+      { command: 'removeBrandingImage', payload: { slot: 'publisherLogo', variant: 'light', expectedVersion: VERSION } }
     ]);
   });
 
@@ -415,16 +407,15 @@ describe('Remove', () => {
 describe('a page hero slot', () => {
   it("takes the posters' types, posts its light, dark and alt fields to savePageHero with its slot", async () => {
     render('aboutHero', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: { en: 'Our team' } });
-    expect(target.querySelector('form[action="?/saveImage"]')).toBeNull();
-    const form = saveForm('?/savePageHero');
+    expect(recorded.bound).not.toContain('saveBrandingImage');
+    expect(recorded.bound).toContain('savePageHero');
+    const form = saveForm();
     for (const variant of ['light', 'dark'] as const) {
       expect(fileInput(variant).getAttribute('accept')).toBe('image/png,image/jpeg,image/webp');
       expect(fileInput(variant).form).toBe(form);
     }
     expect(target.querySelector('[data-testid="branding-image-alt"]')).not.toBeNull();
-    const values = posted('?/savePageHero');
-    expect(values.slot).toBe('aboutHero');
-    expect(values['alt.en']).toBe('Our team');
+    expect(payloadOf(form)).toMatchObject({ slot: 'aboutHero', alt: { en: 'Our team' } });
     const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name^="alt."]')];
     expect(hidden).toHaveLength(staticSettings.supportedLocales.length);
     expect(textOf(target.querySelector('legend'))).toBe('adminApp.branding.pages.slots.aboutHero');
@@ -434,17 +425,15 @@ describe('a page hero slot', () => {
   it('posts its removals to removePageHero, by the name of the file removed', async () => {
     setProjectLocales(['en', 'fi']);
     render('resultsHero', { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null });
-    const removals = [...target.querySelectorAll<HTMLFormElement>('form[action="?/removePageHero"]')];
-    expect(removals.map((form) => new FormData(form).get('variant'))).toEqual([
-      'light',
-      'dark',
-      'locale.en.light',
-      'locale.en.dark',
-      'locale.fi.light',
-      'locale.fi.dark'
-    ]);
-    expect(target.querySelector('form[action="?/removeImage"]')).toBeNull();
-    for (const form of removals) expect(new FormData(form).get('slot')).toBe('resultsHero');
+    const removals = [...target.querySelectorAll<HTMLFormElement>('form:not([data-save])')];
+    expect(removals.map(payloadOf)).toEqual(
+      ['light', 'dark', 'locale.en.light', 'locale.en.dark', 'locale.fi.light', 'locale.fi.dark'].map((variant) => ({
+        slot: 'resultsHero',
+        variant,
+        expectedVersion: VERSION
+      }))
+    );
+    expect(new Set(recorded.bound)).toEqual(new Set(['savePageHero', 'removePageHero']));
   });
 
   it('shows a note before its inputs, described by the fieldset', async () => {
@@ -470,10 +459,10 @@ describe('a page hero slot', () => {
     target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-locale-fi-light-confirm"]')!.click();
     flushSync();
     await tick();
-    expect(submissions).toEqual([
+    expect(recorded.sent).toEqual([
       {
-        action: '?/removePageHero',
-        values: { slot: 'aboutHero', variant: 'locale.fi.light', expectedVersion: VERSION }
+        command: 'removePageHero',
+        payload: { slot: 'aboutHero', variant: 'locale.fi.light', expectedVersion: VERSION }
       }
     ]);
   });
@@ -491,7 +480,7 @@ describe('Replacements per locale', () => {
   it('offers a light and a dark input per locale the project offers, bound to the save form, for the logo, every poster and every page hero', () => {
     for (const slot of [...IMAGE_SLOTS, ...PAGE_HERO_SLOTS].filter((each) => each !== 'favicon')) {
       render(slot, { ...EMPTY, url: LIGHT_URL });
-      const formId = saveForm(isPageHeroSlot(slot) ? '?/savePageHero' : '?/saveImage').id;
+      const formId = saveForm().id;
       for (const code of codes) {
         expect(localeInput(`locale.${code}.light`)?.getAttribute('form')).toBe(formId);
         expect(localeInput(`locale.${code}.dark`)?.getAttribute('form')).toBe(formId);
@@ -557,10 +546,10 @@ describe('Replacements per locale', () => {
       .click();
     flushSync();
     await tick();
-    expect(submissions).toEqual([
+    expect(recorded.sent).toEqual([
       {
-        action: '?/removeImage',
-        values: { slot: 'publisherLogo', variant: `locale.${code}.light`, expectedVersion: VERSION }
+        command: 'removeBrandingImage',
+        payload: { slot: 'publisherLogo', variant: `locale.${code}.light`, expectedVersion: VERSION }
       }
     ]);
   });

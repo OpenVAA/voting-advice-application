@@ -344,6 +344,22 @@
     {
       "file": "00085_project_entitlements_for_service.sql",
       "sha256": "2569a13e35722df0e401bebf7c5231799cf3cc8d13cab18e4dda94d14701f94b"
+    },
+    {
+      "file": "00086_connected_program_access.sql",
+      "sha256": "4185a8168624adc3ddb87075b768285fd1415e7a3e8993d7027440b862f91214"
+    },
+    {
+      "file": "00087_content_rules.sql",
+      "sha256": "e5fd3830c0f59afdd9eadc15fd810bb36757bfff9fa394194fd9c91e2f12ca6d"
+    },
+    {
+      "file": "00088_connected_program_reading.sql",
+      "sha256": "ea6a3b867dc4e68a261833b559ae9390278556ba351d0b91c5d07cc57de50fb7"
+    },
+    {
+      "file": "00089_program_changes.sql",
+      "sha256": "49986b3aac6e47e8514a0bd862474f632b5aa016f4c6240b4c6413db64b3fd18"
     }
   ]
 }

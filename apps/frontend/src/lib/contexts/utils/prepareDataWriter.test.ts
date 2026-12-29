@@ -1,14 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { prepareAdminWriter } from './prepareAdminWriter';
 import { prepareDataWriter } from './prepareDataWriter';
 
 /**
- * The browser writers are built for the page's project. The data writer of a projectless page is built with a `null` project, for the session-only methods a projectless page calls; the admin writer requires a project.
+ * The browser writer is built for the page's project. That of a projectless page is built with a `null` project, for the session-only methods such a page calls.
  */
-const { pageBox, createDataWriter, createAdminWriter, onSignOut } = vi.hoisted(() => ({
+const { pageBox, createDataWriter, onSignOut } = vi.hoisted(() => ({
   pageBox: { page: { data: {} as { projectId?: string | null } } },
   createDataWriter: vi.fn(),
-  createAdminWriter: vi.fn(),
   onSignOut: vi.fn(() => () => undefined)
 }));
 
@@ -19,12 +17,10 @@ vi.mock('$app/state', () => ({
   }
 }));
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
-vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter }));
 
 afterEach(() => {
   pageBox.page = { data: {} };
   createDataWriter.mockReset();
-  createAdminWriter.mockReset();
   onSignOut.mockClear();
 });
 
@@ -45,19 +41,5 @@ describe('prepareDataWriter', () => {
 
     expect(createDataWriter).toHaveBeenCalledWith({ fetch, browser: true, projectId: null });
     expect(onSignOut).toHaveBeenCalledWith(handler);
-  });
-});
-
-describe('prepareAdminWriter', () => {
-  it('builds the writer for the page’s project', () => {
-    pageBox.page.data.projectId = 'P';
-    prepareAdminWriter();
-    expect(createAdminWriter).toHaveBeenCalledWith({ fetch, browser: true, projectId: 'P' });
-  });
-
-  it('throws on a projectless page, building nothing', () => {
-    pageBox.page.data.projectId = null;
-    expect(() => prepareAdminWriter()).toThrow('No project on this page');
-    expect(createAdminWriter).not.toHaveBeenCalled();
   });
 });

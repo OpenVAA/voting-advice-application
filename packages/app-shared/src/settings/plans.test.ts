@@ -11,7 +11,11 @@ describe('isFeatureAllowed', () => {
 
 describe('withheldFeatures', () => {
   it('names every feature that is not allowed, and none where every one is', () => {
-    expect(withheldFeatures(['llm', 'branding', 'later_feature'])).toEqual(['hide_credit', 'identity_provider']);
+    expect(withheldFeatures(['llm', 'branding', 'later_feature'])).toEqual([
+      'hide_credit',
+      'identity_provider',
+      'connected_programs'
+    ]);
     expect(withheldFeatures(null)).toEqual([]);
   });
 });

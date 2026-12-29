@@ -154,11 +154,13 @@
         "mailSend": "Massikiri saadetud"
       },
       "actor": "tegija {actor}",
+      "actorThroughProgram": "tegija {actor}, programmi {program} kaudu",
       "changedFields": "Muudetud: {fields}",
       "fields": {
         "image": "Pilt"
       },
-      "unknownActor": "tegija administraator"
+      "unknownActor": "tegija administraator",
+      "unknownActorThroughProgram": "tegija administraator, programmi {program} kaudu"
     },
     "intro": "Leia kandidaat või erakond, vaata nende konto olekut ja aita neil sisse logida.",
     "invitation": {

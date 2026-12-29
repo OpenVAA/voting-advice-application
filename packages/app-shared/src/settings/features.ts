@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** The feature keywords this codebase gates. The database accepts any well-formed keyword. */
-export const FEATURE_KEYWORDS = ['llm'] as const;
+export const FEATURE_KEYWORDS = ['llm', 'connected_programs'] as const;
 
 /** One of {@link FEATURE_KEYWORDS}. */
 export type FeatureKeyword = (typeof FEATURE_KEYWORDS)[number];

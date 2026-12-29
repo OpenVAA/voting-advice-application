@@ -4,7 +4,7 @@
 
 The replacement images per language of one branding image, in a disclosure: a light and a dark `BrandingImageField` for each locale the project offers. Used by `ImageSlotForm` and `PartnerLogoForm`.
 
-- Each file is posted by the save form under the name `localeFileName` gives, e.g. `locale.fi.light`.
+- Each file is sent by the save form under the name `localeFileName` gives, e.g. `locale.fi.light`.
 - Every input is disabled while the image itself has no light file, and a language's dark input until that language has a light image, stored or chosen. A disabled input says which image to add first.
 
 ### Properties

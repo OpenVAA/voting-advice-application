@@ -1,5 +1,5 @@
 /**
- * What the branding page loads for its groups, and the results its form actions answer, read by the page to show a notice, a refusal or the fields at fault.
+ * What the branding page loads for its groups, and the results its Commands answer, read by the page to show a notice, a refusal or the fields at fault.
  */
 
 import type { CustomizationValidationIssue } from '@openvaa/app-shared';
@@ -64,7 +64,7 @@ export type BrandingNotice =
 export type BrandingActionSuccess = { type: 'saved'; notice: BrandingNotice; version: string };
 
 /**
- * The file a refusal names, by the form it was posted in: a file of the font form, or a file of an image or page hero slot or of a partner logo by its input's name, e.g. `dark` or `locale.fi.light`.
+ * The file a refusal names, by the form it was given in: a file of the font form, or a file of an image or page hero slot or of a partner logo by its input's name, e.g. `dark` or `locale.fi.light`.
  */
 export type RefusedFile =
   | { kind: 'font'; file: FontSlot }
@@ -74,13 +74,13 @@ export type RefusedFile =
 /**
  * A refused action.
  *
- * - `forbidden`: no session, or the caller may not edit the project's settings (401 or 403)
+ * - `forbidden`: no session, or the caller may not edit the project's settings (403)
  * - `changed`: the row changed since the form was loaded (409)
  * - `error`: the read, an upload or the write failed (500)
- * - `invalid`: the form, or the customization it makes, does not validate; `issues` names the customization's paths at fault (400)
+ * - `invalid`: the payload, or the customization it makes, does not validate; `issues` names the customization's paths at fault (400)
  * - `contrast`: the palette fails contrast (400)
  * - `invalidStored`: the stored row holds an invalid member outside the group being saved, so the save would write it back (400)
- * - `fontSource`: the font files lack a regular or a bold weight, or none was posted with no stored upload font, or the stylesheet URL is not a safe `https:` URL (400)
+ * - `fontSource`: the font files lack a regular or a bold weight, or none was given with no stored upload font, or the stylesheet URL is not a safe `https:` URL (400)
  * - `file`: the `target` file has a type or a size its input does not accept, is an SVG that is unsafe once sanitised, or is not a readable WOFF2 (400)
  * - `storageFull`: the project's account has no room for a file of the form (422)
  */

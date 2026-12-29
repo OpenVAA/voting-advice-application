@@ -24,6 +24,7 @@
     },
     "notInPlan": {
       "branding": "Sinu pakett ei sisalda oma värve, fonti, saidi ikooni ega väljaandja logo. Saad need siin määrata, kuid rakendused neid ei kasuta.",
+      "connected_programs": "Sinu pakett ei luba teistel programmidel, näiteks tehisintellekti rakendustel, projekti kasutada.",
       "hide_credit": "Sinu pakett ei sisalda OpenVAA rea peitmist. Seda näidatakse alati.",
       "identity_provider": "Sinu pakett ei sisalda panga või muu tuvastusteenusega sisselogimist. Keegi ei saa nii registreeruda, isegi kui see on siin valitud.",
       "llm": "Sinu pakett ei sisalda keelemudeli funktsioone."

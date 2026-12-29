@@ -5,6 +5,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { Component } from 'svelte';
 
 function t(key: string): string {
@@ -18,8 +19,11 @@ const QUESTIONS = [
 
 const activeJobsByFeature = new SvelteMap<string, unknown>();
 
+const runCommand = vi.fn();
+
 const context = {
   t,
+  commands: fakeAdminCommands(runCommand),
   jobs: { activeJobsByFeature },
   get locale() {
     return 'en';
@@ -48,14 +52,6 @@ vi.mock('#layouts/main/index.ts', () => ({
 vi.mock('#lib/admin/components/jobs/index.ts', () => ({ FeatureJobs: () => undefined }));
 const languageSelector = vi.hoisted(() => vi.fn());
 vi.mock('#lib/admin/components/languageFeatures/index.ts', () => ({ LanguageSelector: languageSelector }));
-type Submit = (input: { cancel: () => void }) => Promise<((opts: { result: unknown }) => Promise<void>) | void>;
-let submit: Submit | undefined;
-vi.mock('$app/forms', () => ({
-  enhance: (_form: HTMLFormElement, onSubmit: Submit) => {
-    submit = onSubmit;
-    return { destroy: () => undefined };
-  }
-}));
 
 const Page = (await import('./+page.svelte')).default;
 
@@ -149,11 +145,15 @@ describe('the argument condensation page', () => {
   it('says that the job could not be started when the action fails', async () => {
     const target = render();
     chooseElection(target);
-    const after = await submit!({ cancel: vi.fn() });
-    await after!({ result: { type: 'failure', status: 500 } });
-    flushSync();
+    runCommand.mockResolvedValueOnce({ type: 'failure', status: 500, data: { type: 'error' } });
+    generate(target).click();
     const row = target.querySelector('[data-testid="admin-argument-condensation-form"]')!.lastElementChild!;
-    expect(row.textContent).toContain('adminApp.argumentCondensation.generate.failed');
+    await vi.waitFor(() => expect(row.textContent).toContain('adminApp.argumentCondensation.generate.failed'));
+    expect(runCommand).toHaveBeenCalledWith('condenseArguments', {
+      electionId: 'e1',
+      questionIds: [],
+      language: expect.any(String)
+    });
   });
 
   it('says that a job is running while one is', () => {

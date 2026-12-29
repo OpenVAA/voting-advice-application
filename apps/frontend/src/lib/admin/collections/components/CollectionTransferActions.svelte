@@ -2,7 +2,7 @@
 
 # Collection transfer actions
 
-The Import and Export buttons of a page and the dialogs they open. The page's server file has the transfer's three actions, as `transferActions` makes them.
+The Import and Export buttons of a page and the dialogs they open.
 
 ### Properties
 
@@ -27,16 +27,16 @@ The Import and Export buttons of a page and the dialogs they open. The page's se
 
 <script lang="ts">
   import { projectLocales } from '#lib/admin/utils/localeNames.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { refreshAll } from '$app/navigation';
   import { ExportDialog, ImportDialog } from '../import/components';
   import type { CollectionTransferActionsProps } from './CollectionTransferActions.type';
 
   let { transfer, testId, onDone }: CollectionTransferActionsProps = $props();
 
-  const { t, track } = getAppContext();
+  // `t` and `track` are stable references.
+  const { t, track } = getAdminContext();
   const locales = projectLocales();
 
   let importDialog = $state<ImportDialog | undefined>();
@@ -64,7 +64,6 @@ The Import and Export buttons of a page and the dialogs they open. The page's se
 <ImportDialog
   bind:this={importDialog}
   description={transfer}
-  {postAction}
   {locales}
   defaultLocale={locales[0]}
   onImported={async ({ created, updated }) => {
@@ -78,7 +77,6 @@ The Import and Export buttons of a page and the dialogs they open. The page's se
 <ExportDialog
   bind:this={exportDialog}
   description={transfer}
-  {postAction}
   {locales}
   counts={{}}
   onExported={({ fileName, fileFormat }) => {

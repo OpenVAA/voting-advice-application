@@ -8,29 +8,15 @@ import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { removeUploadedEntityImages, uploadEntityImage } from '../utils/entityImageUpload';
 import { parseStoredImage } from '../utils/storageUrl';
 import type {
+  CollectionName,
   CollectionRowOutcome,
   CollectionRowsOutcome,
-  CollectionTable,
-  EntityTable,
-  SaveCollectionRowOutcome
-} from './supabaseCollectionAdminWriter';
-
-/** The files of a save: the entity's image, and the answers that are images by question. */
-export type EntityFiles = { image?: File; answers?: Readonly<Record<string, File>> };
-
-/** What decides, besides its confirmation, whether voters see an entity. */
-export type VoterVisibility = {
-  /** Whether the project is open to voters. */
-  open: boolean;
-  /**
-   * Whether the entity has a nomination that voters see:
-   * - `none`: it has no confirmed one.
-   * - `empty`: every confirmed one is a faction's without a candidate, or an alliance's without an organization, that voters see.
-   */
-  nomination: 'none' | 'empty' | 'shown';
-};
-
-export type VoterVisibilityOutcome = { type: 'success'; visibility: VoterVisibility } | { type: 'failure' };
+  EntityCollection,
+  EntityFiles,
+  SaveCollectionRowOutcome,
+  VoterVisibility,
+  VoterVisibilityOutcome
+} from '#lib/api/base/adminWriter/collections.type.ts';
 
 /**
  * Supabase implementation of what the entities need beyond their rows: their files, who is in an alliance, and whether voters see them.
@@ -38,7 +24,7 @@ export type VoterVisibilityOutcome = { type: 'success'; visibility: VoterVisibil
 export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
   /** As in the base class. An alliance's `member_ids` are the organizations nominated under it, sorted, or null for none. */
   override async listCollectionRows(
-    table: CollectionTable,
+    table: CollectionName,
     columns: ReadonlyArray<string>
   ): Promise<CollectionRowsOutcome> {
     if (!hasMembers(table, columns)) return super.listCollectionRows(table, columns);
@@ -55,7 +41,7 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
 
   /** As in the base class, with `member_ids` as in {@link listCollectionRows}. */
   override async getCollectionRow(
-    table: CollectionTable,
+    table: CollectionName,
     id: string,
     columns: ReadonlyArray<string>
   ): Promise<CollectionRowOutcome> {
@@ -74,7 +60,7 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
    * @param files - See {@link EntityFiles}. Only an entity takes any.
    */
   override async saveCollectionRow(
-    table: CollectionTable,
+    table: CollectionName,
     id: string,
     changes: Record<string, unknown>,
     expectedVersion: string,
@@ -114,11 +100,6 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
     return outcome;
   }
 
-  /**
-   * The public address of a stored image.
-   * @param stored - The column's value or an image answer's.
-   * @returns The address, or null for no image or one out of shape.
-   */
   storedImageUrl(stored: unknown): string | null {
     // reason: `parseStoredImage` validates the shape itself and answers nothing for any other.
     return (
@@ -126,12 +107,7 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
     );
   }
 
-  /**
-   * Read what decides, besides its confirmation, whether voters see an entity.
-   * @param table - The entity's table.
-   * @param id - The entity; none for one that is being added, which has no nomination.
-   */
-  async getVoterVisibility(table: EntityTable, id?: string): Promise<VoterVisibilityOutcome> {
+  async getVoterVisibility(table: EntityCollection, id?: string): Promise<VoterVisibilityOutcome> {
     const [open, nominations] = await Promise.all([
       this.supabase.rpc('project_open_for_voters', { p_project_id: this.projectId }),
       id === undefined ? { data: [], error: null } : this.#confirmedNominations(table, id)
@@ -147,7 +123,7 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
   }
 
   /** The confirmed nominations of an entity, with the confirmed ones under them for a faction or an alliance. */
-  #confirmedNominations(table: EntityTable, id: string) {
+  #confirmedNominations(table: EntityCollection, id: string) {
     const query = this.scopedFrom('nominations')
       .select(
         needsChildren(table)
@@ -197,7 +173,7 @@ export class SupabaseEntityAdminWriter extends SupabaseStructureAdminWriter {
 const MEMBER_COLUMN = 'member_ids';
 
 /** Whether a read asks for the members of alliances. */
-function hasMembers(table: CollectionTable, columns: ReadonlyArray<string>): boolean {
+function hasMembers(table: CollectionName, columns: ReadonlyArray<string>): boolean {
   return table === 'alliances' && columns.includes(MEMBER_COLUMN);
 }
 
@@ -206,7 +182,7 @@ function withoutMembers(columns: ReadonlyArray<string>): Array<string> {
 }
 
 /** Whether a table holds entities. */
-function isEntityTable(table: CollectionTable): table is EntityTable {
+function isEntityTable(table: CollectionName): table is EntityCollection {
   return Object.hasOwn(NOMINEE_COLUMNS, table);
 }
 
@@ -216,7 +192,7 @@ const NOMINEE_COLUMNS = {
   candidates: 'candidate_id',
   factions: 'faction_id',
   alliances: 'alliance_id'
-} as const satisfies Record<EntityTable, string>;
+} as const satisfies Record<EntityCollection, string>;
 
 const ConfirmedSchema = z.object({ confirmed: z.boolean() }).nullish();
 
@@ -239,7 +215,7 @@ function visibilityOf(
 }
 
 /** Whether voters see a nomination of a table's entities only with one under it. */
-function needsChildren(table: EntityTable): boolean {
+function needsChildren(table: EntityCollection): boolean {
   return table === 'factions' || table === 'alliances';
 }
 

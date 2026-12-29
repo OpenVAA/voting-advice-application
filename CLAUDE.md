@@ -239,7 +239,7 @@ The development stack uses Supabase CLI for backend services:
 - Voters app: `apps/frontend/src/routes/(voters)/`
 - Contestant app: `apps/frontend/src/routes/contestant/`, protected routes under `apps/frontend/src/routes/contestant/(protected)/`
 - Downstream Admin pages: one dispatcher route, `apps/frontend/src/routes/admin/[[project=uuid]]/(protected)/ext/[extPage=extPage]/[...extRest]/` (`ROUTE.AdminAppExtension`), serves every page of the overlay's `admin/pages/`; the Admin route segment `ext` is reserved for it. Its API endpoints are served by the dispatcher `apps/frontend/src/routes/api/ext/[extEndpoint=extPage]/[...extRest]/`
-- Connected programs: `/admin/programs` (`ROUTE.AdminAppPrograms`), where an administrator allows another program to act for them through Supabase Auth's OAuth server; 404 unless `CONNECTED_PROGRAMS` is `true`
+- Connected programs: `/admin/programs` (`ROUTE.AdminAppPrograms`), where an administrator allows another program to act for them, in chosen projects, through Supabase Auth's OAuth server; 404 unless `CONNECTED_PROGRAMS` is `true`. A program's token has no rights of its own: the database admits only the requests `private.program_request_kind` lists, and only from this server
 - Route constants, the route builder and the app gates live in `apps/frontend/src/lib/routes/` and are imported as `#lib/routes/index.ts`; the param matchers are declared in `apps/frontend/src/params.ts`
 
 **Styling**: Tailwind CSS + DaisyUI components. Theme colors defined in `packages/app-shared/src/settings/staticSettings.ts`; a deployment sets its own colours in `instance/staticSettings.json`, and a project's stored Branding replaces them per request.
@@ -258,6 +258,7 @@ The development stack uses Supabase CLI for backend services:
 - `apps/frontend/src/lib/components/` - Base, presentational components
 - `apps/frontend/src/lib/dynamic-components/` - Data-aware components, reading `@openvaa/data` objects and the contexts
 - `apps/frontend/src/lib/admin/` - Admin-app code: its component kit (`components/`), question management, editor and import (`questions/`), and the contestant and pending-task views
+- `apps/frontend/src/lib/commands/` - Commands: what a person can do in an app, each with one payload schema shared by its callers and the server. Every write of an Admin App page is one, called as `getAdminContext().commands.<name>(payload)`; handlers are in `apps/frontend/src/lib/server/commands/`, and the rules they rely on in the database
 - `apps/frontend/src/lib/contestant/` - Contestant-app code, including its own component library
 - `apps/frontend/src/lib/contexts/` - Svelte context providers (app, voter, contestant, data, filter, layout, i18n)
 - `apps/frontend/src/lib/layouts/` - Route-root layout components, imported as `#layouts`

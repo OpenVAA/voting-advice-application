@@ -44,7 +44,7 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
 ### Usage
 
 ```tsx
-<form id="editor" method="POST" use:enhance>
+<form id="editor" method="POST" use:commandForm={{ run, submit }}>
   …
   <FormActions
     submitLabel={t('adminApp.questions.editor.save')}

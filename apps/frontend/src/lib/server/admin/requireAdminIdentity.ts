@@ -6,7 +6,7 @@ import { getUserData } from '#lib/auth/index.ts';
  *
  * A DISCRIMINATED VERDICT rather than a boolean, because the two rejections are not the same rejection and the callers must be able to tell them apart: a missing session is a caller who has not identified themselves and whose remedy is to log in, and a verified session without the admin role is a caller who has identified themselves and is not entitled. Collapsing them into one arm would force each presentation to re-derive the distinction, which is the transcription this module exists to remove.
  *
- * It is not a `Response` and not an action failure either, and that is the point: a JSON endpoint and a form action need the SAME decision and DIFFERENT rejections, so the decision has to be expressible without naming either presentation.
+ * It is not a `Response` and not an action failure either, and that is the point: a JSON endpoint and a Command need the SAME decision and DIFFERENT rejections, so the decision has to be expressible without naming either presentation.
  */
 export type AdminIdentityVerdict = { outcome: 'allowed' } | { outcome: 'unauthenticated' } | { outcome: 'forbidden' };
 
@@ -23,7 +23,7 @@ export type AdminIdentityVerdict = { outcome: 'allowed' } | { outcome: 'unauthen
  *
  * ## Why the decision lives here rather than inside one of its two presentations
  *
- * Every admin call site reaches it: the `/api/admin/[[project=uuid]]/jobs/**` endpoints through `requireVerifiedAdmin` and the Admin App's form actions through `requireAdminAction`. The gate is only honest while they all agree. Each site transcribing the two-step check itself would be free to keep only one step, verifying a session without testing a role or testing a role off an unverified token; this one decision keeps both.
+ * Every admin call site reaches it: the `/api/admin/[[project=uuid]]/jobs/**` endpoints through `requireVerifiedAdmin` and the Admin App's Commands and a downstream's form actions through `requireAdminAction`. The gate is only honest while they all agree. Each site transcribing the two-step check itself would be free to keep only one step, verifying a session without testing a role or testing a role off an unverified token; this one decision keeps both.
  *
  * ## Why the authorisation vocabulary is not spelled here
  *

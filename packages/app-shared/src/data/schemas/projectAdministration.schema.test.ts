@@ -199,7 +199,8 @@ describe('ProjectHistoryPageSchema', () => {
       details: {},
       created_at: TIME,
       actor_email: null,
-      subject_email: null
+      subject_email: null,
+      program_name: null
     };
     for (const [actor_scope, accepted] of [
       ['deployment', true],
@@ -210,5 +211,23 @@ describe('ProjectHistoryPageSchema', () => {
       expect(ProjectHistoryPageSchema.safeParse({ rows: [{ ...entry, actor_scope }], total: 1 }).success).toBe(
         accepted
       );
+  });
+
+  it('accepts the name of the program that acted, and refuses an entry without the member', () => {
+    const entry = {
+      id: 1,
+      action: 'program.change',
+      fields: [],
+      details: {},
+      created_at: TIME,
+      actor_email: 'admin@example.test',
+      actor_scope: null,
+      subject_email: null
+    };
+    function accepts(row: object): boolean {
+      return ProjectHistoryPageSchema.safeParse({ rows: [row], total: 1 }).success;
+    }
+    expect(accepts({ ...entry, program_name: 'Helper' })).toBe(true);
+    expect(accepts(entry)).toBe(false);
   });
 });

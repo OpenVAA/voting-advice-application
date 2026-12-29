@@ -7,36 +7,35 @@ One text of the apps, reworded in every language of the project. A text that the
 
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { withOutcome } from '#lib/admin/collections/withOutcome.ts';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { TextForm } from '#lib/admin/texts/components/index.ts';
   import { localeName } from '#lib/admin/utils/localeNames.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { goto } from '$app/navigation';
-  import type { TextReply } from '#lib/server/admin/textPages.ts';
-  import type { ActionData, PageData } from './$types';
+  import type { TextReply } from '#lib/admin/texts/components/index.ts';
+  import type { PageData } from './$types';
 
-  let { data, form }: { data: PageData; form: ActionData } = $props();
+  let { data, form }: { data: PageData; form: TextReply | null } = $props();
 
-  // `t`, `getRoute` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t`, `getRoute`, `track` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, getRoute, track } = ctx;
+  const { t, getRoute, track, commands } = ctx;
 
   const announcer = createLiveAnnouncer();
 
   let removeDialog = $state<ConfirmDialog | undefined>();
 
-  const reply = $derived(form as TextReply | null);
   const listHref = $derived(getRoute.current('AdminAppTexts'));
   const storedTexts = $derived(
     data.text ? Object.entries(JSON.parse(data.text.version) as Record<string, string | null>) : []
   );
 
   $effect(() => {
-    if (reply?.type !== 'saved') return;
+    if (form?.type !== 'saved') return;
     untrack(() => {
       track('adminTexts_saved', { action: 'save' });
       announcer.announce(t('adminApp.collections.editor.saved'));
@@ -44,12 +43,12 @@ One text of the apps, reworded in every language of the project. A text that the
   });
 
   async function remove(): Promise<string | void> {
-    const result = await postAction('removeUnused', { keys: JSON.stringify([data.text?.key]) });
-    if (result?.type === 'redirect') {
+    const result = await commands.removeUnusedTexts({ keys: [data.text!.key] });
+    if (result.type === 'success') {
       track('adminTexts_saved', { action: 'remove' });
-      return goto(result.location);
+      return goto(withOutcome(listHref, 'deleted'));
     }
-    return result?.type === 'failure' && result.status === 409
+    return result.type === 'failure' && result.status === 409
       ? t('adminApp.texts.unused.changed')
       : t('adminApp.collections.editor.writeFailed');
   }
@@ -75,7 +74,7 @@ One text of the apps, reworded in every language of the project. A text that the
     </div>
     {#if data.text?.text}
       {#key data.text.version}
-        <TextForm data={{ ...data.text, text: data.text.text }} form={reply} cancelHref={listHref} />
+        <TextForm data={{ ...data.text, text: data.text.text }} {form} cancelHref={listHref} />
       {/key}
     {:else if data.text}
       <p>{t('adminApp.texts.unused.explanation')}</p>

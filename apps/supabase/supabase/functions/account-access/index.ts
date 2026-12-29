@@ -71,7 +71,7 @@ import { authServiceAccess, publishableClient, secretClient } from '../_shared/c
 import { jsonAnswer } from '../_shared/cors.ts';
 import { AUTH_REQUEST_TIMEOUT_MS, createRedirectCheck, createSignUpCheck } from '../_shared/deploymentChecks.ts';
 import { bindLog, describeFailure, makeLog } from '../_shared/failureDetail.ts';
-import { bearerToken } from '../_shared/guards.ts';
+import { bearerToken, isProgramToken } from '../_shared/guards.ts';
 import { readLinkEligibility } from '../_shared/linkEligibility.ts';
 import { linkMinter } from '../_shared/linkMinter.ts';
 import { readAssetsOrigin } from '../_shared/mailBranding.ts';
@@ -507,6 +507,8 @@ function addressConfirmationDeps(served: ServedProject, requestLog: Log): Addres
     origin: served.origin,
 
     async callerAccount(token) {
+      // A program acts for its user in project content only, never on the user's account.
+      if (isProgramToken(token)) return null;
       const visitor = publishableClient();
       const { data, error } = await visitor.auth.getUser(token);
       if (error) {

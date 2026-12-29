@@ -1,3 +1,4 @@
+import type { LocaleRouting } from '#lib/i18n/routing.ts';
 import type { SetupAnswers, SetupOptions } from '../projectSetup';
 import type { SetupReply } from '../setupReply.type';
 
@@ -19,7 +20,7 @@ export type SetupWizardProps = {
    */
   openForVoters: boolean;
   /**
-   * What the page's `create` action last answered.
+   * What the last save answered.
    */
   reply: SetupReply | null;
   /**
@@ -29,9 +30,9 @@ export type SetupWizardProps = {
   /**
    * Called once the project is set up.
    * @param answers - The answers it was set up with.
-   * @param href - The page's address that the action answered.
+   * @param routing - The languages the project is now served in.
    */
-  onCreated: (answers: SetupAnswers, href: string) => void;
+  onCreated: (answers: SetupAnswers, routing: LocaleRouting) => void;
   /**
    * Whether the wizard takes focus on its heading when it is mounted, for one that replaces what had the focus. @default false
    */

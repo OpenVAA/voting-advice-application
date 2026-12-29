@@ -9,7 +9,7 @@ import type { EditorScope } from '#lib/admin/questions/scopeFields.ts';
 import type { QuestionCategoryFields } from '#lib/api/adminWriter.ts';
 
 /**
- * The Admin App's category form, read on the server: the posted inputs parsed into a category's editable fields or into field codes, and the change set a save writes over the stored row.
+ * The Admin App's category form: the inputs read into values in the browser, and on the server the values checked into a category's editable fields or into field codes, and the change set a save writes over the stored row.
  *
  * Localized fields are posted as `<field>.<locale>` inputs, the type as `category_type`, and the scope as the checkbox groups `election_ids`, `constituency_ids` and `entity_type`. A scope group with nothing checked means every election, constituency or entity type and is stored as `null`. Errors are codes, never text: the page maps them to its messages.
  */
@@ -26,7 +26,7 @@ export type CategoryFormCode = 'nameMissing' | 'tooLong' | 'invalidType' | 'unkn
 /** One error of the form: at most one per field. */
 export type CategoryFormError = { field: CategoryFormField; code: CategoryFormCode };
 
-/** The inputs as they were posted, for the page to fill the form again after a refusal. */
+/** The form's contents, which the Command that saves it is given and a refusal returns. */
 export type CategoryFormValues = {
   name: Record<string, string>;
   short_name: Record<string, string>;
@@ -51,24 +51,33 @@ export type CategoryFormResult =
   | { type: 'invalid'; errors: Array<CategoryFormError>; values: CategoryFormValues };
 
 /**
- * Read a posted category form.
- *
- * The localized fields of the result hold the posted texts by locale, trimmed, with a cleared locale as an empty text and a locale the form did not carry absent, so that {@link changedCategoryFields} can tell the two apart; {@link newCategoryFields} turns them into the stored form for a create.
- * @param form - The posted form.
- * @param options - The project's locales, elections and constituencies.
- * @returns `ok` with the fields, or `invalid` with one error per failing field (`nameMissing` for a blank or absent default-locale name, `tooLong` for a text over its bound, `invalidType` for a type other than `opinion` or `info`, `unknownScope` for an id outside the project or an entity type the form does not offer) and the posted values. An absent type is `opinion`.
+ * Read a category form's inputs.
+ * @param form - The form's fields.
+ * @param locales - The project's locales: a localized input in any other is ignored.
+ * @returns The values, each text trimmed, with a cleared locale as an empty text and a locale the form does not have absent.
  */
-export function parseCategoryForm(form: FormData, options: CategoryFormOptions): CategoryFormResult {
-  const errors: Array<CategoryFormError> = [];
-  const values: CategoryFormValues = {
-    name: localizedInputs(form, 'name', options.locales),
-    short_name: localizedInputs(form, 'short_name', options.locales),
-    info: localizedInputs(form, 'info', options.locales),
+export function readCategoryForm(form: FormData, locales: ReadonlyArray<string>): CategoryFormValues {
+  return {
+    name: localizedInputs(form, 'name', locales),
+    short_name: localizedInputs(form, 'short_name', locales),
+    info: localizedInputs(form, 'info', locales),
     category_type: textOf(form.get('category_type')),
     election_ids: listInputs(form, 'election_ids'),
     constituency_ids: listInputs(form, 'constituency_ids'),
     entity_type: listInputs(form, 'entity_type')
   };
+}
+
+/**
+ * Check a category's values.
+ *
+ * The localized fields of the result hold the given texts by locale, so that {@link changedCategoryFields} can tell a cleared locale from one that was not given; {@link newCategoryFields} turns them into the stored form for a create.
+ * @param values - The values.
+ * @param options - The project's locales, elections and constituencies.
+ * @returns `ok` with the fields, or `invalid` with one error per failing field (`nameMissing` for a blank or absent default-locale name, `tooLong` for a text over its bound, `invalidType` for a type other than `opinion` or `info`, `unknownScope` for an id outside the project or an entity type the form does not offer) and the values. An absent type is `opinion`.
+ */
+export function checkCategory(values: CategoryFormValues, options: CategoryFormOptions): CategoryFormResult {
+  const errors: Array<CategoryFormError> = [];
 
   if (!values.name[options.locales[0]]) errors.push({ field: 'name', code: 'nameMissing' });
   for (const [field, max] of Object.entries(LOCALIZED_FIELD_LIMITS) as Array<[LocalizedFieldKey, number]>) {
@@ -109,7 +118,7 @@ export function parseCategoryForm(form: FormData, options: CategoryFormOptions):
 
 /**
  * The fields a new category is created with: each localized field holding only its locales with text, or `null` when none has any.
- * @param parsed - The fields {@link parseCategoryForm} read.
+ * @param parsed - The fields {@link checkCategory} accepted.
  * @param locales - The project's locales.
  * @returns Every editable column of the category.
  */
@@ -133,7 +142,7 @@ export function newCategoryFields(
  * - Stored entity types the form does not offer are kept when the checked ones change.
  * - Only the columns of {@link QuestionCategoryFields} are ever named, and only those whose value differs.
  * @param stored - The category as stored.
- * @param parsed - The fields {@link parseCategoryForm} read.
+ * @param parsed - The fields {@link checkCategory} accepted.
  * @param locales - The project's locales.
  * @returns The changed columns; empty when the save changes nothing.
  */

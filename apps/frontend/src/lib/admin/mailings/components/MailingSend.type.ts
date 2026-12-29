@@ -1,10 +1,10 @@
-import type { Mailing } from '@openvaa/app-shared';
+import type { MailingDetails } from '#lib/api/adminWriter.ts';
 
 export type MailingSendProps = {
   /**
    * The draft, with its texts saved.
    */
-  mailing: Mailing;
+  mailing: MailingDetails;
   /**
    * Whether the project is suspended or archived, which keeps the draft from being sent. @default false
    */

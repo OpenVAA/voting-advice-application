@@ -4,18 +4,18 @@
 
 The colours group of the branding editor: the six brand colours and the tint of the light scheme, a choice between a dark scheme derived from them and one set by hand, an Advanced section with an optional override per calculated colour, the contrast check and the Save button.
 
-- The form's fields are mapped to a theme input by `themeInputFromFields`, the function the form action uses on the posted fields, and evaluated by app-shared `evaluateTheme` on every committed change, so the check shown is the check the save makes.
-- While the dark scheme is derived, no dark field is rendered or posted, so a save removes a stored dark scheme. The values typed into the dark fields are kept while the form lives, so choosing to set them again restores them.
-- The Advanced section is collapsed unless the stored theme has an override. Collapsed, its values are still posted.
+- The form's fields are mapped to a theme input by `themeInputFromFields`, the function that makes the Command's payload of them, and evaluated by app-shared `evaluateTheme` on every committed change, so the check shown is the check the save makes.
+- While the dark scheme is derived, no dark field is rendered or sent, so a save removes a stored dark scheme. The values typed into the dark fields are kept while the form lives, so choosing to set them again restores them.
+- The Advanced section is collapsed unless the stored theme has an override. Collapsed, its values are still sent.
 - Save stays in the Tab order while blocked, described by the reason: the contrast summary while a pair fails or a field is in error, or `blockedReasonId`. Pressing it then moves focus to the first field in error, else to the reason.
-- The caller owns the submission: pass `method`, `action` and the `enhance` action with the other attributes of the `<form>`.
 
 ### Properties
 
 - `values`: the initial values, from `themeFormValues`. Read once.
 - `hasStoredOverrides`: whether the stored theme has any override, which opens the Advanced section.
 - `pending`: whether a submit is in progress.
-- `version`: the settings row's version, posted as `expectedVersion`.
+- `version`: the settings row's version, sent as `expectedVersion`.
+- `send`: how the form calls its Command.
 - `blockedReasonId`: the id of the box saying why this group cannot be saved.
 - `status`: the outcome of the latest save, shown above Save, as `FormActions` takes it. The caller announces it.
 - Any valid attributes of a `<form>` element.
@@ -28,9 +28,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
   hasStoredOverrides={data.hasStoredOverrides}
   pending={submitting === 'colors'}
   version={data.version}
-  method="POST"
-  action="?/saveColors"
-  {@attach (form) => enhance(form, submit).destroy} />
+  {send} />
 ```
 -->
 
@@ -38,18 +36,21 @@ The colours group of the branding editor: the six brand colours and the tint of 
   import { DERIVED_KEYS, evaluateTheme, THEME_INPUT_KEYS } from '@openvaa/app-shared';
   import { untrack } from 'svelte';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
+  import { commandForm } from '#lib/commands/index.ts';
   import { Expander } from '#lib/components/expander/index.ts';
   import { Input, RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import ContrastCheck from './ContrastCheck.svelte';
+  import { textFieldsOf } from '../brandingSend';
   import { overrideFieldName, themeFieldName, themeInputFromFields } from '../themeForm';
   import type { ThemeInputKey, ThemeScheme } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/generated/translationKey.ts';
+  import type { BrandingPayload } from '../brandingSend';
   import type { DarkMode, ThemeFieldError } from '../themeForm';
   import type { ColorFormProps } from './ColorForm.type';
 
-  let { values, hasStoredOverrides, pending, version, blockedReasonId, status, ...restProps }: ColorFormProps =
+  let { values, hasStoredOverrides, pending, version, send, blockedReasonId, status, ...restProps }: ColorFormProps =
     $props();
 
   const { t } = getAppContext();
@@ -94,7 +95,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
 
   const schemes = $derived<Array<ThemeScheme>>(darkMode === 'custom' ? ['light', 'dark'] : ['light']);
 
-  /** The names of every field the form posts in its current mode, in the order they are shown. */
+  /** The names of every field the form sends in its current mode, in the order they are shown. */
   const shownNames = $derived(
     schemes.flatMap((scheme) => [
       ...THEME_INPUT_KEYS.map((key) => themeFieldName(scheme, key)),
@@ -103,13 +104,13 @@ The colours group of the branding editor: the six brand colours and the tint of 
     ])
   );
 
-  /** The fields as the form action reads them from the posted form. */
-  const postedFields = $derived({
+  /** The fields as the form sends them. */
+  const sentFields = $derived({
     ...Object.fromEntries(shownNames.map((name) => [name, fieldValues[name] ?? ''])),
     darkMode
   });
 
-  const result = $derived(themeInputFromFields(postedFields));
+  const result = $derived(themeInputFromFields(sentFields));
   const refusedNames = $derived(shownNames.filter((name) => refusals[name]));
   const evaluation = $derived(
     result.type === 'ok' && refusedNames.length === 0 ? evaluateTheme(result.input) : undefined
@@ -139,10 +140,15 @@ The colours group of the branding editor: the six brand colours and the tint of 
     return `${uid}-${name.replaceAll('.', '-')}`;
   }
 
-  /** Collapsing the Advanced section drops an entry its inputs refused: the committed values are posted unseen. */
+  /** Collapsing the Advanced section drops an entry its inputs refused: the committed values are sent unseen. */
   function collapseAdvanced(): void {
     advancedOpen = false;
     for (const name of Object.keys(refusals)) if (name.includes('.overrides.')) refusals[name] = undefined;
+  }
+
+  function payloadOf(fields: FormData): BrandingPayload<'saveColors'> | undefined {
+    const theme = themeInputFromFields(textFieldsOf(fields));
+    return theme.type === 'ok' ? { theme: theme.input, expectedVersion: version } : undefined;
   }
 
   function handleBlockedSave(): void {
@@ -185,9 +191,12 @@ The colours group of the branding editor: the six brand colours and the tint of 
   {/if}
 {/snippet}
 
-<form {...concatClass(restProps, 'gap-lg flex flex-col')} aria-busy={pending || undefined}>
-  <input type="hidden" name="expectedVersion" value={version ?? ''} />
-
+<form
+  method="POST"
+  data-save
+  use:commandForm={send('saveColors', payloadOf)}
+  {...concatClass(restProps, 'gap-lg flex flex-col')}
+  aria-busy={pending || undefined}>
   <fieldset class="gap-lg flex min-w-0 flex-col">
     <legend class="mb-md font-bold">{t('adminApp.branding.colors.light.legend')}</legend>
     {@render schemeInputs('light')}

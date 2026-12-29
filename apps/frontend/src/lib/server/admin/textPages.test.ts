@@ -35,12 +35,6 @@ function list(query: string, uiLocale = 'en') {
   return loadTexts(asWriter, ADMIN, new URLSearchParams(query), LOCALES, uiLocale);
 }
 
-function formOf(fields: Record<string, unknown>): FormData {
-  const form = new FormData();
-  for (const [name, value] of Object.entries(fields)) form.set(name, JSON.stringify(value));
-  return form;
-}
-
 describe('loadTexts', () => {
   it('lists every text with its state, and counts what needs a look', async () => {
     const { page } = await list('');
@@ -119,8 +113,8 @@ describe('saveText', () => {
   const EXPECTED = { en: null, fi: 'Eteenpäin' };
 
   it('writes only the languages that changed', async () => {
-    const form = formOf({ values: { en: 'Next', fi: 'Jatka' }, expectedVersion: EXPECTED });
-    expect(await saveText(asWriter, 'common.next', form, LOCALES)).toEqual({ type: 'saved' });
+    const edit = { values: { en: 'Next', fi: 'Jatka' }, expected: EXPECTED };
+    expect(await saveText(asWriter, 'common.next', edit, LOCALES)).toEqual({ type: 'saved' });
     expect(writer.saveTextOverrides).toHaveBeenCalledWith(
       { 'common.next': EXPECTED },
       { 'common.next': { fi: 'Jatka' } }
@@ -128,14 +122,14 @@ describe('saveText', () => {
   });
 
   it('writes nothing for an unchanged form, even when a stored text cannot be used', async () => {
-    const form = formOf({ values: { en: 'Hi', fi: 'Hei {name}' }, expectedVersion: { en: 'Hi', fi: null } });
-    expect(await saveText(asWriter, 'common.greeting', form, LOCALES)).toEqual({ type: 'saved' });
+    const edit = { values: { en: 'Hi', fi: 'Hei {name}' }, expected: { en: 'Hi', fi: null } };
+    expect(await saveText(asWriter, 'common.greeting', edit, LOCALES)).toEqual({ type: 'saved' });
     expect(writer.saveTextOverrides).not.toHaveBeenCalled();
   });
 
   it('refuses a text that breaks a rule, by language', async () => {
-    const form = formOf({ values: { en: 'Hey', fi: 'Moi {name}' }, expectedVersion: { en: null, fi: null } });
-    expect(await saveText(asWriter, 'common.greeting', form, LOCALES)).toMatchObject({
+    const edit = { values: { en: 'Hey', fi: 'Moi {name}' }, expected: { en: null, fi: null } };
+    expect(await saveText(asWriter, 'common.greeting', edit, LOCALES)).toMatchObject({
       status: 422,
       data: { errors: [{ locale: 'en', problems: [{ code: 'missingParameters', params: { names: '{name}' } }] }] }
     });
@@ -144,26 +138,25 @@ describe('saveText', () => {
 
   it('answers a text changed by somebody else with what is stored now', async () => {
     answer = { type: 'changed' };
-    const form = formOf({ values: { en: 'Go', fi: 'x' }, expectedVersion: { en: null, fi: null } });
-    expect(await saveText(asWriter, 'common.next', form, LOCALES)).toMatchObject({
+    const edit = { values: { en: 'Go', fi: 'x' }, expected: { en: null, fi: null } };
+    expect(await saveText(asWriter, 'common.next', edit, LOCALES)).toMatchObject({
       status: 409,
       data: { type: 'changed', version: '{"en":null,"fi":"Eteenpäin"}' }
     });
   });
 
   it.each([
-    ['a language the project lacks', 'common.next', { values: {}, expectedVersion: { sv: null } }, 400],
-    ['no values', 'common.next', { expectedVersion: {} }, 400],
-    ['an unknown key', 'gone.key', { values: { en: 'x' }, expectedVersion: { en: null } }, 404]
-  ])('refuses %s', async (_, key, fields, status) => {
-    expect(await saveText(asWriter, key, formOf(fields), LOCALES)).toMatchObject({ status });
+    ['a language the project lacks', 'common.next', { values: {}, expected: { sv: null } }, 400],
+    ['an unknown key', 'gone.key', { values: { en: 'x' }, expected: { en: null } }, 404]
+  ])('refuses %s', async (_, key, edit, status) => {
+    expect(await saveText(asWriter, key, edit, LOCALES)).toMatchObject({ status });
     expect(writer.saveTextOverrides).not.toHaveBeenCalled();
   });
 });
 
 describe('removeUnusedTexts', () => {
   it('removes the texts shown, in every language they have', async () => {
-    expect(await removeUnusedTexts(asWriter, formOf({ keys: ['gone.key'] }))).toEqual({ type: 'removed', count: 1 });
+    expect(await removeUnusedTexts(asWriter, ['gone.key'])).toEqual({ type: 'removed', count: 1 });
     expect(writer.saveTextOverrides).toHaveBeenCalledWith(
       { 'gone.key': { sv: 'Hej då' } },
       { 'gone.key': { sv: null } }
@@ -171,7 +164,7 @@ describe('removeUnusedTexts', () => {
   });
 
   it('never removes a text the apps have', async () => {
-    expect(await removeUnusedTexts(asWriter, formOf({ keys: ['gone.key', 'common.next'] }))).toMatchObject({
+    expect(await removeUnusedTexts(asWriter, ['gone.key', 'common.next'])).toMatchObject({
       status: 409
     });
     expect(writer.saveTextOverrides).not.toHaveBeenCalled();

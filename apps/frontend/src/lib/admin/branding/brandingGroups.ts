@@ -71,14 +71,6 @@ export const FONT_SLOTS = ['regular', 'bold', 'italic', 'boldItalic'] as const;
 export type FontSlot = (typeof FONT_SLOTS)[number];
 
 /**
- * Whether a value names an image slot.
- * @param value - Any value, e.g. a posted form field.
- */
-export function isImageSlot(value: unknown): value is ImageSlot {
-  return typeof value === 'string' && (IMAGE_SLOTS as ReadonlyArray<string>).includes(value);
-}
-
-/**
  * Whether a slot is one of the {@link POSTER_SLOTS}.
  * @param slot - An image slot or a page hero slot.
  */

@@ -154,11 +154,13 @@
         "mailSend": "E-mail groupé envoyé"
       },
       "actor": "par {actor}",
+      "actorThroughProgram": "par {actor}, via {program}",
       "changedFields": "Modifié : {fields}",
       "fields": {
         "image": "Photo ou logo"
       },
-      "unknownActor": "par un administrateur"
+      "unknownActor": "par un administrateur",
+      "unknownActorThroughProgram": "par un administrateur, via {program}"
     },
     "intro": "Trouvez un candidat ou un parti, consultez l’état de son compte et aidez-le à se connecter.",
     "invitation": {
