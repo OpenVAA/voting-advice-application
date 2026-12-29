@@ -1,5 +1,5 @@
 /**
- * `EntityProfileFields`, mounted for real with the real `Input` and `InputGroup` below it, against a fake app context and component context. No contestant context is provided: the component reads none.
+ * `EntityProfileFields`, mounted for real with the real `Input` below it, against a fake app context and component context. No contestant context is provided: the component reads none.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
@@ -195,14 +195,14 @@ describe('EntityProfileFields — colour and image', () => {
 });
 
 describe('EntityProfileFields — the caller’s rows and frames', () => {
-  it('renders the locked rows after the single-line name fields, in their group', () => {
+  it('renders the locked rows after the single-line name fields, in one list', () => {
     const target = render({ type: 'candidate', lockedRows: element('locked-row') });
 
     const row = target.querySelector('[data-testid="locked-row"]');
     const lastName = target.querySelector(LAST_NAME);
     expect(row).not.toBeNull();
     expect(lastName!.compareDocumentPosition(row!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(row!.closest('fieldset')?.contains(lastName)).toBe(true);
+    expect(row!.parentElement!.contains(lastName)).toBe(true);
   });
 
   it('renders the locked rows for an organization, which has no single-line name field', () => {

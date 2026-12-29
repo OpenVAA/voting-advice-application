@@ -33,7 +33,7 @@
   import { isEmptyValue } from '@openvaa/data';
   import { tick } from 'svelte';
   import { Input } from '#lib/components/input/index.ts';
-  import { textareaClass } from '#lib/components/input/shared.ts';
+  import { inputBgColor, textareaClass } from '#lib/components/input/shared.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { prefersReducedMotion } from '#lib/utils/motion.ts';
@@ -114,7 +114,7 @@
 <!-- bind: keep — wrapper is $state(); its height is animated when the field grows -->
 <div
   bind:this={wrapper}
-  style:--inputBgColor={onShadedBg ? 'var(--color-base-100)' : 'var(--color-base-300)'}
+  style:--inputBgColor={inputBgColor(onShadedBg)}
   data-expanded={full ? 'true' : 'false'}
   {...concatClass(restProps, 'w-full')}>
   {#if full && multilingual}
@@ -148,7 +148,7 @@
       aria-label={label}
       placeholder={label}
       {disabled}
-      class="{textareaClass} min-h-touch placeholder:text-secondary w-full"
+      class="{textareaClass} min-h-touch placeholder:text-secondary"
       oninput={handleCompactInput}
       data-testid="{testId}-compact"></textarea>
   {/if}

@@ -1,7 +1,7 @@
 <!--
-@component The image file input `Input` renders for its `image` kind: a hidden file input, a button that opens the file dialog, a preview of the current image, and before that button any control the caller gives.
+@component The image file input `Input` renders for its `image` kind: a hidden file input, the current image, a button that opens the file dialog and after it any control the caller gives. Pressing the image shows it large in a modal.
 
-The button is the control a user operates, so it is named by the label followed by its own text, and names `describedBy` in its `aria-describedby`, as the file input does. The preview has an empty `alt`, because the label already names the button. The file input is marked `aria-invalid` while `invalid`.
+The button is the control a user operates, so it is named by the label followed by its own text, and names `describedBy` in its `aria-describedby`, as the file input does. With no image it shows its text; with one it is an icon button. The preview has an empty `alt`, because the label already names its button. The file input is marked `aria-invalid` while `invalid`.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
@@ -14,11 +14,11 @@ See `ImagePart.type.ts`.
 
 <script lang="ts">
   import { isImage } from '@openvaa/data';
-  import { Icon } from '#lib/components/icon/index.ts';
+  import { Button, TIGHT_BUTTON_CLASS } from '#lib/components/button/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
+  import { ModalContainer } from '#lib/components/modal/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn } from '#lib/utils/components.ts';
-  import { iconBadgeClass, inputAndIconContainerClass, inputContainerClass, inputLabelClass } from '../shared';
   import type { ImagePartProps } from './ImagePart.type';
 
   let {
@@ -27,8 +27,6 @@ See `ImagePart.type.ts`.
     value,
     isLoading,
     disabled,
-    locked,
-    showRequired,
     describedBy,
     invalid,
     action,
@@ -50,90 +48,78 @@ See `ImagePart.type.ts`.
 
   const url = $derived(getImageUrl(value));
 
-  ////////////////////////////////////////////////////////////////////
-  // Keyboard navigation
-  ////////////////////////////////////////////////////////////////////
-
-  /** The input is hidden and triggered when the image preview or custom button is pressed */
+  /** Hidden, and opened by the button. */
   let fileInput: HTMLInputElement | undefined = $state();
-
-  /**
-   * Open the file dialog when the label or image label when `Space` or `Enter` is pressed.
-   */
-  function handleFileInputLabelKeydown(event: KeyboardEvent): void {
-    if (event.code !== 'Space' && event.code !== 'Enter') return;
-    event.preventDefault(); // Prevent default behavior (e.g., scrolling the page)
-    fileInput?.click();
-  }
+  /** Shows the picture large. */
+  let lightbox: ModalContainer | undefined = $state();
 </script>
 
-<!-- The button's text stays on one line and the label wraps beside it. Where the label at its minimum width does not fit beside the button, the button goes to a line below the label. -->
-<div class="{inputContainerClass} vaa-group-join-item flex-wrap">
-  <!-- svelte-warning: accepted — the label names the upload button through the button's aria-labelledby rather than through `for`. -->
-  <!-- svelte-ignore a11y_label_has_associated_control -->
-  <label id="{id}-label" class="{inputLabelClass} flex-[1_1_4rem]">{label}</label>
-  <div class={cn(inputAndIconContainerClass, 'ms-auto flex-none')}>
-    {@render action?.()}
+<div class="flex flex-wrap items-center">
+  <!-- The picture opens larger, also in a locked field. An empty field has only a dotted outline. -->
+  {#if url && !isLoading}
     <button
       type="button"
+      class="vaa-control-edge me-4 h-60 w-60 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-[var(--inputBgColor)] focus-visible:outline-2 focus-visible:outline-offset-2"
+      aria-labelledby="{id}-label {id}-image-open"
+      aria-haspopup="dialog"
+      data-testid="input-image-open"
+      onclick={() => lightbox?.openModal()}>
+      <img
+        src={url}
+        alt=""
+        data-testid="input-image-preview"
+        class="h-full w-full"
+        class:object-cover={fit === 'cover'}
+        class:object-contain={fit === 'contain'} />
+      <span id="{id}-image-open" class="sr-only">{t('components.input.openImage')}</span>
+    </button>
+    <ModalContainer bind:this={lightbox} title={label}>
+      <div class="relative">
+        <img src={url} alt={label} class="max-h-[85dvh] max-w-[92vw] rounded-lg object-contain" />
+        <Button
+          type="button"
+          variant="icon"
+          icon="close"
+          class={cn(TIGHT_BUTTON_CLASS, 'bg-base-100 !absolute end-8 top-8 rounded-full')}
+          text={t('common.closeDialog')}
+          onclick={() => lightbox?.closeModal()} />
+      </div>
+    </ModalContainer>
+  {:else}
+    <div
+      class="me-4 flex h-60 w-60 shrink-0 items-center justify-center rounded-lg border-2 border-dotted border-[var(--control-edge-color)]">
+      {#if isLoading}<Loading inline />{/if}
+    </div>
+  {/if}
+  {#if !disabled}
+    <Button
+      type="button"
+      variant={url ? 'icon' : 'normal'}
+      icon={url ? 'sync' : 'photo'}
+      iconPos="left"
+      class={url ? TIGHT_BUTTON_CLASS : 'px-sm !w-auto'}
       id="{id}-image-label"
       data-testid="input-image-upload"
       aria-labelledby="{id}-label {id}-image-label"
       aria-describedby={describedBy}
-      class="text-primary flex h-60 justify-stretch"
-      class:cursor-pointer={!disabled}
-      {disabled}
-      onclick={() => fileInput?.click()}
-      onkeydown={handleFileInputLabelKeydown}>
-      {#if isLoading}
-        <Loading inline />
-      {:else if url}
-        <div class="flex w-60 items-center justify-center overflow-hidden {locked ? 'mr-8' : '-mr-8'}">
-          <img
-            src={url}
-            alt=""
-            data-testid="input-image-preview"
-            class="h-full w-full"
-            class:object-cover={fit === 'cover'}
-            class:object-contain={fit === 'contain'}
-            class:rounded-r-lg={!locked} />
-        </div>
-        <span class="sr-only">{t('components.input.changeImage')}</span>
-      {:else if !disabled}
-        <div class="gap-sm flex items-center whitespace-nowrap">
-          {t('components.input.addImage')}
-          <Icon name="photo" />
-        </div>
-      {:else}
-        <div class="text-secondary me-8 flex items-center whitespace-nowrap">
-          {t('components.input.noImage')}
-        </div>
-      {/if}
-    </button>
-    <!-- bind: keep — fileInput is $state(); single ref read in event handlers -->
-    <input
-      bind:this={fileInput}
-      type="file"
-      {id}
-      data-testid="input-image-file"
-      aria-labelledby="{id}-label {id}-image-label"
-      aria-describedby={describedBy}
-      aria-invalid={invalid ? 'true' : undefined}
-      {disabled}
-      {name}
-      {form}
-      class="hidden"
-      onchange={(e) => onChange?.(e)}
-      {accept} />
-    {#if showRequired}
-      <div class="text-warning">
-        <Icon name="required" class={iconBadgeClass} /><span class="sr-only">{t('common.required')}</span>
-      </div>
-    {/if}
-    {#if locked}
-      <div class="text-secondary">
-        <Icon name="locked" class={iconBadgeClass} /><span class="sr-only">{t('common.locked')}</span>
-      </div>
-    {/if}
-  </div>
+      text={url ? t('components.input.changeImage') : t('components.input.addImage')}
+      onclick={() => fileInput?.click()} />
+  {:else if !url}
+    <span id="{id}-image-label" class="text-secondary px-sm">{t('components.input.noImage')}</span>
+  {/if}
+  {@render action?.()}
+  <input
+    bind:this={fileInput}
+    type="file"
+    {id}
+    data-testid="input-image-file"
+    aria-labelledby="{id}-label"
+    aria-describedby={describedBy}
+    aria-invalid={invalid ? 'true' : undefined}
+    {disabled}
+    {name}
+    {form}
+    class="hidden"
+    onchange={(e) => onChange?.(e)}
+    {accept} />
 </div>

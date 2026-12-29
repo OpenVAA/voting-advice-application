@@ -82,7 +82,7 @@ See `ElectionsStepProps`.
     <Button
       type="button"
       class="w-auto self-start"
-      icon="addToList"
+      icon="add"
       iconPos="left"
       text={t('adminApp.setup.elections.add')}
       onclick={add}

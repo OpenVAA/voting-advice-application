@@ -18,18 +18,10 @@ See `MultilingualTextPart.type.ts`.
 
 <script lang="ts">
   import { isLocalizedString } from '@openvaa/app-shared';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
-  import { concatClass, idRefs } from '#lib/utils/components.ts';
-  import {
-    inputAndIconContainerClass,
-    inputClass,
-    inputContainerClass,
-    inputLabelClass,
-    joinGap,
-    textareaClass
-  } from '../shared';
+  import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
+  import { cornerClass, fieldClass, insideLabelClass, overlapClass, tallFieldClass, textareaClass } from '../shared';
   import type { MultilingualTextPartProps } from './MultilingualTextPart.type';
 
   let {
@@ -108,67 +100,49 @@ See `MultilingualTextPart.type.ts`.
   }
 </script>
 
-<div class="join join-vertical items-stretch {joinGap}">
+<div class="flex flex-col">
   {#each visibleLocales as locale, i (locale)}
-    {#if type === 'textarea-multilingual'}
-      <div class="relative flex flex-col items-stretch">
-        <!-- The language label inside the field, stacked above it: a focused field is a stacking context of its own, which would otherwise be painted over the label -->
-        <!-- svelte-warning: accepted — the label names its field through the field's aria-labelledby rather than through `for`. -->
-        <!-- svelte-ignore a11y_label_has_associated_control -->
-        <label
-          id="{id}-label-{locale}"
-          lang={locale}
-          class="small-label left-md top-sm text-secondary pointer-events-none absolute z-1 transition-opacity"
-          class:opacity-0={!showLanguageLabels}>{t(assertTranslationKey(`lang.${locale}`))}</label>
-        <!-- The actual textarea
-               NB. Join does not work it, so we do it by hand -->
+    {@const isTextarea = type === 'textarea-multilingual'}
+    {@const shared = {
+      id: `${id}-${locale}`,
+      lang: locale,
+      'aria-labelledby': `${id}-label ${id}-label-${locale}`,
+      'aria-describedby': describedByAt(i),
+      'aria-invalid': invalid ? ('true' as const) : undefined,
+      'aria-required': locale === requiredLocale ? ('true' as const) : undefined,
+      placeholder,
+      disabled
+    }}
+    <div class={overlapClass(i)}>
+      <!-- The language label inside the field, above the text. While it is not shown it takes no space but still names the field. -->
+      <!-- svelte-ignore a11y_label_has_associated_control -->
+      <label id="{id}-label-{locale}" lang={locale} class={showLanguageLabels ? insideLabelClass : 'sr-only'}
+        >{t(assertTranslationKey(`lang.${locale}`))}</label>
+      {#if isTextarea}
         <textarea
-          id="{id}-{locale}"
-          lang={locale}
-          aria-labelledby="{id}-label {id}-label-{locale}"
-          aria-describedby={describedByAt(i)}
-          aria-invalid={invalid ? 'true' : undefined}
-          aria-required={locale === requiredLocale ? 'true' : undefined}
-          {placeholder}
-          {disabled}
+          {...shared}
           rows="4"
-          {...concatClass(restProps ?? {}, `${textareaClass} transition-[padding]`)}
-          class:pt-24={showLanguageLabels}
-          class:rounded-t-none={showLanguageLabels && i > 0}
-          class:rounded-b-none={showLanguageLabels && i !== visibleLocales.length - 1}
+          {...concatClass(
+            restProps ?? {},
+            cn(textareaClass, cornerClass(i, visibleLocales.length), showLanguageLabels && 'pt-24')
+          )}
           bind:this={fields[i]}
           onchange={(e) => onChange?.(e, locale)}
           oninput={(e) => onInput?.(e, locale)}
           value={getLocalizedValue(locale)}></textarea>
-      </div>
-    {:else if type === 'text-multilingual'}
-      <div class="{inputContainerClass} join-item">
-        <!-- The language label inside the field. While it is not shown it takes no space but still names the field. -->
-        <!-- svelte-warning: accepted — the label names its field through the field's aria-labelledby rather than through `for`. -->
-        <!-- svelte-ignore a11y_label_has_associated_control -->
-        <label id="{id}-label-{locale}" lang={locale} class={inputLabelClass} class:sr-only={!showLanguageLabels}
-          >{t(assertTranslationKey(`lang.${locale}`))}</label>
-        <div class={inputAndIconContainerClass} class:ps-md={!showLanguageLabels}>
-          <!-- The actual text input -->
-          <input
-            type="text"
-            id="{id}-{locale}"
-            lang={locale}
-            aria-labelledby="{id}-label {id}-label-{locale}"
-            aria-describedby={describedByAt(i)}
-            aria-invalid={invalid ? 'true' : undefined}
-            aria-required={locale === requiredLocale ? 'true' : undefined}
-            {placeholder}
-            {disabled}
-            {...concatClass(restProps ?? {}, inputClass)}
-            bind:this={fields[i]}
-            onchange={(e) => onChange?.(e, locale)}
-            oninput={(e) => onInput?.(e, locale)}
-            value={getLocalizedValue(locale)} />
-        </div>
-      </div>
-    {:else}
-      <ErrorMessage inline message={t('error.general')} />
-    {/if}
+      {:else}
+        <input
+          type="text"
+          {...shared}
+          {...concatClass(
+            restProps ?? {},
+            cn(fieldClass, cornerClass(i, visibleLocales.length), showLanguageLabels && tallFieldClass)
+          )}
+          bind:this={fields[i]}
+          onchange={(e) => onChange?.(e, locale)}
+          oninput={(e) => onInput?.(e, locale)}
+          value={getLocalizedValue(locale)} />
+      {/if}
+    </div>
   {/each}
 </div>

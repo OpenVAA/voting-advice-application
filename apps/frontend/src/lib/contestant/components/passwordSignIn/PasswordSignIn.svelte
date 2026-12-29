@@ -27,7 +27,7 @@ Accesses `ContestantContext`.
 
 ### Accessibility
 
-- The label is visible, in the control's row, and tied to the control by `for`; the control has no placeholder.
+- The label is visually hidden and tied to the control by `for`; its text is the control's placeholder.
 - The control is `aria-required`, without the native `required` attribute and without the badge an empty required `Input` shows.
 - The control is `aria-invalid` and described by the field's error while that is shown.
 - The field's error and the refusal are each put into an always-rendered assertive live region, so that they are announced.
@@ -115,6 +115,7 @@ Accesses `ContestantContext`.
     type="password"
     {id}
     label={t('common.password')}
+    hideLabel
     name="password"
     autocomplete="current-password"
     aria-required="true"

@@ -27,7 +27,7 @@ Which fields a profile has, and every text that differs between the two entity t
   import { NameChangeRequest } from '#contestant/components/nameChangeRequest/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
-  import { Button } from '#lib/components/button/index.ts';
+  import { Button, TIGHT_BUTTON_CLASS } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { iconBadgeClass, QuestionInput } from '#lib/components/input/index.ts';
@@ -522,7 +522,7 @@ Which fields a profile has, and every text that differs between the two entity t
   </section>
 {/snippet}
 
-<!-- The locked info questions, as rows of the group of the single-line name fields -->
+<!-- The locked info questions, after the single-line name fields -->
 {#snippet lockedInfoRows()}
   {#each lockedInfoQuestions as question (question.id)}
     {@const answer = userData.current?.entity.answers?.[question.id]}
@@ -545,6 +545,7 @@ Which fields a profile has, and every text that differs between the two entity t
       text={imageRemoveLabel}
       onclick={handleImageRemove}
       color="warning"
+      class={TIGHT_BUTTON_CLASS}
       data-testid="profile-image-remove" />
   {/if}
 {/snippet}
@@ -606,6 +607,7 @@ Which fields a profile has, and every text that differs between the two entity t
     type={textType}
     values={nameValues}
     {nameEditable}
+    onShadedBg
     nameNoteId={nameSentence ? NAME_NOTE_ID : undefined}
     onNameChange={handleNameChange}
     color={{

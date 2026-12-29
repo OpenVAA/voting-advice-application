@@ -314,9 +314,8 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   // Styling
   ////////////////////////////////////////////////////////////////////
 
-  let inputClass = $derived(
-    `w-full max-w-md place-self-center vaa-control-edge ${onShadedBg ? 'bg-base-100' : 'bg-base-300'}`
-  );
+  const bgClass = $derived(onShadedBg ? 'bg-base-100' : 'bg-base-200');
+  let inputClass = $derived(`w-full max-w-md place-self-center vaa-control-edge ${bgClass}`);
 </script>
 
 {#if name}
@@ -358,9 +357,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
         <ul
           id="menu-{id}"
           role="listbox"
-          class="menu mb-xl absolute top-6 left-0 z-10 w-full rounded-lg border-none {onShadedBg
-            ? 'bg-base-100'
-            : 'bg-base-300'}">
+          class="menu mb-xl absolute top-6 left-0 z-10 w-full rounded-lg border-none {bgClass}">
           {#each filteredOptions as option, optionIndex}
             <!-- svelte-warning: accepted — the click is the pointer path only; the keyboard selects through the parent input's keydown handler, whose aria-activedescendant points at this option. -->
             <!-- svelte-ignore a11y_click_events_have_key_events -->

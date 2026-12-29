@@ -6,7 +6,7 @@ The field holds no rule of its own about what an acceptable address is, and `Inp
 ### Properties
 
 - `value`: Bindable: The address in the field. Default: `''`
-- `label`: The visible label of the field. Default: `t('common.email')`
+- `label`: The label of the field, shown as its placeholder. Default: `t('common.email')`
 - `name`: The name the control is submitted under. Two email fields in one form need different names. Default: `'email'`
 - `autocomplete`: What the control tells the browser it holds: `'username'` where the address signs a user in, `'email'` elsewhere. Default: `'email'`
 - `info`: An optional hint shown under the control.
@@ -21,7 +21,7 @@ The field holds no rule of its own about what an acceptable address is, and `Inp
 
 ### Accessibility
 
-- The label is visible and tied to the control by `for`; the control has no placeholder.
+- The label is visually hidden and tied to the control by `for`; its text is the control's placeholder.
 - The control is `aria-required`, without the badge an empty required `Input` shows.
 - The control is described by the hint and the error that are rendered, and is `aria-invalid` while the error is shown.
 - The error is announced from an assertive live region that is always rendered.
@@ -83,6 +83,7 @@ The field holds no rule of its own about what an acceptable address is, and `Inp
   validate={false}
   {id}
   label={label ?? t('common.email')}
+  hideLabel
   {info}
   {name}
   {autocomplete}

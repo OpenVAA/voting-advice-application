@@ -1,11 +1,11 @@
-import type { Id } from '@openvaa/core';
 import type { AnyChoice } from '@openvaa/data';
 import type { HTMLAttributes } from 'svelte/elements';
+import type { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
 
 /**
- * Props for the `SelectMultiplePart` component — the options combobox and the selected-chips region `Input` renders for its `select-multiple` kind.
+ * Props for the `SelectMultiplePart` component — the options combobox and the selected rows `Input` renders for its `select-multiple` kind.
  *
- * The part renders the branch and reports intent; the value, and the derivation of the selected and unselected option lists from it, stay with `Input`.
+ * The value stays with `Input`, which the `selection` reads and writes.
  */
 export type SelectMultiplePartProps = {
   /**
@@ -13,7 +13,7 @@ export type SelectMultiplePartProps = {
    */
   id: string;
   /**
-   * The label shown inside the combobox row, which names the combobox, and read out with each selected option's buttons.
+   * The input's label, read out with each selected option's buttons.
    */
   label: string;
   /**
@@ -21,13 +21,9 @@ export type SelectMultiplePartProps = {
    */
   placeholder?: string | null;
   /**
-   * Whether the combobox is disabled. @default false
+   * Whether the input is disabled or locked: only the selected options are shown, or an empty combobox when there are none. @default false
    */
   disabled?: boolean;
-  /**
-   * If `locked`, the per-option Remove buttons are withheld; `Input` shows the lock badge beside its label. @default false
-   */
-  locked?: boolean;
   /**
    * Whether the input is required, which marks the combobox `aria-required` whether or not `Input` shows the badge. @default false
    */
@@ -45,21 +41,13 @@ export type SelectMultiplePartProps = {
    */
   options?: ReadonlyArray<AnyChoice>;
   /**
-   * The currently selected options, in the order `Input` derived them.
+   * The selected and the remaining options, through which every change is made.
    */
-  selectedOptions: ReadonlyArray<AnyChoice>;
+  selection: MultiSelection<AnyChoice>;
   /**
-   * The options not yet selected, which are the ones the combobox offers.
-   */
-  unselectedOptions: ReadonlyArray<AnyChoice>;
-  /**
-   * The sentence saying that no more options can be selected, set while that is so. It is shown below the selected options, describes the combobox and is announced when an option is refused. @default undefined
+   * The sentence saying that no more options can be selected, set while that is so. It is shown below the selected options in the combobox's place. @default undefined
    */
   limitText?: string;
-  /**
-   * Whether the selected options can be moved: each selected row gets a Move up and a Move down button while two or more are selected and the input is neither locked nor disabled. @default false
-   */
-  ordered?: boolean;
   /**
    * Any remaining attributes the caller passed to `Input`, spread onto the combobox's text input. @default {}
    */
@@ -68,20 +56,4 @@ export type SelectMultiplePartProps = {
    * Set to `true` if the input is on a dark (`base-300`) background, which the combobox's list of options matches. @default false
    */
   onShadedBg?: boolean;
-  /**
-   * Event handler triggered when an option is selected in the combobox, to be added to the selection.
-   * @param id - The id of the option to add.
-   */
-  onAddOption?: (id: Id) => void;
-  /**
-   * Event handler triggered when a selected option's Remove button is pressed.
-   * @param id - The id of the option to remove.
-   */
-  onRemoveOption?: (id: Id) => void;
-  /**
-   * Event handler triggered when a selected option's Move up or Move down button is pressed.
-   * @param id - The id of the option to move.
-   * @param direction - Which way to move it.
-   */
-  onMoveOption?: (id: Id, direction: 'up' | 'down') => void;
 };

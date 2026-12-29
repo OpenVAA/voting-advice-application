@@ -106,12 +106,13 @@ afterEach(async () => {
 describe('focus return', () => {
   it.each<InputType>(['text-multilingual', 'textarea-multilingual', 'multiple-text-multilingual'])(
     'moves focus to the first field when the translations of a %s input are revealed',
-    (type) => {
+    async (type) => {
       mountKind(type);
       expect(target.querySelectorAll(FIELD)).toHaveLength(1);
       expect(document.activeElement).toBe(document.body);
 
       click(TOGGLE);
+      await tick();
 
       expect(target.querySelectorAll(FIELD)).toHaveLength(i18n.locales.length);
       expect(document.activeElement).toBe(target.querySelector(FIELD));

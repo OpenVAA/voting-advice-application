@@ -50,13 +50,17 @@ export type EntityProfileFieldsProps = Omit<SvelteHTMLElements['div'], 'color'> 
     onErrorChange?: (error: string | undefined) => void;
   };
   /**
-   * The image field: its value, its change callback, whether it is locked and a control rendered before its upload button. Rendered only when given. @default undefined
+   * The image field: its value, its change callback, whether it is locked and a control rendered after its upload button. Rendered only when given. @default undefined
    */
   image?: { value: Image | null | undefined; onChange: (value: unknown) => void; locked?: boolean; action?: Snippet };
   /**
-   * Further rows of the group the single-line name fields are in, such as locked info questions. Pass it only when it renders rows: a group is rendered for it even when the type has no single-line name field. @default undefined
+   * Further fields after the single-line name fields, such as locked info questions. @default undefined
    */
   lockedRows?: Snippet;
+  /**
+   * Whether the fields are on a dark (`base-300`) background. @default false
+   */
+  onShadedBg?: boolean;
   /**
    * The element around the name fields, which renders the snippet it is given. Without it, the fields are rendered in the component's own `<div>`. @default undefined
    */

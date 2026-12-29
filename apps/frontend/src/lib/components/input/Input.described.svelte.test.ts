@@ -152,7 +152,7 @@ describe('the info line', () => {
     { kind: 'number', props: { min: 0, max: 10 }, key: 'numberRange' },
     { kind: 'number', props: { min: 0 }, key: 'numberMin' },
     { kind: 'number', props: { max: 10 }, key: 'numberMax' },
-    { kind: 'select-multiple', props: { maxItems: 1 }, key: 'selectAtMost' }
+    { kind: 'select-multiple', props: { maxItems: 1, value: [] }, key: 'selectAtMost' }
   ])('states the limit of a $kind input after the caller’s info by $key', ({ kind, props, key }) => {
     mountKind(kind, { info: 'Help.', ...props });
 
@@ -270,18 +270,17 @@ describe('the translation info', () => {
 });
 
 describe('the translations toggle', () => {
-  it('is named by its visible text while the translations are hidden, and by its label, which holds the text, while they are shown', () => {
+  it('is named by its visible text, also while the translations are shown', () => {
     mountKind('text-multilingual');
     const toggle = target.querySelector<HTMLElement>(TOGGLE)!;
 
-    expect(toggle.hasAttribute('aria-label')).toBe(false);
     expect(toggle.textContent).toContain('components.input.showTranslations');
 
     toggle.click();
     flushSync();
 
     expect(toggle.textContent).toContain('components.input.hideTranslations');
-    expect(toggle.getAttribute('aria-label')).toBe('components.input.hideTranslationsLabel');
+    expect(toggle.hasAttribute('aria-label')).toBe(false);
   });
 });
 

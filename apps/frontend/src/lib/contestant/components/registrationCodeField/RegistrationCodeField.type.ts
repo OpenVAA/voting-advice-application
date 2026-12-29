@@ -6,7 +6,7 @@ export type RegistrationCodeFieldProps = SvelteHTMLElements['div'] & {
    */
   value?: string;
   /**
-   * The visible label of the field. @default t('contestantApp.register.code')
+   * The label of the field, shown as its placeholder. @default t('contestantApp.register.code')
    */
   label?: string;
   /**

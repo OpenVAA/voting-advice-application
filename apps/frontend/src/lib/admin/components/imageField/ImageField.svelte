@@ -23,7 +23,7 @@ An image of an Admin form: the shared image `Input` with the stored or the chose
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { MAX_IMAGE_BYTES, removalName } from '#lib/admin/imageUpload.ts';
-  import { Button } from '#lib/components/button/index.ts';
+  import { Button, TIGHT_BUTTON_CLASS } from '#lib/components/button/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import type { Image } from '@openvaa/data';
@@ -57,6 +57,7 @@ An image of an Admin form: the shared image `Input` with the stored or the chose
       icon="trash"
       variant="icon"
       color="warning"
+      class={TIGHT_BUTTON_CLASS}
       text={t('adminApp.components.imageField.remove', { label })}
       onclick={remove}
       data-testid={testId && `${testId}-remove`} />

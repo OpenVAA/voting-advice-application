@@ -1,41 +1,17 @@
 import type { ComponentContext } from '#lib/contexts/component/index.ts';
 
 /**
- * A direction in which an item of a list can be moved.
- */
-export type MoveDirection = 'up' | 'down';
-
-/**
- * Swap the item at `index` with its neighbour in `direction`.
+ * Move an item of a list, shifting the others.
  * @param items - The list to reorder. It is not changed.
- * @param index - The index of the item to move.
- * @param direction - Which way to move it.
- * @returns A new list with the two items swapped, or `undefined` when the item is at that end of the list or `index` is out of range.
+ * @param from - The index of the item to move.
+ * @param to - The index it takes.
+ * @returns A new list, or `undefined` when either index is out of range or the item is already there.
  */
-export function swapAdjacent<TItem>(
-  items: ReadonlyArray<TItem>,
-  index: number,
-  direction: MoveDirection
-): Array<TItem> | undefined {
-  const to = direction === 'up' ? index - 1 : index + 1;
-  if (index < 0 || index >= items.length || to < 0 || to >= items.length) return undefined;
+export function moveItem<TItem>(items: ReadonlyArray<TItem>, from: number, to: number): Array<TItem> | undefined {
+  if (from === to || !(from in items) || !(to in items)) return undefined;
   const next = [...items];
-  [next[index], next[to]] = [next[to], next[index]];
+  next.splice(to, 0, ...next.splice(from, 1));
   return next;
-}
-
-/**
- * Focus a moved item's move button of `direction`, or its button of the other direction when that one is missing or disabled.
- * @param find - Returns the moved item's move button of a direction, as rendered now.
- * @param direction - The direction of the button that was pressed.
- */
-export function focusMoveButton(
-  find: (direction: MoveDirection) => HTMLButtonElement | null | undefined,
-  direction: MoveDirection
-): void {
-  const pressed = find(direction);
-  if (pressed && !pressed.disabled) pressed.focus();
-  else find(direction === 'up' ? 'down' : 'up')?.focus();
 }
 
 /**

@@ -54,7 +54,7 @@ function render(props: Partial<InputProps> & { onChange?: (value: unknown) => vo
 /** The labels of the selected rows, in order. */
 function selectedLabels(): Array<string | undefined> {
   return [...target.querySelectorAll(UP)].map((button) =>
-    button.closest('.join-item')?.querySelector('span')?.textContent?.trim()
+    button.closest('[data-ranked-item]')?.querySelector('[data-testid="input-option-selected"]')?.textContent?.trim()
   );
 }
 
