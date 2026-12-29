@@ -1,9 +1,12 @@
 import {
   defineInterchangeFormat,
+  discardedSettingsPaths,
   ENTITY_FORMAT,
   isPlainObject,
   ORGANIZATION_COLLECTION,
   PROJECT_FORMAT,
+  setPath,
+  StoredSettingsSchema,
   STRUCTURE_FORMAT,
   supportedLocaleCodes
 } from '@openvaa/app-shared';
@@ -281,6 +284,9 @@ function failureOf(outcome: Exclude<ProjectImportOutcome, { type: 'imported' | '
   }
 }
 
+/**
+ * Copy the settings that the source's app reads. A stored value that it ignores, one of a retired or invalid shape, is left out and the rest is copied: the database would refuse the whole write for it.
+ */
 async function copySettings(
   source: ProjectCopySource,
   target: AdminWriter,
@@ -343,7 +349,7 @@ async function copySettings(
   for (const [key, value] of Object.entries(isPlainObject(from.settings) ? from.settings : {})) {
     if (OWN_SETTINGS.includes(key)) continue;
     // The texts first, so that a list item without one of its texts is not taken for one that names a missing row.
-    const next = translated(servedTexts(value));
+    const next = translated(servedTexts(readSetting(key, value)));
     if (next === MISSING || JSON.stringify(next) === JSON.stringify(stored[key])) continue;
     const path = [key];
     expected.push(stored[key] === undefined ? { path } : { path, value: stored[key] });
@@ -353,6 +359,17 @@ async function copySettings(
   if (changes.length === 0) return { type: 'unchanged', ...report };
   const outcome = await target.saveAppSettings(expected, changes);
   return outcome.type === 'saved' ? { type: 'copied', ...report } : saveFailureOf(outcome);
+}
+
+/** The stored value of a top-level setting without the members that the app ignores; `MISSING` when it ignores the whole setting. */
+function readSetting(key: string, value: unknown): unknown {
+  const stored: Record<string, unknown> = { [key]: value };
+  const parsed = StoredSettingsSchema.safeParse(stored);
+  if (!parsed.success) return MISSING;
+  return discardedSettingsPaths(stored, parsed.data).reduce(
+    (kept, path) => setPath(kept, path.split('.'), MISSING),
+    stored
+  )[key];
 }
 
 /** The settings that are not copied: who may use the app now, the project's own contact and sender name, its consent to analytics, its notifications, survey and test conditions, and the downstream's own member. `headerStyle` is ignored by the app; a stored row can hold it. */
@@ -368,7 +385,7 @@ export const OWN_SETTINGS: ReadonlyArray<string> = [
   'testConditions'
 ];
 
-/** A value that is left out: one that refers to a row the target does not have, or a text in none of its languages. */
+/** A value that is left out: one that the source's app ignores, one that refers to a row the target does not have, or a text in none of its languages. */
 const MISSING = Symbol('missing');
 
 function isLocalizedText(value: Record<string, unknown>): boolean {

@@ -115,8 +115,8 @@ SELECT
   lives_ok (
     format(
       $$INSERT INTO app_settings (id, project_id, settings)
-      VALUES (gen_random_uuid(), '%s', '{"test":true}'::jsonb)
-      ON CONFLICT (project_id) DO UPDATE SET settings = '{"test":true}'::jsonb$$,
+      VALUES (gen_random_uuid(), '%s', '{"header": {"showHelp": true}}'::jsonb)
+      ON CONFLICT (project_id) DO UPDATE SET settings = '{"header": {"showHelp": true}}'::jsonb$$,
       test_id ('project_a')
     ),
     'project_admin can INSERT/UPDATE app_settings in own project'

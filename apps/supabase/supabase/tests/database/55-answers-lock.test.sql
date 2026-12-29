@@ -191,12 +191,17 @@ SELECT
     'ALK: the JSON string "locked" locks'
   );
 
+-- Settings the app cannot read, as a row older than the rule on their shape may hold them.
+ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+
 SELECT
   is (
     pg_temp.answers_locked_with_access ('{"contestantEditing":true}'::jsonb),
     false,
     'ALK: the JSON boolean true is unlocked'
   );
+
+ALTER TABLE public.app_settings ENABLE TRIGGER enforce_app_settings_shape;
 
 SELECT
   is (
@@ -239,6 +244,9 @@ BEGIN
 END;
 $fn$;
 
+-- Settings the app cannot read, as a row older than the rule on their shape may hold them.
+ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+
 SELECT
   is (
     ARRAY(
@@ -270,6 +278,8 @@ SELECT
     ],
     'ALK: the entity-scope storage write is refused for exactly the stored values the helper reads as locked, and admitted for the others'
   );
+
+ALTER TABLE public.app_settings ENABLE TRIGGER enforce_app_settings_shape;
 
 DELETE FROM app_settings
 WHERE

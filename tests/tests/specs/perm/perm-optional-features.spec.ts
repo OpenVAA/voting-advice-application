@@ -3,11 +3,11 @@
  *
  * Runs on `perm-optional-features`, whose setup seeds the `perm-optional-features` template: one election with two constituencies, one Likert-5 and one ranking question in one category, and two candidates nominated in both constituencies. Every feature is at its default there.
  *
- * The answered walk is the shared 'max' walk: `5` on the Likert question and a above b on the ranking. `[CA1A]` answers `4` and b above a, so its score depends on how the distances of the two questions are combined: 79 % by Manhattan and 66 % by Euclidean distance. The template's docblock derives both, and the 75 % the directional metric would give.
+ * The answered walk is the shared 'max' walk: `5` on the Likert question and a above b on the ranking. `[CA1A]` answers `4` and b above a, so its score depends on how the distances of the two questions are combined: 79 % by Manhattan and 66 % by Euclidean distance. The template's docblock derives both.
  *
  * What it pins:
  * - By default there is no few-nominations warning in the results, no question number beside the category tag, no arguments in the basic info although the question has some, and no range labels on the ranking question or in the drawer.
- * - `matching.distanceMetric: 'euclidean'` changes the score from 79 % to 66 %, and a stored `'directional'` gives the default's 79 %.
+ * - `matching.distanceMetric: 'euclidean'` changes the score from 79 % to 66 %.
  * - `elections.fewNominationsWarning` in the results warns on the candidate tab and not on the organization tab; axe passes with the warning shown.
  * - In the picker its status region exists before a pick and holds a line after it, and axe passes with the line shown; the results then show no warning. With no place listed neither page warns.
  * - `questions.showQuestionNumber` puts the overall number after the category tag, which loses its in-category suffix.
@@ -226,20 +226,6 @@ test.describe('perm-optional-features: small optional features of the voter app'
       await client.updateAppSettings({ matching: { distanceMetric: 'euclidean' } });
       await reloadResults(page);
       await expectIntermediateScore(page, EUCLIDEAN_SCORE);
-    } finally {
-      await restore();
-    }
-  });
-
-  test('a stored directional metric falls back to manhattan', async ({ page }) => {
-    try {
-      await client.updateAppSettings({ matching: { distanceMetric: 'directional' } });
-      await walkToResults(page);
-      await expectIntermediateScore(page, MANHATTAN_SCORE);
-
-      await client.replaceAppSettings(seededSettings);
-      await reloadResults(page);
-      await expectIntermediateScore(page, MANHATTAN_SCORE);
     } finally {
       await restore();
     }

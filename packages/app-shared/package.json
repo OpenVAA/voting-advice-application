@@ -5,6 +5,7 @@
   "description": "Settings and utilities shared between OpenVAA frontend and backend (Supabase Edge Functions, dev tooling). ESM-only — all current consumers are ESM (`type: module`). The `fonts` subpath (`@openvaa/app-shared/fonts`, the woff2 metrics reader) is Node-only and is not re-exported by the main entry.",
   "scripts": {
     "build": "tsup && tsc --emitDeclarationOnly --outDir dist",
+    "generate:stored-shape": "vitest run storedShapeInDatabase --update",
     "lint": "eslint .",
     "test:unit": "vitest run",
     "typecheck": "tsc --noEmit --composite false && tsc -p tsconfig.config.json && tsc -p tsconfig.test.json"

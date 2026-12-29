@@ -368,6 +368,10 @@
     {
       "file": "00091_terms_before_saves.sql",
       "sha256": "3188c06f65e23cb6d02086453db1d6ecd5de47576db37986ab92c19ada0dd736"
+    },
+    {
+      "file": "00092_app_settings_shape.sql",
+      "sha256": "226f20ece1baff86b134ebf3d45d36b041dd5ffa3a02e0e288844e202542b207"
     }
   ]
 }

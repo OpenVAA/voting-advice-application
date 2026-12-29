@@ -20,6 +20,9 @@ SELECT
 SELECT
   create_test_data ();
 
+-- The file stores settings the app cannot read, as a row older than the rule on their shape may hold them.
+ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+
 SELECT
   test_seed_fixture_grants ();
 
@@ -474,7 +477,7 @@ SELECT
 -- =====================================================================
 -- Section 5: a value the stored-settings schema refuses is answered without its content
 -- =====================================================================
--- Nothing validates the column on write, so a stored value may hold anything. The frontend's parse refuses a value of the wrong shape, and for the served entity types an empty object, a key other than `candidate` and `organization`, an entry other than an object holding `registrationModes` alone, and a list of modes that is not a list of registration modes; and it drops the whole `contestantApp` member, valid served entity types with it, when that member holds a key other than `questions` and `servedEntityTypes`. Such a value is answered as the JSON string "invalid", which that parse refuses in the same way, and none of what is stored under it leaves the database. Every stored value below carries a marker beginning `leak-`, which no answer may hold, except where the refused value is empty or a near miss of an accepted word.
+-- A row older than the check on writes may hold anything. The frontend's parse refuses a value of the wrong shape, and for the served entity types an empty object, a key other than `candidate` and `organization`, an entry other than an object holding `registrationModes` alone, and a list of modes that is not a list of registration modes; and it drops the whole `contestantApp` member, valid served entity types with it, when that member holds a key other than `questions` and `servedEntityTypes`. Such a value is answered as the JSON string "invalid", which that parse refuses in the same way, and none of what is stored under it leaves the database. Every stored value below carries a marker beginning `leak-`, which no answer may hold, except where the refused value is empty or a near miss of an accepted word.
 SELECT
   reset_role ();
 

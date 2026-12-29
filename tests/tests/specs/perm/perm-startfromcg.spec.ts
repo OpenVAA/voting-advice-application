@@ -43,7 +43,7 @@ test.describe('perm-startfromcg', () => {
   test.describe.configure({ mode: 'serial' });
 
   let client: SupabaseAdminClient;
-  let priorStartFromCg: string | null | undefined;
+  let priorStartFromCg: string | null = null;
 
   test.beforeAll(async () => {
     client = new SupabaseAdminClient();
@@ -67,11 +67,7 @@ test.describe('perm-startfromcg', () => {
   });
 
   test.afterAll(async () => {
-    if (client) {
-      await client.updateAppSettings({
-        elections: { startFromConstituencyGroup: priorStartFromCg ?? null }
-      });
-    }
+    await restoreConstituencyFirst(priorStartFromCg);
   });
 
   test('selecting CO-1A1 (CG-2 leaf with parent CO-1A): election selector SHOWN', async ({ page }) => {

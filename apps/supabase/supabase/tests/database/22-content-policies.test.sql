@@ -226,7 +226,7 @@ SELECT
   is (
     t22_affected (
       format(
-        $$UPDATE app_settings SET settings = '{"theme":"editor"}' WHERE project_id = '%s'$$,
+        $$UPDATE app_settings SET settings = '{"survey": {"linkTemplate": "editor"}}' WHERE project_id = '%s'$$,
         test_id ('project_a')
       )
     ),
@@ -238,7 +238,7 @@ SELECT
   is (
     t22_affected (
       format(
-        $$UPDATE app_settings SET settings = '{"theme":"hijack"}' WHERE project_id = '%s'$$,
+        $$UPDATE app_settings SET settings = '{"survey": {"linkTemplate": "hijack"}}' WHERE project_id = '%s'$$,
         test_id ('project_b')
       )
     ),
@@ -269,7 +269,7 @@ SELECT
   is (
     t22_affected (
       format(
-        $$UPDATE app_settings SET settings = '{"theme":"admin"}' WHERE project_id = '%s'$$,
+        $$UPDATE app_settings SET settings = '{"survey": {"linkTemplate": "admin"}}' WHERE project_id = '%s'$$,
         test_id ('project_a')
       )
     ),
@@ -300,7 +300,7 @@ SELECT
   is (
     t22_affected (
       format(
-        $$UPDATE app_settings SET settings = '{"theme":"candidate"}' WHERE project_id = '%s'$$,
+        $$UPDATE app_settings SET settings = '{"survey": {"linkTemplate": "candidate"}}' WHERE project_id = '%s'$$,
         test_id ('project_a')
       )
     ),
@@ -1048,7 +1048,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$INSERT INTO app_settings (id, project_id, settings) VALUES ('%s', '%s', '{"theme":"hijack"}')$$,
+      $$INSERT INTO app_settings (id, project_id, settings) VALUES ('%s', '%s', '{"survey": {"linkTemplate": "hijack"}}')$$,
       'efefefef-efef-efef-efef-00000000001a',
       test_id ('project_a')
     ),
@@ -1067,7 +1067,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$INSERT INTO app_settings (id, project_id, settings) VALUES ('%s', '%s', '{"theme":"editor-restored"}')$$,
+      $$INSERT INTO app_settings (id, project_id, settings) VALUES ('%s', '%s', '{"survey": {"linkTemplate": "editor-restored"}}')$$,
       'efefefef-efef-efef-efef-000000000013',
       test_id ('project_a')
     ),
@@ -1326,7 +1326,7 @@ SELECT
   is (
     t22_affected (
       format(
-        $$UPDATE app_settings SET settings = '{"theme":"tenancy"}' WHERE project_id = '%s'$$,
+        $$UPDATE app_settings SET settings = '{"survey": {"linkTemplate": "tenancy"}}' WHERE project_id = '%s'$$,
         test_id ('project_a')
       )
     ),

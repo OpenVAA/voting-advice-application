@@ -27,6 +27,9 @@ SELECT
 SELECT
   create_test_data ();
 
+-- Sections I to IV store branding the app cannot read, as a row older than the rule on its shape may hold it.
+ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+
 CREATE OR REPLACE FUNCTION t78_affected (p_sql text) RETURNS integer LANGUAGE plpgsql AS $$
 DECLARE
   n integer;
@@ -350,14 +353,16 @@ SELECT
 -- =====================================================================
 -- Section V: who may write a project's branding
 --
--- Project A's customisation is reset to a known value; each non-holder's UPDATE would replace it with a `hijack` theme. The storage INSERT names a branding upload under project A's project-level path.
+-- Project A's customisation is reset to a known value; each non-holder's UPDATE would replace it with the publisher name `Hijack`. The storage INSERT names a branding upload under project A's project-level path.
 -- =====================================================================
 SELECT
   reset_role ();
 
+ALTER TABLE public.app_settings ENABLE TRIGGER enforce_app_settings_shape;
+
 UPDATE public.app_settings
 SET
-  customization = '{"theme": {"light": {"primary": "#1a4b8c"}}}'::jsonb
+  customization = '{"publisherName": {"en": "Original"}}'::jsonb
 WHERE
   project_id = test_id ('project_a');
 
@@ -425,7 +430,7 @@ SELECT
 SELECT
   is (
     t78_affected (
-      $$UPDATE public.app_settings SET customization = '{"theme": {"light": {"primary": "#hijack"}}}'::jsonb WHERE project_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$
+      $$UPDATE public.app_settings SET customization = '{"publisherName": {"en": "Hijack"}}'::jsonb WHERE project_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$
     ),
     0,
     'MAIL-BRANDING: candidate_a, an entity editor of the project, updates no app_settings row'
@@ -452,7 +457,7 @@ SELECT
       WHERE
         project_id = test_id ('project_a')
     ),
-    '{"theme": {"light": {"primary": "#1a4b8c"}}}'::jsonb,
+    '{"publisherName": {"en": "Original"}}'::jsonb,
     'MAIL-BRANDING: the customisation is unchanged after candidate_a''s update'
   );
 
@@ -467,7 +472,7 @@ SELECT
 SELECT
   is (
     t78_affected (
-      $$UPDATE public.app_settings SET customization = '{"theme": {"light": {"primary": "#hijack"}}}'::jsonb WHERE project_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$
+      $$UPDATE public.app_settings SET customization = '{"publisherName": {"en": "Hijack"}}'::jsonb WHERE project_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$
     ),
     0,
     'MAIL-BRANDING: a user with no grant updates no app_settings row'
@@ -494,7 +499,7 @@ SELECT
       WHERE
         project_id = test_id ('project_a')
     ),
-    '{"theme": {"light": {"primary": "#1a4b8c"}}}'::jsonb,
+    '{"publisherName": {"en": "Original"}}'::jsonb,
     'MAIL-BRANDING: the customisation is unchanged after the no-grant user''s update'
   );
 
@@ -509,7 +514,7 @@ SELECT
 SELECT
   is (
     t78_affected (
-      $$UPDATE public.app_settings SET customization = '{"theme": {"light": {"primary": "#hijack"}}}'::jsonb WHERE project_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$
+      $$UPDATE public.app_settings SET customization = '{"publisherName": {"en": "Hijack"}}'::jsonb WHERE project_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$
     ),
     0,
     'MAIL-BRANDING: admin_b, the admin of another project, updates no app_settings row of project A'
@@ -536,7 +541,7 @@ SELECT
       WHERE
         project_id = test_id ('project_a')
     ),
-    '{"theme": {"light": {"primary": "#1a4b8c"}}}'::jsonb,
+    '{"publisherName": {"en": "Original"}}'::jsonb,
     'MAIL-BRANDING: the customisation is unchanged after admin_b''s update'
   );
 
@@ -551,7 +556,7 @@ SELECT
 SELECT
   is (
     t78_affected (
-      $$UPDATE public.app_settings SET customization = '{"theme": {"light": {"primary": "#2a5b9c"}}}'::jsonb WHERE project_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$
+      $$UPDATE public.app_settings SET customization = '{"publisherName": {"en": "From the admin"}}'::jsonb WHERE project_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$
     ),
     1,
     'MAIL-BRANDING: admin_a, the project''s admin, updates its app_settings row'
@@ -576,7 +581,7 @@ SELECT
       WHERE
         project_id = test_id ('project_a')
     ),
-    '{"theme": {"light": {"primary": "#2a5b9c"}}}'::jsonb,
+    '{"publisherName": {"en": "From the admin"}}'::jsonb,
     'MAIL-BRANDING: admin_a''s update is stored'
   );
 
@@ -591,7 +596,7 @@ SELECT
 SELECT
   is (
     t78_affected (
-      $$UPDATE public.app_settings SET customization = '{"theme": {"light": {"primary": "#3a6bac"}}}'::jsonb WHERE project_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$
+      $$UPDATE public.app_settings SET customization = '{"publisherName": {"en": "From the editor"}}'::jsonb WHERE project_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$
     ),
     1,
     'MAIL-BRANDING: a project editor updates its project''s app_settings row'
@@ -616,7 +621,7 @@ SELECT
       WHERE
         project_id = test_id ('project_a')
     ),
-    '{"theme": {"light": {"primary": "#3a6bac"}}}'::jsonb,
+    '{"publisherName": {"en": "From the editor"}}'::jsonb,
     'MAIL-BRANDING: the project editor''s update is stored'
   );
 

@@ -11,6 +11,16 @@ const UNSAFE_URL_CHARACTERS = /[\s"'<>()\\]/;
 const PARENT_SEGMENT = /(^|\/)\.\.(\/|$)/;
 
 /**
+ * The part of {@link isWebUrl} a pattern can hold, for a JSON Schema: an `http:` or `https:` scheme. The URL parser skips leading control characters and spaces, and tabs and line breaks anywhere, so the pattern allows them.
+ */
+export const WEB_URL_PATTERN = `^[\\u0000-\\u0020]*${['[Hh]', '[Tt]', '[Tt]', '[Pp]', '[Ss]?', ':'].join('[\\t\\n\\r]*')}`;
+
+/**
+ * The part of {@link isSafeAssetUrl} and {@link isHttpsUrl} together a pattern can hold, for a JSON Schema: an `https:` scheme, after any control characters the URL parser skips, and none of {@link UNSAFE_URL_CHARACTERS}.
+ */
+export const HTTPS_ASSET_URL_PATTERN = '^[\\u0000-\\u0008\\u000e-\\u001f]*[Hh][Tt][Tt][Pp][Ss]:[^\\s"\'<>()\\\\]*$';
+
+/**
  * An asset URL: either a same-origin absolute path (a single leading `/`, no `..` segment) or an `https:` URL, in both cases free of whitespace, quotes, angle brackets, parentheses and backslashes.
  */
 export const AssetUrlSchema = z

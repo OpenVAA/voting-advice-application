@@ -79,7 +79,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$UPDATE app_settings SET customization = '{"logo": {"path": "test.png"}}'::jsonb WHERE id = '%s'$$,
+      $$UPDATE app_settings SET customization = '{"publisherLogo": {"path": "test.png"}}'::jsonb WHERE id = '%s'$$,
       test_id ('app_settings_a')
     ),
     'admin_a can UPDATE customization on own project app_settings'
@@ -93,7 +93,7 @@ SELECT
   is (
     (
       SELECT
-        customization ->> 'logo'
+        customization ->> 'publisherLogo'
       FROM
         app_settings
       WHERE
@@ -127,7 +127,7 @@ SELECT
   is (
     (
       SELECT
-        customization ->> 'logo'
+        customization ->> 'publisherLogo'
       FROM
         app_settings
       WHERE

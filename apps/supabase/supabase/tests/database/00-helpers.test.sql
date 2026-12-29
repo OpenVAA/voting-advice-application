@@ -674,8 +674,8 @@ BEGIN
 
   -- ===== App settings =====
   INSERT INTO app_settings (id, project_id, settings) VALUES
-    (test_id('app_settings_a'), test_id('project_a'), '{"theme":"light"}'::jsonb),
-    (test_id('app_settings_b'), test_id('project_b'), '{"theme":"dark"}'::jsonb);
+    (test_id('app_settings_a'), test_id('project_a'), '{"survey": {"linkTemplate": "light"}}'::jsonb),
+    (test_id('app_settings_b'), test_id('project_b'), '{"survey": {"linkTemplate": "dark"}}'::jsonb);
 
   -- ===== Feedback ===== Insert as superuser (bypasses RLS and rate limiting trigger context)
   INSERT INTO feedback (id, project_id, rating, description, date, created_at) VALUES
