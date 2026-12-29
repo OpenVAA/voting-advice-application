@@ -2,10 +2,13 @@
  * The `image` kind takes a caller's control into the thumbnail's row, through the `imageAction` snippet.
  *
  * The control is rendered after the button that opens the file dialog, as that button's sibling, and that button carries a test id of its own, so nothing has to take the first button of the row to reach it. Other kinds do not take the control.
+ *
+ * Without an image the row says so, or offers to add one. The preview opens the image large in a modal.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import type { InputProps } from './Input.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -88,15 +91,19 @@ describe('the row’s texts', () => {
 });
 
 describe('the preview', () => {
+  let restoreDialogs: () => void;
+  beforeEach(() => {
+    restoreDialogs = polyfillDialogs();
+  });
+  afterEach(() => restoreDialogs());
+
   it('opens the image large in a modal, also in a locked input', () => {
-    const showModal = vi.fn();
-    HTMLDialogElement.prototype.showModal = showModal;
     render({ type: 'image', label: 'Portrait', value: IMAGE, locked: true });
 
     target.querySelector<HTMLButtonElement>(OPEN)?.click();
     flushSync();
 
-    expect(showModal).toHaveBeenCalledTimes(1);
+    expect(target.querySelector('dialog')?.hasAttribute('open')).toBe(true);
     expect(target.querySelector('dialog img')?.getAttribute('src')).toBe(IMAGE.url);
   });
 });
