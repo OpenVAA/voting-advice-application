@@ -18,6 +18,7 @@
 -- - private.question_hidden_as_draft(boolean, uuid) - the draft rule: whether a question is hidden as a draft, itself or through its category; called by the two question SELECT policies, get_questions, private.question_is_draft and storage_path_is_public
 -- - private.question_is_draft(uuid, uuid) - whether a question of a project is a draft or in a draft category; called by validate_answers_jsonb
 -- - private.grant_reaches_project(grant_scope_type, entity_type, uuid, uuid) - whether one grant reaches a project; executable by no API role
+-- - private.second_factor_required() - whether the caller must give a second factor to act as an administrator
 -- - private.second_factor_owed() - whether the caller's session lacks a second factor it must give; user_can and user_has_account_grant then count no administrative grant
 -- - get_caller_second_factor() - whether the caller has a verified factor and whether the session owes one, for the Admin App's gate
 -- - user_can(grant_scope_type, uuid, grant_permission, entity_type) - may the caller do this verb to this object; the one predicate the RLS policies delegate their authority decision to
@@ -608,15 +609,30 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- second_factor_required: must the caller give a second factor to act as an administrator?
+--
+-- True for an account with a verified factor, a holder of a global grant, and anyone when the deployment's `admin_second_factor` is `all`, whether or not the session gave it.
+--
+-- SECURITY DEFINER because it reads auth.mfa_factors, public.grants and private.deployment_settings, none of which an API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.second_factor_required () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified')
+    OR EXISTS (SELECT 1 FROM public.grants g WHERE g.user_id = (SELECT auth.uid()) AND g.scope = 'global')
+    OR COALESCE((SELECT d.admin_second_factor FROM private.deployment_settings d) = 'all', false);
+$$;
+
+--------------------------------------------------------------------------------
 -- second_factor_owed: does the caller's session lack a second factor it must give?
 --
--- True for a signed-in caller whose token is not at assurance level `aal2` and who must give a second factor: an account with a verified factor, a holder of a global grant, or anyone when the deployment's `admin_second_factor` is `all`. A token without the `aal` claim counts as one factor.
+-- True for a signed-in caller whose token is not at assurance level `aal2` and who must give a second factor (private.second_factor_required). A token without the `aal` claim counts as one factor.
 --
 -- A connected program's token is always at `aal1`. In its place counts the session in which the user allowed the program (private.program_access.second_factor), so a program allowed with one factor stops working once its user owes a second, until they allow it again.
 --
 -- While it is true, user_can and user_has_account_grant count none of the caller's global, account and project grants; an entity grant, a contestant's, still counts. get_caller_second_factor below answers it to the Admin App, whose gate asks for the factor.
 --
--- SECURITY DEFINER because it reads auth.mfa_factors, public.grants, private.program_access and private.deployment_settings, none of which an API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+-- SECURITY DEFINER because it reads private.program_access, which no API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.second_factor_owed () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -629,11 +645,7 @@ SET
         WHERE a.user_id = (SELECT auth.uid()) AND a.client_id = private.current_program() AND a.second_factor
       )
     END
-    AND (
-      EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified')
-      OR EXISTS (SELECT 1 FROM public.grants g WHERE g.user_id = (SELECT auth.uid()) AND g.scope = 'global')
-      OR COALESCE((SELECT d.admin_second_factor FROM private.deployment_settings d) = 'all', false)
-    );
+    AND private.second_factor_required();
 $$;
 
 --------------------------------------------------------------------------------

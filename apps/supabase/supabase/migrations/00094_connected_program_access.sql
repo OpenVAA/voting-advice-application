@@ -735,9 +735,31 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
+-- program_project_ids: the projects the caller's program reaches
+--
+-- The projects private.within_program_reach admits for a program's token, as one array, so that a policy asks it once for the whole query. Empty without a program. SECURITY DEFINER because the choices are closed to every API role; it answers only about the caller's own.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.program_project_ids () RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(array_agg(a.project_id), '{}')
+  FROM private.program_access_projects a
+  WHERE a.user_id = (SELECT auth.uid())
+    AND a.client_id = private.current_program();
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.program_project_ids ()
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION private.program_project_ids () TO authenticated;
+
+--------------------------------------------------------------------------------
 -- program_reach: a program reads content only in the projects its user chose for it
 --
--- One restrictive policy on each content table that private.program_request_kind lists, because the read policies of 302-rls.sql also admit the published rows of every project that is open to voters. A request without a program's token passes on the first half, which is asked once for the whole query.
+-- One restrictive policy on each content table that private.program_request_kind lists, because the read policies of 302-rls.sql also admit the published rows of every project that is open to voters. A request without a program's token passes on the first half. Each half is asked once for the whole query, not for each row.
 --------------------------------------------------------------------------------
 CREATE POLICY "program_reach" ON public.alliances AS RESTRICTIVE FOR
 SELECT
@@ -746,7 +768,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
   );
 
 CREATE POLICY "program_reach" ON public.app_settings AS RESTRICTIVE FOR
@@ -756,7 +778,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
   );
 
 CREATE POLICY "program_reach" ON public.candidates AS RESTRICTIVE FOR
@@ -766,7 +788,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
   );
 
 CREATE POLICY "program_reach" ON public.constituencies AS RESTRICTIVE FOR
@@ -776,7 +798,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
   );
 
 CREATE POLICY "program_reach" ON public.constituency_groups AS RESTRICTIVE FOR
@@ -786,7 +808,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
   );
 
 CREATE POLICY "program_reach" ON public.elections AS RESTRICTIVE FOR
@@ -796,7 +818,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
   );
 
 CREATE POLICY "program_reach" ON public.factions AS RESTRICTIVE FOR
@@ -806,7 +828,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
   );
 
 CREATE POLICY "program_reach" ON public.nominations AS RESTRICTIVE FOR
@@ -816,7 +838,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
   );
 
 CREATE POLICY "program_reach" ON public.organizations AS RESTRICTIVE FOR
@@ -826,7 +848,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
   );
 
 CREATE POLICY "program_reach" ON public.question_categories AS RESTRICTIVE FOR
@@ -836,7 +858,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
   );
 
 CREATE POLICY "program_reach" ON public.questions AS RESTRICTIVE FOR
@@ -846,7 +868,7 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY ((SELECT private.program_project_ids ())::uuid[])
   );
 
 --------------------------------------------------------------------------------

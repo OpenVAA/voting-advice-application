@@ -19,12 +19,19 @@ const AllowedProgramsSchema = z.array(
   z.object({
     client_id: z.string(),
     can_change: z.boolean(),
+    allow_again: z.boolean(),
     projects: z.array(z.object({ id: z.string(), name: z.string(), programs_on: z.boolean() }))
   })
 );
 
 const ProgramProjectsSchema = z.array(
-  z.object({ id: z.string(), name: z.string(), programs_on: z.boolean(), can_change: z.boolean() })
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    programs_on: z.boolean(),
+    can_change: z.boolean(),
+    allow_again: z.boolean()
+  })
 ) satisfies z.ZodType<Array<ProgramProject>>;
 
 /**
@@ -103,7 +110,9 @@ export class SupabaseProgramAdminWriter extends supabaseAdapterMixin(UniversalAd
     }
     return grants.data.map(({ client }) => {
       const choice = stored.find(({ client_id: id }) => id === client.id);
-      const access = choice ? { projects: choice.projects, canChange: choice.can_change } : null;
+      const access = choice
+        ? { projects: choice.projects, canChange: choice.can_change, allowAgain: choice.allow_again }
+        : null;
       return { id: client.id, name: client.name, access };
     });
   }

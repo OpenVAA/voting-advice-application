@@ -1,6 +1,7 @@
 {
   "adminApp.programs": {
     "list": {
+      "allowAgain": "Kan ikke handle for dig, fordi du tillod det uden totrinslogin. Fjern programmet, og tilslut det igen, hvis du vil bruge det.",
       "canChange": "Må læse og ændre: {projects}",
       "canRead": "Må læse: {projects}",
       "empty": "Ingen programmer må handle for dig.",

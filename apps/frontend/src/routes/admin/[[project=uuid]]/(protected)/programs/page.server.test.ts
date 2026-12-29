@@ -19,8 +19,8 @@ const LIST_URL = 'https://admin.example.com/admin/programs';
 const NOTHING = { request: null, choice: null, programs: null };
 /** The answer of `list_program_projects`. */
 const PROJECTS = [
-  { id: 'p-1', name: 'First', programs_on: true, can_change: true },
-  { id: 'p-2', name: 'Second', programs_on: false, can_change: true }
+  { id: 'p-1', name: 'First', programs_on: true, can_change: true, allow_again: false },
+  { id: 'p-2', name: 'Second', programs_on: false, can_change: true, allow_again: false }
 ];
 const BACK = 'https://program.example.com/callback?code=1';
 
@@ -169,12 +169,12 @@ describe('the programs allowed so far', () => {
     ];
     oauth.listGrants.mockResolvedValue({ data: clients.map((client) => ({ client })), error: null });
     const projects = [{ id: 'p-1', name: 'First', programs_on: true }];
-    const choices = [{ client_id: 'c-1', name: 'Helper', can_change: true, projects }];
+    const choices = [{ client_id: 'c-1', name: 'Helper', can_change: true, allow_again: true, projects }];
     answerRpcs({ list_allowed_programs: { data: choices, error: null } });
     expect(await load(event(LIST_URL))).toEqual({
       ...NOTHING,
       programs: [
-        { ...clients[0], access: { projects, canChange: true } },
+        { ...clients[0], access: { projects, canChange: true, allowAgain: true } },
         { ...clients[1], access: null }
       ]
     });

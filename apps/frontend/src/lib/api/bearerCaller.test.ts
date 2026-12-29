@@ -144,7 +144,7 @@ describe('a caller', () => {
   }
 
   it('is told its projects, those closed to programs among them', async () => {
-    const projects = [{ id: PROJECT_ID, name: 'First', programs_on: false, can_change: true }];
+    const projects = [{ id: PROJECT_ID, name: 'First', programs_on: false, can_change: true, allow_again: false }];
     answerCalls({ list_program_projects: { data: projects } });
     expect(await (await caller()).listProgramProjects()).toEqual(projects);
     expect(rpc).toHaveBeenLastCalledWith('list_program_projects');

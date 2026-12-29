@@ -5,6 +5,7 @@
 -- - apply_program_preview() - make a change that was previewed
 -- - enforce_program_project_columns on public.projects, enforce_program_app_settings on public.app_settings - the settings a program does not change
 -- - enforce_program_answers on public.candidates and public.organizations - the answers it does not change
+-- - enforce_program_ai_texts on public.questions - the texts a language model wrote, which it does not approve
 --
 -- A program has no other way to write content: private.program_request_kind lists these functions and none that writes at once. So the server can show the user what a change does before it is made, and what is made is what was tried.
 --
@@ -312,9 +313,11 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- program_rule_ai_texts: only an administrator approves a text a language model wrote
+-- program_rule_ai_texts: a text a program adds or rewords waits for an administrator's approval
 --
--- The lists `arguments`, `infoSections` and `terms` of a question's custom data hold such texts, each with a mark `ai`, and one whose mark is not approved is not published. A program neither stores an approved text nor takes the mark from a stored one or changes it; it may add, edit and remove every other text. SQLSTATE 42501.
+-- The lists `arguments`, `infoSections` and `terms` of a question's custom data hold texts a language model may have written, each of these with a mark `ai`, and one whose mark is not approved is not published. What a program sends may be a model's text whatever it says of it, so every item it adds or rewords must carry the mark with `approved` not true, also one a person wrote. It must stand in the list of a language, because the Admin App's review shows no other. A program keeps and removes the stored items, approved ones included. SQLSTATE 42501.
+--
+-- An AFTER trigger, because an import writes a question by INSERT ... ON CONFLICT DO UPDATE: a BEFORE INSERT trigger would run for a stored question too, with no OLD to compare with.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.ai_text_items (p_custom_data jsonb) RETURNS TABLE (list text, locale text, item jsonb) LANGUAGE sql IMMUTABLE
 SET
@@ -338,7 +341,7 @@ SET
 DECLARE
   v_before jsonb := '{}'::jsonb;
 BEGIN
-  IF private.current_program() IS NULL THEN RETURN NEW; END IF;
+  IF private.current_program() IS NULL THEN RETURN NULL; END IF;
   IF TG_OP = 'UPDATE' THEN v_before := OLD.custom_data; END IF;
   IF EXISTS (
     SELECT 1
@@ -347,15 +350,13 @@ BEGIN
       EXCEPT
       SELECT * FROM private.ai_text_items(v_before)
     ) n
-    WHERE n.item -> 'ai' -> 'approved' = 'true'::jsonb
-      OR EXISTS (
-        SELECT 1 FROM private.ai_text_items(v_before) o
-        WHERE o.item ? 'ai' AND o.item - 'ai' = n.item - 'ai'
-      )
+    WHERE n.locale = ''
+      OR jsonb_typeof(n.item -> 'ai') IS DISTINCT FROM 'object'
+      OR n.item -> 'ai' -> 'approved' = 'true'::jsonb
   ) THEN
-    RAISE EXCEPTION 'A connected program does not approve a text a language model wrote' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'A text a connected program adds or rewords must be in a language and carry `ai` with `approved` false' USING ERRCODE = '42501';
   END IF;
-  RETURN NEW;
+  RETURN NULL;
 END;
 $$;
 
@@ -376,7 +377,7 @@ AFTER UPDATE ON public.organizations FOR EACH ROW WHEN (OLD.answers IS DISTINCT 
 EXECUTE FUNCTION private.program_rule_answers ();
 
 CREATE TRIGGER enforce_program_ai_texts
-BEFORE INSERT OR UPDATE OF custom_data ON public.questions FOR EACH ROW
+AFTER INSERT OR UPDATE OF custom_data ON public.questions FOR EACH ROW
 EXECUTE FUNCTION private.program_rule_ai_texts ();
 
 REVOKE

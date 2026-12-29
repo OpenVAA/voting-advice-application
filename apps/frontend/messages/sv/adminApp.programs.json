@@ -1,6 +1,7 @@
 {
   "adminApp.programs": {
     "list": {
+      "allowAgain": "Kan inte agera för dig, eftersom du tillät det utan tvåstegsinloggning. Ta bort programmet och anslut det igen om du vill använda det.",
       "canChange": "Får läsa och ändra: {projects}",
       "canRead": "Får läsa: {projects}",
       "empty": "Inget program får agera för dig.",

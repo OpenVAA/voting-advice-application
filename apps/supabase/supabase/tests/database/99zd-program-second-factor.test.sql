@@ -1,4 +1,4 @@
--- 99zd-program-second-factor.test.sql: a connected program works for a user who owes a second factor only when they gave it on allowing the program
+-- 99zd-program-second-factor.test.sql: a connected program works for a user who owes a second factor only when they gave it on allowing the program, and both are told when it must be allowed again
 --
 -- Depends on: 00-helpers.test.sql (create_test_data, test_seed_fixture_grants, set_test_user, test_set_aal, reset_role), 115-connected-programs.sql, 301-auth-functions.sql, 531-connected-program-rpcs.sql
 BEGIN;
@@ -10,7 +10,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (8);
+  plan (14);
 
 SELECT
   create_test_data ();
@@ -65,6 +65,11 @@ CREATE FUNCTION pg_temp.allow_sql () RETURNS text LANGUAGE sql AS $fn$
   SELECT format('SELECT public.allow_program(%L, ARRAY[%L]::uuid[], false)', 'ffffffff-0000-0000-0000-0000000000f7', test_id('project_a'));
 $fn$;
 
+-- What the caller is told of project_a in public.list_program_projects, besides its id and name.
+CREATE FUNCTION pg_temp.told () RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT jsonb_agg(p - 'id' - 'name') FROM jsonb_array_elements(public.list_program_projects()) AS p WHERE p ->> 'id' = test_id('project_a')::text;
+$fn$;
+
 SELECT
   pg_temp.sign_in ('aal1');
 
@@ -88,6 +93,13 @@ SELECT
   );
 
 SELECT
+  is (
+    pg_temp.told (),
+    '[{"programs_on": true, "can_change": false, "allow_again": false}]'::jsonb,
+    'and is told that it need not be allowed again'
+  );
+
+SELECT
   reset_role ();
 
 UPDATE private.deployment_settings
@@ -105,6 +117,30 @@ SELECT
       'project.read_entities'
     ),
     'a program allowed with one factor reads nothing once its user owes a second'
+  );
+
+SELECT
+  is (
+    pg_temp.told (),
+    '[{"programs_on": true, "can_change": false, "allow_again": true}]'::jsonb,
+    'it is still told the project, and that it must be allowed again'
+  );
+
+SELECT
+  pg_temp.sign_in ('aal2');
+
+SELECT
+  is (
+    public.list_allowed_programs () #> '{0,allow_again}',
+    'true'::jsonb,
+    'its user is told so too'
+  );
+
+SELECT
+  is (
+    pg_temp.told () #> '{0,allow_again}',
+    'false'::jsonb,
+    'and of their own projects, that nothing need be allowed again'
   );
 
 SELECT
@@ -138,6 +174,23 @@ SELECT
       'project.read_entities'
     ),
     'the program then reads the project with its token at aal1'
+  );
+
+SELECT
+  is (
+    pg_temp.told () #> '{0,allow_again}',
+    'false'::jsonb,
+    'and is no longer told that it must be allowed again'
+  );
+
+SELECT
+  pg_temp.sign_in ('aal2');
+
+SELECT
+  is (
+    public.list_allowed_programs () #> '{0,allow_again}',
+    'false'::jsonb,
+    'nor is its user'
   );
 
 SELECT

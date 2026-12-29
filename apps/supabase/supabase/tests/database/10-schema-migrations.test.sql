@@ -1046,8 +1046,8 @@ SELECT
   has_function (
     'public',
     'merge_question_custom_data_locale',
-    ARRAY['uuid', 'text', 'jsonb'],
-    'merge_question_custom_data_locale(uuid, text, jsonb) function exists'
+    ARRAY['uuid', 'text', 'jsonb', 'timestamptz'],
+    'merge_question_custom_data_locale(uuid, text, jsonb, timestamptz) function exists'
   );
 
 SELECT
@@ -1067,7 +1067,7 @@ SELECT
   ok (
     NOT has_function_privilege(
       'anon',
-      'public.merge_question_custom_data_locale(uuid, text, jsonb)',
+      'public.merge_question_custom_data_locale(uuid, text, jsonb, timestamptz)',
       'EXECUTE'
     ),
     'anon cannot execute merge_question_custom_data_locale'

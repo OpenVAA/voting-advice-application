@@ -1,6 +1,7 @@
 {
   "adminApp.programs": {
     "list": {
+      "allowAgain": "Cannot act for you, because you allowed it without two-step sign-in. To use it again, remove it and connect it again.",
       "canChange": "Can read and change: {projects}",
       "canRead": "Can read: {projects}",
       "empty": "No program may act for you.",

@@ -38,6 +38,16 @@ SET
   );
 $$;
 
+CREATE OR REPLACE FUNCTION private.program_project_ids () RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(array_agg(a.project_id), '{}')
+  FROM private.program_access_projects a
+  WHERE a.user_id = (SELECT auth.uid())
+    AND a.client_id = private.current_program()
+    AND private.project_feature_enabled(a.project_id, 'connected_programs');
+$$;
+
 CREATE OR REPLACE FUNCTION public.allow_program (
   p_client_id uuid,
   p_project_ids uuid[],

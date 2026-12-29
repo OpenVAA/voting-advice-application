@@ -1,8 +1,27 @@
--- 00101_connected_program_limits.sql: a connected program works for a user who owes a second factor only when they gave it on allowing the program, and approves no text a language model wrote
+--------------------------------------------------------------------------------
+-- A second factor for connected programs, the texts they add, and a version for one locale's texts of a question
 --
--- A program's token is always at assurance level `aal1`, so the session in which its user allowed it counts in its place. A program allowed before this migration counts as allowed with one factor: its user allows it again.
+-- WHAT IT ADDS. The column `second_factor` of private.program_access: whether the user allowed the program in a session that gave a second factor. private.second_factor_required, whether the caller must give one. The trigger enforce_program_ai_texts on public.questions: every argument, info section and term a program adds or rewords waits for an administrator's approval.
+--
+-- WHAT IT CHANGES. A program's token is always at assurance level `aal1`, so private.second_factor_owed asks in its place whether the program was allowed with a second factor, and public.allow_program stores that. public.list_allowed_programs and public.list_program_projects say with `allow_again` that a program must be allowed again, and list_program_projects leaves out for a program a project that its user may no longer read as an administrator. private.program_request_kind also lists project_entitlements and project_allowed_features, so that a program reads what the project's plan allows. public.merge_question_custom_data_locale takes the version its caller read, and refuses a stale one with OV007.
+--
+-- WHAT IT LEAVES. A program allowed before this migration counts as allowed with one factor: its user allows it again once they owe a second. Texts stored before it, and what an administrator writes.
+--------------------------------------------------------------------------------
 ALTER TABLE private.program_access
 ADD COLUMN second_factor boolean NOT NULL DEFAULT false;
+
+CREATE OR REPLACE FUNCTION private.second_factor_required () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified')
+    OR EXISTS (SELECT 1 FROM public.grants g WHERE g.user_id = (SELECT auth.uid()) AND g.scope = 'global')
+    OR COALESCE((SELECT d.admin_second_factor FROM private.deployment_settings d) = 'all', false);
+$$;
+
+GRANT
+EXECUTE ON FUNCTION private.second_factor_required () TO anon,
+authenticated,
+service_role;
 
 CREATE OR REPLACE FUNCTION private.second_factor_owed () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -15,11 +34,7 @@ SET
         WHERE a.user_id = (SELECT auth.uid()) AND a.client_id = private.current_program() AND a.second_factor
       )
     END
-    AND (
-      EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified')
-      OR EXISTS (SELECT 1 FROM public.grants g WHERE g.user_id = (SELECT auth.uid()) AND g.scope = 'global')
-      OR COALESCE((SELECT d.admin_second_factor FROM private.deployment_settings d) = 'all', false)
-    );
+    AND private.second_factor_required();
 $$;
 
 CREATE OR REPLACE FUNCTION public.allow_program (
@@ -67,7 +82,80 @@ BEGIN
 END;
 $$;
 
--- A program reads what the project's plan allows and what is used of it: `project_entitlements` joins the requests it may make.
+CREATE OR REPLACE FUNCTION public.list_allowed_programs () RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'client_id', a.client_id,
+        'name', a.name,
+        'can_change', a.can_change,
+        'allow_again', private.second_factor_required() AND NOT a.second_factor,
+        'projects', (
+          SELECT COALESCE(
+            jsonb_agg(
+              jsonb_build_object(
+                'id', p.id,
+                'name', p.name,
+                'programs_on', private.project_feature_enabled(p.id, 'connected_programs')
+              )
+              ORDER BY p.name, p.id
+            ),
+            '[]'::jsonb
+          )
+          FROM private.program_access_projects ap
+          JOIN public.projects p ON p.id = ap.project_id
+          WHERE ap.user_id = a.user_id
+            AND ap.client_id = a.client_id
+            AND public.user_can('project', p.id, 'project.read_entities')
+        )
+      )
+      ORDER BY a.name, a.client_id
+    ),
+    '[]'::jsonb
+  )
+  FROM private.program_access a
+  WHERE a.user_id = (SELECT auth.uid());
+$$;
+
+CREATE OR REPLACE FUNCTION public.list_program_projects () RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', p.id,
+        'name', p.name,
+        'programs_on', private.project_feature_enabled(p.id, 'connected_programs'),
+        'can_change', NOT EXISTS (
+          SELECT 1 FROM private.program_access a
+          WHERE a.user_id = (SELECT auth.uid())
+            AND a.client_id = private.current_program()
+            AND NOT a.can_change
+        ),
+        'allow_again', private.current_program() IS NOT NULL AND private.second_factor_owed()
+      )
+      ORDER BY p.name, p.id
+    ),
+    '[]'::jsonb
+  )
+  FROM public.projects p
+  WHERE EXISTS (
+    SELECT 1 FROM public.grants g
+    WHERE g.user_id = (SELECT auth.uid())
+      AND private.grant_reaches_project(g.scope, g.target_type, g.target_id, p.id)
+  )
+  AND CASE
+    WHEN private.current_program() IS NULL THEN public.user_can('project', p.id, 'project.read_entities')
+    ELSE private.chosen_for_program(p.id) AND (
+      NOT private.project_feature_enabled(p.id, 'connected_programs')
+      OR private.second_factor_owed()
+      OR public.user_can('project', p.id, 'project.read_entities')
+    )
+  END;
+$$;
+
 CREATE OR REPLACE FUNCTION private.program_request_kind (p_method text, p_path text) RETURNS text LANGUAGE sql IMMUTABLE
 SET
   search_path = '' AS $$
@@ -92,6 +180,7 @@ SET
       '/rpc/admin_question_answers_fit',
       '/rpc/get_user_projects',
       '/rpc/list_program_projects',
+      '/rpc/project_allowed_features',
       '/rpc/project_entitlements',
       '/rpc/user_can'
     ) THEN 'read'
@@ -100,11 +189,6 @@ SET
   END;
 $$;
 
---------------------------------------------------------------------------------
--- program_rule_ai_texts: only an administrator approves a text a language model wrote
---
--- The lists `arguments`, `infoSections` and `terms` of a question's custom data hold such texts, each with a mark `ai`, and one whose mark is not approved is not published. A program neither stores an approved text nor takes the mark from a stored one or changes it; it may add, edit and remove every other text. SQLSTATE 42501.
---------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.ai_text_items (p_custom_data jsonb) RETURNS TABLE (list text, locale text, item jsonb) LANGUAGE sql IMMUTABLE
 SET
   search_path = '' AS $$
@@ -127,7 +211,7 @@ SET
 DECLARE
   v_before jsonb := '{}'::jsonb;
 BEGIN
-  IF private.current_program() IS NULL THEN RETURN NEW; END IF;
+  IF private.current_program() IS NULL THEN RETURN NULL; END IF;
   IF TG_OP = 'UPDATE' THEN v_before := OLD.custom_data; END IF;
   IF EXISTS (
     SELECT 1
@@ -136,20 +220,18 @@ BEGIN
       EXCEPT
       SELECT * FROM private.ai_text_items(v_before)
     ) n
-    WHERE n.item -> 'ai' -> 'approved' = 'true'::jsonb
-      OR EXISTS (
-        SELECT 1 FROM private.ai_text_items(v_before) o
-        WHERE o.item ? 'ai' AND o.item - 'ai' = n.item - 'ai'
-      )
+    WHERE n.locale = ''
+      OR jsonb_typeof(n.item -> 'ai') IS DISTINCT FROM 'object'
+      OR n.item -> 'ai' -> 'approved' = 'true'::jsonb
   ) THEN
-    RAISE EXCEPTION 'A connected program does not approve a text a language model wrote' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'A text a connected program adds or rewords must be in a language and carry `ai` with `approved` false' USING ERRCODE = '42501';
   END IF;
-  RETURN NEW;
+  RETURN NULL;
 END;
 $$;
 
 CREATE TRIGGER enforce_program_ai_texts
-BEFORE INSERT OR UPDATE OF custom_data ON public.questions FOR EACH ROW
+AFTER INSERT OR UPDATE OF custom_data ON public.questions FOR EACH ROW
 EXECUTE FUNCTION private.program_rule_ai_texts ();
 
 REVOKE
@@ -163,3 +245,63 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION private.ai_text_items (jsonb) TO authenticated;
+
+DROP FUNCTION public.merge_question_custom_data_locale (uuid, text, jsonb);
+
+CREATE OR REPLACE FUNCTION public.merge_question_custom_data_locale (
+  p_question_id uuid,
+  p_locale text,
+  p_patch jsonb,
+  p_expected_version timestamptz DEFAULT NULL
+) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER
+SET
+  search_path = '' AS $$
+DECLARE
+  p_updated_data jsonb;
+BEGIN
+  IF p_locale IS NULL OR btrim(p_locale) = '' THEN
+    RAISE EXCEPTION 'merge_question_custom_data_locale: a locale is required'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF p_patch IS NULL OR jsonb_typeof(p_patch) <> 'object' THEN
+    RAISE EXCEPTION 'merge_question_custom_data_locale: the patch must be a JSON object'
+      USING ERRCODE = '22023';
+  END IF;
+
+  UPDATE public.questions AS q
+  SET custom_data = COALESCE(q.custom_data, '{}'::jsonb) || (
+    SELECT
+      COALESCE(
+        jsonb_object_agg(
+          patch.key,
+          CASE
+            WHEN jsonb_typeof(q.custom_data -> patch.key) = 'object' THEN q.custom_data -> patch.key
+            ELSE '{}'::jsonb
+          END || jsonb_build_object(p_locale, patch.value)
+        ),
+        '{}'::jsonb
+      )
+    FROM
+      jsonb_each(p_patch) AS patch
+  ),
+  updated_at = COALESCE(p_expected_version, q.updated_at)
+  WHERE q.id = p_question_id
+  RETURNING q.custom_data INTO p_updated_data;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Question not found or access denied: %', p_question_id;
+  END IF;
+
+  RETURN p_updated_data;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.merge_question_custom_data_locale (uuid, text, jsonb, timestamptz)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.merge_question_custom_data_locale (uuid, text, jsonb, timestamptz) TO authenticated;

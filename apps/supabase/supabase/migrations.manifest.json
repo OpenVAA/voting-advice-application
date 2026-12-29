@@ -379,7 +379,7 @@
     },
     {
       "file": "00094_connected_program_access.sql",
-      "sha256": "94dbf4bdb26739feb360677e1ab54334c8d035bee309eccda78b047ea1f51f80"
+      "sha256": "42a8f180eab51ed97110e81e00a23435d46e55595f6bdca4ad86ae0ddcf93981"
     },
     {
       "file": "00095_content_rules.sql",
@@ -387,7 +387,7 @@
     },
     {
       "file": "00096_connected_program_reading.sql",
-      "sha256": "ea6a3b867dc4e68a261833b559ae9390278556ba351d0b91c5d07cc57de50fb7"
+      "sha256": "73dcbe455b90a3d545534f6a5a6aee7d377d9870202d42847b73af8caf05856f"
     },
     {
       "file": "00097_program_changes.sql",
@@ -407,7 +407,7 @@
     },
     {
       "file": "00101_connected_program_limits.sql",
-      "sha256": "5dc41b17ab96d70a57d6424ddc9beff2de94a9a44a51b3d6a6981c3507d8c45c"
+      "sha256": "d8d3235b752475db5d2fc7aff796472a10a30e630ffb46289e7ca3a9c25ad5a7"
     },
     {
       "file": "00102_answer_saving_settings.sql",

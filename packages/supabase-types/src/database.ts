@@ -2046,7 +2046,7 @@ export type Database = {
         Returns: undefined;
       };
       merge_question_custom_data_locale: {
-        Args: { p_locale: string; p_patch: Json; p_question_id: string };
+        Args: { p_expected_version?: string; p_locale: string; p_patch: Json; p_question_id: string };
         Returns: Json;
       };
       nomination_requests_parent: { Args: { p_custom_data: Json }; Returns: boolean };

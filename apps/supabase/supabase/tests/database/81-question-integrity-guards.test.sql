@@ -21,7 +21,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (38);
+  plan (39);
 
 SELECT
   create_test_data ();
@@ -1253,7 +1253,43 @@ SELECT
       )
     ],
     ARRAY['00000', 'OV007'],
-    'GUARD: merge_question_custom_data_locale is not checked by the version guard'
+    'GUARD: merge_question_custom_data_locale without a version is not checked by the version guard'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      test_sqlstate_as (
+        NULL,
+        format(
+          $$SELECT public.merge_question_custom_data_locale('eeeeeeee-eeee-eeee-eeee-000000007908', 'en', '{"terms": []}'::jsonb, %L)$$,
+          (
+            SELECT
+              version
+            FROM
+              versions
+            WHERE
+              name = 'qs_read'
+          )
+        )
+      ),
+      test_sqlstate_as (
+        'admin_a',
+        format(
+          $$SELECT public.merge_question_custom_data_locale('eeeeeeee-eeee-eeee-eeee-000000007908', 'en', '{"terms": []}'::jsonb, %L)$$,
+          (
+            SELECT
+              updated_at
+            FROM
+              questions
+            WHERE
+              id = 'eeeeeeee-eeee-eeee-eeee-000000007908'
+          )
+        )
+      )
+    ],
+    ARRAY['OV007', '00000'],
+    'GUARD: with one, merge_question_custom_data_locale refuses a stale version and an administrator writes with the stored one'
   );
 
 SELECT

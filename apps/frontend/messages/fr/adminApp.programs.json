@@ -1,6 +1,7 @@
 {
   "adminApp.programs": {
     "list": {
+      "allowAgain": "Ne peut pas agir en votre nom, car vous l’avez autorisé sans connexion en deux étapes. Pour l’utiliser à nouveau, retirez-le et reconnectez-le.",
       "canChange": "Peut lire et modifier : {projects}",
       "canRead": "Peut lire : {projects}",
       "empty": "Aucun programme ne peut agir en votre nom.",

@@ -7,11 +7,18 @@
 --
 -- Each key of p_patch names a custom_data key whose value is an object keyed by locale, such as `arguments`, `terms` or `infoSections`; its value becomes that object's p_locale entry, and the key's other locales are kept. A key whose stored value is not an object is replaced by an object holding the one entry. Keys p_patch does not name are kept as they are.
 --
--- Refusals: SQLSTATE 22023 when p_locale is NULL or blank, or p_patch is not a JSON object.
+-- p_expected_version is the `updated_at` the caller read, or NULL to write whatever is stored.
+--
+-- Refusals: SQLSTATE 22023 when p_locale is NULL or blank, or p_patch is not a JSON object; OV007 (enforce_row_version) when the row has changed since p_expected_version.
 --
 -- SECURITY INVOKER: the admin_update_questions RLS policy limits the UPDATE to callers for whom user_can answers true for project.edit_questions on the row's project. A row the policy hides matches nothing, so the function raises the same error as for an unknown id. The set_updated_at trigger sets the row's updated_at. Not executable by anon.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.merge_question_custom_data_locale (p_question_id uuid, p_locale text, p_patch jsonb) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER
+CREATE OR REPLACE FUNCTION public.merge_question_custom_data_locale (
+  p_question_id uuid,
+  p_locale text,
+  p_patch jsonb,
+  p_expected_version timestamptz DEFAULT NULL
+) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER
 SET
   search_path = '' AS $$
 DECLARE
@@ -42,7 +49,8 @@ BEGIN
       )
     FROM
       jsonb_each(p_patch) AS patch
-  )
+  ),
+  updated_at = COALESCE(p_expected_version, q.updated_at)
   WHERE q.id = p_question_id
   RETURNING q.custom_data INTO p_updated_data;
 
@@ -55,10 +63,10 @@ END;
 $$;
 
 REVOKE
-EXECUTE ON FUNCTION public.merge_question_custom_data_locale (uuid, text, jsonb)
+EXECUTE ON FUNCTION public.merge_question_custom_data_locale (uuid, text, jsonb, timestamptz)
 FROM
   PUBLIC,
   anon;
 
 GRANT
-EXECUTE ON FUNCTION public.merge_question_custom_data_locale (uuid, text, jsonb) TO authenticated;
+EXECUTE ON FUNCTION public.merge_question_custom_data_locale (uuid, text, jsonb, timestamptz) TO authenticated;

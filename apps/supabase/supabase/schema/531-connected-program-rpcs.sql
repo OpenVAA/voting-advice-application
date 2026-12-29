@@ -4,6 +4,7 @@
 -- - list_allowed_programs() - the programs the caller allows, each with its projects
 -- - list_program_projects() - the projects a program may be let into, and those it was let into
 -- - remove_allowed_program() - take a program's access away
+-- - private.program_project_ids() - the projects the caller's program reaches
 -- - private.program_request_kind() - whether a request is one a program's token may make
 -- - private.admit_program_request() - refuse a program's request that the server did not send or that its user did not allow
 -- - private.pre_request() - what PostgREST runs before every request
@@ -13,8 +14,8 @@
 -- Depends on:
 -- - 109-deployment-settings.sql (private.deployment_settings.program_secret_hash)
 -- - 101-elections.sql, 102-entities.sql, 103-questions.sql, 104-nominations.sql, 106-app-settings.sql (the content tables)
--- - 115-connected-programs.sql (the role connected_program, the choices, private.current_program, private.within_program_reach)
--- - 301-auth-functions.sql (public.user_can)
+-- - 115-connected-programs.sql (the role connected_program, the choices, private.current_program, private.chosen_for_program, private.project_feature_enabled)
+-- - 301-auth-functions.sql (public.user_can, private.second_factor_required, private.second_factor_owed)
 -- - 305-invitations.sql (public.invitations)
 --------------------------------------------------------------------------------
 -- holds_global_grant: does the caller hold a grant on the whole deployment?
@@ -90,7 +91,7 @@ $$;
 --------------------------------------------------------------------------------
 -- list_allowed_programs: the programs the caller allows, each with its projects
 --
--- A jsonb array of `{"client_id", "name", "can_change", "projects": [{"id", "name", "programs_on"}]}`, by name. `programs_on` is whether the project has the feature `connected_programs` on; where it is off, the program does not reach the project. A project the caller no longer reaches is left out, as the program does not reach it either.
+-- A jsonb array of `{"client_id", "name", "can_change", "allow_again", "projects": [{"id", "name", "programs_on"}]}`, by name. `allow_again` is whether the user must give a second factor and allowed the program without one, so that it does nothing for them until they allow it again. `programs_on` is whether the project has the feature `connected_programs` on; where it is off, the program does not reach the project. A project the caller no longer reaches is left out, as the program does not reach it either.
 --
 -- SECURITY DEFINER because the choices are closed to every API role; it answers only about the caller's own.
 --------------------------------------------------------------------------------
@@ -103,6 +104,7 @@ SET
         'client_id', a.client_id,
         'name', a.name,
         'can_change', a.can_change,
+        'allow_again', private.second_factor_required() AND NOT a.second_factor,
         'projects', (
           SELECT COALESCE(
             jsonb_agg(
@@ -133,9 +135,9 @@ $$;
 --------------------------------------------------------------------------------
 -- list_program_projects: the projects a program may be let into, and those it was let into
 --
--- A jsonb array of `{"id", "name", "programs_on", "can_change"}`, by name. `programs_on` is whether the project has the feature `connected_programs` on. `can_change` is false for a program whose user lets it only read, and true otherwise.
+-- A jsonb array of `{"id", "name", "programs_on", "can_change", "allow_again"}`, by name. `programs_on` is whether the project has the feature `connected_programs` on. `can_change` is false for a program whose user lets it only read, and true otherwise. `allow_again` is true for a program that does nothing until its user, who owes a second factor, allows it again, and false otherwise.
 -- - For the user: the projects whose entities the user may read.
--- - For a program: those of its chosen projects that a grant of the user still reaches. One whose feature is off is listed by its name, so that the program can say why it reads nothing there.
+-- - For a program: those of its chosen projects whose entities the user may still read. One whose feature is off, and every one while the program must be allowed again, is listed when a grant of the user reaches it, so that the program can say why it reads nothing there.
 --
 -- SECURITY DEFINER because the choices, public.grants and the feature lists are closed to the caller; it answers only about the caller's own.
 --------------------------------------------------------------------------------
@@ -153,7 +155,8 @@ SET
           WHERE a.user_id = (SELECT auth.uid())
             AND a.client_id = private.current_program()
             AND NOT a.can_change
-        )
+        ),
+        'allow_again', private.current_program() IS NOT NULL AND private.second_factor_owed()
       )
       ORDER BY p.name, p.id
     ),
@@ -167,7 +170,11 @@ SET
   )
   AND CASE
     WHEN private.current_program() IS NULL THEN public.user_can('project', p.id, 'project.read_entities')
-    ELSE private.chosen_for_program(p.id)
+    ELSE private.chosen_for_program(p.id) AND (
+      NOT private.project_feature_enabled(p.id, 'connected_programs')
+      OR private.second_factor_owed()
+      OR public.user_can('project', p.id, 'project.read_entities')
+    )
   END;
 $$;
 
@@ -207,9 +214,32 @@ BEFORE INSERT OR UPDATE ON public.invitations FOR EACH ROW
 EXECUTE FUNCTION private.refuse_program_invitation ();
 
 --------------------------------------------------------------------------------
+-- program_project_ids: the projects the caller's program reaches
+--
+-- The projects private.within_program_reach admits for a program's token, as one array, so that a policy asks it once for the whole query. Empty without a program. SECURITY DEFINER because the choices are closed to every API role; it answers only about the caller's own.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.program_project_ids () RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(array_agg(a.project_id), '{}')
+  FROM private.program_access_projects a
+  WHERE a.user_id = (SELECT auth.uid())
+    AND a.client_id = private.current_program()
+    AND private.project_feature_enabled(a.project_id, 'connected_programs');
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.program_project_ids ()
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION private.program_project_ids () TO authenticated;
+
+--------------------------------------------------------------------------------
 -- program_reach: a program reads content only in the projects its user chose for it
 --
--- One restrictive policy on each content table that private.program_request_kind lists, because the read policies of 302-rls.sql also admit the published rows of every project that is open to voters. A request without a program's token passes on the first half, which is asked once for the whole query.
+-- One restrictive policy on each content table that private.program_request_kind lists, because the read policies of 302-rls.sql also admit the published rows of every project that is open to voters. A request without a program's token passes on the first half. Each half is asked once for the whole query, not for each row.
 --------------------------------------------------------------------------------
 CREATE POLICY "program_reach" ON public.alliances AS RESTRICTIVE FOR
 SELECT
@@ -218,7 +248,12 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
   );
 
 CREATE POLICY "program_reach" ON public.app_settings AS RESTRICTIVE FOR
@@ -228,7 +263,12 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
   );
 
 CREATE POLICY "program_reach" ON public.candidates AS RESTRICTIVE FOR
@@ -238,7 +278,12 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
   );
 
 CREATE POLICY "program_reach" ON public.constituencies AS RESTRICTIVE FOR
@@ -248,7 +293,12 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
   );
 
 CREATE POLICY "program_reach" ON public.constituency_groups AS RESTRICTIVE FOR
@@ -258,7 +308,12 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
   );
 
 CREATE POLICY "program_reach" ON public.elections AS RESTRICTIVE FOR
@@ -268,7 +323,12 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
   );
 
 CREATE POLICY "program_reach" ON public.factions AS RESTRICTIVE FOR
@@ -278,7 +338,12 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
   );
 
 CREATE POLICY "program_reach" ON public.nominations AS RESTRICTIVE FOR
@@ -288,7 +353,12 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
   );
 
 CREATE POLICY "program_reach" ON public.organizations AS RESTRICTIVE FOR
@@ -298,7 +368,12 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
   );
 
 CREATE POLICY "program_reach" ON public.question_categories AS RESTRICTIVE FOR
@@ -308,7 +383,12 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
   );
 
 CREATE POLICY "program_reach" ON public.questions AS RESTRICTIVE FOR
@@ -318,7 +398,12 @@ SELECT
       SELECT
         private.current_program ()
     ) IS NULL
-    OR private.within_program_reach (project_id)
+    OR project_id = ANY (
+      (
+        SELECT
+          private.program_project_ids ()
+      )::uuid[]
+    )
   );
 
 --------------------------------------------------------------------------------
@@ -350,6 +435,7 @@ SET
       '/rpc/admin_question_answers_fit',
       '/rpc/get_user_projects',
       '/rpc/list_program_projects',
+      '/rpc/project_allowed_features',
       '/rpc/project_entitlements',
       '/rpc/user_can'
     ) THEN 'read'

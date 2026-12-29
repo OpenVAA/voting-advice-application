@@ -831,8 +831,19 @@ SELECT
 SELECT
   reset_role ();
 
+UPDATE private.deployment_settings
+SET
+  program_change_max_bytes = 2000000;
+
+UPDATE question_categories
+SET
+  external_id = 'qc_info'
+WHERE
+  id = 'ffffffff-0000-0000-0000-0000000000c2';
+
 UPDATE questions
 SET
+  external_id = 'q_ai',
   custom_data = '{"infoSections": {"en": [{"title": "D", "ai": {"model": "m", "approved": false}}, {"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P"}]}}'
 WHERE
   id = test_id ('question_a');
@@ -878,12 +889,142 @@ SELECT
 
 SELECT
   is (
+    pg_temp.store_texts ('[{"title": "D, reworded"}]'),
+    '42501',
+    'CHANGES: nor by rewording it'
+  );
+
+SELECT
+  is (
     pg_temp.store_texts (
-      '[{"title": "D", "ai": {"model": "m", "approved": false}}, {"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "New"}]'
+      '[{"title": "A, reworded", "ai": {"model": "m", "approved": true}}]'
+    ),
+    '42501',
+    'CHANGES: it does not reword an approved text that stays approved'
+  );
+
+SELECT
+  is (
+    pg_temp.store_texts ('[{"title": "New", "ai": null}]'),
+    '42501',
+    'CHANGES: a mark that is no object does not count as one'
+  );
+
+SELECT
+  is (
+    pg_temp.store_texts (
+      '[{"title": "D", "ai": {"model": "m", "approved": false}}, {"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P"}, {"title": "New", "ai": {"approved": false}}]'
     ),
     'none',
-    'CHANGES: it adds a text of its own beside them'
+    'CHANGES: it adds a text that waits for approval beside them'
   );
+
+-- The import that rewords question_a, and stores the given custom data unless it is NULL.
+SELECT
+  reset_role ();
+
+CREATE FUNCTION pg_temp.new_texts (p_custom_data jsonb) RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT jsonb_set(
+    a,
+    '{p_data,questions,0}',
+    (a #> '{p_data,questions,0}') || CASE WHEN p_custom_data IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('custom_data', p_custom_data) END
+  )
+  FROM pg_temp.new_wording('q_ai') AS a;
+$fn$;
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  is (
+    pg_temp.preview (
+      'admin_import_project',
+      pg_temp.new_texts (p_custom_data::jsonb)
+    ),
+    p_expected,
+    'CHANGES: ' || p_what
+  )
+FROM
+  (
+    VALUES
+      (
+        NULL,
+        'none',
+        'an import renames a question that holds an approved text'
+      ),
+      (
+        '{"infoSections": {"en": [{"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "New", "ai": {"approved": false}}]}}',
+        'none',
+        'an import keeps an approved text and adds one that waits for approval'
+      ),
+      (
+        '{"infoSections": {"en": [{"title": "D", "ai": {"model": "m", "approved": true}}]}}',
+        '42501',
+        'an import does not approve a draft'
+      ),
+      (
+        '{"infoSections": {"en": [{"title": "D"}]}}',
+        '42501',
+        'an import does not take the mark from a draft'
+      ),
+      (
+        '{"terms": {"en": [{"title": "D"}]}}',
+        '42501',
+        'an import does not move a draft without its mark to another list'
+      ),
+      (
+        '{"infoSections": [{"title": "New", "ai": {"approved": false}}]}',
+        '42501',
+        'an import does not add a text without a language, which no review shows'
+      )
+  ) AS c (p_custom_data, p_expected, p_what);
+
+SELECT
+  is (
+    pg_temp.preview (
+      'admin_import_project',
+      jsonb_build_object(
+        'p_data',
+        jsonb_build_object(
+          'questions',
+          jsonb_build_array(
+            jsonb_build_object(
+              'external_id',
+              'q_new',
+              'type',
+              'text',
+              'name',
+              '{"en": "New?"}'::jsonb,
+              'category',
+              '{"external_id": "qc_info"}'::jsonb,
+              'draft',
+              true,
+              'custom_data',
+              jsonb_build_object('terms', jsonb_build_object('en', p_terms::jsonb))
+            )
+          )
+        ),
+        'p_versions',
+        '[{"kind": "question", "external_id": "q_new", "updated_at": null}]'::jsonb
+      )
+    ),
+    p_expected,
+    'CHANGES: a new question ' || p_what
+  )
+FROM
+  (
+    VALUES
+      (
+        '[{"title": "T"}]',
+        '42501',
+        'is not added with a text that has no mark'
+      ),
+      (
+        '[{"title": "T", "ai": {"approved": false}}]',
+        'none',
+        'is added with a text that waits for approval'
+      )
+  ) AS c (p_terms, p_expected, p_what);
 
 SELECT
   is (
