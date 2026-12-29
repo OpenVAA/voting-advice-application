@@ -16,7 +16,7 @@ Use the other properties to set the size and color of the icon. The icon is `ari
 ### Usage
 
 ```tsx
-<Icon name="addToList"/>
+<Icon name="add"/>
 <Icon name="opinion" color="primary" size="lg"
  aria-hidden="false" aria-label="Add candidate to your list"/>
 ```

@@ -22,7 +22,7 @@ Internal to the `input` package — not exported from its barrel. See `./README.
 
 - Each field is named by the input's label and its row's position of the count ("item 2 of 3"), and in multilingual mode by its language too. Each row's Move up, Move down and Remove button is named by its action and the row's position.
 - Rows are rendered by their position, so a move changes the rows' text rather than moving a row. After a move, focus goes to the moved row's button of the same direction, or to its other button when that one is now disabled.
-- After a removal, focus goes to the previous row's first field, or to the new first row's when the first row was removed.
+- After a removal, focus goes to the previous row's Remove button, or to the new first row's when the first row was removed. When no remaining row can be removed, it goes to that row's first field.
 - An assertive live region, rendered from the start, announces the result of a move, the row by its text and its new position of the count ("“Oslo” moved to position 1 of 2"), and of a removal ("“Oslo” removed"); a row with no text is named by its position. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
 
 ### Properties
@@ -53,8 +53,8 @@ The four components here are the extracted complex markup branches of `Input.sve
 `MultilingualTextPart` (per-locale text fields and textareas), `SelectMultiplePart` (the options
 combobox plus the selected rows), `ImagePart` (the file input with its preview) and
 `MultipleTextPart` (the row list).
-`Input`'s two single-element branches — the single-language textarea and the row of simple inputs —
-stay inline: extracting them would add indirection without removing size.
+`Input` keeps the single-language textarea, the switch, the `select` combobox and the single-line
+fields inline: extracting them would add indirection without removing size.
 
 **These parts are implementation detail and are deliberately NOT re-exported from the package barrel**
 (`../index.ts`). The asymmetry with the sibling `questions/` package, whose barrel exports every
@@ -92,5 +92,5 @@ position, so that a move or a removal moves no focused element out of the docume
 **The list parts are rows of the ranking.** `SelectMultiplePart` and `MultipleTextPart` render their
 rows with `RowButtons`, `RowHandle` and `RankNumber` of `#lib/components/ranking`, and find and focus
 the rows' buttons with its `rowButton` and `focusMoveButton`. A `MultiSelection` holds and reorders the
-options of `select-multiple`; the texts, which have no ids, are reordered with `moveItem`, and both
-name an item's position through `itemPosition` (`./reorder.ts`).
+options of `select-multiple`; the texts, which have no ids, are reordered with `moveItem`
+(`#lib/utils/moveItem.ts`). Both name an item's position through `itemPosition` (`./reorder.ts`).
