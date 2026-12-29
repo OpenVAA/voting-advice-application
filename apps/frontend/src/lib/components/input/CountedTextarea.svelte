@@ -29,6 +29,7 @@ The counter is named in the textarea's `aria-describedby`, after whatever the ca
 
 <script lang="ts">
   import { concatClass, idRefs } from '#lib/utils/components.ts';
+  import { inputBgColor, labelClass, textareaClass } from './shared';
   import type { CountedTextareaProps } from './CountedTextarea.type';
 
   let {
@@ -46,14 +47,14 @@ The counter is named in the textarea's `aria-describedby`, after whatever the ca
   const effectiveId = $derived(id ?? uid);
 </script>
 
-<div class="gap-sm grid">
-  <label for={effectiveId} class="font-bold">{label}</label>
+<div class="grid" style:--inputBgColor={inputBgColor()}>
+  <label for={effectiveId} class={labelClass}>{label}</label>
   <textarea
     bind:this={element}
     bind:value
     id={effectiveId}
     {maxlength}
     aria-describedby={idRefs(callerDescribedBy, `${effectiveId}-counter`)}
-    {...concatClass(restProps, 'textarea vaa-control-edge w-full')}></textarea>
+    {...concatClass(restProps, textareaClass)}></textarea>
   <p id="{effectiveId}-counter" class="small-info mb-0 text-end">{counterText(maxlength - value.length)}</p>
 </div>
