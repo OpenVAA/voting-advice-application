@@ -28,11 +28,12 @@ The field errors of a failed submit, listed above the form: a heading and a link
 -->
 
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { flushSync, tick } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { reveal } from './reveal';
   import type { ErrorSummaryProps } from './ErrorSummary.type';
 
   const { t } = getAppContext();
@@ -57,6 +58,8 @@ The field errors of a failed submit, listed above the form: a heading and a link
     event.preventDefault();
     const field = document.getElementById(fieldId);
     if (!field) return;
+    reveal(field);
+    flushSync();
     field.focus();
     if (typeof field.scrollIntoView === 'function') field.scrollIntoView({ block: 'center' });
   }

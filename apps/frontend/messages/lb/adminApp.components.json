@@ -7,7 +7,8 @@
       "pageOf": "Säit {page} vun {pages}"
     },
     "localizedField": {
-      "inputLabel": "{field} ({language})"
+      "inputLabel": "{field} ({language})",
+      "translations": "Iwwersetzungen {filled} / {total}"
     },
     "errorSummary": {
       "heading": "Verbessert dës Felder, fir weiderzefueren",

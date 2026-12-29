@@ -7,7 +7,8 @@
       "pageOf": "Lehekülg {page}/{pages}"
     },
     "localizedField": {
-      "inputLabel": "{field} ({language})"
+      "inputLabel": "{field} ({language})",
+      "translations": "Tõlked {filled} / {total}"
     },
     "errorSummary": {
       "heading": "Jätkamiseks paranda need väljad",

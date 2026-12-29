@@ -44,6 +44,10 @@ export type LocalizedFieldProps = Omit<SvelteHTMLElements['fieldset'], 'id' | 'c
    */
   required?: boolean;
   /**
+   * Whether every translation is expected, which shows them all at first. Otherwise a button shows them. @default `required`
+   */
+  expected?: boolean;
+  /**
    * The maximum length of each input's text.
    */
   maxlength?: number;
@@ -52,11 +56,11 @@ export type LocalizedFieldProps = Omit<SvelteHTMLElements['fieldset'], 'id' | 'c
    */
   testIdPrefix?: string;
   /**
-   * A sentence that helps to fill the field, shown below the legend and tied to the fieldset by `aria-describedby`.
+   * A sentence that helps to fill the field, shown below the inputs and tied to the fieldset by `aria-describedby`.
    */
   hint?: string;
   /**
-   * The field's error, shown below the legend and tied to the fieldset by `aria-describedby`.
+   * The field's error, shown below the inputs and tied to the fieldset by `aria-describedby`.
    */
   error?: string;
   /**

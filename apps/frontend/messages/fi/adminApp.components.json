@@ -7,7 +7,8 @@
       "pageOf": "Sivu {page}/{pages}"
     },
     "localizedField": {
-      "inputLabel": "{field} ({language})"
+      "inputLabel": "{field} ({language})",
+      "translations": "Käännökset {filled} / {total}"
     },
     "errorSummary": {
       "heading": "Korjaa nämä kentät jatkaaksesi",

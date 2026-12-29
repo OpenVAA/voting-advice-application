@@ -7,7 +7,8 @@
       "pageOf": "Page {page} of {pages}"
     },
     "localizedField": {
-      "inputLabel": "{field} ({language})"
+      "inputLabel": "{field} ({language})",
+      "translations": "Translations {filled} / {total}"
     },
     "errorSummary": {
       "heading": "Correct these fields to continue",

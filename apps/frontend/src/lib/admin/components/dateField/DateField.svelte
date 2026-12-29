@@ -38,6 +38,7 @@ A labelled date without a time, typed part by part or chosen from a calendar.
   import { DatePicker } from 'bits-ui';
   import { tick } from 'svelte';
   import { Icon } from '#lib/components/icon/index.ts';
+  import { fieldClass, labelClass } from '#lib/components/input/shared.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { localizeAnnouncement } from './localizeAnnouncement';
@@ -134,7 +135,7 @@ A labelled date without a time, typed part by part or chosen from a calendar.
   const iconButtonClass = 'btn btn-ghost min-h-touch min-w-touch text-primary h-auto p-0';
 </script>
 
-<div {...concatClass(restProps, 'flex flex-col gap-xs')} bind:this={container}>
+<div {...concatClass(restProps, 'flex flex-col')} bind:this={container}>
   <DatePicker.Root
     bind:open
     bind:value={() => date, commit}
@@ -149,11 +150,11 @@ A labelled date without a time, typed part by part or chosen from a calendar.
     fixedWeeks
     {required}
     {disabled}>
-    <DatePicker.Label class="font-bold">
+    <DatePicker.Label class={cn(labelClass, required && !value && 'text-warning')}>
       {label}
-      {#if required}<RequiredMark />{/if}
+      {#if required && !value}<RequiredMark />{/if}
     </DatePicker.Label>
-    <DatePicker.Input class="input min-h-touch vaa-control-edge w-full max-w-[20rem] gap-0 pe-0">
+    <DatePicker.Input class={cn(fieldClass, 'max-w-[20rem] gap-0 pe-0')}>
       {#snippet children({ segments })}
         {@const firstPart = segments.find(({ part }) => part !== 'literal')?.part}
         {#each segments as { part, value: text }, index (index)}

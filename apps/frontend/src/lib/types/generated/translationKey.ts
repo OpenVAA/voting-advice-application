@@ -366,6 +366,7 @@ export type TranslationKey =
   | 'adminApp.components.formActions.unsaved'
   | 'adminApp.components.imageField.remove'
   | 'adminApp.components.localizedField.inputLabel'
+  | 'adminApp.components.localizedField.translations'
   | 'adminApp.components.pagination.label'
   | 'adminApp.components.pagination.next'
   | 'adminApp.components.pagination.pageOf'

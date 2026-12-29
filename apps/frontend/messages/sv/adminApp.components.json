@@ -7,7 +7,8 @@
       "pageOf": "Sida {page} av {pages}"
     },
     "localizedField": {
-      "inputLabel": "{field} ({language})"
+      "inputLabel": "{field} ({language})",
+      "translations": "Översättningar {filled} / {total}"
     },
     "errorSummary": {
       "heading": "Rätta de här fälten för att fortsätta",

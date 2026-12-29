@@ -7,7 +7,8 @@
       "pageOf": "Side {page} af {pages}"
     },
     "localizedField": {
-      "inputLabel": "{field} ({language})"
+      "inputLabel": "{field} ({language})",
+      "translations": "Oversættelser {filled} / {total}"
     },
     "errorSummary": {
       "heading": "Ret disse felter for at fortsætte",

@@ -4,9 +4,10 @@
 
 One labelled control of an Admin form: the label, the control, an optional hint and an optional error, the hint and the error tied to the control by `aria-describedby`.
 
+- It has the look of the shared `Input`: the label above, the field filled. The fill is `--inputBgColor`, which a shaded place sets to `var(--color-base-100)`.
 - `type` chooses the control: a text-like `input` (`text`, `email`, `url`, `search`, `date`, `number`), a `select` with the caller's options, a `textarea`, a `file` input or a `checkbox`, whose label sits beside the box.
 - While `error` is non-empty the control has `aria-invalid="true"` and the error is shown below it with a warning icon.
-- `required` sets the native attribute and shows a visible marker after the label; it is hidden from assistive technology, which announces the attribute.
+- `required` sets the native attribute. While a required field is empty its label has the warning colour and a mark after it; the mark is hidden from assistive technology, which announces the attribute.
 - Every other property, `name` and `data-testid` included, goes to the control, not to the wrapper.
 
 ### Properties
@@ -49,6 +50,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
 
 <script lang="ts">
   import { cn, concatClass } from '#lib/utils/components.ts';
+  import { fieldClass, labelClass as aboveClass, surfaceClass, textareaClass } from '#lib/components/input/shared.ts';
   import FieldMessages from './FieldMessages.svelte';
   import RequiredMark from './RequiredMark.svelte';
   import type { FormFieldControlElement, FormFieldProps } from './FormField.type';
@@ -96,12 +98,14 @@ One labelled control of an Admin form: the label, the control, an optional hint 
     onfocus?.(event);
   }
 
-  const inputClass = 'input w-full min-h-touch vaa-control-edge';
+  const isMissing = $derived(
+    required && (type === 'checkbox' ? !checked : type !== 'file' && (value ?? '').toString().trim() === '')
+  );
 </script>
 
-<div {...concatClass(containerProps, 'flex flex-col gap-xs')}>
+<div {...concatClass(containerProps, 'flex flex-col')}>
   {#if type === 'checkbox'}
-    <label for={id} class={cn('label min-h-touch gap-sm cursor-pointer justify-start', labelClass)}>
+    <label for={id} class={cn('label min-h-touch gap-sm mx-md cursor-pointer justify-start', labelClass)}>
       <input
         {...concatClass(restProps, 'checkbox checkbox-primary')}
         {...controlAria}
@@ -111,16 +115,16 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         bind:checked
         onfocus={handleFocus} />
       {label}
-      {#if required}<RequiredMark />{/if}
+      {#if isMissing}<RequiredMark />{/if}
     </label>
   {:else}
-    <label for={id} class={cn('font-bold', labelClass)}>
+    <label for={id} class={cn(aboveClass, isMissing && 'text-warning', labelClass)}>
       {label}
-      {#if required}<RequiredMark />{/if}
+      {#if isMissing}<RequiredMark />{/if}
     </label>
     {#if type === 'select'}
       <select
-        {...concatClass(restProps, 'select w-full min-h-touch vaa-control-edge')}
+        {...concatClass(restProps, `${surfaceClass} select ps-md min-h-touch w-full max-w-none`)}
         {...controlAria}
         {id}
         {required}
@@ -131,7 +135,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
       </select>
     {:else if type === 'textarea'}
       <textarea
-        {...concatClass(restProps, 'textarea w-full vaa-control-edge')}
+        {...concatClass(restProps, textareaClass)}
         {...controlAria}
         {id}
         {rows}
@@ -141,7 +145,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         onfocus={handleFocus}></textarea>
     {:else if type === 'file'}
       <input
-        {...concatClass(restProps, 'file-input w-full min-h-touch vaa-control-edge')}
+        {...concatClass(restProps, `${surfaceClass} file-input min-h-touch w-full max-w-none`)}
         {...controlAria}
         {id}
         type="file"
@@ -149,7 +153,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         onfocus={handleFocus} />
     {:else if type === 'number'}
       <input
-        {...concatClass(restProps, inputClass)}
+        {...concatClass(restProps, fieldClass)}
         {...controlAria}
         {id}
         type="number"
@@ -157,7 +161,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         bind:value
         onfocus={handleFocus} />
     {:else if suffix}
-      <label for={id} class={cn(inputClass, 'cursor-text gap-0')}>
+      <label for={id} class={cn(fieldClass, 'cursor-text gap-0')}>
         <input
           {...concatClass(restProps, 'max-w-full min-w-[1ch] grow-0 [field-sizing:content]')}
           {...controlAria}
@@ -171,7 +175,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
       </label>
     {:else}
       <input
-        {...concatClass(restProps, inputClass)}
+        {...concatClass(restProps, fieldClass)}
         {...controlAria}
         {id}
         {type}
