@@ -5,7 +5,6 @@
   import { bed } from './bed.svelte';
   import { data } from './data.svelte';
   import DataTable from './DataTable.svelte';
-  import More from './More.svelte';
   import Page from './Page.svelte';
   import type { Contestant } from './data.svelte';
   import type { Bulk, Column, Item } from './types';
@@ -65,10 +64,15 @@
   <Adaptive icon={c.confirmed ? 'check' : 'warning'} text={c.confirmed ? 'Confirmed' : 'Not confirmed'} tone={c.confirmed ? 'quiet' : 'warning'} mode={bed.knobs.indicators} />
 {/snippet}
 
-<Page title="Candidates" intro="Find a candidate, see the state of their account and help them sign in.">
+<Page
+  title="Candidates"
+  intro="Find a candidate, see the state of their account and help them sign in."
+  tools={[
+    { label: 'Export candidates', icon: 'download', run: () => say('The export would open here.') },
+    { label: 'Import candidates', icon: 'upload', run: () => say('The import would open here.') }
+  ]}>
   {#snippet actions()}
-    <Button variant="main" class="w-auto" text="Add candidate" onclick={() => say('The new candidate’s page would open here.')} />
-    <More label="More actions" items={[{ label: 'Import', icon: 'upload', run: () => say('The import would open here.') }, { label: 'Export', icon: 'download', run: () => say('The export would open here.') }]} />
+    <Button variant="main" class="w-auto" icon="addToList" iconPos="left" text="Add candidate" onclick={() => say('The new candidate’s page would open here.')} />
   {/snippet}
   <div class="wide flow">
     <StatusBanner mode="live" tone="success" message={done?.text ?? ''} dismissKey={done} />

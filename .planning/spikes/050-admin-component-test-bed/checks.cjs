@@ -133,9 +133,15 @@ const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 360, height: 780 
     for (const w of [1440, 1280, 1024, 820, 600, 360]) {
       await p.setViewportSize({ width: w, height: 900 });
       await p.waitForTimeout(80);
+      const buttons = await p.locator('.page-actions button:visible').evaluateAll((all) => all.map((b) => b.getBoundingClientRect()).map((b) => [b.left, b.right, b.top + b.height / 2]));
+      ok(`page actions stand on one line ${w}`, buttons.every(([l, r, y]) => l >= 0 && r <= w && Math.abs(y - buttons[0][2]) < 2) && buttons.length === (w < 480 ? 2 : 4), JSON.stringify(buttons.at(-1)));
       const [t, r] = await p.evaluate(() => [document.querySelector('.data-table table').offsetWidth, document.querySelector('.region').clientWidth]);
       ok(`table fits ${w}`, t <= r, `${t} of ${r}`);
     }
+    await look(p, 'phone-actions', false);
+    await p.getByRole('button', { name: 'More actions' }).click();
+    ok('the menu has the tools on a phone', (await p.getByRole('menuitem').allInnerTexts()).map((t) => t.trim()).join() === 'Add category,Export questions,Import questions');
+    await p.keyboard.press('Escape');
     await p.setViewportSize({ width: 820, height: 900 });
     await columns();
     for (const name of ['Constituency', 'Election']) await p.locator('.column-menu label', { hasText: name }).getByRole('checkbox').check();

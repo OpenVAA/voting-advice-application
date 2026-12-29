@@ -26,9 +26,16 @@ const singleFile = {
   } }
 };
 
+/** The plus icon that spike 051's build puts in the place of the list with a tick. */
+const plusIcon = {
+  name: 'plus-icon',
+  enforce: 'pre',
+  load: (id) => id.endsWith('/playlist_add_check.ts') ? `export default '<path d="M18 13h-5v5c0 .55-.45 1-1 1s-1-.45-1-1v-5H6c-.55 0-1-.45-1-1s.45-1 1-1h5V6c0-.55.45-1 1-1s1 .45 1 1v5h5c.55 0 1 .45 1 1s-.45 1-1 1z"/>';` : null
+};
+
 export default defineConfig({
   root: here('.'),
-  plugins: [tailwindcss(), svelte({ configFile: false, compilerOptions: { runes: true } }), singleFile],
+  plugins: [plusIcon, tailwindcss(), svelte({ configFile: false, compilerOptions: { runes: true } }), singleFile],
   resolve: {
     alias: [
       { find: '#lib/contexts/component/index.ts', replacement: stub('contexts') },

@@ -152,15 +152,17 @@
   </div>
 {/snippet}
 
-<Page title="Questions" intro="The questions voters answer, grouped by category.">
+<Page
+  title="Questions"
+  intro="The questions voters answer, grouped by category."
+  tools={[
+    { label: 'Add category', icon: 'addToList', worded: true, run: () => (done = { text: 'The new category’s page would open here.' }) },
+    { label: 'Export questions', icon: 'download', run: () => (done = { text: 'The export would open here.' }) },
+    { label: 'Import questions', icon: 'upload', run: () => (done = { text: 'The import would open here.' }) }
+  ]}>
   {#snippet actions()}
-    <Button variant="main" class="w-auto" text="Add question" onclick={() => onOpen('')} />
+    <Button variant="main" class="w-auto" icon="addToList" iconPos="left" text="Add question" onclick={() => onOpen('')} />
     {#if mode !== 'bands'}<Adaptive icon="list" text="Categories" tone="primary" onclick={() => categoryDialog?.openModal()} />{/if}
-    <More label="More actions" items={[
-      { label: 'Add category', icon: 'addToList', run: () => (done = { text: 'The new category’s page would open here.' }) },
-      { label: 'Import questions', icon: 'upload', run: () => (done = { text: 'The import would open here.' }), line: true },
-      { label: 'Export questions', icon: 'download', run: () => (done = { text: 'The export would open here.' }) }
-    ]} />
   {/snippet}
 
   <div class="wide flow">

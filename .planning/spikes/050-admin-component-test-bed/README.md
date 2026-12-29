@@ -39,3 +39,4 @@ A page built from the app's own components and styles, with invented data, on wh
 - The search stands at the right, the count in front of it.
 - A settings button at the end of the header row chooses the columns, kept per table for the browser session. The questions table can show election, constituency and entity type, each only when the project has several, with "—" for a question that is not limited.
 - The dialog that moves questions to a category has "New category": name it, and the questions move there.
+- "Add question" and "Add category" are both buttons in the page's header, each with a plus icon. Export and import are icon buttons after them, and fold with "Add category" into the "…" menu on a phone, where the buttons do not fit.

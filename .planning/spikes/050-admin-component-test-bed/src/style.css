@@ -27,6 +27,13 @@
 .page-title h1 { margin: 0; }
 .page-title p { max-width: var(--read); margin-top: 0.25rem; color: var(--color-secondary); }
 .page-actions { display: flex; align-items: center; gap: 0.5rem; container-type: normal; flex: none; max-width: 100%; }
+.tools { display: flex; }
+.tools-menu { display: none; }
+@media (max-width: 30rem) {
+  .page-actions { width: 100%; }
+  .tools { display: none; }
+  .tools-menu { display: block; margin-inline-start: auto; }
+}
 .title-center .page-head { flex-direction: column; align-items: center; text-align: center; }
 .title-center .page-title { flex: none; }
 .title-center h1 { text-align: center; }
