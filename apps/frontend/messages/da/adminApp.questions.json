@@ -417,9 +417,23 @@
         "countsUnknown": "Antallet af svar kunne ikke læses, så det kan have svar.",
         "listIntro": "Denne gemning ændrer:",
         "consequence": "Svarene bevares, men de siger måske ikke længere det, kandidaterne og partierne mente. En ændring, der ville gøre et svar ugyldigt, afvises.",
-        "confirm": "Gem ændringer"
+        "confirm": "Gem ændringer",
+        "categoryCounts": [
+          {
+            "declarations": ["input total"],
+            "selectors": ["total"],
+            "match": {
+              "total=0": "Dens spørgsmål har endnu ingen svar.",
+              "total=1": "Dens spørgsmål har 1 svar.",
+              "total=*": "Dens spørgsmål har {total} svar."
+            }
+          }
+        ],
+        "categoryCountsUnknown": "Antallet af svar på dens spørgsmål kunne ikke læses, så de kan have svar."
       },
       "changes": {
+        "questionText": "Spørgsmålets tekst.",
+        "infoText": "Baggrundsinformationen, der vises sammen med spørgsmålet.",
         "type": "Svartypen, fra {from} til {to}.",
         "categoryType": "Kategoritypen, fra {from} til {to}: holdningsspørgsmål bruges i matchningen, baggrundsspørgsmål ikke.",
         "choiceLabel": "Etiketten for valgmulighed {position} ({label}).",

@@ -18,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTESTANT_GRANTS } from '#lib/auth/index.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { actions, load } from './+page.server';
+import type { SessionWriter } from '#lib/api/base/sessionWriter.type.ts';
 
 const {
   claimInvitations,
@@ -55,7 +56,7 @@ type FakeEvent = {
     currentLocale: string;
     projectId: string;
     safeGetSession: ReturnType<typeof vi.fn>;
-    supabase: { auth: { setSession: ReturnType<typeof vi.fn> } };
+    supabase: { auth: { setSession: ReturnType<typeof vi.fn>; signOut: ReturnType<typeof vi.fn> } };
   };
   url: URL;
 };
@@ -95,7 +96,7 @@ type HandedOver = {
 
 const fakeFetch = vi.fn() as unknown as typeof fetch;
 /** The auth surface of the request's own client, which every fake event carries. */
-const requestAuth = { setSession: vi.fn() };
+const requestAuth = { setSession: vi.fn(), signOut: vi.fn(async () => ({ error: null })) };
 
 const POSTED_CODE = '  a posted code ';
 const POSTED_PASSWORD = ' a pass phrase ';
@@ -252,11 +253,12 @@ describe('the one call of the code sign-in helper', () => {
     expect(logLabel).toBe('Contestant code sign-in');
   });
 
-  it("hands over this request's own auth surface and session reader", async () => {
+  it("hands over a session writer on this request's own client, and its session reader", async () => {
     const event = makeEvent();
     await signIn(event).catch(() => undefined);
     const { context } = handedOver();
-    expect(context.auth).toBe(requestAuth);
+    await (context.auth as SessionWriter).signOut();
+    expect(requestAuth.signOut).toHaveBeenCalledTimes(1);
     expect(context.getSession).toBe(event.locals.safeGetSession);
   });
 

@@ -1,13 +1,17 @@
-import type { Mailing } from '@openvaa/app-shared';
-import type { MailingReply } from '#lib/server/admin/mailingPages.ts';
+import type { MailingDetails } from '#lib/api/adminWriter.ts';
+import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
+import type { CommandReply } from '#lib/commands/index.ts';
+
+/** What the last save of a draft answered. */
+export type MailingReply = CommandReply<AdminCommands['saveMailing']>;
 
 export type MailingFormProps = {
   /**
    * The draft.
    */
-  mailing: Mailing;
+  mailing: MailingDetails;
   /**
-   * What the page's `save` action last answered.
+   * What the last save answered.
    */
   form: MailingReply | null;
   /**

@@ -22,7 +22,6 @@ The controls a nomination is filled in with: the election, the constituency, the
 - `requested`: the name of the parent the stored nomination asks for.
 - `missing`: the fields that were left empty.
 - `id`, `testId`: the start of the controls' ids and `data-testid`s.
-- `onChange`: called after every choice.
 
 ### Usage
 
@@ -61,8 +60,7 @@ The controls a nomination is filled in with: the election, the constituency, the
     requested,
     missing = [],
     id,
-    testId,
-    onChange
+    testId
   }: NominationFieldsProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
@@ -113,7 +111,6 @@ The controls a nomination is filled in with: the election, the constituency, the
 
   function change(next: Partial<typeof draft>): void {
     draft = { ...draft, ...next };
-    onChange?.();
   }
 </script>
 

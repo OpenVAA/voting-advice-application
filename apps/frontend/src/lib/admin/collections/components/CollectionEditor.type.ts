@@ -1,28 +1,19 @@
 import type { Snippet } from 'svelte';
 import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
 import type { AdminPageProps } from '#lib/admin/components/page/index.ts';
-import type { CollectionRow, CollectionTable, RowDeletion, VoterVisibility } from '#lib/api/adminWriter.ts';
+import type { CollectionName, CollectionRow, VoterVisibility } from '#lib/api/adminWriter.ts';
 import type { DPDataType } from '#lib/api/base/dataTypes.ts';
+import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
+import type { CommandFormResult, CommandReply } from '#lib/commands/index.ts';
 import type { ReferenceNames } from '../cellText';
 import type { AdminCollection } from '../collectionDescription';
-import type { CollectionFormError, CollectionFormValues, ContradictingNominations } from '../collectionForm';
+import type { CollectionFormValues } from '../collectionForm';
 
 /**
- * What the page's `save` action last answered, as the page's `form` prop holds it.
+ * What the last save answered, as the page's `form` prop holds it.
  */
 export type CollectionEditorReply =
-  | { type: 'invalid'; errors: Array<CollectionFormError>; values: CollectionFormValues }
-  | { type: 'changed'; current: CollectionRow }
-  | { type: 'saved'; version: string }
-  | { type: 'refused'; reason: 'not-found' | 'invalid' | 'storage-full' }
-  | { type: 'refused'; reason: 'parent-required' | 'parent-unconfirmed' | 'shape' | 'mode' | 'contestant-limit' }
-  | { type: 'refused'; reason: 'nominations'; nominations: ContradictingNominations }
-  | { type: 'error'; error: string }
-  // The other actions of the page, and a create without a code to show, never leave their answer on it.
-  | { type: 'created'; id: string; code: string | null }
-  | { type: 'deletion'; deletion: RowDeletion }
-  | { type: 'deleted' }
-  | { type: 'deleteRefused'; reason: 'inUse' | 'changed' }
+  | CommandReply<AdminCommands['createRow'] | AdminCommands['createContestant'] | AdminCommands['saveRow']>
   | null
   | undefined;
 
@@ -31,13 +22,21 @@ export type CollectionEditorReply =
  */
 export type CollectionFormExtra = {
   /**
-   * The fields, given a function to call after a change that no `input` or `change` event tells of.
+   * The fields.
    */
-  fields: Snippet<[() => void]>;
+  fields: Snippet;
+  /**
+   * What the page holds outside the form's fields, JSON-serializable, so that a change of it is an unsaved change.
+   */
+  edits?: unknown;
   /**
    * Called before a save. Answers what is wrong with the fields, which keeps the form from being sent.
    */
   check?: () => Array<ErrorSummaryItem>;
+  /**
+   * Create the row from the values of its fields and from the page's own.
+   */
+  create: (values: CollectionFormValues) => Promise<CommandFormResult>;
 };
 
 /**
@@ -81,7 +80,7 @@ export type CollectionEditorProps = Omit<AdminPageProps, 'title' | 'children'> &
    */
   data: CollectionEditorData;
   /**
-   * What the page's `save` action last answered.
+   * What the last save answered.
    */
   form?: CollectionEditorReply;
   /**
@@ -89,13 +88,17 @@ export type CollectionEditorProps = Omit<AdminPageProps, 'title' | 'children'> &
    */
   listHref: string;
   /**
+   * The address of the page that opens after the row was created. @default `listHref`
+   */
+  createdHref?: (id: string) => string;
+  /**
    * The page Back and Cancel go to instead of the list, with the words of Back.
    */
   back?: { href: string; text: string };
   /**
    * The address of the page of a row that a derived field names. Without it the names are plain text.
    */
-  referenceHref?: (collection: CollectionTable, id: string) => string;
+  referenceHref?: (collection: CollectionName, id: string) => string;
   /**
    * Fields of the page's own.
    */
@@ -108,7 +111,7 @@ export type CollectionEditorProps = Omit<AdminPageProps, 'title' | 'children'> &
 
 export type CollectionFormProps = Pick<
   CollectionEditorProps,
-  'collection' | 'form' | 'listHref' | 'referenceHref' | 'extra'
+  'collection' | 'form' | 'listHref' | 'createdHref' | 'referenceHref' | 'extra'
 > & {
   /**
    * Where Cancel goes.

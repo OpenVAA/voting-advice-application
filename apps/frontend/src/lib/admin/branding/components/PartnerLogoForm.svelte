@@ -2,9 +2,9 @@
 
 # Partner logo form
 
-The form of one partner logo of the branding editor, new or stored: image inputs for the light and the dark logo, each previewed in its own scheme, the `BrandingLocaleImages` disclosure with a light and a dark replacement for each locale the project offers, the alt text in a multilingual input and the link in a URL input. Save posts the entry to the page's `savePartnerLogo` action; each stored dark or locale image has its own Remove, which posts to `removePartnerLogoImage` after a confirmation.
+The form of one partner logo of the branding editor, new or stored: image inputs for the light and the dark logo, each previewed in its own scheme, the `BrandingLocaleImages` disclosure with a light and a dark replacement for each locale the project offers, the alt text in a multilingual input and the link in a URL input. Save calls the Command `savePartnerLogo`; each stored dark or locale image has its own Remove, which calls `removePartnerLogoImage` after a confirmation.
 
-- Each image is a `BrandingImageField`, whose input belongs to the save form and whose Remove posts a form of its own. The alt text and the link are posted by hidden fields of the save form.
+- Each image is a `BrandingImageField`, whose input belongs to the save form and whose Remove has a form of its own. The alt text and the link are sent by hidden fields of the save form.
 - A new entry needs a light logo. A dark input is disabled until its light image exists, stored or chosen, as the server requires.
 - Every file input states the partner logo's types and size limits.
 - Save and each Remove stay in the Tab order while `blockedReasonId` is given, blocked and described by that box; pressing Save then moves focus to the box.
@@ -13,19 +13,19 @@ The form of one partner logo of the branding editor, new or stored: image inputs
 
 - `entry`: the stored partner logo, or none for a new one.
 - `position`: the entry's position in the list, from 1, or the one a new entry would take. It names a stored entry in the legend and tells the entry's issues from another's.
-- `version`: the settings row's version, posted as `expectedVersion`.
+- `version`: the settings row's version, sent as `expectedVersion`.
 - `pending`: whether a save of the entry is in progress.
 - `blockedReasonId`: the id of the box saying why the partner logos cannot be saved.
 - `status`: the outcome of the latest save or image removal, shown above Save, as `FormActions` takes it. The caller announces it.
 - `issues`: the validation issues of the latest refused save, each shown at its field, and by path and message above Save where it concerns none. The first field in error takes focus. Default: `[]`
-- `submit`: the enhance callback of the forms.
+- `send`: how the forms call their Commands.
 - `onCancel`: called when Cancel is pressed.
 - Any valid attributes of a `<fieldset>` element.
 
 ### Usage
 
 ```tsx
-<PartnerLogoForm {entry} position={2} version={data.version} pending={false} {submit} onCancel={close} />
+<PartnerLogoForm {entry} position={2} version={data.version} pending={false} {send} onCancel={close} />
 ```
 -->
 
@@ -34,10 +34,10 @@ The form of one partner logo of the branding editor, new or stored: image inputs
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { projectLocales } from '#lib/admin/utils/localeNames.ts';
+  import { commandForm } from '#lib/commands/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { enhance } from '$app/forms';
   import BrandingImageField from './BrandingImageField.svelte';
   import BrandingLocaleImages from './BrandingLocaleImages.svelte';
   import { focusImageField, slug } from './imageFields';
@@ -48,7 +48,9 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     partnerLogoTypesText
   } from './imageSlotInfo';
   import IssueList from './IssueList.svelte';
+  import { altOf, filesOf } from '../brandingSend';
   import { IMAGE_VARIANTS, localeFileName } from '../imageFileName';
+  import type { BrandingPayload } from '../brandingSend';
   import type { ImageFileName } from '../imageFileName';
   import type { BrandingImageRemoval } from './BrandingImageField.type';
   import type { PartnerLogoFormProps } from './PartnerLogoForm.type';
@@ -59,7 +61,7 @@ The form of one partner logo of the branding editor, new or stored: image inputs
     version,
     pending,
     blockedReasonId,
-    submit,
+    send,
     status,
     issues = [],
     onCancel,
@@ -138,9 +140,9 @@ The form of one partner logo of the branding editor, new or stored: image inputs
   /** The removal of a stored image of the entry, which asks also about the image's dark one when that goes with it; a new entry has none. */
   function removalOf(name: ImageFileName, label: string, removesDark = false): BrandingImageRemoval | undefined {
     if (!entry) return undefined;
+    const { id } = entry;
     return {
-      action: '?/removePartnerLogoImage',
-      fields: { id: entry.id, variant: name, expectedVersion: version ?? '' },
+      options: send('removePartnerLogoImage', () => ({ id, variant: name, expectedVersion: version })),
       text: t('adminApp.branding.partnerLogos.removeImage', { image: label }),
       question: t(
         removesDark
@@ -149,9 +151,12 @@ The form of one partner logo of the branding editor, new or stored: image inputs
         { image: label }
       ),
       confirmLabel: t('adminApp.branding.partnerLogos.removeConfirmLabel'),
-      testId: `branding-partner-logo-remove-${slug(name)}`,
-      submit
+      testId: `branding-partner-logo-remove-${slug(name)}`
     };
+  }
+
+  function payloadOf(fields: FormData): BrandingPayload<'savePartnerLogo'> {
+    return { id: entry?.id, files: filesOf(fields), alt: altOf(fields), href, expectedVersion: version };
   }
 
   function handleBlockedSave(): void {
@@ -229,18 +234,13 @@ The form of one partner logo of the branding editor, new or stored: image inputs
   <input type="hidden" name="href" form={formId} value={href} />
 
   <form
-    id={formId}
     method="POST"
-    action="?/savePartnerLogo"
-    enctype="multipart/form-data"
-    use:enhance={submit}
+    id={formId}
+    data-save
+    use:commandForm={send('savePartnerLogo', payloadOf)}
     aria-busy={pending || undefined}
     class="hidden"
     data-testid="branding-partner-logo-form">
-    <input type="hidden" name="expectedVersion" value={version ?? ''} />
-    {#if entry}
-      <input type="hidden" name="id" value={entry.id} />
-    {/if}
   </form>
 
   <FormActions

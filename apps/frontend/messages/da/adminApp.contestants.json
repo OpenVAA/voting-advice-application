@@ -153,11 +153,13 @@
         "mailSend": "Masseudsendelse sendt"
       },
       "actor": "af {actor}",
+      "actorThroughProgram": "af {actor} via {program}",
       "changedFields": "Ændret: {fields}",
       "fields": {
         "image": "Billede"
       },
-      "unknownActor": "af en administrator"
+      "unknownActor": "af en administrator",
+      "unknownActorThroughProgram": "af en administrator via {program}"
     },
     "intro": "Find en kandidat eller et parti, se deres kontos status, og hjælp dem med at logge ind.",
     "invitation": {

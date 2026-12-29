@@ -2,7 +2,7 @@
 
 # Contestant history
 
-The administrator actions recorded on a contestant, newest first: what was done, to which fields, when and by whom.
+The administrator actions recorded on a contestant, newest first: what was done, to which fields, when, by whom and through which connected program.
 
 ### Properties
 
@@ -37,6 +37,15 @@ The administrator actions recorded on a contestant, newest first: what was done,
     return key ? t(key) : action;
   }
 
+  /** Who acted and, when a connected program acted for them, through which one. */
+  function actorLabel({ actor_email: actor, program_name: program }: ContestantHistoryEntry): string {
+    if (program)
+      return actor
+        ? t('adminApp.contestants.history.actorThroughProgram', { actor, program })
+        : t('adminApp.contestants.history.unknownActorThroughProgram', { program });
+    return actor ? t('adminApp.contestants.history.actor', { actor }) : t('adminApp.contestants.history.unknownActor');
+  }
+
   /** The changed fields in words. An entry on a nomination names it by its id, which says nothing to a reader and is left out. */
   function fieldLabels({ fields }: ContestantHistoryEntry): string {
     return fields
@@ -60,10 +69,7 @@ The administrator actions recorded on a contestant, newest first: what was done,
           {/if}
           · <time datetime={entry.created_at}>{new Date(entry.created_at).toLocaleString(ctx.locale)}</time>
           ·
-          <span data-testid="admin-contestant-history-actor"
-            >{entry.actor_email
-              ? t('adminApp.contestants.history.actor', { actor: entry.actor_email })
-              : t('adminApp.contestants.history.unknownActor')}</span>
+          <span data-testid="admin-contestant-history-actor" class="wrap-anywhere">{actorLabel(entry)}</span>
         </li>
       {/each}
     </ol>

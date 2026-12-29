@@ -37,24 +37,23 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { CATEGORY_KEYS } from '#lib/support/labels.ts';
   import { FOCUS_ON_NAV_SELECTOR } from '#lib/utils/focusNavigationTarget.ts';
-  import { applyAction, enhance } from '$app/forms';
   import { afterNavigate, refreshAll } from '$app/navigation';
   import { page } from '$app/state';
-  import type { SupportResolveResult, SupportTicketRow } from '@openvaa/app-shared';
+  import type { SupportResolveResult, SupportTicketRow, SupportTicketStatus } from '@openvaa/app-shared';
   import type { FilterField } from '#lib/admin/components/filterBar/index.ts';
   import type { StatusBannerTone } from '#lib/admin/components/statusBanner/index.ts';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
   import type { SupportQuery } from '#lib/admin/support/listQuery.ts';
   import type { ActionRefusal } from '#lib/admin/utils/actionRefusal.ts';
+  import type { CommandResult } from '#lib/commands/index.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t } = ctx;
+  const { t, commands } = ctx;
 
   /** The message of each way an action is refused. */
   const REFUSAL_KEYS = {
@@ -129,47 +128,80 @@ The project's support tickets, oldest first, in one table: each ticket's referen
     selectAllLabel: () => t('adminApp.support.select.all')
   });
 
-  /** The answers of the page's actions it reads. */
-  type ActionDone =
-    | { type: 'done'; results: Array<SupportResolveResult> }
-    | { type: 'done'; deleted: number }
-    | { type: 'done'; optedIn: boolean };
-
-  type ActionName = 'resolve' | 'deleteTickets' | 'optIn';
-
-  let deleteForm = $state<HTMLFormElement | undefined>();
-  let optInForm = $state<HTMLFormElement | undefined>();
   let note = $state('');
-  let idsField = $state('');
-  let optInField = $state('');
   /** The opt-in switch's state: what the queue last answered, until the switch is pressed. */
   let optedIn = $derived(!!queuePage?.opted_in);
   let pending = $state(false);
 
-  /** The references of the rows an action was posted for, by id, which name them in its report. */
-  let sentReferences = new Map<string, string>();
-
   /** The latest report: its text, its tone and a key new per report, so a dismissed report of the same text shows again. */
   let report = $state<{ message: string; tone: StatusBannerTone; key: object } | null>(null);
 
-  /** Post the selected rows through the delete form, once the dialog was confirmed. */
-  async function deleteSelected(): Promise<void> {
-    if (pending || !deleteForm || selection.rows.length === 0) return;
-    idsField = JSON.stringify(selection.rows.map(({ id }) => id));
-    await tick();
-    deleteForm.requestSubmit();
+  /** Give the selected tickets a status, at the versions the page listed them at. */
+  async function resolveSelected(status: SupportTicketStatus): Promise<void> {
+    const { rows } = selection;
+    if (pending || rows.length === 0) return;
+    const tickets = rows.map(({ id, version }) => ({ id, version }));
+    await act(
+      () => commands.resolveTickets({ tickets, status, note }),
+      ({ results }) => {
+        const { message, tone } = resolveReport(results, new Map(rows.map(({ id, reference }) => [id, reference])));
+        show(message, tone);
+        selection.clear();
+        note = '';
+      }
+    );
   }
 
-  /** Post the opt-in switch's new state. While an action runs, the switch goes back to its previous state instead. */
+  /** Delete the selected tickets, once the dialog was confirmed. */
+  async function deleteSelected(): Promise<void> {
+    if (pending || selection.rows.length === 0) return;
+    await act(
+      () => commands.deleteTickets({ ids: selection.rows.map(({ id }) => id) }),
+      ({ count }) => {
+        show(t('adminApp.support.result.deleted', { count }), 'success');
+        selection.clear();
+      }
+    );
+  }
+
+  /** Save the opt-in switch's new state. While another action runs, or when it is refused, the switch goes back. */
   async function toggleOptIn(): Promise<void> {
     if (pending) {
       optedIn = !optedIn;
       return;
     }
-    if (!optInForm) return;
-    optInField = String(optedIn);
-    await tick();
-    optInForm.requestSubmit();
+    const wanted = optedIn;
+    const saved = await act(
+      () => commands.setSupportNotices({ wanted }),
+      () => show(t(wanted ? 'adminApp.support.optIn.on' : 'adminApp.support.optIn.off'), 'success')
+    );
+    if (!saved) optedIn = !!queuePage?.opted_in;
+  }
+
+  /**
+   * Run a Command, report what it did and read the queue again, or report why it did nothing.
+   * @returns Whether it succeeded.
+   */
+  async function act<TData>(
+    run: () => Promise<CommandResult<TData, unknown>>,
+    onDone: (data: TData) => void
+  ): Promise<boolean> {
+    pending = true;
+    try {
+      const result = await run();
+      if (result.type !== 'success') {
+        show(t(REFUSAL_KEYS[actionRefusal(result)]), 'error');
+        return false;
+      }
+      onDone(result.data);
+      await refreshAll();
+      await tick();
+      // The reload can remove the control that was pressed, such as the bar with the last ticket of the view.
+      if (document.activeElement === document.body) document.querySelector<HTMLElement>('h1')?.focus();
+      return true;
+    } finally {
+      pending = false;
+    }
   }
 
   /** Show a report in the status region. */
@@ -178,12 +210,13 @@ The project's support tickets, oldest first, in one table: each ticket's referen
   }
 
   /** The report of a resolve: how many were updated, and which were left as they were and why. */
-  function resolveReport(results: Array<SupportResolveResult>): { message: string; tone: StatusBannerTone } {
+  function resolveReport(
+    results: ReadonlyArray<SupportResolveResult>,
+    references: ReadonlyMap<string, string>
+  ): { message: string; tone: StatusBannerTone } {
     function referencesOf(outcome: SupportResolveResult['outcome']): string {
-      const references = results
-        .filter((result) => result.outcome === outcome)
-        .map(({ id }) => sentReferences.get(id) ?? id);
-      return joinWords(references, ctx.locale);
+      const named = results.filter((result) => result.outcome === outcome).map(({ id }) => references.get(id) ?? id);
+      return joinWords(named, ctx.locale);
     }
     const done = results.filter((result) => result.outcome === 'done').length;
     const changed = referencesOf('changed');
@@ -192,43 +225,6 @@ The project's support tickets, oldest first, in one table: each ticket's referen
     if (changed) sentences.push(t('adminApp.support.result.changed', { references: changed }));
     if (notFound) sentences.push(t('adminApp.support.result.notFound', { references: notFound }));
     return { message: sentences.join(' '), tone: changed || notFound ? 'warning' : 'success' };
-  }
-
-  /** The enhance callback of the action named. It cancels a submission made while an action runs, and a resolve with no row selected. */
-  function submitAction(action: ActionName): SubmitFunction<ActionDone> {
-    return ({ cancel }) => {
-      if (pending || (action === 'resolve' && selection.rows.length === 0)) return cancel();
-      if (action === 'resolve') sentReferences = new Map(selection.rows.map((row) => [row.id, row.reference]));
-      pending = true;
-      return async ({ result }) => {
-        try {
-          if (result.type === 'redirect') return applyAction(result);
-          if (result.type === 'success' && result.data?.type === 'done') {
-            const answer = result.data;
-            if ('results' in answer) {
-              const { message, tone } = resolveReport(answer.results);
-              show(message, tone);
-              selection.clear();
-              note = '';
-            } else if ('deleted' in answer) {
-              show(t('adminApp.support.result.deleted', { count: answer.deleted }), 'success');
-              selection.clear();
-            } else {
-              show(t(answer.optedIn ? 'adminApp.support.optIn.on' : 'adminApp.support.optIn.off'), 'success');
-            }
-            await refreshAll();
-            await tick();
-            // The reload can remove the control that was pressed, such as the bar with the last ticket of the view.
-            if (document.activeElement === document.body) document.querySelector<HTMLElement>('h1')?.focus();
-            return;
-          }
-          if (action === 'optIn') optedIn = !!queuePage?.opted_in;
-          show(t(REFUSAL_KEYS[actionRefusal(result)]), 'error');
-        } finally {
-          pending = false;
-        }
-      };
-    };
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -271,7 +267,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
     rows={selection.rows}
     {pending}
     bind:note
-    enhanceResolve={submitAction('resolve')}
+    onResolve={(status) => void resolveSelected(status)}
     onDelete={() => void deleteSelected()} />
 {/snippet}
 
@@ -289,10 +285,6 @@ The project's support tickets, oldest first, in one table: each ticket's referen
       data-testid="admin-support-status" />
 
     {#if queuePage?.may_opt_in}
-      <!-- bind: keep — optInForm is a $state single ref; submitted from the switch's change -->
-      <form method="POST" action="?/optIn" hidden bind:this={optInForm} use:enhance={submitAction('optIn')}>
-        <input type="hidden" name="optIn" value={optInField} />
-      </form>
       <FormField
         type="checkbox"
         role="switch"
@@ -301,18 +293,6 @@ The project's support tickets, oldest first, in one table: each ticket's referen
         bind:checked={optedIn}
         onchange={toggleOptIn}
         data-testid="admin-support-opt-in" />
-    {/if}
-
-    {#if mayResolve}
-      <!-- bind: keep — deleteForm is a $state single ref; submitted after the delete dialog -->
-      <form
-        method="POST"
-        action="?/deleteTickets"
-        hidden
-        bind:this={deleteForm}
-        use:enhance={submitAction('deleteTickets')}>
-        <input type="hidden" name="ids" value={idsField} />
-      </form>
     {/if}
 
     <CollectionList

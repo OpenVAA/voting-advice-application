@@ -2,20 +2,22 @@
 
 # Editor form
 
-The form in which one row of a collection is created or edited in the Admin App, posted to the page's `save` action: everything but the fields.
+The form in which one row of a collection is created or edited in the Admin App, saved by a Command: everything but the fields.
 
-- **Save row:** the form ends in the kit's `FormActions`, which stays at the bottom of the window while the form is on screen: Cancel, the save button and, above them, the messages about the save. The save button is idle, with the reason No changes to save, while the fields equal what the form was mounted with or last saved.
+- **Save row:** the form ends in the kit's `FormActions`, which stays at the bottom of the window while the form is on screen: Cancel, the save button and, above them, the messages about the save. The save button is idle, with the reason No changes to save, while the fields and `edits` equal what the form was mounted with or last saved.
 - **Refused saves:** the errors of the fields are listed in an error summary, which takes focus once per refused save; any other refusal is a dismissible alert.
-- **Versions:** the form posts the version it was loaded with. After a save over a newer one it says so with Reload, keeps what the admin wrote, and saves again over the newer version.
+- **Versions:** the form carries the version it was loaded with. After a save over a newer one it says so with Reload, keeps what the admin wrote, and saves again over the newer version.
 - **Leaving:** while there are unsaved changes, a navigation away is held by a dialog. Cancel in it keeps everything and focuses the save button. Closing the tab uses the browser's own prompt, and Log out asks first. The form's own Cancel leaves without asking.
-- **Questions of the editor's own:** a `check` runs before each save. When it has to ask something first, it opens its dialog and answers `ask`, and the dialog's confirmation calls `submitConfirmed`, which posts `saveConfirmed` with that one save.
+- **Questions of the editor's own:** a `check` runs before each save. When it has to ask something first, it opens its dialog and answers `ask`, and the dialog's confirmation calls `submitConfirmed`, which makes that one save a confirmed one.
 
 ### Properties
 
 - `testIdPrefix`: the start of the `data-testid`s: `-form`, `-save`, `-cancel`, `-status`, `-errors`, `-conflict`, `-reload`, `-refused` and `-leave-confirm`.
 - `submitLabel`, `cancelHref`: the save button's text, and where Cancel goes.
+- `save`: calls the Command, given the form's fields, whether the save was confirmed and the version it replaces.
 - `version`, `conflict`, `onReload`: the version a save replaces, whether the last save met a newer one, and what follows its Reload.
-- `editsOnly`: whether the form posts only what was edited, so that a save over a newer version keeps the other changes in it, as the conflict message then says. Default: `false`
+- `editsOnly`: whether the form sends only what was edited, so that a save over a newer version keeps the other changes in it, as the conflict message then says. Default: `false`
+- `edits`: what the editor holds outside the form's fields, as JSON-serializable state, so that a change of it is an unsaved change as well.
 - `resubmittable`, `saved`: whether the form is mounted with refused values, and whether after a save.
 - `errors`, `refusal`, `refusalAction`, `reply`, `status`, `check`: the outcome of the last save, and the check before the next.
 - `element`: the `<form>`, bindable.
@@ -33,6 +35,7 @@ The form in which one row of a collection is created or edited in the Admin App,
 
 ```tsx
 <EditorForm
+  save={(fields, { version }) => commands.saveElection({ …, expectedVersion: version })}
   testIdPrefix="admin-election"
   submitLabel={t('adminApp.elections.save')}
   cancelHref={getRoute.current('AdminAppElections')}
@@ -46,25 +49,27 @@ The form in which one row of a collection is created or edited in the Admin App,
 
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
+  import { commandForm } from '#lib/commands/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { enhance } from '$app/forms';
   import { refreshAll } from '$app/navigation';
   import { LeaveDialog } from '../dialog';
   import { ErrorSummary } from '../errorSummary';
   import { FormActions } from '../formActions';
   import { StatusBanner } from '../statusBanner';
-  import type { SubmitFunction } from '$app/forms';
+  import type { CommandFormSubmit } from '#lib/commands/index.ts';
   import type { EditorFormProps } from './EditorForm.type';
 
   let {
     testIdPrefix,
     submitLabel,
     cancelHref,
+    save,
     version,
     conflict = false,
     editsOnly = false,
+    edits,
     onReload,
     resubmittable = false,
     saved = false,
@@ -86,13 +91,13 @@ The form in which one row of a collection is created or edited in the Admin App,
   const uid = $props.id();
   const saveId = `${uid}-save`;
 
-  /** The posted names that say how a save is made, not what is saved. No field may have one of them. */
-  const CONTROL_NAMES = ['expectedVersion', 'saveConfirmed'];
-
   /** The fields as they were mounted or last saved, and as they are now, serialized; null until mounted. */
   let baseline = $state<string | null>(null);
   let current = $state<string | null>(null);
-  const dirty = $derived(current !== baseline);
+  /** What the editor holds outside the fields, serialized, as it is now and as it was mounted or last saved. */
+  const heldNow = $derived(JSON.stringify(edits));
+  let heldBaseline = $state(untrack(() => heldNow));
+  const dirty = $derived(current !== baseline || heldNow !== heldBaseline);
   /** Whether a field has been edited since the form was mounted. */
   let edited = false;
 
@@ -100,7 +105,7 @@ The form in which one row of a collection is created or edited in the Admin App,
   /** How many saves have been answered or stopped by the check, so that the error summary is mounted, and takes focus, once per refusal. */
   let answered = $state(0);
   /** Set for the one save that follows an answered question. */
-  let confirmed = $state(false);
+  let confirmed = false;
 
   // Whether the form was mounted with refused values or after a save is settled then; a later reply does not change it.
   const { mountedResubmittable, mountedSaved } = untrack(() => ({
@@ -112,16 +117,15 @@ The form in which one row of a collection is created or edited in the Admin App,
   let leaveDialog = $state<LeaveDialog | undefined>();
 
   onMount(async () => {
-    baseline = current = serialized();
+    setBaseline();
     await tick();
     // Inputs that follow another control's state may be rendered only now; an edit made meanwhile is kept as one.
-    if (!edited) baseline = current = serialized();
+    if (!edited) setBaseline();
     if (mountedSaved) focusSave();
   });
 
-  export async function submitConfirmed(): Promise<void> {
+  export function submitConfirmed(): void {
     confirmed = true;
-    await tick();
     element?.requestSubmit();
   }
 
@@ -145,23 +149,31 @@ The form in which one row of a collection is created or edited in the Admin App,
     return document.getElementById(saveId);
   }
 
-  function serialized(): string | null {
-    if (!element) return null;
-    const entries = [...new FormData(element)].filter(([name]) => !CONTROL_NAMES.includes(name));
-    return JSON.stringify(entries.map(([name, value]) => [name, describe(value)]));
+  /** Take what the form holds now as saved. */
+  function setBaseline(): void {
+    baseline = current = serialized();
+    heldBaseline = heldNow;
   }
 
-  /** A field's value as text; a chosen file by what tells it from another. An empty file input posts a nameless file dated now. */
+  function serialized(): string | null {
+    if (!element) return null;
+    return JSON.stringify([...new FormData(element)].map(([name, value]) => [name, describe(value)]));
+  }
+
+  /** A field's value as text; a chosen file by what tells it from another. An empty file input gives a nameless file dated now. */
   function describe(value: FormDataEntryValue): string {
     if (typeof value === 'string') return value;
     return value.name ? `${value.name}:${value.size}:${value.lastModified}` : '';
   }
 
-  function submit({ cancel }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
-    // The posted fields are already gathered, so the confirmation is dropped on every path, a cancelled one included.
-    const wasConfirmed = confirmed;
+  /** Whether the save being sent follows an answered question. */
+  let sentConfirmed = false;
+
+  function submit({ cancel }: Parameters<CommandFormSubmit>[0]): ReturnType<CommandFormSubmit> {
+    // The confirmation counts for this submission alone, a cancelled one included.
+    sentConfirmed = confirmed;
     confirmed = false;
-    const stopped = check?.({ confirmed: wasConfirmed });
+    const stopped = check?.({ confirmed: sentConfirmed });
     if (stopped) {
       cancel();
       if (stopped === 'invalid') answered += 1;
@@ -169,10 +181,14 @@ The form in which one row of a collection is created or edited in the Admin App,
     }
     saving = true;
     const sent = serialized();
+    const heldSent = heldNow;
     return async ({ result, update }) => {
       try {
         await update({ reset: false });
-        if (result.type === 'success') baseline = sent;
+        if (result.type === 'success') {
+          baseline = sent;
+          heldBaseline = heldSent;
+        }
       } finally {
         saving = false;
         answered += 1;
@@ -188,11 +204,10 @@ The form in which one row of a collection is created or edited in the Admin App,
 
 <!-- bind: keep — element is a $bindable single ref; read into text on every input and submitted again once a question is answered -->
 <form
-  action="?/save"
   {...concatClass(restProps, 'gap-lg flex flex-col')}
   method="POST"
   novalidate
-  use:enhance={submit}
+  use:commandForm={{ run: (fields) => save(fields, { confirmed: sentConfirmed, version: version ?? '' }), submit }}
   bind:this={element}
   oninput={(event) => {
     oninput?.(event);
@@ -203,13 +218,6 @@ The form in which one row of a collection is created or edited in the Admin App,
     void refresh();
   }}
   data-testid="{testIdPrefix}-form">
-  {#if version !== undefined}
-    <input type="hidden" name="expectedVersion" value={version} />
-  {/if}
-  {#if confirmed}
-    <input type="hidden" name="saveConfirmed" value="true" />
-  {/if}
-
   {@render children()}
 
   <FormActions

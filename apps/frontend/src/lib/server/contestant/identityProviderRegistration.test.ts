@@ -12,7 +12,6 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import {
   handleIdentityProviderRegistration,
   IDENTITY_PROVIDER_REGISTRATION_RESULT,
@@ -409,9 +408,7 @@ describe('save, the names', () => {
 
   it('answers failed and keeps the marker when the write meets the lock', async () => {
     const deps = depsWith({
-      updateEntityProperties: vi.fn(async () => {
-        throw new AnswersLockedError();
-      })
+      updateEntityProperties: vi.fn(async () => ({ type: 'answersLocked' as const }))
     });
 
     expect(await handleIdentityProviderRegistration(post({ intent: 'save', name: NAME }), deps)).toEqual({

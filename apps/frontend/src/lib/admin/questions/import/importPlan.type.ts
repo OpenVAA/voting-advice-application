@@ -4,7 +4,7 @@ import type {
   InterchangeQuestion,
   QuestionImportPatch
 } from '@openvaa/app-shared';
-import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
+import type { SemanticChange, WordingField } from '#lib/admin/questions/semanticDiff.ts';
 import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 
 /**
@@ -60,6 +60,7 @@ export type PlanQuestionImportInput = {
 /**
  * The issue codes the planner adds to the interchange codes.
  * - `not_ready`: a new row whose `draft` cell is `false` fails the readiness checks of publishing (`params.reasons`).
+ * - `published_incomplete`: an updated row is published and would lack something it does not lack now (`params.reasons`).
  * - `refused_answers`: the server reports that a stored answer would no longer fit the question.
  * - `min_above_max`, `ranking_ids_not_text`: the voter-safety rule refuses the question.
  *
@@ -67,6 +68,7 @@ export type PlanQuestionImportInput = {
  */
 export const IMPORT_PLAN_ISSUE_CODES = [
   'not_ready',
+  'published_incomplete',
   'refused_answers',
   'min_above_max',
   'ranking_ids_not_text'
@@ -95,5 +97,9 @@ export const QUESTION_NOTICE_CODES = [
   'sortOrderAppendedCategory'
 ] as const;
 
-/** What the admin confirms of an updated question with answers: the changes that alter what the answers mean, and the answer counts, `null` when they could not be read. */
-export type QuestionConfirmation = { changes: Array<SemanticChange>; counts: AnswerTotal | null };
+/** What the admin confirms of an updated question with answers, or of a category of such questions whose type changes: the changes that alter what the answers mean, the reworded texts, and the answer counts, `null` when they could not be read. */
+export type QuestionConfirmation = {
+  changes: Array<SemanticChange>;
+  wording: Array<WordingField>;
+  counts: AnswerTotal | null;
+};

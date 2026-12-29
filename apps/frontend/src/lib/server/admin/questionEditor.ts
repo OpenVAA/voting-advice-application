@@ -1,17 +1,15 @@
 /**
- * The question editor's server logic, which the edit and create routes call with the admin's own writer.
+ * The question editor's server logic, which the page's load and the question Commands call with the admin's own writer.
  *
- * The server never trusts the browser: every post is parsed again with the shared form module, its category and scope ids checked against the project's own. A save re-reads the question, the categories and the answer counts, so a stale version is answered with the row as it now is, and a semantic change is checked again against that row and those counts: an answer that arrived after the page loaded does not bump the question's version, and without the re-check a save could change what it means unasked. The `custom_data` a save writes is the re-read object with only the form's own keys set or removed (`changedQuestionFields` builds it with `applyCustomDataPatch`), so a key a job stored is never lost. Every refusal is a code; no database text reaches a reply.
+ * The server never trusts its caller: every question is validated again with the shared form module, its category and scope ids checked against the project's own. A save re-reads the question and the categories, so a stale version is answered with the row as it now is, and reads the answer counts only for a reply that shows them. The database decides whether a save needs a confirmation, because it changes what stored answers mean, and whether a published question stays complete. The `custom_data` a save writes is the re-read object with only the form's own keys set or removed (`changedQuestionFields` builds it with `applyCustomDataPatch`), so a key a job stored is never lost. Every refusal is a code; no database text reaches a reply.
  */
 
 import { log } from '@openvaa/app-shared';
-import { changedQuestionFields, newQuestionFields, parseQuestionForm } from '#lib/admin/questions/questionForm.ts';
-import { questionReadiness } from '#lib/admin/questions/readiness.ts';
-import { needsConfirmation, semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
-import { versionOf } from '#lib/server/admin/formFields.ts';
+import { fail } from '@sveltejs/kit';
+import { changedQuestionFields, newQuestionFields, validateQuestionModel } from '#lib/admin/questions/questionForm.ts';
+import { semanticDiff, wordingChanges } from '#lib/admin/questions/semanticDiff.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
-import type { QuestionEditorReplyBody } from '#lib/admin/questions/questionEditorReply.ts';
-import type { QuestionFormOptions } from '#lib/admin/questions/questionForm.ts';
+import type { QuestionFormModel, QuestionFormOptions } from '#lib/admin/questions/questionForm.ts';
 import type { QuestionRefusal } from '#lib/admin/questions/questionRefusals.ts';
 import type { EditorScope } from '#lib/admin/questions/scopeFields.ts';
 import type { AnswerCountsOutcome, AnswerTotal, createAdminWriter, SaveQuestionOutcome } from '#lib/api/adminWriter.ts';
@@ -39,38 +37,15 @@ export type EditorLoad =
   | { type: 'not-found' }
   | { type: 'failure' };
 
-/** One reply body, by its type. */
-type Body<TType extends QuestionEditorReplyBody['type']> = Extract<QuestionEditorReplyBody, { type: TType }>;
-
-/** A refusal reply, with its HTTP status. */
-type RefusedReply = { status: 403 | 404 | 409 | 400 | 500; body: Body<'refused'> };
-
-/**
- * The answer to a save, a {@link QuestionEditorReplyBody} with the HTTP status it is sent with: `saved` 200; `malformed` 400; `invalid` and `notReady` 422; `changed` and `confirm` 409; `refused` by its reason, `answersInvalidated` 409, `invalid` 400, `forbidden` 403, `not-found` 404, `failure` 500.
- */
-export type EditorReply =
-  | { status: 200; body: Body<'saved'> }
-  | { status: 400; body: Body<'malformed'> }
-  | { status: 422; body: Body<'invalid'> }
-  | { status: 409; body: Body<'changed'> }
-  | { status: 409; body: Body<'confirm'> }
-  | { status: 422; body: Body<'notReady'> }
-  | RefusedReply;
-
-/** The answer to a create, with the HTTP status it is sent with: `created` with the new question's id, or a reply of {@link EditorReply} a create can give. */
-export type CreateReply =
-  | { status: 303; body: { type: 'created'; id: string } }
-  | Exclude<EditorReply, { body: { type: 'saved' | 'changed' | 'confirm' | 'notReady' } }>;
-
 /** What a save and a create are made with. */
-interface PostOptions {
+interface WriteOptions {
   /** The admin's own writer. */
   writer: QuestionEditorWriter;
-  /** The posted form. */
-  form: FormData;
+  /** The question's contents. */
+  question: QuestionFormModel;
   /** The project's locales, the default first, which the name and each choice label are required in. */
   locales: ReadonlyArray<string>;
-  /** The project's elections and constituencies, or null when they could not be read, which refuses the post. */
+  /** The project's elections and constituencies, or null when they could not be read, which refuses the write. */
   scope: EditorScope | null;
 }
 
@@ -78,7 +53,7 @@ interface PostOptions {
 const LOG_PREFIX = '[Admin App question editor]';
 
 /** The status each refusal is sent with. */
-const REFUSAL_STATUS: Readonly<Record<QuestionRefusal, RefusedReply['status']>> = {
+const REFUSAL_STATUS: Readonly<Record<QuestionRefusal, number>> = {
   answersInvalidated: 409,
   invalid: 400,
   forbidden: 403,
@@ -132,57 +107,31 @@ export async function loadQuestionEditor(options: {
 /**
  * Save an edit of a question.
  *
- * The order: the version is read from the post; the question, the categories and the counts are re-read at once; the post is parsed against the project's categories and scope; a version that differs from the stored one is answered `changed` with nothing written; the changed columns are built over the re-read row; a published question that the changes would leave lacking what its publish required is answered `notReady`; a semantic change to a question with answers, or with answers that could not be counted, is answered `confirm` unless the post carries `confirmed=true`; a question moved to another category is placed after every question there; and the changes are written with the posted version.
- * @param options - The writer, the question id, the posted form, the locales and the scope choices.
- * @returns The reply.
+ * The order: the question and the categories are re-read at once; the contents are validated against the project's categories and scope; a version that differs from the stored one is answered `changed` with nothing written; the changed columns are built over the re-read row; a question moved to another category is placed after every question there; and the changes are written with the given version. The database's refusals are answered `notReady`, for a published question that would lack something it did not lack before, and `confirm`, for a change of what stored answers mean, or of the wording they were given to, that is not `confirmed`. The answer counts are read only for a `changed` or `confirm` reply.
+ * @param options - The writer, the question id, its new contents, the version they were edited from, whether a change of meaning was agreed to, the locales and the scope choices.
+ * @returns `saved`, or a failure with a body of `QuestionEditorReplyBody`: `invalid` and `notReady` with 422, `changed` and `confirm` with 409, `refused` with its reason's status.
  */
-export async function saveQuestionEdit(options: PostOptions & { id: string }): Promise<EditorReply> {
-  const { writer, id, form, locales, scope } = options;
-  const expectedVersion = versionOf(form);
-  if (!expectedVersion) return { status: 400, body: { type: 'malformed' } };
+export async function saveQuestionEdit(
+  options: WriteOptions & { id: string; expectedVersion: string; confirmed: boolean }
+) {
+  const { writer, id, question: model, expectedVersion, confirmed, locales, scope } = options;
   if (!scope) return refusedFailure('save.scopeChoices');
 
-  const [read, categories, counts] = await Promise.all([
-    writer.getQuestion(id),
-    writer.listQuestionCategories(),
-    writer.getQuestionAnswerCounts()
-  ]);
+  const [read, categories] = await Promise.all([writer.getQuestion(id), writer.listQuestionCategories()]);
   if (read.type === 'not-found') return refused('not-found');
   if (read.type !== 'success') return refusedFailure('save.read');
   if (categories.type !== 'success') return refusedFailure('save.categories');
   const stored = read.question;
 
-  const parsed = parseQuestionForm(form, formOptions(options, scope, categories.categories));
-  if (parsed.type === 'malformed') return { status: 400, body: { type: 'malformed' } };
-  if (parsed.type === 'invalid')
-    return { status: 422, body: { type: 'invalid', errors: parsed.errors, values: parsed.model } };
-  const totals = totalsOf(counts, id);
-  if (stored.updated_at !== expectedVersion)
-    return { status: 409, body: { type: 'changed', current: stored, counts: totals } };
-
-  const { model } = parsed;
-  const changes = changedQuestionFields(stored, model, locales);
-  if (Object.keys(changes).length === 0)
-    return { status: 200, body: { type: 'saved', version: stored.updated_at, movedTo: null } };
-  if (!stored.draft) {
-    const reasons = questionReadiness({ ...stored, ...changes }, locales);
-    if (reasons.length > 0) return { status: 422, body: { type: 'notReady', reasons } };
+  const errors = validateQuestionModel(model, formOptions(options, scope, categories.categories));
+  if (errors.length > 0) return fail(422, { type: 'invalid' as const, errors, values: model });
+  if (stored.updated_at !== expectedVersion) {
+    const counts = totalsOf(await writer.getQuestionAnswerCounts(), id);
+    return fail(409, { type: 'changed' as const, current: stored, counts });
   }
 
-  const storedCategoryType = categoryTypeOf(categories.categories, stored.category_id);
-  const targetCategoryType = categoryTypeOf(categories.categories, model.category_id);
-  if (!storedCategoryType || !targetCategoryType) return refusedFailure('save.categoryType');
-  const semantic = semanticDiff({
-    stored,
-    storedCategoryType,
-    model,
-    targetCategoryType,
-    locales
-  });
-  const confirmed = form.get('saveConfirmed') === 'true';
-  if (!confirmed && needsConfirmation(semantic, answerTotal(totals)))
-    return { status: 409, body: { type: 'confirm', changes: semantic, counts: totals } };
-
+  const changes = changedQuestionFields(stored, model, locales);
+  if (Object.keys(changes).length === 0) return { type: 'saved' as const, version: stored.updated_at, movedTo: null };
   const moved = model.category_id !== stored.category_id;
   if (moved) {
     const next = await writer.nextSortOrder(model.category_id);
@@ -190,30 +139,39 @@ export async function saveQuestionEdit(options: PostOptions & { id: string }): P
     changes.sort_order = next.sortOrder;
   }
 
-  const outcome = await writer.saveQuestion(id, changes, expectedVersion);
+  const outcome = await writer.saveQuestion(id, changes, expectedVersion, { confirmed });
+  if (outcome.type === 'unconfirmed') {
+    const storedCategoryType = categoryTypeOf(categories.categories, stored.category_id);
+    const targetCategoryType = categoryTypeOf(categories.categories, model.category_id);
+    if (!storedCategoryType || !targetCategoryType) return refusedFailure('save.categoryType');
+    return fail(409, {
+      type: 'confirm' as const,
+      changes: semanticDiff({ stored, storedCategoryType, model, targetCategoryType, locales }),
+      wording: wordingChanges(stored, model, locales),
+      counts: totalsOf(await writer.getQuestionAnswerCounts(), id)
+    });
+  }
   return saveReply(outcome, writer, id, moved ? model.category_id : null);
 }
 
 /**
- * Create a question from the editor's form. The writer makes it a draft placed after every question of its category with a generated external id; only the form's own columns are passed.
- * @param options - The writer, the posted form, the locales and the scope choices.
- * @returns `created` with the new question's id, or a reply of {@link EditorReply}: `malformed`, `invalid`, or `refused` with `forbidden`, `invalid` or `failure`.
+ * Create a question. The writer makes it a draft placed after every question of its category with a generated external id; only the editor's own columns are passed.
+ * @param options - The writer, the question's contents, the locales and the scope choices.
+ * @returns `created` with the new question's id, or a failure as {@link saveQuestionEdit} gives it: `invalid`, or `refused` with `forbidden`, `invalid` or `failure`.
  */
-export async function createQuestionFromForm(options: PostOptions): Promise<CreateReply> {
-  const { writer, form, locales, scope } = options;
+export async function createQuestion(options: WriteOptions) {
+  const { writer, question: model, locales, scope } = options;
   if (!scope) return refusedFailure('create.scopeChoices');
   const categories = await writer.listQuestionCategories();
   if (categories.type !== 'success') return refusedFailure('create.categories');
 
-  const parsed = parseQuestionForm(form, formOptions(options, scope, categories.categories));
-  if (parsed.type === 'malformed') return { status: 400, body: { type: 'malformed' } };
-  if (parsed.type === 'invalid')
-    return { status: 422, body: { type: 'invalid', errors: parsed.errors, values: parsed.model } };
+  const errors = validateQuestionModel(model, formOptions(options, scope, categories.categories));
+  if (errors.length > 0) return fail(422, { type: 'invalid' as const, errors, values: model });
 
-  const outcome = await writer.createQuestion(newQuestionFields(parsed.model, locales));
+  const outcome = await writer.createQuestion(newQuestionFields(model, locales));
   switch (outcome.type) {
     case 'created':
-      return { status: 303, body: { type: 'created', id: outcome.id } };
+      return { type: 'created' as const, id: outcome.id };
     case 'failure':
       return refusedFailure('create.write');
     default:
@@ -223,20 +181,22 @@ export async function createQuestionFromForm(options: PostOptions): Promise<Crea
 
 /** The reply to a write. `changed` re-reads the question and its counts, so the reply carries the row as it now is. */
 async function saveReply(
-  outcome: SaveQuestionOutcome,
+  outcome: Exclude<SaveQuestionOutcome, { type: 'unconfirmed' }>,
   writer: QuestionEditorWriter,
   id: string,
   movedTo: string | null
-): Promise<EditorReply> {
+) {
   switch (outcome.type) {
     case 'saved':
-      return { status: 200, body: { type: 'saved', version: outcome.version, movedTo } };
+      return { type: 'saved' as const, version: outcome.version, movedTo };
     case 'changed': {
       const [current, counts] = await Promise.all([writer.getQuestion(id), writer.getQuestionAnswerCounts()]);
       if (current.type === 'not-found') return refused('not-found');
       if (current.type !== 'success') return refusedFailure('save.reread');
-      return { status: 409, body: { type: 'changed', current: current.question, counts: totalsOf(counts, id) } };
+      return fail(409, { type: 'changed' as const, current: current.question, counts: totalsOf(counts, id) });
     }
+    case 'notReady':
+      return fail(422, { type: 'notReady' as const, reasons: outcome.reasons });
     case 'failure':
       return refusedFailure('save.write');
     default:
@@ -244,9 +204,9 @@ async function saveReply(
   }
 }
 
-/** The options a post is parsed with: the project's locales, categories, elections and constituencies. */
+/** What a question is validated against: the project's locales, categories, elections and constituencies. */
 function formOptions(
-  options: PostOptions,
+  options: WriteOptions,
   scope: EditorScope,
   categories: ReadonlyArray<AdminQuestionCategoryRow>
 ): QuestionFormOptions {
@@ -271,18 +231,13 @@ function categoryTypeOf(
   return categories.find(({ id }) => id === categoryId)?.category_type;
 }
 
-/** The candidates' and organizations' answers together, or `null` when they are unknown. */
-function answerTotal(totals: AnswerTotal | null): number | null {
-  return totals === null ? null : totals.candidates + totals.organizations;
-}
-
 /** A refusal with its status. */
-function refused(reason: QuestionRefusal): RefusedReply {
-  return { status: REFUSAL_STATUS[reason], body: { type: 'refused', reason } };
+function refused(reason: QuestionRefusal) {
+  return fail(REFUSAL_STATUS[reason], { type: 'refused' as const, reason });
 }
 
 /** A logged failure. */
-function refusedFailure(call: string): RefusedReply {
+function refusedFailure(call: string) {
   log.error(`${LOG_PREFIX} An action did not complete.`, { call });
   return refused('failure');
 }

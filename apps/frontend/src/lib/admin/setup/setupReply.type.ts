@@ -1,8 +1,5 @@
-import type { SetupError } from './projectSetup';
+import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
+import type { CommandReply } from '#lib/commands/index.ts';
 
-/** What the wizard's page answers a save with. `href`: the page's address in a language the project now has. */
-export type SetupReply =
-  | { type: 'created'; href: string }
-  | { type: 'invalid'; errors: Array<SetupError> }
-  | { type: 'closed' }
-  | { type: 'error'; error: string };
+/** What the last save of the wizard answered. */
+export type SetupReply = CommandReply<AdminCommands['setUpProject']>;

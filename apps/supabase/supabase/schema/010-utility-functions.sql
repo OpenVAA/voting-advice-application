@@ -19,7 +19,7 @@ $$ LANGUAGE plpgsql;
 --------------------------------------------------------------------------------
 -- enforce_row_version: an update that names the version must name the stored one
 --
--- The version of a row of a content table is its `updated_at`. An update whose SET list names `updated_at` is refused with SQLSTATE OV007 when the value differs from the stored one, so a save made from a stale read does not overwrite another writer's newer edit, and with 22023 when the value is NULL. A writer that does not name `updated_at` is not checked: bulk_import, merge_question_custom_data and every other writer that sets other columns only.
+-- The version of a row of a content table is its `updated_at`. An update whose SET list names `updated_at` is refused with SQLSTATE OV007 when the value differs from the stored one, so a save made from a stale read does not overwrite another writer's newer edit, and with 22023 when the value is NULL. A writer that does not name `updated_at` is not checked: bulk_import, merge_question_custom_data_locale and every other writer that sets other columns only.
 --
 -- A writer sends the exact `updated_at` string its read returned and never passes it through a JavaScript `Date`, whose millisecond precision turns every save into a false OV007 against the microsecond `timestamptz`.
 --

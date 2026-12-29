@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { aiDraftDecisionOf, readAiDrafts, resolveAiDrafts } from './aiDrafts';
+import { readAiDrafts, resolveAiDrafts } from './aiDrafts';
 import type { AiDraftWriter } from './aiDrafts';
 
 const AI = { model: 'm', generatedAt: '2026-01-01T00:00:00.000Z' };
@@ -96,31 +96,5 @@ describe('resolveAiDrafts', () => {
   it('answers failed when the save fails', async () => {
     const { writer } = writerOf({ infoSections: { fi: [DRAFT] } }, 'failure');
     await expect(resolveAiDrafts(writer, { ...target, decision: 'approve' })).resolves.toBe('failed');
-  });
-});
-
-describe('aiDraftDecisionOf', () => {
-  /** A form of the given fields. */
-  function form(fields: Record<string, string>): FormData {
-    const data = new FormData();
-    for (const [name, value] of Object.entries(fields)) data.set(name, value);
-    return data;
-  }
-
-  it('reads a decision, and none from a form that asks for something else', () => {
-    expect(aiDraftDecisionOf(form({ intent: 'approve', questionId: 'q1', locale: 'fi', kind: 'terms' }))).toEqual({
-      questionId: 'q1',
-      locale: 'fi',
-      kind: 'terms',
-      decision: 'approve'
-    });
-    expect(aiDraftDecisionOf(form({ electionId: 'e1' }))).toBeUndefined();
-  });
-
-  it('refuses a decision with a field missing or unknown', () => {
-    expect(aiDraftDecisionOf(form({ intent: 'discard', questionId: 'q1', locale: 'fi', kind: 'info' }))).toBe(
-      'invalid'
-    );
-    expect(aiDraftDecisionOf(form({ intent: 'discard', locale: 'fi', kind: 'terms' }))).toBe('invalid');
   });
 });

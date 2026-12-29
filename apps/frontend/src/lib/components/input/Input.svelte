@@ -45,7 +45,8 @@ Multilingual features are only available if the `locales` store contains more th
 - `options`: The options to show for a `select` or `select-multiple` input, or the choices to rank for a `ranking` input.
 - `ordered`: If `true`, the selected values of a `select-multiple` input keep their order, and each can be moved up or down. @default false
 - `minItems`: The minimum number of rows for a `multiple-text` input, or the fewest choices to rank for a `ranking` input. @default 1
-- `maxItems`: The maximum number of rows for a `multiple-text` input, or the most choices to rank for a `ranking` input.
+- `maxItems`: The maximum number of rows for a `multiple-text` input, the most options to select in a `select-multiple` input, or the most choices to rank for a `ranking` input. In a `select-multiple` input an option over the limit is not added, which is no error; the info line states a limit below the number of options.
+- `min`, `max`: The least and the greatest value a `number` input takes. The info line states them, and an entry outside them is refused with an error.
 - `warnUnmetConstraint`: Whether the sentence of a `ranking` input stating how many choices to rank is drawn in the warning colour while the number ranked is outside the bounds. @default false
 - `rangeLabels`: The labels of the two ends of a `ranking` input, shown above and below the ranking when given and not blank.
 - `maxFilesize`: The maximum file size for `image` inputs. @default `20 * 1024**2` (20MB)
@@ -173,6 +174,8 @@ Multilingual features are only available if the `locales` store contains more th
     multilingualInfo,
     minItems,
     maxItems,
+    min,
+    max,
     'aria-describedby': callerDescribedBy,
     ...restProps
   }: InputProps & {
@@ -231,10 +234,24 @@ Multilingual features are only available if the `locales` store contains more th
         })
       : ''
   );
+  /** The sentence of the info line stating the limit an entry is held to: the range of a `number`, or the most options of a `select-multiple` that offers more. */
+  const entryLimitInfo = $derived.by(() => {
+    if (isDisabled) return '';
+    if (type === 'number') {
+      if (min != null && max != null)
+        return t('components.input.numberRange', { min: formatNumber(min), max: formatNumber(max) });
+      if (min != null) return t('components.input.numberMin', { min: formatNumber(min) });
+      if (max != null) return t('components.input.numberMax', { max: formatNumber(max) });
+    }
+    if (type === 'select-multiple' && maxItems != null && maxItems < (options?.length ?? 0))
+      return t('components.input.selectAtMost', { max: formatNumber(maxItems) });
+    return '';
+  });
   /** The info line every control is described by. The translation info is held apart, in `effectiveMultilingualInfo`. */
   const effectiveInfo = $derived.by(() => {
     let result = info ?? '';
     if (requiredLocaleInfo) result += ` ${requiredLocaleInfo}`;
+    if (entryLimitInfo) result += ` ${entryLimitInfo}`;
     if (type === 'image') {
       result += ` ${imageInfo ?? t('components.input.imageInfo', { maxFilesize: maxFilesizeInMB })}`;
     }
@@ -302,8 +319,14 @@ Multilingual features are only available if the `locales` store contains more th
       value = ids;
       onChange?.(value);
     },
-    rules: () => ({ ordered })
+    rules: () => ({ ordered, max: maxItems ?? undefined })
   });
+  /** The sentence shown and announced while `select-multiple` holds its most options and others are left. */
+  const limitText = $derived(
+    maxItems != null && !isDisabled && selection.full && !selection.complete
+      ? t('components.input.selectionLimitReached', { max: formatNumber(maxItems) })
+      : undefined
+  );
 
   /**
    * Ensure that the value is valid for the given type.
@@ -475,6 +498,10 @@ Multilingual features are only available if the `locales` store contains more th
       if (currentTarget.validity.badInput) return handleError('components.input.error.invalidNumber');
       // `valueAsNumber` is NaN for an empty field — map that to a cleared value.
       const numericValue = currentTarget.valueAsNumber;
+      if (min != null && numericValue < min)
+        return handleError('components.input.error.numberTooSmall', { min: formatNumber(min) });
+      if (max != null && numericValue > max)
+        return handleError('components.input.error.numberTooLarge', { max: formatNumber(max) });
       value = Number.isNaN(numericValue) ? undefined : numericValue;
 
       // All other types
@@ -634,7 +661,7 @@ Multilingual features are only available if the `locales` store contains more th
     onChange?.(value);
   }
 
-  /** Called when an option is selected in the combobox of `select-multiple`: adds it through the selection, last when `ordered`, else in the order of `options`. */
+  /** Called when an option is selected in the combobox of `select-multiple`: adds it through the selection, last when `ordered`, else in the order of `options`. The selection refuses one over `maxItems`, which leaves the value valid and is therefore no error. */
   function handleAddOption(id: Id): void {
     error = undefined;
     selection.add(id);
@@ -658,6 +685,10 @@ Multilingual features are only available if the `locales` store contains more th
 
   function handleError(key: TranslationKey, payload?: TranslationsPayload): void {
     error = t(key, payload);
+  }
+
+  function formatNumber(number: number): string {
+    return new Intl.NumberFormat(ctx.locale).format(number);
   }
 
   /** The error repeated, with the field it belongs to, for a screen reader that has moved on to another control. */
@@ -764,6 +795,7 @@ Multilingual features are only available if the `locales` store contains more th
       {options}
       selectedOptions={selection.selected}
       unselectedOptions={selection.pool}
+      {limitText}
       {ordered}
       {restProps}
       {onShadedBg}
@@ -938,6 +970,8 @@ Multilingual features are only available if the `locales` store contains more th
             bind:this={control}
             bind:value={() => fieldNumber, (next: number | null) => (fieldNumber = next)}
             type="number"
+            {min}
+            {max}
             id={effectiveId}
             {...controlAria}
             disabled={isDisabled}

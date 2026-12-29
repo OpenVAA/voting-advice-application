@@ -420,6 +420,7 @@
       "features": "Fonctions supplémentaires",
       "unknown": "Lecture impossible",
       "feature": {
+        "connected_programs": "Programmes connectés",
         "llm": "Fonctions de modèle de langage"
       }
     }

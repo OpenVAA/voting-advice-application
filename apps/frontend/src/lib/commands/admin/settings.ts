@@ -1,0 +1,32 @@
+import { z } from 'zod';
+import { SETTINGS_GROUPS } from '#lib/admin/settings/settingsFields.ts';
+import { SetupAnswersSchema } from '#lib/admin/setup/projectSetup.ts';
+import { NOT_PREVIEWED } from './notPreviewed';
+import { jsonVersionSchema } from '../schemas';
+import type { CommandRegistry } from '../command.type';
+
+/** Stored settings by their path. One without a value is not stored. */
+const MembersSchema = z.array(z.strictObject({ path: z.array(z.string()), value: z.json().optional() }));
+
+/** The Commands on the project's settings, and the one that sets an empty project up. */
+export const SETTINGS_COMMANDS = {
+  saveSettings: {
+    description: 'Save the changed settings of one group.',
+    payload: z.strictObject({
+      group: z.enum(SETTINGS_GROUPS.map(({ id }) => id)),
+      /** The edited values by the setting's path joined with dots; null returns a setting to its default. */
+      values: z.record(z.string(), z.json()),
+      /** The stored settings of the group the edit was made on. */
+      expectedVersion: jsonVersionSchema(MembersSchema)
+    }),
+    effect: 'change',
+    programUse: { tool: true }
+  },
+  setUpProject: {
+    description:
+      'Set up a project that has no content of its own: its languages, elections, constituency groups and ways of registering.',
+    payload: z.strictObject({ answers: SetupAnswersSchema }),
+    effect: 'change',
+    programUse: { tool: false, reason: NOT_PREVIEWED }
+  }
+} as const satisfies CommandRegistry;

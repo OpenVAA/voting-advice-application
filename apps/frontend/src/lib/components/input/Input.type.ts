@@ -191,7 +191,15 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   minItems?: TValue extends Array<unknown> ? number : never;
   /**
-   * The maximum number of rows for a `multiple-text` input. When set, the Add button is disabled once the row count reaches this ceiling. For a `ranking` input, the most choices to rank, passed to the ranking input as `maxSelections`.
+   * The least value a `number` input takes. The info line states it, and an entry below it is refused with an error.
+   */
+  min?: TValue extends number ? number : never;
+  /**
+   * The greatest value a `number` input takes. The info line states it, and an entry above it is refused with an error.
+   */
+  max?: TValue extends number ? number : never;
+  /**
+   * The maximum number of rows for a `multiple-text` input. When set, the Add button is disabled once the row count reaches this ceiling. For a `select-multiple` input, the most options to select: one more is not added, a note under the selected options says so, and `error` stays unset. The info line states a limit below the number of options. For a `ranking` input, the most choices to rank, passed to the ranking input as `maxSelections`.
    */
   maxItems?: TValue extends Array<unknown> ? number : never;
   /**

@@ -7,9 +7,10 @@ previous author's reading. Every policy named below exists in `pg_policies`, and
 directions by `162-17-PLAN.md` Task 8, because a document that invents a policy misleads as badly as one
 that omits one.
 
-**117 policies: 101 in `public`, 16 in `storage`** (measured 2026-12-27, the sixteenth of `storage` being the restrictive `account_storage_limit`; the four `project_domains` policies came on 2026-12-13; 96 in `public` on 2026-12-05, after the two `contestant_requests` policies; 94 in `public` on 2026-12-03, 93 on 2026-10-11; `select schemaname, count(*) from pg_policies where schemaname in ('public','storage') group by 1`). Declared in
+**128 policies: 112 in `public`, 16 in `storage`** (measured 2026-12-28; the eleven restrictive `program_reach` policies are the newest of `public`, and the restrictive `account_storage_limit` is the sixteenth of `storage`; 101 in `public` on 2026-12-27; the four `project_domains` policies came on 2026-12-13; 96 in `public` on 2026-12-05, after the two `contestant_requests` policies; 94 in `public` on 2026-12-03, 93 on 2026-10-11; `select schemaname, count(*) from pg_policies where schemaname in ('public','storage') group by 1`). Declared in
 `apps/supabase/supabase/schema/302-rls.sql`, `300-auth-tables.sql`, `303-column-grants.sql`,
-`304-terms-of-use-acceptances.sql`, `305-invitations.sql`, `306-project-domains.sql` and `400-storage.sql`. The CLI applies `migrations/`, never `schema/`
+`304-terms-of-use-acceptances.sql`, `305-invitations.sql`, `306-project-domains.sql`, `400-storage.sql` and
+`531-connected-program-rpcs.sql`. The CLI applies `migrations/`, never `schema/`
 (`config.toml` sets `[db.migrations] schema_paths = []`), so the applied database is the authority and this
 file describes it.
 
@@ -103,7 +104,7 @@ both writers.
 
 **One table stands outside this model.** `public.terms_of_use_acceptances` records a statement a user makes
 about themself, so its two policies ask who the caller is and never `user_can`. It is the single exception,
-and nothing that decides authority or visibility reads it: see § _The one table outside the grant model_.
+and an acceptance gives no authority; it only lifts the refusal of an editor's writes before it: see § _The one table outside the grant model_.
 
 ## Scopes and roles
 
@@ -220,7 +221,7 @@ promise a project editor's and a project admin's grant. See § _Invitations: the
 
 ---
 
-## Policy listing by table — `public` (100)
+## Policy listing by table — `public` (112)
 
 Every row derived from `pg_policies`.
 
@@ -229,27 +230,34 @@ Every row derived from `pg_policies`.
 | `accounts` | `authenticated_select_accounts` [SELECT TO authenticated] · `admin_insert_accounts` [INSERT TO authenticated] · `admin_update_accounts` [UPDATE TO authenticated] · `admin_delete_accounts` [DELETE TO authenticated] |
 | `admin_audit_log` | `admin_select_admin_audit_log` [SELECT TO authenticated], four arms chosen by which of `entity_id`, `project_id`, `account_id` a row sets: an entity row `user_can('project', project_id, 'project.edit_entities')`; a project row without an entity `user_can('project', project_id, 'project.manage_editors')` (a project editor reads none); an account's row (no project) `user_can('account', account_id, 'account.manage_admins')`; a row with neither `user_can('global', NULL, 'account.manage_admins')`. No write policy and no write grant (`service_role` holds SELECT only): entity rows are appended only by `private.audit_record` / `private.audit_record_as`, from the admin RPCs, from `admin_audit_record` and from the three contestant writers (`answers.write`, `profile.write`, `nominations.write` for a caller who is not the entity's own editor); rows without an entity only by `private.audit_append` (`307-audit-triggers.sql`) |
 | `admin_jobs` | `admin_select_admin_jobs` [SELECT TO authenticated] · `admin_insert_admin_jobs` [INSERT TO authenticated] · `admin_update_admin_jobs` [UPDATE TO authenticated] — live rows (`running`, `aborting`) only · `admin_delete_admin_jobs` [DELETE TO authenticated] |
-| `alliances` | `anon_select_alliances` [SELECT TO anon] · `authenticated_select_alliances` [SELECT TO authenticated] · `admin_insert_alliances` [INSERT TO authenticated] · `admin_update_alliances` [UPDATE TO authenticated] · `entity_update_own_alliances` [UPDATE TO authenticated] · `admin_delete_alliances` [DELETE TO authenticated] |
-| `app_settings` | `anon_select_app_settings` [SELECT TO anon] · `authenticated_select_app_settings` [SELECT TO authenticated] · `admin_insert_app_settings` [INSERT TO authenticated] · `admin_update_app_settings` [UPDATE TO authenticated] · `admin_delete_app_settings` [DELETE TO authenticated] |
-| `candidates` | `anon_select_candidates` [SELECT TO anon] · `authenticated_select_candidates` [SELECT TO authenticated] · `admin_insert_candidates` [INSERT TO authenticated] · `admin_update_candidates` [UPDATE TO authenticated] · `entity_update_own_candidates` [UPDATE TO authenticated] · `admin_delete_candidates` [DELETE TO authenticated] |
-| `constituencies` | `anon_select_constituencies` [SELECT TO anon] · `authenticated_select_constituencies` [SELECT TO authenticated] · `admin_insert_constituencies` [INSERT TO authenticated] · `admin_update_constituencies` [UPDATE TO authenticated] · `admin_delete_constituencies` [DELETE TO authenticated] |
+| `alliances` | `anon_select_alliances` [SELECT TO anon] · `authenticated_select_alliances` [SELECT TO authenticated] · `program_reach` [SELECT TO authenticated, RESTRICTIVE] · `admin_insert_alliances` [INSERT TO authenticated] · `admin_update_alliances` [UPDATE TO authenticated] · `entity_update_own_alliances` [UPDATE TO authenticated] · `admin_delete_alliances` [DELETE TO authenticated] |
+| `app_settings` | `anon_select_app_settings` [SELECT TO anon] · `authenticated_select_app_settings` [SELECT TO authenticated] · `program_reach` [SELECT TO authenticated, RESTRICTIVE] · `admin_insert_app_settings` [INSERT TO authenticated] · `admin_update_app_settings` [UPDATE TO authenticated] · `admin_delete_app_settings` [DELETE TO authenticated] |
+| `candidates` | `anon_select_candidates` [SELECT TO anon] · `authenticated_select_candidates` [SELECT TO authenticated] · `program_reach` [SELECT TO authenticated, RESTRICTIVE] · `admin_insert_candidates` [INSERT TO authenticated] · `admin_update_candidates` [UPDATE TO authenticated] · `entity_update_own_candidates` [UPDATE TO authenticated] · `admin_delete_candidates` [DELETE TO authenticated] |
+| `constituencies` | `anon_select_constituencies` [SELECT TO anon] · `authenticated_select_constituencies` [SELECT TO authenticated] · `program_reach` [SELECT TO authenticated, RESTRICTIVE] · `admin_insert_constituencies` [INSERT TO authenticated] · `admin_update_constituencies` [UPDATE TO authenticated] · `admin_delete_constituencies` [DELETE TO authenticated] |
 | `constituency_group_constituencies` | `anon_select_constituency_group_constituencies` [SELECT TO anon] · `authenticated_select_constituency_group_constituencies` [SELECT TO authenticated] · `admin_insert_constituency_group_constituencies` [INSERT TO authenticated] · `admin_delete_constituency_group_constituencies` [DELETE TO authenticated] |
-| `constituency_groups` | `anon_select_constituency_groups` [SELECT TO anon] · `authenticated_select_constituency_groups` [SELECT TO authenticated] · `admin_insert_constituency_groups` [INSERT TO authenticated] · `admin_update_constituency_groups` [UPDATE TO authenticated] · `admin_delete_constituency_groups` [DELETE TO authenticated] |
+| `constituency_groups` | `anon_select_constituency_groups` [SELECT TO anon] · `authenticated_select_constituency_groups` [SELECT TO authenticated] · `program_reach` [SELECT TO authenticated, RESTRICTIVE] · `admin_insert_constituency_groups` [INSERT TO authenticated] · `admin_update_constituency_groups` [UPDATE TO authenticated] · `admin_delete_constituency_groups` [DELETE TO authenticated] |
 | `contestant_requests` | `admin_select_contestant_requests` [SELECT TO authenticated] — `user_can('project', project_id, 'project.edit_entities')` · `entity_select_contestant_requests` [SELECT TO authenticated] — the row's one entity id in `private.caller_entity_ids(project_id, entity_type)`, the entity's own editors only (no `user_can` child-nominee hop, so a parent organization's editor does not read its candidates' reasons); no write policy, no write grant and no `anon` policy: rows are written only by the definer functions of `509-admin-nomination-review-rpcs.sql` and the notice-dismissal triggers |
 | `election_constituency_groups` | `anon_select_election_constituency_groups` [SELECT TO anon] · `authenticated_select_election_constituency_groups` [SELECT TO authenticated] · `admin_insert_election_constituency_groups` [INSERT TO authenticated] · `admin_delete_election_constituency_groups` [DELETE TO authenticated] |
-| `elections` | `anon_select_elections` [SELECT TO anon] · `authenticated_select_elections` [SELECT TO authenticated] · `admin_insert_elections` [INSERT TO authenticated] · `admin_update_elections` [UPDATE TO authenticated] · `admin_delete_elections` [DELETE TO authenticated] |
-| `factions` | `anon_select_factions` [SELECT TO anon] · `authenticated_select_factions` [SELECT TO authenticated] · `admin_insert_factions` [INSERT TO authenticated] · `admin_update_factions` [UPDATE TO authenticated] · `entity_update_own_factions` [UPDATE TO authenticated] · `admin_delete_factions` [DELETE TO authenticated] |
+| `elections` | `anon_select_elections` [SELECT TO anon] · `authenticated_select_elections` [SELECT TO authenticated] · `program_reach` [SELECT TO authenticated, RESTRICTIVE] · `admin_insert_elections` [INSERT TO authenticated] · `admin_update_elections` [UPDATE TO authenticated] · `admin_delete_elections` [DELETE TO authenticated] |
+| `factions` | `anon_select_factions` [SELECT TO anon] · `authenticated_select_factions` [SELECT TO authenticated] · `program_reach` [SELECT TO authenticated, RESTRICTIVE] · `admin_insert_factions` [INSERT TO authenticated] · `admin_update_factions` [UPDATE TO authenticated] · `entity_update_own_factions` [UPDATE TO authenticated] · `admin_delete_factions` [DELETE TO authenticated] |
 | `feedback` | `admin_select_feedback` [SELECT TO authenticated] · `anon_insert_feedback` [INSERT TO anon] · `authenticated_insert_feedback` [INSERT TO authenticated] · `admin_delete_feedback` [DELETE TO authenticated] |
 | `grants` | `auth_admin_read_grants` [SELECT TO supabase_auth_admin] · `service_role_manage_grants` [ALL TO service_role] |
 | `invitations` | `admin_select_invitations` [SELECT TO authenticated] · `admin_insert_invitations` [INSERT TO authenticated] · `admin_delete_invitations` [DELETE TO authenticated] |
-| `nominations` | `anon_select_nominations` [SELECT TO anon] · `authenticated_select_nominations` [SELECT TO authenticated] · `admin_insert_nominations` [INSERT TO authenticated] · `entity_insert_nominations` [INSERT TO authenticated] · `entity_insert_parent_nominations` [INSERT TO authenticated] · `admin_update_nominations` [UPDATE TO authenticated] · `entity_update_nominations` [UPDATE TO authenticated] · `admin_delete_nominations` [DELETE TO authenticated] · `entity_delete_nominations` [DELETE TO authenticated] |
-| `organizations` | `anon_select_organizations` [SELECT TO anon] · `authenticated_select_organizations` [SELECT TO authenticated] · `admin_insert_organizations` [INSERT TO authenticated] · `admin_update_organizations` [UPDATE TO authenticated] · `entity_update_own_organizations` [UPDATE TO authenticated] · `admin_delete_organizations` [DELETE TO authenticated] |
+| `nominations` | `anon_select_nominations` [SELECT TO anon] · `authenticated_select_nominations` [SELECT TO authenticated] · `program_reach` [SELECT TO authenticated, RESTRICTIVE] · `admin_insert_nominations` [INSERT TO authenticated] · `entity_insert_nominations` [INSERT TO authenticated] · `entity_insert_parent_nominations` [INSERT TO authenticated] · `admin_update_nominations` [UPDATE TO authenticated] · `entity_update_nominations` [UPDATE TO authenticated] · `admin_delete_nominations` [DELETE TO authenticated] · `entity_delete_nominations` [DELETE TO authenticated] |
+| `organizations` | `anon_select_organizations` [SELECT TO anon] · `authenticated_select_organizations` [SELECT TO authenticated] · `program_reach` [SELECT TO authenticated, RESTRICTIVE] · `admin_insert_organizations` [INSERT TO authenticated] · `admin_update_organizations` [UPDATE TO authenticated] · `entity_update_own_organizations` [UPDATE TO authenticated] · `admin_delete_organizations` [DELETE TO authenticated] |
 | `project_domains` | `authenticated_select_project_domains` [SELECT TO authenticated] — `user_can('project', project_id, 'project.edit_project_settings')` · `admin_insert_project_domains` [INSERT TO authenticated] — `kind = 'subdomain'` AND `user_can('account', private.project_account_id(project_id), 'account.manage_projects')` · `admin_update_project_domains` [UPDATE TO authenticated] · `admin_delete_project_domains` [DELETE TO authenticated] — the same account term. **No anon policy, and `anon` holds no privilege on the table**: an anonymous caller learns a host's project only through `public.project_for_host`. The read and the writes ask different permissions, so the table needs no same-permission entry, and the writes ask `account.manage_projects` at account scope, which `25-matrix-conformance.test.sql` expects. `85-project-domains.test.sql` |
 | `projects` | `authenticated_select_projects` [SELECT TO authenticated] · `admin_insert_projects` [INSERT TO authenticated] · `admin_update_projects` [UPDATE TO authenticated] · `admin_delete_projects` [DELETE TO authenticated] |
-| `question_categories` | `anon_select_question_categories` [SELECT TO anon] · `authenticated_select_question_categories` [SELECT TO authenticated] · `admin_insert_question_categories` [INSERT TO authenticated] · `admin_update_question_categories` [UPDATE TO authenticated] · `admin_delete_question_categories` [DELETE TO authenticated] |
-| `questions` | `anon_select_questions` [SELECT TO anon] · `authenticated_select_questions` [SELECT TO authenticated] · `admin_insert_questions` [INSERT TO authenticated] · `admin_update_questions` [UPDATE TO authenticated] · `admin_delete_questions` [DELETE TO authenticated] |
+| `question_categories` | `anon_select_question_categories` [SELECT TO anon] · `authenticated_select_question_categories` [SELECT TO authenticated] · `program_reach` [SELECT TO authenticated, RESTRICTIVE] · `admin_insert_question_categories` [INSERT TO authenticated] · `admin_update_question_categories` [UPDATE TO authenticated] · `admin_delete_question_categories` [DELETE TO authenticated] |
+| `questions` | `anon_select_questions` [SELECT TO anon] · `authenticated_select_questions` [SELECT TO authenticated] · `program_reach` [SELECT TO authenticated, RESTRICTIVE] · `admin_insert_questions` [INSERT TO authenticated] · `admin_update_questions` [UPDATE TO authenticated] · `admin_delete_questions` [DELETE TO authenticated] |
 | `support_tickets` | **none** — RLS enabled with no policy; every privilege revoked from PUBLIC, anon, authenticated and service_role, then SELECT granted to service_role. See [The support ticket functions: authority](#the-support-ticket-functions-authority) |
 | `terms_of_use_acceptances` | `authenticated_select_terms_of_use_acceptances` [SELECT TO authenticated] · `authenticated_insert_terms_of_use_acceptances` [INSERT TO authenticated] |
+
+**`program_reach`** (`531-connected-program-rpcs.sql`) is one restrictive policy on each content table that
+`private.program_request_kind` lists: `(SELECT private.current_program()) IS NULL OR
+private.within_program_reach(project_id)`. It keeps a connected program from the published rows of an open project
+its user did not choose, or whose feature `connected_programs` is off, which `project_open_for_voters` would
+admit. For every other token it is one evaluation per query. A content table added to that list needs it too;
+`99x-connected-programs.test.sql` compares the two.
 
 ### The legitimate same-permission tables
 
@@ -360,12 +368,12 @@ it, and its two policies ask who the caller is and nothing else:
   ignore-duplicates (`ON CONFLICT DO NOTHING`) form, because the `DO UPDATE` form needs the UPDATE
   privilege.
 - **The INSERT policy checks who and not which project**, so a user can record an acceptance for any
-  existing project. That opens nothing, because nothing in the schema reads the table.
+  existing project. That opens nothing by itself: an acceptance lifts the refusal of an editor's writes
+  (`OV026`), and the grant model decides the rest.
 - **Nothing may start reading it unnoticed.** Section 7 of `37-terms-of-use-acceptances.test.sql` is a
-  standing census over the applied catalogue: it goes red, naming the offender, when a policy in `public`
-  or `storage`, a function in `public` or `private`, or a column in `public` contains `terms_of_use`, the
-  table's own name included. A policy or function with a reason to read the table is exempted in that
-  assertion by name, with the reason beside it.
+  standing census over the applied catalogue: no policy in `public` or `storage` and no column in `public`
+  contains `terms_of_use`, and the functions in `public` and `private` that do are the four it names, the
+  helper `private.terms_of_use_accepted` and the three that ask it. A further one is added there by name.
 
 ### The eight entity SELECT assemblies
 
@@ -508,6 +516,7 @@ table policy asks:
 | `is_child_nominee(entity_type, uuid, entity_type, uuid)` | the one-hop parent→child nomination reach, the single mechanism for it; parent and child each matched by type and id |
 | `project_open_for_voters(uuid)` | the project-level anon visibility sub-rule: `open_for_voters` AND the lifecycle status is `active`, so a suspended or archived project is closed to anon by every policy that calls it |
 | `get_public_app_settings(uuid)` | **no policy reaches it**; listed here because it is the other anon-executable definer function over a project id. The frontend adapter calls it when the caller can read no `app_settings` row of a closed project, and the analytics relay reads the analytics values through it for every project, open or closed; it answers eight stored settings values (`footer.showCredit`, `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`, `analytics.enabled`, `analytics.consentMode`, `analytics.visitIdMode`) and the ten branding members of `customization` (`theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`, `adminPoster`, `shareImage`, `partnerLogos`), each as stored when its shape is one the frontend's parse accepts (for a branding member, an object, an array for the partner logos, or a JSON null for those and the six images) and otherwise as the string `"invalid"`, so nothing stored under a refused value is returned, and never the row nor any other member of either column |
+| `private.within_program_reach(uuid)` | "may the caller's token reach this project at all?" — true for a user's own token; for a connected program's, whether the user chose the project for it and the project has the feature `connected_programs` on |
 | `entity_has_confirmed_nomination(entity_type, uuid, uuid)` | the nomination-level anon visibility sub-rule: a confirmed nomination of the entity |
 | `nomination_entities_confirmed(uuid)` | both sub-rules asked of a nomination row |
 | `private.question_category_is_draft(uuid)` | "is this question category a draft?" — the category term of the draft rule, asked through `private.question_hidden_as_draft` by the two question SELECT policies, `get_questions` and `storage_path_is_public`; true for an unknown id. Definer so the answer does not depend on the caller's own category read |
@@ -573,7 +582,8 @@ Examples: `anon_select_elections`, `admin_insert_elections`, `entity_update_own_
 
 **Exceptions:** the two `public.grants` policies name a database ROLE rather than an actor scope, because
 they serve system roles and not users: `auth_admin_read_grants` (`TO supabase_auth_admin`) and
-`service_role_manage_grants` (`TO service_role`).
+`service_role_manage_grants` (`TO service_role`). The restrictive `account_storage_limit` and `program_reach` are
+named after the limit they set.
 
 ---
 
@@ -617,7 +627,8 @@ These apply to every policy in the schema.
 | the authenticated entity reads' disjunct order | `29-authenticated-disjunct-order.test.sql` |
 | a project that is not open for voters: `get_nominations`/`get_questions` to anon before and after closing, anon and authenticated EXECUTE on `project_open_for_voters`, and grant holders' reads that make the preview possible | `30-closed-project.test.sql` |
 | `get_public_app_settings`: both EXECUTE rights, the definer shape, the eight settings values and the ten branding members of `customization` as stored when their shape is accepted and as `"invalid"` otherwise, the exact key set at every level of the answer (overrides, FAQ and an unknown root stored beside them never leak), the one all-null answer, and `anon_select_app_settings` left unwidened | `38-get-public-app-settings.test.sql` |
-| `terms_of_use_acceptances`: what the catalogue declares, the self-row read and insert, the `42501` refusals, another user and anon, project scope, the user cascade, a confirmed candidate public with the table empty, and the census that nothing in the schema names terms of use | `37-terms-of-use-acceptances.test.sql` |
+| `terms_of_use_acceptances`: what the catalogue declares, the self-row read and insert, the `42501` refusals, another user and anon, project scope, the user cascade, a confirmed candidate public with the table empty, and the census of what names terms of use | `37-terms-of-use-acceptances.test.sql` |
+| An editor's writes before the acceptance: `OV026` on every path, a refused file, who is not judged, and a party's first names | `99zb-terms-before-saves.test.sql` |
 | `invitations`: what the catalogue declares, the authority map through the function and through the table, no rewrite, duplicates, the code, seeding confirming a named entity when the call says so, who reads and deletes a row, the claim (exactly the promised grants, nobody else, each row by itself), the used code, who may be mailed, the limits, the slot given back, the witness, what each function exposes, the registration-mode condition, recovery, and the identity provider's account | `39a-invitations-seeding.test.sql` (the catalogue, the authority map, no rewrite, duplicates, who reads and deletes a row, the code), `39b-invitations-claim.test.sql` (the claim and the pending address), `39c-invitations-service-helpers.test.sql` (the service-role helpers, the limits, the slot given back, the witness, exposure), `39d-invitations-registration-mode.test.sql` (the registration-mode condition), `39e-invitations-recovery-identity-provider.test.sql` (recovery and the identity provider's account) |
 | the test-only witness installed from `tests/fixtures/invitation-link-witness.psql`, its table and its two service-role functions | `00z-invitation-link-witness.test.sql` |
 | `email_confirmation_request` / `email_confirmation_release`: the two slots, a project the user holds no registration in, and nothing else written | `48-email-confirmation-request.test.sql` |
@@ -625,6 +636,7 @@ These apply to every policy in the schema.
 | `email_invitation_hold` | `57-email-invitation-hold.test.sql` |
 | `identity_provider_entity_types`, `identity_account_find` and a switched-off Contestant App refusing every entity invitation and its link request, and allowing a project-scope one | `59-identity-provider-entry.test.sql` |
 | project-structure authority | `17-project-structure-authority.test.sql` |
+| what a connected program's token reads, `program_reach` included | `99x-connected-programs.test.sql` |
 | content policies (`questions`, `app_settings`, `feedback`, `admin_jobs`) | `22-content-policies.test.sql`; the `admin_jobs` UPDATE policy, live-job index and stale rule in `79-admin-job-store.test.sql` |
 | a project's branding writes: `app_settings.customization` through `admin_update_app_settings` and uploads under `<project>/project/` through `storage_path_can`, both `project.edit_app_settings`; refused for an entity editor, a user with no grant and another project's admin, admitted for the project's admin and editor; and the `branding` subset of the service-role-only `account_access_mail_settings` (`{lightTheme, lightLogoPath, lightLogoPathByLocale}`: the light theme inputs, the light logo's path and that of each locale's own, nothing else of the customisation) | `78-account-mail-branding.test.sql` |
 | storage authority, and the table/storage pairing | `20-storage-authority.test.sql`, `28-storage-table-parity.test.sql` |

@@ -34,7 +34,7 @@ Every prop is in the component's type file beside it and in its `@component` doc
 | `FilterBar` | `apps/frontend/src/lib/admin/components/filterBar/index.ts` | `fields` (`search`, or `select` with options or a function of the values chosen), `kept`, `href(params)`, `testIdPrefix` | the search and filters of a list with the filters in use as removable links; a select above 20 options is a `Picker` |
 | `SelectionBar`, `createRowSelection` | `apps/frontend/src/lib/admin/components/selection/index.ts` | `label`, `count`, `children`; `rows`, `ids`, `table` (the `selection` of the table), `clear` | the actions on the selected rows |
 | `CollectionList` | `apps/frontend/src/lib/admin/components/collectionList/index.ts` | `testIdPrefix`, `filters`, `rows`, `total`, `columns`, `loadError`, `emptyText`, `noResultsText`, `pagination`, `sort`, `selection`, `bulk`, `emptyAction` | the shell of every list page: `FilterBar`, total, sortable headers (`sort`, with `sortKey` of `defineListQuery`), bulk actions, `AdminTable`, and what to say when it is empty, narrowed to nothing, past its last page or unread |
-| `EditorForm` | `apps/frontend/src/lib/admin/components/editorForm/index.ts` | `testIdPrefix`, `submitLabel`, `cancelHref`, `version`, `conflict`, `editsOnly` (the form posts only what was edited, and the conflict message says so), `errors`, `refusal`, `reply`, `status`, `check`, `children` | the shell of every editor: `expectedVersion`, unsaved-changes guard, conflict and Reload, error summary, refusal, `FormActions`; `leave(href)` goes on without asking, as after a delete |
+| `EditorForm` | `apps/frontend/src/lib/admin/components/editorForm/index.ts` | `testIdPrefix`, `submitLabel`, `cancelHref`, `version`, `conflict`, `editsOnly` (the form posts only what was edited, and the conflict message says so), `edits` (what the editor holds outside its fields; a change of it counts as unsaved), `errors`, `refusal`, `reply`, `status`, `check`, `children` | the shell of every editor: `expectedVersion`, unsaved-changes guard, conflict and Reload, error summary, refusal, `FormActions`; `leave(href)` goes on without asking, as after a delete |
 
 `apps/frontend/src/lib/admin/components/jobs` (`FeatureJobs`, `JobDetails`, `WithPolling`) and
 `apps/frontend/src/lib/admin/components/languageFeatures` (`LanguageSelector`) live in the same directory but are feature components built on the kit, not part of it.
@@ -57,23 +57,23 @@ beside it with every prop, and a `.svelte.test.ts`. <!-- skill-link-allow: .type
 | `QuestionCategorySection` | one category of the question list: header band (name, type, count, status, what it lacks before publishing) and its questions' table; takes a `reorder` object in reorder mode |
 | `QuestionStatus` | a question's status cell: whether voters see it, and what a draft lacks (`reasons`), under an `id` the publish action names as its disabled reason |
 | `ReorderControls` | Move up / Move down buttons and the drag handle of one category or question (`kind`, `index`, `count`, `zone`, `onmove`, optional `handle` attachment) |
-| `QuestionForm` | the question editor's form (`mode: 'new' \| 'edit'`, `question`, `categories`, `counts`, `elections`, `constituencies`, `form`: the `save` action's last `QuestionFormActionResult`) |
+| `QuestionForm` | the question editor's form (`mode: 'new' \| 'edit'`, `question`, `categories`, `counts`, `elections`, `constituencies`, `form`: the last reply of the save) |
 | `ChoiceEditor` | a choice question's choice list, a label per locale and, for an ordinal scale, a value; owns the list after mount, `onstructurechange` after add, remove or move |
 | `TypeSettings` | the `custom_data` settings of the chosen type, one control per key |
-| `SemanticChanges` | the list of changes that alter what stored answers mean, shown in the save confirmation |
+| `SemanticChanges` | the list of changes that alter what stored answers mean, and of reworded texts, shown in the save confirmation |
 | `CategoryForm` | the category editor's form (`mode`, `category`, `answerTotal`, `elections`, `constituencies`, `form`) |
 | `ScopeFields` | the scope groups both forms share: elections (hidden inputs while there is one), constituencies and who answers, an `unknownScope` error on the first group shown; bindable selections, `id` base as below |
 | `DeleteQuestionBody` | the delete dialog's body: the answer counts the delete removes and Unpublish instead |
 
 `apps/frontend/src/lib/admin/collections/import/components/` (barrel `index.ts`) holds the import and export of any
-collection. Each dialog takes a `description` (`TransferDescription`: the format, the action names, the planner, the
+collection. Each dialog takes a `description` (`TransferDescription`: the format, the planner, the
 texts), and `lib/admin/questions/import/` binds the questions' own (`QUESTION_TRANSFER`) in thin `ImportDialog` and
 `ExportDialog` wrappers that also send the analytics events:
 
 | Component | Purpose |
 |---|---|
-| `ImportDialog` | the import flow in an `AdminDialog`: choose a file, the check, the preview, the result; posts the description's check and commit actions |
-| `ExportDialog` | the export in an `AdminDialog`: XLSX (the default), CSV or JSON, or a workbook or JSON; posts the description's export action when it opens |
+| `ImportDialog` | the import flow in an `AdminDialog`: choose a file, the check, the preview, the result; sends the Commands `checkImport` and `commitImport` |
+| `ExportDialog` | the export in an `AdminDialog`: XLSX (the default), CSV or JSON, or a workbook or JSON; sends the Command `exportRows` when it opens |
 | `ImportPreview` | the preview region: the file line, the summary, the rows by section, the confirmation of answered questions' changes |
 | `ImportSummary` | the preview's summary band, seven counts in a fixed order, zeros included |
 | `ImportRow` | one plan row: title, meta line, errors and notices, and its change table (`compact` for an unchanged row without notices) |
@@ -96,7 +96,7 @@ write page code only for what is particular to it.
    offers to remove. `exportOptions` are checkboxes of the export, `workbook` replaces the single table with a workbook of a sheet per
    collection (`projectWorkbook.ts`), read by `parseImportSheets`, and `limits` sets how large a file may be.
    `RowDetails` is a component for what a row shows besides its changes; `QuestionImportRowDetails` is the example.
-   A transfer whose rows need more than their tables gives the list route a `StoredReader`; see `QUESTION_TRANSFER`
+   A transfer whose rows need more than their tables gives `TRANSFERS` a `StoredReader`; see `QUESTION_TRANSFER`
    with `questionReader`, `ENTITY_TRANSFER` with `entityReader`, and `PROJECT_TRANSFER` with `projectReader`, which joins the rules of the other transfers.
    `CollectionTransferActions` is the Import and Export buttons for a page that is not a `CollectionPage`.
    It sends `adminRows_exported` and `adminRows_imported` with the `fileSlug` as `transfer`, and the pages of step 4 send
@@ -106,14 +106,14 @@ write page code only for what is particular to it.
    compares the rules. Change it with them; after a change to a format's fields, also run
    `yarn workspace @openvaa/docs generate:project-schema`.
 4. The routes render `CollectionPage` and `CollectionEditor` (`collections/components/index.ts`). Each `+page.server.ts`
-   exports the `load` and `actions` of `collectionListRoute`, `collectionNewRoute` or `collectionRowRoute`
-   (`#lib/server/admin/collectionRoutes.ts`; `collectionListLoad` alone for a list without a transfer, and
-   `structureListRoute` of `structureRoutes.ts` for the electoral structure). The row page's
-   route parameter is `id` unless `collectionRowRoute` is given another, and a route that serves several collections gives
-   a function from its parameters to the collection. They call the functions of
-   `#lib/server/admin/collectionPages.ts` and `transferPages.ts`, none of which takes a request, so other server code
-   can call those directly.
-   Add the routes to `pageviewRoutes.ts`, and a list's three transfer actions to `UNCAPPED_ACTIONS` in `bodySizeHandle.ts`.
+   exports the `load` of `collectionListLoad`, `collectionNewLoad` or `collectionRowLoad`
+   (`#lib/server/admin/collectionRoutes.ts`). The row page's route parameter is `id` unless `collectionRowLoad` is given
+   another, and a route that serves several collections gives a function from its parameters to the collection.
+   Add the routes to `pageviewRoutes.ts`.
+   The writes are the Commands `createRow`, `saveRow`, `previewRowDeletion` and `deleteRow`: add the table to
+   `COLLECTION_NAMES` (`lib/commands/admin/collections.ts`) and the description to `COLLECTIONS` (`collections.ts`). A new
+   transfer goes into `TRANSFER_NAMES` (`lib/commands/admin/transfers.ts`), and into `TRANSFERS` of its handlers with the
+   writer's method that commits an import. The handlers call `collectionPages.ts` and `transferPages.ts` of `#lib/server/admin/`.
 5. The page gets an entry in `ADMIN_FEATURE_PAGES` with the same permission.
 
 The list reads every row and searches, sorts and pages them on the server, so it suits collections of up to some thousands.
@@ -125,7 +125,7 @@ The list reads every row and searches, sorts and pages them on the server, so it
 - `nameFields` names a row that has no one name column. A `derived` field is shown and never written, such as an alliance's
   members (`supabaseEntityAdminWriter.ts` reads them).
 - `entity` adds the image, the answers to information questions and the visibility note to the editor of a stored row.
-  `#lib/server/admin/entityForm.ts` reads what they post, and the row's route needs `?/save` in `UNCAPPED_ACTIONS`.
+  `readEntityForm` of `lib/admin/collections/entityForm.ts` reads them from the form, for the Commands `createContestant`, `createRow` and `saveRow`.
 - `lib/admin/structure/structure.ts` and `lib/admin/entities/entities.ts` are the real examples.
 
 Not covered yet: row selection, and filters besides the search. The contestant list has both; its bulk actions
@@ -179,11 +179,12 @@ Conventions:
   registers the guard Log out reads, so no page writes its own `beforeNavigate` or `beforeunload`. A page
   of several forms, such as Branding, has one guard whose `isActive` compares each save form with what it
   held when it was drawn or last saved.
-- **The dialogs post with `postAction` and read replies with `deserialize`.** The pages pass
-  `postAction` from `#lib/admin/utils/postAction.ts` (an `ImportPostAction`), which `fetch`es `?/<action>` with the
-  `x-sveltekit-action: true` header and returns `deserialize(await response.text())`, or `null` when
-  the request itself failed. The dialogs never call `fetch` or `enhance` themselves, which keeps them
-  testable with a stub.
+- **Every write is a Command.** A page or component calls `commands.<name>(payload)` of `getAdminContext()`
+  (`commands` is a stable reference), or sends a form with `use:commandForm={{ run, submit }}`, whose `run` calls one; such a
+  form has `method="POST"`, so that one sent before the page is ready puts nothing in the address. The result never rejects:
+  read `type` first. In a test, `fakeAdminCommands` of `#lib/testing/fakeCommands.testUtils.ts` stands in for the callers.
+  A new Command needs a definition in `lib/commands/admin/` and a handler of the same name in `lib/server/commands/admin/`,
+  and its rule in the database, not in the handler; `lib/_guards/admin-commands-guard.test.ts` holds this.
 - **XLSX is browser-only.** `apps/frontend/src/lib/admin/collections/import/xlsx.ts` imports
   `read-excel-file/browser` and `write-excel-file/browser` dynamically, so neither reaches the server <!-- skill-link-allow: read-excel-file/browser --> <!-- skill-link-allow: write-excel-file/browser -->
   or the voter closure; the table form itself is `@openvaa/app-shared`'s.

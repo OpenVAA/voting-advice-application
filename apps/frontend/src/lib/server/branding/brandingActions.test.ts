@@ -1,5 +1,5 @@
 /**
- * The branding page's actions over a fake writer: how a group's save merges into the stored customization and validates the whole, the refusals of an invalid form, a failing palette, an invalid member outside the group and a refused file, lost-update protection, that nothing is uploaded before every check has passed, and which objects are removed after a write lands or does not.
+ * The branding actions over a fake writer: how a group's save merges into the stored customization and validates the whole, the refusals of a failing palette, an invalid member outside the group and a refused file, lost-update protection, that nothing is uploaded before every check has passed, and which objects are removed after a write lands or does not.
  *
  * @vitest-environment node
  */
@@ -9,7 +9,6 @@ import {
   branding,
   fakeWriter,
   fileOf,
-  formOf,
   IMAGES,
   LIGHT,
   NEW_VERSION,
@@ -21,7 +20,7 @@ import {
   uploadedPaths,
   VERSION
 } from './branding.testUtils';
-import { removeImage, reset, saveColors, saveFont, saveImage } from './brandingActions';
+import { removeBrandingImage, resetBranding, saveBrandingImage, saveColors, saveFont } from './brandingActions';
 
 afterEach(() => {
   setProjectLocales(null);
@@ -42,27 +41,23 @@ const IMAGE_PATHS = [
   branding('d1')
 ];
 
-/** The colour form's fields for a light scheme and a derived dark one. */
-function colorFields(light: Record<string, string> = LIGHT, expectedVersion = VERSION): Record<string, string> {
-  return {
-    expectedVersion,
-    darkMode: 'derived',
-    ...Object.fromEntries(Object.entries(light).map(([key, value]) => [`light.${key}`, value]))
-  };
+/** A save of a light scheme and a derived dark one. */
+function colors(light: typeof LIGHT = LIGHT, expectedVersion: string | null = VERSION) {
+  return { theme: { light }, expectedVersion };
 }
 
 describe('saveColors', () => {
   it('keeps the partner logos and removes none of their files', async () => {
     const writer = fakeWriter({ partnerLogos: PARTNERS });
-    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) });
+    const result = await saveColors({ writer, projectId: PROJECT }, colors());
     expect(result).toMatchObject({ ok: true });
     expect(writer.saveCustomization).toHaveBeenCalledWith({ partnerLogos: PARTNERS, theme: { light: LIGHT } }, VERSION);
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
   });
 
-  it('merges the theme into the stored row, keeping the other members, and saves at the posted version', async () => {
+  it('merges the theme into the stored row, keeping the other members, and saves at the expected version', async () => {
     const writer = fakeWriter({ translationOverrides: OVERRIDES, contestantAppFAQ: FAQ });
-    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) });
+    const result = await saveColors({ writer, projectId: PROJECT }, colors());
     expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'colorsSaved', version: NEW_VERSION } });
     expect(writer.saveCustomization).toHaveBeenCalledWith(
       { translationOverrides: OVERRIDES, contestantAppFAQ: FAQ, theme: { light: LIGHT } },
@@ -73,46 +68,35 @@ describe('saveColors', () => {
   it('refuses a palette that fails contrast and saves nothing', async () => {
     const writer = fakeWriter({});
     const light = { ...LIGHT, primary: '#ffffff' };
-    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields(light)) });
+    const result = await saveColors({ writer, projectId: PROJECT }, colors(light));
     expect(result).toEqual({ ok: false, status: 400, data: { type: 'contrast' } });
-    expect(writer.saveCustomization).not.toHaveBeenCalled();
-  });
-
-  it('refuses a field that is not a colour', async () => {
-    const writer = fakeWriter({});
-    const result = await saveColors({
-      writer,
-      projectId: PROJECT,
-      form: formOf(colorFields({ ...LIGHT, accent: 'teal' }))
-    });
-    expect(result).toEqual({ ok: false, status: 400, data: { type: 'invalid' } });
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
   it('refuses to save over an invalid member outside the colours, and writes nothing', async () => {
     const writer = fakeWriter({ contestantAppFAQ: 'oops' });
-    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) });
+    const result = await saveColors({ writer, projectId: PROJECT }, colors());
     expect(result).toEqual({ ok: false, status: 400, data: { type: 'invalidStored' } });
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
   it('replaces an invalid stored theme', async () => {
     const writer = fakeWriter({ theme: { light: { primary: 'red' } } });
-    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) });
+    const result = await saveColors({ writer, projectId: PROJECT }, colors());
     expect(result).toMatchObject({ ok: true });
     expect(writer.saveCustomization).toHaveBeenCalledWith({ theme: { light: LIGHT } }, VERSION);
   });
 
   it('answers 409 before any write when the row changed since the form was loaded', async () => {
     const writer = fakeWriter({}, { version: NEW_VERSION });
-    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) });
+    const result = await saveColors({ writer, projectId: PROJECT }, colors());
     expect(result).toEqual({ ok: false, status: 409, data: { type: 'changed' } });
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
   it('inserts with no version when the form was loaded with no row and there is still none', async () => {
     const writer = fakeWriter({}, { version: null });
-    const result = await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields(LIGHT, '')) });
+    const result = await saveColors({ writer, projectId: PROJECT }, colors(LIGHT, null));
     expect(result).toMatchObject({ ok: true });
     expect(writer.saveCustomization).toHaveBeenCalledWith({ theme: { light: LIGHT } }, null);
   });
@@ -123,7 +107,7 @@ describe('saveColors', () => {
     ['failure', 500, { type: 'error' }]
   ] as const)('answers the writer’s %s with %i', async (outcome, status, data) => {
     const writer = fakeWriter({}, { save: { type: outcome } });
-    expect(await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) })).toEqual({
+    expect(await saveColors({ writer, projectId: PROJECT }, colors())).toEqual({
       ok: false,
       status,
       data
@@ -134,7 +118,7 @@ describe('saveColors', () => {
   it('answers 500 when the row cannot be read', async () => {
     const writer = fakeWriter({});
     writer.getStoredCustomization.mockResolvedValue({ type: 'failure' } as never);
-    expect(await saveColors({ writer, projectId: PROJECT, form: formOf(colorFields()) })).toEqual({
+    expect(await saveColors({ writer, projectId: PROJECT }, colors())).toEqual({
       ok: false,
       status: 500,
       data: { type: 'error' }
@@ -142,7 +126,7 @@ describe('saveColors', () => {
   });
 });
 
-describe('reset', () => {
+describe('resetBranding', () => {
   it('removes the four image members and, once saved, exactly their objects', async () => {
     const writer = fakeWriter({
       theme: { light: LIGHT },
@@ -150,11 +134,7 @@ describe('reset', () => {
       translationOverrides: OVERRIDES,
       ...IMAGES
     });
-    const result = await reset({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ group: 'images' })
-    });
+    const result = await resetBranding({ writer, projectId: PROJECT }, { group: 'images', expectedVersion: VERSION });
     expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'resetImages', version: NEW_VERSION } });
     expect(writer.saveCustomization).toHaveBeenCalledWith(
       { theme: { light: LIGHT }, font: UPLOAD_FONT, translationOverrides: OVERRIDES },
@@ -166,11 +146,7 @@ describe('reset', () => {
 
   it('removes the font and its face objects', async () => {
     const writer = fakeWriter({ font: UPLOAD_FONT, ...IMAGES });
-    const result = await reset({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ group: 'font' })
-    });
+    const result = await resetBranding({ writer, projectId: PROJECT }, { group: 'font', expectedVersion: VERSION });
     expect(result).toMatchObject({ ok: true, data: { notice: 'resetFont' } });
     expect(writer.saveCustomization).toHaveBeenCalledWith({ ...IMAGES }, VERSION);
     expect([...writer.removeBrandingObjects.mock.calls[0][0]].sort()).toEqual([...FONT_PATHS].sort());
@@ -178,11 +154,7 @@ describe('reset', () => {
 
   it('removes the theme and no object', async () => {
     const writer = fakeWriter({ theme: { light: LIGHT }, ...IMAGES });
-    const result = await reset({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ group: 'colors' })
-    });
+    const result = await resetBranding({ writer, projectId: PROJECT }, { group: 'colors', expectedVersion: VERSION });
     expect(result).toMatchObject({ ok: true, data: { notice: 'resetColors' } });
     expect(writer.saveCustomization).toHaveBeenCalledWith({ ...IMAGES }, VERSION);
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
@@ -190,22 +162,17 @@ describe('reset', () => {
 
   it('removes nothing when the write is refused', async () => {
     const writer = fakeWriter({ ...IMAGES }, { save: { type: 'changed' } });
-    const result = await reset({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ group: 'images' })
-    });
+    const result = await resetBranding({ writer, projectId: PROJECT }, { group: 'images', expectedVersion: VERSION });
     expect(result).toEqual({ ok: false, status: 409, data: { type: 'changed' } });
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
   });
 
   it('removes the partner logos and, once saved, every partner file', async () => {
     const writer = fakeWriter({ ...IMAGES, partnerLogos: PARTNERS });
-    const result = await reset({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ group: 'partnerLogos' })
-    });
+    const result = await resetBranding(
+      { writer, projectId: PROJECT },
+      { group: 'partnerLogos', expectedVersion: VERSION }
+    );
     expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'resetPartnerLogos', version: NEW_VERSION } });
     expect(writer.saveCustomization).toHaveBeenCalledWith({ ...IMAGES }, VERSION);
     expect([...writer.removeBrandingObjects.mock.calls[0][0]].sort()).toEqual([...PARTNER_PATHS].sort());
@@ -222,11 +189,7 @@ describe('reset', () => {
       results: { hero: { type: 'none' } }
     };
     const writer = fakeWriter({ ...IMAGES, pages });
-    const result = await reset({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ group: 'pages' })
-    });
+    const result = await resetBranding({ writer, projectId: PROJECT }, { group: 'pages', expectedVersion: VERSION });
     expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'resetPages', version: NEW_VERSION } });
     expect(writer.saveCustomization).toHaveBeenCalledWith({ ...IMAGES }, VERSION);
     expect([...writer.removeBrandingObjects.mock.calls[0][0]].sort()).toEqual(
@@ -237,7 +200,7 @@ describe('reset', () => {
   it('keeps every page hero file when another group is reset', async () => {
     const pages = { about: { hero: { type: 'image', image: { path: branding('h1'), pathDark: branding('h2') } } } };
     const writer = fakeWriter({ ...IMAGES, pages });
-    await reset({ writer, projectId: PROJECT, form: formOf({ group: 'images' }) });
+    await resetBranding({ writer, projectId: PROJECT }, { group: 'images', expectedVersion: VERSION });
     expect(writer.saveCustomization).toHaveBeenCalledWith({ pages }, VERSION);
     const removed = writer.removeBrandingObjects.mock.calls.flatMap(([paths]) => [...paths]);
     expect(removed).not.toContain(branding('h1'));
@@ -246,30 +209,15 @@ describe('reset', () => {
 
   it('keeps every partner file when another group is reset', async () => {
     const writer = fakeWriter({ ...IMAGES, partnerLogos: PARTNERS });
-    await reset({ writer, projectId: PROJECT, form: formOf({ group: 'images' }) });
+    await resetBranding({ writer, projectId: PROJECT }, { group: 'images', expectedVersion: VERSION });
     expect(writer.saveCustomization).toHaveBeenCalledWith({ partnerLogos: PARTNERS }, VERSION);
     const removed = writer.removeBrandingObjects.mock.calls.flatMap(([paths]) => [...paths]);
     expect(removed.filter((path) => PARTNER_PATHS.includes(path))).toEqual([]);
   });
 
-  it('refuses an unknown group', async () => {
-    const writer = fakeWriter({});
-    const result = await reset({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ group: 'theme' })
-    });
-    expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
-    expect(writer.saveCustomization).not.toHaveBeenCalled();
-  });
-
   it('refuses to reset while an invalid member lies outside the group', async () => {
     const writer = fakeWriter({ ...IMAGES, contestantAppFAQ: 'oops' });
-    const result = await reset({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ group: 'images' })
-    });
+    const result = await resetBranding({ writer, projectId: PROJECT }, { group: 'images', expectedVersion: VERSION });
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalidStored' } });
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
@@ -285,15 +233,18 @@ function freshPath(ext: string): RegExp {
 const UNSAFE_SVG = '<svg xmlns="http://www.w3.org/2000/svg"><use href="https://evil.example/x.svg#a"/></svg>';
 
 describe('saveFont', () => {
-  const FONT_FIELDS = { fontSource: 'upload', fontStyle: 'serif', family: 'New Brand' };
+  const NAMED = { family: 'New Brand', style: 'serif' } as const;
+  const FONT = { ...NAMED, source: 'upload' } as const;
 
   it('uploads a regular and a bold face after validating, stores them with the metrics and removes the old faces', async () => {
     const writer = fakeWriter({ font: UPLOAD_FONT, translationOverrides: OVERRIDES });
-    const result = await saveFont({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ ...FONT_FIELDS, regular: fileOf('brand-400.woff2'), bold: fileOf('brand-700.woff2') })
-    });
+    const result = await saveFont(
+      { writer, projectId: PROJECT },
+      {
+        font: { ...FONT, files: { regular: fileOf('brand-400.woff2'), bold: fileOf('brand-700.woff2') } },
+        expectedVersion: VERSION
+      }
+    );
     expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'fontSaved', version: NEW_VERSION } });
     const paths = uploadedPaths(writer);
     expect(paths).toHaveLength(2);
@@ -316,11 +267,10 @@ describe('saveFont', () => {
 
   it('refuses a regular face alone for its missing weight, and uploads nothing', async () => {
     const writer = fakeWriter({});
-    const result = await saveFont({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ ...FONT_FIELDS, regular: fileOf('brand-400.woff2') })
-    });
+    const result = await saveFont(
+      { writer, projectId: PROJECT },
+      { font: { ...FONT, files: { regular: fileOf('brand-400.woff2') } }, expectedVersion: VERSION }
+    );
     expect(result).toEqual({ ok: false, status: 400, data: { type: 'fontSource', reason: 'fontWeights' } });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
     expect(writer.saveCustomization).not.toHaveBeenCalled();
@@ -328,11 +278,13 @@ describe('saveFont', () => {
 
   it('refuses a file that is not a woff2, naming its slot, and uploads nothing', async () => {
     const writer = fakeWriter({});
-    const result = await saveFont({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ ...FONT_FIELDS, regular: fileOf('brand-400.woff2'), bold: fileOf('poster.png') })
-    });
+    const result = await saveFont(
+      { writer, projectId: PROJECT },
+      {
+        font: { ...FONT, files: { regular: fileOf('brand-400.woff2'), bold: fileOf('poster.png') } },
+        expectedVersion: VERSION
+      }
+    );
     expect(result).toEqual({
       ok: false,
       status: 400,
@@ -343,7 +295,10 @@ describe('saveFont', () => {
 
   it('keeps the stored faces when only the name or the style changes', async () => {
     const writer = fakeWriter({ font: UPLOAD_FONT });
-    const result = await saveFont({ writer, projectId: PROJECT, form: formOf(FONT_FIELDS) });
+    const result = await saveFont(
+      { writer, projectId: PROJECT },
+      { font: { ...FONT, files: {} }, expectedVersion: VERSION }
+    );
     expect(result).toMatchObject({ ok: true, data: { notice: 'fontSaved' } });
     expect(saved(writer).font).toEqual({ ...UPLOAD_FONT, family: 'New Brand', style: 'serif' });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
@@ -352,29 +307,33 @@ describe('saveFont', () => {
 
   it('refuses an upload with no files and no stored upload font, and uploads nothing', async () => {
     const writer = fakeWriter({});
-    const result = await saveFont({ writer, projectId: PROJECT, form: formOf(FONT_FIELDS) });
+    const result = await saveFont(
+      { writer, projectId: PROJECT },
+      { font: { ...FONT, files: {} }, expectedVersion: VERSION }
+    );
     expect(result).toEqual({ ok: false, status: 400, data: { type: 'fontSource', reason: 'fontWeights' } });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });
 
   it('refuses a stylesheet URL that is not https', async () => {
     const writer = fakeWriter({});
-    const result = await saveFont({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ ...FONT_FIELDS, fontSource: 'stylesheet', stylesheetUrl: 'http://x' })
-    });
+    const result = await saveFont(
+      { writer, projectId: PROJECT },
+      { font: { ...NAMED, source: 'stylesheet', stylesheetUrl: 'http://x' }, expectedVersion: VERSION }
+    );
     expect(result).toEqual({ ok: false, status: 400, data: { type: 'fontSource', reason: 'stylesheetUrl' } });
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 
   it('saves an https stylesheet font and removes the previous upload faces', async () => {
     const writer = fakeWriter({ font: UPLOAD_FONT });
-    const result = await saveFont({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ ...FONT_FIELDS, fontSource: 'stylesheet', stylesheetUrl: 'https://fonts.example/a.css' })
-    });
+    const result = await saveFont(
+      { writer, projectId: PROJECT },
+      {
+        font: { ...NAMED, source: 'stylesheet', stylesheetUrl: 'https://fonts.example/a.css' },
+        expectedVersion: VERSION
+      }
+    );
     expect(result).toMatchObject({ ok: true, data: { notice: 'fontSaved' } });
     expect(saved(writer).font).toEqual({
       source: 'stylesheet',
@@ -386,24 +345,15 @@ describe('saveFont', () => {
     expect(removedPaths(writer)).toEqual([...FONT_PATHS].sort());
   });
 
-  it('refuses an unknown font source', async () => {
-    const writer = fakeWriter({});
-    const result = await saveFont({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ ...FONT_FIELDS, fontSource: 'cdn' })
-    });
-    expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
-    expect(writer.saveCustomization).not.toHaveBeenCalled();
-  });
-
   it('removes every new upload and answers 409 when the write finds the row changed', async () => {
     const writer = fakeWriter({ font: UPLOAD_FONT }, { save: { type: 'changed' } });
-    const result = await saveFont({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ ...FONT_FIELDS, regular: fileOf('brand-400.woff2'), bold: fileOf('brand-700.woff2') })
-    });
+    const result = await saveFont(
+      { writer, projectId: PROJECT },
+      {
+        font: { ...FONT, files: { regular: fileOf('brand-400.woff2'), bold: fileOf('brand-700.woff2') } },
+        expectedVersion: VERSION
+      }
+    );
     expect(result).toEqual({ ok: false, status: 409, data: { type: 'changed' } });
     expect(removedPaths(writer)).toEqual([...uploadedPaths(writer)].sort());
     expect(removedPaths(writer)).toHaveLength(2);
@@ -417,31 +367,31 @@ describe('saveFont', () => {
     writer.uploadBrandingObject
       .mockResolvedValueOnce({ type: 'success', path: '' })
       .mockResolvedValueOnce({ type: outcome } as never);
-    const result = await saveFont({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ ...FONT_FIELDS, regular: fileOf('brand-400.woff2'), bold: fileOf('brand-700.woff2') })
-    });
+    const result = await saveFont(
+      { writer, projectId: PROJECT },
+      {
+        font: { ...FONT, files: { regular: fileOf('brand-400.woff2'), bold: fileOf('brand-700.woff2') } },
+        expectedVersion: VERSION
+      }
+    );
     expect(result).toEqual({ ok: false, status, data: { type } });
     expect(removedPaths(writer)).toEqual([uploadedPaths(writer)[0]]);
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 });
 
-describe('saveImage', () => {
+describe('saveBrandingImage', () => {
   it('uploads a poster, stores its alt text without the empty locales and removes the replaced light image', async () => {
     const writer = fakeWriter({ poster: { path: branding('c1'), pathDark: branding('c2') }, contestantAppFAQ: FAQ });
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      {
         slot: 'poster',
-        light: fileOf('poster.png'),
-        'alt.en': 'A',
-        'alt.fi': ' ',
-        'alt.sv': 'C'
-      })
-    });
+        files: { light: fileOf('poster.png') },
+        alt: { en: 'A', fi: ' ', sv: 'C' },
+        expectedVersion: VERSION
+      }
+    );
     expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'imageSaved', version: NEW_VERSION } });
     const [path] = uploadedPaths(writer);
     expect(path).toMatch(freshPath('png'));
@@ -455,17 +405,15 @@ describe('saveImage', () => {
 
   it('stores an admin poster with its light and dark files and its alt text per locale', async () => {
     const writer = fakeWriter({});
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      {
         slot: 'adminPoster',
-        light: fileOf('admin-poster.png'),
-        dark: fileOf('admin-poster-dark.png'),
-        'alt.en': 'Admin',
-        'alt.fi': 'Ylläpito'
-      })
-    });
+        files: { light: fileOf('admin-poster.png'), dark: fileOf('admin-poster-dark.png') },
+        alt: { en: 'Admin', fi: 'Ylläpito' },
+        expectedVersion: VERSION
+      }
+    );
     expect(result).toMatchObject({ ok: true, data: { notice: 'imageSaved' } });
     const [path, pathDark] = uploadedPaths(writer);
     expect(saved(writer)).toEqual({ adminPoster: { path, pathDark, alt: { en: 'Admin', fi: 'Ylläpito' } } });
@@ -473,11 +421,10 @@ describe('saveImage', () => {
 
   it('stores a share image with its alt text per locale', async () => {
     const writer = fakeWriter({});
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'shareImage', light: fileOf('share.png'), 'alt.en': 'Share' })
-    });
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'shareImage', files: { light: fileOf('share.png') }, alt: { en: 'Share' }, expectedVersion: VERSION }
+    );
     expect(result).toMatchObject({ ok: true });
     const [path] = uploadedPaths(writer);
     expect(saved(writer)).toEqual({ shareImage: { path, alt: { en: 'Share' } } });
@@ -486,11 +433,10 @@ describe('saveImage', () => {
   it('refuses a WebP share image as a file type the slot does not accept, and uploads nothing', async () => {
     const writer = fakeWriter({});
     const webp = String.fromCharCode(...[...'RIFF'].map((c) => c.charCodeAt(0)), 0x24, 0, 0, 0) + 'WEBPVP8 ';
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'shareImage', light: fileOf('share.webp', webp) })
-    });
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'shareImage', files: { light: fileOf('share.webp', webp) }, expectedVersion: VERSION }
+    );
     expect(result).toEqual({
       ok: false,
       status: 400,
@@ -502,21 +448,19 @@ describe('saveImage', () => {
   it('writes the alt text of the locales the project offers alone and keeps the stored text of the others', async () => {
     setProjectLocales(['en', 'sv']);
     const writer = fakeWriter({ poster: { path: branding('c1'), alt: { en: 'Old', fi: 'Juliste', sv: 'Gammal' } } });
-    await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'poster', 'alt.en': 'New', 'alt.sv': '', 'alt.fi': 'Ohi' })
-    });
+    await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'poster', files: {}, alt: { en: 'New', sv: '', fi: 'Ohi' }, expectedVersion: VERSION }
+    );
     expect(saved(writer)).toEqual({ poster: { path: branding('c1'), alt: { en: 'New', fi: 'Juliste' } } });
   });
 
   it('saves the alt text alone and keeps the stored files', async () => {
     const writer = fakeWriter({ poster: { path: branding('c1'), pathDark: branding('c2'), alt: { en: 'Old' } } });
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'poster', 'alt.en': 'New', 'alt.fi': '' })
-    });
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'poster', files: {}, alt: { en: 'New', fi: '' }, expectedVersion: VERSION }
+    );
     expect(result).toMatchObject({ ok: true });
     expect(saved(writer)).toEqual({ poster: { path: branding('c1'), pathDark: branding('c2'), alt: { en: 'New' } } });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
@@ -526,30 +470,27 @@ describe('saveImage', () => {
   it('keeps the stored size and focal point with a new dark file, and drops them with a new light one', async () => {
     const poster = { path: branding('c1'), width: 1200, height: 800, focalPoint: { x: 0.5, y: 0.25 } };
     const darkWriter = fakeWriter({ poster });
-    await saveImage({
-      writer: darkWriter,
-      projectId: PROJECT,
-      form: formOf({ slot: 'poster', dark: fileOf('poster-dark.png') })
-    });
+    await saveBrandingImage(
+      { writer: darkWriter, projectId: PROJECT },
+      { slot: 'poster', files: { dark: fileOf('poster-dark.png') }, expectedVersion: VERSION }
+    );
     const [pathDark] = uploadedPaths(darkWriter);
     expect(saved(darkWriter)).toEqual({ poster: { ...poster, pathDark } });
     const lightWriter = fakeWriter({ poster });
-    await saveImage({
-      writer: lightWriter,
-      projectId: PROJECT,
-      form: formOf({ slot: 'poster', light: fileOf('poster.png') })
-    });
+    await saveBrandingImage(
+      { writer: lightWriter, projectId: PROJECT },
+      { slot: 'poster', files: { light: fileOf('poster.png') }, expectedVersion: VERSION }
+    );
     const [path] = uploadedPaths(lightWriter);
     expect(saved(lightWriter)).toEqual({ poster: { path } });
   });
 
   it('stores a sanitised SVG logo with its content type', async () => {
     const writer = fakeWriter({});
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'publisherLogo', light: fileOf('logo.svg') })
-    });
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'publisherLogo', files: { light: fileOf('logo.svg') }, expectedVersion: VERSION }
+    );
     expect(result).toMatchObject({ ok: true });
     const [{ path, contentType }] = writer.uploadBrandingObject.mock.calls[0];
     expect(path).toMatch(freshPath('svg'));
@@ -557,24 +498,22 @@ describe('saveImage', () => {
     expect(saved(writer)).toEqual({ publisherLogo: { path } });
   });
 
-  it('refuses a dark image with no stored and no posted light one, and uploads nothing', async () => {
+  it('refuses a dark image with no stored and no given light one, and uploads nothing', async () => {
     const writer = fakeWriter({});
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'favicon', dark: fileOf('favicon-dark.svg') })
-    });
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'favicon', files: { dark: fileOf('favicon-dark.svg') }, expectedVersion: VERSION }
+    );
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });
 
   it('refuses an SVG poster as a file type the slot does not accept, and uploads nothing', async () => {
     const writer = fakeWriter({});
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'poster', light: fileOf('logo.svg') })
-    });
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'poster', files: { light: fileOf('logo.svg') }, expectedVersion: VERSION }
+    );
     expect(result).toEqual({
       ok: false,
       status: 400,
@@ -585,15 +524,14 @@ describe('saveImage', () => {
 
   it('refuses an unsafe SVG logo, and uploads nothing', async () => {
     const writer = fakeWriter({});
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      {
         slot: 'publisherLogo',
-        light: fileOf('logo.svg'),
-        dark: fileOf('evil.svg', UNSAFE_SVG)
-      })
-    });
+        files: { light: fileOf('logo.svg'), dark: fileOf('evil.svg', UNSAFE_SVG) },
+        expectedVersion: VERSION
+      }
+    );
     expect(result).toEqual({
       ok: false,
       status: 400,
@@ -602,39 +540,26 @@ describe('saveImage', () => {
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });
 
-  it('refuses an unknown slot', async () => {
-    const writer = fakeWriter({});
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'banner', light: fileOf('poster.png') })
-    });
-    expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
-    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
-  });
-
   it('answers 409 before any upload when the row changed since the form was loaded', async () => {
     const writer = fakeWriter({}, { version: NEW_VERSION });
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'poster', light: fileOf('poster.png') })
-    });
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'poster', files: { light: fileOf('poster.png') }, expectedVersion: VERSION }
+    );
     expect(result).toEqual({ ok: false, status: 409, data: { type: 'changed' } });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });
 
   it('removes the new uploads and answers 409 when the write finds the row changed', async () => {
     const writer = fakeWriter({}, { save: { type: 'changed' } });
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      {
         slot: 'poster',
-        light: fileOf('poster.png'),
-        dark: fileOf('poster-dark.png')
-      })
-    });
+        files: { light: fileOf('poster.png'), dark: fileOf('poster-dark.png') },
+        expectedVersion: VERSION
+      }
+    );
     expect(result).toEqual({ ok: false, status: 409, data: { type: 'changed' } });
     expect(uploadedPaths(writer)).toHaveLength(2);
     expect(removedPaths(writer)).toEqual([...uploadedPaths(writer)].sort());
@@ -642,28 +567,26 @@ describe('saveImage', () => {
 
   it('refuses to save over an invalid member outside the images, and uploads nothing', async () => {
     const writer = fakeWriter({ contestantAppFAQ: 'oops' });
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'poster', light: fileOf('poster.png') })
-    });
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'poster', files: { light: fileOf('poster.png') }, expectedVersion: VERSION }
+    );
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalidStored' } });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });
 });
 
-describe('saveImage — replacements per locale', () => {
+describe('saveBrandingImage — replacements per locale', () => {
   it('stores a logo replacement for a locale beside the default, keeping the default files', async () => {
     const writer = fakeWriter({ publisherLogo: { path: branding('a1', 'svg'), pathDark: branding('a2', 'svg') } });
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      {
         slot: 'publisherLogo',
-        'locale.sv.light': fileOf('poster.png'),
-        'locale.sv.dark': fileOf('admin-poster-dark.png')
-      })
-    });
+        files: { 'locale.sv.light': fileOf('poster.png'), 'locale.sv.dark': fileOf('admin-poster-dark.png') },
+        expectedVersion: VERSION
+      }
+    );
     expect(result).toMatchObject({ ok: true, data: { notice: 'imageSaved' } });
     const [light, dark] = uploadedPaths(writer);
     expect(saved(writer)).toEqual({
@@ -680,11 +603,10 @@ describe('saveImage — replacements per locale', () => {
     const writer = fakeWriter({
       poster: { path: branding('c1'), byLocale: { fi: { path: branding('c3') } }, alt: { en: 'Old' } }
     });
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'poster', light: fileOf('poster.png'), 'alt.en': 'New' })
-    });
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'poster', files: { light: fileOf('poster.png') }, alt: { en: 'New' }, expectedVersion: VERSION }
+    );
     expect(result).toMatchObject({ ok: true });
     const [path] = uploadedPaths(writer);
     expect(saved(writer)).toEqual({
@@ -697,11 +619,10 @@ describe('saveImage — replacements per locale', () => {
     const writer = fakeWriter({
       shareImage: { path: branding('e2'), byLocale: { fi: { path: branding('e3'), pathDark: branding('e4') } } }
     });
-    await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'shareImage', 'locale.fi.light': fileOf('share.png') })
-    });
+    await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'shareImage', files: { 'locale.fi.light': fileOf('share.png') }, expectedVersion: VERSION }
+    );
     const [path] = uploadedPaths(writer);
     expect(saved(writer)).toEqual({
       shareImage: { path: branding('e2'), byLocale: { fi: { path, pathDark: branding('e4') } } }
@@ -711,11 +632,10 @@ describe('saveImage — replacements per locale', () => {
 
   it("refuses a locale's dark file without a light one for that locale, and uploads nothing", async () => {
     const writer = fakeWriter({ poster: { path: branding('c1') } });
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'poster', 'locale.fi.dark': fileOf('poster.png') })
-    });
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'poster', files: { 'locale.fi.dark': fileOf('poster.png') }, expectedVersion: VERSION }
+    );
     expect(result).toEqual({
       ok: false,
       status: 400,
@@ -724,44 +644,40 @@ describe('saveImage — replacements per locale', () => {
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });
 
-  it('ignores a locale file posted for the favicon, which has one image', async () => {
+  it('refuses a locale file given for the favicon, which has one image', async () => {
     const writer = fakeWriter({ favicon: { path: branding('b1') } });
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'favicon', 'locale.fi.light': fileOf('poster.png') })
-    });
-    expect(result).toMatchObject({ ok: true });
-    expect(saved(writer)).toEqual({ favicon: { path: branding('b1') } });
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'favicon', files: { 'locale.fi.light': fileOf('poster.png') }, expectedVersion: VERSION }
+    );
+    expect(result).toEqual({ ok: false, status: 400, data: { type: 'invalid' } });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });
 
-  it('keeps the replacement of a language the project does not offer, and ignores a file posted for it', async () => {
+  it('keeps the replacement of a language the project does not offer, and refuses a file given for it', async () => {
     setProjectLocales(['en', 'fi']);
     const byLocale = { sv: { path: branding('c4'), width: 40, height: 20 } };
     const writer = fakeWriter({ poster: { path: branding('c1'), byLocale } });
-    await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({
-        slot: 'poster',
-        'locale.fi.light': fileOf('poster.png'),
-        'locale.sv.light': fileOf('admin-poster.png')
-      })
-    });
-    const [path, ...others] = uploadedPaths(writer);
-    expect(others).toEqual([]);
+    const files = { 'locale.fi.light': fileOf('poster.png') };
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'poster', files: { ...files, 'locale.sv.light': fileOf('admin-poster.png') }, expectedVersion: VERSION }
+    );
+    expect(result).toEqual({ ok: false, status: 400, data: { type: 'invalid' } });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+
+    await saveBrandingImage({ writer, projectId: PROJECT }, { slot: 'poster', files, expectedVersion: VERSION });
+    const [path] = uploadedPaths(writer);
     expect(saved(writer)).toEqual({ poster: { path: branding('c1'), byLocale: { ...byLocale, fi: { path } } } });
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
   });
 
   it('names a refused file of a locale by its input', async () => {
     const writer = fakeWriter({ poster: { path: branding('c1') } });
-    const result = await saveImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'poster', 'locale.fi.light': fileOf('notes.png', 'text') })
-    });
+    const result = await saveBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'poster', files: { 'locale.fi.light': fileOf('notes.png', 'text') }, expectedVersion: VERSION }
+    );
     expect(result).toMatchObject({
       ok: false,
       status: 400,
@@ -771,7 +687,7 @@ describe('saveImage — replacements per locale', () => {
   });
 });
 
-describe('removeImage — replacements per locale', () => {
+describe('removeBrandingImage — replacements per locale', () => {
   const stored = {
     publisherLogo: {
       path: branding('a1', 'svg'),
@@ -781,11 +697,10 @@ describe('removeImage — replacements per locale', () => {
 
   it("removes a locale's replacement with its dark file", async () => {
     const writer = fakeWriter(stored);
-    const result = await removeImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'publisherLogo', variant: 'locale.fi.light' })
-    });
+    const result = await removeBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'publisherLogo', variant: 'locale.fi.light', expectedVersion: VERSION }
+    );
     expect(result).toMatchObject({ ok: true, data: { notice: 'imageRemoved' } });
     expect(saved(writer)).toEqual({
       publisherLogo: { path: branding('a1', 'svg'), byLocale: { sv: { path: branding('a5') } } }
@@ -795,11 +710,10 @@ describe('removeImage — replacements per locale', () => {
 
   it("removes a locale's dark file alone", async () => {
     const writer = fakeWriter(stored);
-    await removeImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'publisherLogo', variant: 'locale.fi.dark' })
-    });
+    await removeBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'publisherLogo', variant: 'locale.fi.dark', expectedVersion: VERSION }
+    );
     expect(saved(writer)).toEqual({
       publisherLogo: {
         path: branding('a1', 'svg'),
@@ -811,21 +725,19 @@ describe('removeImage — replacements per locale', () => {
 
   it('drops byLocale with the last replacement', async () => {
     const writer = fakeWriter({ poster: { path: branding('c1'), byLocale: { sv: { path: branding('c3') } } } });
-    await removeImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'poster', variant: 'locale.sv.light' })
-    });
+    await removeBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'poster', variant: 'locale.sv.light', expectedVersion: VERSION }
+    );
     expect(saved(writer)).toEqual({ poster: { path: branding('c1') } });
   });
 
   it('removes every replacement with the default light image', async () => {
     const writer = fakeWriter(stored);
-    await removeImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'publisherLogo', variant: 'light' })
-    });
+    await removeBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'publisherLogo', variant: 'light', expectedVersion: VERSION }
+    );
     expect(saved(writer)).toEqual({});
     expect(removedPaths(writer)).toEqual(
       [branding('a1', 'svg'), branding('a3'), branding('a4'), branding('a5')].sort()
@@ -837,11 +749,10 @@ describe('removeImage — replacements per locale', () => {
     const writer = fakeWriter({
       poster: { path: branding('c1'), byLocale: { fi: { path: shared }, sv: { path: shared } } }
     });
-    const result = await removeImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'poster', variant: 'locale.fi.light' })
-    });
+    const result = await removeBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'poster', variant: 'locale.fi.light', expectedVersion: VERSION }
+    );
     expect(result).toMatchObject({ ok: true });
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
   });
@@ -849,11 +760,10 @@ describe('removeImage — replacements per locale', () => {
   it('refuses to remove the replacement of a language the project does not offer', async () => {
     setProjectLocales(['en', 'fi']);
     const writer = fakeWriter(stored);
-    const result = await removeImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'publisherLogo', variant: 'locale.sv.light' })
-    });
+    const result = await removeBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'publisherLogo', variant: 'locale.sv.light', expectedVersion: VERSION }
+    );
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
@@ -863,29 +773,24 @@ describe('removeImage — replacements per locale', () => {
     ['a dark file the locale does not hold', { slot: 'publisherLogo', variant: 'locale.sv.dark' }],
     ['an unsupported locale', { slot: 'publisherLogo', variant: 'locale.xx.light' }],
     ['the favicon', { slot: 'favicon', variant: 'locale.fi.light' }]
-  ])('refuses %s', async (_, fields) => {
+  ] as const)('refuses %s', async (_, fields) => {
     const writer = fakeWriter({
       ...stored,
       favicon: { path: branding('b1'), byLocale: { fi: { path: branding('b2') } } }
     });
-    const result = await removeImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ ...fields })
-    });
+    const result = await removeBrandingImage({ writer, projectId: PROJECT }, { ...fields, expectedVersion: VERSION });
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });
 });
 
-describe('removeImage', () => {
+describe('removeBrandingImage', () => {
   it('removes a light image with its dark variant, and both objects', async () => {
     const writer = fakeWriter({ ...IMAGES });
-    const result = await removeImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'publisherLogo', variant: 'light' })
-    });
+    const result = await removeBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'publisherLogo', variant: 'light', expectedVersion: VERSION }
+    );
     expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'imageRemoved', version: NEW_VERSION } });
     const { publisherLogo: _removed, ...rest } = IMAGES;
     expect(saved(writer)).toEqual(rest);
@@ -894,11 +799,10 @@ describe('removeImage', () => {
 
   it('removes a dark variant alone, and its object', async () => {
     const writer = fakeWriter({ ...IMAGES });
-    const result = await removeImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ slot: 'poster', variant: 'dark' })
-    });
+    const result = await removeBrandingImage(
+      { writer, projectId: PROJECT },
+      { slot: 'poster', variant: 'dark', expectedVersion: VERSION }
+    );
     expect(result).toMatchObject({ ok: true, data: { notice: 'imageRemoved' } });
     expect(saved(writer)).toEqual({
       ...IMAGES,
@@ -908,17 +812,12 @@ describe('removeImage', () => {
   });
 
   it.each([
-    ['an unknown slot', { slot: 'banner', variant: 'light' }],
     ['an unknown variant', { slot: 'poster', variant: 'both' }],
     ['a dark image that is not stored', { slot: 'contestantPoster', variant: 'dark' }],
     ['a dark image of a slot with none stored', { slot: 'shareImage', variant: 'dark' }]
-  ])('refuses %s', async (_, fields) => {
+  ] as const)('refuses %s', async (_, fields) => {
     const writer = fakeWriter({ ...IMAGES });
-    const result = await removeImage({
-      writer,
-      projectId: PROJECT,
-      form: formOf({ ...fields })
-    });
+    const result = await removeBrandingImage({ writer, projectId: PROJECT }, { ...fields, expectedVersion: VERSION });
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
     expect(writer.saveCustomization).not.toHaveBeenCalled();
   });

@@ -1,3 +1,4 @@
+import { GRANT_ROLES, GRANT_SCOPES } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { parseRpcAnswer } from './rpcAnswer';
 import type {
@@ -9,10 +10,10 @@ import type {
 
 /** One promised grant, in the database's own column names. */
 const GrantSpecSchema = z.object({
-  scope: z.string().min(1),
+  scope: z.enum(GRANT_SCOPES),
   target_type: z.string().nullable(),
   target_id: z.string().nullable(),
-  role: z.string().min(1)
+  role: z.enum(GRANT_ROLES)
 });
 
 /** The reasons the database gives for a promise it left open, as this application knows them. */
@@ -37,6 +38,11 @@ const InvitationClaimSchema = z.object({
   claimed: z.array(GrantSpecSchema),
   skipped: z.array(SkippedGrantSpecSchema)
 });
+
+/** One promised grant under the app's names for its columns. */
+function toGrantClaim<TSpec extends z.infer<typeof GrantSpecSchema>>({ target_type, target_id, ...rest }: TSpec) {
+  return { ...rest, targetType: target_type, targetId: target_id };
+}
 
 /** The answer of the `check-code` operation of `account-access`. */
 const InvitationCodeStatusSchema = z.object({
@@ -74,7 +80,7 @@ export type CodeSignInAnswer = z.infer<typeof CodeSignInSchema>;
  */
 export function parseInvitationClaim(raw: unknown): InvitationClaimResult {
   const { claimed, skipped } = parseRpcAnswer(InvitationClaimSchema, raw, 'claim_invitations');
-  return { claimed, skipped };
+  return { claimed: claimed.map(toGrantClaim), skipped: skipped.map(toGrantClaim) };
 }
 
 /**

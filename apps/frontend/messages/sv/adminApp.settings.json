@@ -420,6 +420,7 @@
       "features": "Extra funktioner",
       "unknown": "Kunde inte läsas",
       "feature": {
+        "connected_programs": "Anslutna program",
         "llm": "Språkmodellsfunktioner"
       }
     }

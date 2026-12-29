@@ -3,7 +3,7 @@ import { getDefaultSelectionBounds, getEffectiveSelectionBounds, QUESTION_TYPE }
 import type { ImportQuestion } from './entityImportContext';
 
 /**
- * The value an import gives as the answer to a question. A table cell holds text, so a text is read as the type the question asks for: a number, `TRUE` or `FALSE`, or a list of choices, as JSON or separated by commas; a value of that type is taken as it is. The database checks the same and decides.
+ * The value an import gives as the answer to a question. A table cell holds text, so a text is read as the type the question asks for: a number, `TRUE` or `FALSE`, or a list of choices, as JSON or separated by commas; a value of that type is taken as it is. The count of choices is held to the question's limits here, and the other limits by {@link isOutsideLimits}.
  * @param question - The question.
  * @param value - The value the file gave.
  * @returns The answer, or `undefined` for a value the question does not take. An image is never taken.
@@ -53,6 +53,24 @@ export function readAnswer({ type, choices, min, max }: ImportQuestion, value: u
   }
 }
 
+/**
+ * Whether an answer is outside its question's limits as the database judges a new answer: a number out of its range, a text with too many characters in any language, or a list with too many texts. The limits on a choice are not judged here: {@link readAnswer} holds the answer to them.
+ * @param question - The question.
+ * @param value - The answer, as {@link readAnswer} gives it.
+ */
+export function isOutsideLimits({ type, min = -Infinity, max = Infinity }: ImportQuestion, value: unknown): boolean {
+  switch (type) {
+    case QUESTION_TYPE.Text:
+      return textsOf(value).some((text) => [...text].length > max);
+    case QUESTION_TYPE.Number:
+      return (value as number) < min || (value as number) > max;
+    case QUESTION_TYPE.MultipleText:
+      return (value as Array<unknown>).length > max;
+    default:
+      return false;
+  }
+}
+
 const BOOLEANS: Readonly<Record<string, boolean | undefined>> = { true: true, false: false };
 const DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/;
 
@@ -73,6 +91,11 @@ function textOrTranslations(value: unknown): unknown {
   if (typeof value !== 'string' || !value.trimStart().startsWith('{')) return value;
   const parsed = jsonOf(value);
   return isPlainObject(parsed) && isText(parsed) ? parsed : value;
+}
+
+/** The texts of a text or of a text by locale. */
+function textsOf(value: unknown): Array<string> {
+  return typeof value === 'string' ? [value] : (Object.values(value as object) as Array<string>);
 }
 
 function choiceId(value: unknown): string | undefined {

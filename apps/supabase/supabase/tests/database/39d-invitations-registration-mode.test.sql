@@ -917,7 +917,7 @@ INSERT INTO
 VALUES
   (
     '39390000-0000-4000-8000-0000000005f1',
-    '{"theme":"light"}'::jsonb
+    '{"header": {"showHelp": true}}'::jsonb
   );
 
 SET

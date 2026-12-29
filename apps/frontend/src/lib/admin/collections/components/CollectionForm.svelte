@@ -14,9 +14,10 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
 - `collection`: the description.
 - `row`: the stored row, or null for a new one.
 - `references`: the names of the rows the fields can refer to.
-- `form`: what the page's `save` action last answered.
+- `form`: what the last save answered.
 - `entity`: for a collection of entities, what its editor is given besides the row.
 - `listHref`: where a delete goes.
+- `createdHref`: the address of the page that opens after the row was created, by its id; the list when absent.
 - `cancelHref`: where Cancel goes.
 - `referenceHref`: the address of the page of a row that a derived field names.
 - `extra`: fields of the page's own, above the external id.
@@ -31,29 +32,47 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { VisibilityNote } from '#lib/admin/components/visibilityNote/index.ts';
   import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
+  import { redirectOnSuccess } from '#lib/commands/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import CollectionDelete from './CollectionDelete.svelte';
   import CollectionField from './CollectionField.svelte';
   import EntityAnswers from './EntityAnswers.svelte';
   import { rowName } from '../cellText';
   import { columnOf } from '../collectionDescription';
+  import { readCollectionForm } from '../collectionForm';
+  import { readEntityForm } from '../entityForm';
   import { withOutcome } from '../withOutcome';
   import type { StoredAnswers } from '@openvaa/app-shared';
+  import type { EditorSave } from '#lib/admin/components/editorForm/index.ts';
   import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
   import type { PickerOption } from '#lib/admin/components/picker/index.ts';
-  import type { CollectionTable, NominationName } from '#lib/api/adminWriter.ts';
+  import type { CollectionName, NominationName } from '#lib/api/adminWriter.ts';
+  import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { CollectionFormError } from '../collectionForm';
   import type { CollectionFormProps } from './CollectionEditor.type';
 
-  let { collection, row, references, entity, form, listHref, cancelHref, referenceHref, extra }: CollectionFormProps =
-    $props();
+  let {
+    collection,
+    row,
+    references,
+    entity,
+    form,
+    listHref,
+    createdHref = () => listHref,
+    cancelHref,
+    referenceHref,
+    extra
+  }: CollectionFormProps = $props();
 
-  // `t` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t, track } = ctx;
+  // `t`, `track` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, track, commands } = ctx;
+
+  /** The collections a row is added to from this form alone. */
+  type CreatedCollection = Parameters<AdminCommands['createRow']>[0]['collection'];
 
   const uid = $props.id();
 
@@ -73,13 +92,13 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
   const localeNames = $derived(projectLocaleNames(ctx.locale));
   const locales = $derived(LOCALE_CODES.map((code) => ({ code, name: localeNames[code] ?? code })));
 
-  /** What each field is filled with when the form is mounted: the posted value after a refused save, else the stored one. The page mounts the form again for every new version, so later props never overwrite what the admin is writing. */
+  /** What each field is filled with when the form is mounted: the entered value after a refused save, else the stored one. The page mounts the form again for every new version, so later props never overwrite what the admin is writing. */
   const initial = untrack(() => {
-    const posted = form?.type === 'invalid' ? form.values : undefined;
+    const entered = form?.type === 'invalid' ? form.values : undefined;
     return Object.fromEntries(
       [...collection.editor, 'external_id'].map((key) => [
         key,
-        posted ? posted[key] : row ? row[columnOf(collection.interchange, key)] : collection.fields[key]?.initial
+        entered ? entered[key] : row ? row[columnOf(collection.interchange, key)] : collection.fields[key]?.initial
       ])
     );
   });
@@ -130,7 +149,7 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
     return `${uid}-${key}`;
   }
 
-  /** The id of the image input posted under a name. */
+  /** The id of the image input of a name. */
   function imageIdOf(name: string): string {
     return idOf(name.replace('.', '-'));
   }
@@ -186,6 +205,25 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
     refusedEntries = [...(extra?.check?.() ?? []), ...(answers?.refusedEntries() ?? [])];
     return refusedEntries.length > 0 ? 'invalid' : undefined;
   }
+
+  /** Save the row, or create it and open the page that follows. */
+  async function save(fields: FormData, { version }: Parameters<EditorSave>[1]): ReturnType<EditorSave> {
+    const values = readCollectionForm(collection, fields, LOCALE_CODES);
+    if (row)
+      return commands.saveRow({
+        collection: collection.name,
+        id: row.id,
+        expectedVersion: version,
+        values,
+        ...(collection.entity && readEntityForm(fields))
+      });
+    if (extra) return extra.create(values);
+    return redirectOnSuccess(
+      // reason: a contestant is created with its page's own fields, never here
+      await commands.createRow({ collection: collection.name as CreatedCollection, values }),
+      ({ id }) => withOutcome(createdHref(id), 'created')
+    );
+  }
 </script>
 
 {#snippet nominationList()}
@@ -213,7 +251,7 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
         {@const text = translate(references[to]?.[id], ctx.locale) || id}
         <li>
           {#if referenceHref}
-            <a class="link" href={referenceHref(to as CollectionTable, id)}>{text}</a>
+            <a class="link" href={referenceHref(to as CollectionName, id)}>{text}</a>
           {:else}
             {text}
           {/if}
@@ -228,16 +266,17 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
 <!-- bind: keep — editor is a $state single ref; compared again when a control changes without an event, and left once the row is deleted -->
 <EditorForm
   bind:this={editor}
+  {save}
   testIdPrefix={collection.testId}
   submitLabel={t(conflict ? 'adminApp.collections.editor.saveAgain' : 'adminApp.collections.editor.save')}
   {cancelHref}
-  enctype={collection.entity ? 'multipart/form-data' : undefined}
   check={checkEntries}
   onchange={({ target }) => {
     if (target instanceof HTMLInputElement && target.name === 'confirmed') confirmed = target.checked;
   }}
   version={row ? (conflict ?? row).updated_at : undefined}
   conflict={!!conflict}
+  edits={extra?.edits}
   resubmittable={form?.type === 'invalid'}
   saved={form?.type === 'saved'}
   errors={summaryItems}
@@ -309,7 +348,7 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
       {/if}
     {/if}
 
-    {@render extra?.fields(() => editor?.refresh())}
+    {@render extra?.fields()}
 
     <FormField
       id={idOf('external_id')}
@@ -350,6 +389,7 @@ The form of `CollectionEditor`: an `EditorForm` with a `CollectionField` for eve
   <CollectionDelete
     bind:this={deletion}
     {collection}
+    id={row.id}
     rowName={name}
     bind:refusal={deleteRefusal}
     onDeleted={() => {

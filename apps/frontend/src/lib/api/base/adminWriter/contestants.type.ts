@@ -1,0 +1,212 @@
+import type {
+  ContestantAccountState,
+  ContestantAccountSummary,
+  ContestantAdminResults,
+  ContestantLastSignIn,
+  ContestantLinkMail,
+  ContestantListPage,
+  ContestantNameRow,
+  ContestantUnanswered,
+  LocalizedString,
+  ServedEntityType,
+  StoredImage
+} from '@openvaa/app-shared';
+import type { AdminRefusal, ContestantAdminOutcome } from './outcomes.type';
+
+/** Reading and managing the candidates and organizations of this writer's project, their accounts and their invitations. */
+export interface ContestantAdminWriter {
+  /**
+   * One page of the contestant list.
+   * @param options - The list query and the locale names are sorted in.
+   * @returns The page, or a refusal or a failure.
+   */
+  listContestants(options: ListContestantsOptions): Promise<ContestantAdminOutcome<{ page: ContestantListPage }>>;
+  /**
+   * The ids of every contestant a search of the list finds, on every page, in one answer.
+   * @param search - The list query without its page.
+   * @returns The ids, or a refusal or a failure.
+   */
+  listContestantIds(search: ContestantSearch): Promise<ContestantAdminOutcome<{ ids: Array<string> }>>;
+  /**
+   * Read what names each of the given entities, those of the project that the admin can see.
+   * @param type - The entities' type.
+   * @param ids - The entities.
+   */
+  listContestantNames(
+    type: ServedEntityType,
+    ids: ReadonlyArray<string>
+  ): Promise<{ type: 'success'; contestants: Array<ContestantNameRow> } | { type: 'failure' }>;
+  /**
+   * The support summary of an entity's accounts, invitations and history.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @returns The summary, `refused` with `not-found` for an entity that is not the project's, or a failure.
+   */
+  getContestantAccount(
+    type: ServedEntityType,
+    id: string
+  ): Promise<ContestantAdminOutcome<{ summary: ContestantAccountSummary }>>;
+  /**
+   * The full identifier of one account of the entity. The backend records the reveal.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param userId - The account.
+   * @returns `{ value }`, null when the account has none, or a refusal or a failure.
+   */
+  revealIdentifier(
+    type: ServedEntityType,
+    id: string,
+    userId: string
+  ): Promise<ContestantAdminOutcome<ContestantAdminResults['reveal']>>;
+  /**
+   * Change the address of one account of the entity, and mail a notice to the old and the new address.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param userId - The account.
+   * @param email - The new address.
+   * @returns The address now set and whether a notice failed, or `taken`, `placeholder`, `privileged` or `not-found`, or a failure.
+   */
+  changeAccountEmail(
+    type: ServedEntityType,
+    id: string,
+    userId: string,
+    email: string
+  ): Promise<ContestantAdminOutcome<{ email: string; noticeFailed: boolean; auditFailed: boolean }>>;
+  /**
+   * Mail a password reset or a sign-in link to an account of the entity, or a sign-in link to an open invitation of it.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param target - The account or the invitation.
+   * @returns The mail sent, or `throttled`, `no-address`, `privileged` or `not-found`, or a failure.
+   */
+  sendLink(
+    type: ServedEntityType,
+    id: string,
+    target: ContestantLinkTarget
+  ): Promise<ContestantAdminOutcome<{ mail: ContestantLinkMail }>>;
+  /**
+   * Make the link {@link sendLink} would mail and return it instead, once. The link is as good as a password: it is returned only inside the `success` arm and is never logged.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param target - The account or the invitation.
+   * @returns The mail kind and the link, or the refusals of {@link sendLink}, or a failure.
+   */
+  copyLink(
+    type: ServedEntityType,
+    id: string,
+    target: ContestantLinkTarget
+  ): Promise<ContestantAdminOutcome<ContestantAdminResults['copy-link']>>;
+  /**
+   * Read an entity for the admin page.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @returns The entity, `not-found` when no row is visible, or a failure.
+   */
+  getContestantEntity(type: ServedEntityType, id: string): Promise<AdminContestantEntityOutcome>;
+  /**
+   * Remove one user's editor grant on the entity. The user's account stays.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param userId - The editor.
+   * @returns `success`, `not-found` when the user is no editor of the entity, `forbidden`, `invalid` or a failure.
+   */
+  detachAccount(type: ServedEntityType, id: string, userId: string): Promise<DetachAccountOutcome>;
+  /**
+   * Replace an unclaimed invitation of the entity, in the project this writer serves: an email invitation by one to the given or the same address, a code invitation by one with a new code.
+   * @param type - The entity type.
+   * @param id - The entity the invitation must be to.
+   * @param invitationId - The invitation.
+   * @param options.email - The new address of an email invitation.
+   * @param options.expiresAt - When the new invitation expires; never when absent.
+   * @returns The new invitation and its code, once, or `forbidden` (an invitation of another entity or project included), `invalid` or a failure.
+   */
+  replaceInvitation(
+    type: ServedEntityType,
+    id: string,
+    invitationId: string,
+    options?: { email?: string; expiresAt?: string }
+  ): Promise<ReplaceInvitationOutcome>;
+  /**
+   * Invite an address to edit the entity. Nothing is mailed: {@link sendLink} mails the invitation's link.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param email - The address.
+   * @param expiresAt - When the invitation expires; never when absent.
+   * @returns The invitation, `duplicate` when the address holds an unclaimed invitation to the entity, expired or not, `invalid` for an address no invitation can go to, `forbidden`, or a failure.
+   */
+  createInvitation(
+    type: ServedEntityType,
+    id: string,
+    email: string,
+    expiresAt?: string
+  ): Promise<CreateInvitationOutcome>;
+}
+
+/** What one list page is asked with. The page size is the backend's. */
+export interface ListContestantsOptions extends ContestantSearch {
+  /** The page, from 1. */
+  page: number;
+  /** The locale names are sorted in; the project's default when absent. */
+  locale?: string;
+}
+
+/** A search of the contestant list. */
+export interface ContestantSearch {
+  /** The entity type listed. */
+  tab: ServedEntityType;
+  /** The search text. */
+  q?: string;
+  filters: ContestantListFilters;
+}
+
+/** The list's filters as the list query holds them. An absent filter does not narrow the list. */
+export interface ContestantListFilters {
+  state?: ContestantAccountState;
+  lastSignIn?: ContestantLastSignIn;
+  confirmed?: boolean;
+  /** Whether the contestant has a nomination. */
+  nominated?: boolean;
+  /** Whether information the Contestant App requires of the contestant is missing. */
+  infoMissing?: boolean;
+  /** How many of the opinion questions the Contestant App asks the contestant are unanswered. */
+  unanswered?: ContestantUnanswered;
+  /** An election id. */
+  election?: string;
+  /** A constituency id. */
+  constituency?: string;
+  /** The id of the party a candidate is nominated by, itself or through a faction. */
+  party?: string;
+}
+
+/** What a link is made for: an account, with the kind of link it gets, or an open invitation, which only gets a sign-in link. */
+export type ContestantLinkTarget = { userId: string; mail: ContestantLinkMail } | { invitationId: string };
+
+/** The outcome of reading an entity for the admin page. `not-found` is an entity the caller cannot see in this project. */
+export type AdminContestantEntityOutcome =
+  { type: 'success'; entity: AdminContestantEntity } | { type: 'not-found' } | { type: 'failure' };
+
+/** An entity as the admin page edits it, with `version` the version every write of it carries. */
+export type AdminContestantEntity =
+  | ({ entityType: 'candidate' } & AdminEntityFields & { firstName: string; lastName: string })
+  | ({ entityType: 'organization' } & AdminEntityFields & { name: LocalizedString | null });
+
+/** The fields every entity the admin page edits has. */
+export interface AdminEntityFields {
+  id: string;
+  shortName: LocalizedString | null;
+  image: StoredImage | null;
+  /** The public address of `image`, or null when the entity has none. */
+  imageUrl: string | null;
+  confirmed: boolean;
+  externalId: string | null;
+  version: string;
+}
+
+/** The outcome of detaching an editor. `not-found`: the user is no editor of the entity. */
+export type DetachAccountOutcome = { type: 'success' } | { type: 'not-found' } | AdminRefusal;
+
+/** The outcome of replacing an invitation: the new invitation, and its code once for a code invitation. */
+export type ReplaceInvitationOutcome = { type: 'success'; invitationId: string; code: string | null } | AdminRefusal;
+
+/** The outcome of creating an invitation. `duplicate`: the address already holds an unclaimed invitation to the entity, expired or not. */
+export type CreateInvitationOutcome = { type: 'success'; invitationId: string } | { type: 'duplicate' } | AdminRefusal;

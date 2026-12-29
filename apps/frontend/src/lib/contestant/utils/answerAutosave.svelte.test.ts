@@ -1,5 +1,5 @@
 /**
- * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes, the entity it is made to and when a draft changed since the last stage skips it, the failure path, the report of each stored write, the refusal of a write over an entity changed elsewhere and its one re-save, which drafts the helper covers, and whether anything else is unsaved. Then the stager over the autosave: the open answer it holds before an answer and stores with it, the selection outside its limits it does not store, the emptied ranking it deletes, and what it says it holds.
+ * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes, the entity it is made to and when a draft changed since the last stage skips it, the failure path, the report of each stored write, the refusal of a write over an entity changed elsewhere and its one re-save, the refusal of an answer outside its question's limit, which drafts the helper covers, and whether anything else is unsaved. Then the stager over the autosave: the open answer it holds before an answer and stores with it, the selection outside its limits it does not store, the emptied ranking it deletes, and what it says it holds.
  *
  * The fake store's `current` and `unsavedQuestionIds` are reactive state the cases change, as the real store's are. Its writes, through `saveAnswers` or a saver from `answerSaver`, return promises the cases settle by hand, and each records the entity it is made to: the one loaded when `saveAnswers` is called, the one loaded when `answerSaver` was called for a saver.
  */
@@ -8,14 +8,13 @@ import { log } from '@openvaa/app-shared';
 import { OBJECT_TYPE } from '@openvaa/data';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { createAnswerAutosave, createOpinionAnswerStager } from './answerAutosave.svelte';
 import type { LocalizedAnswer } from '@openvaa/app-shared';
 import type { AnyQuestionVariant } from '@openvaa/data';
+import type { SaveAnswersResult } from '#lib/contexts/contestant/entityUserDataState.type.ts';
 import type { AnswerAutosave } from './answerAutosave.svelte';
 
 type Answers = Record<string, LocalizedAnswer | null>;
-type WriteResult = { type: 'success' } | { type: 'failure' } | { type: 'changed' };
 
 /** A promise a case settles by hand. */
 function deferred<TValue>() {
@@ -56,17 +55,17 @@ function setup(
   let saved = $state<Answers>({});
   /** The entity the fake store has loaded, `undefined` once it is left. */
   let loaded: string | undefined = 'A';
-  const writes = new Array<ReturnType<typeof deferred<WriteResult>>>();
+  const writes = new Array<ReturnType<typeof deferred<SaveAnswersResult>>>();
   /** The entity each write was made to, in the order of the writes. */
   const writtenEntities = new Array<string>();
   /** Every write, whether made through `saveAnswers` or through a saver from `answerSaver`. */
   const saveAnswers = vi.fn((_questionIds: ReadonlyArray<string>) => {
-    const write = deferred<WriteResult>();
+    const write = deferred<SaveAnswersResult>();
     writes.push(write);
     return write.promise;
   });
   /** A write to `entity`, refused as the real store refuses it when no entity is bound. */
-  function writeTo(entity: string | undefined, questionIds: ReadonlyArray<string>): Promise<WriteResult> {
+  function writeTo(entity: string | undefined, questionIds: ReadonlyArray<string>): Promise<SaveAnswersResult> {
     if (entity === undefined) return Promise.reject(new Error('saveAnswers called before user data loaded'));
     writtenEntities.push(entity);
     return saveAnswers(questionIds);
@@ -125,13 +124,17 @@ function setup(
 
 describe('createAnswerAutosave', () => {
   it.each([
-    ['is not verified', false, (write: ReturnType<typeof deferred<WriteResult>>) => write.resolve({ type: 'failure' })],
+    [
+      'is not verified',
+      false,
+      (write: ReturnType<typeof deferred<SaveAnswersResult>>) => write.resolve({ type: 'failure' })
+    ],
     [
       'is refused for the lock',
       true,
-      (write: ReturnType<typeof deferred<WriteResult>>) => write.reject(new AnswersLockedError())
+      (write: ReturnType<typeof deferred<SaveAnswersResult>>) => write.resolve({ type: 'answersLocked' })
     ],
-    ['throws', false, (write: ReturnType<typeof deferred<WriteResult>>) => write.reject(new Error('boom'))]
+    ['throws', false, (write: ReturnType<typeof deferred<SaveAnswersResult>>) => write.reject(new Error('boom'))]
   ] as const)('tells onFailed when a write %s, and whether the lock refused it', async (_, byLock, fail) => {
     const onFailed = vi.fn();
     const { autosave, writes } = setup(onFailed);
@@ -338,6 +341,31 @@ describe('createAnswerAutosave', () => {
     expect(saveAnswers).toHaveBeenLastCalledWith(['q']);
     expect(autosave.status('q')).toBe('saving');
     clearDraft('q');
+    writes[1].resolve({ type: 'success' });
+    await settle();
+    expect(autosave.status('q')).toBe('saved');
+  });
+
+  it('says that the answer is outside its limit, keeps the draft and writes nothing more on its own', async () => {
+    const onFailed = vi.fn();
+    const { autosave, userData, saveAnswers, writes } = setup(onFailed);
+    autosave.stage('q', { value: 'abc' });
+    writes[0].resolve({ type: 'answerOutsideLimit', questionId: 'q' });
+    await settle();
+    expect(autosave.status('q')).toBe('answerOutsideLimit');
+    expect(saveAnswers).toHaveBeenCalledTimes(1);
+    expect(onFailed).not.toHaveBeenCalled();
+    expect(userData.current.entity.answers).toEqual({ q: { value: 'abc' } });
+    expect(autosave.covers('q')).toBe(true);
+  });
+
+  it('writes the answer staged while a write refused for the limit ran', async () => {
+    const { autosave, saveAnswers, writes } = setup();
+    autosave.stage('q', { value: 'abc' });
+    autosave.stage('q', { value: 'ab' });
+    writes[0].resolve({ type: 'answerOutsideLimit', questionId: 'q' });
+    await settle();
+    expect(saveAnswers).toHaveBeenCalledTimes(2);
     writes[1].resolve({ type: 'success' });
     await settle();
     expect(autosave.status('q')).toBe('saved');

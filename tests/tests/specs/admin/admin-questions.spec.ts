@@ -198,12 +198,15 @@ const BASE_INFO_MULTIPLE_CHOICE = 'test-e2e-base-qu-info-multipleChoiceCategoric
 /** A UUID anywhere in a text. */
 const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-/** The list's address, as the reorder action is posted to it. */
+/** The list's address. */
 const LIST_PATH = buildRoute({ route: 'AdminAppQuestions', locale: 'en' });
 
-/** Whether a request is a post to the list's `reorder` action. */
-function isReorderAction(url: URL): boolean {
-  return url.pathname === LIST_PATH && url.search === '?/reorder';
+/** Where the Admin App's Commands are sent, before their name. */
+const COMMANDS_PATH = '/api/admin/commands/';
+
+/** Whether a request sends the list's new order. */
+function isReorderCommand(url: URL): boolean {
+  return url.pathname === `${COMMANDS_PATH}reorderQuestions`;
 }
 
 /** The `custom_data` key the editor tests merge in as a background job would. */
@@ -385,13 +388,10 @@ function renameImport(key: string, name: string): ImportFile {
   return jsonImport(`${key}.json`, [{ external_id: ownedExternalId(key), name: { en: name } }]);
 }
 
-/** Whether a request submits a form action of the page: a POST to the application carrying SvelteKit's action header. The page's Supabase RPC reads and its usage beacons are POSTs too, and write nothing to the form's rows. */
-function isFormActionPost(page: Page, request: Request): boolean {
-  return (
-    request.method() === 'POST' &&
-    new URL(request.url()).origin === new URL(page.url()).origin &&
-    request.headers()['x-sveltekit-action'] === 'true'
-  );
+/** Whether a request sends a Command of the Admin App. The page's Supabase RPC reads and its usage beacons are POSTs too, and write nothing to the form's rows. */
+function isCommandPost(page: Page, request: Request): boolean {
+  const { origin, pathname } = new URL(request.url());
+  return request.method() === 'POST' && origin === new URL(page.url()).origin && pathname.startsWith(COMMANDS_PATH);
 }
 
 /** The layout of the open import dialog: its box, its actions and its preview's rows region, in CSS pixels. */
@@ -1302,7 +1302,7 @@ test.describe("the Admin App's question list", () => {
     const unchanged = messageOf('adminApp.components', 'formActions.unchanged');
     const posts: Array<string> = [];
     page.on('request', (request) => {
-      if (isFormActionPost(page, request)) posts.push(request.url());
+      if (isCommandPost(page, request)) posts.push(request.url());
     });
 
     await form.gotoEdit(id);
@@ -1548,7 +1548,7 @@ test.describe("the Admin App's question list", () => {
     await signInToAdminApp(page, persona);
     const ownedIds = ownedCategoryIds();
     const storedBefore = await adminQuestions.storedOrder(ownedIds);
-    const endFailure = await routeUntilEnded(page, isReorderAction, (route) =>
+    const endFailure = await routeUntilEnded(page, isReorderCommand, (route) =>
       route.fulfill({ status: 500, body: '' })
     );
 
@@ -2173,7 +2173,7 @@ test.describe("the Admin App's question list", () => {
     const unchanged = messageOf('adminApp.components', 'formActions.unchanged');
     const posts: Array<string> = [];
     page.on('request', (request) => {
-      if (isFormActionPost(page, request)) posts.push(request.url());
+      if (isCommandPost(page, request)) posts.push(request.url());
     });
 
     await editor.goto(id);

@@ -9,7 +9,7 @@ Shows the basic information of the entity the user edits, a candidate or an orga
 - The editable section holds the image, an organization's colour and the editable info questions. They are locked only while answers are locked. The editable info questions are grouped under their categories' headings when they span more than one category. Beside the thumbnail of an image that is shown, in the same row, a Trash icon button stages its removal, which a save stores; it is not shown while answers are locked.
 - A long-text info answer is stored as it is typed, once typing pauses and when its field is left, with a status line under the field that says whether it is being saved, is saved or could not be saved yet. The question about unsaved changes and Cancel leave such an answer alone only while its draft is what the autosave is storing; a text that could not be saved stays drafted and is stored by the next change or by Save.
 - A field that holds an entry it refused, such as a web address that is not one or a ranking its bounds do not accept, keeps Save from storing anything: the button stays focusable but is marked unavailable, the sentence above it names the first such field and describes it, and a press of it moves focus to that field, for a ranking to the ranking's first unranked choice. Leaving the page while a field holds such an entry asks first, and Cancel is offered. Emptying a ranking drafts the deletion of its stored answer, which Save stores.
-- One Save button stores every edit of the page. A stored save leads on: to the questions list when the profile is then complete and an opinion question is unanswered, and to the entity's home otherwise. The button's label says which before the save, from the saved data with the draft. A save that fails, one in which the backend refuses a changed name because the entity has been confirmed, and one the backend refuses because the entity was changed elsewhere since it was read stay on the page: each puts its own sentence into the message region above the button, which is in the document from the start so that the message is announced, and focus returns to the button. A save whose image has no room in what the project's account may store stays on the page in the same way with a sentence of its own, keeps the edits and does not read the answers lock. Any other save that fails first reads the answers lock alone, from the stored settings: when answers are locked, the page's data is read again and the note that answers can no longer be edited says why in place of the failure, and focus moves to the Return button that replaces Save. Otherwise no load runs again, because a load that reruns after a fault can sign the user out or replace the page, and the page keeps its edits. After a save refused because the entity changed elsewhere, the store has read the entity again and kept the edits, so the page shows the current data under them, and the next press of Save stores them. An autosaved answer refused the same way says so in its status line, which offers a button that saves it again.
+- One Save button stores every edit of the page. A stored save leads on: to the questions list when the profile is then complete and an opinion question is unanswered, and to the entity's home otherwise. The button's label says which before the save, from the saved data with the draft. A save that fails, one in which the backend refuses a changed name because the entity has been confirmed, one the backend refuses because the entity was changed elsewhere since it was read, and one it refuses because an answer is outside a limit of its question stay on the page: each puts its own sentence into the message region above the button, which is in the document from the start so that the message is announced, and focus returns to the button. A save whose image has no room in what the project's account may store stays on the page in the same way with a sentence of its own, keeps the edits and does not read the answers lock. Any other save that fails first reads the answers lock alone, from the stored settings, unless the refusal itself names the lock: when answers are locked, the page's data is read again and the note that answers can no longer be edited says why in place of the failure, and focus moves to the Return button that replaces Save. Otherwise no load runs again, because a load that reruns after a fault can sign the user out or replace the page, and the page keeps its edits. After a save refused because the entity changed elsewhere, the store has read the entity again and kept the edits, so the page shows the current data under them, and the next press of Save stores them. After a save refused for an answer outside a limit of its question, the message names the question, the questions have been read again so that the fields hold the current limits, and the edits are kept. An autosaved answer refused in either way says so in its status line, which offers a button that saves it again only where the entity changed elsewhere.
 
 Which fields a profile has, and every text that differs between the two entity types, is read from the descriptor of the selected entity's type, or is a text whose key the page builds from that type. Whether a name field is editable is one rule for both types. Both are read from the list of the user's entities, so they are right on the server and before the entity's data is in the store.
 
@@ -27,7 +27,6 @@ Which fields a profile has, and every text that differs between the two entity t
   import { NameChangeRequest } from '#contestant/components/nameChangeRequest/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
-  import { StorageFullError } from '#lib/api/base/storageFullError.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
@@ -81,7 +80,8 @@ Which fields a profile has, and every text that differs between the two entity t
 
   /** What the last save left to say, while it did not lead on to another page: which of the outcomes, and the sentence for it. */
   let saveMessage = $state<
-    { outcome: 'failed' | 'name-refused' | 'changed' | 'storage-full'; text: string } | undefined
+    | { outcome: 'failed' | 'name-refused' | 'changed' | 'answer-outside-limit' | 'storage-full'; text: string }
+    | undefined
   >();
   /** The entity whose changed name the backend has refused. A refusal means that the entity has been confirmed, whatever the list of the user's entities says until it is read again. */
   let nameRefusedFor = $state<Id | undefined>();
@@ -371,9 +371,7 @@ Which fields a profile has, and every text that differs between the two entity t
     status = 'loading';
     saveMessage = undefined;
     // A rejection's message can hold the backend's own text, so it is logged and never shown.
-    let storageFull = false;
     const result = await userData.save().catch((e) => {
-      storageFull = e instanceof StorageFullError;
       log.error(`[Contestant app profile page] Error saving userData: ${e?.message}`);
       return undefined;
     });
@@ -385,21 +383,32 @@ Which fields a profile has, and every text that differs between the two entity t
       goto(getRoute.current(profileSaveTarget(contestantCtx.taskState).route));
       return;
     }
+    // The question a refused answer was given to, which the message names.
+    const outsideLimit =
+      result?.type === 'answerOutsideLimit'
+        ? contestantCtx.dataRoot.questions.find(({ id }) => id === result.questionId)
+        : undefined;
     if (result?.type === 'changed') {
       // The store has read the entity again and kept the edits; the next save is made over the version it read.
       saveMessage = { outcome: 'changed', text: t('contestantApp.common.changedElsewhere') };
+      status = 'idle';
+    } else if (outsideLimit) {
+      saveMessage = {
+        outcome: 'answer-outside-limit',
+        text: t('contestantApp.common.answerOutsideLimit', { question: outsideLimit.name })
+      };
       status = 'idle';
     } else if (result?.type === 'nameRefused') {
       nameRefusedFor = contestantCtx.selectedEntity?.id;
       saveMessage = { outcome: 'name-refused', text: t(`contestantApp.error.nameLocked.${textType}`) };
       await rereadPageData(LOG_LABEL);
       status = 'idle';
-    } else if (storageFull) {
+    } else if (result?.type === 'storageFull') {
       saveMessage = { outcome: 'storage-full', text: t('contestantApp.error.storageFull') };
       status = 'error';
     } else {
-      // The database refuses the write without naming the lock where a row it hides answers with no row, so the lock is asked of the stored settings alone, and the page's data is read again only when answers are locked.
-      await lockedAfterRefusedSave({ refusedByLock: false, logLabel: LOG_LABEL });
+      // The database refuses the write without naming the lock where a row it hides answers with no row, so the lock is then asked of the stored settings alone, and the page's data is read again only when answers are locked.
+      await lockedAfterRefusedSave({ refusedByLock: result?.type === 'answersLocked', logLabel: LOG_LABEL });
       if (contestantCtx.answersLocked) {
         // The note says why the save was not stored, so no failure is said.
         status = 'idle';
@@ -459,7 +468,10 @@ Which fields a profile has, and every text that differs between the two entity t
         ? ({ value }) => autosave.stage(question.id, { value } as LocalizedAnswer)
         : handleQuestionInputChange} />
     {#if longText}
-      <AutosaveStatus status={autosave.status(question.id)} onSaveAgain={() => autosave.saveAgain(question.id)} />
+      <AutosaveStatus
+        status={autosave.status(question.id)}
+        questionName={question.name}
+        onSaveAgain={() => autosave.saveAgain(question.id)} />
     {/if}
   </div>
 {/snippet}

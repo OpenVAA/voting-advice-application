@@ -4,11 +4,12 @@
 
 Deletes a row of a described collection in two steps. `ask()` reads what the delete does: a row that something else depends on alone is not offered for deletion, and `refusal` says why. Otherwise a dialog lists what goes with the row, and asks for the row's name when nominations, answers or accounts do.
 
-Render it outside the row's form, so that the dialog's text field is not one of the form's. The page has the actions `previewDelete` and `delete` of `collectionRowRoute`.
+Render it outside the row's form, so that the dialog's text field is not one of the form's.
 
 ### Properties
 
 - `collection`: the description.
+- `id`: the row.
 - `rowName`: the row's name.
 - `refusal`: why the row is not offered for deletion. Bindable.
 - `onDeleted`: called when the dialog closes after the row was deleted.
@@ -17,23 +18,23 @@ Render it outside the row's form, so that the dialog's text field is not one of 
 
 ```tsx
 <Button text={t('adminApp.collections.editor.delete')} onclick={() => deletion?.ask()} />
-<CollectionDelete bind:this={deletion} collection={ELECTIONS} rowName={name} bind:refusal onDeleted={leave} />
+<CollectionDelete bind:this={deletion} collection={ELECTIONS} id={row.id} rowName={name} bind:refusal onDeleted={leave} />
 ```
 -->
 
 <script lang="ts">
   import { tick } from 'svelte';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { refusalReason } from '#lib/admin/utils/actionRefusal.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import type { DeletionCount, RowDeletion } from '#lib/api/adminWriter.ts';
-  import type { ActionResult } from '$app/forms';
+  import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
   import type { CollectionDeleteProps } from './CollectionDelete.type';
 
-  let { collection, rowName, refusal = $bindable(''), onDeleted }: CollectionDeleteProps = $props();
+  let { collection, id, rowName, refusal = $bindable(''), onDeleted }: CollectionDeleteProps = $props();
 
-  // `t` is a stable reference.
-  const { t } = getAppContext();
+  // `t` and `commands` are stable references.
+  const { t, commands } = getAdminContext();
 
   /** What each count of a delete means, in the order the dialog lists them: a change of something else, or what stands in the delete's way. A grave one makes the dialog ask for the row's name. */
   const COUNTS: Readonly<Record<DeletionCount, { effect: 'changes' | 'blocks'; grave?: true }>> = {
@@ -74,31 +75,33 @@ Render it outside the row's form, so that the dialog's text field is not one of 
   /** Read what the delete does. Answers whether the row may be deleted; `refusal` says why not. */
   async function preview(): Promise<boolean> {
     refusal = '';
-    const result = await postAction('previewDelete', {});
-    if (result?.type !== 'success' || !result.data) {
+    const result = await commands.previewRowDeletion({ collection: collection.name, id });
+    if (result.type !== 'success') {
       refusal = refusalOf(result);
       return false;
     }
-    const counts = result.data.deletion as RowDeletion;
+    const counts = result.data.deletion;
     deletion = counts;
     refusal = textsOf(counts, BLOCKING_COUNTS).join(' ');
     return !refusal;
   }
 
   async function remove(): Promise<string | void> {
-    const result = await postAction('delete', { expected: JSON.stringify(deletion) });
-    if (result?.type === 'success') {
+    const result = await commands.deleteRow({ collection: collection.name, id, expected: $state.snapshot(deletion!) });
+    if (result.type === 'success') {
       deleted = true;
       return;
     }
-    if (result?.type === 'failure' && result.data?.reason === 'changed')
+    if (refusalReason(result) === 'changed')
       return (await preview()) ? t('adminApp.collections.editor.deleteChanged') : refusal;
     return refusalOf(result);
   }
 
   /** Why a delete or its preview was refused. */
-  function refusalOf(result: ActionResult | null): string {
-    const reason = result?.type === 'failure' ? result.data?.reason : undefined;
+  function refusalOf(
+    result: Awaited<ReturnType<AdminCommands['previewRowDeletion'] | AdminCommands['deleteRow']>>
+  ): string {
+    const reason = refusalReason(result);
     if (reason === 'inUse') return t('adminApp.collections.editor.inUse');
     if (reason === 'not-found') return t('adminApp.collections.editor.notFound');
     return t('adminApp.collections.editor.writeFailed');

@@ -1,0 +1,103 @@
+import { describe, expect, it, vi } from 'vitest';
+import { SupabaseSessionWriter } from './supabaseSessionWriter';
+import type { SignInTokenType } from '../../../base/sessionWriter.type';
+import type { SessionClient } from './supabaseSessionWriter';
+
+/** A writer over a client whose auth and function calls are the given fakes. */
+function writerOver(auth: Record<string, unknown>, invoke: unknown = vi.fn()) {
+  return new SupabaseSessionWriter({ auth, functions: { invoke } } as unknown as SessionClient);
+}
+
+/** What the auth client answers for a failed call. */
+function authError(fields: { status?: number; code?: string }) {
+  return { name: 'AuthApiError', message: 'refused', ...fields };
+}
+
+describe('SupabaseSessionWriter', () => {
+  it('ends the session of this browser alone', async () => {
+    const signOut = vi.fn(async () => ({ error: null }));
+    await expect(writerOver({ signOut }).signOut()).resolves.toEqual({ error: null });
+    expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: 'local' });
+  });
+
+  it("answers a failure with the error's name, message and status", async () => {
+    const signInWithPassword = vi.fn(async () => ({
+      error: authError({ status: 429, code: 'over_request_rate_limit' })
+    }));
+    const credentials = { email: 'a@example.com', password: 'secret' };
+    await expect(writerOver({ signInWithPassword }).signInWithPassword(credentials)).resolves.toEqual({
+      error: { name: 'AuthApiError', message: 'refused', status: 429 }
+    });
+    expect(signInWithPassword).toHaveBeenCalledExactlyOnceWith(credentials);
+  });
+
+  describe('isSignedOut', () => {
+    const SESSION = { access_token: 'access', refresh_token: 'refresh', expires_at: 1893456000 };
+
+    it.each([
+      ['true when the client answers no session and no error', { data: { session: null }, error: null }, true],
+      ['false when the client answers a session', { data: { session: SESSION }, error: null }, false],
+      [
+        'false when the client answers an error',
+        { data: { session: null }, error: new Error('The refresh failed.') },
+        false
+      ]
+    ])('is %s', async (_, answer, signedOut) => {
+      await expect(writerOver({ getSession: async () => answer }).isSignedOut()).resolves.toBe(signedOut);
+    });
+
+    it('is false when the read rejects', async () => {
+      const getSession = vi.fn().mockRejectedValue(new Error('network down'));
+      await expect(writerOver({ getSession }).isSignedOut()).resolves.toBe(false);
+    });
+  });
+
+  describe('signInWithToken', () => {
+    async function spend(answer: { data?: unknown; error?: unknown }, type: SignInTokenType = 'magiclink') {
+      const verifyOtp = vi.fn(async () => ({ data: answer.data ?? null, error: answer.error ?? null }));
+      const result = await writerOver({ verifyOtp }).signInWithToken({ token: 'hash', type });
+      expect(verifyOtp).toHaveBeenCalledExactlyOnceWith({ token_hash: 'hash', type });
+      return result;
+    }
+
+    it('tells a verified token that started a session from one that did not', async () => {
+      await expect(spend({ data: { session: {} } })).resolves.toEqual({ signedIn: true, error: null });
+      await expect(spend({ data: { session: null } })).resolves.toEqual({ signedIn: false, error: null });
+    });
+
+    it.each<[string, SignInTokenType, { status: number; code?: string }, boolean]>([
+      ['a 500 with no code of an address change', 'email_change', { status: 500 }, true],
+      ['a 500 with a code', 'email_change', { status: 500, code: 'unexpected_failure' }, false],
+      ['an expired link', 'email_change', { status: 403, code: 'otp_expired' }, false],
+      ['a 500 with no code of a sign-in', 'magiclink', { status: 500 }, false]
+    ])('reads whether the address is taken from %s', async (_, type, failure, addressTaken) => {
+      await expect(spend({ error: authError(failure) }, type)).resolves.toMatchObject({
+        signedIn: false,
+        error: { addressTaken }
+      });
+    });
+  });
+
+  describe('countVisit', () => {
+    const CALL = { serverSecret: 'secret', projectId: 'project-1', timeoutMs: 100 };
+
+    it.each([
+      [{ admitted: true }, true],
+      [{ admitted: false }, false],
+      [null, true]
+    ])('reads the answer %j as %s', async (data, admitted) => {
+      const invoke = vi.fn(async () => ({ data, error: null }));
+      await expect(writerOver({}, invoke).countVisit(CALL)).resolves.toBe(admitted);
+      expect(invoke).toHaveBeenCalledExactlyOnceWith('voter-session', {
+        headers: { 'x-identity-callback-secret': 'secret' },
+        body: { project_id: 'project-1' },
+        timeout: 100
+      });
+    });
+
+    it('throws when the function fails', async () => {
+      const failure = new Error('unreachable');
+      await expect(writerOver({}, async () => ({ data: null, error: failure })).countVisit(CALL)).rejects.toBe(failure);
+    });
+  });
+});

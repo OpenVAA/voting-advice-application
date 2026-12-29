@@ -22,7 +22,6 @@ The words of the apps, searched by what they say or by key. Each text links to t
   import { TEXT_APPS } from '#lib/admin/texts/textRules.ts';
   import { TEXT_TRANSFER } from '#lib/admin/texts/textTransfer.ts';
   import { localeName, projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { refreshAll } from '$app/navigation';
@@ -34,9 +33,9 @@ The words of the apps, searched by what they say or by key. Each text links to t
 
   let { data }: { data: PageData } = $props();
 
-  // `t`, `getRoute` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t`, `getRoute`, `track` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, getRoute, track } = ctx;
+  const { t, getRoute, track, commands } = ctx;
 
   let status = $state.raw({ text: '' });
   let removeDialog = $state<ConfirmDialog | undefined>();
@@ -59,13 +58,13 @@ The words of the apps, searched by what they say or by key. Each text links to t
   }
 
   async function removeUnused(): Promise<string | void> {
-    const result = await postAction('removeUnused', { keys: JSON.stringify(list?.unused ?? []) });
-    if (result?.type === 'success') {
+    const result = await commands.removeUnusedTexts({ keys: [...(list?.unused ?? [])] });
+    if (result.type === 'success') {
       track('adminTexts_saved', { action: 'remove' });
-      status = { text: t('adminApp.texts.unused.removed', { count: Number(result.data?.count) }) };
+      status = { text: t('adminApp.texts.unused.removed', { count: result.data.count }) };
       return refreshAll();
     }
-    return result?.type === 'failure' && result.status === 409
+    return result.type === 'failure' && result.status === 409
       ? t('adminApp.texts.unused.changed')
       : t('adminApp.collections.editor.writeFailed');
   }

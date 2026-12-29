@@ -32,7 +32,6 @@ An official nomination list compared with the project, and the nominations confi
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { Picker } from '#lib/admin/components/picker/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Expander } from '#lib/components/expander/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -48,9 +47,9 @@ An official nomination list compared with the project, and the nominations confi
   import { listLabelsOf, rowNameOf } from '../listLabels';
   import { ROW_STATUSES } from '../officialList.type';
   import { LIST_ACCEPT, readListFile } from '../readListFile';
-  import type { OfficialListMatch, PersonalIdentifierKind } from '@openvaa/app-shared';
+  import type { PersonalIdentifierKind } from '@openvaa/app-shared';
   import type { StatusBannerTone } from '#lib/admin/components/statusBanner/index.ts';
-  import type { ActionResult } from '$app/forms';
+  import type { OfficialListRefusal } from '#lib/api/adminWriter.ts';
   import type { CompareInput } from '../compareList';
   import type {
     ColumnMapping,
@@ -68,9 +67,9 @@ An official nomination list compared with the project, and the nominations confi
 
   let { data, storageKey }: OfficialListProps = $props();
 
-  // `t` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t`, `commands` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t, track } = ctx;
+  const { t, commands, track } = ctx;
 
   /** What is kept for the next list: the headers and the project's names, and nothing of a person. */
   type Remembered = { headers: Record<string, string>; criteria: Array<ListCriterion>; values: ValueChoices };
@@ -142,21 +141,18 @@ An official nomination list compared with the project, and the nominations confi
     for (const kind of PERSONAL_IDENTIFIER_KINDS) {
       if (!criteria.includes(kind)) continue;
       const given = rows.filter(({ identifiers }) => identifiers[kind]);
-      const result = await postAction('match', {
+      const result = await commands.matchIdentifiers({
         kind,
         // An identifier longer than any there is names nobody.
-        values: JSON.stringify(
-          given.map(({ identifiers }) => identifiers[kind]!.slice(0, OFFICIAL_LIST_MAX_VALUE_LENGTH))
-        )
+        values: given.map(({ identifiers }) => identifiers[kind]!.slice(0, OFFICIAL_LIST_MAX_VALUE_LENGTH))
       });
-      if (result?.type !== 'success' || !result.data) {
+      if (result.type !== 'success') {
         busy = undefined;
         notice = { tone: 'error', text: t('adminApp.officialList.compareFailed') };
         return;
       }
-      const match = result.data as unknown as OfficialListMatch;
-      matches[kind] = new Map(match.matches.map(({ index, ids }) => [given[index].index, ids]));
-      unidentified[kind] = new Set(match.unidentified);
+      matches[kind] = new Map(result.data.matches.map(({ index, ids }) => [given[index].index, ids]));
+      unidentified[kind] = new Set(result.data.unidentified);
     }
     // The first row of a file without a header is a person's.
     if (isHeaderRow(table.header)) {
@@ -222,10 +218,9 @@ An official nomination list compared with the project, and the nominations confi
     });
   }
 
-  function refusalText(result: ActionResult | null, name: string | undefined): string {
-    const reason = result?.type === 'failure' ? result.data?.reason : undefined;
-    if (typeof reason !== 'string' || !name) return t('adminApp.officialList.writeFailed');
-    return t('adminApp.officialList.writeRefused', { name, reason: t(nominationRefusalKey({ reason })) });
+  function refusalText(reason: OfficialListRefusal | undefined, name: string | undefined): string {
+    if (!reason || !name) return t('adminApp.officialList.writeFailed');
+    return t('adminApp.officialList.writeRefused', { name, reason: t(nominationRefusalKey(reason)) });
   }
 
   /**
@@ -242,16 +237,16 @@ An official nomination list compared with the project, and the nominations confi
     const created: Record<number, RowChoice> = {};
     for (let start = 0; start < changes.length && !refusal; start += OFFICIAL_LIST_MAX_CHANGES) {
       const batch = changes.slice(start, start + OFFICIAL_LIST_MAX_CHANGES);
-      const result = await postAction('apply', { changes: JSON.stringify(batch.map(({ change }) => change)) });
-      if (result?.type === 'success' && result.data) {
+      const result = await commands.applyOfficialList({ changes: batch.map(({ change }) => change) });
+      if (result.type === 'success') {
         written += batch.length;
-        const ids = result.data.created as Array<string>;
+        const { created: ids } = result.data;
         batch
           .filter(({ change }) => change.action === 'create')
           .forEach(({ index }, place) => (created[index!] = { candidateId: ids[place] }));
       } else {
-        const place = result?.type === 'failure' ? Number(result.data?.index) : NaN;
-        refusal = refusalText(result, batch[place]?.name);
+        const refused = result.type === 'failure' && result.data.type === 'refused' ? result.data : undefined;
+        refusal = refusalText(refused?.reason, refused && batch[refused.index]?.name);
       }
     }
     if (written) track('adminOfficialList_saved', { written });

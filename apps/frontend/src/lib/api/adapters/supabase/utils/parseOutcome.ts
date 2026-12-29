@@ -1,6 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import type { z } from 'zod';
-import type { ParseIssue, ParseOutcome, ParseSource } from './parseOutcome.type';
+import type { ParseIssue } from '#lib/api/base/parseIssue.type.ts';
+import type { ParseOutcome, ParseSource } from './parseOutcome.type';
 
 /**
  * The message a partial-preserve failure reports under when the caller names none of its own.
@@ -41,7 +42,7 @@ export function parseMalformed<TValue>(issues: Array<ParseIssue>, value?: TValue
 /**
  * Reduce a zod error to what is safe to log.
  *
- * Each issue keeps its dotted path. An `unrecognized_keys` issue also keeps its `keys` array, the only place an unrecognised top-level key names itself, because zod reports that issue at the empty path.
+ * Each issue keeps its dotted path. An `unrecognized_keys` issue also keeps its `keys` array: zod reports an unrecognised key at the path of its containing object, which is empty for a top-level key, so only `keys` names it, and zod batches every unrecognised key of one object into one issue.
  * @param error - The zod error from a failed `safeParse`.
  * @returns One `ParseIssue` per zod issue, in zod's own order.
  */

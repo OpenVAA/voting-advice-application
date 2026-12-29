@@ -11,6 +11,7 @@
 import { log } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { createSessionWriter } from '#lib/api/sessionWriter.ts';
 import { getUserData } from '#lib/auth/index.ts';
 import { announceLogout } from '#lib/auth/logoutAnnouncement.ts';
 import { discardContestantDrafts } from '#lib/contexts/contestant/contestantDrafts.ts';
@@ -39,8 +40,7 @@ export async function load({ data, fetch, parent }) {
   const userData = browser ? await getUserData(source, { parent }) : data.user;
 
   if (!userData) {
-    const sessionGone = await createDataWriter(source).isSessionGone();
-    if (sessionGone)
+    if (await createSessionWriter({ client: supabaseClient }).isSignedOut())
       return redirect(
         307,
         buildRoute({
@@ -70,7 +70,7 @@ export async function load({ data, fetch, parent }) {
    */
   async function handleError(code: LoginError): Promise<never> {
     // The logout writer comes from the factory on the SAME client the load itself used, rather than re-configuring a shared one mid-error-path.
-    // Its `logout` and `isSessionGone` read no project, so a request that names none builds it session-only.
+    // Its `logout` reads no project, so a request that names none builds it session-only.
     const dataWriter = createDataWriter({ fetch, client: supabaseClient, projectId: projectId ?? null });
     if (browser) announceLogout('start');
     const signedOut = await dataWriter.logout().then(
@@ -82,7 +82,8 @@ export async function load({ data, fetch, parent }) {
     );
     if (browser) announceLogout('end');
     // Asked in the browser alone. There the writer's sign-out calls the logout endpoint first, whose server client clears the cookies when the auth service's answer is what failed, and the tab's client reads them gone. The universal client on the server writes no cookies, so after its own failed sign-out it answers no session while the browser still holds one, and a redirect would come straight back.
-    const sessionEnded = signedOut || (browser && (await dataWriter.isSessionGone()));
+    const sessionEnded =
+      signedOut || (browser && (await createSessionWriter({ client: supabaseClient }).isSignedOut()));
     if (!sessionEnded) error(503, t('error.default'));
     // Removed here rather than by a subscriber: this load can run before the Admin App's layout has mounted, on a link from a page with no subscriber, and the client reports no sign-out that failed. The server cannot reach the browser's storage.
     if (browser) discardContestantDrafts();

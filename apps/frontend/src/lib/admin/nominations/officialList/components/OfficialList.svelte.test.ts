@@ -5,6 +5,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { OfficialListData } from '@openvaa/app-shared';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -13,13 +14,14 @@ function t(key: string, params?: Record<string, unknown>): string {
 
 const mocks = vi.hoisted(() => ({
   track: vi.fn(),
-  postAction: vi.fn(),
+  runCommand: vi.fn(),
   refreshAll: vi.fn(async () => undefined),
   navigationGuards: [] as Array<(navigation: unknown) => void>
 }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en', track: vi.fn() }) }));
 vi.mock('#lib/contexts/admin/index.ts', () => ({
   getAdminContext: () => ({
+    commands: fakeAdminCommands(mocks.runCommand),
     t,
     locale: 'en',
     track: mocks.track,
@@ -30,7 +32,6 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t, darkMode: false, locale: 'en', locales: ['en'] })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({ getLayoutContext: () => ({}) }));
-vi.mock('#lib/admin/utils/postAction.ts', () => ({ postAction: mocks.postAction }));
 vi.mock('$app/env', async (original) => ({ ...(await original<object>()), browser: true }));
 vi.mock('$app/navigation', () => ({
   beforeNavigate: (guard: (navigation: unknown) => void) => mocks.navigationGuards.push(guard),
@@ -82,8 +83,8 @@ beforeEach(() => {
   props.data = DATA;
   mocks.navigationGuards.length = 0;
   mocks.refreshAll.mockReset();
-  mocks.postAction.mockReset();
-  mocks.postAction.mockResolvedValueOnce({
+  mocks.runCommand.mockReset();
+  mocks.runCommand.mockResolvedValueOnce({
     type: 'success',
     data: {
       type: 'matched',
@@ -159,10 +160,10 @@ function choose(select: HTMLElement, value: string): Promise<void> {
 describe('OfficialList', () => {
   it('compares once asked, and writes the rows only after the confirmation', async () => {
     await upload(CSV);
-    expect(mocks.postAction).not.toHaveBeenCalled();
+    expect(mocks.runCommand).not.toHaveBeenCalled();
     await press(byTestId('admin-list-compare'));
-    expect(mocks.postAction.mock.calls).toEqual([
-      ['match', { kind: 'other', values: '["010190-901A","020290-902B"]' }]
+    expect(mocks.runCommand.mock.calls).toEqual([
+      ['matchIdentifiers', { kind: 'other', values: ['010190-901A', '020290-902B'] }]
     ]);
     const section = byTestId('admin-list-section-confirmable');
     expect(section.querySelectorAll('[data-testid="admin-list-row"]')).toHaveLength(2);
@@ -170,21 +171,21 @@ describe('OfficialList', () => {
     await expectNoAxeViolations(document.body);
 
     await press(byTestId('admin-list-write', section));
-    expect(mocks.postAction).toHaveBeenCalledTimes(1);
+    expect(mocks.runCommand).toHaveBeenCalledTimes(1);
 
-    mocks.postAction.mockResolvedValueOnce({ type: 'failure', data: { type: 'refused', index: 1, reason: 'changed' } });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'failure', data: { type: 'refused', index: 1, reason: 'changed' } });
     const dialog = openDialog();
     const confirm = [...dialog.querySelectorAll('button')].find(({ textContent }) =>
       textContent.includes('actions.confirm{')
     )!;
     await press(confirm);
-    expect(mocks.postAction.mock.calls[1]).toEqual([
-      'apply',
+    expect(mocks.runCommand.mock.calls[1]).toEqual([
+      'applyOfficialList',
       {
-        changes: JSON.stringify([
+        changes: [
           { action: 'confirm', id: 'n-ann', version: 'v1' },
           { action: 'confirm', id: 'n-bo', version: 'v1' }
-        ])
+        ]
       }
     ]);
     expect(dialog.textContent).toContain('"name":"Bo Oak","reason":"adminApp.nominations.refusals.changed"');
@@ -259,8 +260,8 @@ describe('OfficialList', () => {
     );
     expect(document.activeElement).toBe(byTestId('admin-list-summary').parentElement);
 
-    mocks.postAction.mockReset();
-    mocks.postAction.mockResolvedValueOnce({ type: 'success', data: { type: 'applied', written: 1, created: [] } });
+    mocks.runCommand.mockReset();
+    mocks.runCommand.mockResolvedValueOnce({ type: 'success', data: { type: 'applied', written: 1, created: [] } });
     mocks.refreshAll.mockImplementationOnce(async () => {
       props.data = dataOf([nominated('ann', 'Ann', true)]);
     });
@@ -321,8 +322,8 @@ describe('OfficialList', () => {
       await press(byTestId('admin-list-pick'));
       await press(byTestId('admin-list-create'));
     }
-    mocks.postAction.mockReset();
-    mocks.postAction.mockResolvedValueOnce({
+    mocks.runCommand.mockReset();
+    mocks.runCommand.mockResolvedValueOnce({
       type: 'success',
       data: { type: 'applied', written: 2, created: ['x', 'y'] }
     });
@@ -345,8 +346,8 @@ describe('OfficialList', () => {
   it('stops at the first refused batch, and says how many rows were saved before it', async () => {
     const people = Array.from({ length: 501 }, (_, index) => `p${index}`);
     props.data = dataOf(people.map((id) => nominated(id, id, false)));
-    mocks.postAction.mockReset();
-    mocks.postAction
+    mocks.runCommand.mockReset();
+    mocks.runCommand
       .mockResolvedValueOnce({
         type: 'success',
         data: { type: 'matched', matches: people.map((id, index) => ({ index, ids: [id] })), unidentified: [] }
@@ -357,8 +358,8 @@ describe('OfficialList', () => {
     await press(byTestId('admin-list-compare'));
     await press(byTestId('admin-list-write'));
     await press(byTestId('admin-list-write-confirm'));
-    const sent = mocks.postAction.mock.calls.filter(([action]) => action === 'apply');
-    expect(sent.map(([, { changes }]) => JSON.parse(changes).length)).toEqual([500, 1]);
+    const sent = mocks.runCommand.mock.calls.filter(([name]) => name === 'applyOfficialList');
+    expect(sent.map(([, { changes }]) => changes.length)).toEqual([500, 1]);
     const notice = byTestId('admin-list-notice').textContent;
     expect(notice).toContain('adminApp.officialList.partlyWritten{"count":500');
     expect(notice).toContain('p500 Oak');
@@ -369,7 +370,7 @@ describe('OfficialList', () => {
     await upload('Party\r\nRed\r\n');
     expect(byTestId('admin-list-problem').textContent).toBe('adminApp.officialList.mapping.problems.people');
     await press(byTestId('admin-list-compare'));
-    expect(mocks.postAction).not.toHaveBeenCalled();
+    expect(mocks.runCommand).not.toHaveBeenCalled();
   });
 
   it('says why a file cannot be read', async () => {

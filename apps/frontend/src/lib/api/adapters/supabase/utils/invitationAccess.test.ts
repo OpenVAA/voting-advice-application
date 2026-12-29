@@ -7,11 +7,25 @@ import {
   parsePasswordRecoveryRequest,
   parseSignInLinkRequest
 } from './invitationAccess';
+import type { GrantClaim, StoredGrantClaim } from '#lib/auth/roles.ts';
 
 const SECRET = 'value-that-must-not-be-in-the-message';
 
-const projectEditor = { scope: 'project', target_type: null, target_id: 'proj-1', role: 'editor' };
-const candidateEditor = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'editor' };
+const projectEditor: StoredGrantClaim = { scope: 'project', target_type: null, target_id: 'proj-1', role: 'editor' };
+const candidateEditor: StoredGrantClaim = {
+  scope: 'entity',
+  target_type: 'candidate',
+  target_id: 'cand-1',
+  role: 'editor'
+};
+
+const claimedProjectEditor: GrantClaim = { scope: 'project', targetType: null, targetId: 'proj-1', role: 'editor' };
+const claimedCandidateEditor: GrantClaim = {
+  scope: 'entity',
+  targetType: 'candidate',
+  targetId: 'cand-1',
+  role: 'editor'
+};
 
 /** The message of what `run` throws. */
 function messageOf(run: () => unknown): string {
@@ -31,8 +45,8 @@ describe('parseInvitationClaim', () => {
     });
 
     expect(claim).toStrictEqual({
-      claimed: [projectEditor],
-      skipped: [{ ...candidateEditor, reason: 'candidate_has_editor' }]
+      claimed: [claimedProjectEditor],
+      skipped: [{ ...claimedCandidateEditor, reason: 'candidate_has_editor' }]
     });
   });
 
@@ -68,8 +82,8 @@ describe('parseInvitationClaim', () => {
       skipped: [{ ...candidateEditor, reason: 'some-other-reason' }]
     });
 
-    expect(claim.claimed).toEqual([projectEditor]);
-    expect(claim.skipped).toEqual([{ ...candidateEditor, reason: 'other' }]);
+    expect(claim.claimed).toEqual([claimedProjectEditor]);
+    expect(claim.skipped).toEqual([{ ...claimedCandidateEditor, reason: 'other' }]);
   });
 
   it.each([
@@ -83,6 +97,15 @@ describe('parseInvitationClaim', () => {
         skipped: [{ ...candidateEditor, reason }]
       })
     ).toThrow(/^The answer of claim_invitations did not match its schema at: skipped\.0\.reason$/);
+  });
+
+  it.each([
+    ['scope', { ...projectEditor, scope: 'galaxy' }],
+    ['role', { ...projectEditor, role: 'owner' }]
+  ])('throws for a grant with a %s the app does not know', (member, grant) => {
+    expect(() => parseInvitationClaim({ claimed: [grant], skipped: [] })).toThrow(
+      new RegExp(`^The answer of claim_invitations did not match its schema at: claimed\\.0\\.${member}$`)
+    );
   });
 
   it('throws for an answer without the promises left open', () => {

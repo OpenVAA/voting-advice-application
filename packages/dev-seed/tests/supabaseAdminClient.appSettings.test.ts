@@ -1,7 +1,7 @@
 /**
  * SupabaseAdminClient.updateAppSettings unit tests.
  *
- * The method deep-merges a partial settings object into the project's row with the `merge_jsonb_column` RPC, and replaces a `SETTINGS_REPLACED_WHOLE` member whole by first merging `null` at its path. These tests hold the RPC calls it makes.
+ * The method deep-merges a partial settings object into the project's row with the `merge_jsonb_column` RPC, and asks it to replace the `SETTINGS_REPLACED_WHOLE` members whole. These tests hold the RPC call it makes.
  *
  * Pure I/O contract: `@supabase/supabase-js` is mocked and no database is contacted.
  */
@@ -41,28 +41,13 @@ vi.mock('@supabase/supabase-js', () => ({
   })
 }));
 
-function mergeCall(partialData: Record<string, unknown>): [string, Record<string, unknown>] {
-  return [
-    'merge_jsonb_column',
-    { p_table_name: 'app_settings', p_column_name: 'settings', p_row_id: ROW_ID, p_partial_data: partialData }
-  ];
-}
-
 describe('SupabaseAdminClient.updateAppSettings', () => {
   beforeEach(() => {
     mockState.rpcResults = [];
     mockState.rpcCalls = [];
   });
 
-  it('merges a payload that names no member replaced whole in one call', async () => {
-    const settings = { contestantApp: { questions: { hideVideo: true } }, results: { showFeedbackPopup: 3 } };
-
-    await new SupabaseAdminClient('http://localhost', 'key', PROJECT_ID).updateAppSettings(settings);
-
-    expect(mockState.rpcCalls).toEqual([mergeCall(settings)]);
-  });
-
-  it('clears contestantApp.servedEntityTypes before merging a payload that names it', async () => {
+  it('merges the payload in one call that names the members replaced whole', async () => {
     const settings = {
       contestantApp: { servedEntityTypes: { organization: { registrationModes: ['email'] } } },
       access: { contestantEditing: 'open' }
@@ -71,27 +56,24 @@ describe('SupabaseAdminClient.updateAppSettings', () => {
     await new SupabaseAdminClient('http://localhost', 'key', PROJECT_ID).updateAppSettings(settings);
 
     expect(mockState.rpcCalls).toEqual([
-      mergeCall({ contestantApp: { servedEntityTypes: null } }),
-      mergeCall(settings)
+      [
+        'merge_jsonb_column',
+        {
+          p_table_name: 'app_settings',
+          p_column_name: 'settings',
+          p_row_id: ROW_ID,
+          p_partial_data: settings,
+          p_replaced_paths: ['contestantApp.servedEntityTypes']
+        }
+      ]
     ]);
   });
 
-  it('treats an undefined member as not named', async () => {
-    const settings = { contestantApp: { servedEntityTypes: undefined } };
-
-    await new SupabaseAdminClient('http://localhost', 'key', PROJECT_ID).updateAppSettings(settings);
-
-    expect(mockState.rpcCalls).toEqual([mergeCall(settings)]);
-  });
-
-  it('stops before the merge when clearing the member fails', async () => {
+  it('throws when the merge is refused', async () => {
     mockState.rpcResults = [{ data: null, error: { message: 'denied' } }];
 
     await expect(
-      new SupabaseAdminClient('http://localhost', 'key', PROJECT_ID).updateAppSettings({
-        contestantApp: { servedEntityTypes: { candidate: { registrationModes: [] } } }
-      })
+      new SupabaseAdminClient('http://localhost', 'key', PROJECT_ID).updateAppSettings({ access: {} })
     ).rejects.toThrow('updateAppSettings: merge failed: denied');
-    expect(mockState.rpcCalls).toHaveLength(1);
   });
 });

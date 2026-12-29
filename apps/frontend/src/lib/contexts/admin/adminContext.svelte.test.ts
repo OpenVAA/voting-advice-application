@@ -111,7 +111,6 @@ vi.mock('#lib/auth/logoutAnnouncement.ts', () => ({
   listenForLogoutAnnouncements: () => announcementBox.listen()
 }));
 
-vi.mock('../utils/prepareAdminWriter', () => ({ prepareAdminWriter: () => ({}) }));
 const { writerCalls } = vi.hoisted(() => ({ writerCalls: new Array<{ call: string; options: unknown }>() }));
 
 // The real `prepareDataWriter` runs, so the project it reads from the page is the one the writer is built for; the writer itself is a fake.

@@ -1,8 +1,8 @@
 import type { CustomizationValidationIssue } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
-import type { SubmitFunction } from '$app/forms';
 import type { BrandingFontSummary } from '../brandingAction.type';
+import type { BrandingSend } from '../brandingSend';
 
 export type FontFormProps = SvelteHTMLElements['form'] & {
   /**
@@ -14,7 +14,7 @@ export type FontFormProps = SvelteHTMLElements['form'] & {
    */
   pending: boolean;
   /**
-   * The version of the settings row the form was loaded on, posted as `expectedVersion`. `null` when the project has no row.
+   * The version of the settings row the form was loaded on, sent as `expectedVersion`. `null` when the project has no row.
    */
   version: string | null;
   /**
@@ -30,7 +30,7 @@ export type FontFormProps = SvelteHTMLElements['form'] & {
    */
   issues?: ReadonlyArray<CustomizationValidationIssue>;
   /**
-   * The enhance callback of the form.
+   * How the form calls its Command.
    */
-  submit: SubmitFunction;
+  send: BrandingSend;
 };

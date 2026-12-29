@@ -11,6 +11,7 @@ import {
   editedDocument,
   IMPORT_LOCALES,
   importFixture,
+  NEW_SHORT_NAME,
   relabelAnswered,
   unknownElection
 } from '#lib/admin/questions/import/fixtures/importFiles.ts';
@@ -71,15 +72,15 @@ function planOf(
   });
 }
 
-/** Rename the third question, an update needing no confirmation. */
-function renameThird(doc: EditableDocument): void {
-  doc.questions[2].name = { ...doc.questions[2].name, en: 'Renamed third' };
+/** Change the short name of the third question, an update needing no confirmation. */
+function shortenThird(doc: EditableDocument): void {
+  doc.questions[2].short_name = NEW_SHORT_NAME;
 }
 
 function everySection(doc: EditableDocument): void {
   unknownElection(doc);
   relabelAnswered(doc);
-  renameThird(doc);
+  shortenThird(doc);
   addQuestion(doc);
 }
 
@@ -268,7 +269,7 @@ describe('ImportPreview', () => {
   });
 
   it('states the pending server check and names an updated question category', () => {
-    const plan = planOf(renameThird);
+    const plan = planOf(shortenThird);
     const target = render({
       plan,
       serverCheckPending: true,

@@ -178,7 +178,7 @@
       "update": "Uppdatera ({count})",
       "unchanged": "Oförändrade ({count})",
       "errorsIntro": "Inget kan importeras förrän de här är åtgärdade. Åtgärda dem i filen och välj den sedan igen.",
-      "confirmIntro": "De här frågorna har svar, och importen ändrar vad svaren betyder. Ändringarna visas vid varje fråga."
+      "confirmIntro": "De här frågorna och kategorierna har svar, och importen ändrar vad svaren betyder. Ändringarna visas vid var och en."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -314,9 +314,9 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Importera ändringarna i de besvarade frågorna",
-            "count=1": "Importera ändringarna i 1 besvarad fråga",
-            "count=*": "Importera ändringarna i {count} besvarade frågor"
+            "count=0": "Importera ändringarna i de frågor och kategorier som har svar",
+            "count=1": "Importera ändringarna i 1 fråga eller kategori som har svar",
+            "count=*": "Importera ändringarna i {count} frågor och kategorier som har svar"
           }
         }
       ],
@@ -334,9 +334,10 @@
           }
         }
       ],
-      "reasonConfirm": "Kryssa först i bekräftelsen för de besvarade frågorna.",
+      "reasonConfirm": "Kryssa först i bekräftelsen för frågorna och kategorierna som har svar.",
       "recheck": "Kontrollera filen igen",
       "refusedAnswers": "Inget importerades: en ändring skulle göra redan givna svar ogiltiga. Kontrollera filen igen för att se vilka rader.",
+      "refusedIncomplete": "Inget importerades: en publicerad fråga eller kategori skulle sakna en översättning eller ett svarsalternativ som väljarna behöver.",
       "refusedInvalid": "Inget importerades: databasen avvisade en frågas svarsalternativ, gränser eller kategori. Kontrollera filen igen för att se vilka rader.",
       "failed": "Inget importerades på grund av ett fel. Försök igen."
     },
@@ -432,6 +433,7 @@
       "clear_required": "{field} kan inte rensas: fältet är obligatoriskt.",
       "clear_not_allowed": "{field} kan inte rensas genom en import.",
       "not_ready": "Kan inte publiceras vid importen. Inte klar: {reasons}. Lämna utkastcellen tom för att importera den som utkast.",
+      "published_incomplete": "Redan publicerad, så den kan bara importeras när den är komplett: {reasons}.",
       "refused_answers": "Ändringen skulle göra redan givna svar ogiltiga. Behåll de besvarade svarsalternativen, sätt gränser som svaren ryms inom, eller behåll typen.",
       "unknown": "Det här värdet kan inte importeras.",
       "near_clear_token": "Den här cellen är nästan rensningsmarkören {token}. Skriv exakt {token} för att ta bort det sparade värdet, eller skriv annan text.",

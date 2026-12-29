@@ -16,7 +16,7 @@ describe('defineCollectionTransfer', () => {
   });
 
   it('throws for a collection of the format without a description', () => {
-    expect(() => defineCollectionTransfer({ format: SAMPLE_FORMAT, collections: [], fileSlug: 'samples' })).toThrow(
+    expect(() => defineCollectionTransfer({ format: SAMPLE_FORMAT, collections: [], fileSlug: 'project' })).toThrow(
       'no description of alliances'
     );
   });

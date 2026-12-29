@@ -7,12 +7,12 @@ The form of one text of the apps: an `EditorForm` with a field per language of t
 - **Shipped text:** a field whose text is not the shipped one shows the shipped one and a button that returns to it.
 - **Another language's text:** a field without a text of its own, whose readers see the project's text in another language, says in which.
 - **Rules:** the parameters the app fills in are listed first. A stored text that breaks a rule says so at its field.
-- **Two admins:** a save of a text that somebody else has changed since says so, as `EditorForm` does. Only the languages the admin edited are posted, so saving again leaves the others as they are now.
+- **Two admins:** a save of a text that somebody else has changed since says so, as `EditorForm` does. Only the languages the admin edited are sent, so saving again leaves the others as they are now.
 
 ### Properties
 
 - `data`: what the page's load answered, of a text that the apps have.
-- `form`: what the page's `save` action last answered.
+- `form`: what the last save answered.
 - `cancelHref`: where Cancel goes.
 -->
 
@@ -22,7 +22,7 @@ The form of one text of the apps: an `EditorForm` with a field per language of t
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { localeNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { projectTextOf } from '#lib/i18n/projectText.ts';
   import { TEXT_PROBLEM_LABELS } from '../textLabels';
   import { parametersOf, textProblems } from '../textRules';
@@ -32,9 +32,9 @@ The form of one text of the apps: an `EditorForm` with a field per language of t
 
   let { data, form, cancelHref }: TextFormProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t } = ctx;
+  // `t` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, commands } = ctx;
   const uid = $props.id();
 
   const LOCALE_CODES = projectLocales();
@@ -45,10 +45,8 @@ The form of one text of the apps: an `EditorForm` with a field per language of t
     Object.fromEntries(LOCALE_CODES.map((code): [string, string] => [code, own[code] ?? shippedIn(code)]))
   );
   let values = $state<Record<string, string>>({ ...initial });
-  /** What a save posts: only the languages edited, so that it leaves those that somebody else changed. */
+  /** What a save sends: only the languages edited, so that it leaves those that somebody else changed. */
   const edited = $derived(Object.fromEntries(Object.entries(values).filter(([code, text]) => text !== initial[code])));
-
-  let editor = $state<EditorForm | undefined>();
 
   const names = $derived(localeNames(LOCALE_CODES, ctx.locale));
   const conflict = $derived(form?.type === 'changed' && form.version !== data.version ? form.version : undefined);
@@ -120,26 +118,24 @@ The form of one text of the apps: an `EditorForm` with a field per language of t
   async function useShipped(code: string): Promise<void> {
     values[code] = shippedIn(code);
     await tick();
-    void editor?.refresh();
     document.getElementById(fieldId(code))?.focus();
   }
 </script>
 
-<!-- bind: keep — editor is a $state single ref; compared again when a field returns to the shipped text -->
 <EditorForm
-  bind:this={editor}
   testIdPrefix="admin-text"
   submitLabel={t(conflict ? 'adminApp.collections.editor.saveAgain' : 'adminApp.collections.editor.save')}
   {cancelHref}
   version={conflict ?? data.version}
   conflict={conflict !== undefined}
   editsOnly
+  edits={edited}
+  save={(_fields, { version }) => commands.saveText({ key: data.key, values: edited, expectedVersion: version })}
   saved={form?.type === 'saved'}
   errors={summaryItems}
   refusal={form?.type === 'error' ? t('adminApp.collections.editor.writeFailed') : undefined}
   reply={form}
   status={form?.type === 'saved' ? { message: t('adminApp.collections.editor.saved'), key: form } : undefined}>
-  <input type="hidden" name="values" value={JSON.stringify(edited)} />
   <div class="gap-lg flex flex-col">
     {#if parameters.length > 0}
       <p data-testid="admin-text-parameters">

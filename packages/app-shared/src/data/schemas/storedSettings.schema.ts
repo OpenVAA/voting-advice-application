@@ -64,7 +64,8 @@ const ServedEntityTypesSchema = z
     candidate: ServedEntityTypeSchema.optional(),
     organization: ServedEntityTypeSchema.optional()
   })
-  .refine((served) => Object.keys(served).length > 0, { message: 'At least one entity type must be served' });
+  .refine((served) => Object.keys(served).length > 0, { message: 'At least one entity type must be served' })
+  .meta({ minProperties: 1 });
 
 /**
  * The stored shape of the `app_settings.settings` JSONB column.

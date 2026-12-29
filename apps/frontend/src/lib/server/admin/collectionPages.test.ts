@@ -3,6 +3,7 @@
  */
 import { log } from '@openvaa/app-shared';
 import { describe, expect, it, vi } from 'vitest';
+import { readCollectionForm } from '#lib/admin/collections/collectionForm.ts';
 import {
   fakeWriter,
   NORTH,
@@ -24,19 +25,18 @@ import {
   previewDelete,
   saveRow
 } from './collectionPages';
+import type { AdminCollection } from '#lib/admin/collections/collectionDescription.ts';
 
 const LOCALES = ['en', 'fi'];
 const ADMITTED = { admitted: true, permissions: null };
 const NO_PARAMS = new URLSearchParams();
 
-function formOf(fields: Record<string, string>): FormData {
+/** What the browser reads of an editor's inputs. */
+function valuesOf(fields: Record<string, string>, collection: AdminCollection = SAMPLES) {
   const form = new FormData();
   for (const [name, value] of Object.entries(fields)) form.set(name, value);
-  return form;
+  return readCollectionForm(collection, form, LOCALES);
 }
-
-/** The form of a delete made as it was shown. */
-const EXPECTED = formOf({ expected: JSON.stringify(SAMPLE_DELETION) });
 
 const VALID = { 'name.en': 'Oak', status: 'open' };
 
@@ -81,7 +81,7 @@ describe('loadCollectionEditor', () => {
 describe('createRow', () => {
   it('creates the row and answers its id', async () => {
     const writer = fakeWriter();
-    expect(await createRow(SAMPLES, writer, formOf(VALID), LOCALES)).toEqual({
+    expect(await createRow(SAMPLES, writer, valuesOf(VALID), LOCALES)).toEqual({
       type: 'created',
       id: 'new',
       code: null
@@ -94,7 +94,7 @@ describe('createRow', () => {
 
   it('writes nothing for a form with errors', async () => {
     const writer = fakeWriter();
-    expect(await createRow(SAMPLES, writer, formOf({}), LOCALES)).toMatchObject({
+    expect(await createRow(SAMPLES, writer, valuesOf({}), LOCALES)).toMatchObject({
       status: 422,
       data: { type: 'invalid', errors: [{ field: 'name' }, { field: 'status' }] }
     });
@@ -104,12 +104,12 @@ describe('createRow', () => {
   it('draws a generated external id again once, and reports a given one that is taken', async () => {
     const writer = fakeWriter();
     writer.createCollectionRow.mockResolvedValueOnce({ type: 'duplicate' });
-    expect(await createRow(SAMPLES, writer, formOf(VALID), LOCALES)).toMatchObject({ type: 'created' });
+    expect(await createRow(SAMPLES, writer, valuesOf(VALID), LOCALES)).toMatchObject({ type: 'created' });
     const [first, second] = writer.createCollectionRow.mock.calls.map(([, columns]) => columns.external_id);
     expect(first).not.toBe(second);
 
     writer.createCollectionRow.mockResolvedValueOnce({ type: 'duplicate' });
-    expect(await createRow(SAMPLES, writer, formOf({ ...VALID, external_id: 'mine' }), LOCALES)).toMatchObject({
+    expect(await createRow(SAMPLES, writer, valuesOf({ ...VALID, external_id: 'mine' }), LOCALES)).toMatchObject({
       status: 422,
       data: {
         errors: [{ field: 'external_id', code: 'duplicateExternalId' }],
@@ -125,39 +125,44 @@ describe('createRow', () => {
   ] as const)('answers a %s write with %i', async (type, status) => {
     const writer = fakeWriter();
     writer.createCollectionRow.mockResolvedValue({ type });
-    expect(await createRow(SAMPLES, writer, formOf(VALID), LOCALES)).toMatchObject({ status });
+    expect(await createRow(SAMPLES, writer, valuesOf(VALID), LOCALES)).toMatchObject({ status });
   });
 });
 
 describe('saveRow', () => {
-  const same = { 'name.en': 'Alder', status: 'closed', expectedVersion: VERSION_2 };
+  const same = { 'name.en': 'Alder', status: 'closed' };
+
+  function edit(fields: Record<string, string>, expectedVersion = VERSION_2) {
+    return { id: ROW_2, expectedVersion, values: valuesOf(fields) };
+  }
 
   it('writes only the changed columns over the version the form was loaded with', async () => {
     const writer = fakeWriter();
-    const form = formOf({ ...same, seats: '4' });
-    expect(await saveRow(SAMPLES, writer, form, ROW_2, LOCALES)).toEqual({ type: 'saved', version: VERSION_2 });
+    expect(await saveRow(SAMPLES, writer, edit({ ...same, seats: '4' }), LOCALES)).toEqual({
+      type: 'saved',
+      version: VERSION_2
+    });
     expect(writer.saveCollectionRow).toHaveBeenCalledWith('alliances', ROW_2, { seats: 4 }, VERSION_2, {});
   });
 
   it('writes nothing when nothing changed', async () => {
     const writer = fakeWriter();
-    expect(await saveRow(SAMPLES, writer, formOf(same), ROW_2, LOCALES)).toMatchObject({ type: 'saved' });
+    expect(await saveRow(SAMPLES, writer, edit(same), LOCALES)).toMatchObject({ type: 'saved' });
     expect(writer.saveCollectionRow).not.toHaveBeenCalled();
   });
 
   it('refuses a stale version, whether read or told by the database, with the row as it now is', async () => {
     const writer = fakeWriter();
-    const stale = formOf({ ...same, seats: '4', expectedVersion: VERSION_1 });
+    const stale = edit({ ...same, seats: '4' }, VERSION_1);
     const answer = { status: 409, data: { type: 'changed', current: { id: ROW_2 } } };
-    expect(await saveRow(SAMPLES, writer, stale, ROW_2, LOCALES)).toMatchObject(answer);
+    expect(await saveRow(SAMPLES, writer, stale, LOCALES)).toMatchObject(answer);
     expect(writer.saveCollectionRow).not.toHaveBeenCalled();
     writer.saveCollectionRow.mockResolvedValue({ type: 'changed' });
-    expect(await saveRow(SAMPLES, writer, formOf({ ...same, seats: '4' }), ROW_2, LOCALES)).toMatchObject(answer);
+    expect(await saveRow(SAMPLES, writer, edit({ ...same, seats: '4' }), LOCALES)).toMatchObject(answer);
   });
 
-  it('refuses a form without a version and a row that is gone', async () => {
-    expect(await saveRow(SAMPLES, fakeWriter(), formOf(VALID), ROW_2, LOCALES)).toMatchObject({ status: 400 });
-    expect(await saveRow(SAMPLES, fakeWriter(), formOf(same), NORTH, LOCALES)).toMatchObject({ status: 404 });
+  it('refuses a row that is gone', async () => {
+    expect(await saveRow(SAMPLES, fakeWriter(), { ...edit(same), id: NORTH }, LOCALES)).toMatchObject({ status: 404 });
   });
 });
 
@@ -174,7 +179,11 @@ describe('the editor of an entity', () => {
     image: { path: 'p.png' },
     answers: { [QUESTION]: { value: { path: 'q.png' } } }
   };
-  const same = { first_name: 'Aino', last_name: 'Example', expectedVersion: VERSION_1 };
+  const same = {
+    id: ROW_1,
+    expectedVersion: VERSION_1,
+    values: { first_name: 'Aino', last_name: 'Example' }
+  };
 
   it('is given what voters see, the questions, and the address of each stored image', async () => {
     const questions = { categories: [], questions: [] };
@@ -206,39 +215,35 @@ describe('the editor of an entity', () => {
 
   it('saves the image and the answers with the fields', async () => {
     const writer = fakeWriter([candidate]);
-    const form = formOf({ ...same, confirmed: 'on', answers: JSON.stringify({ [QUESTION]: null }) });
-    form.set('image', png);
-    expect(await saveRow(CANDIDATES, writer, form, ROW_1, LOCALES)).toMatchObject({ type: 'saved' });
+    const edit = { ...same, values: { confirmed: true }, image: png, answers: { [QUESTION]: null } };
+    expect(await saveRow(CANDIDATES, writer, edit, LOCALES)).toMatchObject({ type: 'saved' });
     expect(writer.saveCollectionRow).toHaveBeenCalledWith(
       'candidates',
       ROW_1,
       { confirmed: true, answers: { [QUESTION]: null } },
       VERSION_1,
-      { image: expect.any(File) }
+      { image: png }
     );
   });
 
-  it('saves nothing for a file that is not an image, or answers that are none', async () => {
+  it('saves nothing for a file that is not an image', async () => {
     const writer = fakeWriter([candidate]);
-    const form = formOf(same);
-    form.set('image', new File(['x'], 'a.txt', { type: 'text/plain' }));
-    expect(await saveRow(CANDIDATES, writer, form, ROW_1, LOCALES)).toMatchObject({
+    const edit = { ...same, image: new File(['x'], 'a.txt', { type: 'text/plain' }) };
+    expect(await saveRow(CANDIDATES, writer, edit, LOCALES)).toMatchObject({
       status: 422,
       data: { errors: [{ field: 'image', code: 'invalidImage' }] }
     });
-    const wrong = formOf({ ...same, answers: '{"x":1}' });
-    expect(await saveRow(CANDIDATES, writer, wrong, ROW_1, LOCALES)).toMatchObject({ status: 400 });
     expect(writer.saveCollectionRow).not.toHaveBeenCalled();
   });
 });
 
 describe('saveRow over the electoral structure', () => {
-  const form = formOf({ ...VALID, expectedVersion: VERSION_1 });
+  const edit = { id: ROW_1, expectedVersion: VERSION_1, values: valuesOf(VALID) };
 
   it('puts a nesting in a circle on the parent', async () => {
     const writer = fakeWriter();
     writer.saveCollectionRow.mockResolvedValue({ type: 'cycle' });
-    expect(await saveRow(SAMPLES, writer, form, ROW_1, LOCALES)).toMatchObject({
+    expect(await saveRow(SAMPLES, writer, edit, LOCALES)).toMatchObject({
       status: 422,
       data: { type: 'invalid', errors: [{ field: 'parent', code: 'cycle' }] }
     });
@@ -247,7 +252,7 @@ describe('saveRow over the electoral structure', () => {
   it('says that a file of the row has no room', async () => {
     const writer = fakeWriter();
     writer.saveCollectionRow.mockResolvedValue({ type: 'storage-full' });
-    expect(await saveRow(SAMPLES, writer, form, ROW_1, LOCALES)).toMatchObject({
+    expect(await saveRow(SAMPLES, writer, edit, LOCALES)).toMatchObject({
       status: 422,
       data: { type: 'refused', reason: 'storage-full' }
     });
@@ -256,12 +261,12 @@ describe('saveRow over the electoral structure', () => {
   it('names the nominations that contradict the save, and only counts them when they cannot be read', async () => {
     const writer = fakeWriter();
     writer.saveCollectionRow.mockResolvedValue({ type: 'nominations', total: 7, ids: ['n1'] });
-    expect(await saveRow(SAMPLES, writer, form, ROW_1, LOCALES)).toMatchObject({
+    expect(await saveRow(SAMPLES, writer, edit, LOCALES)).toMatchObject({
       status: 422,
       data: { reason: 'nominations', nominations: { total: 7, items: [{ id: 'n1', name: 'Nominee n1' }] } }
     });
     writer.listNominationNames.mockResolvedValue({ type: 'failure' });
-    expect(await saveRow(SAMPLES, writer, form, ROW_1, LOCALES)).toMatchObject({
+    expect(await saveRow(SAMPLES, writer, edit, LOCALES)).toMatchObject({
       data: { nominations: { total: 7, items: [] } }
     });
   });
@@ -278,20 +283,13 @@ describe('a previewed delete', () => {
 
   it('is made only as it was shown', async () => {
     const writer = fakeWriter();
-    expect(await deleteRow(CONSTITUENCIES, writer, EXPECTED, NORTH)).toEqual({ type: 'deleted' });
+    expect(await deleteRow(CONSTITUENCIES, writer, NORTH, SAMPLE_DELETION)).toEqual({ type: 'deleted' });
     expect(writer.deleteCollectionRow).toHaveBeenCalledWith('constituencies', NORTH, SAMPLE_DELETION);
     writer.deleteCollectionRow.mockResolvedValue({ type: 'changed' });
-    expect(await deleteRow(CONSTITUENCIES, writer, EXPECTED, NORTH)).toMatchObject({
+    expect(await deleteRow(CONSTITUENCIES, writer, NORTH, SAMPLE_DELETION)).toMatchObject({
       status: 409,
       data: { type: 'deleteRefused', reason: 'changed' }
     });
-  });
-
-  it('is refused without what was shown', async () => {
-    const writer = fakeWriter();
-    for (const form of [formOf({}), formOf({ expected: '{"nominations":0}' })])
-      expect(await deleteRow(CONSTITUENCIES, writer, form, NORTH)).toMatchObject({ status: 400 });
-    expect(writer.deleteCollectionRow).not.toHaveBeenCalled();
   });
 });
 
@@ -304,12 +302,12 @@ describe('deleteRow', () => {
   ] as const)('answers %s with %i', async (type, status, reason) => {
     const writer = fakeWriter();
     writer.deleteCollectionRow.mockResolvedValue({ type });
-    const answer = await deleteRow(SAMPLES, writer, EXPECTED, ROW_1);
+    const answer = await deleteRow(SAMPLES, writer, ROW_1, SAMPLE_DELETION);
     expect(answer).toMatchObject({ status });
     expect((answer as { data: { reason?: string } }).data.reason).toBe(reason);
   });
 
   it('deletes the row', async () => {
-    expect(await deleteRow(SAMPLES, fakeWriter(), EXPECTED, ROW_1)).toEqual({ type: 'deleted' });
+    expect(await deleteRow(SAMPLES, fakeWriter(), ROW_1, SAMPLE_DELETION)).toEqual({ type: 'deleted' });
   });
 });

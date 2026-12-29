@@ -53,7 +53,7 @@ import { TIMEOUTS } from '../helpers/timeouts';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { AuthUserRow, FindDataResult, InvitationNominationSeed, SeededInvitation } from '@openvaa/dev-seed';
 // Direct import, the same shape `buildRoute.ts` uses. Type-only: the constant is consumed as `typeof ADMIN_GRANTS` below, which is a compile-time read of the application's own declaration and needs no runtime binding.
-import type { ADMIN_GRANTS, GrantClaim } from '../../../apps/frontend/src/lib/auth/roles';
+import type { ADMIN_GRANTS, StoredGrantClaim } from '../../../apps/frontend/src/lib/auth/roles';
 
 // Re-exports for backward-compat with existing E2E imports.
 // `tests/seed-test-data.ts` + all tests/tests/**/*.spec.ts files may import
@@ -209,7 +209,7 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
    * @returns The user's rows of `public.grants`, in no particular order.
    * @throws Error if no auth user holds the address, or if a read fails.
    */
-  async grantRowsForUser(email: string): Promise<Array<GrantClaim>> {
+  async grantRowsForUser(email: string): Promise<Array<StoredGrantClaim>> {
     const user = await this.findAuthUser(email, 'grantRowsForUser');
     if (!user) throw new Error(`grantRowsForUser: no user found with email ${email}`);
     const { data, error } = await this.client
@@ -217,7 +217,7 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
       .select('scope, target_type, target_id, role')
       .eq('user_id', user.id);
     if (error) throw new Error(`grantRowsForUser: ${error.message}`);
-    return (data ?? []) as Array<GrantClaim>;
+    return (data ?? []) as Array<StoredGrantClaim>;
   }
 
   /**
@@ -1591,7 +1591,7 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
    * @param caller - Name of the public method making the call; it prefixes the error text.
    * @throws Error if the insert fails.
    */
-  private async insertGrant(userId: string, grant: GrantClaim, caller: string): Promise<void> {
+  private async insertGrant(userId: string, grant: StoredGrantClaim, caller: string): Promise<void> {
     const { error } = await this.client.from('grants').insert({ user_id: userId, ...grant });
     if (error) throw new Error(`${caller}: insert grant failed: ${error.message}`);
   }

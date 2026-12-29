@@ -37,6 +37,8 @@ export type Database = {
           entity_type: Database['public']['Enums']['entity_type'] | null;
           fields: string[];
           id: number;
+          program_client_id: string | null;
+          program_name: string | null;
           project_id: string | null;
           subject_user_id: string | null;
         };
@@ -52,6 +54,8 @@ export type Database = {
           entity_type?: Database['public']['Enums']['entity_type'] | null;
           fields?: string[];
           id?: never;
+          program_client_id?: string | null;
+          program_name?: string | null;
           project_id?: string | null;
           subject_user_id?: string | null;
         };
@@ -66,6 +70,8 @@ export type Database = {
           entity_type?: Database['public']['Enums']['entity_type'] | null;
           fields?: string[];
           id?: never;
+          program_client_id?: string | null;
+          program_name?: string | null;
           project_id?: string | null;
           subject_user_id?: string | null;
         };
@@ -108,7 +114,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          author: string;
+          author?: string;
           created_at?: string;
           election_id?: string | null;
           end_status: string;
@@ -1828,11 +1834,17 @@ export type Database = {
         };
         Returns: Json;
       };
+      allow_program: {
+        Args: { p_can_change: boolean; p_client_id: string; p_project_ids: string[] };
+        Returns: undefined;
+      };
+      apply_program_preview: { Args: { p_preview_id: string; p_project_id: string }; Returns: Json };
       bulk_delete: { Args: { p_data: Json }; Returns: Json };
       bulk_import: { Args: { p_data: Json }; Returns: Json };
       claim_admin_invitations: { Args: Record<PropertyKey, never>; Returns: Json };
       claim_invitations: { Args: { p_project_id: string }; Returns: Json };
       count_mail: { Args: { p_mail: string; p_project_id: string; p_sent: boolean }; Returns: undefined };
+      count_program_call: { Args: Record<PropertyKey, never>; Returns: boolean };
       create_account: { Args: { p_allowed_features?: string[]; p_limits?: Json; p_name: string }; Returns: string };
       create_invitations: {
         Args: { p_confirm_entity: boolean; p_invitations: Json; p_project_id: string };
@@ -2013,6 +2025,8 @@ export type Database = {
       limit_notice_claim: { Args: { p_project_id: string }; Returns: Json };
       limit_notice_failed: { Args: { p_project_id: string }; Returns: undefined };
       limit_notice_sent: { Args: { p_project_id: string }; Returns: undefined };
+      list_allowed_programs: { Args: Record<PropertyKey, never>; Returns: Json };
+      list_program_projects: { Args: Record<PropertyKey, never>; Returns: Json };
       mail_allowance: { Args: { p_limit: number; p_project_id: string }; Returns: Json };
       mail_allowance_left: { Args: { p_limit: number; p_project_id: string }; Returns: number };
       mail_allowance_take: {
@@ -2022,10 +2036,15 @@ export type Database = {
       mailing_claim: { Args: { p_limit: number; p_mailing_id: string }; Returns: Json };
       mailing_record: { Args: { p_continue: boolean; p_mailing_id: string; p_outcomes: Json }; Returns: undefined };
       merge_jsonb_column: {
-        Args: { p_column_name: string; p_partial_data: Json; p_row_id: string; p_table_name: string };
+        Args: {
+          p_column_name: string;
+          p_partial_data: Json;
+          p_replaced_paths?: string[];
+          p_row_id: string;
+          p_table_name: string;
+        };
         Returns: undefined;
       };
-      merge_question_custom_data: { Args: { p_patch: Json; p_question_id: string }; Returns: Json };
       merge_question_custom_data_locale: {
         Args: { p_locale: string; p_patch: Json; p_question_id: string };
         Returns: Json;
@@ -2057,6 +2076,7 @@ export type Database = {
       purge_support_tickets: { Args: Record<PropertyKey, never>; Returns: number };
       recovery_link_request: { Args: { p_email: string; p_project_id: string }; Returns: Json };
       referenced_storage_paths: { Args: { p_row: Json }; Returns: string[] };
+      remove_allowed_program: { Args: { p_client_id: string }; Returns: undefined };
       request_entity_name_change: {
         Args: {
           p_entity_id: string;
@@ -2084,6 +2104,7 @@ export type Database = {
         Args: { p_features: string[]; p_is_default: boolean; p_key: string; p_limits: Json; p_name: string };
         Returns: undefined;
       };
+      save_program_preview: { Args: { p_arguments: Json; p_change: string; p_project_id: string }; Returns: Json };
       send_email_hook: { Args: { event: Json }; Returns: Json };
       set_account_limits: {
         Args: { p_account_id: string; p_allowed_features: string[]; p_limits: Json };

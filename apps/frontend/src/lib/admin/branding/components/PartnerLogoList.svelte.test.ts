@@ -1,5 +1,5 @@
 /**
- * `PartnerLogoList.svelte`: the branding editor's list of partner logos. What its forms post is read through `FormData`, as the browser would submit it.
+ * `PartnerLogoList.svelte`: the branding editor's list of partner logos. What its forms send is read through `FormData`, as the browser would submit it.
  *
  * The context's `t` returns its key followed by its parameters.
  */
@@ -8,6 +8,7 @@ import { staticSettings } from '@openvaa/app-shared';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { recordSend, submitForm } from '../brandingSend.testUtils';
 import type { BrandingPartnerLogoSummary } from '../brandingAction.type';
 import type { PartnerLogoListProps } from './PartnerLogoList.type';
 
@@ -61,24 +62,12 @@ const THREE = [
 
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
-let submissions: Array<{ action: string; values: Record<string, string> }>;
-
-function captureSubmit(event: Event): void {
-  event.preventDefault();
-  const form = event.target as HTMLFormElement;
-  submissions.push({
-    action: form.getAttribute('action') ?? '',
-    values: Object.fromEntries(
-      [...new FormData(form)].filter(([, value]) => typeof value === 'string').map(([name, value]) => [name, value])
-    ) as Record<string, string>
-  });
-}
+let recorded = recordSend();
 
 afterEach(() => {
   if (component) unmount(component);
   component = undefined;
   target?.remove();
-  document.removeEventListener('submit', captureSubmit, true);
 });
 
 function render(
@@ -88,15 +77,14 @@ function render(
 ): void {
   target = document.body.appendChild(document.createElement('div'));
   target.setAttribute('data-theme', theme);
-  submissions = [];
-  document.addEventListener('submit', captureSubmit, true);
+  recorded = recordSend();
   component = mount(PartnerLogoList, {
     target,
     props: {
       entries,
       version: VERSION,
       submitting: null,
-      submit: () => undefined,
+      send: recorded.send,
       max: 12,
       ...props
     } as PartnerLogoListProps
@@ -167,8 +155,8 @@ describe('PartnerLogoList — the entries', () => {
     const up = within(items()[1], 'branding-partner-logo-up') as HTMLButtonElement;
     up.click();
     flushSync();
-    expect(submissions).toEqual([
-      { action: '?/movePartnerLogo', values: { id: 'b', direction: 'up', expectedVersion: VERSION } }
+    expect(recorded.sent).toEqual([
+      { command: 'movePartnerLogo', payload: { id: 'b', direction: 'up', expectedVersion: VERSION } }
     ]);
   });
 
@@ -179,7 +167,7 @@ describe('PartnerLogoList — the entries', () => {
     expect(textOf(items()[2])).toContain(`${KEY}.removeConfirm{"position":3}`);
     (within(items()[2], 'branding-partner-logo-remove-confirm') as HTMLButtonElement).click();
     await settle();
-    expect(submissions).toEqual([{ action: '?/removePartnerLogo', values: { id: 'c', expectedVersion: VERSION } }]);
+    expect(recorded.sent).toEqual([{ command: 'removePartnerLogo', payload: { id: 'c', expectedVersion: VERSION } }]);
   });
 });
 
@@ -190,7 +178,8 @@ describe('PartnerLogoList — the forms', () => {
     await settle();
     const form = within(items()[1], 'branding-partner-logo-form') as HTMLFormElement;
     expect(form).not.toBeNull();
-    expect(new FormData(form).get('id')).toBe('b');
+    submitForm(form);
+    expect(recorded.sent.at(-1)?.payload).toMatchObject({ id: 'b' });
     expect(within(items()[1], 'branding-partner-logo-edit')).toBeNull();
     (within(items()[1], 'branding-partner-logo-cancel') as HTMLButtonElement).click();
     await settle();
@@ -206,7 +195,8 @@ describe('PartnerLogoList — the forms', () => {
     await settle();
     const forms = [...target.querySelectorAll<HTMLFormElement>('[data-testid="branding-partner-logo-form"]')];
     expect(forms).toHaveLength(1);
-    expect(new FormData(forms[0]).get('id')).toBeNull();
+    submitForm(forms[0]);
+    expect(recorded.sent.at(-1)?.payload).toMatchObject({ id: undefined });
     expect(items().every((item) => !item.contains(forms[0]))).toBe(true);
   });
 

@@ -8,6 +8,7 @@ The form a candidate or a party is created with, its first nomination and an inv
 <script lang="ts">
   import { untrack } from 'svelte';
   import { CollectionEditor } from '#lib/admin/collections/components/index.ts';
+  import { withOutcome } from '#lib/admin/collections/withOutcome.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
@@ -17,19 +18,21 @@ The form a candidate or a party is created with, its first nomination and an inv
   import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
   import { NominationFields } from '#lib/admin/nominations/components/index.ts';
   import { draftOf, missingFields, nominationInput } from '#lib/admin/nominations/nominationDraft.ts';
+  import { redirectOnSuccess } from '#lib/commands/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { isEmailLike } from '#lib/utils/email.ts';
+  import type { CollectionEditorReply, CollectionFormExtra } from '#lib/admin/collections/components/index.ts';
   import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
   import type { InvitationMode } from '#lib/admin/contestants/invitationModes.ts';
   import type { NominationDraftField } from '#lib/admin/nominations/nominationDraft.ts';
   import type { PageProps } from './$types';
 
-  let { data, form, params }: PageProps = $props();
+  let { data, form, params }: Omit<PageProps, 'form'> & { form: CollectionEditorReply } = $props();
 
-  // `t` and `getRoute` are stable references; `appSettings` is a reactive accessor and is read as `ctx.appSettings`.
+  // `t`, `getRoute` and `commands` are stable references; `appSettings` is a reactive accessor and is read as `ctx.appSettings`.
   const ctx = getAdminContext();
-  const { t, getRoute } = ctx;
+  const { t, getRoute, commands } = ctx;
 
   const uid = $props.id();
   const nominationId = `${uid}-nomination`;
@@ -40,6 +43,8 @@ The form a candidate or a party is created with, its first nomination and an inv
   const modes = $derived(invitationModes(ctx.appSettings, params.entityType));
 
   let draft = $state.raw(draftOf());
+  /** The nomination as it is sent; none until an election is chosen. */
+  const nomination = $derived(draft.election ? nominationInput(draft, data.mayConfirm) : undefined);
   let missing = $state<Array<NominationDraftField>>([]);
   let mode = $state<InvitationMode | ''>('');
   let email = $state('');
@@ -63,9 +68,28 @@ The form a candidate or a party is created with, its first nomination and an inv
       ...(emailError ? [{ fieldId: emailId, message: emailError }] : [])
     ];
   }
+
+  /** Create the contestant with what the page's own fields hold, and open its editor unless a code is to be shown first. */
+  async function create(
+    values: Parameters<NonNullable<CollectionFormExtra['create']>>[0]
+  ): ReturnType<NonNullable<CollectionFormExtra['create']>> {
+    const result = await commands.createContestant({
+      entityType: params.entityType,
+      values,
+      nomination,
+      invitation: mode === 'email' ? { mode, email } : mode === 'code' ? { mode } : undefined
+    });
+    if (result.type === 'success' && result.data.code !== null) return result;
+    return redirectOnSuccess(result, ({ id }) =>
+      withOutcome(
+        getRoute.current({ route: 'AdminAppContestantEdit', entityType: params.entityType, entityId: id }),
+        'created'
+      )
+    );
+  }
 </script>
 
-{#snippet fields(refresh: () => void)}
+{#snippet fields()}
   {#if data.choices}
     <fieldset class="gap-md flex flex-col" data-testid="admin-new-contestant-nomination">
       <legend class="text-md mb-sm font-bold">{t('adminApp.nominations.first')}</legend>
@@ -77,11 +101,7 @@ The form a candidate or a party is created with, its first nomination and an inv
         mayConfirm={data.mayConfirm}
         {missing}
         id={nominationId}
-        testId="admin-nomination"
-        onChange={refresh} />
-      {#if draft.election}
-        <input type="hidden" name="nomination" value={JSON.stringify(nominationInput(draft, data.mayConfirm))} />
-      {/if}
+        testId="admin-nomination" />
     </fieldset>
   {:else if data.choicesFailed}
     <StatusBanner
@@ -147,5 +167,10 @@ The form a candidate or a party is created with, its first nomination and an inv
     </div>
   </AdminPage>
 {:else}
-  <CollectionEditor collection={CONTESTANTS[params.entityType]} {data} {form} {listHref} extra={{ fields, check }} />
+  <CollectionEditor
+    collection={CONTESTANTS[params.entityType]}
+    {data}
+    {form}
+    {listHref}
+    extra={{ fields, edits: nomination, check, create }} />
 {/if}

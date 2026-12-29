@@ -5,8 +5,10 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
-import type { Mailing, MailingPreview } from '@openvaa/app-shared';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
+import type { MailingPreview } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
+import type { MailingDetails } from '#lib/api/adminWriter.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -14,7 +16,7 @@ function t(key: string, params?: Record<string, unknown>): string {
 
 const mocks = vi.hoisted(() => ({
   track: vi.fn(),
-  postAction: vi.fn(),
+  runCommand: vi.fn(),
   refreshAll: vi.fn(async () => undefined),
   invalidate: vi.fn(async () => undefined),
   focusNavigationTarget: vi.fn()
@@ -23,6 +25,8 @@ vi.mock('#lib/utils/focusNavigationTarget.ts', () => ({ focusNavigationTarget: m
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en', track: mocks.track }) }));
 vi.mock('#lib/contexts/admin/index.ts', () => ({
   getAdminContext: () => ({
+    commands: fakeAdminCommands(mocks.runCommand),
+    track: mocks.track,
     t,
     locale: 'en',
     getRoute: { current: ({ entityId }: { entityId: string }) => `/contestants/${entityId}` }
@@ -37,18 +41,16 @@ vi.mock('#lib/admin/utils/localeNames.ts', () => ({
   localeNames: () => ({ en: 'English', fi: 'Finnish' }),
   localeName: (code: string) => code
 }));
-vi.mock('#lib/admin/utils/postAction.ts', () => ({ postAction: mocks.postAction }));
 vi.mock('$app/navigation', () => ({
   beforeNavigate: vi.fn(),
   goto: vi.fn(),
   invalidate: mocks.invalidate,
   refreshAll: mocks.refreshAll
 }));
-vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
 
 const { MailingForm, MailingProgress, MailingSend } = await import('./index');
 
-const DRAFT: Mailing = {
+const DRAFT: MailingDetails = {
   id: 'm',
   kind: 'message',
   entity_type: 'candidate',
@@ -62,7 +64,7 @@ const DRAFT: Mailing = {
   stalled: false,
   counts: {},
   templates: { en: { subject: 'Hi', body: 'Dear ' } },
-  group: { ids: 2 },
+  group: { count: 2 },
   problems: []
 };
 const PREVIEW: MailingPreview = {
@@ -90,7 +92,7 @@ beforeAll(() => {
   restoreDialogs = polyfillDialogs();
 });
 afterAll(() => restoreDialogs());
-beforeEach(() => mocks.postAction.mockReset());
+beforeEach(() => mocks.runCommand.mockReset());
 afterEach(() => {
   if (component) unmount(component);
   component = undefined;
@@ -121,7 +123,7 @@ async function press(testId: string): Promise<void> {
 }
 function previewing(...previews: Array<Partial<MailingPreview>>): void {
   for (const preview of previews)
-    mocks.postAction.mockResolvedValueOnce({ type: 'success', data: { preview: { ...PREVIEW, ...preview } } });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'success', data: { preview: { ...PREVIEW, ...preview } } });
 }
 async function renderSend(inactive?: boolean): Promise<void> {
   await render(MailingSend, { mailing: DRAFT, inactive });
@@ -141,12 +143,15 @@ describe('MailingForm', () => {
     body.focus();
     body.setSelectionRange(5, 5);
     await press('admin-mailing-variable-candidate.first_name');
-    const posted = JSON.parse(document.querySelector<HTMLInputElement>('input[name="templates"]')!.value);
-    expect(posted.en.body).toBe('Dear {{candidate.first_name}}');
-    expect(posted.fi).toEqual({ subject: '', body: '' });
     expect(document.activeElement).toBe(body);
     expect(byTestId('admin-mailing-save-first')).not.toBeNull();
     expect(byTestId('admin-mailing-send')).toBeNull();
+    byTestId<HTMLFormElement>('admin-mailing-form')!.requestSubmit();
+    expect(mocks.runCommand).toHaveBeenLastCalledWith('saveMailing', {
+      id: 'm',
+      expectedVersion: DRAFT.updated_at,
+      templates: { en: { subject: 'Hi', body: 'Dear {{candidate.first_name}}' }, fi: { subject: '', body: '' } }
+    });
   });
 
   it('says that the mail was sent meanwhile, and offers to reload', async () => {
@@ -172,7 +177,7 @@ describe('MailingSend', () => {
 
   it('announces the end of a count in the region that said it began', async () => {
     const { promise, resolve } = Promise.withResolvers<unknown>();
-    mocks.postAction.mockReturnValueOnce(promise);
+    mocks.runCommand.mockReturnValueOnce(promise);
     await render(MailingSend, { mailing: DRAFT });
     const region = byTestId('admin-mailing-blocked')!;
     expect(region.getAttribute('role')).toBe('status');
@@ -186,7 +191,7 @@ describe('MailingSend', () => {
   });
 
   it('says that a first count failed, and not that it is still counting', async () => {
-    mocks.postAction.mockResolvedValueOnce({ type: 'failure', status: 500 });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 500, data: { type: 'error' } });
     await render(MailingSend, { mailing: DRAFT });
     await vi.waitFor(() => {
       flushSync();
@@ -202,9 +207,9 @@ describe('MailingSend', () => {
   it('keeps the error of a recount that failed after a changed group', async () => {
     previewing({});
     await renderSend();
-    mocks.postAction
+    mocks.runCommand
       .mockResolvedValueOnce({ type: 'failure', status: 422, data: { reason: 'changed' } })
-      .mockResolvedValueOnce({ type: 'failure', status: 500 });
+      .mockResolvedValueOnce({ type: 'failure', status: 500, data: { type: 'error' } });
     await press('admin-mailing-send');
     await press('admin-mailing-send-confirm');
     await vi.waitFor(() => expect(text('admin-mailing-notice')).toContain('refusals.failure'));
@@ -222,27 +227,25 @@ describe('MailingSend', () => {
   it('sends what was confirmed, and tells a changed group before it can be confirmed again', async () => {
     previewing({});
     await renderSend();
-    mocks.postAction.mockResolvedValueOnce({ type: 'failure', status: 422, data: { reason: 'changed' } });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 422, data: { reason: 'changed' } });
     previewing({ digest: 'd2', recipients: 1 });
     await press('admin-mailing-send');
     await press('admin-mailing-send-confirm');
-    expect(mocks.postAction).toHaveBeenCalledWith('start', {
-      digest: 'd1',
-      updatedAt: PREVIEW.updated_at,
-      recipients: '2'
+    expect(mocks.runCommand).toHaveBeenCalledWith('startMailing', {
+      id: 'm',
+      preview: { digest: 'd1', updated_at: PREVIEW.updated_at, recipients: 2 }
     });
     await vi.waitFor(() => expect(text('admin-mailing-notice')).toContain('"before":2,"now":1'));
     expect(mocks.refreshAll).not.toHaveBeenCalled();
     expect(mocks.track).not.toHaveBeenCalled();
     expect(mocks.focusNavigationTarget).not.toHaveBeenCalled();
-    mocks.postAction.mockResolvedValueOnce({ type: 'success', data: { recipients: 1 } });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'success', data: { recipients: 1 } });
     await press('admin-mailing-send');
     expect(text('admin-mailing-send-dialog')).toContain('{"count":1}');
     await press('admin-mailing-send-confirm');
-    expect(mocks.postAction).toHaveBeenLastCalledWith('start', {
-      digest: 'd2',
-      updatedAt: PREVIEW.updated_at,
-      recipients: '1'
+    expect(mocks.runCommand).toHaveBeenLastCalledWith('startMailing', {
+      id: 'm',
+      preview: { digest: 'd2', updated_at: PREVIEW.updated_at, recipients: 1 }
     });
     expect(mocks.track.mock.calls).toEqual([
       ['adminMailing_started', { kind: 'message', entityType: 'candidate', recipients: 1 }]
@@ -286,18 +289,18 @@ describe('MailingSend', () => {
   it('mails the copy to the administrator, or says why not', async () => {
     previewing({});
     await renderSend();
-    mocks.postAction.mockResolvedValueOnce({ type: 'success', data: { email: 'me@example.org' } });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'success', data: { email: 'me@example.org' } });
     await press('admin-mailing-test');
     expect(text('admin-mailing-notice')).toContain('me@example.org');
     expect(text('admin-mailing-limit')).toContain('"left":49');
-    mocks.postAction.mockResolvedValueOnce({ type: 'failure', data: { reason: 'limit' } });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'failure', data: { reason: 'limit' } });
     await press('admin-mailing-test');
     expect(text('admin-mailing-notice')).toContain('refusals.limit');
   });
 });
 
 describe('MailingProgress', () => {
-  const SENDING: Mailing = {
+  const SENDING: MailingDetails = {
     ...DRAFT,
     status: 'sending',
     started_at: DRAFT.created_at,
@@ -325,12 +328,12 @@ describe('MailingProgress', () => {
 
   it('offers to continue one that stands still, and to stop it', async () => {
     await render(MailingProgress, { mailing: { ...SENDING, stalled: true } });
-    mocks.postAction.mockResolvedValue({ type: 'success' });
+    mocks.runCommand.mockResolvedValue({ type: 'success', status: 200, data: {} });
     await press('admin-mailing-continue');
-    expect(mocks.postAction).toHaveBeenCalledWith('continue', {});
+    expect(mocks.runCommand).toHaveBeenCalledWith('continueMailing', { id: 'm' });
     await press('admin-mailing-stop');
     await press('admin-mailing-stop-confirm');
-    expect(mocks.postAction).toHaveBeenLastCalledWith('stop', {});
+    expect(mocks.runCommand).toHaveBeenLastCalledWith('stopMailing', { id: 'm' });
   });
 
   it('says why it stands still in a suspended project, where it can be stopped and not continued', async () => {
@@ -344,7 +347,7 @@ describe('MailingProgress', () => {
   it('moves focus to the page when the Stop button is gone, and leaves it when it is not', async () => {
     const props = $state({ mailing: SENDING });
     await render(MailingProgress, props);
-    mocks.postAction.mockResolvedValue({ type: 'success' });
+    mocks.runCommand.mockResolvedValue({ type: 'success', status: 200, data: {} });
     await press('admin-mailing-stop');
     await press('admin-mailing-stop-confirm');
     expect(mocks.focusNavigationTarget).not.toHaveBeenCalled();
@@ -357,12 +360,12 @@ describe('MailingProgress', () => {
   });
 
   it('moves focus to the page when the Continue button is gone, and leaves it when it is not', async () => {
-    const props = $state<{ mailing: Mailing }>({ mailing: { ...SENDING, stalled: true } });
+    const props = $state<{ mailing: MailingDetails }>({ mailing: { ...SENDING, stalled: true } });
     await render(MailingProgress, props);
-    mocks.postAction.mockResolvedValueOnce({ type: 'failure', status: 500 });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 500, data: { type: 'error' } });
     await press('admin-mailing-continue');
     expect(mocks.focusNavigationTarget).not.toHaveBeenCalled();
-    mocks.postAction.mockResolvedValue({ type: 'success' });
+    mocks.runCommand.mockResolvedValue({ type: 'success', status: 200, data: {} });
     mocks.refreshAll.mockImplementationOnce(async () => {
       props.mailing = SENDING;
     });

@@ -153,7 +153,7 @@ describe('the surface comparison', () => {
       'type ProjectChoice.current: boolean'
     ])
       expect(generated).toContain(expected);
-    expect(generated.some((line) => line.startsWith('method SupabaseAdminWriter.listPendingTasksAcross: '))).toBe(true);
+    expect(generated.some((line) => line.startsWith('method AdminWriter.listPendingTasksAcross: '))).toBe(true);
     expect(generated.some((line) => line.startsWith('module $extension-server export createAdminWriter: '))).toBe(true);
     expect(generated.filter((line) => /\bany\b/.test(line))).toEqual([]);
   });
@@ -202,19 +202,17 @@ describe('the surface comparison', () => {
   it(
     'finds a changed parameter of listPendingTasksAcross',
     async () => {
-      const file = join(FRONTEND, 'src/lib/api/adapters/supabase/adminWriter/supabaseProjectAdminWriter.ts');
+      const file = join(FRONTEND, 'src/lib/api/base/adminWriter/project.type.ts');
       const findings = await findingsWith({
         [file]: planted(
           file,
-          '  }: PendingTasksAcrossQuery): Promise<PendingTasksAcrossOutcome> {',
-          '  }: PendingTasksAcrossQuery, limit = 10): Promise<PendingTasksAcrossOutcome> {'
+          'listPendingTasksAcross(query: PendingTasksAcrossQuery)',
+          'listPendingTasksAcross(query: PendingTasksAcrossQuery, limit?: number)'
         )
       });
       expect(findings).toEqual(
         expect.arrayContaining([
-          expect.stringMatching(
-            /^method SupabaseAdminWriter: not documented: .*listPendingTasksAcross: .*limit\?: number/
-          )
+          expect.stringMatching(/^method AdminWriter: not documented: .*listPendingTasksAcross: .*limit\?: number/)
         ])
       );
     },
@@ -224,7 +222,7 @@ describe('the surface comparison', () => {
   it(
     'finds an outcome a writer method newly answers',
     async () => {
-      const file = join(FRONTEND, 'src/lib/api/adapters/supabase/adminWriter/accountAdminOutcomes.ts');
+      const file = join(FRONTEND, 'src/lib/api/base/adminWriter/accounts.type.ts');
       const findings = await findingsWith({
         [file]: planted(
           file,

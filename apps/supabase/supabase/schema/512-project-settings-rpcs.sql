@@ -306,7 +306,7 @@ EXECUTE FUNCTION public.end_admin_contact_opt_in ();
 --------------------------------------------------------------------------------
 -- project_locale_settings: a project's default locale and its stored locale subset
 --
--- Answers `{"defaultLocale": <code>, "locales": <list>}` from public.projects, the list in its stored order, or a JSON null when the project stores no subset and so offers every supported locale. Which codes are supported is decided outside the database (see phase 269). An id that names no project answers SQL NULL, as project_default_locale does.
+-- Answers `{"defaultLocale": <code>, "locales": <list>}` from public.projects, the list in its stored order, or a JSON null when the project stores no subset and so offers every supported locale. An id that names no project answers SQL NULL, as project_default_locale does.
 --
 -- It answers only locale codes, which every page of the project shows anyway, whether or not the project is open to voters. public.projects has RLS enabled and no anon policy, so SECURITY DEFINER is what lets the frontend read these two columns without reading the row.
 --------------------------------------------------------------------------------
@@ -332,7 +332,7 @@ service_role;
 --------------------------------------------------------------------------------
 -- set_project_locales: set a project's locale subset and its default locale in one write
 --
--- The only writer of public.projects.locales after a project's creation: the column is outside every column grant, which is why the function is SECURITY DEFINER. It writes `locales` and `default_locale` together and nothing else, so a localized value stored in a locale the new subset leaves out is kept, hidden, and is offered again when the locale is added back. A NULL list stores no subset, so every supported locale is offered. A list the column's CHECK refuses, an empty one, one with a NULL, a repeat or a malformed code, or one that does not hold the default, raises 23514. Only the shape of a code is checked: whether the application supports it is decided outside the database (see phase 269). Each change is recorded as a `project.locales` row by the table's audit trigger.
+-- The only writer of public.projects.locales after a project's creation: the column is outside every column grant, which is why the function is SECURITY DEFINER. It writes `locales` and `default_locale` together and nothing else, so a localized value stored in a locale the new subset leaves out is kept, hidden, and is offered again when the locale is added back. A NULL list stores no subset, so every supported locale is offered. A list the column's CHECK refuses, an empty one, one with a NULL, a repeat or a malformed code, or one that does not hold the default, raises 23514. A code outside the deployment's supported locales is refused with OV023, by the trigger `enforce_supported_locales` of 532-content-rules.sql, once the deployment has stored them. Each change is recorded as a `project.locales` row by the table's audit trigger.
 --
 -- The caller must hold `project.edit_project_settings` on the project, which its admins, its account's admins and a global admin do; any other caller is refused with 42501. Authority is asked before existence: only a global holder, whose grant reaches every project id, is told with P0002 that a project does not exist. A NULL project id or a NULL default is refused with 22023.
 --------------------------------------------------------------------------------

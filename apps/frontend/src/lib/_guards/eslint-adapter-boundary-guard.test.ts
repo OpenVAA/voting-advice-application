@@ -168,20 +168,15 @@ describe('adapter-boundary ESLint guard', () => {
     });
   });
 
-  // The shrinking half of the allowlist: the grandfathered sites OUTSIDE the boundary. These probe the REAL file paths rather than invented ones, because the allowlist names exact files — an entry that stopped matching its file would turn the gate red on the untouched tree, and this is what catches a mistyped path before the next editor does.
-  describe('grandfathered allowlist entries stay silent', () => {
-    it.each([['lib/server/auth/signOutOrFail.ts'], ['hooks.server.ts']])(
-      'stays silent on a locals.supabase access in the allowlisted src/%s',
-      async (relativePath) => {
-        const [result] = await eslint.lintText(fixtureFor('a locals.supabase member access').source['.ts'], {
-          filePath: path.join(SRC, relativePath)
-        });
-        expect(boundaryMessages(result.messages)).toEqual([]);
-      }
-    );
+  // The file that populates the request's client, probed at its REAL path: an entry that stopped matching its file would turn the gate red on the untouched tree.
+  it('stays silent on a locals.supabase access in the allowlisted src/hooks.server.ts', async () => {
+    const [result] = await eslint.lintText(fixtureFor('a locals.supabase member access').source['.ts'], {
+      filePath: path.join(SRC, 'hooks.server.ts')
+    });
+    expect(boundaryMessages(result.messages)).toEqual([]);
   });
 
-  // An off-list path, measured rather than asserted. The identity provider's registration endpoint sits in the same API tree as the allowlisted OIDC callback and reaches Supabase only through the server-side data writer, so it is not on the list. Leaving a path off an array is not evidence that the path is guarded, so these cases lint the violation fixtures at that REAL path and require them to FIRE. They are the inverse of the silence cases above, and they are what would go red if a future editor added the entry.
+  // An off-list path, measured rather than asserted. The identity provider's registration endpoint reaches Supabase only through the server-side data writer, so it is not on the list. Leaving a path off an array is not evidence that the path is guarded, so these cases lint the violation fixtures at that REAL path and require them to FIRE. They are the inverse of the silence cases above, and they are what would go red if a future editor added the entry.
   describe('an API route off the allowlist is guarded', () => {
     const OFF_LIST = 'routes/api/contestant/identity-provider/+server.ts';
     const probePath = path.join(SRC, OFF_LIST);
@@ -200,7 +195,7 @@ describe('adapter-boundary ESLint guard', () => {
 
     // The discrimination half: the same four fixtures must still be silent at a path that IS allowlisted, or "it fires" would be a property of the fixtures rather than of the allowlist edit.
     it.each(VIOLATIONS.map((v) => [v.name] as const))(
-      'stays silent on %s at the still-allowlisted src/hooks.server.ts',
+      'stays silent on %s at the allowlisted src/hooks.server.ts',
       async (name) => {
         const fixture = fixtureFor(name);
         const [result] = await eslint.lintText(fixture.source['.ts'], {

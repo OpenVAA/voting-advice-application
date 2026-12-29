@@ -34,6 +34,7 @@ export type PlanLimit = (typeof PLAN_LIMITS)[number];
  * - `hide_credit`: hiding the line in the footer that says the app is made with OpenVAA.
  * - `identity_provider`: registering and signing in with an identity provider.
  * - `llm`: the features that use a language model.
+ * - `connected_programs`: programs outside the app, connected by the project's administrators.
  */
 export const PLAN_FEATURES = ['branding', 'hide_credit', 'identity_provider', ...FEATURE_KEYWORDS] as const;
 
@@ -66,7 +67,8 @@ export const PLAN_FEATURE_VALUES: Readonly<Record<PlanFeature, ReadonlyArray<Pla
       item: REGISTRATION_MODE.IdentityProvider
     }
   ],
-  llm: []
+  llm: [],
+  connected_programs: []
 };
 
 /**

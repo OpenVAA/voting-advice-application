@@ -202,7 +202,7 @@ async function assertContestantEntityLessNav(menu: Locator): Promise<void> {
 }
 
 /**
- * Valid portrait path — reuses the existing tests/tests/data/assets/test-poster.jpg fixture (passes Input.svelte's image-type check; well under the 20MB ceiling).
+ * Valid portrait path — reuses the existing tests/tests/data/assets/test-poster.jpg fixture (passes Input.svelte's image-type check; well under the 15MB ceiling).
  */
 const VALID_PORTRAIT_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -327,7 +327,7 @@ async function walkRemainingOpinionQuestions(
 }
 
 /**
- * Generate the oversized PNG fixture on disk. The handler at Input.svelte checks `file.type.startsWith('image/')` first (passes when the browser maps the `.png` extension to `image/png`), then checks `file.size > maxFilesize` (trips because 21MB > 20MB ceiling). A real PNG decode is NOT required — the rejection branch fires on size alone.
+ * Generate the oversized PNG fixture on disk. The handler at Input.svelte checks `file.type.startsWith('image/')` first (passes when the browser maps the `.png` extension to `image/png`), then checks `file.size > maxFilesize` (trips because 21MB > 15MB ceiling). A real PNG decode is NOT required — the rejection branch fires on size alone.
  */
 function buildOversizedPng(): void {
   const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

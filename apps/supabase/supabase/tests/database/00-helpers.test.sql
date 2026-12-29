@@ -302,6 +302,14 @@ BEGIN
     PERFORM test_seed_fixture_grants();
   END IF;
 
+  -- The user has accepted every project's terms, so an editor's write meets the rule under test and not OV026. A file on the acceptance itself sets `test.terms_of_use` to `as stored`.
+  IF current_setting('test.terms_of_use', true) IS DISTINCT FROM 'as stored' THEN
+    PERFORM set_config('role', 'postgres', true);
+    INSERT INTO public.terms_of_use_acceptances (user_id, project_id)
+    SELECT u.id, p.id FROM auth.users u, public.projects p WHERE u.id = p_user_id
+    ON CONFLICT DO NOTHING;
+  END IF;
+
   v_claims_grants := test_grants_claim(p_user_id);
 
   -- The two-source agreement assertion. Both sides are compared as SETS of the four grant columns, so entry order and the ordering test_grants_claim imposes are not part of the comparison; what is compared is what each side says this identity may do. Like validate_nomination()'s errors, the message names the identity and both arrays, so a failure in a seed log reads as a fixture disagreement rather than as a denial.
@@ -611,6 +619,9 @@ BEGIN
     (test_user_id('super_admin'),     '00000000-0000-0000-0000-000000000000', 'super_admin@test.com',     crypt('testpass', gen_salt('bf')), 'authenticated', 'authenticated', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
     (test_user_id('account_admin_a'), '00000000-0000-0000-0000-000000000000', 'account_admin_a@test.com', crypt('testpass', gen_salt('bf')), 'authenticated', 'authenticated', now(), '{}'::jsonb, '{}'::jsonb, now(), now());
 
+  -- ===== Deployment settings ===== No list of supported locales, so each project offers its default locale alone and the English fixture content is complete.
+  UPDATE private.deployment_settings SET supported_locales = NULL;
+
   -- ===== Accounts =====
   INSERT INTO accounts (id, name) VALUES
     (test_id('account_a'), 'Account A'),
@@ -709,8 +720,8 @@ BEGIN
 
   -- ===== App settings =====
   INSERT INTO app_settings (id, project_id, settings) VALUES
-    (test_id('app_settings_a'), test_id('project_a'), '{"theme":"light"}'::jsonb),
-    (test_id('app_settings_b'), test_id('project_b'), '{"theme":"dark"}'::jsonb);
+    (test_id('app_settings_a'), test_id('project_a'), '{"survey": {"linkTemplate": "light"}}'::jsonb),
+    (test_id('app_settings_b'), test_id('project_b'), '{"survey": {"linkTemplate": "dark"}}'::jsonb);
 
   -- ===== Feedback ===== Insert as superuser (bypasses RLS and rate limiting trigger context)
   INSERT INTO feedback (id, project_id, rating, description, date, created_at) VALUES

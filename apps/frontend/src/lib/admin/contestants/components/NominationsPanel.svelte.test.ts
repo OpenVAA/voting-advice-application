@@ -6,6 +6,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { nominationRefusalKey } from '#lib/admin/nominations/labels.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { NominationPanelElement } from '@openvaa/app-shared';
 import type { NominationChoices } from '#lib/admin/nominations/nominationDraft.ts';
 import type { NominationsPanelProps } from './NominationsPanel.type';
@@ -22,24 +23,21 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
     }
   })
 }));
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({
+    commands: fakeAdminCommands(mocks.runCommand),
+    t,
+    get locale() {
+      return 'en';
+    }
+  })
+}));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t })
 }));
 
-vi.mock('$app/forms', () => ({
-  enhance: (form: HTMLFormElement, submit: (input: { action: URL; formData: FormData }) => void) => {
-    function handler(event: Event): void {
-      event.preventDefault();
-      submit({ action: new URL(form.getAttribute('action') ?? '', 'http://localhost/'), formData: new FormData(form) });
-    }
-    form.addEventListener('submit', handler);
-    return { destroy: () => form.removeEventListener('submit', handler) };
-  }
-}));
-
-const mocks = vi.hoisted(() => ({ postAction: vi.fn(), refreshAll: vi.fn() }));
-vi.mock('#lib/admin/utils/postAction.ts', () => ({ postAction: mocks.postAction }));
+const mocks = vi.hoisted(() => ({ runCommand: vi.fn(), refreshAll: vi.fn() }));
 vi.mock('$app/navigation', () => ({ refreshAll: mocks.refreshAll }));
 
 const { NominationsPanel } = await import('./index');
@@ -97,7 +95,6 @@ const REQUESTED = nomination({
 let restoreDialogs: () => void;
 let component: ReturnType<typeof mount> | undefined;
 let target: HTMLElement;
-let posts: Array<{ action: string; fields: Record<string, string> }> = [];
 
 beforeAll(() => {
   restoreDialogs = polyfillDialogs();
@@ -109,19 +106,14 @@ afterEach(() => {
   if (component) unmount(component);
   component = undefined;
   target?.remove();
-  posts = [];
-  mocks.postAction.mockReset();
+  mocks.runCommand.mockReset();
   mocks.refreshAll.mockReset();
 });
 
 const CHOICES: NominationChoices = { elections: [], constituencies: {}, parents: [] };
 
 const ROW_FORMS: NonNullable<NominationsPanelProps['rowForms']> = {
-  submit: ({ action, formData }) => {
-    const fields: Record<string, string> = {};
-    formData.forEach((value, key) => (fields[key] = String(value)));
-    posts.push({ action: action.search, fields });
-  },
+  send: (_action, run) => ({ run, submit: () => () => undefined }),
   pendingTasksHref: ({ election_id }) => `/admin/pending-tasks?election=${election_id}`,
   changed: false
 };
@@ -135,6 +127,7 @@ function render(props: Partial<NominationsPanelProps> = {}): HTMLElement {
       entityConfirmed: true,
       mayConfirm: true,
       entityType: 'candidate',
+      entityId: '00000000-0000-4000-8000-0000000000aa',
       contestantName: 'Anna Aalto',
       rowForms: ROW_FORMS,
       ...props
@@ -200,9 +193,11 @@ describe('NominationsPanel', () => {
     expect(form.querySelector('label')?.htmlFor).toBe(input.id);
     input.value = '7';
     one(form, 'admin-contestant-nomination-symbol-save').click();
-    expect(posts).toEqual([
-      { action: '?/saveNominationSymbol', fields: { nominationId: 'n-1', version: V1, symbol: '7' } }
-    ]);
+    expect(mocks.runCommand).toHaveBeenCalledExactlyOnceWith('saveNominationSymbol', {
+      id: 'n-1',
+      version: V1,
+      symbol: '7'
+    });
   });
 
   it('confirms an unconfirmed row after a prompt that says voters will see it now, as the contestant is confirmed', () => {
@@ -215,12 +210,11 @@ describe('NominationsPanel', () => {
     );
     one(row, 'admin-contestant-nomination-confirm-confirm').click();
     flushSync();
-    expect(posts).toEqual([
-      {
-        action: '?/setNominationConfirmed',
-        fields: { nominationId: 'n-1', version: V1, confirmed: 'true' }
-      }
-    ]);
+    expect(mocks.runCommand).toHaveBeenCalledExactlyOnceWith('confirmNominations', {
+      nominations: [{ id: 'n-1', version: V1 }],
+      confirmed: true,
+      withParents: false
+    });
   });
 
   it('says voters will see a confirmed nomination only once the contestant is confirmed too', () => {
@@ -245,9 +239,10 @@ describe('NominationsPanel', () => {
       );
       one(row, 'admin-contestant-nomination-confirm-confirm').click();
       flushSync();
-      expect(posts).toEqual([
-        { action: '?/setNominationConfirmed', fields: { nominationId: 'n-2', version: V2, confirmed: 'false' } }
-      ]);
+      expect(mocks.runCommand).toHaveBeenCalledExactlyOnceWith(
+        'confirmNominations',
+        expect.objectContaining({ nominations: [{ id: 'n-2', version: V2 }], confirmed: false })
+      );
     }
   );
 
@@ -259,7 +254,7 @@ describe('NominationsPanel', () => {
     expect(one(row, 'admin-contestant-nomination-also-confirms').textContent).toContain('{"parent":"Green Party"}');
     one(row, 'admin-contestant-nomination-confirm-confirm').click();
     flushSync();
-    expect(posts[0].fields).toMatchObject({ confirmed: 'true', withParents: 'true' });
+    expect(mocks.runCommand.mock.calls[0][1]).toMatchObject({ confirmed: true, withParents: true });
   });
 
   it('says how many under a row lose their confirmation with it', () => {
@@ -304,13 +299,14 @@ describe('NominationsPanel', () => {
     );
     confirm!.click();
     flushSync();
-    expect(posts).toHaveLength(1);
-    expect(posts[0].action).toBe('?/confirmAllNominations');
-    expect(posts[0].fields).not.toHaveProperty('withParents');
-    expect(JSON.parse(posts[0].fields.nominations)).toEqual([
-      { id: 'n-1', version: V1 },
-      { id: 'n-4', version: V3 }
-    ]);
+    expect(mocks.runCommand).toHaveBeenCalledExactlyOnceWith('confirmNominations', {
+      nominations: [
+        { id: 'n-1', version: V1 },
+        { id: 'n-4', version: V3 }
+      ],
+      confirmed: true,
+      withParents: false
+    });
   });
 
   it('says of Confirm all that it confirms the parents that are not', () => {
@@ -318,7 +314,8 @@ describe('NominationsPanel', () => {
     one(root, 'admin-contestant-nominations-confirm-all').click();
     flushSync();
     expect(one(document.body, 'admin-contestant-nominations-confirm-all-parents')).toBeTruthy();
-    expect(root.querySelector<HTMLInputElement>('form input[name="withParents"][value="true"]')).toBeTruthy();
+    [...root.querySelectorAll('form')].at(-1)!.requestSubmit();
+    expect(mocks.runCommand.mock.lastCall![1]).toMatchObject({ withParents: true });
   });
 
   it('offers no Confirm all when no row is confirmable', () => {
@@ -373,7 +370,7 @@ describe('NominationsPanel', () => {
 describe('a removal', () => {
   /** Ask to remove the first nomination and confirm it. */
   async function remove(answer: unknown) {
-    mocks.postAction.mockResolvedValue(answer);
+    mocks.runCommand.mockResolvedValue(answer);
     const onSaved = vi.fn();
     const root = render({ choices: CHOICES, onSaved });
     one(rows(root)[0], 'admin-nomination-remove').click();
@@ -383,7 +380,7 @@ describe('a removal', () => {
       .find(({ textContent }) => textContent?.trim() === 'adminApp.nominations.remove')!
       .click();
     await vi.waitFor(() => expect(mocks.refreshAll).toHaveBeenCalledOnce());
-    expect(mocks.postAction).toHaveBeenCalledExactlyOnceWith('deleteNomination', { nominationId: 'n-1', version: V1 });
+    expect(mocks.runCommand).toHaveBeenCalledExactlyOnceWith('deleteNomination', { id: 'n-1', version: V1 });
     return { root, dialog, onSaved };
   }
 
@@ -397,7 +394,7 @@ describe('a removal', () => {
   it('refused over a newer nomination reads the page again and keeps the dialog open with the refusal', async () => {
     const data = { type: 'refused', reason: 'changed' };
     const { dialog, onSaved } = await remove({ type: 'failure', status: 409, data });
-    await vi.waitFor(() => expect(dialog.textContent).toContain(nominationRefusalKey(data)));
+    await vi.waitFor(() => expect(dialog.textContent).toContain(nominationRefusalKey(data.reason)));
     expect(dialog.open).toBe(true);
     expect(onSaved).not.toHaveBeenCalled();
   });

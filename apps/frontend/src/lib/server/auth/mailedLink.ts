@@ -1,5 +1,6 @@
 import { log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
+import { createSessionWriter } from '#lib/api/sessionWriter.ts';
 import { isContestantOnly } from '#lib/auth/homeApp.ts';
 import { claimAndRefresh } from '#lib/auth/sessionAdmission.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
@@ -7,16 +8,20 @@ import { prefixedHref } from '#lib/i18n/routing.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { invitationClaimOf } from '#lib/server/auth/invitationClaim.ts';
 import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
-import type { AuthError, EmailOtpType } from '@supabase/supabase-js';
 import type { Cookies, RequestEvent } from '@sveltejs/kit';
 import type { ContestantLoginError } from '#contestant/utils/loginError.ts';
 import type { DataWriter } from '#lib/api/base/dataWriter.type.ts';
+import type { SignInTokenType, TokenSignInResult } from '#lib/api/base/sessionWriter.type.ts';
 import type { Route } from '#lib/routes/index.ts';
 
 /**
  * The types of the links the `account-access` function mails: `magiclink` in the sign-in mail, `recovery` in the recovery mail and `email_change` in the address-confirmation mail.
  */
-export const MAILED_LINK_TYPES = ['magiclink', 'recovery', 'email_change'] as const;
+export const MAILED_LINK_TYPES = [
+  'magiclink',
+  'recovery',
+  'email_change'
+] as const satisfies ReadonlyArray<SignInTokenType>;
 
 /**
  * A type of a link the `account-access` function mails.
@@ -76,11 +81,6 @@ export function mailedLinkLanding(next: string | null | undefined, projectId: st
 }
 
 /**
- * How the auth client reports the verification of an `email_change` link whose new address another account took after the link was mailed: status 500 and no error code, because the change breaks the uniqueness of addresses in the auth service. An expired link, or one a newer link replaced, answers 403 with the code `otp_expired`; a gateway error has another status; an unreachable service has status 0. Any other server failure of the verification with status 500 and no code is read the same way.
- */
-const ADDRESS_TAKEN_FAILURE = { status: 500, code: undefined } as const;
-
-/**
  * The attributes of {@link COOKIE.registered}: out of the page's script's reach, sent on a top-level navigation from another site and on no other cross-site request, valid on every path and kept for a year.
  */
 const REGISTERED_COOKIE_OPTIONS = {
@@ -106,7 +106,7 @@ const REGISTERED_COOKIE_VALUE = '1';
  * - On both arms, a link that names the Admin App lands a user whose grants in this project, read after the claim, open the Contestant App and not the Admin App on the Contestant App's page instead, so that the link is not spent on an app that would sign the user out.
  * - `email_change`: the link the `account-access` function mails to confirm the address an account the identity provider made gave. Opened, it makes that address the account's sign-in address and answers with a session, and the user goes to the Contestant App's root, as for any other type. A verification that answers no session confirmed nothing, because the auth service still waits for the account's current address, so it is a failure and claims nothing. A failure lands where it can say what happened: a browser that holds a session goes to the Contestant App's root, whose protected layout reads the account's own pending address and, when another account now holds it, asks for another; a browser with no session goes to the login page with the notice that the address is now used by another account when the verification failed as a taken address does, and with the auth error otherwise. Nothing of the failure itself reaches the landing.
  *
- * A verification that answers no error and a session withdraws every count of the logout modal the request carries, through `withdrawLogoutDeadline`, right after `verifyOtp` and before anything else, so that no count a closed tab left can end the session the link has just signed in. Only then is the session known to be set, so every other path keeps both cookies: a missing or refused type, a failed verification and an `email_change` link that answered no session. A session the request held before is the caller's to end first, and a count it keeps is the request hook's to act on.
+ * A verification that answers no error and a session withdraws every count of the logout modal the request carries, through `withdrawLogoutDeadline`, right after the verification and before anything else, so that no count a closed tab left can end the session the link has just signed in. Only then is the session known to be set, so every other path keeps both cookies: a missing or refused type, a failed verification and an `email_change` link that answered no session. A session the request held before is the caller's to end first, and a count it keeps is the request hook's to act on.
  *
  * A verified `magiclink` link, and an `email_change` link that answered a session, leave {@link COOKIE.registered} on the browser before the claim, so that the registration page can later say that this browser has registered. A `recovery` link, a failed verification and a refused type leave nothing.
  *
@@ -116,7 +116,7 @@ const REGISTERED_COOKIE_VALUE = '1';
  *
  * On a failed verification of any type but `email_change`, a missing token or type or a refused type, redirects to the login page of the app the link's `next` names, with the auth error, and claims nothing. The `email_change` link is the Contestant App's alone, so its failures land there whatever `next` says.
  *
- * Uses `locals.supabase`, the per-request server client the request hook attaches, so session cookies are set automatically by the Supabase SSR package. A client constructed here instead would verify the token and then drop the session, because only the hook's client carries the `setAll` callback that writes the httpOnly cookies back onto the response. The claim runs on that same client, as the user the token signed in.
+ * The session writer is built over the client the request hook attaches, which is the only one that writes the session's httpOnly cookies onto the response. The claim runs on that same client, as the user the token signed in.
  *
  * Locale. Every target below is emitted through the route builder carrying the locale Paraglide resolved for the request, so a recipient who opened a mail link in a non-base locale is returned to that locale's pages. On a request with no project, a verified sign-in link's home names the locale even when it is the deployment's default, because the project the home leads into may have another default.
  *
@@ -158,23 +158,23 @@ export async function verifyMailedLink({
   const landing = mailedLinkLanding(next, locals.projectId);
 
   if (tokenHash && isMailedLinkType(type)) {
-    const otpType: EmailOtpType = type;
-    const { data, error } = await locals.supabase.auth.verifyOtp({ token_hash: tokenHash, type: otpType });
-    if (!error && data?.session) withdrawLogoutDeadline({ cookies, request, url });
-    if (otpType === 'email_change' && (error || !data?.session))
+    const sessionWriter = createSessionWriter({ locals });
+    const { signedIn, error } = await sessionWriter.signInWithToken({ token: tokenHash, type });
+    if (signedIn) withdrawLogoutDeadline({ cookies, request, url });
+    if (type === 'email_change' && !signedIn)
       throw redirect(303, await emailChangeFailureRoute({ error, locals, locale }));
     if (!error) {
-      if (otpType === 'magiclink' || otpType === 'email_change')
+      if (type === 'magiclink' || type === 'email_change')
         cookies.set(COOKIE.registered, REGISTERED_COOKIE_VALUE, REGISTERED_COOKIE_OPTIONS);
-      const { writer, claimInvitations } = invitationClaimOf({ fetch, locals, client: locals.supabase });
+      const { writer, claimInvitations } = invitationClaimOf({ fetch, locals });
       const projectless = locals.projectId === undefined;
       // A request with no project (the central host before a project is named) reads no project's grants.
       const dataWriter = projectless ? undefined : writer();
       const claim = await claimAndRefresh({
-        context: { auth: locals.supabase.auth, claimInvitations },
+        context: { auth: sessionWriter, claimInvitations },
         logLabel: 'Mailed link'
       });
-      switch (otpType) {
+      switch (type) {
         case 'recovery':
           throw redirect(
             303,
@@ -182,8 +182,8 @@ export async function verifyMailedLink({
           );
         case 'magiclink': {
           if (!claim) {
-            await locals.supabase.auth
-              .signOut({ scope: 'local' })
+            await sessionWriter
+              .signOut()
               .catch((e: Error) =>
                 log.error(`Mailed link: sign-out after a failed claim failed: ${e?.message ?? '-'}`)
               );
@@ -234,7 +234,7 @@ async function emailChangeFailureRoute({
   locals,
   locale
 }: {
-  error: AuthError | null;
+  error: TokenSignInResult['error'];
   locals: App.Locals;
   locale: string;
 }): Promise<string> {
@@ -243,19 +243,6 @@ async function emailChangeFailureRoute({
     return { session: null };
   });
   if (session) return buildRoute({ route: 'ContestantAppHome', locale });
-  const errorMessage: ContestantLoginError = isAddressTakenFailure(error) ? 'emailTaken' : 'authError';
+  const errorMessage: ContestantLoginError = error?.addressTaken ? 'emailTaken' : 'authError';
   return buildRoute({ route: 'ContestantAppLogin', locale, errorMessage });
-}
-
-/**
- * Whether a verification's error is that of an `email_change` link whose new address another account took: {@link ADDRESS_TAKEN_FAILURE}.
- * @param error - The verification's error, if any.
- * @returns `true` for that failure, `false` for any other and for none.
- */
-function isAddressTakenFailure(error: AuthError | null): boolean {
-  return (
-    error != null &&
-    error.status === ADDRESS_TAKEN_FAILURE.status &&
-    (error.code ?? undefined) === ADDRESS_TAKEN_FAILURE.code
-  );
 }

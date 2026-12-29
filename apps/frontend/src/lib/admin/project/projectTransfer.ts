@@ -1,5 +1,5 @@
 import { PROJECT_FORMAT } from '@openvaa/app-shared';
-import { TRANSFER_ACTIONS, TRANSFER_SENTENCES } from '#lib/admin/collections/collectionTransfer.ts';
+import { TRANSFER_SENTENCES } from '#lib/admin/collections/collectionTransfer.ts';
 import { planImport } from '#lib/admin/collections/import/planImport.ts';
 import { IMPORT_LIMITS } from '#lib/admin/collections/import/readImportFile.ts';
 import { ENTITY_CONTENT_OPTIONS, ENTITY_EXPORT_OPTIONS, ENTITY_TRANSFER } from '#lib/admin/entities/entityTransfer.ts';
@@ -23,7 +23,6 @@ const PROJECT_LIMITS = { ...IMPORT_LIMITS, maxBytes: 12 * 1024 * 1024 };
 /** The export and import of a whole project. */
 export const PROJECT_TRANSFER: CollectionTransfer<'project'> = {
   format: PROJECT_FORMAT,
-  actions: TRANSFER_ACTIONS,
   fileSlug: 'project',
   workbook: {
     columns: {

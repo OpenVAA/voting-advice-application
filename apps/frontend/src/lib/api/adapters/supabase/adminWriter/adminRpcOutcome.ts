@@ -1,7 +1,14 @@
 import { log } from '@openvaa/app-shared';
+import { ReadinessReasonsSchema } from '#lib/admin/questions/readiness.ts';
+import { jsonOf } from '../utils/jsonOf';
 import { reportAnswerMismatch } from '../utils/parseOutcome';
 import { isRefusal } from '../utils/refusalCodes';
 import type { z } from 'zod';
+import type {
+  ContentPolicyRefusal,
+  ContentWriteOutcome,
+  VersionedWriteOutcome
+} from '#lib/api/base/adminWriter/outcomes.type.ts';
 import type { RefusalKey } from '../utils/refusalCodes';
 
 /** The event name of an admin reply, of an Edge Function or an RPC, that did not match its schema. The call goes in the record's `column`. */
@@ -10,23 +17,22 @@ const ADMIN_ANSWER_PARSE_FAILURE_MESSAGE = 'An admin answer did not match its sc
 /** The event name of an admin write RPC that failed or replied out of shape. The RPC and the SQLSTATE go in the attributes. */
 const ADMIN_RPC_FAILURE_MESSAGE = 'An admin write did not complete.';
 
-/** The refusals every admin write RPC can answer besides its own. */
-export type AdminRpcRefusal = { type: 'forbidden' } | { type: 'invalid' } | { type: 'failure' };
-
-/** The outcome of a version-guarded write: saved with the row's new version, refused because the row changed since it was read, refused for the caller, or failed. */
-export type VersionedWriteOutcome =
-  { type: 'saved'; version: string } | { type: 'changed' } | { type: 'forbidden' } | { type: 'failure' };
-
-/** The outcome of deleting a row. `not-found`: no such row is visible to the caller in this project. */
-export type DeleteOutcome = { type: 'deleted' } | { type: 'not-found' } | { type: 'forbidden' } | { type: 'failure' };
-
-/** The refusals of a value the database does not take: a trigger's own check, a check constraint and an argument check. */
-const INVALID_VALUE_REFUSALS: ReadonlyArray<RefusalKey> = ['raised', 'checkViolation', 'invalid'];
+/** The refusals of a value the database does not take: a trigger's own check, a check constraint, an argument check, a write that names a row that does not exist and an answer outside a limit of its question. */
+const INVALID_VALUE_REFUSALS: ReadonlyArray<RefusalKey> = [
+  'raised',
+  'checkViolation',
+  'invalid',
+  'referenced',
+  'answerOutsideLimit'
+];
 
 /** The outcome type each database refusal an admin write tells apart is answered with. */
 const REFUSAL_OUTCOMES = {
   rowChanged: 'changed',
   answersInvalidated: 'answersInvalidated',
+  // Only an import accepts these two: its plan confirms the changes, so an unconfirmed one was answered since the plan was made.
+  unconfirmed: 'changed',
+  incomplete: 'incomplete',
   questionSetChanged: 'stale',
   referenced: 'inUse',
   parentCycle: 'cycle',
@@ -53,7 +59,8 @@ const REFUSAL_OUTCOMES = {
   duplicate: 'duplicate',
   forbidden: 'forbidden',
   invalid: 'invalid',
-  checkViolation: 'invalid'
+  checkViolation: 'invalid',
+  localeNotSupported: 'invalid'
 } as const satisfies Partial<Record<RefusalKey, string>>;
 
 /** A refusal an admin write can answer with an outcome of its own. */
@@ -176,7 +183,38 @@ export function versionedWriteOutcome(
   return { type: 'saved', version: data.updated_at };
 }
 
-/** Whether a write was refused for a value the database does not take, told by its SQLSTATE alone. */
+/**
+ * The content rule that refused a write, told by its SQLSTATE.
+ * @param error - The write's error.
+ * @returns The refusal, its reasons read from the error's detail; a failure when they cannot be read; or undefined for any other error.
+ */
+export function contentPolicyRefusalOf(error: {
+  code?: string;
+  details?: string | null;
+}): ContentPolicyRefusal | { type: 'failure' } | undefined {
+  if (isRefusal(error, 'unconfirmed')) return { type: 'unconfirmed' };
+  if (!isRefusal(error, 'incomplete')) return undefined;
+  const reasons = ReadinessReasonsSchema.safeParse(jsonOf(error.details));
+  return reasons.success
+    ? { type: 'notReady', reasons: reasons.data }
+    : reportAnswerFailure('enforce_content_rule', reasons.error);
+}
+
+/**
+ * {@link versionedWriteOutcome} for a write of a question or a category, which the content rules may refuse too, and which answers `invalid` for a value the database does not take.
+ */
+export function contentWriteOutcome(
+  call: string,
+  error: { code?: string; details?: string | null } | null,
+  data: { updated_at: unknown } | null
+): ContentWriteOutcome {
+  const refusal = error && contentPolicyRefusalOf(error);
+  if (refusal) return refusal;
+  const outcome = versionedWriteOutcome(call, error, data);
+  return outcome.type === 'failure' && error && isInvalidValue(error) ? { type: 'invalid' } : outcome;
+}
+
+/** Whether a create, a save or an import was refused for a value the database does not take, told by its SQLSTATE alone. */
 export function isInvalidValue(error: { code?: string }): boolean {
   return INVALID_VALUE_REFUSALS.some((key) => isRefusal(error, key));
 }

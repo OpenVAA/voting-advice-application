@@ -50,13 +50,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The default locale an adapter reads with, which its interface does not name. */
+function defaultLocaleOf(adapter: object): string | undefined {
+  return (adapter as { defaultLocale?: string }).defaultLocale;
+}
+
 /** Every reader of the default and the offered locales, in one list, so the phases assert the same things. */
 function readers(locals: App.Locals): Record<string, unknown> {
   return {
     i18n: getDefaultLocale(),
     translateObject: translateObject({ [a]: a, [b]: b }, 'zz'),
-    provider: createDataProvider({ fetch, client: fakeClient, projectId: PROJECT }).defaultLocale,
-    writer: createDataWriter({ fetch, client: fakeClient, projectId: PROJECT }).defaultLocale,
+    provider: defaultLocaleOf(createDataProvider({ fetch, client: fakeClient, projectId: PROJECT })),
+    writer: defaultLocaleOf(createDataWriter({ fetch, client: fakeClient, projectId: PROJECT })),
     nameRule: requiredNameLocale(),
     locals: locals.localeRouting.defaultLocale,
     offered: [...getProjectLocales()],

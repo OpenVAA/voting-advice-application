@@ -22,12 +22,13 @@
 import { log } from '@openvaa/app-shared';
 import { isHttpError } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { parseGrantClaims } from '#lib/auth/index.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { load as entityLoad } from './[entityType=servedEntityType]/[entityId=uuid]/+layout.server';
 import { load } from './+layout.server';
 import type { BasicUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
-import type { GrantClaim, GrantShape } from '#lib/auth/index.ts';
+import type { GrantShape, StoredGrantClaim } from '#lib/auth/index.ts';
 import type { AddressStateName } from '#lib/contestant/utils/identityProviderAccount.ts';
 
 const {
@@ -78,8 +79,8 @@ const PROJECT_ADMIN: GrantShape = { scope: 'project', role: 'admin' };
 const ACCOUNT_ADMIN: GrantShape = { scope: 'account', role: 'admin' };
 const GLOBAL_ADMIN: GrantShape = { scope: 'global', role: 'admin' };
 const PROJECT_EDITOR: GrantShape = { scope: 'project', role: 'editor' };
-const CANDIDATE_EDITOR: GrantShape = { scope: 'entity', role: 'editor', target_type: 'candidate' };
-const ORGANIZATION_EDITOR: GrantShape = { scope: 'entity', role: 'editor', target_type: 'organization' };
+const CANDIDATE_EDITOR: GrantShape = { scope: 'entity', role: 'editor', targetType: 'candidate' };
+const ORGANIZATION_EDITOR: GrantShape = { scope: 'entity', role: 'editor', targetType: 'organization' };
 
 /**
  * A well-formed access token carrying the given grant shapes. Its signature is meaningless: the load reads the grants of a session `safeGetSession` has already verified.
@@ -91,14 +92,14 @@ function accessTokenFor(shapes: ReadonlyArray<GrantShape>): string {
 }
 
 /**
- * The grant claims of the given shapes, as the token and the read of the project's grants both state them.
+ * The grant claims of the given shapes, as the token states them.
  * @param shapes - The grant shapes.
  * @returns The claims.
  */
-function claimsFor(shapes: ReadonlyArray<GrantShape>): Array<GrantClaim> {
+function claimsFor(shapes: ReadonlyArray<GrantShape>): Array<StoredGrantClaim> {
   return shapes.map((shape) => ({
     scope: shape.scope,
-    target_type: shape.scope === 'entity' ? (shape.target_type ?? 'candidate') : null,
+    target_type: shape.scope === 'entity' ? (shape.targetType ?? 'candidate') : null,
     target_id: 'target-1',
     role: shape.role
   }));
@@ -155,7 +156,7 @@ function makeEvent({
   grants?: ReadonlyArray<GrantShape>;
   projectGrants?: ReadonlyArray<GrantShape>;
 } = {}): FakeEvent {
-  getProjectGrants.mockResolvedValue(claimsFor(projectGrants));
+  getProjectGrants.mockResolvedValue(parseGrantClaims(claimsFor(projectGrants)));
   return {
     cookies: { get: (name: string) => cookies[name], delete: deleteCookie },
     fetch: fakeFetch,

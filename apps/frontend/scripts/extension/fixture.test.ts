@@ -7,7 +7,12 @@ import { describe, expect, test } from 'vitest';
 import { isServerOnlyOverlayPath, scanAdminExtension } from './adminExtension';
 import { scanApiExtension } from './apiExtension';
 import { importSpecifiers, refusedImports, resolveRelative } from '../../../../scripts/lib/overlayImports.mjs';
-import { ALLOWED_FRAMEWORK_IMPORTS, OVERLAY_DIR_VARIABLE, PUBLIC_MODULES } from '../../extensionContract.js';
+import {
+  ALLOWED_ENDPOINT_IMPORTS,
+  ALLOWED_FRAMEWORK_IMPORTS,
+  OVERLAY_DIR_VARIABLE,
+  PUBLIC_MODULES
+} from '../../extensionContract.js';
 import { ICONS } from '../../src/lib/components/icon/icons';
 import { extensionMessageKeys, readInstanceMessages } from '../i18n/instanceMessages';
 
@@ -88,10 +93,13 @@ describe('the downstream fixture', () => {
     expect(fs.existsSync(path.join(adminDir, 'lib/queue.server.ts'))).toBe(true);
   });
 
-  test('the scanner accepts its endpoint', () => {
+  test('the scanner accepts its endpoints', () => {
     expect(scanApiExtension({ overlayDir })).toEqual({
       dir: path.join(overlayDir, 'api'),
-      endpoints: [{ name: 'preview', module: path.join(overlayDir, 'api/preview/server.ts') }]
+      endpoints: [
+        { name: 'preview', module: path.join(overlayDir, 'api/preview/server.ts') },
+        { name: 'tools', module: path.join(overlayDir, 'api/tools/server.ts') }
+      ]
     });
   });
 
@@ -113,17 +121,24 @@ describe('the downstream fixture', () => {
     for (const key of fiKeys) expect(key).toMatch(/^ext\.fixture\.[^.]+/);
   });
 
-  test('every import is a public module, an allowed framework import or a relative path inside the fixture', () => {
-    const modules = fixtureModules();
-    expect(modules.length).toBeGreaterThanOrEqual(5);
-    const refused = refusedImports({
-      overlayDir,
-      files: modules,
-      publicModules: Object.values(PUBLIC_MODULES),
-      frameworkImports: ALLOWED_FRAMEWORK_IMPORTS
-    });
-    expect(refused).toEqual([]);
+  test('the packages an endpoint may import are dependencies of the frontend', () => {
+    const { dependencies } = JSON.parse(fs.readFileSync(path.join(frontendDir, 'package.json'), 'utf8'));
+    for (const name of ALLOWED_ENDPOINT_IMPORTS) expect(dependencies).toHaveProperty([name]);
   });
+
+  test.each([
+    ['under api/', true, [...ALLOWED_FRAMEWORK_IMPORTS, ...ALLOWED_ENDPOINT_IMPORTS]],
+    ['elsewhere', false, ALLOWED_FRAMEWORK_IMPORTS]
+  ])(
+    'every import of the modules %s is a public module, an allowed import or a relative path inside the fixture',
+    (_, underApi, frameworkImports) => {
+      const apiDir = path.join(overlayDir, 'api') + path.sep;
+      const files = fixtureModules().filter((file) => file.startsWith(apiDir) === underApi);
+      expect(files.length).toBeGreaterThanOrEqual(3);
+      const publicModules = Object.values(PUBLIC_MODULES);
+      expect(refusedImports({ overlayDir, files, publicModules, frameworkImports })).toEqual([]);
+    }
+  );
 
   test('it holds no staticSettings.json, and its asset lies under static/ext/', () => {
     expect(fs.existsSync(path.join(overlayDir, 'staticSettings.json'))).toBe(false);

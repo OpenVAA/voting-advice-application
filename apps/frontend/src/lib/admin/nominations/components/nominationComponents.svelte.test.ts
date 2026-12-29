@@ -6,6 +6,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import { draftOf } from '../nominationDraft';
 import type { NominationPanelElement } from '@openvaa/app-shared';
 import type { NominationChoices, NominationDraft } from '../nominationDraft';
@@ -13,10 +14,12 @@ import type { NominationChoices, NominationDraft } from '../nominationDraft';
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
-const mocks = vi.hoisted(() => ({ postAction: vi.fn(), refreshAll: vi.fn(async () => undefined) }));
+const mocks = vi.hoisted(() => ({ runCommand: vi.fn(), refreshAll: vi.fn(async () => undefined) }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en' }) }));
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({ commands: fakeAdminCommands(mocks.runCommand), t, locale: 'en' })
+}));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, locale: 'en' }) }));
-vi.mock('#lib/admin/utils/postAction.ts', () => ({ postAction: mocks.postAction }));
 vi.mock('$app/navigation', () => ({ refreshAll: mocks.refreshAll }));
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
 
@@ -62,7 +65,7 @@ afterEach(() => {
   if (component) unmount(component);
   component = undefined;
   document.body.replaceChildren();
-  mocks.postAction.mockReset();
+  mocks.runCommand.mockReset();
   mocks.refreshAll.mockClear();
 });
 
@@ -109,24 +112,24 @@ describe("an alliance's nominations", () => {
     flushSync();
     await press('admin-nomination-save');
     await vi.waitFor(() => expect(document.body.textContent).toContain('adminApp.nominations.errors.constituency'));
-    expect(mocks.postAction).not.toHaveBeenCalled();
+    expect(mocks.runCommand).not.toHaveBeenCalled();
     expect(byTestId('admin-nomination-parent')).toBeNull();
   });
 
   it('saves a stored one over its version, reads the page again and says so', async () => {
     render([STORED]);
     await press('admin-nomination-edit');
-    mocks.postAction.mockResolvedValueOnce({ type: 'failure', data: { reason: 'shape' } });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'failure', data: { reason: 'shape' } });
     await press('admin-nomination-save');
     await vi.waitFor(() => expect(document.body.textContent).toContain('adminApp.nominations.refusals.shape'));
-    mocks.postAction.mockResolvedValueOnce({ type: 'success', data: { type: 'saved', parentsCreated: 0 } });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'success', data: { type: 'saved', parentsCreated: 0 } });
     await press('admin-nomination-save');
     await vi.waitFor(() =>
       expect(byTestId('admin-nominations-status')?.textContent).toContain('adminApp.nominations.saved')
     );
-    expect(mocks.postAction).toHaveBeenLastCalledWith(
+    expect(mocks.runCommand).toHaveBeenLastCalledWith(
       'saveNomination',
-      expect.objectContaining({ nominationId: 'n1', version: 'v1' })
+      expect.objectContaining({ stored: { id: 'n1', version: 'v1' } })
     );
     expect(mocks.refreshAll).toHaveBeenCalledOnce();
   });
@@ -140,7 +143,7 @@ describe("an alliance's nominations", () => {
       render([{ ...STORED, confirmed: true }], true, CHOICES, false);
       await press('admin-nomination-edit');
       expect(byTestId('admin-nomination-unconfirms')!.textContent).toBe('adminApp.nominations.editUnconfirms');
-      mocks.postAction.mockResolvedValueOnce({ type: 'success', data: { type: 'saved', parentsCreated } });
+      mocks.runCommand.mockResolvedValueOnce({ type: 'success', data: { type: 'saved', parentsCreated } });
       await press('admin-nomination-save');
       await vi.waitFor(() => expect(byTestId('admin-nominations-status')?.textContent).toContain(message));
     }
@@ -201,12 +204,12 @@ describe("an alliance's nominations", () => {
     await press('admin-nomination-remove');
     expect(byTestId('admin-nomination-listed')).toBeNull();
     expect(byTestId('admin-nomination-remove-dialog')!.textContent).toContain('"contestant":"Trees"');
-    mocks.postAction.mockResolvedValueOnce({ type: 'success', data: { type: 'deleted' } });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'success', data: { type: 'deleted' } });
     confirmRemove();
     await vi.waitFor(() =>
       expect(byTestId('admin-nominations-status')?.textContent).toContain('adminApp.nominations.removed')
     );
-    expect(mocks.postAction).toHaveBeenCalledExactlyOnceWith('deleteNomination', { nominationId: 'n1', version: 'v1' });
+    expect(mocks.runCommand).toHaveBeenCalledExactlyOnceWith('deleteNomination', { id: 'n1', version: 'v1' });
     expect(mocks.refreshAll).toHaveBeenCalledOnce();
 
     unmount(component!);
@@ -215,7 +218,7 @@ describe("an alliance's nominations", () => {
     render([{ ...STORED, listed_under: 2 }]);
     await press('admin-nomination-remove');
     expect(byTestId('admin-nomination-listed')!.textContent).toContain('"count":2');
-    mocks.postAction.mockResolvedValueOnce({ type: 'failure', data: { reason: 'listed' } });
+    mocks.runCommand.mockResolvedValueOnce({ type: 'failure', data: { reason: 'listed' } });
     confirmRemove();
     await vi.waitFor(() =>
       expect(byTestId('admin-nomination-remove-dialog')!.textContent).toContain('adminApp.nominations.refusals.listed')
@@ -248,7 +251,7 @@ describe("an alliance's nominations", () => {
     round.dispatchEvent(new Event('input', { bubbles: true }));
     await press('admin-nomination-save');
     await vi.waitFor(() => expect(document.body.textContent).toContain('adminApp.nominations.errors.round'));
-    expect(mocks.postAction).not.toHaveBeenCalled();
+    expect(mocks.runCommand).not.toHaveBeenCalled();
     expect(round.getAttribute('aria-invalid')).toBe('true');
     round.value = '3';
     round.dispatchEvent(new Event('input', { bubbles: true }));

@@ -19,13 +19,8 @@ The project's colours, font, images, content page heroes and partner logos, in f
 <script lang="ts">
   import { PARTNER_LOGOS_MAX } from '@openvaa/app-shared';
   import { tick } from 'svelte';
-  import {
-    IMAGE_SLOTS,
-    isImageSlot,
-    isPageHeroSlot,
-    issuesOutsideGroup,
-    PAGE_HERO_SLOTS
-  } from '#lib/admin/branding/brandingGroups.ts';
+  import { IMAGE_SLOTS, issuesOutsideGroup, PAGE_HERO_SLOTS } from '#lib/admin/branding/brandingGroups.ts';
+  import { sendBranding } from '#lib/admin/branding/brandingSend.ts';
   import {
     ColorForm,
     FontForm,
@@ -34,31 +29,27 @@ The project's colours, font, images, content page heroes and partner logos, in f
     PartnerLogoList,
     SLOT_LABELS
   } from '#lib/admin/branding/components/index.ts';
-  import { PARTNER_ACTIONS, refusalText } from '#lib/admin/branding/refusalText.ts';
+  import { PARTNER_COMMANDS, refusalText } from '#lib/admin/branding/refusalText.ts';
   import { ConfirmDialog, LeaveDialog } from '#lib/admin/components/dialog/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { PlanNotice } from '#lib/admin/components/planNotice/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { commandForm } from '#lib/commands/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { applyAction, enhance } from '$app/forms';
   import { refreshAll } from '$app/navigation';
   import type { CustomizationValidationIssue } from '@openvaa/app-shared';
-  import type {
-    BrandingActionFailure,
-    BrandingNotice,
-    BrandingPageHeroSummary
-  } from '#lib/admin/branding/brandingAction.type.ts';
-  import type { BrandingGroup } from '#lib/admin/branding/brandingGroups.ts';
+  import type { BrandingActionFailure, BrandingPageHeroSummary } from '#lib/admin/branding/brandingAction.type.ts';
+  import type { BrandingGroup, ImageSlot, PageHeroSlot } from '#lib/admin/branding/brandingGroups.ts';
+  import type { BrandingCommand, BrandingFormOptions, BrandingPayload } from '#lib/admin/branding/brandingSend.ts';
   import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
-  import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { t } = ctx;
+  const { t, commands } = ctx;
 
   const uid = $props.id();
   const invalidStoredId = `${uid}-invalid-stored`;
@@ -76,7 +67,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
   let status = $state.raw<PlacedStatus | null>(null);
   /** Whether the last refusal was over a newer row; cleared by the next save that lands. */
   let changed = $state(false);
-  /** The form being submitted: its action, and an image save's slot or a partner logo's id (`new` for a new one). */
+  /** The form being submitted: its Command, and an image save's slot or a partner logo's id (`new` for a new one). */
   let submitting = $state<string | null>(null);
   /** Counted up to draw a group's forms afresh from the reloaded data. */
   let generations = $state<Record<BrandingGroup, number>>({
@@ -137,20 +128,26 @@ The project's colours, font, images, content page heroes and partner logos, in f
   }
 
   /** The place of the results of an image slot's save and removals. */
-  function imagePlace(slot: unknown): string {
+  function imagePlace(slot: ImageSlot | PageHeroSlot): string {
     return `image:${slot}`;
   }
 
   /** The place of the results of a partner logo's save and actions, by its id or `new`. */
-  function partnerPlace(id: unknown): string {
-    return `partner:${typeof id === 'string' && id ? id : 'new'}`;
+  function partnerPlace(id = 'new'): string {
+    return `partner:${id}`;
   }
 
   /** Where the results of a submitted form are shown. */
-  function placeOf(action: string, group: BrandingGroup | undefined, formData: FormData): string {
-    if (PARTNER_ACTIONS.includes(action)) return partnerPlace(formData.get('id'));
-    if (action === 'reset' && group) return headPlace(group);
-    return group === 'images' || group === 'pages' ? imagePlace(formData.get('slot')) : action;
+  function placeOf(command: BrandingCommand, payload: BrandingPayload | undefined): string {
+    if (payload && 'slot' in payload) return imagePlace(payload.slot);
+    if (payload && 'group' in payload) return headPlace(payload.group);
+    if (PARTNER_COMMANDS.includes(command)) return partnerPlace(partnerIdOf(payload));
+    return command;
+  }
+
+  /** The id of the partner logo a payload names, or `undefined` for a new one. */
+  function partnerIdOf(payload: BrandingPayload | undefined): string | undefined {
+    return payload && 'id' in payload ? payload.id : undefined;
   }
 
   /** The latest result, if it is shown at `place`. */
@@ -196,14 +193,13 @@ The project's colours, font, images, content page heroes and partner logos, in f
   }
 
   /** The group a submitted form saves. */
-  function groupOf(action: string, formData: FormData): BrandingGroup | undefined {
-    if (action === 'saveColors') return 'colors';
-    if (action === 'saveFont') return 'font';
-    if (action === 'saveImage' || action === 'removeImage') return 'images';
-    if (action === 'savePageHero' || action === 'removePageHero') return 'pages';
-    if (PARTNER_ACTIONS.includes(action)) return 'partnerLogos';
-    const group = formData.get('group');
-    return GROUPS.find((each) => each === group);
+  function groupOf(command: BrandingCommand, payload: BrandingPayload | undefined): BrandingGroup | undefined {
+    if (command === 'saveColors') return 'colors';
+    if (command === 'saveFont') return 'font';
+    if (command === 'saveBrandingImage' || command === 'removeBrandingImage') return 'images';
+    if (command === 'savePageHero' || command === 'removePageHero') return 'pages';
+    if (PARTNER_COMMANDS.includes(command)) return 'partnerLogos';
+    return payload && 'group' in payload ? payload.group : undefined;
   }
 
   /** The note of a page hero slot whose stored hero is not an image, set by import. */
@@ -213,25 +209,23 @@ The project's colours, font, images, content page heroes and partner logos, in f
   }
 
   /** The issues of a refusal that a form shows at its fields. A refused stylesheet URL is one at its own field. */
-  function issuesOf(body: BrandingActionFailure | undefined): ReadonlyArray<CustomizationValidationIssue> | undefined {
-    if (body?.type === 'invalid') return body.issues;
-    if (body?.type === 'fontSource' && body.reason === 'stylesheetUrl')
+  function issuesOf(body: BrandingActionFailure): ReadonlyArray<CustomizationValidationIssue> | undefined {
+    if (body.type === 'invalid') return body.issues;
+    if (body.type === 'fontSource' && body.reason === 'stylesheetUrl')
       return [{ path: 'font.stylesheetUrl', message: '' }];
     return undefined;
   }
 
-  /** What each save form held when it was drawn or when an action in it last landed, see {@link editsOf}. The removal of an image other than the light one changes no posted field, so when it lands in a form with unsaved edits, the form keeps its baseline and the edits stay unsaved. */
+  /** What each save form held when it was drawn or when a Command of it last landed, see {@link editsOf}. The removal of an image other than the light one changes no field of it, so when it lands in a form with unsaved edits, the form keeps its baseline and the edits stay unsaved. */
   const baselines = new WeakMap<HTMLFormElement, string>();
   /** The forms whose edits a leave would lose. */
-  const SAVE_FORMS = 'form[action^="?/save"]';
+  const SAVE_FORMS = 'form[data-save]';
 
-  /** A save form's fields as they would be posted, serialized: a file by its name and size, without the empty fields and the version the form was loaded with. */
+  /** A save form's fields as they would be sent, serialized: a file by its name and size, without the empty fields. */
   function editsOf(form: HTMLFormElement): string {
     return JSON.stringify(
       [...new FormData(form)]
-        .filter(
-          ([name, value]) => name !== 'expectedVersion' && (value instanceof File ? value.size > 0 : value !== '')
-        )
+        .filter(([, value]) => (value instanceof File ? value.size > 0 : value !== ''))
         .map(([name, value]) => [name, value instanceof File ? `${value.name}:${value.size}` : value])
     );
   }
@@ -274,59 +268,66 @@ The project's colours, font, images, content page heroes and partner logos, in f
     }
   }
 
-  /** The enhance callback of every form on the page. */
-  function submit({
-    action,
-    formData,
-    formElement: submitted
-  }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
+  /** How a form on the page calls its Command. */
+  function send<TCommand extends BrandingCommand>(
+    command: TCommand,
+    payloadOf: (fields: FormData) => BrandingPayload<TCommand> | undefined
+  ): BrandingFormOptions {
+    let payload: BrandingPayload<TCommand> | undefined;
+    return {
+      // `commandForm` calls `submit` right before `run`.
+      submit: (input) => {
+        payload = payloadOf(input.formData);
+        return submit(command, payload, input);
+      },
+      run: () => sendBranding(commands, command, payload)
+    };
+  }
+
+  type SubmitOption = NonNullable<BrandingFormOptions['submit']>;
+
+  /** What happens around the submission of every form on the page. */
+  function submit(
+    name: BrandingCommand,
+    payload: BrandingPayload | undefined,
+    { formData, formElement }: Parameters<SubmitOption>[0]
+  ): ReturnType<SubmitOption> {
     status = null;
-    const name = action.search.replace(/^\?\//, '');
-    const group = groupOf(name, formData);
-    const slot = formData.get('slot');
-    const partnerId = formData.get('id');
-    const place = placeOf(name, group, formData);
+    const group = groupOf(name, payload);
+    const slot = payload && 'slot' in payload ? payload.slot : undefined;
+    const partnerId = partnerIdOf(payload);
+    const place = placeOf(name, payload);
     submitting =
-      name === 'saveImage' || name === 'savePageHero'
+      name === 'saveBrandingImage' || name === 'savePageHero'
         ? `${name}:${slot}`
         : name === 'savePartnerLogo'
-          ? `${name}:${typeof partnerId === 'string' && partnerId ? partnerId : 'new'}`
+          ? `${name}:${partnerId ?? 'new'}`
           : name === 'movePartnerLogo' || name === 'removePartnerLogo'
             ? `${name}:${partnerId}`
             : name;
-    const moved =
-      name === 'movePartnerLogo' && typeof partnerId === 'string'
-        ? { id: partnerId, direction: formData.get('direction') === 'up' ? 'up' : 'down' }
-        : undefined;
-    const editedForm = saveFormOf(submitted);
-    const keepsBaseline =
-      name.startsWith('remove') && formData.get('variant') !== 'light' && !!editedForm && isChanged(editedForm);
-    return async ({ result, formElement }) => {
+    const moved = payload && 'direction' in payload ? payload : undefined;
+    const editedForm = saveFormOf(formElement);
+    const removesLight = !!payload && 'variant' in payload && payload.variant === 'light';
+    const keepsBaseline = name.startsWith('remove') && !removesLight && !!editedForm && isChanged(editedForm);
+    return async ({ result }) => {
       submitting = null;
-      if (result.type === 'redirect') return applyAction(result);
       if (result.status === 413) return refuse(t('adminApp.branding.refusals.tooLarge'), place, formElement);
-      if (result.type === 'error') return refuse(t('adminApp.branding.refusals.failure'), place, formElement);
-
       if (result.type === 'success') {
         changed = false;
-        if (name === 'saveFont' || name === 'saveImage' || name === 'savePageHero')
+        if (name === 'saveFont' || name === 'saveBrandingImage' || name === 'savePageHero')
           clearFiles(formElement, name === 'saveFont');
         await refreshAll();
-        if ((name === 'reset' || name === 'savePartnerLogo') && group) generations[group]++;
+        if ((name === 'resetBranding' || name === 'savePartnerLogo') && group) generations[group]++;
         const actionKind = /^(?:save|move|remove|reset)/.exec(name)?.[0] as
           'save' | 'move' | 'remove' | 'reset' | undefined;
         if (group && actionKind) ctx.track('adminBranding_saved', { group, action: actionKind });
-        const notice = result.data?.notice as BrandingNotice | undefined;
-        if (notice) {
-          const noticeKey = `adminApp.branding.notices.${notice}` as const;
-          const namesSlot =
-            (notice === 'imageSaved' && isImageSlot(slot)) ||
-            ((notice === 'pageHeroSaved' || notice === 'pageHeroRemoved') && isPageHeroSlot(slot));
-          announce(namesSlot ? t(noticeKey, { slot: t(SLOT_LABELS[slot].name) }) : t(noticeKey), {
-            // The saved form has closed and the removed entry is gone, so their result is shown in the group's head, where focus goes.
-            place: name === 'savePartnerLogo' || name === 'removePartnerLogo' ? headPlace('partnerLogos') : place
-          });
-        }
+        const { notice } = result.data;
+        const noticeKey = `adminApp.branding.notices.${notice}` as const;
+        const namesSlot = notice === 'imageSaved' || notice === 'pageHeroSaved' || notice === 'pageHeroRemoved';
+        announce(namesSlot && slot ? t(noticeKey, { slot: t(SLOT_LABELS[slot].name) }) : t(noticeKey), {
+          // The saved form has closed and the removed entry is gone, so their result is shown in the group's head, where focus goes.
+          place: name === 'savePartnerLogo' || name === 'removePartnerLogo' ? headPlace('partnerLogos') : place
+        });
         await tick();
         const saved = formElement.isConnected ? saveFormOf(formElement) : null;
         if (saved && !keepsBaseline) baselines.set(saved, editsOf(saved));
@@ -335,9 +336,11 @@ The project's colours, font, images, content page heroes and partner logos, in f
         return;
       }
 
-      const body = result.data as BrandingActionFailure | undefined;
+      if (result.type !== 'failure') return refuse(t('adminApp.branding.refusals.failure'), place, formElement);
+
+      const body = result.data;
       // A refusal over a newer row reloads the page's data and is shown only then, so by the time it is shown every form shows the current row and carries its version.
-      if (body?.type === 'changed') {
+      if (body.type === 'changed') {
         try {
           await refreshAll();
         } finally {
@@ -359,7 +362,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
   }
 
   /** Focus the moved entry's move button of the direction it moved, or its other one when the entry reached that end. */
-  function focusMoved(id: string, direction: string): void {
+  function focusMoved(id: string, direction: 'up' | 'down'): void {
     const entry = [...document.querySelectorAll<HTMLElement>('[data-partner-id]')].find(
       (element) => element.dataset.partnerId === id
     );
@@ -377,9 +380,12 @@ The project's colours, font, images, content page heroes and partner logos, in f
     <p class="text-secondary text-sm" data-testid="branding-{group}-state">{state}</p>
     {#if customized && editor}
       <!-- The form holds no button: the dialog outside it submits it. -->
-      <form method="POST" action="?/reset" use:enhance={submit} bind:this={resetForms[group]} class="hidden">
-        <input type="hidden" name="group" value={group} />
-        <input type="hidden" name="expectedVersion" value={editor.version ?? ''} />
+      <form
+        method="POST"
+        use:commandForm={send('resetBranding', () => ({ group, expectedVersion: editor?.version ?? null }))}
+        bind:this={resetForms[group]}
+        class="hidden"
+        data-testid="branding-reset-{group}-form">
       </form>
       <Button
         variant="secondary"
@@ -480,9 +486,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
             version={editor.version}
             blockedReasonId={blockedReasonOf('colors')}
             status={statusAt('saveColors')}
-            method="POST"
-            action="?/saveColors"
-            {@attach (form) => enhance(form, submit).destroy}
+            {send}
             {@attach recordWhenDrawn} />
         {/key}
       </section>
@@ -497,7 +501,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
             blockedReasonId={blockedReasonOf('font')}
             status={statusAt('saveFont')}
             issues={issuesAt('saveFont')}
-            {submit}
+            {send}
             {@attach recordWhenDrawn} />
         {/key}
       </section>
@@ -517,12 +521,12 @@ The project's colours, font, images, content page heroes and partner logos, in f
             <ImageSlotForm
               {imageSlot}
               current={editor.images[imageSlot]}
-              pending={submitting === `saveImage:${imageSlot}`}
+              pending={submitting === `saveBrandingImage:${imageSlot}`}
               version={editor.version}
               blockedReasonId={blockedReasonOf('images')}
               status={statusAt(imagePlace(imageSlot))}
               issues={issuesAt(imagePlace(imageSlot))}
-              {submit}
+              {send}
               {@attach recordWhenDrawn} />
           {/each}
         {/key}
@@ -550,7 +554,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
               blockedReasonId={blockedReasonOf('pages')}
               status={statusAt(imagePlace(heroSlot))}
               issues={issuesAt(imagePlace(heroSlot))}
-              {submit}
+              {send}
               {@attach recordWhenDrawn} />
           {/each}
         {/key}
@@ -577,7 +581,7 @@ The project's colours, font, images, content page heroes and partner logos, in f
             statusOf={(id) => statusAt(partnerPlace(id))}
             issuesOf={(id) => issuesAt(partnerPlace(id))}
             formAttachment={recordWhenDrawn}
-            {submit}
+            {send}
             max={PARTNER_LOGOS_MAX} />
         {/key}
       </section>

@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { parseGrantClaims, passwordLogin, readSessionGrants } from '#lib/auth/index.ts';
+import { createSessionWriter } from '#lib/api/sessionWriter.ts';
+import { passwordLogin, readSessionGrants } from '#lib/auth/index.ts';
 import { localizeHref, prefixedHref } from '#lib/i18n/routing.ts';
 import { buildRoute, safeRedirectTarget } from '#lib/routes/index.ts';
 import { invitationClaimOf } from '#lib/server/auth/invitationClaim.ts';
@@ -43,10 +44,10 @@ export function passwordLoginAction({
     // Caller-controlled: see `loginRedirectTarget.ts`. Rejected values fall back to the app home.
     const redirectTo = safeRedirectTarget(data.get('redirectTo') as string | null);
 
-    const claim = invitationClaimOf({ fetch, locals, client: locals.supabase });
+    const claim = invitationClaimOf({ fetch, locals });
     const outcome = await passwordLogin({
       context: {
-        auth: locals.supabase.auth,
+        auth: createSessionWriter({ locals }),
         getSession: locals.safeGetSession,
         ...(locals.projectId === undefined
           ? projectlessAdmission({ locals, claim })
@@ -113,7 +114,7 @@ function projectlessAdmission({
   return {
     claimInvitations: async () => {
       const result = await claim.claimInvitations();
-      claimed = parseGrantClaims(result.claimed);
+      claimed = result.claimed;
       return result;
     },
     getProjectGrants: async () => {

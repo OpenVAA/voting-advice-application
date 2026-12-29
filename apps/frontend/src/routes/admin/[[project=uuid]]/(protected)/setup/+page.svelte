@@ -14,14 +14,16 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
   import { SetupWizard } from '#lib/admin/setup/components/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { servedHref } from '#lib/i18n/routing.ts';
   import { page } from '$app/state';
   import type { SetupAnswers } from '#lib/admin/setup/projectSetup.ts';
   import type { SetupReply } from '#lib/admin/setup/setupReply.type.ts';
+  import type { LocaleRouting } from '#lib/i18n/routing.ts';
   import type { Route } from '#lib/routes/index.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { ActionData, PageData } from './$types';
+  import type { PageData } from './$types';
 
-  let { data, form }: { data: PageData; form: ActionData } = $props();
+  let { data, form }: { data: PageData; form: SetupReply | null } = $props();
 
   // `t`, `getRoute` and `track` are stable references.
   const { t, getRoute, track } = getAdminContext();
@@ -39,9 +41,9 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
   const setup = $derived(data.setup);
   const arrangement = $derived(setup && setup.state !== 'closed' ? setup.answers.arrangement : null);
 
-  function handleCreated({ elections, arrangement }: SetupAnswers, href: string): void {
+  function handleCreated({ elections, arrangement }: SetupAnswers, routing: LocaleRouting): void {
     track('adminProject_setUp', { elections: elections.length, arrangement: arrangement! });
-    window.location.assign(withOutcome(href, 'created'));
+    window.location.assign(withOutcome(servedHref(page.url.pathname, routing), 'created'));
   }
 
   function reopen(): void {
@@ -133,7 +135,7 @@ The wizard that sets an empty project up. Once it has, the page is loaded anew, 
         options={data.options}
         again={setup.state === 'again'}
         openForVoters={setup.openForVoters}
-        reply={form as SetupReply | null}
+        reply={form}
         cancelHref={getRoute.current('AdminAppHome')}
         onCreated={handleCreated}
         focusOnMount={reopened} />

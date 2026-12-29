@@ -45,7 +45,7 @@ import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { createNavMenu } from '../shared/navMenu.fixture';
 import type { Page } from '@playwright/test';
-import type { GrantClaim } from '../../../../apps/frontend/src/lib/auth/roles';
+import type { StoredGrantClaim } from '../../../../apps/frontend/src/lib/auth/roles';
 import type { EndRoute } from '../../utils/endableRoute';
 import type { AuditRow } from '../../utils/supabaseAdminClient';
 import type { NavMenuFixture } from '../shared/navMenu.fixture';
@@ -187,8 +187,8 @@ export async function bumpEntityVersion(): Promise<void> {
   await new SupabaseAdminClient().bumpEntityVersion(CANDIDATE_EDITOR.grant);
 }
 
-/** The address of the remote procedure that stores an entity's answers. */
-const ANSWER_WRITES = '**/rest/v1/rpc/upsert_answers';
+/** The address of the Command that stores an entity's answers. */
+const ANSWER_WRITES = '**/api/contestant/commands/updateAnswers';
 
 /**
  * Make every write of answers the page sends fail, as a backend that refuses it would, until the returned function is called.
@@ -248,7 +248,7 @@ export async function actAsAdminId(): Promise<string> {
  * The grant rows of the admin that acts as the candidate, as the service role reads them.
  * @throws If no user holds the admin's address, or if the read fails.
  */
-export async function actAsAdminGrants(): Promise<Array<GrantClaim>> {
+export async function actAsAdminGrants(): Promise<Array<StoredGrantClaim>> {
   return new SupabaseAdminClient().grantRowsForUser(ACT_AS_ADMIN.email);
 }
 

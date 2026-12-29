@@ -1,3 +1,5 @@
+import type { StoredSettings } from '@openvaa/app-shared';
+import type { StoredProjectLocales } from '#lib/i18n/projectLocales.ts';
 import type { DPDataType } from './dataTypes';
 import type {
   GetAppCustomizationOptions,
@@ -7,6 +9,7 @@ import type {
   GetNominationsOptions,
   GetQuestionsOptions
 } from './getDataOptions.type';
+import type { ParseIssue } from './parseIssue.type';
 
 /**
  * The `DataProvider` interface defines the core app API calls for getting settings and data.
@@ -73,6 +76,24 @@ export interface DataProvider {
    * @throws Error on failure.
    */
   getQuestionData: (options?: GetQuestionsOptions) => DPReturnType<'questions'>;
+
+  /**
+   * The project's own locale settings as stored, or `null` when there is no such project.
+   * @throws Error on failure.
+   */
+  getProjectLocaleSettings: () => Promise<StoredProjectLocales | null>;
+
+  /**
+   * The analytics settings the project stores, readable without a session. A member the project does not store is absent, and a refused member leaves the settings `{}`, so the deployment's values apply, except that a stored switch that is not on still answers `enabled: false`.
+   *
+   * A refusal is not reported here: the server's memo reads each project once a minute for the life of the process, so it reports the returned `issues` itself, once for each change.
+   * @returns The settings, and the issues of what was refused, empty when nothing was.
+   * @throws Error on failure.
+   */
+  getPublicAnalyticsSettings: () => Promise<{
+    settings: NonNullable<StoredSettings['analytics']>;
+    issues: Array<ParseIssue>;
+  }>;
 }
 
 /**

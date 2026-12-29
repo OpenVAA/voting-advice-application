@@ -1,7 +1,6 @@
 import type { AdminDialogProps } from '#lib/admin/components/dialog/index.ts';
 import type { TransferDescription, TransferFileFormat } from '../importDescription.type';
 import type { ExportedReply } from '../importPlan.type';
-import type { ImportPostAction } from '../importSession.svelte';
 
 /** What an export saved: the file's name and file format, and the reply it was made from. */
 export type ExportOutcome = { fileName: string; fileFormat: TransferFileFormat; reply: ExportedReply };
@@ -22,10 +21,6 @@ export type ExportDialogProps = Omit<
    * The export.
    */
   description: TransferDescription;
-  /**
-   * Posts a form action of the page; the dialog posts the description's export action when it opens.
-   */
-  postAction: ImportPostAction;
   /**
    * The project's locales, default first: a CSV or XLSX file has a column per locale for each localized field.
    */

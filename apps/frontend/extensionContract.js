@@ -87,6 +87,9 @@ export const PUBLIC_MODULE_FILES = Object.freeze({
 /** The framework modules a downstream file may import besides the two public modules; a downstream cannot add a package. */
 export const ALLOWED_FRAMEWORK_IMPORTS = Object.freeze(['svelte', 'svelte/*', '$app/*', '@sveltejs/kit']);
 
+/** The packages a downstream's endpoint may import besides those: what a server of tools for connected programs is written with. */
+export const ALLOWED_ENDPOINT_IMPORTS = Object.freeze(['@modelcontextprotocol/server', 'zod']);
+
 /** The virtual modules the admin-extension Vite plugin serves: the navigation (entries and project selection), the page components, the pages' server modules, and the endpoints. */
 export const VIRTUAL_MODULES = Object.freeze({
   nav: 'virtual:openvaa/admin-extension-nav',

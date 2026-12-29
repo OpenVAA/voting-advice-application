@@ -4,7 +4,10 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { ContestantInvitationDetail } from '@openvaa/app-shared';
+import type { CommandFormOptions } from '#lib/commands/index.ts';
+import type { ContestantWrite } from '../contestantWrite.type';
 import type { InvitationMode } from '../invitationModes';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -20,11 +23,31 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
   })
 }));
 
+const runCommand = vi.fn();
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({
+    commands: fakeAdminCommands((name, payload) => runCommand(name, payload)),
+    t,
+    locale: 'en',
+    track: vi.fn()
+  })
+}));
+
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t })
 }));
 
 const { InvitationList } = await import('./index');
+
+/** Sends each form's Command and leaves the outcome alone. */
+function send<TSuccess, TFailure>(
+  _write: ContestantWrite,
+  run: CommandFormOptions<TSuccess, TFailure>['run']
+): CommandFormOptions<TSuccess, TFailure> {
+  return { run, submit: () => () => undefined };
+}
+
+const CONTESTANT = { type: 'candidate', id: '00000000-0000-4000-8000-0000000000c1' } as const;
 
 function invitation(overrides: Partial<ContestantInvitationDetail> = {}): ContestantInvitationDetail {
   return {
@@ -45,6 +68,7 @@ afterEach(() => {
   if (component) unmount(component);
   component = undefined;
   target?.remove();
+  runCommand.mockReset();
   vi.restoreAllMocks();
 });
 
@@ -57,14 +81,14 @@ function render(
   component = mount(InvitationList, {
     target,
     props: {
-      entityType: 'candidate',
+      contestant: CONTESTANT,
       invitations,
       issuedCode,
       modes,
       contestantName: 'Anna Aalto',
       inviteInputId: 'invite',
       issuedCodeInputId: 'issued-code',
-      submit: () => undefined
+      send
     }
   });
   flushSync();
@@ -97,25 +121,43 @@ describe('InvitationList', () => {
   });
 
   it.each(['email', 'code'] as const)('reissues a %s invitation only once the prompt is confirmed', async (kind) => {
-    const requestSubmit = vi.spyOn(HTMLFormElement.prototype, 'requestSubmit').mockImplementation(() => undefined);
     const target = render([invitation({ kind, email: kind === 'email' ? 'anna@example.org' : null })]);
-    const form = target.querySelector<HTMLFormElement>('form[action="?/replaceInvitation"]')!;
-    expect(form.querySelector('button')).toBeNull();
     expect(target.textContent).not.toContain('adminApp.contestants.dialogs.replaceInvitation.body');
 
     press(target, 'admin-contestant-replace-invitation');
     const prompt = byTestId(target, 'admin-contestant-replace-invitation-prompt');
     expect(prompt?.textContent).toContain('adminApp.contestants.dialogs.replaceInvitation.title');
     expect(prompt?.textContent).toContain('adminApp.contestants.dialogs.replaceInvitation.body');
-    expect(requestSubmit).not.toHaveBeenCalled();
+    expect(runCommand).not.toHaveBeenCalled();
 
     press(target, 'admin-contestant-replace-invitation-cancel');
-    expect(requestSubmit).not.toHaveBeenCalled();
+    expect(runCommand).not.toHaveBeenCalled();
 
     press(target, 'admin-contestant-replace-invitation');
     press(target, 'admin-contestant-replace-invitation-confirm');
-    await vi.waitFor(() => expect(requestSubmit).toHaveBeenCalledOnce());
-    expect(requestSubmit.mock.contexts[0]).toBe(form);
+    await vi.waitFor(() =>
+      expect(runCommand).toHaveBeenCalledExactlyOnceWith('replaceInvitation', {
+        contestant: CONTESTANT,
+        invitationId: invitation().id,
+        email: undefined
+      })
+    );
+  });
+
+  it('invites the address that is given, and makes a code', () => {
+    const target = render([]);
+    byTestId<HTMLInputElement>(target, 'admin-contestant-create-invitation-input')!.value = 'new@example.org';
+    press(target, 'admin-contestant-create-invitation');
+    expect(runCommand).toHaveBeenLastCalledWith('createInvitation', {
+      contestant: CONTESTANT,
+      email: 'new@example.org'
+    });
+    press(target, 'admin-contestant-create-code');
+    expect(runCommand).toHaveBeenLastCalledWith('createCodes', {
+      entityType: 'candidate',
+      ids: [CONTESTANT.id],
+      existing: 'add'
+    });
   });
 
   it('keeps Enter in the new-address field from reissuing', () => {

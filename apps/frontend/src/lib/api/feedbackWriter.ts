@@ -1,5 +1,6 @@
 import { SupabaseFeedbackWriter } from './adapters/supabase/feedbackWriter/supabaseFeedbackWriter';
 import { resolveAdapterConfig } from './dataProvider';
+import type { FeedbackWriter } from './base/feedbackWriter.type';
 import type { AdapterSource } from './dataProvider';
 
 /**
@@ -9,6 +10,6 @@ import type { AdapterSource } from './dataProvider';
  * @param source - Where this request's client comes from.
  * @returns A feedback writer nothing else holds a reference to.
  */
-export function createFeedbackWriter(source: AdapterSource): SupabaseFeedbackWriter {
+export function createFeedbackWriter(source: AdapterSource): FeedbackWriter {
   return new SupabaseFeedbackWriter(resolveAdapterConfig(source));
 }

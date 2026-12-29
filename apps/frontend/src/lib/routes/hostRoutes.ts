@@ -1,12 +1,11 @@
 import { ADMIN, CONTESTANT, ROUTE, VOTER } from './route';
-import { EXTENSION_ROUTE_SEGMENT } from '../../../extensionContract.js';
-import { API_ROOT } from '../api/base/universalApiRoutes';
+import { API_ROOT, EXTENSION_API_ROOT } from '../api/base/universalApiRoutes';
 
 /**
  * Which hosts a route is served on when the deployment resolves its project from the request's host.
  *
  * - `tenant`: the routes of one project, the Voter App, the Contestant App and their endpoints. Served on a project's own host, never on a deployment host.
- * - `deployment`: the Admin App, its endpoints, a downstream's own endpoints and the identity provider's central callback. Served on a deployment host, never on a project's own host.
+ * - `deployment`: the Admin App, its endpoints, a downstream's own endpoints with the documents that describe them, and the identity provider's central callback. Served on a deployment host, never on a project's own host.
  * - `any`: the routes every host serves: the confirm page of a mailed link, the auth endpoints, client error reports, diagnostics, and SvelteKit's own not-found page.
  * - `hostless`: served on every host with no host lookup and no project. Only the health check is: the load balancer reaches a task by its address, so the request carries that address as its host, which is no deployment host and serves no project.
  *
@@ -33,6 +32,9 @@ export function routeHosts(routeId: string | null): RouteHosts | undefined {
   )?.servedOn;
 }
 
+/** The route id of the documents that name the service whose tokens an endpoint accepts. SvelteKit writes a leading dot of a segment as `[x+2e]`. */
+const RESOURCE_METADATA_ROOT = '/[x+2e]well-known/oauth-protected-resource';
+
 /** The table. A new route root is served on no host until it is listed here. */
 const HOST_ROUTES: ReadonlyArray<HostRouteEntry> = Object.freeze([
   { routeId: VOTER, below: true, servedOn: 'tenant' },
@@ -45,7 +47,8 @@ const HOST_ROUTES: ReadonlyArray<HostRouteEntry> = Object.freeze([
   { routeId: `${API_ROOT}/voter-session`, below: false, servedOn: 'tenant' },
   { routeId: ADMIN, below: true, servedOn: 'deployment' },
   { routeId: `${API_ROOT}/admin`, below: true, servedOn: 'deployment' },
-  { routeId: `${API_ROOT}/${EXTENSION_ROUTE_SEGMENT}`, below: true, servedOn: 'deployment' },
+  { routeId: EXTENSION_API_ROOT, below: true, servedOn: 'deployment' },
+  { routeId: RESOURCE_METADATA_ROOT, below: true, servedOn: 'deployment' },
   { routeId: ROUTE.AuthConfirm, below: false, servedOn: 'any' },
   { routeId: `${API_ROOT}/auth`, below: true, servedOn: 'any' },
   { routeId: `${API_ROOT}/client-error`, below: false, servedOn: 'any' },

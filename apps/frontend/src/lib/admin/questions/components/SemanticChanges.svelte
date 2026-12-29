@@ -2,9 +2,9 @@
 
 # Semantic changes
 
-The list, inside the question editor's confirmation, of the changes a save makes that alter what the question's stored answers mean.
+The list, inside the question editor's confirmation, of the changes a save makes that alter what the question's stored answers mean, after the texts it rewords.
 
-- One item per change, in the given order, each one localised sentence.
+- One item per reworded text and then per change, in the given order, each one localised sentence.
 - Types and category types are named by their labels; a choice by its label in the UI locale, resolved as `translate` resolves it, else by its position or, for a removed choice, its id.
 - Limits and scope parts are named by their labels and joined as the UI locale joins a list; a ranking question's limits use the ranking labels.
 - No item names a candidate or party.
@@ -14,6 +14,7 @@ The list, inside the question editor's confirmation, of the changes a save makes
 ### Properties
 
 - `changes`: the changes, as `semanticDiff` returns them.
+- `wording`: the reworded texts, as `wordingChanges` returns them. @default none
 - `counts`: the question's answer counts, `null` when they could not be read. @default none, and no paragraph
 - `intro`: the sentence that introduces the list. @default none, and no paragraph
 - Any valid attributes of the `<ul>` element.
@@ -26,103 +27,29 @@ The list, inside the question editor's confirmation, of the changes a save makes
 -->
 
 <script lang="ts">
-  import { CATEGORY_TYPE_KEYS, QUESTION_TYPE_KEYS } from '#lib/admin/questions/labels.ts';
-  import { joinWords } from '#lib/admin/utils/joinWords.ts';
+  import { answerCountsText, semanticChangeText, wordingChangeText } from '#lib/admin/questions/semanticText.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { translate } from '#lib/i18n/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import type { AdminChoice } from '@openvaa/app-shared';
-  import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
-  import type { TranslationKey } from '#types/index.ts';
   import type { SemanticChangesProps } from './SemanticChanges.type';
 
-  let { changes, counts, intro, ...restProps }: SemanticChangesProps = $props();
+  let { changes, wording = [], counts, intro, ...restProps }: SemanticChangesProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
   const { t } = ctx;
-
-  const CHANGES = 'adminApp.questions.editor.changes';
-
-  /** The label of each limit, by question type where it differs. */
-  const RANKED_LIMIT_KEYS: Readonly<Record<string, TranslationKey>> = {
-    minSelections: 'adminApp.questions.editor.settings.minRanked',
-    maxSelections: 'adminApp.questions.editor.settings.maxRanked'
-  };
-
-  const SCOPE_KEYS: Readonly<Record<'elections' | 'constituencies' | 'entityTypes', TranslationKey>> = {
-    elections: 'adminApp.questions.editor.changes.scopeElections',
-    constituencies: 'adminApp.questions.editor.changes.scopeConstituencies',
-    entityTypes: 'adminApp.questions.editor.changes.scopeEntityTypes'
-  };
-
-  /** A choice label in the UI locale, resolved by `translate`, else empty. */
-  function labelText(label: AdminChoice['label']): string {
-    return translate(label, ctx.locale).trim();
-  }
-
-  /** The sentence of one change. */
-  function sentence(change: SemanticChange): string {
-    switch (change.code) {
-      case 'type':
-        return t(`${CHANGES}.type`, { from: t(QUESTION_TYPE_KEYS[change.from]), to: t(QUESTION_TYPE_KEYS[change.to]) });
-      case 'categoryType':
-        return t(`${CHANGES}.categoryType`, {
-          from: t(CATEGORY_TYPE_KEYS[change.from]),
-          to: t(CATEGORY_TYPE_KEYS[change.to])
-        });
-      case 'choiceLabel':
-        return t(`${CHANGES}.choiceLabel`, {
-          position: change.position,
-          label:
-            labelText(change.label) || t('adminApp.questions.editor.choices.heading', { position: change.position })
-        });
-      case 'choiceValue':
-        return t(`${CHANGES}.choiceValue`, { position: change.position, from: change.from ?? '', to: change.to ?? '' });
-      case 'choiceRemoved':
-        return t(`${CHANGES}.choiceRemoved`, {
-          label: labelText(change.label) || t('adminApp.questions.editor.choices.id', { id: String(change.id) })
-        });
-      case 'choiceAdded':
-        return t(`${CHANGES}.choiceAdded`, { count: change.count });
-      case 'bounds':
-        return t(`${CHANGES}.bounds`, {
-          limits: joinWords(
-            change.keys.map((key) =>
-              t(
-                (change.type === 'preferenceOrder' && RANKED_LIMIT_KEYS[key]) ||
-                  (`adminApp.questions.editor.settings.${key}` as TranslationKey)
-              )
-            ),
-            ctx.locale
-          )
-        });
-      case 'scope':
-        return t(`${CHANGES}.scope`, {
-          parts: joinWords(
-            change.parts.map((part) => t(SCOPE_KEYS[part])),
-            ctx.locale
-          )
-        });
-    }
-  }
 </script>
 
 {#if counts !== undefined}
-  <p>
-    {counts === null
-      ? t('adminApp.questions.editor.confirm.countsUnknown')
-      : t('adminApp.questions.editor.confirm.counts', {
-          candidates: counts.candidates,
-          parties: counts.organizations
-        })}
-  </p>
+  <p>{answerCountsText(counts, t)}</p>
 {/if}
 {#if intro}
   <p>{intro}</p>
 {/if}
 <ul {...concatClass(restProps, 'list-disc ps-lg gap-xs flex flex-col')}>
+  {#each wording as field (field)}
+    <li>{wordingChangeText(field, t)}</li>
+  {/each}
   {#each changes as change, index (index)}
-    <li>{sentence(change)}</li>
+    <li>{semanticChangeText(change, ctx.locale, t)}</li>
   {/each}
 </ul>

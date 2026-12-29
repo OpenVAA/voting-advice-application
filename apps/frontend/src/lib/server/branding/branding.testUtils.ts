@@ -19,6 +19,9 @@ export const ASSETS = join(
   '../../../../../../packages/dev-seed/src/assets/branding'
 );
 
+/** The address the public-assets bucket is served at. */
+export const ASSET_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets';
+
 /** A branding object path of this project. */
 export function branding(name: string, ext = 'png'): string {
   return `${PROJECT}/project/branding/00000000-0000-4000-8000-${name.padStart(12, '0')}.${ext}`;
@@ -87,6 +90,7 @@ export function fakeWriter(
       type: 'success' as const,
       path
     })),
+    brandingObjectUrl: vi.fn((path: string) => `${ASSET_URL}/${path}`),
     removeBrandingObjects: vi.fn(async (_paths: ReadonlyArray<string>) => undefined),
     callerMayOnProject: vi.fn(async () => may)
   } satisfies CustomizationWriter;
@@ -95,14 +99,6 @@ export function fakeWriter(
 /** A file of a dev-seed asset, or of the given text. */
 export function fileOf(name: string, text?: string): File {
   return new File([text ?? new Uint8Array(readFileSync(join(ASSETS, name)))], name);
-}
-
-/** A form of string fields and files, posted on the stored version unless it names another. */
-export function formOf(fields: Record<string, string | File>): FormData {
-  const form = new FormData();
-  form.set('expectedVersion', VERSION);
-  for (const [name, value] of Object.entries(fields)) form.set(name, value);
-  return form;
 }
 
 /** The paths the writer was asked to upload, in order. */

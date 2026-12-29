@@ -79,6 +79,8 @@ const MECHANISM_HELPERS = [
   'storage_path_can',
   // The room left under the limit on an account's stored files. The policy that asks it is restrictive, so it only narrows what the others allow, whatever permission they ask for.
   'storage_has_room',
+  // Whether a connected program's user chose the project for it. The policies that ask it are restrictive like the one above.
+  'within_program_reach',
   // The grant-EXISTENCE predicate for the `accounts` read. It asks "is there ANY grant on this account or on a project it owns", which `user_can` cannot express because `user_can` takes a permission.
   'user_has_account_grant',
   // The editor-grant lookup: the ids of the entities the caller holds its own `editor` grant on, in a project. It answers "is this the caller's own entity", which `user_can` cannot ask without the child-nominee hop that lets a parent organization's editor reach its candidates, so the read of a contestant's own requests and notices routes through it.
@@ -100,7 +102,7 @@ const REACHES_NEITHER_ALLOW = [
   ['public', 'grants', 'auth_admin_read_grants'],
   // Granted TO `service_role` only, which bypasses row-level security by definition. The Edge Functions write grants through it; gating it on a permission literal would be decoration.
   ['public', 'grants', 'service_role_manage_grants'],
-  // A user's own acceptance of a project's terms of use. Acceptance is a statement a user makes about themself, so identity is the only question either policy can ask (`user_id = auth.uid()`), and the grant model has no permission for it: no grant decides whether a user may accept, or read back that they did. The rows unlock nothing, and what the caller may write is narrowed by a column-level INSERT grant, not by these policies.
+  // A user's own acceptance of a project's terms of use. Acceptance is a statement a user makes about themself, so identity is the only question either policy can ask (`user_id = auth.uid()`), and the grant model has no permission for it: no grant decides whether a user may accept, or read back that they did. The rows give no authority: an acceptance only lifts the refusal of an editor's own writes, and what the caller may write is narrowed by a column-level INSERT grant, not by these policies.
   ['public', 'terms_of_use_acceptances', 'authenticated_select_terms_of_use_acceptances'],
   ['public', 'terms_of_use_acceptances', 'authenticated_insert_terms_of_use_acceptances']
 ];

@@ -18,12 +18,13 @@ import {
   importedReply,
   importFixture,
   jsonFile,
-  renameFirst
+  shortenFirst
 } from '#lib/admin/questions/import/fixtures/importFiles.ts';
 import { EMPTY_QUESTION_LIST_QUERY, serializeQuestionListQuery } from '#lib/admin/questions/listQuery.ts';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
@@ -34,8 +35,11 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const runCommand = vi.fn();
+
 const context = {
   t,
+  commands: fakeAdminCommands(runCommand),
   track: vi.fn(),
   getRoute: {
     current: (options: string | { route: string; categoryId?: string; questionId?: string }) =>
@@ -54,8 +58,6 @@ const mocks = vi.hoisted(() => ({
   refreshAll: vi.fn(async () => undefined),
   /** The callbacks the page registered with `beforeNavigate`. */
   navigationGuards: [] as Array<(navigation: unknown) => void>,
-  /** The enhance callback of each enhanced form, and the form. */
-  enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>,
   downloadBlob: vi.fn()
 }));
 
@@ -77,14 +79,6 @@ vi.mock('$app/state', () => ({
     get url() {
       return mocks.url;
     }
-  }
-}));
-vi.mock('$app/forms', () => ({
-  applyAction: vi.fn(),
-  deserialize: (text: string) => JSON.parse(text),
-  enhance: (form: HTMLFormElement, submit: (input: unknown) => unknown) => {
-    mocks.enhanced.push({ form, submit });
-    return { destroy: () => undefined };
   }
 }));
 
@@ -177,10 +171,9 @@ afterEach(() => {
   mocks.goto.mockClear();
   mocks.refreshAll.mockClear();
   mocks.downloadBlob.mockReset();
-  mocks.enhanced.length = 0;
+  runCommand.mockReset();
   mocks.navigationGuards.length = 0;
   mocks.url = new URL('http://localhost/admin/questions');
-  vi.unstubAllGlobals();
 });
 
 /** The page's data for an input: its own load's, and the elections and constituencies as the root layout reads them. */
@@ -496,42 +489,18 @@ function categoryToggle(root: ParentNode, id: string): HTMLButtonElement {
   return toggle;
 }
 
-/** Submit a question's toggle through its enhance callback with the answer, the update replacing the data. */
-async function submitToggle(
-  id: string,
-  result: unknown,
-  next?: PageInput
-): Promise<{ update: ReturnType<typeof vi.fn> }> {
-  const entry = mocks.enhanced.find(
-    ({ form }) => form.querySelector<HTMLInputElement>('input[name="id"]')?.value === id
-  );
-  if (!entry) throw new Error(`no enhanced form for ${id}`);
-  const update = vi.fn(async () => {
-    if (next) props.data = dataOf(next);
-  });
-  rowToggle(document, id).focus();
-  const callback = (await entry.submit({ cancel: () => undefined, formElement: entry.form })) as (input: {
-    result: unknown;
-    update: typeof update;
-  }) => Promise<void>;
-  await callback({ result, update });
-  await tick();
-  flushSync();
-  return { update };
-}
-
-/** Answer the category action's posts with this result. */
-function stubFetch(result: unknown) {
-  const fetchMock = vi.fn(async () => ({ text: async () => JSON.stringify(result) }));
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
+/** Press a question's toggle, whose Command answers `result`, with `next` as the data the list is reloaded with. */
+async function pressToggle(id: string, result: unknown, next?: PageInput): Promise<void> {
+  runCommand.mockResolvedValueOnce(result);
+  if (next) reloadWith(next);
+  const toggle = rowToggle(document, id);
+  toggle.focus();
+  toggle.click();
+  await settle();
 }
 
 async function settle(): Promise<void> {
-  for (let i = 0; i < 5; i++) {
-    await tick();
-    await Promise.resolve();
-  }
+  for (let i = 0; i < 10; i++) await tick();
   flushSync();
 }
 
@@ -581,7 +550,7 @@ describe('publishing on the questions list page', () => {
   it('announces a published question once the list has reloaded and keeps focus on the same toggle, now Unpublish', async () => {
     const target = render({ categories: [category('ca', 1), category('cb', 2, { draft: true })] });
     const toggle = rowToggle(target, 'q2');
-    const { update } = await submitToggle(
+    await pressToggle(
       'q2',
       { type: 'success', status: 200, data: { type: 'done', notice: 'publishedHidden', id: 'q2' } },
       {
@@ -589,7 +558,8 @@ describe('publishing on the questions list page', () => {
         questions: [question('q1', 'ca'), { ...READY_DRAFT, draft: false }, question('q3', 'cb', { sort_order: 2 })]
       }
     );
-    expect(update).toHaveBeenCalledTimes(1);
+    expect(runCommand.mock.calls).toEqual([['setQuestionDraft', { id: 'q2', draft: false }]]);
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
       `${Q}.publish.questionDoneHidden{"question":"Question q2"}`
     );
@@ -598,18 +568,9 @@ describe('publishing on the questions list page', () => {
     expect(document.activeElement).toBe(toggle);
   });
 
-  it('posts a toggle to an action address that keeps the filters, so the list it lands on is the filtered one', () => {
-    const plain = render();
-    expect(rowToggle(plain, 'q2').closest('form')?.getAttribute('action')).toBe('?/setQuestionDraft');
-    const filtered = render({ query: { status: 'draft', categoryType: 'opinion' } });
-    expect(rowToggle(filtered, 'q2').closest('form')?.getAttribute('action')).toBe(
-      '?categoryType=opinion&status=draft&/setQuestionDraft'
-    );
-  });
-
   it('moves focus to the category heading and says so when a filter takes the question out of the list', async () => {
     const target = render({ query: { status: 'draft' }, questions: [...QUESTIONS, UNREADY_DRAFT] });
-    await submitToggle(
+    await pressToggle(
       'q2',
       { type: 'success', status: 200, data: { type: 'done', notice: 'published', id: 'q2' } },
       {
@@ -631,7 +592,7 @@ describe('publishing on the questions list page', () => {
 
   it('moves focus to the total line when the category is no longer listed either', async () => {
     const target = render({ query: { status: 'draft' } });
-    await submitToggle(
+    await pressToggle(
       'q2',
       { type: 'success', status: 200, data: { type: 'done', notice: 'published', id: 'q2' } },
       {
@@ -646,7 +607,7 @@ describe('publishing on the questions list page', () => {
 
   it('shows a not-ready refusal in an alert banner with the reasons, and a failed write as not saved', async () => {
     const target = render();
-    await submitToggle('q2', {
+    await pressToggle('q2', {
       type: 'failure',
       status: 422,
       data: { type: 'notReady', reasons: [{ code: 'nameMissing', locales: ['fi'] }] }
@@ -657,14 +618,14 @@ describe('publishing on the questions list page', () => {
     expect(alert?.textContent).toContain('Question q2');
     expect(alert?.textContent).toContain(`${Q}.readiness.nameMissing`);
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe('');
-    await submitToggle('q2', { type: 'failure', status: 409, data: { type: 'changed' } });
+    await pressToggle('q2', { type: 'failure', status: 409, data: { type: 'changed' } });
     expect(byTestId(target, 'admin-questions-refused')?.textContent).toContain(`${Q}.errors.writeFailed`);
     expect(mocks.refreshAll).not.toHaveBeenCalled();
   });
 
   it('asks before publishing a category, stating how many questions become visible and how many drafts stay hidden', async () => {
     const target = render({ categories: [category('ca', 1), category('cb', 2, { draft: true })] });
-    const fetchMock = stubFetch({
+    runCommand.mockResolvedValue({
       type: 'success',
       status: 200,
       data: { type: 'done', notice: 'categoryPublished', id: 'cb', count: 1 }
@@ -679,11 +640,7 @@ describe('publishing on the questions list page', () => {
 
     byTestId(document, 'admin-questions-publish-category-confirm')!.click();
     await settle();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: FormData }];
-    expect(url).toBe('?/setCategoryDraft');
-    expect(init.body.get('id')).toBe('cb');
-    expect(init.body.get('draft')).toBe('false');
+    expect(runCommand.mock.calls).toEqual([['setQuestionCategoryDraft', { id: 'cb', draft: false }]]);
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
       `${Q}.publish.categoryDone{"category":"Category cb","count":1}`
@@ -693,7 +650,7 @@ describe('publishing on the questions list page', () => {
 
   it('keeps a refused category publish inside the dialog', async () => {
     const target = render({ categories: [category('ca', 1), category('cb', 2, { draft: true })] });
-    stubFetch({
+    runCommand.mockResolvedValue({
       type: 'failure',
       status: 422,
       data: { type: 'notReady', reasons: [{ code: 'questionsNotReady', questionIds: ['q3'] }] }
@@ -711,7 +668,7 @@ describe('publishing on the questions list page', () => {
 
   it('asks before unpublishing a category and posts draft true', async () => {
     const target = render();
-    const fetchMock = stubFetch({
+    runCommand.mockResolvedValue({
       type: 'success',
       status: 200,
       data: { type: 'done', notice: 'categoryUnpublished', id: 'cb', count: 1 }
@@ -724,8 +681,7 @@ describe('publishing on the questions list page', () => {
     await expectNoAxeViolations(document.body);
     byTestId(document, 'admin-questions-unpublish-category-confirm')!.click();
     await settle();
-    const [, init] = fetchMock.mock.calls[0] as unknown as [string, { body: FormData }];
-    expect(init.body.get('draft')).toBe('true');
+    expect(runCommand.mock.calls).toEqual([['setQuestionCategoryDraft', { id: 'cb', draft: true }]]);
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
       `${Q}.unpublish.categoryDone{"category":"Category cb"}`
     );
@@ -803,7 +759,7 @@ describe('deleting on the questions list page', () => {
 
   it('asks before deleting a question, naming its answers and the phrase, and deletes it once the external id is typed', async () => {
     const target = render({ counts: ALL_COUNTS });
-    const fetchMock = stubFetch({
+    runCommand.mockResolvedValue({
       type: 'success',
       status: 200,
       data: { type: 'done', notice: 'questionDeleted', id: 'q3' }
@@ -828,10 +784,7 @@ describe('deleting on the questions list page', () => {
     expect(confirm.getAttribute('aria-disabled')).toBeNull();
     confirm.click();
     await settle();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: FormData }];
-    expect(url).toBe('?/deleteQuestion');
-    expect(init.body.get('id')).toBe('q3');
+    expect(runCommand.mock.calls).toEqual([['deleteQuestion', { id: 'q3' }]]);
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(dialog?.open).toBe(false);
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
@@ -855,7 +808,11 @@ describe('deleting on the questions list page', () => {
 
   it('moves focus to the total line after a delete when a filter leaves its category unlisted', async () => {
     const target = render({ counts: ALL_COUNTS, query: { status: 'draft' } });
-    stubFetch({ type: 'success', status: 200, data: { type: 'done', notice: 'questionDeleted', id: 'q2' } });
+    runCommand.mockResolvedValue({
+      type: 'success',
+      status: 200,
+      data: { type: 'done', notice: 'questionDeleted', id: 'q2' }
+    });
     reloadWith({
       counts: ALL_COUNTS,
       query: { status: 'draft' },
@@ -875,7 +832,7 @@ describe('deleting on the questions list page', () => {
 
   it('keeps a refused question delete inside the dialog', async () => {
     const target = render({ counts: ALL_COUNTS });
-    stubFetch({ type: 'failure', status: 403, data: { type: 'error' } });
+    runCommand.mockResolvedValue({ type: 'failure', status: 403, data: { type: 'error' } });
     rowDelete(target, 'q3').click();
     await settle();
     const dialog = openDialog();
@@ -889,7 +846,7 @@ describe('deleting on the questions list page', () => {
 
   it('Unpublish instead posts the question as a draft, closes the dialog and announces it', async () => {
     const target = render({ counts: ALL_COUNTS });
-    const fetchMock = stubFetch({
+    runCommand.mockResolvedValue({
       type: 'success',
       status: 200,
       data: { type: 'done', notice: 'unpublished', id: 'q3' }
@@ -903,10 +860,7 @@ describe('deleting on the questions list page', () => {
     const dialog = openDialog();
     byTestId(dialog!, 'admin-questions-delete-unpublish-instead')!.click();
     await settle();
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: FormData }];
-    expect(url).toBe('?/setQuestionDraft');
-    expect(init.body.get('id')).toBe('q3');
-    expect(init.body.get('draft')).toBe('true');
+    expect(runCommand.mock.calls).toEqual([['setQuestionDraft', { id: 'q3', draft: true }]]);
     expect(dialog?.open).toBe(false);
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
       `${Q}.unpublish.questionDone{"question":"Question q3"}`
@@ -925,7 +879,6 @@ describe('deleting on the questions list page', () => {
 
   it('with unknown counts, opens a dialog that says why and offers only Unpublish instead and Close for a published question', async () => {
     const target = render({ counts: null });
-    const fetchMock = stubFetch({});
     rowDelete(target, 'q3').click();
     await settle();
     const dialog = openDialog();
@@ -947,7 +900,7 @@ describe('deleting on the questions list page', () => {
     byTestId(dialog!, 'admin-questions-delete-counts-unknown-close')!.click();
     await settle();
     expect(dialog?.open).toBe(false);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(runCommand).not.toHaveBeenCalled();
   });
 
   it('with unknown counts, offers only Close for a draft question', async () => {
@@ -963,7 +916,6 @@ describe('deleting on the questions list page', () => {
 
   it('explains why a category that still holds questions cannot be deleted, with one Close', async () => {
     const target = render({ counts: ALL_COUNTS });
-    const fetchMock = stubFetch({});
     categoryDelete(target, 'cb').click();
     await settle();
     const dialog = openDialog();
@@ -977,13 +929,13 @@ describe('deleting on the questions list page', () => {
     close.click();
     await settle();
     expect(dialog?.open).toBe(false);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(runCommand).not.toHaveBeenCalled();
   });
 
   it('asks before deleting an empty category, deletes it and moves focus to the next heading', async () => {
     const categories = [category('ca', 1), category('cc', 2), category('cb', 3)];
     const target = render({ counts: ALL_COUNTS, categories });
-    const fetchMock = stubFetch({
+    runCommand.mockResolvedValue({
       type: 'success',
       status: 200,
       data: { type: 'done', notice: 'categoryDeleted', id: 'cc' }
@@ -999,9 +951,7 @@ describe('deleting on the questions list page', () => {
     await expectNoAxeViolations(document.body);
     confirm.click();
     await settle();
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: FormData }];
-    expect(url).toBe('?/deleteCategory');
-    expect(init.body.get('id')).toBe('cc');
+    expect(runCommand.mock.calls).toEqual([['deleteQuestionCategory', { id: 'cc' }]]);
     expect(dialog?.open).toBe(false);
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
       `${Q}.delete.categoryDone{"category":"Category cc"}`
@@ -1011,7 +961,11 @@ describe('deleting on the questions list page', () => {
 
   it('moves focus to Add category after deleting the last category', async () => {
     const target = render({ counts: ALL_COUNTS, categories: [...CATEGORIES, category('cc', 3)] });
-    stubFetch({ type: 'success', status: 200, data: { type: 'done', notice: 'categoryDeleted', id: 'cc' } });
+    runCommand.mockResolvedValue({
+      type: 'success',
+      status: 200,
+      data: { type: 'done', notice: 'categoryDeleted', id: 'cc' }
+    });
     reloadWith({ counts: ALL_COUNTS });
     categoryDelete(target, 'cc').click();
     await settle();
@@ -1022,7 +976,7 @@ describe('deleting on the questions list page', () => {
 
   it('closes the dialog and explains in the alert banner when the category gained a question meanwhile', async () => {
     const target = render({ counts: ALL_COUNTS, categories: [...CATEGORIES, category('cc', 3)] });
-    stubFetch({ type: 'failure', status: 422, data: { type: 'refused', reason: 'inUse' } });
+    runCommand.mockResolvedValue({ type: 'failure', status: 422, data: { type: 'refused', reason: 'inUse' } });
     reloadWith({
       counts: ALL_COUNTS,
       categories: [...CATEGORIES, category('cc', 3)],
@@ -1232,16 +1186,20 @@ describe('reordering on the questions list page', () => {
     await enterReorder(target);
     moveButtonOf(target, 'categories', 1, 'up').click();
     await settle();
-    const fetchMock = stubFetch({ type: 'success', status: 200, data: { type: 'reordered' } });
+    runCommand.mockResolvedValue({ type: 'success', status: 200, data: { type: 'reordered' } });
     reloadWith(REORDERED);
     byTestId(target, 'admin-questions-reorder-save')!.click();
     await settle();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: FormData }];
-    expect(url).toBe('?/reorder');
-    expect(JSON.parse(String(init.body.get('order')))).toEqual([
-      { category_id: 'cb', question_ids: ['q2', 'q3'] },
-      { category_id: 'ca', question_ids: ['q1'] }
+    expect(runCommand.mock.calls).toEqual([
+      [
+        'reorderQuestions',
+        {
+          order: [
+            { category_id: 'cb', question_ids: ['q2', 'q3'] },
+            { category_id: 'ca', question_ids: ['q1'] }
+          ]
+        }
+      ]
     ]);
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(byTestId(target, 'admin-questions-reorder-save')).toBeNull();
@@ -1255,53 +1213,49 @@ describe('reordering on the questions list page', () => {
     await enterReorder(target);
     moveButtonOf(target, 'categories', 1, 'up').click();
     await settle();
-    const pending: Array<(response: { text: () => Promise<string> }) => void> = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => new Promise((resolve) => pending.push(resolve)))
-    );
+    let answer!: (result: unknown) => void;
+    runCommand.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
     byTestId(target, 'admin-questions-reorder-save')!.click();
     await settle();
     expect(byTestId(target, 'admin-questions-reorder-save')?.hasAttribute('disabled')).toBe(true);
     expect(byTestId(target, 'admin-questions-reorder-discard')?.hasAttribute('disabled')).toBe(true);
     for (const button of target.querySelectorAll<HTMLButtonElement>('button[data-move]'))
       expect(button.disabled).toBe(true);
-    expect(pending).toHaveLength(1);
-    const text = JSON.stringify({ type: 'failure', status: 500, data: { type: 'failed' } });
-    pending[0]({ text: async () => text });
+    expect(runCommand).toHaveBeenCalledTimes(1);
+    answer({ type: 'failure', status: 500, data: { type: 'failed' } });
     await settle();
     expect(moveButtonOf(target, 'categories', 1, 'up').disabled).toBe(false);
   });
 
   it.each([
-    ['a failed save', JSON.stringify({ type: 'failure', status: 500, data: { type: 'failed' } })],
-    ['an answer that cannot be read', '']
-  ])('keeps reorder mode and the arrangement after %s, in an alert, with focus on Save order', async (_label, text) => {
-    const target = render();
-    await enterReorder(target);
-    moveButtonOf(target, 'categories', 1, 'up').click();
-    await settle();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({ text: async () => text }))
-    );
-    byTestId(target, 'admin-questions-reorder-save')!.click();
-    await settle();
-    const alert = byTestId(target, 'admin-questions-refused');
-    expect(alert?.getAttribute('role')).toBe('alert');
-    expect(alert?.textContent?.trim()).toBe(`${Q}.reorder.failed`);
-    expect(byTestId(target, 'admin-questions-reorder-reload')).toBeNull();
-    expect(sectionIds(target)).toEqual(['cb', 'ca']);
-    expect(mocks.refreshAll).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(byTestId(target, 'admin-questions-reorder-save'));
-  });
+    ['a failed save', { type: 'failure', status: 500, data: { type: 'failed' } }],
+    ['a server that does not answer', { type: 'error', error: { status: 500, message: 'Down' } }]
+  ])(
+    'keeps reorder mode and the arrangement after %s, in an alert, with focus on Save order',
+    async (_label, result) => {
+      const target = render();
+      await enterReorder(target);
+      moveButtonOf(target, 'categories', 1, 'up').click();
+      await settle();
+      runCommand.mockResolvedValueOnce(result);
+      byTestId(target, 'admin-questions-reorder-save')!.click();
+      await settle();
+      const alert = byTestId(target, 'admin-questions-refused');
+      expect(alert?.getAttribute('role')).toBe('alert');
+      expect(alert?.textContent?.trim()).toBe(`${Q}.reorder.failed`);
+      expect(byTestId(target, 'admin-questions-reorder-reload')).toBeNull();
+      expect(sectionIds(target)).toEqual(['cb', 'ca']);
+      expect(mocks.refreshAll).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(byTestId(target, 'admin-questions-reorder-save'));
+    }
+  );
 
   it('refuses a stale save with Reload questions, which reloads, ends reorder mode and focuses Reorder questions', async () => {
     const target = render();
     await enterReorder(target);
     moveButtonOf(target, 'categories', 1, 'up').click();
     await settle();
-    stubFetch({ type: 'failure', status: 409, data: { type: 'stale' } });
+    runCommand.mockResolvedValue({ type: 'failure', status: 409, data: { type: 'stale' } });
     byTestId(target, 'admin-questions-reorder-save')!.click();
     await settle();
     const alert = byTestId(target, 'admin-questions-refused');
@@ -1343,7 +1297,7 @@ describe('reordering on the questions list page', () => {
     await enterReorder(target);
     moveButtonOf(target, 'categories', 1, 'up').click();
     await settle();
-    stubFetch({ type: 'failure', status: 409, data: { type: 'stale' } });
+    runCommand.mockResolvedValue({ type: 'failure', status: 409, data: { type: 'stale' } });
     byTestId(target, 'admin-questions-reorder-save')!.click();
     await settle();
     const save = byTestId(target, 'admin-questions-reorder-save')!;
@@ -1365,13 +1319,12 @@ describe('reordering on the questions list page', () => {
     await enterReorder(target);
     moveButtonOf(target, 'categories', 1, 'up').click();
     await settle();
-    const fetchMock = stubFetch({});
     byTestId(target, 'admin-questions-reorder-discard')!.click();
     await settle();
     expect(openDialog()).toBeUndefined();
     expect(byTestId(target, 'admin-questions-reorder-save')).toBeNull();
     expect(sectionIds(target)).toEqual(['ca', 'cb']);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(runCommand).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(byTestId(target, 'admin-questions-reorder'));
     await enterReorder(target);
     expect(byTestId(target, 'admin-questions-reorder-save')?.getAttribute('aria-disabled')).toBe('true');
@@ -1438,13 +1391,9 @@ describe('reordering on the questions list page', () => {
   });
 });
 
-/** Answer each posted action with its reply, by the action named in the address. */
-function stubActions(replies: Record<string, unknown>) {
-  const fetchMock = vi.fn(async (url: string) => ({
-    text: async () => JSON.stringify(replies[url.replace(/^.*\?\//, '')] ?? null)
-  }));
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
+/** Answer each Command with its reply, by its name. */
+function stubCommands(replies: Record<string, unknown>): void {
+  runCommand.mockImplementation(async (name: string) => replies[name]);
 }
 
 /** The project's export as `exportRows` answers it. */
@@ -1508,11 +1457,10 @@ describe('importing and exporting on the questions list page', () => {
     const reason = document.getElementById(reasonId!);
     expect(reason?.textContent?.trim()).toBe('adminApp.import.export.nothing');
     expect(reason?.className).toContain('small-info');
-    const fetchMock = stubActions({});
     exportButton.click();
     await settle();
     expect(openDialog()).toBeUndefined();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(runCommand).not.toHaveBeenCalled();
     await expectNoAxeViolations(target);
   });
 
@@ -1535,14 +1483,14 @@ describe('importing and exporting on the questions list page', () => {
 
   it('opens the export dialog from Export, which reads the export, and returns focus to Export when it closes', async () => {
     const target = render();
-    const fetchMock = stubActions({ exportRows: exportedReply(0) });
+    stubCommands({ exportRows: exportedReply(0) });
     const exportButton = byTestId(target, 'admin-questions-export') as HTMLButtonElement;
     exportButton.focus();
     exportButton.click();
     await settle();
     const dialog = byTestId(document, 'admin-export-dialog') as HTMLDialogElement;
     expect(dialog.open).toBe(true);
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['?/exportRows']);
+    expect(runCommand.mock.calls.map(([name]) => name)).toEqual(['exportRows']);
     expect(dialog.textContent).toContain('adminApp.import.export.scope{"categories":2,"questions":3}');
     await expectNoAxeViolations(document.body);
     dialog.querySelector<HTMLButtonElement>(`button[aria-label="${CLOSE_DIALOG}"]`)!.click();
@@ -1554,7 +1502,7 @@ describe('importing and exporting on the questions list page', () => {
   it('reloads the list once an import is saved and says so in the page banner', async () => {
     const fixture = importFixture();
     const target = render();
-    const fetchMock = stubActions({
+    stubCommands({
       checkImport: checkedReply(fixture),
       commitImport: importedReply({ created: 2, updated: 1 })
     });
@@ -1563,7 +1511,7 @@ describe('importing and exporting on the questions list page', () => {
     const dialog = byTestId(document, 'admin-import-dialog') as HTMLDialogElement;
     const input = byTestId(dialog, 'admin-import-file') as HTMLInputElement;
     Object.defineProperty(input, 'files', {
-      value: [jsonFile(editedDocument(fixture.exported, renameFirst))],
+      value: [jsonFile(editedDocument(fixture.exported, shortenFirst))],
       configurable: true
     });
     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1584,14 +1532,14 @@ describe('importing and exporting on the questions list page', () => {
         'adminApp.import.result.pageBanner{"created":2,"updated":1}'
       );
     });
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['?/checkImport', '?/commitImport']);
+    expect(runCommand.mock.calls.map(([name]) => name)).toEqual(['checkImport', 'commitImport']);
     expect(dialog.open).toBe(true);
     expect(byTestId(dialog, 'admin-import-result')).not.toBeNull();
   });
 
   it('says in the page banner which file was exported, with the images it left out', async () => {
     const target = render();
-    stubActions({ exportRows: exportedReply(2) });
+    stubCommands({ exportRows: exportedReply(2) });
     byTestId(target, 'admin-questions-export')!.focus();
     byTestId(target, 'admin-questions-export')!.click();
     await settle();

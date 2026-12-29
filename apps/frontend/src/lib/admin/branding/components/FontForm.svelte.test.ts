@@ -1,5 +1,5 @@
 /**
- * `FontForm.svelte`: the font group of the branding editor. What the form posts is read from the DOM through `FormData`, as the browser would submit it.
+ * `FontForm.svelte`: the font group of the branding editor. What the form sends is read from the DOM through `FormData`, as the browser would submit it.
  *
  * The context's `t` returns its key followed by its parameters.
  */
@@ -7,6 +7,7 @@
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { recordSend, submitForm } from '../brandingSend.testUtils';
 import type { BrandingFontSummary } from '../brandingAction.type';
 import type { FontFormProps } from './FontForm.type';
 
@@ -41,7 +42,7 @@ const FACES = ['regular', 'bold', 'italic', 'boldItalic'];
 
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
-let submitted: number;
+let recorded = recordSend();
 
 afterEach(() => {
   if (component) unmount(component);
@@ -51,18 +52,14 @@ afterEach(() => {
 
 function render(font: BrandingFontSummary | null, props: Partial<FontFormProps> = {}) {
   target = document.body.appendChild(document.createElement('div'));
-  submitted = 0;
+  recorded = recordSend();
   component = mount(FontForm, {
     target,
     props: {
       font,
       pending: false,
       version: VERSION,
-      submit: () => undefined,
-      onsubmit: (event: SubmitEvent) => {
-        event.preventDefault();
-        submitted++;
-      },
+      send: recorded.send,
       ...props
     } as FontFormProps
   });
@@ -72,7 +69,7 @@ function render(font: BrandingFontSummary | null, props: Partial<FontFormProps> 
 /** Render the form on a `font` that can be replaced, as reloaded page data replaces it. */
 function renderReloadable(font: BrandingFontSummary | null): (next: BrandingFontSummary | null) => void {
   target = document.body.appendChild(document.createElement('div'));
-  const props = $state({ font, pending: false, version: VERSION, submit: () => undefined });
+  const props = $state({ font, pending: false, version: VERSION, send: recorded.send });
   component = mount(FontForm, { target, props });
   flushSync();
   return (next) => {
@@ -124,7 +121,6 @@ function describedText(element: Element): string {
 describe('the upload source', () => {
   it('is chosen with no stored font, with four woff2 inputs of which Regular is required', async () => {
     render(null);
-    expect(form().getAttribute('enctype')).toBe('multipart/form-data');
     for (const name of FACES) {
       const file = input(name);
       expect(file?.type).toBe('file');
@@ -139,7 +135,6 @@ describe('the upload source', () => {
     const values = posted();
     expect(values.fontSource).toBe('upload');
     expect(values.fontStyle).toBe('sans');
-    expect(values.expectedVersion).toBe(VERSION);
     expect(input('family')?.required).toBe(true);
     expect(input('family')?.maxLength).toBe(100);
     await expectNoAxeViolations(target);
@@ -192,6 +187,24 @@ describe('the stylesheet source', () => {
 });
 
 describe('Save', () => {
+  it('sends the font of the chosen source, an upload with the files chosen for it', () => {
+    render({ source: 'upload', family: 'Source Serif 4', style: 'serif', faces: 2 });
+    submitForm(form());
+    choose('fontSource', 'stylesheet');
+    const url = input('stylesheetUrl')!;
+    url.value = 'https://fonts.example/a.css';
+    url.dispatchEvent(new Event('input', { bubbles: true }));
+    submitForm(form());
+    const shared = { family: 'Source Serif 4', style: 'serif' };
+    expect(recorded.sent.map(({ payload }) => payload)).toEqual([
+      { font: { source: 'upload', ...shared, files: {} }, expectedVersion: VERSION },
+      {
+        font: { source: 'stylesheet', ...shared, stylesheetUrl: 'https://fonts.example/a.css' },
+        expectedVersion: VERSION
+      }
+    ]);
+  });
+
   it('is the form submit, not blocked by default', () => {
     render(null);
     expect(textOf(save())).toContain(`${KEY}.save`);
@@ -211,7 +224,7 @@ describe('Save', () => {
       flushSync();
       await tick();
       expect(document.activeElement).toBe(reason);
-      expect(submitted).toBe(0);
+      expect(recorded.sent).toEqual([]);
     } finally {
       reason.remove();
     }
@@ -231,7 +244,7 @@ describe('the issues of a refused save', () => {
 
   function renderWithIssues(): (paths: Array<string>) => void {
     target = document.body.appendChild(document.createElement('div'));
-    const props = $state<FontFormProps>({ font: null, pending: false, version: VERSION, submit: () => undefined });
+    const props = $state<FontFormProps>({ font: null, pending: false, version: VERSION, send: recorded.send });
     component = mount(FontForm, { target, props });
     flushSync();
     return (paths) => {

@@ -1,10 +1,9 @@
 /** The review of what a language model wrote: an administrator reads each draft and approves or discards it. Until then no reader of the published data gets it. */
 
 import { isAiDraft, isPlainObject } from '@openvaa/app-shared';
-import type { createAdminWriter } from '#lib/api/adminWriter.ts';
+import { AI_DRAFT_KINDS } from '#lib/commands/admin/jobs.ts';
+import type { AdminWriter } from '#lib/api/base/adminWriter/adminWriter.type.ts';
 
-/** The lists of a question's custom data a language model may write. */
-export const AI_DRAFT_KINDS = ['arguments', 'infoSections', 'terms'] as const;
 export type AiDraftKind = (typeof AI_DRAFT_KINDS)[number];
 
 /** The drafts of one kind a question holds in one locale, as an administrator reads them. */
@@ -25,10 +24,7 @@ export type AiDraftGroup = {
 export type AiDraftDecision = 'approve' | 'discard';
 
 /** The writer's methods the review uses. */
-export type AiDraftWriter = Pick<
-  ReturnType<typeof createAdminWriter>,
-  'listQuestionInterchangeRows' | 'updateQuestionLocale'
->;
+export type AiDraftWriter = Pick<AdminWriter, 'listQuestionInterchangeRows' | 'updateQuestionLocale'>;
 
 type StoredItem = Record<string, unknown>;
 
@@ -102,23 +98,6 @@ export async function resolveAiDrafts(
     data: { customData: { [kind]: resolved } }
   });
   return result.type === 'success' ? 'done' : 'failed';
-}
-
-/**
- * Read an administrator's decision from a form: the fields `intent`, `questionId`, `locale` and `kind`.
- * @returns The decision, `undefined` when the form asks for no review, or `'invalid'` when it asks for one with a field missing or unknown.
- */
-export function aiDraftDecisionOf(
-  form: FormData
-): { questionId: string; locale: string; kind: AiDraftKind; decision: AiDraftDecision } | 'invalid' | undefined {
-  const intent = form.get('intent');
-  if (intent !== 'approve' && intent !== 'discard') return undefined;
-  const questionId = form.get('questionId');
-  const locale = form.get('locale');
-  const kind = form.get('kind');
-  if (typeof questionId !== 'string' || !questionId || typeof locale !== 'string' || !locale) return 'invalid';
-  if (!AI_DRAFT_KINDS.some((known) => known === kind)) return 'invalid';
-  return { questionId, locale, kind: kind as AiDraftKind, decision: intent };
 }
 
 /** The lists a key stores, by locale. A list stored without locales is not a model's: the jobs write one locale at a time. */

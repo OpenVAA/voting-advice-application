@@ -140,15 +140,18 @@ export async function chooseConstituencyFirst(groupExternalId: string): Promise<
 }
 
 /**
- * Put `elections.startFromConstituencyGroup` back to what it held, as an administrator would. No other setting is written.
+ * Put `elections.startFromConstituencyGroup` back to what it held, as an administrator would. No other setting is changed. The settings are written back whole, because a merge cannot remove a member.
  *
  * @param prior - What `chooseConstituencyFirst` returned.
- * @throws If the write fails.
+ * @throws If the read or the write fails.
  */
 export async function restoreConstituencyFirst(prior: string | null): Promise<void> {
-  await attempt('restoreConstituencyFirst', 'writing the setting', () =>
-    new SupabaseAdminClient().updateAppSettings({ elections: { startFromConstituencyGroup: prior } })
-  );
+  const step = 'restoreConstituencyFirst';
+  const admin = new SupabaseAdminClient();
+  const settings = await attempt(step, 'reading the settings', () => admin.requireAppSettings());
+  const { startFromConstituencyGroup: _, ...others } = (settings.elections ?? {}) as Record<string, unknown>;
+  const elections = prior === null ? others : { ...others, startFromConstituencyGroup: prior };
+  await attempt(step, 'writing the settings', () => admin.replaceAppSettings({ ...settings, elections }));
 }
 
 /**

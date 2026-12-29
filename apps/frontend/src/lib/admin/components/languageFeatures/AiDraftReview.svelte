@@ -1,7 +1,7 @@
 <!--
 @component The review of what a language model wrote: each question's drafts in one language, as plain text, with a button to approve them and one to discard them.
 
-Each button submits a form to the page's default action with the fields `intent` (`approve` or `discard`), `questionId`, `locale` and `kind`; the page's load is rerun after it.
+Each button runs the Command `reviewAiDrafts`, and the page's load is rerun after it.
 
 ### Properties
 
@@ -21,15 +21,15 @@ Each button submits a form to the page's default action with the fields `intent`
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { enhance } from '$app/forms';
+  import { refreshAll } from '$app/navigation';
   import type { TranslationKey } from '#types/index.ts';
-  import type { SubmitFunction } from '$app/forms';
+  import type { AiDraftDecision, AiDraftGroup } from '#lib/server/admin/features/aiDrafts.ts';
   import type { AiDraftReviewProps } from './AiDraftReview.type';
 
   let { drafts, ...restProps }: AiDraftReviewProps = $props();
 
   const ctx = getAdminContext();
-  const { t } = ctx;
+  const { t, commands } = ctx;
 
   const uid = $props.id();
 
@@ -37,22 +37,21 @@ Each button submits a form to the page's default action with the fields `intent`
   /** Replaced on every result, so that a repeated outcome shows again after a dismissal. */
   let outcome = $state<{ tone: 'success' | 'error'; message: TranslationKey }>();
 
-  function submit({ formData }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
-    const discarded = formData.get('intent') === 'discard';
+  async function review({ questionId, locale, kind }: AiDraftGroup, decision: AiDraftDecision): Promise<void> {
     pending = true;
-    return async ({ result, update }) => {
-      await update({ reset: false });
-      pending = false;
-      outcome =
-        result.type === 'success'
-          ? {
-              tone: 'success',
-              message: discarded
+    const result = await commands.reviewAiDrafts({ questionId, language: locale, kind, decision });
+    if (result.type === 'success') await refreshAll();
+    pending = false;
+    outcome =
+      result.type === 'success'
+        ? {
+            tone: 'success',
+            message:
+              decision === 'discard'
                 ? 'adminApp.languageFeatures.review.discarded'
                 : 'adminApp.languageFeatures.review.approved'
-            }
-          : { tone: 'error', message: 'adminApp.languageFeatures.review.failed' };
-    };
+          }
+        : { tone: 'error', message: 'adminApp.languageFeatures.review.failed' };
   }
 
   function generated(time: string | undefined, model: string | undefined): string {
@@ -95,14 +94,9 @@ Each button submits a form to the page's default action with the fields `intent`
               </ul>
             {/each}
           </div>
-          <form method="POST" class="gap-sm flex flex-wrap" use:enhance={submit}>
-            <input type="hidden" name="questionId" value={group.questionId} />
-            <input type="hidden" name="locale" value={group.locale} />
-            <input type="hidden" name="kind" value={group.kind} />
+          <div class="gap-sm flex flex-wrap">
             <Button
-              type="submit"
-              name="intent"
-              value="approve"
+              onclick={() => review(group, 'approve')}
               variant="main"
               class="py-xs w-auto max-w-full"
               disabled={pending}
@@ -110,15 +104,13 @@ Each button submits a form to the page's default action with the fields `intent`
               aria-label="{t('adminApp.languageFeatures.review.approve')}: {group.questionName}"
               data-testid="admin-ai-draft-approve" />
             <Button
-              type="submit"
-              name="intent"
-              value="discard"
+              onclick={() => review(group, 'discard')}
               class="py-xs w-auto max-w-full"
               disabled={pending}
               text={t('adminApp.languageFeatures.review.discard')}
               aria-label="{t('adminApp.languageFeatures.review.discard')}: {group.questionName}"
               data-testid="admin-ai-draft-discard" />
-          </form>
+          </div>
         </li>
       {/each}
     </ul>

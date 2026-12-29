@@ -1,7 +1,7 @@
 import { getLocalized } from '@openvaa/app-shared';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
+import { testContestantAppCommands } from '#lib/testing/contestantAppCommands.testUtils.ts';
 import {
   compareVersions,
   EDITED_ANSWERS_KEY_STEM,
@@ -11,6 +11,7 @@ import {
 import { localStorageState } from '../utils/persistedState.svelte';
 import type {
   CandidateEditableProps,
+  DataWriter,
   EntityUserData,
   LocalizedAnswers,
   LocalizedCandidateData,
@@ -21,9 +22,9 @@ import type {
   SavedCandidateProps,
   SavedOrganizationProps,
   SetAnswersResult,
-  UpdateEntityPropertiesResult
+  UpdateEntityPropertiesResult,
+  WrittenProps
 } from '#lib/api/base/dataWriter.type.ts';
-import type { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 import type { EntityUserDataState } from './entityUserDataState.type';
 
 // The store reaches its writer through the getter it is constructed with — here a fake, so no browser guard is crossed — but `localStorageWritable` only persists when `browser` is `true`.
@@ -98,14 +99,17 @@ function deferred<TValue>() {
 }
 
 /**
- * Build an edited image carrying a file, the shape the profile form stages as the `image` property.
+ * Build an edited image carrying a file and its preview, the shape the profile form stages as the `image` property.
  */
 function makeImage(): ImageWithFile {
-  return { file: new File(['x'], 'p.png', { type: 'image/png' }) } as ImageWithFile;
+  return { url: 'data:image/png;base64,eA==', file: new File(['x'], 'p.png', { type: 'image/png' }) };
 }
 
+/** A written image as the backend answers it. */
+const STORED_IMAGE = { url: 'https://storage.example.test/p.png' };
+
 /**
- * A minimal fake `UniversalDataWriter` exposing only the methods the store calls.
+ * A minimal fake `DataWriter` exposing only the methods the store calls.
  * Both fakes MUST mimic the real adapter return SHAPES, because those shapes are what the store has to reconcile:
  * - `updateAnswers` returns the saved result holding the bare merged answers map (the `upsert_answers` RPC answers just the answers — NOT a candidate) and the row's new version, or `unverified` with the version alone when the write succeeded but its read-back could not be validated, or `changed`; the fake's declared return is widened to match, so a case cannot inject a shape the adapter cannot produce.
  * - `updateEntityProperties` returns the saved result holding ONLY the properties it was given — NOT a full entity — and the row's new version. A fake that returned a full entity (with `id`) would hide a store that drops `id` by replacing the entity wholesale with this partial object.
@@ -116,7 +120,7 @@ type FakeTarget = { target: { type: string; id?: string } };
 /**
  * The editable properties of either served type, as the fake writer reads them by name.
  */
-type AnyEditableProps = CandidateEditableProps & OrganizationEditableProps;
+type AnyEditableProps = WrittenProps<CandidateEditableProps & OrganizationEditableProps>;
 
 /**
  * What the real property writer resolves to for a write the backend stores: each given property in the form an entity read gives it, and each given name as stored by locale. A name is translated as the real writer translates it: to the locale asked for, else the default one, else the first one stored.
@@ -125,7 +129,7 @@ function savedResultOf(properties: AnyEditableProps, locale = 'en', version = 'v
   const localeOptions = { locale, defaultLocale: 'en', locales: ['en', 'fi', 'sv'] };
   const saved: SavedCandidateProps & SavedOrganizationProps = {};
   const localizedNames: Partial<LocalizedEntityNames> = {};
-  if (properties.image !== undefined) saved.image = properties.image;
+  if (properties.image !== undefined) saved.image = properties.image && STORED_IMAGE;
   if (properties.name !== undefined) {
     localizedNames.name = properties.name;
     saved.name = getLocalized(properties.name, localeOptions) ?? '';
@@ -182,7 +186,7 @@ function makeFakeWriter() {
     updateAnswers,
     updateEntityProperties,
     getEntityUserData
-  } as unknown as UniversalDataWriter;
+  } as unknown as DataWriter;
   return { writer, updateAnswers, updateEntityProperties, getEntityUserData };
 }
 
@@ -213,6 +217,7 @@ describe('entityUserDataState.save()', () => {
     cleanup = $effect.root(() => {
       store = entityUserDataState({
         answersLocked: () => false,
+        commands: testContestantAppCommands(() => fake.writer),
         dataWriter: () => fake.writer,
         locale: () => 'en',
         questionIds: () => questionIds
@@ -269,13 +274,13 @@ describe('entityUserDataState.save()', () => {
     expect(updateAnswers).not.toHaveBeenCalled();
     expect(updateEntityProperties).toHaveBeenCalledTimes(1);
     expect(updateEntityProperties.mock.calls[0][0].target.id).toBe('cand-1');
-    // The image is the only property the store sends.
+    // The image is the only property the store sends, and of the image only the file: the preview holds the whole file again.
     expect(Object.keys(updateEntityProperties.mock.calls[0][0].properties)).toEqual(['image']);
-    expect(updateEntityProperties.mock.calls[0][0].properties.image).toEqual(image);
+    expect(updateEntityProperties.mock.calls[0][0].properties.image).toStrictEqual({ file: image.file });
     // The property setter returns ONLY { image }; the store must merge — not replace — so id + static fields survive.
     expect(store.savedEntityData?.id).toBe('cand-1');
     expect(store.savedEntityData).toMatchObject({ firstName: 'A' });
-    expect(store.savedEntityData?.image).toEqual(image);
+    expect(store.savedEntityData?.image).toEqual(STORED_IMAGE);
   });
 
   it('Test 4: regression — image/properties save then a later answers save still sends target.id (candidate-mega step 13→13.5)', async () => {
@@ -329,6 +334,7 @@ describe('entityUserDataState.save()', () => {
     cleanup = $effect.root(() => {
       store = entityUserDataState({
         answersLocked: () => false,
+        commands: testContestantAppCommands(() => fake.writer),
         dataWriter: () => fake.writer,
         locale: () => 'en',
         questionIds: () => questionIds,
@@ -351,6 +357,39 @@ describe('entityUserDataState.save()', () => {
     expect(fake.updateAnswers).toHaveBeenCalledTimes(2);
     expect(fake.updateAnswers.mock.calls[1][0].answers).toEqual({ q1: { value: 3 } });
     expect(store.hasUnsaved).toBe(false);
+  });
+
+  it('after a write refused for an answer outside its limit, reloads the questions, keeps everything unsaved and passes the question on', async () => {
+    const fake = makeFakeWriter();
+    const reloadQuestions = vi.fn(async () => undefined);
+    let store!: EntityUserDataState;
+    cleanup = $effect.root(() => {
+      store = entityUserDataState({
+        answersLocked: () => false,
+        commands: testContestantAppCommands(() => fake.writer),
+        dataWriter: () => fake.writer,
+        locale: () => 'en',
+        questionIds: () => new Set(['q1', 'q2']),
+        reloadQuestions
+      });
+    });
+    store.init(makeUserData(), USER_A);
+    flushSync();
+    const refusal = { type: 'answerOutsideLimit', questionId: 'q1' } as const;
+    fake.updateAnswers.mockResolvedValue(refusal);
+    store.setAnswer('q1', { value: 30 });
+    store.setAnswer('q2', { value: 2 });
+    store.setProperty('candidate', 'image', makeImage());
+    flushSync();
+
+    expect(await store.save()).toEqual(refusal);
+    expect(await store.saveAnswers(['q1'])).toEqual(refusal);
+    flushSync();
+
+    expect(reloadQuestions).toHaveBeenCalledTimes(2);
+    expect(fake.updateEntityProperties).not.toHaveBeenCalled();
+    expect(store.unsavedQuestionIds).toEqual(['q1', 'q2']);
+    expect(store.unsavedProperties).toEqual(['image']);
   });
 
   /**
@@ -379,20 +418,6 @@ describe('entityUserDataState.save()', () => {
       expect(store.hasUnsaved).toBe(true);
       // The exit is ahead of the property write too, so an unverified answers save does not half-commit.
       expect(updateEntityProperties).not.toHaveBeenCalled();
-    });
-
-    it('Test 6: resolves a failure and preserves the buffer when the writer returns a genuinely nullish value', async () => {
-      const { store, updateAnswers } = setup(makeUserData());
-      // The nullish detector: its consequent is a failure return, not a throw.
-      updateAnswers.mockResolvedValue(undefined as unknown as SetAnswersResult);
-
-      store.setAnswer('q1', { value: 3 });
-      flushSync();
-      const result = await store.save();
-      flushSync();
-
-      expect(result.type).toBe('failure');
-      expect(store.unsavedQuestionIds).toEqual(['q1']);
     });
 
     it('Test 7: a clean read-back resolves success and runs both resets', async () => {
@@ -452,6 +477,7 @@ describe('entityUserDataState, an entity of either served type', () => {
     cleanup = $effect.root(() => {
       store = entityUserDataState({
         answersLocked: () => false,
+        commands: testContestantAppCommands(() => fake.writer),
         dataWriter: () => fake.writer,
         locale: () => 'fi'
       });
@@ -535,6 +561,7 @@ describe('entityUserDataState, an entity of either served type', () => {
     cleanup = $effect.root(() => {
       store = entityUserDataState({
         answersLocked: () => false,
+        commands: testContestantAppCommands(() => fake.writer),
         dataWriter: () => fake.writer,
         locale: () => 'fi'
       });
@@ -591,6 +618,7 @@ describe('entityUserDataState, a draft for each entity', () => {
       $effect.root(() => {
         store = entityUserDataState({
           answersLocked,
+          commands: testContestantAppCommands(() => fake.writer),
           dataWriter: () => fake.writer,
           locale: () => 'en'
         });
@@ -1057,6 +1085,7 @@ describe('entityUserDataState, staged properties', () => {
       $effect.root(() => {
         store = entityUserDataState({
           answersLocked,
+          commands: testContestantAppCommands(() => fake.writer),
           dataWriter: () => fake.writer,
           locale: () => 'fi'
         });
@@ -1557,7 +1586,7 @@ describe('entityUserDataState, staged properties', () => {
       // The answers, the colour and the logo are stored and merged.
       expect(store.savedEntityData?.answers?.q1).toEqual({ value: 3 });
       expect(store.savedEntityData?.color).toEqual({ normal: '#ff0000' });
-      expect(store.savedEntityData?.image).toEqual(image);
+      expect(store.savedEntityData?.image).toEqual(STORED_IMAGE);
       // The staged name is gone and the stored one is shown.
       expect(store.savedEntityData).toMatchObject({ name: 'Org' });
       expect(store.current?.localizedNames).toEqual(ORGANIZATION_NAMES);
@@ -1579,12 +1608,12 @@ describe('entityUserDataState, staged properties', () => {
         return savedResultOf(properties);
       });
 
-      await expect(store.save()).rejects.toThrow('network down');
+      await expect(store.save()).rejects.toThrow('not carried out');
       flushSync();
 
       // The logo and the colour are stored and merged, and are no longer staged: a second save does not upload the logo again.
       expect(store.savedEntityData?.color).toEqual({ normal: '#ff0000' });
-      expect(store.savedEntityData?.image).toEqual(image);
+      expect(store.savedEntityData?.image).toEqual(STORED_IMAGE);
       expect(store.unsavedProperties).toEqual(['name']);
 
       updateEntityProperties.mockImplementation(async ({ properties }) => savedResultOf(properties));
@@ -1625,7 +1654,7 @@ describe('entityUserDataState, staged properties', () => {
 
       expect(result).toEqual({ type: 'nameRefused', listedPropertySaved: true });
       expect(store.savedEntityData).toMatchObject({ firstName: 'A' });
-      expect(store.savedEntityData?.image).toEqual(image);
+      expect(store.savedEntityData?.image).toEqual(STORED_IMAGE);
       expect(store.hasUnsaved).toBe(false);
     });
 
@@ -1646,7 +1675,7 @@ describe('entityUserDataState, staged properties', () => {
       stageEverything(store);
       updateEntityProperties.mockRejectedValue(new Error('updateEntityProperties: the network is down'));
 
-      await expect(store.save()).rejects.toThrow('updateEntityProperties: the network is down');
+      await expect(store.save()).rejects.toThrow('not carried out');
       flushSync();
 
       expect([...store.unsavedProperties].sort()).toEqual(['color', 'image', 'name', 'shortName']);
@@ -1663,7 +1692,7 @@ describe('entityUserDataState, staged properties', () => {
         return savedResultOf(properties);
       });
 
-      await expect(store.save()).rejects.toThrow('updateEntityProperties: the network is down');
+      await expect(store.save()).rejects.toThrow('not carried out');
       flushSync();
 
       // Pressing Save again retries the names, and the answers, which are stored again unchanged; the stored logo and colour are not sent again.
@@ -1738,6 +1767,7 @@ describe('entityUserDataState — the write queue, saveAnswers and resetUnsaved(
     cleanup = $effect.root(() => {
       store = entityUserDataState({
         answersLocked: () => false,
+        commands: testContestantAppCommands(() => fake.writer),
         dataWriter: () => fake.writer,
         locale: () => 'en'
       });
@@ -1822,7 +1852,7 @@ describe('entityUserDataState — the write queue, saveAnswers and resetUnsaved(
     updateAnswers.mockRejectedValueOnce(new Error('refused'));
     store.setAnswer('q1', { value: 1 });
     flushSync();
-    await expect(store.saveAnswers(['q1'])).rejects.toThrow('refused');
+    await expect(store.saveAnswers(['q1'])).rejects.toThrow('not carried out');
     expect(store.unsavedQuestionIds).toEqual(['q1']);
     expect(await store.saveAnswers(['q1'])).toEqual({ type: 'success' });
     flushSync();
@@ -1958,14 +1988,46 @@ describe('entityUserDataState — the write queue, saveAnswers and resetUnsaved(
     expect(store.unsavedProperties).toEqual(['firstName']);
   });
 
-  it('throws the lock and keeps the staged properties when the property write meets it', async () => {
+  it.each(['answersLocked', 'storageFull'] as const)(
+    'answers %s and keeps the draft and the staged properties when the property write is refused for it',
+    async (type) => {
+      const { store, updateEntityProperties } = setup();
+      updateEntityProperties.mockResolvedValueOnce({ type });
+      store.setAnswer('q1', { value: 1 });
+      store.setProperty('candidate', 'firstName', 'Ada');
+      flushSync();
+      expect(await store.save()).toEqual({ type });
+      flushSync();
+      expect(store.unsavedQuestionIds).toEqual(['q1']);
+      expect(store.unsavedProperties).toEqual(['firstName']);
+    }
+  );
+
+  it.each(['answersLocked', 'storageFull'] as const)(
+    'answers %s, writes no property and keeps everything when the answer write is refused for it',
+    async (type) => {
+      const { store, updateAnswers, updateEntityProperties } = setup();
+      updateAnswers.mockResolvedValue({ type });
+      store.setAnswer('q1', { value: 1 });
+      store.setProperty('candidate', 'firstName', 'Ada');
+      flushSync();
+      expect(await store.saveAnswers(['q1'])).toEqual({ type });
+      expect(await store.save()).toEqual({ type });
+      flushSync();
+      expect(updateEntityProperties).not.toHaveBeenCalled();
+      expect(store.unsavedQuestionIds).toEqual(['q1']);
+      expect(store.unsavedProperties).toEqual(['firstName']);
+    }
+  );
+
+  it('rejects, writes nothing and keeps the image staged when a staged image holds no file', async () => {
     const { store, updateEntityProperties } = setup();
-    updateEntityProperties.mockRejectedValueOnce(new AnswersLockedError());
-    store.setProperty('candidate', 'firstName', 'Ada');
+    store.setProperty('candidate', 'image', { url: 'https://example.test/p.png' });
     flushSync();
-    await expect(store.save()).rejects.toBeInstanceOf(AnswersLockedError);
+    await expect(store.save()).rejects.toThrow('holds no file');
     flushSync();
-    expect(store.unsavedProperties).toEqual(['firstName']);
+    expect(updateEntityProperties).not.toHaveBeenCalled();
+    expect(store.unsavedProperties).toEqual(['image']);
   });
 
   it('keeps the version it wrote over a refresh of the same entity read before the write', async () => {

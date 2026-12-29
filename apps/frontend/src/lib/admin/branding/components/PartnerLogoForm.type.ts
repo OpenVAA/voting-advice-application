@@ -1,8 +1,8 @@
 import type { CustomizationValidationIssue } from '@openvaa/app-shared';
 import type { HTMLFieldsetAttributes } from 'svelte/elements';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
-import type { SubmitFunction } from '$app/forms';
 import type { BrandingPartnerLogoSummary } from '../brandingAction.type';
+import type { BrandingSend } from '../brandingSend';
 
 export type PartnerLogoFormProps = HTMLFieldsetAttributes & {
   /**
@@ -14,7 +14,7 @@ export type PartnerLogoFormProps = HTMLFieldsetAttributes & {
    */
   position?: number;
   /**
-   * The version of the settings row the form was loaded on, posted as `expectedVersion` by its save and its removals. `null` when the project has no row.
+   * The version of the settings row the form was loaded on, sent as `expectedVersion` by its save and its removals. `null` when the project has no row.
    */
   version: string | null;
   /**
@@ -34,9 +34,9 @@ export type PartnerLogoFormProps = HTMLFieldsetAttributes & {
    */
   issues?: ReadonlyArray<CustomizationValidationIssue>;
   /**
-   * The enhance callback of the form's save and removal forms.
+   * How the save and removal forms call their Commands.
    */
-  submit: SubmitFunction;
+  send: BrandingSend;
   /**
    * Called when Cancel is pressed.
    */

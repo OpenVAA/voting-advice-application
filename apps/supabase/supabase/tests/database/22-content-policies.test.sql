@@ -226,7 +226,7 @@ SELECT
   is (
     t22_affected (
       format(
-        $$UPDATE app_settings SET settings = '{"theme":"editor"}' WHERE project_id = '%s'$$,
+        $$UPDATE app_settings SET settings = '{"survey": {"linkTemplate": "editor"}}' WHERE project_id = '%s'$$,
         test_id ('project_a')
       )
     ),
@@ -238,7 +238,7 @@ SELECT
   is (
     t22_affected (
       format(
-        $$UPDATE app_settings SET settings = '{"theme":"hijack"}' WHERE project_id = '%s'$$,
+        $$UPDATE app_settings SET settings = '{"survey": {"linkTemplate": "hijack"}}' WHERE project_id = '%s'$$,
         test_id ('project_b')
       )
     ),
@@ -269,7 +269,7 @@ SELECT
   is (
     t22_affected (
       format(
-        $$UPDATE app_settings SET settings = '{"theme":"admin"}' WHERE project_id = '%s'$$,
+        $$UPDATE app_settings SET settings = '{"survey": {"linkTemplate": "admin"}}' WHERE project_id = '%s'$$,
         test_id ('project_a')
       )
     ),
@@ -300,7 +300,7 @@ SELECT
   is (
     t22_affected (
       format(
-        $$UPDATE app_settings SET settings = '{"theme":"candidate"}' WHERE project_id = '%s'$$,
+        $$UPDATE app_settings SET settings = '{"survey": {"linkTemplate": "candidate"}}' WHERE project_id = '%s'$$,
         test_id ('project_a')
       )
     ),
@@ -1048,7 +1048,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$INSERT INTO app_settings (id, project_id, settings) VALUES ('%s', '%s', '{"theme":"hijack"}')$$,
+      $$INSERT INTO app_settings (id, project_id, settings) VALUES ('%s', '%s', '{"survey": {"linkTemplate": "hijack"}}')$$,
       'efefefef-efef-efef-efef-00000000001a',
       test_id ('project_a')
     ),
@@ -1067,7 +1067,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$INSERT INTO app_settings (id, project_id, settings) VALUES ('%s', '%s', '{"theme":"editor-restored"}')$$,
+      $$INSERT INTO app_settings (id, project_id, settings) VALUES ('%s', '%s', '{"survey": {"linkTemplate": "editor-restored"}}')$$,
       'efefefef-efef-efef-efef-000000000013',
       test_id ('project_a')
     ),
@@ -1193,7 +1193,7 @@ SELECT
 --
 -- This table holds the initiating operator's address in `author` and the LLM job's prompt, response and progress in `input`, `output` and `messages`. Nothing in the E2E suite reaches it under row-level security -- the suite's only caller is a SERVICE-ROLE teardown client -- so a widened policy here is invisible everywhere except in these six assertions.
 --
--- All four policies take `project.edit_questions`; the UPDATE policy, which reaches live jobs only, is asserted in 79-admin-job-store.test.sql. The jobs exist to edit questions and both features end in `merge_question_custom_data`, so whoever may write a question's custom data may record and read the job that wrote it. That admits the root, account and project admins and the project editor, and no entity user, so no entity user reads the author address or the prompt. `project.read_structure` would not do for the SELECT: every entity user holds it.
+-- All four policies take `project.edit_questions`; the UPDATE policy, which reaches live jobs only, is asserted in 79-admin-job-store.test.sql. The jobs exist to edit questions and both features end in `merge_question_custom_data_locale`, so whoever may write a question's custom data may record and read the job that wrote it. That admits the root, account and project admins and the project editor, and no entity user, so no entity user reads the author address or the prompt. `project.read_structure` would not do for the SELECT: every entity user holds it.
 --
 -- Read and write are deliberately not split on this table, unlike the other content tables, because the only project-scope read permission is the one that discloses.
 -- =====================================================================
@@ -1326,7 +1326,7 @@ SELECT
   is (
     t22_affected (
       format(
-        $$UPDATE app_settings SET settings = '{"theme":"tenancy"}' WHERE project_id = '%s'$$,
+        $$UPDATE app_settings SET settings = '{"survey": {"linkTemplate": "tenancy"}}' WHERE project_id = '%s'$$,
         test_id ('project_a')
       )
     ),

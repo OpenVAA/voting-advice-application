@@ -53,7 +53,7 @@ export type BrandingLocaleImagesProps = Pick<
  */
 export type BrandingLocaleImage = {
   /**
-   * The name its file is posted under.
+   * The name its file is sent under.
    */
   name: ImageFileName;
   /**

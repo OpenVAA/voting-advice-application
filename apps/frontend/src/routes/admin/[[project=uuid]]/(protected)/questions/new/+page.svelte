@@ -13,9 +13,11 @@ The form a new question is created with: its texts in every project locale, its 
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import type { QuestionFormActionResult } from '#lib/admin/questions/components/index.ts';
-  import type { ActionData, PageData } from './$types';
+  import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
+  import type { CommandReply } from '#lib/commands/index.ts';
+  import type { PageData } from './$types';
 
-  let { data, form }: { data: PageData; form: ActionData } = $props();
+  let { data, form }: { data: PageData; form: CommandReply<AdminCommands['createQuestion']> | null } = $props();
 
   // `t` and `getRoute` are stable references.
   const { t, getRoute } = getAdminContext();
@@ -23,10 +25,12 @@ The form a new question is created with: its texts in every project locale, its 
   /** The elections and constituencies the scope is chosen from, the root layout's; null when they could not be read. */
   const scopeChoices = $derived(scopeChoicesOf(data.electionData, data.constituencyData));
 
-  /** The reply as the form takes it. A refusal by the admin gate reads as a lost permission. */
-  const editorForm = $derived<QuestionFormActionResult | null | undefined>(
-    form?.type === 'error' ? { type: 'refused', reason: 'forbidden' } : form
-  );
+  /** The reply as the form takes it. A refusal by the admin gate reads as a lost permission, and one of the payload as a form that could not be read. */
+  const editorForm = $derived.by<QuestionFormActionResult | null | undefined>(() => {
+    if (form?.type === 'created') return null;
+    if (form?.type === 'error') return form.issues ? { type: 'malformed' } : { type: 'refused', reason: 'forbidden' };
+    return form;
+  });
 </script>
 
 {#snippet scopeFailed()}

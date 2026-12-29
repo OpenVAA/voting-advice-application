@@ -19,13 +19,14 @@ See `SelectMultiplePart.type.ts`.
 ### Accessibility
 
 - The combobox behaves as `Select`'s: its list opens on focus, a click or an arrow key; the arrow keys move the highlighted option, which is the combobox's `aria-activedescendant`, and nothing is added until Enter, Tab or a click selects an option. Typing filters the options.
-- After a selection the combobox is emptied for the next one, and its placeholder says whether to select the first, another or that all are selected. Focus stays on it after Enter.
+- After a selection the combobox is emptied for the next one, and its placeholder says whether to select the first, another or that all are selected, and is empty while no more can be selected. Focus stays on it after Enter.
 - The combobox is described by the current selection, numbered when `ordered` ("Selected: 1. Finnish, 2. English", or "None selected"), so that a screen reader reads it whenever focus enters the combobox.
+- While `limitText` is set, it is shown below the selected rows and describes the combobox. It is not a live region: the announcement below repeats it for each option refused.
 - The selected rows are rendered by their position, so a move or a removal changes the rows' text rather than moving a row, and focus never falls to the page.
 - Each selected option's buttons are named after the option, its position of the count and the input's label. Each move button is disabled at its end of the list.
 - After a move, focus goes to the moved option's button of the same direction, or to its other button when that one is now disabled.
 - After a removal, focus goes to the Remove button of the previous selected option, else to that of the next, else to the combobox.
-- An assertive live region, rendered from the start, announces the result of each action: an added or a removed option with the selection that results ("English added. Selected: 1. Finnish, 2. English"), and a moved option's new position of the count. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
+- An assertive live region, rendered from the start, announces the result of each action: an added or a removed option with the selection that results ("English added. Selected: 1. Finnish, 2. English"), a moved option's new position of the count, or `limitText` for an option refused. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
 
 ### Bindable functions
 

@@ -196,4 +196,20 @@ describe('missingRequiredEnv', () => {
   it('reports ORIGIN in a host-mode environment that sets it', () => {
     expect(missingRequiredEnv({ ...HOST_MODE_ENV, ORIGIN: 'value-of-origin' })).toEqual(['ORIGIN']);
   });
+
+  it.each([undefined, '', 'x'.repeat(31), ` ${'x'.repeat(31)} `])(
+    'reports CONNECTED_PROGRAMS_SECRET when programs are switched on and it is %j',
+    (secret) => {
+      const env = { ...COMPLETE_ENV, CONNECTED_PROGRAMS: 'true', CONNECTED_PROGRAMS_SECRET: secret };
+      expect(missingRequiredEnv(env)).toEqual(['CONNECTED_PROGRAMS_SECRET']);
+    }
+  );
+
+  it('accepts a CONNECTED_PROGRAMS_SECRET of 32 characters, and asks for none while programs are switched off', () => {
+    const secret = 'x'.repeat(32);
+    expect(
+      missingRequiredEnv({ ...COMPLETE_ENV, CONNECTED_PROGRAMS: 'true', CONNECTED_PROGRAMS_SECRET: secret })
+    ).toEqual([]);
+    expect(missingRequiredEnv({ ...COMPLETE_ENV, CONNECTED_PROGRAMS: 'false' })).toEqual([]);
+  });
 });

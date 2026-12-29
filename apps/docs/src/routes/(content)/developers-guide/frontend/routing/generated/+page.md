@@ -22,6 +22,9 @@ This is an automatically generated map of the route directories under `apps/fron
     │   ├── intro/
     │   ├── nominations/
     │   └── privacy/
+    ├── [x+2e]well-known/
+    │   └── oauth-protected-resource/
+    │       └── [...resource]/
     ├── admin/
     │   ├── email-sent/
     │   ├── forgot-password/
@@ -78,13 +81,13 @@ This is an automatically generated map of the route directories under `apps/fron
     ├── api/
     │   ├── admin/
     │   │   └── [[project=uuid]]/
+    │   │       ├── commands/
+    │   │       │   └── [command]/
     │   │       └── jobs/
-    │   │           ├── abort-all/
     │   │           ├── active/
     │   │           ├── past/
     │   │           └── single/
     │   │               └── [jobId]/
-    │   │                   ├── abort/
     │   │                   └── progress/
     │   ├── auth/
     │   │   ├── callback/
@@ -101,7 +104,8 @@ This is an automatically generated map of the route directories under `apps/fron
     │   │   ├── authorize/
     │   │   ├── callback/
     │   │   └── central-callback/
-    │   └── usage/
+    │   ├── usage/
+    │   └── voter-session/
     ├── auth/
     │   └── confirm/
     └── contestant/

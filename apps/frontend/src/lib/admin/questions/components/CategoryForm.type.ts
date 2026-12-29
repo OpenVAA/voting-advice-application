@@ -1,15 +1,15 @@
-import type { AdminQuestionCategoryRow, LocalizedString } from '@openvaa/app-shared';
+import type { AdminQuestionCategoryRow } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
-import type { CategoryFormError, CategoryFormValues } from '#lib/admin/questions/categoryForm.ts';
-import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
+import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
+import type { CommandReply } from '#lib/commands/index.ts';
 
 /**
  * One election a category's scope is chosen from.
  */
 export type CategoryFormElection = {
   /**
-   * The election's id, which the form posts.
+   * The election's id, which the form sends.
    */
   id: string;
   /**
@@ -23,7 +23,7 @@ export type CategoryFormElection = {
  */
 export type CategoryFormConstituency = {
   /**
-   * The constituency's id, which the form posts.
+   * The constituency's id, which the form sends.
    */
   id: string;
   /**
@@ -33,16 +33,11 @@ export type CategoryFormConstituency = {
 };
 
 /**
- * What the page's `save` action last answered, as the page's `form` prop holds it.
+ * What the last save answered, as the page's `form` prop holds it.
  */
 export type CategoryFormActionResult =
-  | { type: 'invalid'; errors: Array<CategoryFormError>; values: CategoryFormValues }
-  | { type: 'changed'; current: AdminQuestionCategoryRow }
-  | { type: 'saved'; version: string }
-  | { type: 'confirm'; total: number | null }
-  | { type: 'notReady'; reasons: Array<ReadinessReason>; questionNames: Record<string, LocalizedString | null> }
-  | { type: 'refused'; reason: string }
-  | { type: 'error'; error: string }
+  | CommandReply<AdminCommands['saveQuestionCategory']>
+  | CommandReply<AdminCommands['createQuestionCategory']>
   | null
   | undefined;
 
@@ -68,7 +63,7 @@ export type CategoryFormProps = Omit<SvelteHTMLElements['form'], 'children'> & {
    */
   constituencies: ReadonlyArray<CategoryFormConstituency>;
   /**
-   * What the page's `save` action last answered.
+   * What the last save answered.
    */
   form?: CategoryFormActionResult;
   /**

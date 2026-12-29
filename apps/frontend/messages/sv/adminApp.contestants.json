@@ -153,11 +153,13 @@
         "mailSend": "Massutskick skickat"
       },
       "actor": "av {actor}",
+      "actorThroughProgram": "av {actor} via {program}",
       "changedFields": "Ändrat: {fields}",
       "fields": {
         "image": "Bild"
       },
-      "unknownActor": "av en administratör"
+      "unknownActor": "av en administratör",
+      "unknownActorThroughProgram": "av en administratör via {program}"
     },
     "intro": "Hitta en kandidat eller ett parti, se deras kontos status och hjälp dem att logga in.",
     "invitation": {

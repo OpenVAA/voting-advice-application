@@ -130,6 +130,7 @@
         "draft_question": "Küsimus {id} on mustand ega võta vastuseid vastu. Avalda see enne või jäta lahter tühjaks.",
         "image_answer": "Küsimusele {id} vastatakse pildiga, mida fail kanda ei saa.",
         "invalid_answer": "See ei ole vastus, mida küsimus {id} vastu võtab. Kirjuta valikute tunnused, mitte nende tekstid.",
+        "answer_outside_limit": "Vastus küsimusele {id} on väljaspool küsimuse piire (vähim: {min}, suurim: {max}). Teksti mõõdetakse tähemärkides igas keeles, loendit tekstide arvuga.",
         "comment_without_answer": "Küsimusel {id} on kommentaar, kuid vastust ei ole.",
         "invalid_invitation": "Kirjuta e-posti aadress või registreerimiskoodi saamiseks sõna {code}.",
         "invitation_email_off": "Projekti seaded ei luba siin e-postiga kutsuda.",

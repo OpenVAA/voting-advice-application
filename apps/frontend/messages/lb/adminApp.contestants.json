@@ -153,11 +153,13 @@
         "mailSend": "Massemail geschéckt"
       },
       "actor": "vun {actor}",
+      "actorThroughProgram": "vun {actor}, iwwer {program}",
       "changedFields": "Geännert: {fields}",
       "fields": {
         "image": "Bild"
       },
-      "unknownActor": "vun engem Administrateur"
+      "unknownActor": "vun engem Administrateur",
+      "unknownActorThroughProgram": "vun engem Administrateur, iwwer {program}"
     },
     "intro": "Fannt e Kandidat oder eng Partei, kuckt de Status vun hirem Kont a hëlleft hinnen, sech anzeloggen.",
     "invitation": {

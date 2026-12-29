@@ -65,6 +65,17 @@ export function currentLocaleRouting(): LocaleRouting {
 }
 
 /**
+ * A path of this site as a project served in the given languages has it, such as after its languages were changed: in the current locale when the project has it, else in its default.
+ * @param pathname - The path.
+ * @param routing - The project's routing.
+ * @returns The path.
+ */
+export function servedHref(pathname: string, routing: LocaleRouting): string {
+  const locale = routing.locales.includes(getLocale()) ? getLocale() : routing.defaultLocale;
+  return localizeHref(pathname, { locale, routing });
+}
+
+/**
  * A href in a locale: any compiled-locale prefix is stripped, and `/<locale>` is added unless the locale is the project's default.
  *
  * A path href (starting with a single `/`) stays a path, with its query and hash. An absolute href keeps its origin when that is the page's origin and is returned unchanged otherwise, as is every absolute href where there is no page (on a server) and every href relative to the current page.

@@ -3,11 +3,12 @@
  */
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { Component } from 'svelte';
 
 const mocks = vi.hoisted(() => ({
   track: vi.fn(),
-  postAction: vi.fn(),
+  runCommand: vi.fn(),
   confirm: undefined as (() => Promise<string | void>) | undefined
 }));
 vi.mock('#lib/contexts/admin/index.ts', () => ({
@@ -15,7 +16,8 @@ vi.mock('#lib/contexts/admin/index.ts', () => ({
     t: (key: string) => key,
     locale: 'en',
     getRoute: { current: () => '/' },
-    track: mocks.track
+    track: mocks.track,
+    commands: fakeAdminCommands(mocks.runCommand)
   })
 }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t: (key: string) => key }) }));
@@ -29,7 +31,6 @@ vi.mock('#lib/admin/components/dialog/index.ts', () => ({
     return {};
   }
 }));
-vi.mock('#lib/admin/utils/postAction.ts', () => ({ postAction: mocks.postAction }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), refreshAll: vi.fn() }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/texts'), state: {} } }));
 vi.mock('#lib/admin/components/collectionList/index.ts', () => ({ CollectionList: () => ({}) }));
@@ -50,10 +51,10 @@ function render(props: Record<string, unknown>): void {
 
 it('sends the event of a removal that lands, and none for a refused one', async () => {
   render({ data: { query: { page: 1 }, page: null, error: false } });
-  mocks.postAction.mockResolvedValueOnce({ type: 'failure', status: 409 });
+  mocks.runCommand.mockResolvedValueOnce({ type: 'failure', status: 409, data: { type: 'used' } });
   await mocks.confirm!();
   expect(mocks.track).not.toHaveBeenCalled();
-  mocks.postAction.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'removed', count: 2 } });
+  mocks.runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'removed', count: 2 } });
   await mocks.confirm!();
   expect(mocks.track.mock.calls).toEqual([['adminTexts_saved', { action: 'remove' }]]);
 });

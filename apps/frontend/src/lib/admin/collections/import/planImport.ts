@@ -61,7 +61,7 @@ export type ImportRules = {
    */
   complete?: (rows: Array<PlanningRow>) => Array<PlanningRow>;
   /**
-   * Set `confirm` on the rows that need it, once every row has its outcome.
+   * Set `confirm` on the rows whose change the database refuses unless the write says it was confirmed, once every row has its outcome.
    * @param rows - Every row.
    */
   confirm?: (rows: ReadonlyArray<PlanningRow>) => void;
@@ -261,7 +261,7 @@ export function planImport({
       notices: fileNotices.length + rows.reduce((sum, { notices }) => sum + notices.length, 0)
     },
     confirmSet,
-    commit: buildCommit(format, planning, confirmSet, rules)
+    commit: buildCommit(format, planning, rules)
   };
 }
 
@@ -353,7 +353,6 @@ function count(rows: ReadonlyArray<ImportPlanRow>, outcome: ImportPlanRow['outco
 function buildCommit(
   format: InterchangeFormat,
   planning: ReadonlyArray<PlanningRow>,
-  confirmed: ReadonlyArray<string>,
   { commitItem, versions: ownVersions }: ImportRules
 ): ImportCommit | null {
   if (planning.some(({ row }) => row.outcome === 'error')) return null;
@@ -387,7 +386,8 @@ function buildCommit(
     },
     ...(ownVersions?.(planned) ?? [])
   ]);
-  return { items, versions, confirmed: [...confirmed] };
+  const confirmed = touched.filter(({ row }) => row.confirm).map(({ row }) => row.externalId);
+  return { items, versions, confirmed };
 }
 
 /** An update's item: the external id and each changed value whole, a removed one as `null`. */

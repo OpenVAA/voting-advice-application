@@ -136,7 +136,8 @@ function choiceIssues(question: {
     if (choices !== undefined) issues.push({ code: 'choices_not_allowed', path: ['choices'] });
     if (type === QUESTION_TYPE.Number) {
       const { min, max } = getCustomDataBounds(question.custom_data);
-      if (numberRangeIssues(min, max).length) issues.push({ code: 'zero_value_range', path: ['custom_data', 'max'] });
+      if (numberRangeIssues(min, max).some(({ code }) => code === 'zeroRange'))
+        issues.push({ code: 'zero_value_range', path: ['custom_data', 'max'] });
     }
     return issues;
   }

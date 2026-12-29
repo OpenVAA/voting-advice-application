@@ -4,6 +4,7 @@
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ENTITY_IMAGE_MAX_BYTES } from './entityImageLimit';
 import type { Snippet } from 'svelte';
 import type { EntityProfileFieldsProps } from './EntityProfileFields.type';
 
@@ -176,6 +177,20 @@ describe('EntityProfileFields — colour and image', () => {
 
     expect(target.querySelector(IMAGE)).not.toBeNull();
     expect(target.querySelector(`${IMAGE} input[type="file"]`)).not.toBeNull();
+  });
+
+  it('refuses an image over the limit of what a save can send', async () => {
+    const onChange = vi.fn();
+    const target = render({ type: 'candidate', image: { value: undefined, onChange } });
+    const input = inputOf(target, `${IMAGE} input[type="file"]`);
+    const file = new File(['x'], 'p.png', { type: 'image/png' });
+    Object.defineProperty(file, 'size', { value: ENTITY_IMAGE_MAX_BYTES + 1 });
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+
+    await vi.waitFor(() => expect(target.textContent).toContain('components.input.error.oversizeFile'));
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
 

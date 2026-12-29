@@ -10,6 +10,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ADMIN_FEATURES } from '#lib/admin/features.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { AdminFeature } from '#lib/admin/features.ts';
 import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
 
@@ -73,15 +74,14 @@ class FakeJobStates {
 
 let jobs!: FakeJobStates;
 
-const abortAllJobs = vi.fn(async () => undefined);
+const runCommand = vi.fn();
 
 vi.mock('#lib/contexts/admin/index.ts', () => ({
   getAdminContext: () => ({
     t: (key: string) => key,
     getRoute: { current: () => '/admin/argument-condensation' },
     jobs,
-    abortJob: vi.fn(async () => undefined),
-    abortAllJobs
+    commands: fakeAdminCommands(runCommand)
   })
 }));
 
@@ -182,8 +182,6 @@ describe('admin jobs page — the system-health tiles track the job registry', (
 describe('admin jobs page — a failed emergency cleanup', () => {
   it('is announced in an alert banner, not a browser alert', async () => {
     const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    abortAllJobs.mockRejectedValueOnce(new Error('abort refused'));
     const target = render();
     expect(target.querySelector('[role="alert"]')).toBeNull();
 
@@ -191,7 +189,7 @@ describe('admin jobs page — a failed emergency cleanup', () => {
     flushSync();
     await tick();
     document.querySelector<HTMLElement>('[data-testid="admin-jobs-emergency-cleanup-confirm"]')?.click();
-    await vi.waitFor(() => expect(abortAllJobs).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(runCommand.mock.calls).toEqual([['stopJobs', {}]]));
     flushSync();
     await tick();
 
@@ -199,6 +197,5 @@ describe('admin jobs page — a failed emergency cleanup', () => {
     expect(banner?.textContent).toContain('adminApp.jobs.abortAllFailed');
     expect(alertSpy).not.toHaveBeenCalled();
     alertSpy.mockRestore();
-    consoleSpy.mockRestore();
   });
 });

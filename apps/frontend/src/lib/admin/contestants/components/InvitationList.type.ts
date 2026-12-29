@@ -1,11 +1,10 @@
 import type { ContestantInvitationDetail, ServedEntityType } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
-import type { SubmitFunction } from '$app/forms';
+import type { ContestantFormSend } from '../contestantWrite.type';
 import type { InvitationMode } from '../invitationModes';
 
 export type InvitationListProps = SvelteHTMLElements['div'] & {
-  /** The contestant's type. */
-  entityType: ServedEntityType;
+  contestant: { type: ServedEntityType; id: string };
   /** The invitations of the contestant. */
   invitations: ReadonlyArray<ContestantInvitationDetail>;
   /** The ways of inviting that the project allows. */
@@ -20,6 +19,6 @@ export type InvitationListProps = SvelteHTMLElements['div'] & {
   issuedCodeInputId: string;
   /** The id of the visible sentence that says why no sign-in link can be made; while it is set, the buttons that send or copy one are disabled and described by it. */
   noLinkReasonId?: string;
-  /** The enhance callback of every form of the list. */
-  submit: SubmitFunction;
+  /** Gives each form its Command, and the page the outcome. */
+  send: ContestantFormSend;
 };

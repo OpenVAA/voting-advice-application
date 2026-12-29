@@ -19,7 +19,6 @@ import { OBJECT_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN_SAVING_MS } from '#contestant/components/autosaveStatus/minSavingTime.ts';
-import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { hasActiveNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { taskStateOf } from '#lib/contestant/tasks/taskState.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
@@ -747,8 +746,8 @@ describe('question page — a write the answers lock refuses', () => {
     });
   }
 
-  it('reads the data again and shows that answers are locked when the write rejects with the answers-locked error', async () => {
-    saveAnswers.mockRejectedValue(new AnswersLockedError());
+  it('reads the data again and shows that answers are locked when the write is refused for the lock', async () => {
+    saveAnswers.mockResolvedValue({ type: 'answersLocked' });
     const target = render(SECOND, { unansweredOpinionQuestions: [SECOND] });
     expect(target.querySelector(LOCKED_NOTE)).toBeNull();
 
@@ -763,7 +762,7 @@ describe('question page — a write the answers lock refuses', () => {
   });
 
   it('holds a refusal for the lock to the question it was made on, so the next question the mounted page shows can be answered', async () => {
-    saveAnswers.mockRejectedValue(new AnswersLockedError());
+    saveAnswers.mockResolvedValue({ type: 'answersLocked' });
     const target = render(FIRST, { unansweredOpinionQuestions: [SECOND] });
 
     choose(FIRST, 'other');

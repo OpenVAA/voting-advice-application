@@ -273,9 +273,8 @@ App, so neither app grows a second copy:
   `<dl>` of election, constituency, party, status, symbol and confirmed; for a `mayConfirm` caller an
   inline symbol form, an inline `ButtonWithConfirmation` confirm or unconfirm whose sentence says what
   voters will see, and a Confirm all modal over the confirmable rows; read-only otherwise. A requested
-  parent offers no confirm and links to Pending tasks. Its three form actions on the page
-  (`setNominationConfirmed`, `saveNominationSymbol`, `confirmAllNominations`) each run
-  through `adminFormAction`, which asks `requireAdminAction` before the form is read, and send `admin_nomination_actions` with the versions
+  parent offers no confirm and links to Pending tasks. Its three Commands
+  (`setNominationConfirmed`, `saveNominationSymbol`, `confirmAllNominations`) send `admin_nomination_actions` with the versions
   the panel read; `changed` answers 409, a mix answers `partial`. The page wraps it in `{#key}` over
   every nomination's `id@updated_at`, so it redraws after a write.
 - **`createEntityNotices(contestantCtx)`** (`apps/frontend/src/lib/contestant/utils/entityNotices.svelte.ts`):
@@ -330,7 +329,7 @@ Three components and one context handle make up the support path; reuse them rat
 second form or a `mailto:` link:
 
 - **`SupportForm`** (`#lib/dynamic-components/support`): the one support form. It files a ticket
-  through `createSupportWriter(...).fileTicket` (`file_support_ticket`) with the category, the
+  through the app context's `fileSupportTicket` (`file_support_ticket`) with the category, the
   message (a `CountedTextarea` of 4,000 characters), an optional reply address (prefilled from
   the opener or the page data's signed-in user), a honeypot and the fill time, and lists under "Details sent with
   your message" exactly the context it sends (`collectSupportContext`, `apps/frontend/src/lib/support/collectContext.ts`:
@@ -383,8 +382,8 @@ row `FormActions`, the `bits-ui` controls `Picker` and `DateField`, and the
 shells `FilterBar`, `SelectionBar`, `CollectionList` and `EditorForm`; `admin-kit.md` gives each one's import path and props and the rules the markup guard,
 the `admin-a11y-scan` project and the page, save-row and message-placement conventions hold them to. Read it before adding an Admin control or any UI library.
 It also lists the question-management components (`apps/frontend/src/lib/admin/questions/components/`
-and `apps/frontend/src/lib/admin/collections/import/components/`) with the error-summary id-base convention and the import and
-export dialogs' `postAction` + `deserialize` pattern.
+and `apps/frontend/src/lib/admin/collections/import/components/`) with the error-summary id-base convention and how the
+pages and dialogs save through Commands.
 
 ## Downstream seams in the Admin App (phase 271)
 

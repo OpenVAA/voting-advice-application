@@ -3,9 +3,14 @@ import { locateIssue } from '#lib/admin/collections/import/planRows.ts';
 import { closestExternalId } from '#lib/admin/questions/import/closestExternalId.ts';
 import { categoryTypeOf, toEditorRow } from '#lib/admin/questions/import/toEditorRow.ts';
 import { rowToFormModel } from '#lib/admin/questions/questionForm.ts';
-import { categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
-import { needsConfirmation, semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
-import type { AdminQuestionRow, InterchangeQuestion } from '@openvaa/app-shared';
+import { addedReasons, categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
+import {
+  hasOrMayHaveAnswers,
+  needsConfirmation,
+  semanticDiff,
+  wordingChanges
+} from '#lib/admin/questions/semanticDiff.ts';
+import type { AdminQuestionRow, InterchangeCategory, InterchangeQuestion } from '@openvaa/app-shared';
 import type { ImportItem } from '#lib/admin/collections/import/importValues.ts';
 import type { PlanningRow } from '#lib/admin/collections/import/planRows.ts';
 import type { PlanQuestionImportInput, QuestionConfirmation } from '#lib/admin/questions/import/importPlan.type.ts';
@@ -81,7 +86,7 @@ export function autoCategories(rows: ReadonlyArray<PlanningRow>, input: PlanQues
  *
  * - An update keeps its stored status; a `draft` cell that differs is the notice `draftIgnored`.
  * - A new question or category is a draft unless its cell says `false` (the notice `newDraftDefault` when the cell is empty). `false` publishes it only when it passes the readiness checks of publishing, a category's over the questions in it after the import; otherwise the row is the error `not_ready` with the reasons, never a draft instead. A published new question gets `newPublished`, saying whether voters see it at once or once its category is published; a published new category `categoryPublishes` with the number of questions it makes public.
- * - A clear that leaves a published stored row not ready in that locale is the error `clear_required` there.
+ * - A clear that leaves a published stored row not ready in that locale is the error `clear_required` there. Whatever else a published stored row would lack that it does not lack now is the error `published_incomplete`, as the database refuses it.
  * @param rows - The planning rows, auto-created categories included.
  * @param input - The planner's input.
  */
@@ -102,7 +107,7 @@ export function applyStatus(rows: ReadonlyArray<PlanningRow>, input: PlanQuestio
         code: 'draftIgnored',
         params: { kind: planned.row.kind, status: storedDraft ? 'draft' : 'published' }
       });
-    if (!storedDraft) clearsLeavingUnready(planned, locales);
+    if (!storedDraft) publishedLacks(planned, locales);
   }
 
   for (const planned of questions) {
@@ -163,27 +168,58 @@ function publishOrDraft(planned: PlanningRow, readiness: () => Array<ReadinessRe
   return false;
 }
 
-/** The clear_required issues of a published row whose clears leave it not ready in the cleared locales. */
-function clearsLeavingUnready(planned: PlanningRow, locales: ReadonlyArray<string>): void {
-  if (planned.cleared.length === 0) return;
-  const item = readinessItem(planned.merged);
-  const reasons =
-    planned.collection === 'questions' ? questionReadiness(item, locales) : categoryReadiness(item, [], locales);
-  const missing = new Set<string>();
-  for (const reason of reasons) {
-    if (reason.code === 'nameMissing') reason.locales.forEach((locale) => missing.add(`name.${locale}`));
-    if (reason.code === 'fieldMissing') reason.locales.forEach((locale) => missing.add(`${reason.field}.${locale}`));
-    if (reason.code === 'choiceLabelsMissing') reason.locales.forEach((locale) => missing.add(`choices.${locale}`));
+/** What a published row may not lose: a `clear_required` issue for each clear that leaves it not ready in the cleared locale, and one `published_incomplete` for the reasons the import adds that no clear explains. A category is judged by its own texts alone. */
+function publishedLacks(planned: PlanningRow, locales: ReadonlyArray<string>): void {
+  function readiness(from: ImportItem): Array<ReadinessReason> {
+    const item = readinessItem(from);
+    return planned.collection === 'questions' ? questionReadiness(item, locales) : categoryReadiness(item, [], locales);
   }
+  const { issues } = planned.row;
+  const valid = issues.length === 0;
+  const reasons = readiness(planned.merged);
+  const missing = new Set(reasons.flatMap(lackedTexts));
+  const explained = new Set<string>();
   for (const entry of planned.cleared) {
     const label = choiceLabelOf(entry);
     const key = label ? `choices.${label.locale}` : entry;
     if (!missing.has(key)) continue;
+    explained.add(key);
     const column = planned.row.source?.columns[entry] ?? planned.paths.find(({ column }) => column === entry)?.column;
     const path = label ? ['choices', label.choiceId, 'label', label.locale] : entry.split('.');
-    planned.row.issues.push(
+    issues.push(
       locateIssue({ code: 'clear_required', path, ...(column ? { column } : {}) }, planned, { fromFile: true })
     );
+  }
+  if (!valid) return;
+  const unexplained = addedReasons(readiness(planned.stored!.item), reasons).flatMap(
+    (reason): Array<ReadinessReason> => {
+      if (!('locales' in reason)) return [reason];
+      const left = reason.locales.filter((locale) => !explained.has(lackedText(reason, locale)));
+      return left.length > 0 ? [{ ...reason, locales: left }] : [];
+    }
+  );
+  if (unexplained.length > 0)
+    issues.push(
+      locateIssue({ code: 'published_incomplete', path: [], params: { reasons: unexplained } }, planned, {
+        fromFile: true
+      })
+    );
+}
+
+/** The texts a reason says are missing, as {@link lackedText} names each. */
+function lackedTexts(reason: ReadinessReason): Array<string> {
+  return 'locales' in reason ? reason.locales.map((locale) => lackedText(reason, locale)) : [];
+}
+
+/** A missing text as the entry that clears it, `<field>.<locale>`; `choices.<locale>` for any choice's label. */
+function lackedText(reason: Extract<ReadinessReason, { locales: Array<string> }>, locale: string): string {
+  switch (reason.code) {
+    case 'nameMissing':
+      return `name.${locale}`;
+    case 'fieldMissing':
+      return `${reason.field}.${locale}`;
+    case 'choiceLabelsMissing':
+      return `choices.${locale}`;
   }
 }
 
@@ -298,7 +334,9 @@ function maxKey(keys: ReadonlyArray<unknown>): number | undefined {
 }
 
 /**
- * The confirmation an update of an answered question needs: the editor's semantic diff between the stored row and the merged question, filled-in translations not counting, and the answer counts. A question whose answers could not be counted asks too. Only an update asks.
+ * The confirmation an update of an answered question needs: the editor's semantic diff between the stored row and the merged question, the texts it rewords, filled-in translations not counting, and the answer counts. A question whose answers could not be counted asks too. Only an update asks.
+ *
+ * A category whose type changes asks as well when one of its stored questions has answers, whether or not the file names that question.
  * @param rows - The planning rows.
  * @param input - The planner's input, with the counts.
  */
@@ -309,6 +347,7 @@ export function semanticConfirmation(rows: ReadonlyArray<PlanningRow>, input: Pl
     .map(({ merged }) => merged as { external_id: string; category_type?: CategoryType });
   const editorRows = new Map(stored.questions.map(({ item, editorRow }) => [item.external_id, editorRow]));
   for (const planned of rows) {
+    if (planned.collection === 'question_categories') categoryTypeConfirmation(planned, input);
     const storedEditorRow = editorRows.get(planned.row.externalId);
     if (planned.collection !== 'questions' || planned.row.outcome !== 'update' || !storedEditorRow) continue;
     const merged = planned.merged as InterchangeQuestion;
@@ -322,7 +361,35 @@ export function semanticConfirmation(rows: ReadonlyArray<PlanningRow>, input: Pl
       locales
     });
     const counts = Object.hasOwn(input.counts, planned.row.externalId) ? input.counts[planned.row.externalId] : null;
-    if (needsConfirmation(changes, counts ? counts.candidates + counts.organizations : null))
-      planned.row.confirm = { changes, counts } satisfies QuestionConfirmation;
+    const wording = wordingChanges(storedEditorRow, model, locales);
+    if (!needsConfirmation({ changes, wording }, counts ? counts.candidates + counts.organizations : null)) continue;
+    planned.row.confirm = { changes, wording, counts } satisfies QuestionConfirmation;
   }
+}
+
+/** The confirmation an update of a category's type needs, with the answers of its stored questions together. The database checks the category before the questions are written, so a question the file moves away counts too. */
+function categoryTypeConfirmation(planned: PlanningRow, { stored, counts }: PlanQuestionImportInput): void {
+  const category = stored.categories.find(({ item }) => item.external_id === planned.row.externalId);
+  if (planned.row.outcome !== 'update' || !category) return;
+  const from = category.item.category_type ?? DEFAULT_CATEGORY_TYPE;
+  const to = (planned.merged as InterchangeCategory).category_type ?? DEFAULT_CATEGORY_TYPE;
+  if (from === to) return;
+  const answers = stored.questions
+    .filter(({ editorRow }) => editorRow.category_id === category.id)
+    .map(({ item }) => (Object.hasOwn(counts, item.external_id) ? counts[item.external_id] : null));
+  const total = answers.reduce(
+    (sum, count) =>
+      sum &&
+      count && {
+        candidates: sum.candidates + count.candidates,
+        organizations: sum.organizations + count.organizations
+      },
+    { candidates: 0, organizations: 0 }
+  );
+  if (!hasOrMayHaveAnswers(total && total.candidates + total.organizations)) return;
+  planned.row.confirm = {
+    changes: [{ code: 'categoryType', from, to }],
+    wording: [],
+    counts: total
+  } satisfies QuestionConfirmation;
 }

@@ -420,6 +420,7 @@
       "features": "Ekstra funktioner",
       "unknown": "Kunne ikke læses",
       "feature": {
+        "connected_programs": "Tilsluttede programmer",
         "llm": "Sprogmodelfunktioner"
       }
     }

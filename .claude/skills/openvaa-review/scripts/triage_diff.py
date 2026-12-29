@@ -92,7 +92,8 @@ SOURCE = ["*.ts", "*.js", "*.mjs", "*.cjs", "*.svelte", "*.sql", "*.css", "*.sh"
 # Path hints only: the cartographer confirms applicability against the diff.
 LENS_HINTS = {
     "behaviour": [f"{FRONTEND}/routes/*", f"{FRONTEND}/lib/contexts/*", f"{FRONTEND}/lib/dynamic-components/*",
-                  f"{FRONTEND}/lib/contestant/*", f"{FRONTEND}/lib/admin/*", f"{FRONTEND}/lib/api/*"],
+                  f"{FRONTEND}/lib/contestant/*", f"{FRONTEND}/lib/admin/*", f"{FRONTEND}/lib/api/*",
+                  f"{FRONTEND}/lib/commands/*", f"{FRONTEND}/lib/server/commands/*"],
     "analytics": [f"{FRONTEND}/lib/analytics/*", f"{FRONTEND}/lib/contexts/app/tracking/*", f"{FRONTEND}/routes/api/usage/*"],
     "cross-cutting": [f"{FRONTEND}/hooks.server.ts", f"{FRONTEND}/lib/routes/*", f"{FRONTEND}/lib/admin/gates/*",
                       f"{FRONTEND}/lib/auth/*", "apps/supabase/supabase/migrations/*", "apps/supabase/supabase/functions/*",

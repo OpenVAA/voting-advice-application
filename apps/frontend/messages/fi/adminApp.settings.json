@@ -420,6 +420,7 @@
       "features": "Lisäominaisuudet",
       "unknown": "Ei voitu lukea",
       "feature": {
+        "connected_programs": "Yhdistetyt ohjelmat",
         "llm": "Kielimallitoiminnot"
       }
     }

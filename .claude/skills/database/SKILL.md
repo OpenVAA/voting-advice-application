@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 45-table PostgreSQL schema with JSONB localization, 117 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 5 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 132 files planning 6123 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 49-table PostgreSQL schema with JSONB localization, 128 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 7 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 136 files, 132 of them planning 6133 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -10,21 +10,21 @@ targets:
 
 ## Backend Overview
 
-Supabase backend with a PostgreSQL schema of 25 tables in `public` and 20 in `private`, multi-tenant
+Supabase backend with a PostgreSQL schema of 25 tables in `public` and 24 in `private`, multi-tenant
 via accounts and projects. `auth.users` carries one trigger of the project's, `sync_identity_match_value`,
 which keeps `private.identity_match_values` (the `identity_match_value` of each account's app metadata,
 indexed for `identity_account_find`); the project adds no index to an `auth` table, which hosted
 Supabase refuses.
 All content tables reference `projects` via `project_id` FK with `ON DELETE CASCADE`.
 
-Every count in this section was measured on 2026-12-27; § _Freshness Record_ names the command behind
+Every count in this section was measured on 2026-12-28; § _Freshness Record_ names the command behind
 each. A count is a snapshot: re-run its command before relying on it.
 
 - JSONB localization for all user-facing text (name, short_name, info) using locale-keyed objects
 - GoTrue authentication; authority is rows of `public.grants` (four scopes, two roles), read by
   row-level security for `(SELECT auth.uid())` and projected into the JWT by the Access Token Hook for
   the frontend's app-entry gates
-- 117 RLS policies (101 in `public`, 16 in `storage`) enforcing tenant isolation
+- 128 RLS policies (112 in `public`, 16 in `storage`) enforcing tenant isolation
 - Nominations: an election's nomination shape (`nomination_shape`, four members) says which entity types it
   admits; an entity's editor writes the entity's whole set through `set_entity_nominations`
   (Schema Conventions § 7, RLS and Auth Patterns § 9)
@@ -34,11 +34,11 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 7 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `limit-notify`, `mass-mail`, `support-notify`, `voter-session`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 132 pgTAP files: 131 declare plans summing to 6123, and `00-helpers.test.sql` runs its 9 smoke tests
-  under `no_plan()` (117,728 lines in all; a run on a freshly reset database reads `Files=132, Tests=6132`)
-- Schema files: `apps/supabase/supabase/schema/` (64 SQL files, `000-enums.sql` through
+- 139 pgTAP files: 135 declare plans summing to 6244, and four run under `no_plan()`: `00-helpers.test.sql`
+  (9 smoke tests), `99x`, `99y` and `99z` (122,150 lines in all; a run on a freshly reset database reads `Files=139, Tests=6401`)
+- Schema files: `apps/supabase/supabase/schema/` (71 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
-  `200` indexes, `3xx` auth, RLS and the audit triggers, `400` storage, `5xx` RPCs, `600` the daily jobs, `900` test helpers)
+  `200` indexes, `3xx` auth, RLS and the audit triggers, `400` storage, `5xx` RPCs, `600` the scheduled jobs, `900` test helpers)
 
 **The migrations are frozen: a schema change is appended, never edited in.** `supabase/schema/` is the
 hand-edited current view of the schema, organised by concern; `config.toml` sets
@@ -119,11 +119,15 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      (`private.multiple_choice_selection_fits(value, choices, custom_data)`, IMMUTABLE, over
      `public.effective_selection_bounds`, the data model's `getEffectiveSelectionBounds`, with the multiple-choice defaults: least `minSelections ?? 1`, at
      least 1, most `maxSelections ?? n`, each at most n). An answer already outside the old bounds, an
-     empty or non-array selection, and every loosening are accepted. **Answers are not bound-checked at
-     write time**: `validate_answer_value`'s `multipleChoiceCategorical` branch checks no selection
-     count, so `bulk_import`, dev-seed and direct writes can store an answer outside the bounds (16 of
-     327 on `seed_q_025` in the default template); the decision on checking them at write is a pending
-     todo (`.planning/todos/pending/2026-12-13-multiple-choice-answer-bounds-at-write.md`).
+     empty or non-array selection, and every loosening are accepted. The most choices are also checked when an answer is written, see the next point.
+   - A new answer is held to its question's limits (migration `00090`): `validate_answers_jsonb` refuses with `OV025`,
+     for every writer, a value outside `min`/`max` of a number, `maxlength` of a text in any language, `maxItems` of a list
+     of texts or `maxSelections` of a multiple-choice question; `private.answer_outside_limit` names the limit. A
+     ranking over its `maxSelections` is refused by `validate_answer_value` with the same code, which the trigger catches
+     to raise its own refusal. The error's DETAIL is always the JSON `{"questionId", "limit"}`. Too few texts or
+     choices is stored, since an answer may be incomplete, except in a ranking. Only a changed `value` is checked, so
+     an answer older than a limit stays, and its open answer can still be edited; changing a limit other than the
+     selection bounds re-checks no stored answer. `99za-answer-limits.test.sql`.
    - A question's `category_id` must name a category of the question's own project
      (`validate_question_category_project`, SECURITY DEFINER, EXECUTE revoked from the API roles,
      `23514` for every writer, `bulk_import`'s bare-UUID reference included); the same function
@@ -298,9 +302,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    - **The one exception is a self-row table for a statement a user makes about themself.**
      `public.terms_of_use_acceptances` (`304-terms-of-use-acceptances.sql`) records a user's acceptance of
      a project's terms of use: its two policies are keyed on `user_id = (SELECT auth.uid())` and ask no
-     grant, and nothing that decides authority or visibility reads it. Columns, keys and privileges are
-     in `schema-reference.md`; the policies, the linter exemption and the pgTAP census that keeps the
-     table unread are in `rls-policy-map.md` § _The one table outside the grant model_.
+     grant, and an acceptance gives no authority. It lifts one refusal: `enforce_terms_of_use_accepted`
+     refuses an editor's write before it with `OV026`. Columns, keys and privileges are
+     in `schema-reference.md`; the policies, the linter exemption and the pgTAP census of the table's
+     readers are in `rls-policy-map.md` § _The one table outside the grant model_.
 
 2. **JWT claims via Access Token Hook**: `custom_access_token_hook(event jsonb)` in
    `301-auth-functions.sql` runs on every token refresh/issue. It projects `public.grants` and injects
@@ -308,7 +313,11 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    claims. Configured in `config.toml` under `[auth.hook.custom_access_token]`. **No row-level-security
    decision reads the claim**: `user_can` and `user_has_account_grant` read the caller's rows of
    `public.grants` for `(SELECT auth.uid())`, so a grant counts from the moment it is written and a
-   deleted grant is denied at once, for the next read and the next write made with the same token. The
+   deleted grant is denied at once, for the next read and the next write made with the same token. **A
+   connected program's token is the exception**: one with a `client_id` gets the role and the audience
+   `connected_program` and an empty `grants` claim, and `user_can` answers it only for a project the user
+   chose for the program that has the feature `connected_programs` on, never at account or global scope
+   (`schema-reference.md`, `program_access`). The
    claim is written for the frontend's app-entry gates only (`apps/frontend/src/lib/auth/roles.ts`),
    which decide which app a signed-in user is shown, so a session is still refreshed after a claim.
    The second hook, `send_email_hook(event jsonb)` in the same file, takes every mail the auth service
@@ -480,9 +489,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `user_has_account_grant`); for `authenticated`, the same twelve plus `admin_delete_support_tickets`, `admin_detach_entity_editor`,
      `admin_get_nomination_panel`, `admin_pending_tasks`, `admin_pending_tasks_across`, `admin_project_host`,
      `admin_project_people`, `admin_resolve_support_tickets`, `admin_revoke_grant`, `admin_support_tickets`,
-     `admin_support_tickets_across`, `claim_admin_invitations`, `claim_invitations`, `create_project`, `dismiss_contestant_notice`,
+     `admin_support_tickets_across`, `allow_program`, `claim_admin_invitations`, `claim_invitations`, `count_program_call`, `create_project`, `dismiss_contestant_notice`,
      `get_entity_basic_data`, `get_entity_nominations`, `get_nomination_parent_options`,
-     `get_user_project_grants`, `get_user_projects`, `project_features`, `request_entity_name_change`,
+     `get_user_project_grants`, `get_user_projects`, `list_allowed_programs`, `list_program_projects`, `project_features`, `remove_allowed_program`, `request_entity_name_change`,
      `set_admin_contact_opt_in`, `set_project_features`, `set_project_locales` and `set_project_status`; and thirty-eight that `service_role` can
      execute and neither API role can (`access_caller_take`, `access_caller_take_central`,
      `admin_address_change_check`, `admin_announcement_start`, `admin_audit_record`,
@@ -789,8 +798,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        refused write is `42501`; and the trigger `enforce_row_version` on the nine content
        tables an admin edits, BEFORE UPDATE OF updated_at, sorting before `set_updated_at`: a write
        that names `updated_at` must name the stored one, NULL is `22023`, and a writer that does not
-       name it, `bulk_import`, `merge_question_custom_data` and `merge_question_custom_data_locale`
-       included, is not checked. A writer sends
+       name it, `bulk_import` and `merge_question_custom_data_locale` included, is not checked. A writer sends
        the exact `updated_at` string its read returned; a version passed through a JavaScript `Date` is a false `OV007` on
        every save, measured (`timestamptz` holds microseconds, `Date` milliseconds). PostgREST reports the trigger's SQLSTATE
        as `error.code` on a direct table `.update()` as it does for an RPC (probed in phase 245), so
@@ -820,6 +828,23 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        `REFUSAL_CODES.rowChanged`), and the data and admin writers match on the code alone, never on the message;
        each is asserted with `throws_ok(..., 'OV00n')`. A new refusal the app must recognise takes the
        next code.
+     - **`OV020` to `OV023` are the content rules** (`532-content-rules.sql`), rules on what may be written
+       beside who may write it, each asked by an AFTER trigger so that the permission, the row version and the
+       value checks answer first. `OV020` changes what stored answers mean, or rewords an answered question,
+       without the request header `x-openvaa-confirm: answers` (a connected program is refused the first with or
+       without it, and may do the second, which its preview warned of); a scope that gains an election or a
+       constituency the project does not have is `23503`; `OV021` publishes, or takes something
+       from a published, question or category, with the JSON of the reasons as DETAIL, in the shape of
+       `ReadinessReasonsSchema` of the frontend; `OV022` starts a job without the feature `llm`; `OV023` gives a
+       project a locale outside `deployment_settings.supported_locales`, unchecked while that is NULL. The first
+       three bind the role `authenticated` alone, so a seed or a service-role write is not refused; `OV023` binds
+       everyone. `99y-content-rules.test.sql`. `OV024` binds a connected program alone: a change of a stored answer to an
+       opinion question (`enforce_program_answers`, `533-program-changes.sql`). `OV025` binds everyone: an answer outside a
+       limit of its question (`validate_answers_jsonb`), with the question's id and the limit's name as JSON in the DETAIL.
+       `OV026` binds an entity's editor who has not accepted the
+       project's terms of use (`private.enforce_terms_of_use_accepted`, `304-terms-of-use-acceptances.sql`), on the four entity
+       tables, on nominations and in `request_entity_name_change`; `storage_path_can` answers false for the same caller.
+       An organization with no name in the default locale still takes its names. `99zb-terms-before-saves.test.sql`.
      - **The project-domain refusals take a block of their own, `OV101` to `OV104`**, all raised by the
        triggers of `public.project_domains` (`306-project-domains.sql`) for every writer: `OV101` a
        subdomain host that is not one lower-case DNS label under the tenant zone, `OV102` a reserved
@@ -1631,7 +1656,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `requireVerifyClaimBinding`, § 6) and `IDENTITY_CALLBACK_SERVER_SECRET`, the server's
      credential, which the frontend server holds too (`#lib/server/constants.ts`) and sends in
      `x-identity-callback-secret` (the route `apps/frontend/src/routes/api/oidc/callback/+server.ts`
-     reads the secret, and `apps/frontend/src/lib/server/auth/identityCallback.ts` makes the call;
+     reads the secret, and `apps/frontend/src/lib/api/adapters/supabase/sessionWriter/supabaseSessionWriter.ts`
+     makes the call;
      `apps/supabase/supabase/functions/identity-callback/flowConformance.test.ts` reads both files); it is read only for a request that carries the header, so an
      anonymous call is refused before any configuration is read. No `PUBLIC_PROJECT_ID` and no
      `SITE_URL`: the project is the request's, and the sign-in token is handed to the caller, not
@@ -1721,14 +1747,14 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
 
 ## pgTAP Testing Conventions
 
-1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **132** files in
-   `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60`, `61`, `78` and `99c`, with `00z`, `35a`, the five `39a` to `39e`, `99a` to `99v`;
+1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **139** files in
+   `apps/supabase/supabase/tests/database/` (`00` to `99`, two files each numbered `59`, `60`, `61`, `78` and `99c`, with `00z`, `35a`, the five `39a` to `39e`, `99a` to `99z`;
    there is no file `13` and no `39`), in byte order of their names: `00-helpers` is the
    persistent-helper phase and runs its own smoke tests under `no_plan()`, `00z-invitation-link-witness`
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
-   in `.prettierignore` because it holds a psql `\ir`), and the other **131** declare plans summing to
-   **6123**, `00z` included (measured 2026-12-27). A run reports 6132: those plus the 9 `no_plan()` assertions of `00-helpers`. Run with
+   in `.prettierignore` because it holds a psql `\ir`), `99x`, `99y` and `99z` run under `no_plan()` too, and the other **132** declare plans summing to
+   **6244**, `00z` included (measured 2026-12-28). A run reports 6401: those plus the 157 `no_plan()` assertions. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
    `99p-account-operations.test.sql`, `plan (147)`; `07-rpc-security.test.sql` is `plan (47)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
@@ -1758,7 +1784,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      from `public.grants` by `test_grants_claim`, the same path the Access Token Hook takes; `user_can`
      reads the table for the `sub`, so a file that edits the claim by hand changes nothing it decides. The third
      argument WRITES the rows it describes AND asserts they are set-equal to the table's projection;
-     pass `'[]'::jsonb` when the identity's authority is already in the table.
+     pass `'[]'::jsonb` when the identity's authority is already in the table. The call also records the user's
+     acceptance of every project's terms of use, so a file that tests the acceptance itself first runs
+     `SET LOCAL test.terms_of_use = 'as stored'`.
 
 4. **User impersonation pattern**: Always call `set_test_user('authenticated',
 test_user_id('admin_a'), test_user_grants('admin_a'))` before assertions, and `reset_role()`
@@ -2587,3 +2615,26 @@ three Edge Function directories are `account-access`, `identity-callback` and
 | planned pgTAP assertions | 6123 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | pgTAP run | `Files=132, Tests=6132`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
 | lines of the pgTAP files | 117,728 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
+
+**Updated 2026-12-27** (content rules): `00087_content_rules.sql` and `532-content-rules.sql` move four rules only the app checked into the database (`OV020` to `OV023`). pgTAP: 125 files, 5737 tests, PASS. No other count was re-measured.
+
+**Updated 2026-12-27** (reading for programs): `00088_connected_program_reading.sql` adds the feature `connected_programs`, without which a program reaches nothing of a project, and `list_program_projects`. pgTAP: 125 files, 5745 tests, PASS. No other count was re-measured.
+
+**Updated 2026-12-27** (changes by programs): `00089_program_changes.sql` and `533-program-changes.sql` add `count_program_call`, `save_program_preview` and `apply_program_preview`; a connected program no longer calls `admin_import_project`, and changes no stored answer to an opinion question (`OV024`). pgTAP: 126 files, 5785 tests, PASS. No other count was re-measured.
+
+**Updated 2026-12-28** (the writer's own checks moved): `532-content-rules.sql` also sets the author of an admin job (`set_job_author`), checks scopes (`require_known_scope`) and asks to confirm a new wording (`question_reworded`), and `admin_save_mailing` takes only locales the project offers.
+
+**Updated 2026-12-28** (the review of connected programs): the restrictive read policy `program_reach` on eleven content tables, `private.purge_program_previews` and its hourly job, the calls of a program counted in `private.access_throttle`, `program_client_id` and `program_name` in the history, and `programs_on` in `list_program_projects` and `list_allowed_programs`. `merge_question_custom_data` is dropped. The trigger names of `531` to `533` begin with `enforce_`. All counts of Backend Overview were measured on this date, with the commands of the table of 2026-12-27:
+
+| Statement | Value |
+|---|---|
+| tables in the applied `public` and `private` schemas | 25 and 24 |
+| `CREATE TABLE` statements in the schema files | 49 |
+| policies in `public` and in `storage` | 112 and 16, 128 in all; 128 `CREATE POLICY` in the schema files |
+| members of `grant_permission` | 23 |
+| schema files | 71 |
+| migration files, applied migrations | 92, 92 |
+| pgTAP files | 139, 135 of them with a plan |
+| planned pgTAP assertions | 6244 |
+| pgTAP run | `Files=139, Tests=6401`, PASS |
+| lines of the pgTAP files | 122,150 |

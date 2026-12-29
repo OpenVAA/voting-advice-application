@@ -12,7 +12,6 @@ import {
 } from '@openvaa/app-shared';
 import { BRANDING_GROUPS, IMAGE_SLOTS, PAGE_HERO_SLOTS, pageOfHeroSlot } from '#lib/admin/branding/brandingGroups.ts';
 import { themeFormValues } from '#lib/admin/branding/themeForm.ts';
-import { toPublicAssetUrl } from '#lib/api/adminWriter.ts';
 import { issuesOf, LOG_PREFIX, readBranding, storedImageOf } from './brandingSave';
 import type { CustomizationValidationIssue, StoredPoster } from '@openvaa/app-shared';
 import type {
@@ -51,16 +50,9 @@ export type BrandingPageData =
 /**
  * Load the branding page: ask whether the caller may edit the project's settings, and only then read the row. A permission that cannot be asked is logged and not held.
  * @param options.writer - The request's writer.
- * @param options.supabaseUrl - The Supabase API URL the image URLs are built on.
  * @returns The page's data.
  */
-export async function loadBranding({
-  writer,
-  supabaseUrl
-}: {
-  writer: CustomizationWriter;
-  supabaseUrl: string;
-}): Promise<BrandingPageData> {
+export async function loadBranding({ writer }: { writer: CustomizationWriter }): Promise<BrandingPageData> {
   const mayEdit = await writer.callerMayOnProject('project.edit_app_settings').catch(() => {
     log.error(`${LOG_PREFIX} The permission check did not complete.`, { call: 'user_can' });
     return false;
@@ -69,10 +61,11 @@ export async function loadBranding({
   const current = await readBranding(writer);
   if (current.type !== 'success') return { mayEdit: true, loadFailed: true };
   const { customization, version } = current;
+  const urlOf = writer.brandingObjectUrl.bind(writer);
 
   const theme = ThemeInputSchema.safeParse(customization.theme);
   const images = Object.fromEntries(
-    IMAGE_SLOTS.map((slot) => [slot, imageSummary(slot, customization[slot], supabaseUrl)])
+    IMAGE_SLOTS.map((slot) => [slot, imageSummary(slot, customization[slot], urlOf)])
   ) as Record<ImageSlot, BrandingImageSummary>;
   const customized = Object.fromEntries(
     (Object.keys(BRANDING_GROUPS) as Array<BrandingGroup>).map((group) => [
@@ -88,8 +81,8 @@ export async function loadBranding({
     colors: themeFormValues(theme.success ? theme.data : undefined),
     font: fontSummary(customization.font),
     images,
-    partnerLogos: partnerLogoSummaries(customization.partnerLogos, supabaseUrl),
-    pageHeroes: pageHeroSummaries(customization.pages, supabaseUrl),
+    partnerLogos: partnerLogoSummaries(customization.partnerLogos, urlOf),
+    pageHeroes: pageHeroSummaries(customization.pages, urlOf),
     customized,
     invalidMembers: issuesOf(customization)
   };
@@ -108,39 +101,42 @@ function fontSummary(stored: unknown): BrandingFontSummary | null {
 /** A slot with no image. */
 const EMPTY_IMAGE = { url: null, urlDark: null, byLocale: {}, alt: null } as const satisfies BrandingImageSummary;
 
+/** The public address of a stored file. */
+type UrlOf = (path: string) => string;
+
 /** The public URLs of a stored image's light and dark files. */
 function assetUrls(
   { path, pathDark }: { path: string; pathDark?: string },
-  supabaseUrl: string
+  urlOf: UrlOf
 ): { url: string; urlDark: string | null } {
   return {
-    url: toPublicAssetUrl(path, supabaseUrl),
-    urlDark: pathDark ? toPublicAssetUrl(pathDark, supabaseUrl) : null
+    url: urlOf(path),
+    urlDark: pathDark ? urlOf(pathDark) : null
   };
 }
 
 /** A stored image, summarised: its public URLs, those of each locale's replacement, and its alt text. */
 function summaryOf(
   image: Pick<StoredPoster, 'path' | 'pathDark' | 'byLocale' | 'alt'>,
-  supabaseUrl: string
+  urlOf: UrlOf
 ): BrandingImageSummary & { url: string } {
   return {
-    ...assetUrls(image, supabaseUrl),
+    ...assetUrls(image, urlOf),
     byLocale: Object.fromEntries(
-      Object.entries(image.byLocale ?? {}).map(([locale, replacement]) => [locale, assetUrls(replacement, supabaseUrl)])
+      Object.entries(image.byLocale ?? {}).map(([locale, replacement]) => [locale, assetUrls(replacement, urlOf)])
     ),
     alt: image.alt ?? null
   };
 }
 
 /** A stored image slot, summarised; a slot out of shape is shown as empty. */
-function imageSummary(slot: ImageSlot, stored: unknown, supabaseUrl: string): BrandingImageSummary {
+function imageSummary(slot: ImageSlot, stored: unknown, urlOf: UrlOf): BrandingImageSummary {
   const image = storedImageOf(slot, stored);
-  return image ? summaryOf(image, supabaseUrl) : EMPTY_IMAGE;
+  return image ? summaryOf(image, urlOf) : EMPTY_IMAGE;
 }
 
 /** Each content page's stored hero, summarised for its slot; a hero out of shape is shown as absent. */
-function pageHeroSummaries(stored: unknown, supabaseUrl: string): Record<PageHeroSlot, BrandingPageHeroSummary> {
+function pageHeroSummaries(stored: unknown, urlOf: UrlOf): Record<PageHeroSlot, BrandingPageHeroSummary> {
   const pages = isPlainObject(stored) ? stored : {};
   return Object.fromEntries(
     PAGE_HERO_SLOTS.map((slot) => {
@@ -148,17 +144,17 @@ function pageHeroSummaries(stored: unknown, supabaseUrl: string): Record<PageHer
       const hero = StoredPageHeroSchema.safeParse(isPlainObject(page) ? page.hero : undefined);
       if (!hero.success) return [slot, { ...EMPTY_IMAGE, heroType: undefined }];
       if (hero.data.type !== 'image') return [slot, { ...EMPTY_IMAGE, heroType: hero.data.type }];
-      return [slot, { ...summaryOf(hero.data.image, supabaseUrl), heroType: 'image' }];
+      return [slot, { ...summaryOf(hero.data.image, urlOf), heroType: 'image' }];
     })
   ) as Record<PageHeroSlot, BrandingPageHeroSummary>;
 }
 
 /** The stored partner logos, summarised in their order; a list out of shape is shown as empty. */
-function partnerLogoSummaries(stored: unknown, supabaseUrl: string): Array<BrandingPartnerLogoSummary> {
+function partnerLogoSummaries(stored: unknown, urlOf: UrlOf): Array<BrandingPartnerLogoSummary> {
   const parsed = StoredPartnerLogosSchema.safeParse(stored ?? []);
   if (!parsed.success) return [];
   return parsed.data.map(({ id, href, ...image }) => ({
-    ...summaryOf(image, supabaseUrl),
+    ...summaryOf(image, urlOf),
     id,
     href: href ?? null
   }));

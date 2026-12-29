@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
+import { ENTITY_IMAGE_MAX_BYTES } from '#lib/dynamic-components/entityProfileFields/entityImageLimit.ts';
 import { BRANDING_FORM_MAX_BYTES, PARTNER_LOGO_FORM_MAX_BYTES } from './brandingUpload';
 
 const DOCKERFILE = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../../Dockerfile'), 'utf8');
@@ -40,6 +41,11 @@ describe('the production image BODY_SIZE_LIMIT', () => {
     const limit = parseAsBytes(line.value);
     expect(Number.isNaN(limit)).toBe(false);
     expect(limit).toBeGreaterThanOrEqual(BRANDING_FORM_MAX_BYTES);
+  });
+
+  test('is above the largest image of an entity, which a save sends with other data', () => {
+    const [line] = bodySizeLimitLines(DOCKERFILE);
+    expect(parseAsBytes(line.value)).toBeGreaterThan(ENTITY_IMAGE_MAX_BYTES);
   });
 
   test('the largest partner logo form fits the largest branding form', () => {

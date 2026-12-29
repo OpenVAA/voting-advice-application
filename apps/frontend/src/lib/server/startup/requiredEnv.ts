@@ -1,4 +1,5 @@
 import { analyticsStartupProblems } from '#lib/server/analytics/config.ts';
+import { isSwitchedOn } from '#lib/server/envSwitch.ts';
 import { projectResolutionStartupProblems } from '#lib/server/project/resolution.ts';
 import { isUnset } from '#lib/server/startup/isUnset.ts';
 import { isPrivilegedKey } from '#lib/utils/privilegedKey.ts';
@@ -22,7 +23,8 @@ export const STARTUP_RULES: ReadonlyArray<StartupRule> = [
   publishableKeyStartupProblems,
   projectResolutionStartupProblems,
   analyticsStartupProblems,
-  identityProviderStartupProblems
+  identityProviderStartupProblems,
+  connectedProgramsStartupProblems
 ];
 
 /**
@@ -67,4 +69,21 @@ export function publishableKeyStartupProblems(env: StartupEnv): Array<string> {
 export function identityProviderStartupProblems(env: StartupEnv): Array<string> {
   if (isUnset(env.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID)) return [];
   return isUnset(env.IDENTITY_CALLBACK_SERVER_SECRET) ? ['IDENTITY_CALLBACK_SERVER_SECRET'] : [];
+}
+
+/** The fewest characters a CONNECTED_PROGRAMS_SECRET holds: 32 random bytes are 43 in base64 and 64 in hex, and a shorter one could be guessed from its stored hash. */
+const PROGRAM_SECRET_MIN_LENGTH = 32;
+
+/**
+ * The rule over connected programs. With them switched on, this server proves to the database that a program's request comes through it with `CONNECTED_PROGRAMS_SECRET`, and without it every such request is refused.
+ *
+ * @param env - The environment to check.
+ * @returns `CONNECTED_PROGRAMS_SECRET` when programs are switched on and the secret is unset or too short, else nothing.
+ */
+export function connectedProgramsStartupProblems(env: StartupEnv): Array<string> {
+  if (!isSwitchedOn(env.CONNECTED_PROGRAMS)) return [];
+  const secret = env.CONNECTED_PROGRAMS_SECRET;
+  return typeof secret === 'string' && secret.trim().length >= PROGRAM_SECRET_MIN_LENGTH
+    ? []
+    : ['CONNECTED_PROGRAMS_SECRET'];
 }

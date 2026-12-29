@@ -10,7 +10,7 @@ import { fakeContestantContext } from '#lib/contexts/contestant/contestantContex
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { page } from '$app/state';
 import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
-import type { FileTicketInput, FileTicketOutcome } from '#lib/api/supportWriter.ts';
+import type { FileTicketInput, FileTicketOutcome } from '#lib/api/base/supportWriter.type.ts';
 
 const PROJECT = '00000000-0000-4000-8000-0000000000aa';
 const ENTITY_ID = '00000000-0000-4000-8000-0000000000cc';
@@ -22,10 +22,6 @@ const { writer } = vi.hoisted(() => ({
       input: FileTicketInput
     ) => Promise<FileTicketOutcome>
   }
-}));
-
-vi.mock('#lib/api/supportWriter.ts', () => ({
-  createSupportWriter: () => ({ fileTicket: (input: FileTicketInput) => writer.fileTicket(input) })
 }));
 
 const { context, box } = fakeContestantContext(
@@ -40,6 +36,7 @@ vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () =
 
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
+    fileSupportTicket: (_projectId: string, input: FileTicketInput) => writer.fileTicket(input),
     t: (key: string) => key,
     locale: 'en',
     appType: { current: 'contestant' },

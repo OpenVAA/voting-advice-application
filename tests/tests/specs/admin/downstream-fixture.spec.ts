@@ -304,7 +304,9 @@ test('downstream fixture: the endpoint previews an import for the user of a toke
 
   const refused = await post(resolveE2eProjectId());
   expect(refused.status()).toBe(401);
-  expect(refused.headers()['www-authenticate']).toContain('/api/ext/preview/metadata');
+  // The suite's server leaves connected programs switched off, so the answer names no place to sign in.
+  expect(refused.headers()['www-authenticate']).toBe('Bearer');
+  expect((await request.get('/.well-known/oauth-protected-resource/api/ext/preview')).status()).toBe(404);
   expect((await post(resolveE2eProjectId(), `${accessToken.slice(0, -4)}AAAA`)).status()).toBe(401);
   expect((await post('00000000-0000-0000-0000-00000000dead', accessToken)).status()).toBe(404);
   expect((await request.delete('/api/ext/preview')).status()).toBe(405);

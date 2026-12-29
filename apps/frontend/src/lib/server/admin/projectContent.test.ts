@@ -1,7 +1,9 @@
 import { IMPORT_MAX_ITEMS, PROJECT_FORMAT } from '@openvaa/app-shared';
 import { describe, expect, it, vi } from 'vitest';
+import { previewCommandForProgram } from '#lib/server/commands/admin/index.ts';
 import { exportProject, importProject, previewProjectImport } from './projectContent';
 import type { CollectionRow } from '#lib/api/adminWriter.ts';
+import type { AdminCommandContext } from '#lib/server/commands/admin/adminCommandContext.type.ts';
 
 /** A writer whose every read or write would be a mistake. */
 const untouched = new Proxy({}, { get: (_, name) => vi.fn(() => Promise.reject(new Error(String(name)))) }) as never;
@@ -103,7 +105,8 @@ describe('previewProjectImport', () => {
     const outcome = await previewProjectImport(writer as never, RENAMED, { locales: ['en'] });
     expect(outcome).toMatchObject({
       type: 'preview',
-      questionsToConfirm: [],
+      personOnlyQuestions: [],
+      answeredQuestions: [],
       leftOutLinks: 0,
       rows: [
         { kind: 'constituency', external_id: 'north', outcome: 'update' },
@@ -112,6 +115,58 @@ describe('previewProjectImport', () => {
     });
     expect((outcome as Extract<typeof outcome, { type: 'preview' }>).rows[0].changes).toHaveLength(1);
     expect(writer.importProject).not.toHaveBeenCalled();
+  });
+
+  it('names a category whose new type changes what stored answers mean, and does not confirm it', async () => {
+    const shared = { short_name: null, info: null, election_ids: null, constituency_ids: null, entity_type: null };
+    const common = { ...shared, color: null, subtype: null, custom_data: null, election_rounds: null, draft: true };
+    const writer = projectWriter();
+    writer.listQuestionInterchangeRows.mockResolvedValue({
+      type: 'success',
+      categories: [{ ...common, ...row('taxes', { name: { en: 'Taxes' }, sort_order: 0, category_type: 'opinion' }) }],
+      questions: [
+        {
+          ...common,
+          ...row('raise', { name: { en: 'Raise taxes' }, sort_order: 0, category_id: 'id-taxes', type: 'text' }),
+          choices: null,
+          allow_open: null,
+          required: null,
+          settings: null
+        }
+      ]
+    } as never);
+    writer.getQuestionAnswerCounts.mockResolvedValue({
+      type: 'success',
+      counts: new Map([['id-raise', { candidates: 2, organizations: 0 }]])
+    } as never);
+    const { format, version } = PROJECT_FORMAT;
+    const retyped = { format, version, question_categories: [{ external_id: 'taxes', category_type: 'info' }] };
+    expect(await previewProjectImport(writer as never, retyped, { locales: ['en'] })).toMatchObject({
+      type: 'preview',
+      personOnlyQuestions: ['taxes'],
+      answeredQuestions: [{ kind: 'category', external_id: 'taxes', personOnly: true }],
+      command: { confirmed: [] }
+    });
+  });
+
+  it('gives the Command that makes the import', async () => {
+    const writer = projectWriter();
+    const outcome = await previewProjectImport(writer as never, RENAMED, { locales: ['en'] });
+    const { command } = outcome as Extract<typeof outcome, { type: 'preview' }>;
+    const context = { writer, locales: ['en'] } as unknown as AdminCommandContext;
+    expect(await previewCommandForProgram('commitImport', command, context)).toMatchObject({
+      type: 'success',
+      data: { type: 'imported' }
+    });
+    expect(writer.importProject).toHaveBeenCalledOnce();
+  });
+
+  it('gives no Command when nothing would change', async () => {
+    const same = { ...ONE_LINK, constituency_groups: [] };
+    expect(await previewProjectImport(projectWriter() as never, same, { locales: ['en'] })).toMatchObject({
+      type: 'preview',
+      command: null
+    });
   });
 
   it('answers what cannot be imported as the import does', async () => {

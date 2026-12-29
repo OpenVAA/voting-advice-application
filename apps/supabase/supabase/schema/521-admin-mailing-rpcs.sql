@@ -6,6 +6,7 @@
 -- - private.mailing_contacts() - the addresses of each contestant a mailing of a kind can reach
 -- - private.mailing_addresses() - whom a mailing of a kind about the given contestants reaches
 -- - private.mailing_variables() - the values a mail about each contestant can name
+-- - private.project_locale_list() - the locales a project's stored list names, else the deployment's
 -- - private.mailing_locale() - the stored language of a person when the project offers it, else the project's default
 -- - private.mailing_digest() - a value that changes when the set of recipients does
 -- - private.mailing_run_ended() - whether a run last heard of at a given time counts as ended
@@ -22,6 +23,7 @@
 -- - mailing_claim(), mailing_record() - for the mass-mail Edge Function
 --
 -- Depends on:
+-- - 109-deployment-settings.sql
 -- - 301-auth-functions.sql (private.entity_project_id), 305-invitations.sql (private.project_account_id), 308-account-limits.sql (private.account_limit), 400-storage.sql (private.edge_function_request)
 -- - 502-email-helpers.sql (private.localized_in_locales), 506-invitation-rpcs.sql (private.email_hash)
 -- - 507-admin-contestant-rpcs.sql (private.audit_record_as, private.shown_email, private.announcement_addresses), 508-admin-contestant-service-rpcs.sql (private.admin_contestant_matches, private.admin_contestant_filter_check)
@@ -351,13 +353,24 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- project_locale_list: the locales a project's stored list names, else the deployment's; NULL when neither is stored
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.project_locale_list (p_project_id uuid) RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(p.locales, (SELECT s.supported_locales FROM private.deployment_settings s))
+  FROM public.projects p
+  WHERE p.id = p_project_id;
+$$;
+
+--------------------------------------------------------------------------------
 -- mailing_locale: the stored language of a person when the project offers it, else the project's default
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.mailing_locale (p_project_id uuid, p_preferred text) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT CASE
-    WHEN p_preferred ~ '^[a-z]{2,3}(-[A-Z]{2})?$' AND (p.locales IS NULL OR p_preferred = ANY (p.locales)) THEN p_preferred
+    WHEN p_preferred ~ '^[a-z]{2,3}(-[A-Z]{2})?$' AND COALESCE(p_preferred = ANY (private.project_locale_list(p.id)), true) THEN p_preferred
     ELSE p.default_locale
   END
   FROM public.projects p
@@ -462,7 +475,7 @@ $$;
 --------------------------------------------------------------------------------
 -- admin_save_mailing: store a draft's texts
 --
--- p_templates is `{ "<locale>": { "subject", "body" } }`, each a text of at most 200 and 10000 characters; the locales are ones the project offers. p_expected_version is the version the texts were written over. Returns the new version.
+-- p_templates is `{ "<locale>": { "subject", "body" } }`, each a text of at most 200 and 10000 characters; the locales are ones the project offers, which are the deployment's when it stores none of its own. p_expected_version is the version the texts were written over. Returns the new version.
 --
 -- OV007 when the draft was saved or started since, 22023 for other templates, and the refusals of private.mailing_checked.
 --------------------------------------------------------------------------------
@@ -484,7 +497,6 @@ BEGIN
   IF jsonb_typeof(p_templates) IS DISTINCT FROM 'object' OR EXISTS (
     SELECT 1
     FROM jsonb_each(p_templates) t
-    JOIN public.projects p ON p.id = p_project_id
     WHERE jsonb_typeof(t.value) IS DISTINCT FROM 'object'
       OR jsonb_typeof(t.value -> 'subject') IS DISTINCT FROM 'string'
       OR jsonb_typeof(t.value -> 'body') IS DISTINCT FROM 'string'
@@ -492,7 +504,7 @@ BEGIN
       OR (t.value ->> 'subject') ~ '[\x01-\x1f\x7f]'
       OR char_length(t.value ->> 'body') > 10000
       OR t.key !~ '^[a-z]{2,3}(-[A-Z]{2})?$'
-      OR (p.locales IS NOT NULL AND t.key <> ALL (p.locales))
+      OR t.key <> ALL (COALESCE(private.project_locale_list(p_project_id), ARRAY[t.key]))
   ) THEN
     RAISE EXCEPTION 'admin_save_mailing: a subject and a body are needed in the project''s languages' USING ERRCODE = '22023';
   END IF;
@@ -1046,6 +1058,7 @@ REVOKE
 EXECUTE ON FUNCTION private.mailing_contacts (uuid, text, public.entity_type, uuid[]),
 private.mailing_addresses (uuid, text, public.entity_type, uuid[]),
 private.mailing_variables (uuid, public.entity_type, uuid[], jsonb),
+private.project_locale_list (uuid),
 private.mailing_locale (uuid, text),
 private.mailing_digest (text[]),
 private.mailing_run_ended (timestamptz),

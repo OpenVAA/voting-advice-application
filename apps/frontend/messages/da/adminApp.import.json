@@ -178,7 +178,7 @@
       "update": "Opdatér ({count})",
       "unchanged": "Uændrede ({count})",
       "errorsIntro": "Intet kan importeres, før disse er rettet. Ret dem i filen, og vælg den så igen.",
-      "confirmIntro": "Disse spørgsmål har svar, og importen ændrer, hvad svarene betyder. Ændringerne står ved hvert spørgsmål."
+      "confirmIntro": "Disse spørgsmål og kategorier har svar, og importen ændrer, hvad svarene betyder. Ændringerne står ved hver af dem."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -314,9 +314,9 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Importér ændringerne til de besvarede spørgsmål",
-            "count=1": "Importér ændringerne til 1 besvaret spørgsmål",
-            "count=*": "Importér ændringerne til {count} besvarede spørgsmål"
+            "count=0": "Importér ændringerne til de spørgsmål og kategorier, der har svar",
+            "count=1": "Importér ændringerne til 1 spørgsmål eller kategori, der har svar",
+            "count=*": "Importér ændringerne til {count} spørgsmål og kategorier, der har svar"
           }
         }
       ],
@@ -334,9 +334,10 @@
           }
         }
       ],
-      "reasonConfirm": "Sæt først flueben i bekræftelsen for de besvarede spørgsmål.",
+      "reasonConfirm": "Sæt først flueben i bekræftelsen for de spørgsmål og kategorier, der har svar.",
       "recheck": "Kontrollér filen igen",
       "refusedAnswers": "Intet blev importeret: en ændring ville gøre allerede afgivne svar ugyldige. Kontrollér filen igen for at se hvilke rækker.",
+      "refusedIncomplete": "Intet blev importeret: et udgivet spørgsmål eller en udgivet kategori ville mangle en oversættelse eller en valgmulighed, som vælgerne har brug for.",
       "refusedInvalid": "Intet blev importeret: databasen afviste et spørgsmåls valgmuligheder, grænser eller kategori. Kontrollér filen igen for at se hvilke rækker.",
       "failed": "Intet blev importeret på grund af en fejl. Prøv igen."
     },
@@ -432,6 +433,7 @@
       "clear_required": "{field} kan ikke ryddes: feltet er påkrævet.",
       "clear_not_allowed": "{field} kan ikke ryddes ved en import.",
       "not_ready": "Kan ikke udgives ved import. Ikke klar: {reasons}. Lad kladdecellen være tom for at importere det som kladde.",
+      "published_incomplete": "Allerede udgivet, så det kan kun importeres, når det er komplet: {reasons}.",
       "refused_answers": "Ændringen ville gøre allerede afgivne svar ugyldige. Behold de besvarede valgmuligheder, sæt grænser, som svarene passer inden for, eller behold typen.",
       "unknown": "Denne værdi kan ikke importeres.",
       "near_clear_token": "Denne celle er næsten rydningsmærket {token}. Skriv præcis {token} for at fjerne den gemte værdi, eller skriv anden tekst.",

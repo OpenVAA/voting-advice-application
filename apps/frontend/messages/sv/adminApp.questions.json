@@ -417,9 +417,23 @@
         "countsUnknown": "Antalet svar kunde inte läsas, så den kan ha svar.",
         "listIntro": "Den här sparningen ändrar:",
         "consequence": "Svaren behålls, men de säger kanske inte längre det som kandidaterna och partierna menade. En ändring som skulle göra ett svar ogiltigt nekas.",
-        "confirm": "Spara ändringarna"
+        "confirm": "Spara ändringarna",
+        "categoryCounts": [
+          {
+            "declarations": ["input total"],
+            "selectors": ["total"],
+            "match": {
+              "total=0": "Dess frågor har inga svar ännu.",
+              "total=1": "Dess frågor har 1 svar.",
+              "total=*": "Dess frågor har {total} svar."
+            }
+          }
+        ],
+        "categoryCountsUnknown": "Antalet svar på dess frågor kunde inte läsas, så de kan ha svar."
       },
       "changes": {
+        "questionText": "Frågans text.",
+        "infoText": "Bakgrundsinformationen som visas med frågan.",
         "type": "Svarstypen, från {from} till {to}.",
         "categoryType": "Kategoritypen, från {from} till {to}: åsiktsfrågor används i matchningen och bakgrundsfrågor inte.",
         "choiceLabel": "Etiketten för alternativ {position} ({label}).",

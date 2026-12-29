@@ -1,7 +1,7 @@
 /**
  * A running admin job, bound to its `admin_jobs` row.
  *
- * The jobs themselves are rows of `admin_jobs`: the feature's form action inserts a job's row through the admin writer's `startJobRecord`, and the `/api/admin/[[project=uuid]]/jobs/**` endpoints read the rows and request aborts through the same writer, so every frontend task sees the same jobs. A {@link LiveJob} is the one process-local piece: the running job's own progress and messages, written to its row on a timer, which is also the job's heartbeat.
+ * The jobs themselves are rows of `admin_jobs`: the feature's Command inserts a job's row through the admin writer's `startJobRecord`, and the `/api/admin/[[project=uuid]]/jobs/**` endpoints read the rows and request aborts through the same writer, so every frontend task sees the same jobs. A {@link LiveJob} is the one process-local piece: the running job's own progress and messages, written to its row on a timer, which is also the job's heartbeat.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -51,7 +51,7 @@ export class LiveJob {
   #writesFailing = false;
 
   /**
-   * @param jobId - The id of the job's row, as `startJobRecord` returned it.
+   * @param jobId - The id of the job's row, as `startJobRecord` answered it.
    * @param writer - The job's own admin writer, which carries the initiating admin's credential for the whole run.
    */
   constructor(jobId: string, writer: JobRecordWriter) {

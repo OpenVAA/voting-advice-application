@@ -420,6 +420,7 @@
       "features": "Lisafunktsioonid",
       "unknown": "Ei õnnestunud lugeda",
       "feature": {
+        "connected_programs": "Ühendatud programmid",
         "llm": "Keelemudeli funktsioonid"
       }
     }

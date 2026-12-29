@@ -12,6 +12,10 @@ describe('getCustomDataBounds', () => {
     });
   });
 
+  test('reads only the upper bound when only its key is given', () => {
+    expect(getCustomDataBounds({ min: 0, max: 10, maxlength: 80 }, { max: 'maxlength' })).toEqual({ max: 80 });
+  });
+
   test('omits absent keys and drops values that are not numbers', () => {
     const bounds = getCustomDataBounds({ min: '1', max: null });
     expect(bounds).toEqual({});

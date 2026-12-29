@@ -14,7 +14,7 @@ A compiled locale that is not supported still needs a complete catalogue, but no
 
 The app narrows what is stored to what it can serve, with `effectiveProjectLocales` in `#lib/i18n/projectLocales.ts`:
 
-- A stored entry that is not a supported locale is dropped, and the server logs an error once for it. The database checks only that a stored code has the shape of a locale code.
+- A stored entry that is not a supported locale is dropped, and the server logs an error once for it. The database refuses a code outside its own copy of the supported locales, `private.deployment_settings.supported_locales`, which the bootstrap stores from `BOOTSTRAP_SUPPORTED_LOCALES`. While no copy is stored, it checks only that a code has the shape of a locale code.
 - The offered locales are in the order of `supportedLocales`, whatever the stored order.
 - When the stored default is not offered, the default is the static default if the project offers it, otherwise the first offered locale. The same static default and the whole pool are served while the server has not yet read the project.
 
@@ -44,7 +44,8 @@ The display name of each locale, such as "suomi" for `fi`, comes from the `lang`
 2. Create `apps/frontend/messages/<locale>/` with every file that `plugin.inlang.messageFormat.pathPattern` in the same settings file lists, each with the same keys as the base locale.
 3. Add the locale's display name to `lang.json` in every locale directory.
 4. Add the locale to `supportedLocales` in `StaticSettings` if the deployment's projects may offer it. A deployment can set `supportedLocales` in `instance/staticSettings.json` instead, without editing `staticSettings.ts`; the array there replaces the shipped one whole. The build fails when a supported locale has no compiled catalogue. A project that stores a subset offers the new locale only once it is added to that subset.
-5. Run `yarn workspace @openvaa/frontend test:unit`. The translation tests check the set of locale directories and the files and keys in each, so update the expected list of locales in `src/lib/i18n/tests/translations.test.ts` as well.
+5. When the database holds a copy of the supported locales, store the new list there too: run the bootstrap's deployment step with `BOOTSTRAP_SUPPORTED_LOCALES` (see [Bootstrap](/developers-guide/configuration/environmental-variables#bootstrap)). Otherwise the database refuses the new locale.
+6. Run `yarn workspace @openvaa/frontend test:unit`. The translation tests check the set of locale directories and the files and keys in each, so update the expected list of locales in `src/lib/i18n/tests/translations.test.ts` as well.
 
 A deployment changes the wording of single messages for its own instance with `instance/messages/<locale>.json`, without editing the catalogues; see [Static settings](/developers-guide/configuration/static-settings#instance-overlay).
 

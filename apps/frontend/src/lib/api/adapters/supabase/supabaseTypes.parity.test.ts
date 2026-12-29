@@ -39,7 +39,7 @@ describe('frontend vocabulary matches the database enums', () => {
   it('has the same entity types', () => {
     expect(Object.values(ENTITY_TYPE).sort()).toEqual([...databaseEnums.entity_type].sort());
     expectTypeOf<EntityType>().toEqualTypeOf<Enums<'entity_type'>>();
-    expectTypeOf<NonNullable<GrantShape['target_type']>>().toEqualTypeOf<Enums<'entity_type'>>();
+    expectTypeOf<NonNullable<GrantShape['targetType']>>().toEqualTypeOf<Enums<'entity_type'>>();
   });
 });
 

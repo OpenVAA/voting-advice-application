@@ -1,6 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import { isEmptyValue } from '@openvaa/data';
 import { untrack } from 'svelte';
+import { dataOrThrow } from '#lib/commands/contestant/dataOrThrow.ts';
 import { toHexColor } from '#lib/utils/color/toHexColor.ts';
 import { normalizeLocalizedName, sameLocalizedName } from '#lib/utils/localizedText.ts';
 import { discardContestantDrafts, EDITED_ANSWERS_KEY_STEM } from './contestantDrafts';
@@ -19,9 +20,10 @@ import type {
   LocalizedEntityNames,
   OrganizationEditableProps,
   SetPropertiesOptions,
-  UpdateEntityPropertiesResult
+  UpdateEntityPropertiesResult,
+  WrittenImage,
+  WrittenProps
 } from '#lib/api/base/dataWriter.type.ts';
-import type { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 import type { PersistedState } from '../utils/persistedState.svelte';
 import type {
   EntityUserDataState,
@@ -76,8 +78,9 @@ const NAME_PROPERTIES = [
  */
 class EntityUserDataStateImpl implements EntityUserDataState {
   #answersLocked: () => boolean;
-  // A getter, not an instance: the store builds a writer for each backend call and holds none between them.
-  #dataWriter: () => UniversalDataWriter;
+  #commands: EntityUserDataStateOptions['commands'];
+  // A getter, not an instance: the store builds a writer for each read and holds none between them.
+  #dataWriter: EntityUserDataStateOptions['dataWriter'];
   #locale: () => string;
   #questionIds: () => ReadonlySet<Id> | undefined;
   #reloadQuestions: (() => Promise<void>) | undefined;
@@ -144,12 +147,14 @@ class EntityUserDataStateImpl implements EntityUserDataState {
 
   constructor({
     answersLocked,
+    commands,
     dataWriter,
     locale,
     questionIds = () => undefined,
     reloadQuestions
   }: EntityUserDataStateOptions) {
     this.#answersLocked = answersLocked;
+    this.#commands = commands;
     this.#dataWriter = dataWriter;
     this.#locale = locale;
     this.#questionIds = questionIds;
@@ -214,7 +219,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   }
 
   /**
-   * Read the questions again after a write was refused for an answer to a question made a draft since they were read, so that the next write leaves that answer out. A failed read keeps the questions held, and the next write that carries the answer is refused again.
+   * Read the questions again after a write was refused for an answer to a question made a draft since they were read, or for one outside a limit of its question, so that the next write leaves the first out and the inputs hold the limit of the second. A failed read keeps the questions held, and the next write that carries the answer is refused again.
    */
   async #reloadQuestionsAfterChange(): Promise<void> {
     try {
@@ -518,32 +523,37 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   /**
    * Write answers of an entity over the version given and take in what the write answered.
    *
-   * A write refused because the row changed since it was read reads the entity again, and one refused for an answer to a question made a draft since the questions were read reads the questions again. A write whose read-back could not be validated holds the version it answered and stores nothing else: the caller keeps its draft, since clearing it on the strength of an unverified read-back would discard the editor's typing. A stored write holds its version and, while the entity is the loaded one, applies its reply with `#applyWrite`, which lays the updated answers over the entity's, removes those it deleted, and records them as written.
+   * A write refused because the row changed since it was read reads the entity again, and one refused for an answer to a question made a draft since the questions were read, or for one outside a limit of its question, reads the questions again. A write whose read-back could not be validated holds the version it answered and stores nothing else: the caller keeps its draft, since clearing it on the strength of an unverified read-back would discard the editor's typing. A stored write holds its version and, while the entity is the loaded one, applies its reply with `#applyWrite`, which lays the updated answers over the entity's, removes those it deleted, and records them as written.
    * @param key - The key the entity's draft is stored under.
    * @param target - The entity written.
    * @param sent - The answers sent, a copy the caller compares its draft with once they are stored.
    * @param expectedVersion - The version the write carries.
-   * @returns `changed`, `failure` for a nullish or unverified answer, or `saved` with the version the stored write answered.
+   * @returns `changed`, `answerOutsideLimit` with the question whose answer was refused, `failure` for an unverified answer, `answersLocked` or `storageFull` as the write answered it, or `saved` with the version the stored write answered.
    */
   async #writeAnswers(
     key: string,
     target: { type: ServedEntityType; id: Id },
     sent: LocalizedAnswers,
     expectedVersion: string
-  ): Promise<{ type: 'changed' } | { type: 'failure' } | { type: 'saved'; version: string }> {
-    const result = await this.#dataWriter().updateAnswers({ target, answers: sent, expectedVersion });
-    if (result?.type === 'changed') {
+  ): Promise<Exclude<SaveAnswersResult, { type: 'success' }> | { type: 'saved'; version: string }> {
+    const result = await dataOrThrow(this.#commands.updateAnswers({ target, answers: sent, expectedVersion }));
+    if (result.type === 'changed') {
       await this.#reloadAfterChange(key);
       return { type: 'changed' };
     }
-    if (result?.type === 'questionsChanged') {
+    if (result.type === 'questionsChanged') {
       await this.#reloadQuestionsAfterChange();
       return { type: 'changed' };
     }
-    if (!result || result.type === 'unverified') {
-      this.#recordVersion(key, result?.version);
+    if (result.type === 'answerOutsideLimit') {
+      await this.#reloadQuestionsAfterChange();
+      return result;
+    }
+    if (result.type === 'unverified') {
+      this.#recordVersion(key, result.version);
       return { type: 'failure' };
     }
+    if (result.type === 'answersLocked' || result.type === 'storageFull') return result;
     this.#recordVersion(key, result.version);
     if (this.#isLoaded(key)) {
       this.#applyWrite(result.answers, sent);
@@ -577,14 +587,12 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     const { type, id } = saved.entity;
     const key = editedAnswersKey({ type, id }, this.#userId ?? '');
 
-    const dataWriter = this.#dataWriter();
-
     // Each write carries the version the write before it answered.
     let version = this.#versionAtTurn(key, saved);
 
     if (answers && Object.keys(answers).length > 0) {
       const written = await this.#writeAnswers(key, { type, id }, answers, version);
-      // A changed row stores nothing of this save and keeps everything unsaved. A failure is returned, not thrown, so that it reaches the caller's `result?.type !== 'success'` branch and the `contestantApp.error.saveFailed` message, while the structured `error` record was already emitted at the adapter. Both exits come before the resets below, which would discard the editor's typing on the strength of an unverified read-back.
+      // A refused write stores nothing of this save and keeps everything unsaved. A failure is returned, not thrown, so that it reaches the caller's `result?.type !== 'success'` branch and the `contestantApp.error.saveFailed` message, while the structured `error` record was already emitted at the adapter. These exits come before the resets below, which would discard the editor's typing on the strength of an unverified read-back.
       if (written.type !== 'saved') return written;
       version = written.version;
     }
@@ -603,8 +611,10 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     for (const properties of writes) {
       const given = givenProperties(properties);
       if (given.length === 0) continue;
-      const result = await dataWriter.updateEntityProperties(
-        writeOptionsOf({ target: { type, id }, properties, locale: this.#locale(), expectedVersion: version })
+      const result = await dataOrThrow(
+        this.#commands.updateEntityProperties(
+          writeOptionsOf({ target: { type, id }, properties, locale: this.#locale(), expectedVersion: version })
+        )
       );
       if (result.type === 'nameRefused') {
         // Only a write that carries a name can be refused for one.
@@ -616,6 +626,8 @@ class EntityUserDataStateImpl implements EntityUserDataState {
         refused = result.type;
         break;
       }
+      // The answers this save has stored stay drafted, and the properties it has not stored stay staged.
+      if (result.type === 'answersLocked' || result.type === 'storageFull') return result;
       version = result.version;
       this.#recordVersion(key, version);
       savedProperties.push(...given);
@@ -767,11 +779,12 @@ function isNameProperty(property: EditableEntityProperty): boolean {
 }
 
 /**
- * What a write of staged properties carries: the entity, and those of the properties that its type has.
+ * What a write of staged properties carries: the entity, and those of the properties that its type has. Of a staged image only the file is sent.
  * @param target - The type and id of the entity.
  * @param properties - The staged properties to write.
  * @param locale - The locale the written names are translated to in the result.
  * @param expectedVersion - The version of the entity row the write is made over.
+ * @throws An error when a staged image holds no file.
  */
 function writeOptionsOf({
   target,
@@ -785,20 +798,30 @@ function writeOptionsOf({
   expectedVersion: string;
 }): SetPropertiesOptions {
   const { id } = target;
-  const { image, firstName, lastName, name, shortName, color } = properties;
+  const { firstName, lastName, name, shortName, color } = properties;
+  const image = properties.image && writtenImageOf(properties.image);
   if (target.type === 'candidate')
     return {
       target: { type: 'candidate', id },
-      properties: definedMembers<CandidateEditableProps>({ image, firstName, lastName }),
+      properties: definedMembers<WrittenProps<CandidateEditableProps>>({ image, firstName, lastName }),
       locale,
       expectedVersion
     };
   return {
     target: { type: 'organization', id },
-    properties: definedMembers<OrganizationEditableProps>({ image, name, shortName, color }),
+    properties: definedMembers<WrittenProps<OrganizationEditableProps>>({ image, name, shortName, color }),
     locale,
     expectedVersion
   };
+}
+
+/**
+ * A staged image as a write carries it.
+ * @throws An error when the image holds no file.
+ */
+function writtenImageOf({ file }: ImageWithFile): WrittenImage {
+  if (!file) throw new Error('save: the staged image holds no file');
+  return { file };
 }
 
 /**

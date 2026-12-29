@@ -11,12 +11,9 @@ The form an alliance is edited and deleted with, the parties nominated under it 
   import { EntityNominations } from '#lib/admin/nominations/components/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import type { CollectionEditorReply } from '#lib/admin/collections/components/index.ts';
-  import type { ActionData, PageData } from './$types';
+  import type { PageData } from './$types';
 
-  let { data, form }: { data: PageData; form: ActionData } = $props();
-
-  /** The answer of the editor's own actions. The nominations' dialogs post theirs apart from the page's `form`. */
-  const reply = $derived(form as CollectionEditorReply);
+  let { data, form }: { data: PageData; form: CollectionEditorReply } = $props();
 
   // `getRoute` is a stable reference.
   const { getRoute } = getAdminContext();
@@ -25,7 +22,7 @@ The form an alliance is edited and deleted with, the parties nominated under it 
 <CollectionEditor
   collection={ALLIANCES}
   {data}
-  form={reply}
+  {form}
   listHref={getRoute.current('AdminAppAlliances')}
   referenceHref={(_collection, entityId) =>
     getRoute.current({ route: 'AdminAppContestant', entityType: 'organization', entityId })}>

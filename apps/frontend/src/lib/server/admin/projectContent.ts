@@ -1,9 +1,17 @@
-import { collectionsOf, entriesOf, IMPORT_MAX_ITEMS, parseImportJson, PROJECT_FORMAT } from '@openvaa/app-shared';
+import {
+  collectionsOf,
+  entriesOf,
+  IMPORT_MAX_ITEMS,
+  interchangeJsonSchema,
+  parseImportJson,
+  PROJECT_FORMAT
+} from '@openvaa/app-shared';
 import { ENTITY_EXPORT_OPTIONS } from '#lib/admin/entities/entityTransfer.ts';
 import { PROJECT_TRANSFER } from '#lib/admin/project/projectTransfer.ts';
+import { answeredQuestionsOf } from './answeredQuestions';
 import { projectReader } from './projectReader';
 import { writePlan } from './transferPages';
-import type { AnyImportPatch } from '@openvaa/app-shared';
+import type { AnyImportPatch, JsonSchema } from '@openvaa/app-shared';
 import type { FieldChange } from '#lib/admin/collections/import/fieldChanges.ts';
 import type {
   ImportCommit,
@@ -14,6 +22,9 @@ import type {
   RefusedRow
 } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { EntityImportResult, ImportEntitiesOutcome } from '#lib/api/adminWriter.ts';
+import type { TRANSFER_COMMANDS } from '#lib/commands/admin/transfers.ts';
+import type { CommandPayload } from '#lib/commands/index.ts';
+import type { AnsweredQuestionChange } from './answeredQuestions';
 import type { ProjectReadWriter } from './projectReader';
 
 /**
@@ -49,7 +60,7 @@ export type ProjectExportOutcome =
 /** How a project file is imported. `locales`: the project's locales, the default first. */
 export type ProjectImportOptions = {
   locales: ReadonlyArray<string>;
-  /** Whether a change to what an answered question asks is made without asking. @defaultValue false */
+  /** Whether a change of what stored answers mean, or a new wording of an answered question, is made without asking. @defaultValue false */
   confirmed?: boolean;
   /** Whether the stored links that the file's lists leave out are removed. @defaultValue false */
   removeLinks?: boolean;
@@ -66,7 +77,7 @@ export type ProjectImportReport = { notices: Array<ProjectImportNotice>; leftOut
  * - `imported`: what was written. The registration codes are told here alone.
  * - `unchanged`: nothing would be written; `notices` says what was left out.
  * - `invalid`: what the file says that cannot be imported, each with its path in the file.
- * - `unconfirmed`: the answered questions whose meaning the file changes.
+ * - `unconfirmed`: the answered questions that the file rewords or whose answers would mean something else, and the categories of such questions whose type it changes.
  * - `refused`: why the database did not write it.
  * - `refusedRows`: stored rows that the format cannot carry, so that no import can be planned against them.
  */
@@ -89,14 +100,16 @@ export type ProjectImportPreviewRow = {
 
 /**
  * The outcome of a preview of an import, which writes nothing.
- * - `preview`: every row with what would become of it, and the answered questions whose meaning the file changes, for which {@link importProject} asks for `confirmed`.
+ * - `preview`: every row with what would become of it, and the answered questions whose meaning the file changes otherwise than by a new wording, which only a person may confirm. A category of answered questions whose type changes is named among them. `answeredQuestions` has the warnings of those questions and of every answered question that the file rewords; {@link importProject} asks for `confirmed` for them all. `command` is the payload of the Command `commitImport` that makes the import, or null when it would change nothing. It confirms the new wordings, so whoever sends it has shown their warnings.
  * - The rest as in {@link ProjectImportOutcome}.
  */
 export type ProjectImportPreviewOutcome =
   | ({
       type: 'preview';
       rows: Array<ProjectImportPreviewRow>;
-      questionsToConfirm: Array<string>;
+      personOnlyQuestions: Array<string>;
+      answeredQuestions: Array<AnsweredQuestionChange>;
+      command: CommandPayload<(typeof TRANSFER_COMMANDS)['commitImport']> | null;
     } & ProjectImportReport)
   | Extract<ProjectImportOutcome, { type: 'invalid' | 'refusedRows' | 'failure' }>;
 
@@ -104,6 +117,11 @@ export type ProjectImportPreviewOutcome =
 type ProjectWriter = ProjectReadWriter & {
   importProject: (commit: ImportCommit) => Promise<ImportEntitiesOutcome>;
 };
+
+/** The JSON Schema of the document {@link exportProject} answers and {@link importProject} takes. */
+export function projectContentSchema(): JsonSchema {
+  return interchangeJsonSchema(PROJECT_FORMAT);
+}
 
 /**
  * Export the electoral structure, the questions and the entities of the writer's project as one document.
@@ -171,7 +189,8 @@ export async function previewProjectImport(
 ): Promise<ProjectImportPreviewOutcome> {
   const planned = await planProjectImport(writer, document, { locales, removeLinks });
   if (planned.type !== 'planned') return planned;
-  const { plan } = planned;
+  const { plan, patch } = planned;
+  const answeredQuestions = answeredQuestionsOf(plan.rows);
   return {
     type: 'preview',
     rows: plan.rows.map(({ kind, externalId, outcome, changes }) => ({
@@ -180,7 +199,15 @@ export async function previewProjectImport(
       outcome: outcome as ProjectImportPreviewRow['outcome'],
       changes
     })),
-    questionsToConfirm: [...plan.confirmSet],
+    personOnlyQuestions: answeredQuestions.filter((q) => q.personOnly).map((q) => q.external_id),
+    answeredQuestions,
+    command: plan.commit && {
+      transfer: 'project',
+      patch: { ...patch },
+      versions: [...plan.commit.versions],
+      confirmed: answeredQuestions.filter((q) => !q.personOnly).map((q) => q.external_id),
+      ...(removeLinks && { removeLinks })
+    },
     ...reportOf(plan)
   };
 }
@@ -215,7 +242,7 @@ async function planProjectImport(
   });
   const issues = plan.rows.flatMap((row) => row.issues);
   if (issues.length > 0) return { type: 'invalid' as const, issues };
-  return { type: 'planned' as const, plan, read };
+  return { type: 'planned' as const, plan, read, patch };
 }
 
 /** What a plan leaves out. */

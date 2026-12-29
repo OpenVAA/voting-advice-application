@@ -11,6 +11,7 @@ import type { AnyQuestionVariant } from '@openvaa/data';
 import type { QuestionInfoOperation, QuestionInfoResult } from '@openvaa/question-info';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { QuestionLocaleCustomData } from '#lib/api/base/dataWriter.type.ts';
+import type { JobRequest } from '../jobs/jobSource';
 
 /**
  * Generate question info (terms and/or info sections) for selected or all opinion questions.
@@ -22,7 +23,7 @@ import type { QuestionLocaleCustomData } from '#lib/api/base/dataWriter.type.ts'
  * @param args.questionIds - If empty, runs all opinion questions applicable to the election
  * @param args.source - The initiating admin's request context, read ONCE for its verified session and then left behind; the job's own client is built from that session's credential and carries every read and every write the run makes, so the whole run reads and writes as one identity and none of it depends on the request outliving it
  * @param args.locale - Output language
- * @param args.jobId - The id of the job's `admin_jobs` row, which the form action started as `running`
+ * @param args.jobId - The id of the job's `admin_jobs` row, which the Command started as `running`
  * @param args.operations - Which operations to perform (Terms, InfoSections, or both)
  * @param args.sectionTopics - Optional custom section topics
  * @param args.customInstructions - Optional custom instructions for LLM
@@ -42,7 +43,7 @@ export async function generateQuestionInfo({
 }: {
   electionId: Id;
   questionIds: Array<Id>;
-  source: { fetch: Fetch; locals: App.Locals };
+  source: JobRequest;
   locale: string;
   jobId: string;
   operations: Array<QuestionInfoOperation>;

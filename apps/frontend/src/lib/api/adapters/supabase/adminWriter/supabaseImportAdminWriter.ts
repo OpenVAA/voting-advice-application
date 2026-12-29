@@ -4,6 +4,7 @@ import { reportAnswerFailure, reportRpcFailure, rpcRefusalOf } from './adminRpcO
 import { structureRefusalOf } from './supabaseCollectionAdminWriter';
 import { SupabaseNominationAdminWriter } from './supabaseNominationAdminWriter';
 import { SUPABASE_PAGE_SIZE } from '../pageSize';
+import { CONFIRM_ANSWER_CHANGE } from '../utils/refusalCodes';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { Json } from '@openvaa/supabase-types';
 import type { PostgrestError } from '@supabase/supabase-js';
@@ -13,8 +14,12 @@ import type {
   ImportRowVersion
 } from '#lib/admin/collections/import/importPlan.type.ts';
 import type { InvitationMode } from '#lib/admin/contestants/invitationModes.ts';
-import type { AdminRpcRefusal } from './adminRpcOutcome';
-import type { NominationsRefusal } from './supabaseCollectionAdminWriter';
+import type {
+  EntityReachOutcome,
+  ImportAdminWriter,
+  ImportEntitiesOutcome,
+  NominationRowsOutcome
+} from '#lib/api/base/adminWriter/imports.type.ts';
 
 const NominationRowSchema = z.object({
   id: z.string(),
@@ -32,12 +37,6 @@ const NominationRowSchema = z.object({
   requests_parent: z.string().nullable()
 });
 
-/** A nomination as an export and an import read it, its `updated_at` exactly as PostgREST delivered it. `requests_parent`: the name of a parent it asks for that is not in the system. */
-export type NominationRow = z.infer<typeof NominationRowSchema>;
-
-/** The outcome of reading every nomination. */
-export type NominationRowsOutcome = { type: 'success'; rows: Array<NominationRow> } | { type: 'failure' };
-
 const ServedTypeSchema = z.enum(['candidate', 'organization']) satisfies z.ZodType<ServedEntityType>;
 
 const EntityReachSchema = z.object({
@@ -47,12 +46,6 @@ const EntityReachSchema = z.object({
   )
 });
 
-/** Who of the contestants has an account or an open invitation, with the address it goes to, and the ways of inviting others that the project allows. */
-export type EntityReach = z.infer<typeof EntityReachSchema>;
-
-/** The outcome of reading who can be reached. */
-export type EntityReachOutcome = { type: 'success'; reach: EntityReach } | { type: 'forbidden' | 'failure' };
-
 const EntityImportResultSchema = z.object({
   created: z.number(),
   updated: z.number(),
@@ -61,21 +54,10 @@ const EntityImportResultSchema = z.object({
   codes: z.array(z.object({ type: ServedTypeSchema, external_id: z.string(), code: z.string() }))
 });
 
-/** What an import of entities did. `invited`: the invitations made to an address. `codes`: the registration codes made, which can be read nowhere else. */
-export type EntityImportResult = z.infer<typeof EntityImportResultSchema>;
-
-/** The outcome of an import of entities or of a whole project. `changed`: a row was written, or an external id taken, since the plan's versions were read. `answersInvalidated`: a stored answer would no longer fit its question. `parent-unconfirmed`: a nomination is confirmed under a parent that is not. `contestant-limit`: the project would have more contestants than it may. */
-export type ImportEntitiesOutcome =
-  | ({ type: 'imported' } & EntityImportResult)
-  | { type: 'changed' | 'cycle' | 'answersInvalidated' | 'parent-unconfirmed' | 'contestant-limit' }
-  | NominationsRefusal
-  | AdminRpcRefusal;
-
 /**
  * Supabase implementation of what an export and an import of entities need beyond their rows: every nomination, who can already be reached, and the writes of an import in one transaction.
  */
-export class SupabaseImportAdminWriter extends SupabaseNominationAdminWriter {
-  /** Read every nomination of the project that the admin can see. */
+export class SupabaseImportAdminWriter extends SupabaseNominationAdminWriter implements ImportAdminWriter {
   async listNominationRows(): Promise<NominationRowsOutcome> {
     let rows: Array<unknown>;
     try {
@@ -99,7 +81,6 @@ export class SupabaseImportAdminWriter extends SupabaseNominationAdminWriter {
       : reportAnswerFailure('nominations.select', parsed.error);
   }
 
-  /** Read which candidates and organizations have an account or an open invitation, and the ways of inviting that the project allows. */
   async getEntityReach(): Promise<EntityReachOutcome> {
     const { data, error } = await this.supabase.rpc('admin_entity_reach', { p_project_id: this.projectId });
     if (error) {
@@ -112,10 +93,6 @@ export class SupabaseImportAdminWriter extends SupabaseNominationAdminWriter {
       : reportAnswerFailure('admin_entity_reach', parsed.error);
   }
 
-  /**
-   * Commit an import of entities with their answers, nominations and invitations in one transaction. Nothing is mailed. The codes are in the answer alone and are never logged.
-   * @param commit - The items, referencing each other by external id, and the version of every row the import touches.
-   */
   importEntities(commit: Pick<ImportCommit, 'items' | 'versions'>): Promise<ImportEntitiesOutcome> {
     return importOutcome(
       'admin_import_entities',
@@ -123,15 +100,10 @@ export class SupabaseImportAdminWriter extends SupabaseNominationAdminWriter {
     );
   }
 
-  /**
-   * Commit an import of the electoral structure, the questions and the entities in one transaction, as {@link importEntities} does the entities.
-   * @param commit - The items of all their collections and the versions.
-   */
-  importProject(commit: Pick<ImportCommit, 'items' | 'versions'>): Promise<ImportEntitiesOutcome> {
-    return importOutcome(
-      'admin_import_project',
-      this.supabase.rpc('admin_import_project', { p_project_id: this.projectId, ...argumentsOf(commit) })
-    );
+  importProject(commit: ImportCommit): Promise<ImportEntitiesOutcome> {
+    const write = this.supabase.rpc('admin_import_project', { p_project_id: this.projectId, ...argumentsOf(commit) });
+    if (commit.confirmed.length > 0) write.setHeader(...CONFIRM_ANSWER_CHANGE);
+    return importOutcome('admin_import_project', write);
   }
 }
 
@@ -153,6 +125,8 @@ async function importOutcome(
     reportRpcFailure(call, error.code);
     const refusal = rpcRefusalOf(error, [
       'answersInvalidated',
+      'unconfirmed',
+      'incomplete',
       'parentUnconfirmed',
       'contestantLimit',
       'parentRequired',
@@ -160,7 +134,9 @@ async function importOutcome(
       'modeNotAllowed'
     ]);
     if (
+      refusal.type === 'changed' ||
       refusal.type === 'answersInvalidated' ||
+      refusal.type === 'incomplete' ||
       refusal.type === 'parent-unconfirmed' ||
       refusal.type === 'contestant-limit'
     )

@@ -1,7 +1,7 @@
 /**
  * The save path every save of the Admin App's branding page shares, over a writer the caller passes.
  *
- * A save reads the stored row afresh, refuses a form loaded on another version, merges its one group into the row, validates the whole result with `validateStoredCustomization` and writes it on the version it was loaded with. Members outside the group are kept as they are, and an invalid one refuses the save, because the write would store it again. A file is uploaded only once every check that can refuse it has passed; when the write then does not land the new files are removed, and when it does the files the previous row referenced and the new one does not are removed.
+ * A save reads the stored row afresh, refuses one made on another version, merges its one group into the row, validates the whole result with `validateStoredCustomization` and writes it on the version it was read with. Members outside the group are kept as they are, and an invalid one refuses the save, because the write would store it again. A file is uploaded only once every check that can refuse it has passed; when the write then does not land the new files are removed, and when it does the files the previous row referenced and the new one does not are removed.
  */
 
 import {
@@ -16,7 +16,6 @@ import {
 import { isLocalizedSlot, isPosterSlot, issuesOutsideGroup } from '#lib/admin/branding/brandingGroups.ts';
 import { IMAGE_VARIANTS, localeFileName, parseLocaleFileName } from '#lib/admin/branding/imageFileName.ts';
 import { getProjectLocales, isProjectLocale } from '#lib/i18n/index.ts';
-import { versionOf } from '#lib/server/admin/formFields.ts';
 import { brandingObjectPath, checkImageUpload, referencedBrandingPaths } from './brandingUpload';
 import type {
   CustomizationValidationIssue,
@@ -47,20 +46,20 @@ export type CustomizationWriter = Pick<
   | 'saveCustomization'
   | 'uploadBrandingObject'
   | 'removeBrandingObjects'
+  | 'brandingObjectUrl'
   | 'callerMayOnProject'
 >;
 
 /**
- * What an action is given: the request's writer, the project it is scoped to and the posted form.
+ * On whose behalf an action runs: the admin's own writer, and the project it is scoped to.
  */
-export type BrandingActionInput = {
+export type BrandingAdmin = {
   writer: CustomizationWriter;
   projectId: string;
-  form: FormData;
 };
 
 /**
- * What an action answers: the success the page receives, or a refusal with the status the route fails with.
+ * What an action answers: a success, or a refusal with its status.
  */
 export type BrandingActionResult =
   | { ok: true; data: BrandingActionSuccess }
@@ -70,7 +69,7 @@ export type BrandingActionResult =
 export type PendingObject = { path: string; bytes: Uint8Array; contentType: string };
 
 /**
- * The stored row as a save reads it, with the version the form posted.
+ * The stored row as a save reads it.
  */
 export type CurrentBranding = {
   ok: true;
@@ -79,14 +78,15 @@ export type CurrentBranding = {
 };
 
 /**
- * Read the row for a save, and refuse the save when the row's version is not the one the form was loaded with.
+ * Read the row for a save, and refuse the save when the row's version is not the one it was made on.
+ * @param writer - The admin's writer.
+ * @param expected - The version the save was made on, null for no row.
  * @returns The row, or `changed` (409) or `error` (500).
  */
 export async function readForSave(
   writer: CustomizationWriter,
-  form: FormData
+  expected: string | null
 ): Promise<CurrentBranding | Extract<BrandingActionResult, { ok: false }>> {
-  const expected = versionOf(form);
   const current = await readBranding(writer);
   if (current.type !== 'success') return internalError('getStoredCustomization');
   if (current.version !== expected) return refused(409, { type: 'changed' });
@@ -99,7 +99,7 @@ export async function readForSave(
  * Nothing is uploaded when the row is refused. When an upload fails or the write does not land, the files uploaded for this save are removed. A write that lands removes the files the previous row referenced and the next one does not.
  * @param options.current - The row as read.
  * @param options.next - The row to write.
- * @param options.group - The group being saved, which decides whether an invalid member is the form's or the row's.
+ * @param options.group - The group being saved, which decides whether an invalid member is the save's or the row's.
  * @param options.notice - The notice a landed write answers.
  * @param options.objects - The files to upload for this save.
  */
@@ -202,22 +202,22 @@ async function removeObjects(writer: CustomizationWriter, paths: ReadonlyArray<s
 }
 
 /**
- * Read and check the posted image files of a form, before any is uploaded. An absent or empty file is skipped.
- * @param options.form - The posted form.
+ * Read and check the given image files, before any is uploaded. An empty file is skipped.
+ * @param options.files - The files by name.
  * @param options.projectId - The project the files are stored under.
  * @param options.slot - The slot whose rule every file is checked by.
- * @param options.names - The names of the file inputs.
- * @param options.targetOf - The file as a refusal names it, by its input's name.
- * @returns The files to upload by input name, each with a fresh path, or `file` (400) naming the first refused one.
+ * @param options.names - The names a file may have.
+ * @param options.targetOf - The file as a refusal names it, by its name.
+ * @returns The files to upload by name, each with a fresh path, or `file` (400) naming the first refused one, or `invalid` (400) for a file of another name.
  */
 export async function checkedImages<TName extends string>({
-  form,
+  files,
   projectId,
   slot,
   names,
   targetOf
 }: {
-  form: FormData;
+  files: Readonly<Record<string, File>>;
   projectId: string;
   slot: Parameters<typeof checkImageUpload>[0];
   names: ReadonlyArray<TName>;
@@ -225,9 +225,11 @@ export async function checkedImages<TName extends string>({
 }): Promise<
   { ok: true; objects: Partial<Record<TName, PendingObject>> } | Extract<BrandingActionResult, { ok: false }>
 > {
+  if (Object.keys(files).some((name) => !(names as ReadonlyArray<string>).includes(name)))
+    return refused(400, { type: 'invalid' });
   const objects: Partial<Record<TName, PendingObject>> = {};
   for (const name of names) {
-    const file = await uploadedFileOf(form, name);
+    const file = await uploadedFileOf(files[name]);
     if (!file) continue;
     const checked = checkImageUpload(slot, file);
     if (checked.type === 'refused')
@@ -258,7 +260,7 @@ export function storedImageOf(slot: ImageSlot, stored: unknown): StoredPoster | 
 }
 
 /**
- * The file inputs of a form that takes a replacement image per locale: the light and dark images, and both for each locale the project offers.
+ * The names of the files of an image that takes a replacement per locale: the light and dark images, and both for each locale the project offers.
  * @returns The names, `light`, `dark`, `locale.<code>.light` and `locale.<code>.dark`.
  */
 export function localizedFileNames(): Array<ImageFileName> {
@@ -269,12 +271,12 @@ export function localizedFileNames(): Array<ImageFileName> {
 }
 
 /**
- * The image to store for a save: a posted light or dark file replaces the stored one, and a posted locale file that locale's stored replacement. A new light file drops the stored size and focal point, which described the old file.
- * @param options.objects - The checked files by input name, as {@link localizedFileNames} names them.
+ * The image to store for a save: a given light or dark file replaces the stored one, and a given locale file that locale's stored replacement. A new light file drops the stored size and focal point, which described the old file.
+ * @param options.objects - The checked files by name, as {@link localizedFileNames} names them.
  * @param options.stored - The stored image as read, unvalidated, or undefined for none. Only the members of an image are taken from it, never its `alt`.
  * @param options.path - The image's path in the customization, by which a refusal names a missing light image.
  * @param options.alt - The alt text to store.
- * @returns The image, its absent members left out, or `invalid` (400) for an image, or a locale's dark image, without a light one, posted or stored.
+ * @returns The image, its absent members left out, or `invalid` (400) for an image, or a locale's dark image, without a light one, given or stored.
  */
 export function nextImageOf({
   objects,
@@ -312,11 +314,11 @@ function definedOf(values: Readonly<Record<string, unknown>>): Record<string, un
 }
 
 /**
- * The per-locale replacement images to store: a posted file replaces the stored one of its locale and variant, and the images of a locale the project does not offer, which the form does not show, are kept. A new light file drops that image's stored size and focal point, which described the old file.
- * @param options.objects - The checked files by input name, as {@link localizedFileNames} names them.
+ * The per-locale replacement images to store: a given file replaces the stored one of its locale and variant, and the images of a locale the project does not offer are kept. A new light file drops that image's stored size and focal point, which described the old file.
+ * @param options.objects - The checked files by name, as {@link localizedFileNames} names them.
  * @param options.stored - The stored `byLocale` as read, unvalidated.
  * @param options.path - The path of `byLocale` in the customization, by which a refusal names a missing light image.
- * @returns The images by locale, undefined when none is left, or `invalid` (400) for a dark image of a locale without a light one, posted or stored.
+ * @returns The images by locale, undefined when none is left, or `invalid` (400) for a dark image of a locale without a light one, given or stored.
  */
 function localeImagesOf({
   objects,
@@ -385,44 +387,33 @@ function storedLocaleImages(stored: unknown): Record<string, StoredLocaleImage> 
 }
 
 /**
- * The alt text to store: the posted text of each locale the project offers, read from the `alt.<locale>` fields, and the stored text of every other locale, which the form does not show.
- * @param form - The posted form.
+ * The alt text to store: the given text of each locale the project offers, and the stored text of every other one. An empty text removes the locale's.
+ * @param given - The texts by locale; one of a locale the project does not offer is left unread.
  * @param stored - The stored alt text as read, unvalidated.
  * @returns The texts, the empty ones left out, or undefined when none is left.
  */
-export function altOf(form: FormData, stored: unknown): Record<string, string> | undefined {
+export function altOf(
+  given: Readonly<Record<string, string>> | undefined,
+  stored: unknown
+): Record<string, string> | undefined {
   const alt: Record<string, string> = {};
   if (isPlainObject(stored))
-    for (const [code, text] of Object.entries(stored))
-      if (!isProjectLocale(code) && typeof text === 'string') alt[code] = text;
+    for (const [code, text] of Object.entries(stored)) if (typeof text === 'string') alt[code] = text;
   for (const code of getProjectLocales()) {
-    const text = textOf(form, `alt.${code}`);
-    if (text !== '') alt[code] = text;
+    const text = given?.[code]?.trim();
+    if (text) alt[code] = text;
+    else if (text === '') delete alt[code];
   }
   return Object.keys(alt).length > 0 ? alt : undefined;
 }
 
 /**
- * A posted file that is not empty, with its bytes.
- * @param form - The posted form.
- * @param name - The file input's name.
- * @returns The file, or undefined when absent, empty or not a file.
+ * A given file that is not empty, with its bytes.
+ * @param file - The file, if one was given.
+ * @returns The file, or undefined when absent or empty.
  */
-export async function uploadedFileOf(form: FormData, name: string): Promise<UploadedFile | undefined> {
-  const value = form.get(name);
-  if (!(value instanceof File) || value.size === 0) return undefined;
-  return { name: value.name, bytes: new Uint8Array(await value.arrayBuffer()) };
-}
-
-/**
- * A posted text field, trimmed.
- * @param form - The posted form.
- * @param name - The field's name.
- * @returns The text, or `''` when absent or a file.
- */
-export function textOf(form: FormData, name: string): string {
-  const value = form.get(name);
-  return typeof value === 'string' ? value.trim() : '';
+export async function uploadedFileOf(file: File | undefined): Promise<UploadedFile | undefined> {
+  return file && file.size > 0 ? { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) } : undefined;
 }
 
 /**
@@ -435,9 +426,9 @@ function stringOf(value: unknown): string | undefined {
 }
 
 /**
- * A refusal with the status the route fails with.
+ * A refusal with its status.
  * @param status - The HTTP status.
- * @param data - The failure the page receives.
+ * @param data - The failure.
  */
 export function refused(
   status: 400 | 403 | 409 | 422 | 500,

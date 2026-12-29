@@ -167,13 +167,14 @@ const ContestantInvitationDetailSchema = z.strictObject({
   expires_at: z.string().nullable()
 });
 
-/** One audit entry in the support summary: what was done, to which fields, what it concerned beside them, when and by whom. `action` is kept as text so an action this file does not list yet still shows. */
+/** One audit entry in the support summary: what was done, to which fields, what it concerned beside them, when and by whom. `program_name` names the connected program that acted for them, and is null when they acted themselves. `action` is kept as text so an action this file does not list yet still shows. */
 const ContestantHistoryEntrySchema = z.strictObject({
   action: z.string(),
   fields: z.array(z.string()),
   details: z.record(z.string(), z.unknown()),
   created_at: z.string(),
-  actor_email: z.string().nullable()
+  actor_email: z.string().nullable(),
+  program_name: z.string().nullable()
 });
 
 /** The answer of `account`: an entity's accounts, invitations and history. */
@@ -240,18 +241,6 @@ export const ContestantAdminEnvelopeSchema = z.discriminatedUnion('ok', [
   z.strictObject({ ok: z.literal(true), result: z.unknown() }),
   z.strictObject({ ok: z.literal(false), refused: z.enum(CONTESTANT_ADMIN_REFUSALS) })
 ]);
-
-/** The reply of `update_entity_properties`, the one writer of an entity's properties: the row's version after the call and the columns the call set, as stored. */
-export const AdminEntityUpdateReplySchema = z.strictObject({
-  updated_at: z.string().min(1),
-  first_name: z.string().optional(),
-  last_name: z.string().optional(),
-  name: LocalizedStringSchema.nullable().optional(),
-  short_name: LocalizedStringSchema.nullable().optional(),
-  image: z.json().optional(),
-  color: z.json().optional(),
-  confirmed: z.boolean().optional()
-});
 
 /** The reply of `admin_replace_invitation` and `admin_create_invitation`: the new invitation, and its code once when it is a code invitation. */
 export const AdminInvitationReplySchema = z.strictObject({

@@ -5,10 +5,11 @@ import { ENTITY_FORMAT } from '@openvaa/app-shared';
 import { describe, expect, it, vi } from 'vitest';
 import { createImportSession, MAX_PAYLOAD_BYTES } from '#lib/admin/collections/import/importSession.svelte.ts';
 import { writeXlsxBlob } from '#lib/admin/collections/import/xlsx.ts';
-import { ENTITY_TRANSFER } from './entityTransfer';
+import { fakeAdminCommands, UNANSWERED } from '#lib/testing/fakeCommands.testUtils.ts';
+import { ENTITY_TRANSFER, ENTITY_TRANSFER_TEXTS } from './entityTransfer';
 import { nominationKey } from './import/mergeNominations';
 import type { CheckedReply, ImportStoredItem } from '#lib/admin/collections/import/importPlan.type.ts';
-import type { ImportPostAction } from '#lib/admin/collections/import/importSession.svelte.ts';
+import type { FakeCommandRun } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { EntityImportContext } from './import/entityImportContext';
 
 const VERSION = '2026-12-24T10:00:00+00:00';
@@ -72,13 +73,13 @@ function serving(
       context: { ...CONTEXT, ...context }
     }
   };
-  return sessionPosting(async () => ({ type: 'success', status: 200, data: checked, location: '' }));
+  return sessionPosting(async () => ({ type: 'success', status: 200, data: checked }));
 }
 
-function sessionPosting(postAction: ImportPostAction) {
+function sessionPosting(run: FakeCommandRun) {
   return createImportSession({
     description: ENTITY_TRANSFER,
-    postAction,
+    commands: fakeAdminCommands(run),
     locales: ['en', 'fi'],
     defaultLocale: 'en'
   });
@@ -155,6 +156,17 @@ describe('a sheet of candidates', () => {
     await session.choose(await fileOf([ROWS[0].with(cell, value)], 'csv'));
     expect(session.plan!.rows[0].issues).toEqual([expect.objectContaining({ code, row: 1, column: HEADER[cell] })]);
     expect(session.commitReason).not.toBeNull();
+  });
+});
+
+describe('the message of an answer outside a limit', () => {
+  it('names the limits, with a dash for the one that is not set', () => {
+    const { params } = ENTITY_TRANSFER_TEXTS.issues.answer_outside_limit;
+    expect(params({ code: 'answer_outside_limit', path: ['age'], params: { id: 'age', max: 79 } })).toEqual({
+      id: 'age',
+      min: '–',
+      max: 79
+    });
   });
 });
 
@@ -251,11 +263,11 @@ describe('the size of what is posted', () => {
       'Virtanen',
       ...questions.map(() => '2')
     ]);
-    const post = vi.fn<ImportPostAction>(async () => null);
+    const post = vi.fn<FakeCommandRun>(() => UNANSWERED);
     const session = sessionPosting(post);
     await session.choose(new File([[header, ...rows].map((row) => row.join(',')).join('\n')], 'candidates.csv'));
     expect(session.fileError).toBeNull();
     expect(post).toHaveBeenCalledOnce();
-    expect(post.mock.calls[0][1].payload.length).toBeLessThan(MAX_PAYLOAD_BYTES);
+    expect(JSON.stringify(post.mock.calls[0][1]).length).toBeLessThan(MAX_PAYLOAD_BYTES);
   }, 60_000);
 });

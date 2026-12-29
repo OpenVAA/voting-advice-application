@@ -5,8 +5,8 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import { emptyElection } from '../projectSetup';
-import type { SubmitFunction } from '$app/forms';
 import type { SetupAnswers } from '../projectSetup';
 import type { SetupWizardProps } from './SetupWizard.type';
 
@@ -14,22 +14,21 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const runCommand = vi.hoisted(() => vi.fn(async (_name: string, _payload: unknown): Promise<unknown> => undefined));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en', track: vi.fn() }) }));
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({ t, locale: 'en', track: vi.fn(), commands: fakeAdminCommands(runCommand) })
+}));
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t, darkMode: false, locale: 'en', locales: ['en'] })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({ getLayoutContext: () => ({}) }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/setup'), state: {} } }));
 vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: vi.fn(), refreshAll: vi.fn() }));
-const submission = vi.hoisted(() => ({ submit: undefined as SubmitFunction | undefined }));
-vi.mock('$app/forms', () => ({
-  enhance: (_form: HTMLFormElement, submit: SubmitFunction) => {
-    submission.submit = submit;
-    return { destroy: () => undefined };
-  }
-}));
 
 const { SetupWizard } = await import('./index');
+
+const ROUTING = { defaultLocale: 'en', locales: ['en'] };
 
 const EMPTY: SetupAnswers = {
   locales: ['en'],
@@ -94,20 +93,17 @@ async function type(selector: string, value: string): Promise<void> {
   await settle();
 }
 
-/** Submit the form as Continue does. Returns whether it was posted, and what handles the answer. */
-async function submit() {
-  const cancel = vi.fn();
-  const handle = await submission.submit!({ cancel } as never);
+/** Submit the form as Continue does. Returns the answers its Command was given, or nothing when it was not called. */
+async function submit(): Promise<SetupAnswers | undefined> {
+  runCommand.mockClear();
+  byTestId('admin-setup-form').dispatchEvent(new SubmitEvent('submit', { cancelable: true, bubbles: true }));
   await settle();
-  return { posted: cancel.mock.calls.length === 0, handle };
+  await settle();
+  return (runCommand.mock.calls[0]?.[1] as { answers: SetupAnswers } | undefined)?.answers;
 }
 
 function heading(): string {
   return byTestId('admin-setup-heading').textContent!;
-}
-
-function posted(): SetupAnswers {
-  return JSON.parse(document.querySelector<HTMLInputElement>('input[name="answers"]')!.value);
 }
 
 describe('SetupWizard', () => {
@@ -115,7 +111,7 @@ describe('SetupWizard', () => {
     await render();
     expect(heading()).toContain('adminApp.setup.steps.languages');
     await expectNoAxeViolations(document.body);
-    expect((await submit()).posted).toBe(false);
+    expect(await submit()).toBeUndefined();
 
     expect(heading()).toContain('adminApp.setup.steps.elections');
     expect(document.activeElement).toBe(byTestId('admin-setup-heading'));
@@ -149,9 +145,8 @@ describe('SetupWizard', () => {
 
     expect(byTestId('admin-setup-summary').textContent).toContain('Regions');
     await expectNoAxeViolations(document.body);
-    const { posted: sent, handle } = await submit();
-    expect(sent).toBe(true);
-    expect(posted()).toMatchObject({
+    runCommand.mockResolvedValueOnce({ type: 'success', status: 200, data: { type: 'created', routing: ROUTING } });
+    expect(await submit()).toMatchObject({
       elections: [
         { name: { en: 'Region' }, shape: 'candidate_only', level: 'larger' },
         { name: { en: 'Municipality' }, shape: 'candidate_only', level: 'smaller' }
@@ -160,9 +155,7 @@ describe('SetupWizard', () => {
       groupNames: { 'larger-areas': { en: 'Regions' }, 'smaller-areas': { en: 'Municipalities' } },
       registration: { candidate: { registrationModes: ['email'] } }
     });
-    const result = { type: 'success', data: { type: 'created', href: '/admin/setup' } };
-    await (handle as (options: unknown) => Promise<void>)({ result, update: vi.fn() });
-    expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ arrangement: 'nested' }), '/admin/setup');
+    expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ arrangement: 'nested' }), ROUTING);
   });
 
   it('stays on a step with a missing answer, says what is missing, and lets go once it is given', async () => {
@@ -183,23 +176,29 @@ describe('SetupWizard', () => {
     await render({ ...EMPTY, elections, arrangement: 'separate' });
     await submit();
     await click('admin-setup-election-0-remove');
-    expect(posted()).toMatchObject({ elections: [{ name: { en: 'B' } }], arrangement: null });
+    expect(document.querySelector('#setup-election-1-name-en')).toBeNull();
     expect(document.querySelector<HTMLInputElement>('#setup-election-0-name-en')!.value).toBe('B');
     await click('admin-setup-back');
     expect(heading()).toContain('adminApp.setup.steps.languages');
     await submit();
     expect(document.querySelector<HTMLInputElement>('#setup-election-0-name-en')!.value).toBe('B');
+    for (let i = 0; i < 3; i += 1) await submit();
+    expect(heading()).toContain('adminApp.setup.steps.constituencies');
+    expect(byTestId('admin-setup-errors')).not.toBeNull();
   });
 
   it('gives a new election a number that no removed one has had, also after the step was left', async () => {
     const elections = ['A', 'B'].map((en, i) => ({ ...emptyElection(i + 1), name: { en } }));
-    await render({ ...EMPTY, elections });
+    await render({ ...EMPTY, elections, arrangement: 'single', groupNames: { 'whole-area': { en: 'City' } } });
     await submit();
     await click('admin-setup-election-1-remove');
     await click('admin-setup-back');
     await submit();
     await click('admin-setup-election-add');
-    expect(posted().elections.map(({ number }) => number)).toEqual([1, 3]);
+    await type('#setup-election-1-name-en', 'C');
+    await submit();
+    for (let i = 0; i < 3; i += 1) await submit();
+    expect((await submit())?.elections.map(({ number }) => number)).toEqual([1, 3]);
   });
 
   it('shows the names as they will be saved, marked with the language they are in', async () => {
@@ -248,11 +247,9 @@ describe('SetupWizard', () => {
     const elections = [{ ...emptyElection(1), name: { en: 'A' } }];
     await render({ ...EMPTY, elections, arrangement: 'single', groupNames: { 'whole-area': { en: 'City' } } });
     for (let i = 0; i < 5; i += 1) await submit();
-    const { handle } = await submit();
     const errors = [{ step: 'constituencies', field: 'arrangement', code: 'missing' }];
-    const result = { type: 'failure', data: { type: 'invalid', errors } };
-    await (handle as (options: unknown) => Promise<void>)({ result, update: vi.fn() });
-    await settle();
+    runCommand.mockResolvedValueOnce({ type: 'failure', status: 400, data: { type: 'invalid', errors } });
+    await submit();
     expect(heading()).toContain('adminApp.setup.steps.constituencies');
   });
 });

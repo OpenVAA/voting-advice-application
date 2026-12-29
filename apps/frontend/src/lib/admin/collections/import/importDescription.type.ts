@@ -1,12 +1,13 @@
 import type { AnyImportPatch, InterchangeFormat, LocalizedString } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
+import type { TransferName } from '#lib/commands/admin/transfers.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { FieldRef } from './fieldChanges';
 import type { ImportMessageContext } from './importMessages';
 import type { ImportIssue, ImportNotice, ImportPlan, ImportPlanRow } from './importPlan.type';
 
 /**
- * What the import and export dialogs need to know of the collections they move: their format, the form actions that serve them, how an import of them is planned and the words that name them.
+ * What the import and export dialogs need to know of the collections they move: their format, how an import of them is planned and the words that name them.
  */
 
 /** The sentences that name the collections, by their place in the dialogs. */
@@ -98,7 +99,7 @@ export type CodesTexts = {
   download: TranslationKey;
 };
 
-/** What a plan is made from. `TChecked` is the data of the check action's reply. */
+/** What a plan is made from. `TChecked` is the data of the reply of `checkImport`. */
 export type PlanImportInput<TChecked> = {
   patch: AnyImportPatch;
   checked: TChecked;
@@ -127,13 +128,11 @@ export type TransferFileFormat = 'xlsx' | 'csv' | 'json';
 /** The largest file an import takes: its bytes, and its rows or items. */
 export type ImportLimits = { maxBytes: number; maxRows: number };
 
-/** The description of the export and import of one format's collections. `TChecked` is the data of the check action's reply. */
+/** The description of the export and import of one format's collections. `TChecked` is the data of the reply of `checkImport`. */
 export type TransferDescription<TChecked extends object = object> = {
   format: InterchangeFormat;
-  /** The form actions of the page that opens the dialogs. */
-  actions: { export: string; check: string; commit: string };
-  /** What the file's name says it holds, in lower-case ASCII. */
-  fileSlug: string;
+  /** The transfer's name to the Commands, which the file's name holds too. */
+  fileSlug: TransferName;
   /** What the admin chooses that the export holds. Without it the export holds everything. */
   exportOptions?: ReadonlyArray<ExportOption>;
   /** The workbook with a sheet per collection that takes the place of the single table. Without it a table file is CSV or the first sheet of a workbook. */
@@ -157,13 +156,13 @@ export type TransferDescription<TChecked extends object = object> = {
   };
   /** @defaultValue `IMPORT_LIMITS` */
   limits?: ImportLimits;
-  /** Plan an import over the reply of the check action. */
+  /** Plan an import over the reply of `checkImport`. */
   plan(input: PlanImportInput<TChecked>): ImportPlan;
   /** How an updated row's meta line names the row its `reference` holds, such as the category a question is in. */
   rowReference?: {
     /**
      * The display names of the rows that a row may refer to, by external id.
-     * @param checked - The data of the check action's reply, or `null` before it.
+     * @param checked - The data of the reply of `checkImport`, or `null` before it.
      * @param plan - The plan.
      * @param text - The text of a localized value in the UI locale.
      */
