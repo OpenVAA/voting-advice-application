@@ -128,6 +128,13 @@ describe('the info line', () => {
     for (const control of controls(kind)) expect(describedBy(control)).toContain(INFO_ID);
   });
 
+  it('is the description of the group of a select-multiple input with nothing left to select', () => {
+    mountKind('select-multiple', { info: 'Help.', value: ['a', 'b'] });
+
+    expect(target.querySelector('[role="combobox"]')).toBeNull();
+    expect(describedBy(target.querySelector('[role="group"]')!)).toContain(INFO_ID);
+  });
+
   it('is the description of the fields the translations toggle reveals', () => {
     mountKind('text-multilingual', { info: 'Help.' });
 

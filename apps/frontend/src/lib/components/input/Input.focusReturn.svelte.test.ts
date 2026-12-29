@@ -120,6 +120,25 @@ describe('focus return', () => {
   );
 });
 
+describe('focus()', () => {
+  it('goes to the last option’s Remove button of a select-multiple input whose every option is selected', () => {
+    target = document.createElement('div');
+    document.body.appendChild(target);
+    const input = mount(Input, {
+      target,
+      props: { label: 'Label', type: 'select-multiple', value: ['a', 'b'], options: OPTIONS }
+    });
+    component = input;
+    flushSync();
+
+    input.focus();
+
+    const remove = target.querySelectorAll('[data-testid="input-option-remove"]');
+    expect(remove).toHaveLength(2);
+    expect(document.activeElement).toBe(remove[1]);
+  });
+});
+
 describe('ownership warnings on mount', () => {
   it.each<InputType>([
     'text-multilingual',
