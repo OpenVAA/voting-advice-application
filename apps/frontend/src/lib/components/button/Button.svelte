@@ -59,7 +59,7 @@ text="Send again" suffix="(in 12s)"/>
 <p id="save-reason">Fill in your name to save.</p>
 <Button onclick={save} disabled={!name} disabledReasonId="save-reason"
 onDisabledPress={() => nameField.focus()} text="Save"/>
-<Button onclick={addToList} variant="icon" icon="addToList"
+<Button onclick={addToList} variant="icon" icon="add"
 text="Add to list">
  {#snippet badge()}<InfoBadge text="5" />{/snippet}
 </Button>
