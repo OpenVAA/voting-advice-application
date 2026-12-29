@@ -4,8 +4,9 @@
 
 <script lang="ts">
   import { cn } from '#lib/utils/components.ts';
+  import type { DropCueProps } from './DropCue.type';
 
-  let { class: position }: { class: string } = $props();
+  let { class: position }: DropCueProps = $props();
 </script>
 
 <span

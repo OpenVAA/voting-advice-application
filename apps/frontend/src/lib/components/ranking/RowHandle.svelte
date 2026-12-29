@@ -22,6 +22,6 @@ See `RowHandle.type.ts`.
 <span
   class="text-secondary h-touch flex cursor-grab touch-none items-center select-none"
   aria-hidden="true"
-  data-testid="ranking-drag-handle"
+  data-testid="drag-handle"
   data-item-id={itemId}
   {@attach handle}><Icon name="dragHandle" /></span>

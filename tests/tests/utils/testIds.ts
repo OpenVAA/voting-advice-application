@@ -855,7 +855,7 @@ export const testIds = {
       // The input's list of ranked rows, and each row's choice label and drag handle.
       list: 'ranking-list',
       rankedLabel: 'ranked-label',
-      dragHandle: 'ranking-drag-handle',
+      dragHandle: 'drag-handle',
       // The choices not yet ranked; each is a button.
       pool: 'ranking-pool',
       // RankingDisplay's ordered list.
