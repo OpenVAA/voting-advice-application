@@ -16,7 +16,7 @@ export const textareaClass = `${surfaceClass} textarea block w-full resize-none 
 /** The text input of a combobox, whose arrow stands in its end padding. */
 export const selectClass = `${surfaceClass} max-w-none min-h-touch h-touch ps-md text-start w-full disabled:bg-none`;
 /** A single-line control with a language label inside it, above the text. */
-export const tallFieldClass = 'h-[3.25rem] pt-[1.25rem] pb-[0.125rem]';
+export const tallFieldClass = 'h-[3.25rem] pt-20 pb-2';
 /** The language label inside a field. The field's wrapper is positioned. */
 export const insideLabelClass =
   'small-label text-secondary pointer-events-none absolute start-[calc(var(--spacing-md)+1px)] top-[0.4375rem] z-3';
@@ -45,9 +45,13 @@ export function cornerClass(index: number, count: number): string {
   return `${index > 0 ? 'rounded-t-none' : ''} ${index < count - 1 ? 'rounded-b-none' : ''}`;
 }
 
-/** Joins the element at `index` to the one above it: one line between them, and the focused one on top. */
+/**
+ * Joins the element at `index` to the one above it: one line between them, and the focused one on top.
+ *
+ * The focused one may hold an open list, so its level is above the `z-3` of what stands inside the next field, and below the `z-10` of the page's header and sticky form actions.
+ */
 export function overlapClass(index: number): string {
-  return `relative focus-within:z-2 ${index > 0 ? '-mt-px' : ''}`;
+  return `relative focus-within:z-4 ${index > 0 ? '-mt-px' : ''}`;
 }
 
 /** The fill of a field: white on a shaded page, shaded on a white one. For `--inputBgColor`. */
