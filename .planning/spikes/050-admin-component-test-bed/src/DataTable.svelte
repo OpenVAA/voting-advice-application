@@ -7,6 +7,7 @@ One table for every list: search, sorting and filters from the column headers, s
   import { createPointerDrag } from '#lib/utils/pointerSortable.svelte.ts';
   import Adaptive from './Adaptive.svelte';
   import { bed } from './bed.svelte';
+  import ColumnPicker from './ColumnPicker.svelte';
   import HeaderMenu from './HeaderMenu.svelte';
   import More from './More.svelte';
   import type { Snippet } from 'svelte';
@@ -36,9 +37,49 @@ One table for every list: search, sorting and filters from the column headers, s
   } = $props();
 
   /** The widest table, in rem, that a column is hidden from. */
-  const HIDDEN_BELOW = { sm: 38, md: 52, lg: 66 };
+  const HIDDEN_BELOW = { sm: 38, md: 52, lg: 66, xl: 80 };
+  /** The least a table needs besides its other columns, and each of those, in rem. */
+  const ROOM = { main: 15, column: 8 };
   let width = $state(2000);
-  const columns = $derived(all.filter((c) => !c.hideBelow || width / 16 > HIDDEN_BELOW[c.hideBelow]));
+  const storeKey = `openvaa-admin-columns-${label}`;
+  /** What the user has chosen of the columns, kept for the browser session. */
+  let choice = $state<Record<string, boolean>>(storedChoice());
+  const columns = $derived.by(() => {
+    const wide = width / 16;
+    const wanted = all.filter((c) => !c.main && (choice[c.id] ?? (!c.hideBelow || wide > HIDDEN_BELOW[c.hideBelow])));
+    const fixed = wanted.filter((c) => !c.hideBelow);
+    const others = wanted.filter((c) => c.hideBelow).toSorted((a, b) => Number(!!choice[b.id]) - Number(!!choice[a.id]));
+    const kept = new Set([...fixed, ...others.slice(0, Math.max(0, Math.floor((wide - ROOM.main) / ROOM.column) - fixed.length))]);
+    return all.filter((c) => c.main || kept.has(c));
+  });
+
+  function storedChoice(): Record<string, boolean> {
+    try {
+      return JSON.parse(sessionStorage.getItem(storeKey) ?? '{}');
+    } catch {
+      return {};
+    }
+  }
+  function choose(next: Record<string, boolean>) {
+    choice = next;
+    if (sort && next[sort.id] === false) sort = undefined;
+    try {
+      sessionStorage.setItem(storeKey, JSON.stringify(next));
+    } catch {
+      // Without storage the choice lasts until the page is closed.
+    }
+  }
+
+  function valuesOf(column: Column<T>, row: T): Array<string> {
+    const value = column.value(row);
+    return Array.isArray(value) ? (value.length ? value : ['']) : [String(value)];
+  }
+  function wordsOf(column: Column<T>, value: string): string {
+    return column.words?.(value) ?? (value || '— (not limited)');
+  }
+  function textOf(column: Column<T>, row: T): string {
+    return valuesOf(column, row).map((v) => (v ? wordsOf(column, v) : '')).join(', ');
+  }
 
   let search = $state('');
   let sort = $state<{ id: string; direction: 'ascending' | 'descending' }>();
@@ -51,12 +92,12 @@ One table for every list: search, sorting and filters from the column headers, s
   const columnById = $derived(new Map(all.map((c) => [c.id, c])));
   function passes(row: T, except?: string): boolean {
     const text = search.trim().toLowerCase();
-    if (text && !all.some((c) => String(c.words?.(String(c.value(row))) ?? c.value(row)).toLowerCase().includes(text))) return false;
+    if (text && !all.some((c) => textOf(c, row).toLowerCase().includes(text))) return false;
     return Object.entries(filters).every(([id, picked]) => {
       const column = columnById.get(id);
       if (!column || id === except || !picked.length) return true;
-      const value = String(column.value(row));
-      return column.filter === 'text' ? value.toLowerCase().includes(picked[0].toLowerCase()) : picked.includes(value);
+      const values = valuesOf(column, row);
+      return column.filter === 'text' ? values.some((v) => v.toLowerCase().includes(picked[0].toLowerCase())) : values.some((v) => picked.includes(v));
     });
   }
   const shown = $derived.by(() => {
@@ -66,13 +107,13 @@ One table for every list: search, sorting and filters from the column headers, s
     const by = sort!.direction === 'ascending' ? 1 : -1;
     return list.toSorted((a, b) => {
       const [x, y] = [column.value(a), column.value(b)];
-      return by * (typeof x === 'number' && typeof y === 'number' ? x - y : String(column.words?.(String(x)) ?? x).localeCompare(String(column.words?.(String(y)) ?? y)));
+      return by * (typeof x === 'number' && typeof y === 'number' ? x - y : textOf(column, a).localeCompare(textOf(column, b)));
     });
   });
   const chips = $derived(
     Object.entries(filters).flatMap(([id, picked]) => {
       const column = columnById.get(id);
-      return column ? picked.map((value) => ({ id, value, text: `${column.header}: ${column.words?.(value) ?? value}` })) : [];
+      return column ? picked.map((value) => ({ id, value, text: `${column.header}: ${wordsOf(column, value)}` })) : [];
     })
   );
   const narrowed = $derived(chips.length > 0 || search.trim() !== '');
@@ -110,9 +151,11 @@ One table for every list: search, sorting and filters from the column headers, s
   }
   function optionsOf(column: Column<T>) {
     const counts = new Map<string, number>();
-    for (const row of rows) if (passes(row, column.id)) counts.set(String(column.value(row)), (counts.get(String(column.value(row))) ?? 0) + 1);
-    for (const row of rows) if (!counts.has(String(column.value(row)))) counts.set(String(column.value(row)), 0);
-    return [...counts].map(([value, count]) => ({ value, count, label: column.words?.(value) ?? value })).toSorted((a, b) => a.label.localeCompare(b.label));
+    for (const row of rows) {
+      const counted = passes(row, column.id) ? 1 : 0;
+      for (const value of valuesOf(column, row)) counts.set(value, (counts.get(value) ?? 0) + counted);
+    }
+    return [...counts].map(([value, count]) => ({ value, count, label: wordsOf(column, value) })).toSorted((a, b) => a.label.localeCompare(b.label));
   }
   function run(action: Bulk) {
     action.run(chosen);
@@ -200,7 +243,11 @@ One table for every list: search, sorting and filters from the column headers, s
               {/if}
             </th>
           {/each}
-          {#if !plain}<th scope="col" class="last"><span class="sr-only">Actions</span></th>{/if}
+          {#if !plain}<td class="last"><ColumnPicker
+            columns={all.filter((c) => !c.main).map((c) => ({ id: c.id, header: c.header, on: choice[c.id] ?? columns.includes(c), cramped: !!choice[c.id] && !columns.includes(c) }))}
+            changed={Object.keys(choice).length > 0}
+            onPick={(id, on) => choose({ ...choice, [id]: on })}
+            onReset={() => choose({})} /></td>{/if}
         </tr>
       </thead>
       <tbody {@attach drag.zone}>

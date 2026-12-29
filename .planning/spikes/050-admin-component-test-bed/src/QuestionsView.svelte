@@ -23,6 +23,8 @@
   let done = $state<{ text: string }>();
   let doomed = $state<Array<string>>([]);
   let moving = $state<Array<string>>([]);
+  /** The name of a category being made in the move dialog. */
+  let fresh = $state<string>();
   let deleteDialog: ConfirmDialog | undefined = $state();
   let moveDialog: AdminDialog | undefined = $state();
   let categoryDialog: AdminDialog | undefined = $state();
@@ -44,12 +46,22 @@
   }
   function askMove(ids: Array<string>) {
     moving = ids;
+    fresh = undefined;
     moveDialog?.openModal();
   }
   function move(to: string) {
     for (const q of data.questions) if (moving.includes(q.id)) q.category = to;
     done = { text: `${count(moving.length)} moved to ${nameOf(to)}.` };
     moveDialog?.closeModal();
+  }
+  function moveToNew(event: SubmitEvent) {
+    event.preventDefault();
+    const name = fresh?.trim();
+    if (!name) return;
+    const same = data.categories.find((c) => c.name.toLowerCase() === name.toLowerCase());
+    const id = same?.id ?? `new${data.categories.length}-${Date.now()}`;
+    if (!same) data.categories.push({ id, name, type: 'Opinion', draft: false });
+    move(id);
   }
   function toggleCategory(id: string) {
     const c = data.categories.find((x) => x.id === id)!;
@@ -66,6 +78,10 @@
     { id: 'name', header: 'Question', cell: nameCell, value: (q) => q.name, main: true },
     ...(mode === 'bands' ? [] : [{ id: 'category', header: 'Category', cell: categoryCell, value: (q: Question) => q.category, words: nameOf, filter: 'choice' as const, hideBelow: 'sm' as const }]).filter(() => mode === 'column' || tab === 'all'),
     { id: 'type', header: 'Type', cell: typeCell, value: (q) => q.type, filter: 'choice', hideBelow: 'sm' },
+    // Each of the three only where the project has several of them.
+    { id: 'elections', header: 'Election', cell: electionsCell, value: (q) => q.elections, filter: 'choice', hideBelow: 'xl' },
+    { id: 'districts', header: 'Constituency', cell: districtsCell, value: (q) => q.districts, filter: 'choice', hideBelow: 'xl' },
+    { id: 'entities', header: 'Entity type', cell: entitiesCell, value: (q) => q.entities, filter: 'choice', hideBelow: 'xl' },
     { id: 'candidates', header: 'Candidate answers', cell: candidatesCell, value: (q) => q.candidates, end: true, hideBelow: 'md' },
     { id: 'parties', header: 'Party answers', cell: partiesCell, value: (q) => q.parties, end: true, hideBelow: 'lg' },
     { id: 'status', header: 'Status', cell: statusCell, value: (q) => data.status(q), words: (s) => STATUS[s as Status].text, filter: 'choice' }
@@ -108,6 +124,10 @@
 {/snippet}
 {#snippet categoryCell(q: Question)}{nameOf(q.category)}{/snippet}
 {#snippet typeCell(q: Question)}{q.type}{/snippet}
+{#snippet limits(names: Array<string>)}{#if names.length}{names.join(', ')}{:else}<span aria-hidden="true">—</span><span class="sr-only">Not limited</span>{/if}{/snippet}
+{#snippet electionsCell(q: Question)}{@render limits(q.elections)}{/snippet}
+{#snippet districtsCell(q: Question)}{@render limits(q.districts)}{/snippet}
+{#snippet entitiesCell(q: Question)}{@render limits(q.entities)}{/snippet}
 {#snippet candidatesCell(q: Question)}{q.candidates}{/snippet}
 {#snippet partiesCell(q: Question)}{q.parties}{/snippet}
 {#snippet statusCell(q: Question)}
@@ -171,7 +191,15 @@
 </ConfirmDialog>
 
 <AdminDialog bind:this={moveDialog} title="Move {count(moving.length)} to">
-  <div class="picks">{#each data.categories as c (c.id)}<button onclick={() => move(c.id)}>{c.name}</button>{/each}</div>
+  <div class="picks">{#each data.categories as c (c.id)}<button onclick={() => move(c.id)}>{c.name}</button>{/each}
+    {#if fresh === undefined}<button class="new" onclick={() => (fresh = '')}><span aria-hidden="true">+</span> New category</button>{/if}
+  </div>
+  {#if fresh !== undefined}
+    <form class="new-category" onsubmit={moveToNew}>
+      <label>Name of the new category<input class="vaa-control-edge" bind:value={fresh} {@attach (input: HTMLInputElement) => input.focus()} /></label>
+      <Button type="submit" variant="main" class="w-auto" text="Create and move" disabled={!fresh.trim()} />
+    </form>
+  {/if}
   {#snippet actions()}<Button text="Cancel" onclick={() => moveDialog?.closeModal()} />{/snippet}
 </AdminDialog>
 

@@ -6,14 +6,14 @@ export type Column<T> = {
   id: string;
   header: string;
   cell: Snippet<[T]>;
-  /** What the column is sorted and filtered by. */
-  value: (row: T) => string | number;
+  /** What the column is sorted and filtered by. A list is filtered by each of its values, and an empty one is shown as “—”. */
+  value: (row: T) => string | number | Array<string>;
   /** The choices of a filter: a list of ticks, or a text to look for. Without it the column only sorts. */
   filter?: 'choice' | 'text';
   /** The words of a value in the filter. */
   words?: (value: string) => string;
-  /** Hidden while the table is narrower than this. */
-  hideBelow?: 'sm' | 'md' | 'lg';
+  /** Hidden while the table is narrower than this, unless the user has chosen the column. */
+  hideBelow?: 'sm' | 'md' | 'lg' | 'xl';
   end?: boolean;
   main?: boolean;
 };

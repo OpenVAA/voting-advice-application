@@ -33,3 +33,9 @@ A page built from the app's own components and styles, with invented data, on wh
 
 - A drag needs the default order: with a sort or a filter on, the handles are off and "Move up" in the menu still works.
 - daisyUI has a class named `stack` that fades its later children.
+
+## Kalle's rulings (comments on the test bed, 2026-12-29)
+
+- The search stands at the right, the count in front of it.
+- A settings button at the end of the header row chooses the columns, kept per table for the browser session. The questions table can show election, constituency and entity type, each only when the project has several, with "—" for a question that is not limited.
+- The dialog that moves questions to a category has "New category": name it, and the questions move there.

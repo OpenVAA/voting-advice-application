@@ -8,6 +8,10 @@ export type Question = {
   parties: number;
   draft: boolean;
   missing?: string;
+  /** What the question is limited to; an empty list is no limit. */
+  elections: Array<string>;
+  districts: Array<string>;
+  entities: Array<string>;
 };
 export type Status = 'visible' | 'draft' | 'hidden';
 
@@ -57,12 +61,28 @@ const QUESTIONS: Record<string, Array<[string, string?, string?]>> = {
   ]
 };
 
+type Limits = Pick<Question, 'elections' | 'districts' | 'entities'>;
+const NO_LIMIT: Limits = { elections: [], districts: [], entities: [] };
+/** The limits of a few questions, by their number. */
+const LIMITS: Record<number, Limits> = {
+  5: { ...NO_LIMIT, elections: ['Municipal'] },
+  8: { ...NO_LIMIT, elections: ['Municipal'], districts: ['North', 'East'] },
+  9: { ...NO_LIMIT, districts: ['North'] },
+  17: { ...NO_LIMIT, elections: ['Municipal'], districts: ['North', 'East', 'West'] },
+  18: { ...NO_LIMIT, elections: ['Regional'] },
+  21: { ...NO_LIMIT, elections: ['Regional'], districts: ['South'] },
+  22: { ...NO_LIMIT, entities: ['Candidates'] },
+  23: { ...NO_LIMIT, entities: ['Candidates'] },
+  24: { ...NO_LIMIT, entities: ['Candidates'] },
+  25: { ...NO_LIMIT, entities: ['Candidates'] }
+};
+
 function questions(): Array<Question> {
   let n = 0;
   return Object.entries(QUESTIONS).flatMap(([category, list]) =>
     list.map(([name, type = 'Scale', missing]) => {
       n++;
-      return { id: `q${n}`, name, category, type, candidates: missing ? 0 : 60 + ((n * 37) % 90), parties: missing ? 0 : (n * 5) % 9, draft: !!missing, missing };
+      return { id: `q${n}`, name, category, type, candidates: missing ? 0 : 60 + ((n * 37) % 90), parties: missing ? 0 : (n * 5) % 9, draft: !!missing, missing, ...(LIMITS[n] ?? NO_LIMIT) };
     })
   );
 }
