@@ -46,9 +46,9 @@ The words of the apps, searched by what they say or by key. Each text links to t
   const names = $derived(projectLocaleNames(ctx.locale));
 
   const columns: Array<AdminColumn<TextRow>> = $derived([
-    { id: 'text', header: t('adminApp.texts.columns.text'), cell: textCell, rowHeader: true, cellClass: 'font-normal' },
-    { id: 'app', header: t('adminApp.texts.columns.app'), cell: appCell },
-    { id: 'state', header: t('adminApp.texts.columns.state'), cell: stateCell }
+    { id: 'text', header: t('adminApp.texts.columns.text'), cell: textCell, rowHeader: true },
+    { id: 'app', header: t('adminApp.texts.columns.app'), cell: appCell, filter: 'app', hideBelow: 'sm' },
+    { id: 'state', header: t('adminApp.texts.columns.state'), cell: stateCell, filter: 'state' }
   ]);
 
   function listHref(query: Partial<TextQuery>): string {

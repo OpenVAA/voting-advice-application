@@ -32,7 +32,6 @@ The stored nominations that no row of an official list is of. They stay as they 
 
   const uid = $props.id();
   const headingId = `${uid}-heading`;
-  const countId = `${uid}-count`;
   let dialog = $state<ConfirmDialog | undefined>();
 
   const numberFormat = $derived(new Intl.NumberFormat(ctx.locale));
@@ -95,14 +94,14 @@ The stored nominations that no row of an official list is of. They stay as they 
     <SelectionBar
       label={t('adminApp.officialList.absent.title')}
       count={t('adminApp.officialList.selected', { count: selection.rows.length })}
-      {countId}>
+      onClear={selection.rows.length ? selection.clear : undefined}>
       <Button
         type="button"
         color="warning"
         class="w-auto"
         text={t('adminApp.officialList.absent.unconfirm')}
         disabled={!selection.rows.length || busy}
-        disabledReasonId={countId}
+        disabledReason={selection.rows.length ? undefined : t('adminApp.officialList.selected', { count: 0 })}
         onclick={() => dialog?.openModal()}
         data-testid="admin-list-unconfirm" />
     </SelectionBar>

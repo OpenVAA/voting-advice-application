@@ -7,7 +7,6 @@ The bar above the support queue that resolves, reopens, marks as spam or deletes
 - It names how many tickets are selected, in a polite live region, and takes an optional resolution note, which goes with every action but Delete.
 - Resolve, Reopen and Mark as spam call `onResolve` with the status to give the tickets.
 - Delete asks first, in a dialog, and calls `onDelete` when confirmed. The bar changes nothing itself.
-- With no ticket selected the buttons stay in the Tab order and are described by the count.
 
 ### Properties
 
@@ -16,7 +15,7 @@ The bar above the support queue that resolves, reopens, marks as spam or deletes
 - `note`: the resolution note. Bindable.
 - `onResolve`: called with the status an admin gives the tickets.
 - `onDelete`: called when the admin has confirmed the deletion.
-- Any other properties of the `SelectionBar`.
+- Any other properties of the `SelectionBar`, `onClear` among them.
 
 The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `-resolve`, `-reopen`, `-spam`, `-delete`, `-delete-dialog`, `-delete-confirm` and `-delete-cancel`.
 
@@ -28,7 +27,8 @@ The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `
   {pending}
   bind:note
   onResolve={resolveSelected}
-  onDelete={deleteSelected} />
+  onDelete={deleteSelected}
+  onClear={selection.clear} />
 ```
 -->
 
@@ -46,8 +46,6 @@ The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `
   const { t } = getAppContext();
 
   const TEST_ID = 'admin-support-bulk';
-  /** The id of the count, which describes the buttons while no ticket is selected. */
-  const COUNT_ID = `${TEST_ID}-count`;
 
   let deleteDialog = $state<ConfirmDialog | undefined>();
 </script>
@@ -56,7 +54,6 @@ The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `
   {...restProps}
   label={t('adminApp.support.bulk.label')}
   count={t('adminApp.support.bulk.selected', { count: rows.length })}
-  countId={COUNT_ID}
   testId={TEST_ID}>
   <FormField
     type="textarea"
@@ -69,34 +66,30 @@ The bar carries the test id `admin-support-bulk`, its parts `-count`, `-note`, `
   <Button
     type="button"
     class="w-auto"
+    icon="check"
     text={t('adminApp.support.bulk.resolve')}
-    disabled={rows.length === 0}
-    disabledReasonId={COUNT_ID}
     onclick={() => onResolve('resolved')}
     data-testid="{TEST_ID}-resolve" />
   <Button
     type="button"
     class="w-auto"
+    icon="replay"
     text={t('adminApp.support.bulk.reopen')}
-    disabled={rows.length === 0}
-    disabledReasonId={COUNT_ID}
     onclick={() => onResolve('open')}
     data-testid="{TEST_ID}-reopen" />
   <Button
     type="button"
     class="w-auto"
+    icon="hide"
     text={t('adminApp.support.bulk.spam')}
-    disabled={rows.length === 0}
-    disabledReasonId={COUNT_ID}
     onclick={() => onResolve('spam')}
     data-testid="{TEST_ID}-spam" />
   <Button
     type="button"
     color="warning"
     class="w-auto"
+    icon="trash"
     text={t('adminApp.support.bulk.delete')}
-    disabled={rows.length === 0}
-    disabledReasonId={COUNT_ID}
     onclick={() => {
       if (!pending) deleteDialog?.openModal();
     }}

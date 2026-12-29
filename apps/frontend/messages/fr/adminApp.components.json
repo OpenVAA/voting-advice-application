@@ -50,7 +50,8 @@
     },
     "collectionList": {
       "outOfRange": "Cette page de la liste est vide.",
-      "firstPage": "Aller à la première page"
+      "firstPage": "Aller à la première page",
+      "clearAll": "Effacer la recherche et les filtres"
     },
     "editorForm": {
       "conflict": "Ce contenu a été modifié après que vous l’avez ouvert, par un autre administrateur ou par une tâche en arrière-plan. Rechargez pour voir la version actuelle, ce qui abandonne vos modifications, ou enregistrez à nouveau pour la remplacer.",
@@ -80,6 +81,34 @@
     },
     "actionMenu": {
       "more": "Plus d’actions"
+    },
+    "table": {
+      "sortText": {
+        "ascending": "De A à Z",
+        "descending": "De Z à A"
+      },
+      "sortNumber": {
+        "ascending": "Le plus petit d’abord",
+        "descending": "Le plus grand d’abord"
+      },
+      "sortDate": {
+        "ascending": "Le plus ancien d’abord",
+        "descending": "Le plus récent d’abord"
+      },
+      "sortBy": "Trier par {column}",
+      "showOnly": "Afficher seulement",
+      "showAll": "Tout afficher",
+      "filtered": "filtré",
+      "columns": {
+        "choose": "Choisir les colonnes",
+        "show": "Afficher les colonnes",
+        "reset": "Revenir aux colonnes habituelles"
+      },
+      "rowActions": "Actions pour {name}",
+      "selectGroup": "Tout sélectionner dans {name}",
+      "drag": "Faites glisser {name} pour déplacer",
+      "dragOff": "Retirez le tri et les filtres pour changer l’ordre",
+      "clearSelection": "Effacer"
     }
   }
 }

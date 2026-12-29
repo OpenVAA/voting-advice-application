@@ -36,9 +36,9 @@ The mails to many contestants, the newest first: drafts, those being sent and th
 
   const columns: Array<AdminColumn<MailingSummary>> = $derived([
     { id: 'subject', header: t('adminApp.mailings.columns.subject'), cell: subjectCell, rowHeader: true },
-    { id: 'to', header: t('adminApp.mailings.columns.to'), cell: toCell },
+    { id: 'to', header: t('adminApp.mailings.columns.to'), cell: toCell, hideBelow: 'sm' },
     { id: 'state', header: t('adminApp.mailings.columns.state'), cell: stateCell },
-    { id: 'author', header: t('adminApp.mailings.columns.author'), cell: authorCell }
+    { id: 'author', header: t('adminApp.mailings.columns.author'), cell: authorCell, hideBelow: 'md' }
   ]);
 </script>
 

@@ -5,9 +5,9 @@
 The tasks that wait for an administrator, oldest first, in one table: groups of nominations that ask for a party or an alliance not yet in the project, unconfirmed parties, unconfirmed nominations and name changes.
 
 - The URL holds the kind, the election, the search and the page, so a view can be reloaded, bookmarked and shared, and every change is a navigation the server load answers.
-- The filters and the search are one GET form, which works without JavaScript; with it, it navigates without reloading or scrolling, and focus moves to the page's heading, as after every navigation. A new search or filter starts at the first page.
+- The kind and the election are filtered from their columns. A new search or filter starts at the first page.
 - A requested-parent group names the requested party, the election and how many ask for it, lists them with their constituencies and says what accepting would do.
-- A user who may resolve tasks selects rows with their checkboxes, or every row of the page with the header's, and accepts or rejects them together from the bar above the table, which says what each will do before it is done. The page then reports what became of each row, moves focus to the report and reloads the queue. Dismiss message removes the report and moves focus to the queue's table, or to the page's heading when no table is shown. The selection is dropped when the kind, the election, the search or the page changes.
+- A user who may resolve tasks selects rows with their checkboxes, or every row of the page with the header's, and accepts or rejects them together from the bar that then stands above the table, which says what each will do before it is done. The page then reports what became of each row, moves focus to the report and reloads the queue. Dismiss message removes the report and moves focus to the queue's table, or to the page's heading when no table is shown. The selection is dropped when the kind, the election, the search or the page changes.
 - The same user resolves a row on its own from its Actions cell: a group in the resolve dialog, which links it to a chosen party, creates one or rejects it; an unconfirmed party by confirming, merging or removing it; a nomination by confirming it; a name change by approving or rejecting it. One row's action is posted through the same form and reported in the same way.
 - The resolve dialog is the page's, not the row's, so that a dialog still open after the queue reloads, such as one reporting a logo that was not saved, outlives its row. A created party's logo is posted to `?/uploadPartyImage` after the create.
 - The nomination rows ask the right to resolve nominations and the name changes the right to decide names: a user with only one sees the actions and the checkboxes of only those rows, and the bulk actions leave the other rows out. A user who may read the queue but resolve none of it, or none of the kind the view is narrowed to, is told so, and sees no checkbox and no action.
@@ -103,11 +103,18 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       const header = t(label);
       switch (id) {
         case 'kind':
-          return { id, header, cell: kindCell, cellTestId: 'admin-pending-tasks-cell-kind' };
+          return { id, header, cell: kindCell, cellTestId: 'admin-pending-tasks-cell-kind', filter: 'kind' };
         case 'subject':
           return { id, header, rowHeader: true, cell: subjectCell, cellTestId: 'admin-pending-tasks-cell-subject' };
         case 'election':
-          return { id, header, cell: electionCell, cellTestId: 'admin-pending-tasks-cell-election' };
+          return {
+            id,
+            header,
+            cell: electionCell,
+            cellTestId: 'admin-pending-tasks-cell-election',
+            filter: 'election',
+            hideBelow: 'md'
+          };
         case 'details':
           return { id, header, cell: detailsCell, cellTestId: 'admin-pending-tasks-cell-details' };
         case 'requested':
@@ -116,7 +123,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
             header,
             cell: requestedCell,
             cellTestId: 'admin-pending-tasks-cell-requested',
-            cellClass: 'whitespace-nowrap'
+            cellClass: 'whitespace-nowrap',
+            hideBelow: 'lg'
           };
       }
     }),
@@ -391,7 +399,11 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 {/snippet}
 
 {#snippet bulk()}
-  <BulkActionBar rows={selection.rows} onApply={(plan) => void apply(plan)} pending={applying} />
+  <BulkActionBar
+    rows={selection.rows}
+    onApply={(plan) => void apply(plan)}
+    onClear={selection.clear}
+    pending={applying} />
 {/snippet}
 
 <AdminPage title={t('adminApp.pendingTasks.title')}>

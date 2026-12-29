@@ -69,7 +69,6 @@ The list page of a described collection: its title, its rows with a search, sort
       header: t(collection.fields[key]?.label ?? 'adminApp.collections.editor.externalId'),
       cell: index === 0 ? nameCell : valueCell,
       rowHeader: index === 0,
-      sticky: index === 0,
       sortable: true
     }))
   );

@@ -4,9 +4,9 @@
 
 One page of the Admin App's contestant list as a `CollectionList`, with a row per contestant whose name links to that contestant's page. A contestant without a name, such as a party an identity provider registered before it was named, is linked with its short name or with a text that says it has no name, so no link is left without text.
 
-- The name column stays in view while the table scrolls sideways, which the nomination columns, one per election, can make it do.
+- The account state and the confirmation are filtered from their columns. The other filters are in the bar's form.
 - The email column shows the first address the contestant's accounts have and how many accounts more; an address an identity provider made is never delivered, so such an account shows none.
-- The links column has a button that opens a `ContestantLinkDialog`, on the row of a contestant whom a link can reach.
+- A row's menu opens the contestant's page and, for a contestant whom a link can reach, a `ContestantLinkDialog`.
 - The identifier column shows the first masked identifier of the accounts.
 
 ### Properties
@@ -25,15 +25,16 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
 
 <script lang="ts">
   import { CollectionList } from '#lib/admin/components/collectionList/index.ts';
+  import { IconText } from '#lib/admin/components/iconText/index.ts';
   import { contestantRowName } from '#lib/admin/contestants/contestantDisplayName.ts';
-  import { ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
-  import { Button } from '#lib/components/button/index.ts';
+  import { ACCOUNT_STATE_KEYS, STATE_ICONS } from '#lib/admin/contestants/labels.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import ContestantLinkDialog from './ContestantLinkDialog.svelte';
   import NominationCell from './NominationCell.svelte';
   import type { ContestantListRow } from '@openvaa/app-shared';
   import type { Snippet } from 'svelte';
+  import type { ActionItem } from '#lib/admin/components/actionMenu/index.ts';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
   import type { ContestantColumn, ContestantFieldColumn } from '../columns';
   import type { ContestantListProps } from './ContestantList.type';
@@ -43,6 +44,15 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
   const { t, getRoute } = ctx;
+
+  /** How each column is shown and filtered. */
+  const OPTIONS: Partial<Record<ContestantFieldColumn['kind'], Partial<AdminColumn<ContestantListRow>>>> = {
+    state: { filter: 'state' },
+    confirmed: { filter: 'confirmed' },
+    email: { hideBelow: 'lg' },
+    identifier: { optional: true },
+    externalId: { optional: true }
+  };
 
   function nameOf(row: ContestantListRow): string {
     return contestantRowName(type, row, ctx.locale, t('adminApp.contestants.noName'));
@@ -65,7 +75,25 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
     return row.account_state === 'invited' || firstAddress(row) !== undefined;
   }
 
+  function pageOf({ id }: ContestantListRow): string {
+    return getRoute.current({ route: 'AdminAppContestant', entityType: type, entityId: id });
+  }
+
   let linkDialog = $state<ContestantLinkDialog | undefined>();
+
+  function actionsOf(row: ContestantListRow): Array<ActionItem> {
+    const open: ActionItem = { label: t('adminApp.invitations.openContestant'), icon: 'create', href: pageOf(row) };
+    if (!reachable(row)) return [open];
+    return [
+      open,
+      {
+        label: t('adminApp.contestants.links.open'),
+        icon: 'mail',
+        onSelect: () => linkDialog?.open(row.id, nameOf(row)),
+        testId: 'admin-contestants-links-open'
+      }
+    ];
+  }
 
   /** The nomination columns by election id, which is the column's `id`. */
   const nominationColumns = $derived(
@@ -78,29 +106,26 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
       state: stateCell,
       confirmed: confirmedCell,
       email: emailCell,
-      links: linksCell,
       identifier: identifierCell,
       externalId: externalIdCell
     };
-    return columns.map((column, index) => {
+    return columns.map((column): AdminColumn<ContestantListRow> => {
       const header = headerOf(column);
-      const sticky = index === 0;
       if (column.kind === 'nomination')
         return {
           id: column.electionId,
           header,
-          sticky,
           cell: nominationCell,
+          hideBelow: 'md',
           headerTestId: 'admin-contestants-nomination-header',
-          cellTestId: 'admin-contestants-nomination-cell',
-          cellClass: 'whitespace-nowrap'
+          cellTestId: 'admin-contestants-nomination-cell'
         };
       const { kind } = column;
       return {
         id: kind,
         header,
-        sticky,
         cell: cells[kind],
+        ...OPTIONS[kind],
         ...(kind === 'name' ? { rowHeader: true } : { cellTestId: `admin-contestants-cell-${kind}` })
       };
     });
@@ -108,34 +133,28 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
 </script>
 
 {#snippet nameCell(row: ContestantListRow)}
-  <a class="link" href={getRoute.current({ route: 'AdminAppContestant', entityType: type, entityId: row.id })}
-    >{nameOf(row)}</a>
+  <a class="link" href={pageOf(row)}>{nameOf(row)}</a>
 {/snippet}
 
-{#snippet stateCell(row: ContestantListRow)}{t(ACCOUNT_STATE_KEYS[row.account_state])}{/snippet}
+{#snippet stateCell(row: ContestantListRow)}
+  <IconText
+    icon={STATE_ICONS[row.account_state]}
+    text={t(ACCOUNT_STATE_KEYS[row.account_state])}
+    tone={row.account_state === 'none' ? 'secondary' : 'primary'} />
+{/snippet}
 
-{#snippet confirmedCell(row: ContestantListRow)}{t(
-    row.confirmed ? 'adminApp.contestants.confirmed.yes' : 'adminApp.contestants.confirmed.no'
-  )}{/snippet}
+{#snippet confirmedCell(row: ContestantListRow)}
+  <IconText
+    icon={row.confirmed ? 'check' : 'warning'}
+    text={t(row.confirmed ? 'adminApp.contestants.confirmed.yes' : 'adminApp.contestants.confirmed.no')}
+    tone={row.confirmed ? 'success' : 'warning'} />
+{/snippet}
 
 {#snippet emailCell(row: ContestantListRow)}
   {@const address = firstAddress(row)}
   {#if address}{address}{#if row.account_count > 1}{' '}<span
         >{t('adminApp.contestants.emailMore', { count: row.account_count - 1 })}</span
       >{/if}{/if}
-{/snippet}
-
-{#snippet linksCell(row: ContestantListRow)}
-  {#if reachable(row)}
-    {@const name = nameOf(row)}
-    <Button
-      type="button"
-      text={t('adminApp.contestants.links.open')}
-      aria-label={t('adminApp.contestants.links.openFor', { name })}
-      class="w-auto whitespace-nowrap"
-      onclick={() => linkDialog?.open(row.id, name)}
-      data-testid="admin-contestants-links-open" />
-  {/if}
 {/snippet}
 
 {#snippet nominationCell(row: ContestantListRow, electionId: string)}
@@ -152,6 +171,8 @@ One page of the Admin App's contestant list as a `CollectionList`, with a row pe
   {...restProps}
   testIdPrefix="admin-contestants"
   rowId={(row) => row.id}
+  rowName={nameOf}
+  actions={actionsOf}
   columns={tableColumns}
   regionLabel={t('adminApp.contestants.columns.nominationsRegion')}
   emptyText={t('adminApp.contestants.empty')}

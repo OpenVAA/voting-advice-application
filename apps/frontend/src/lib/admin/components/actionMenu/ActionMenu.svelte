@@ -21,7 +21,7 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
   label={t('adminApp.questions.actions.menu', { question: name })}
   items={[
     { label: t('common.edit'), icon: 'create', href },
-    { label: t('common.delete'), icon: 'delete', danger: true, separated: true, onSelect: askToDelete }
+    { label: t('common.delete'), icon: 'trash', danger: true, separated: true, onSelect: askToDelete }
   ]} />
 ```
 -->

@@ -50,7 +50,8 @@
     },
     "collectionList": {
       "outOfRange": "Den här sidan i listan är tom.",
-      "firstPage": "Gå till första sidan"
+      "firstPage": "Gå till första sidan",
+      "clearAll": "Rensa sökningen och filtren"
     },
     "editorForm": {
       "conflict": "Det här ändrades efter att du öppnade det, av en annan administratör eller av ett bakgrundsjobb. Ladda om för att se den aktuella versionen, vilket kastar dina ändringar, eller spara igen för att ersätta den.",
@@ -80,6 +81,34 @@
     },
     "actionMenu": {
       "more": "Fler åtgärder"
+    },
+    "table": {
+      "sortText": {
+        "ascending": "A till Ö",
+        "descending": "Ö till A"
+      },
+      "sortNumber": {
+        "ascending": "Minst först",
+        "descending": "Störst först"
+      },
+      "sortDate": {
+        "ascending": "Äldst först",
+        "descending": "Nyast först"
+      },
+      "sortBy": "Sortera efter {column}",
+      "showOnly": "Visa endast",
+      "showAll": "Visa alla",
+      "filtered": "filtrerad",
+      "columns": {
+        "choose": "Välj kolumner",
+        "show": "Visa kolumner",
+        "reset": "Tillbaka till de vanliga kolumnerna"
+      },
+      "rowActions": "Åtgärder för {name}",
+      "selectGroup": "Välj alla i {name}",
+      "drag": "Dra {name} för att flytta",
+      "dragOff": "Rensa sorteringen och filtren för att ändra ordningen",
+      "clearSelection": "Rensa"
     }
   }
 }

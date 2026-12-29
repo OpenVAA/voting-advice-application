@@ -2,16 +2,16 @@
 
 # Selection bar
 
-The actions on the selected rows of an Admin App list, after a sentence that says how many are selected. A change of the count is announced politely.
+The actions on the selected rows of an Admin App list, after a sentence that says how many are selected. A change of the count is announced politely. With `onClear` it ends with a button that clears the selection.
 
-Hold the selection with `createRowSelection`, and give the bar to the `CollectionList` as its `bulk` snippet.
+Hold the selection with `createRowSelection`, and give the bar to the `CollectionList` as its `bulk` snippet, which shows it while rows are selected.
 
 ### Properties
 
 - `label`: the accessible name of the group.
 - `count`: the sentence that says how many rows are selected.
-- `countId`: the id of that sentence, for the `disabledReasonId` of the buttons that need a selection.
-- `testId`: the `data-testid` of the group, and with `-count` of the sentence.
+- `onClear`: called to clear the selection.
+- `testId`: the `data-testid` of the group, with `-count` of the sentence, and with `-clear` of the button.
 - `children`: the buttons, and any field they read.
 - Any valid attributes of a `<div>` element.
 
@@ -21,24 +21,36 @@ Hold the selection with `createRowSelection`, and give the bar to the `Collectio
 <SelectionBar
   label={t('adminApp.support.bulk.label')}
   count={t('adminApp.support.bulk.selected', { count: selection.rows.length })}
-  countId="support-count">
-  <Button type="button" text={t('adminApp.support.bulk.delete')} disabled={!selection.rows.length} disabledReasonId="support-count" />
+  onClear={selection.clear}>
+  <Button type="button" text={t('adminApp.support.bulk.delete')} icon="delete" iconPos="left" class="w-auto" />
 </SelectionBar>
 ```
 -->
 
 <script lang="ts">
+  import { Button } from '#lib/components/button/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import type { SelectionBarProps } from './SelectionBar.type';
 
-  let { label, count, countId, testId, children, ...restProps }: SelectionBarProps = $props();
+  let { label, count, onClear, testId, children, ...restProps }: SelectionBarProps = $props();
+
+  const { t } = getAppContext();
 </script>
 
 <div
-  {...concatClass(restProps, 'gap-sm flex flex-wrap items-center')}
+  {...concatClass(restProps, 'bg-base-300 min-h-60 gap-x-sm ps-md pe-xs flex flex-wrap items-center rounded-lg')}
   role="group"
   aria-label={label}
   data-testid={testId}>
-  <p id={countId} aria-live="polite" class="me-auto" data-testid={testId ? `${testId}-count` : undefined}>{count}</p>
+  <p role="status" class="m-0 font-bold" data-testid={testId ? `${testId}-count` : undefined}>{count}</p>
   {@render children()}
+  {#if onClear}
+    <Button
+      type="button"
+      text={t('adminApp.components.table.clearSelection')}
+      class="ms-auto w-auto"
+      onclick={onClear}
+      data-testid={testId ? `${testId}-clear` : undefined} />
+  {/if}
 </div>

@@ -16,7 +16,6 @@ describe('contestantColumns', () => {
       'state',
       'confirmed',
       'email',
-      'links',
       'identifier',
       'externalId',
       'nomination',

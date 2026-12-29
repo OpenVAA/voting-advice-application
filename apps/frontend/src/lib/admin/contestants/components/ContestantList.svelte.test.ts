@@ -3,7 +3,8 @@
  */
 
 import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockLayout, press } from '#lib/admin/components/popup/popup.testUtils.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import { contestantColumns } from '../columns';
 import type { ContestantListNomination, ContestantListRow, ServedEntityType } from '@openvaa/app-shared';
@@ -28,6 +29,8 @@ vi.mock('#lib/contexts/admin/index.ts', () => ({
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key })
 }));
+
+mockLayout();
 
 const { ContestantList } = await import('./index');
 
@@ -69,6 +72,8 @@ function row(overrides: Partial<ContestantListRow>): ContestantListRow {
 let component: ReturnType<typeof mount> | undefined;
 let target: HTMLElement;
 
+beforeEach(() => sessionStorage.setItem('adminApp-columns-admin-contestants', '{"identifier":true,"externalId":true}'));
+
 afterEach(() => {
   if (component) unmount(component);
   component = undefined;
@@ -105,14 +110,13 @@ describe('ContestantList', () => {
     expect(table.getAttribute('data-testid')).toBe('admin-contestants-table');
     expect(table.querySelector('caption')?.textContent?.trim()).toBe('The contestants');
     const headers = Array.from(table.querySelectorAll('thead th'));
-    expect(headers).toHaveLength(9);
+    expect(headers).toHaveLength(8);
     for (const header of headers) expect(header.getAttribute('scope')).toBe('col');
     expect(headers.map((h) => h.textContent?.trim())).toEqual([
       'adminApp.contestants.columns.name',
       'adminApp.contestants.columns.state',
       'adminApp.contestants.columns.confirmed',
       'adminApp.contestants.columns.email',
-      'adminApp.contestants.columns.links',
       'adminApp.contestants.columns.identifier',
       'adminApp.contestants.columns.externalId',
       'Regional election',
@@ -183,9 +187,24 @@ describe('ContestantList', () => {
     expect(email).toContain('first@example.org');
     expect(email).toContain('adminApp.contestants.emailMore{"count":2}');
     expect(email).not.toContain('second@example.org');
-    expect(cells(target, 0)[4].querySelector('button')?.getAttribute('aria-label')).toBe(
-      'adminApp.contestants.links.openFor{"name":"Test Party"}'
-    );
+  });
+
+  it('offers a link in the menu of a contestant whom one can reach', async () => {
+    const target = render('candidate', [
+      row({ account_state: 'invited' }),
+      row({ id: '00000000-0000-4000-8000-000000000002', first_name: 'B' })
+    ]);
+    const menus = [...target.querySelectorAll<HTMLElement>('[data-testid="admin-contestants-row-actions"]')];
+    expect(menus[0].getAttribute('aria-label')).toBe('adminApp.components.table.rowActions{"name":"Alpha Listed"}');
+    for (const [menu, count] of [
+      [menus[0], 2],
+      [menus[1], 1]
+    ] as const) {
+      menu.focus();
+      await press('Enter');
+      expect(document.querySelectorAll('[role="menuitem"]')).toHaveLength(count);
+      await press('Escape');
+    }
   });
 
   it('shows no address and the masked identifier for an identity-provider account', () => {
@@ -198,15 +217,14 @@ describe('ContestantList', () => {
     ]);
     const row0 = cells(target, 0);
     expect(row0[3].textContent?.trim()).toBe('');
-    expect(row0[4].querySelector('button'), 'nobody to send a link to').toBeNull();
-    expect(row0[5].textContent?.trim()).toBe('010190-***X');
+    expect(row0[4].textContent?.trim()).toBe('010190-***X');
   });
 
   it('shows the external id after the identifier', () => {
     const target = render('candidate', [row({ external_id: 'ext-1' })]);
     const headers = Array.from(target.querySelectorAll('thead th')).map((h) => h.textContent?.trim());
     expect(headers).toContain('adminApp.contestants.columns.externalId');
-    expect(cells(target, 0)[6].textContent?.trim()).toBe('ext-1');
+    expect(cells(target, 0)[5].textContent?.trim()).toBe('ext-1');
   });
 
   it('passes the pagination and the texts of an empty list', () => {

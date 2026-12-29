@@ -50,7 +50,8 @@
     },
     "collectionList": {
       "outOfRange": "Denne side af listen er tom.",
-      "firstPage": "Gå til første side"
+      "firstPage": "Gå til første side",
+      "clearAll": "Ryd søgningen og filtrene"
     },
     "editorForm": {
       "conflict": "Dette blev ændret, efter du åbnede det, af en anden administrator eller af et baggrundsjob. Genindlæs for at se den aktuelle version, hvilket kasserer dine ændringer, eller gem igen for at erstatte den.",
@@ -80,6 +81,34 @@
     },
     "actionMenu": {
       "more": "Flere handlinger"
+    },
+    "table": {
+      "sortText": {
+        "ascending": "A til Å",
+        "descending": "Å til A"
+      },
+      "sortNumber": {
+        "ascending": "Mindste først",
+        "descending": "Største først"
+      },
+      "sortDate": {
+        "ascending": "Ældste først",
+        "descending": "Nyeste først"
+      },
+      "sortBy": "Sortér efter {column}",
+      "showOnly": "Vis kun",
+      "showAll": "Vis alle",
+      "filtered": "filtreret",
+      "columns": {
+        "choose": "Vælg kolonner",
+        "show": "Vis kolonner",
+        "reset": "Tilbage til de sædvanlige kolonner"
+      },
+      "rowActions": "Handlinger for {name}",
+      "selectGroup": "Vælg alle i {name}",
+      "drag": "Træk {name} for at flytte",
+      "dragOff": "Ryd sorteringen og filtrene for at ændre rækkefølgen",
+      "clearSelection": "Ryd"
     }
   }
 }

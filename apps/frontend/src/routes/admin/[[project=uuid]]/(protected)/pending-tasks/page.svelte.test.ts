@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { groupRow, nameChangeRow, provisionalRow, unconfirmedRow } from '#lib/admin/pendingTasks/testRows.testUtils.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
+import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import type { PendingTask, PendingTasksPage } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
 import type * as PendingTaskComponents from '#lib/admin/pendingTasks/components/index.ts';
@@ -40,6 +41,8 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ setRouteTitle: () => undefined })
 }));
 vi.mock('#lib/admin/pendingTasks/components/index.ts', async (importOriginal) => {
+  installResizeObserver();
+
   const original = await importOriginal<typeof PendingTaskComponents>();
   return {
     ...original,
@@ -128,7 +131,7 @@ describe('the pending-tasks page', () => {
     expect(byTestId(target, 'admin-pending-tasks-cell-actions')).toBeNull();
   });
 
-  it('gives a user who may resolve a checkbox per row, a select-all and the bar', () => {
+  it('gives a user who may resolve a checkbox per row, a select-all and, with a selection, the bar', () => {
     const target = render(true);
     const boxes = [...target.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
     expect(boxes.length).toBe(4);
@@ -136,6 +139,9 @@ describe('the pending-tasks page', () => {
     expect(boxes.map((box) => box.getAttribute('aria-label'))).toContain(
       'adminApp.pendingTasks.select.row{"subject":"Provisional Party"}'
     );
+    expect(byTestId(target, 'admin-pending-tasks-bulk')).toBeNull();
+    boxes[1].click();
+    flushSync();
     expect(byTestId(target, 'admin-pending-tasks-bulk')).not.toBeNull();
   });
 
@@ -167,9 +173,7 @@ describe('the pending-tasks page', () => {
     expect(byTestId(target, 'admin-pending-tasks-result-notice-failed')).not.toBeNull();
     expect(document.activeElement).toBe(byTestId(target, 'admin-pending-tasks-result-heading'));
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
-    expect(byTestId(target, 'admin-pending-tasks-bulk-count')?.textContent?.trim()).toBe(
-      'adminApp.pendingTasks.bulk.selected{"count":0}'
-    );
+    expect(byTestId(target, 'admin-pending-tasks-bulk')).toBeNull();
   });
 
   it('announces a refused call and keeps the selection', async () => {

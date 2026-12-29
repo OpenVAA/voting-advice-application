@@ -198,6 +198,7 @@ The rows of an official list that share a state, with what can be done about the
     <SelectionBar
       label={t(`adminApp.officialList.statuses.${status}`)}
       count={t('adminApp.officialList.selected', { count: selection.rows.length })}
+      onClear={selection.rows.length ? selection.clear : undefined}
       testId="admin-list-selection">
       <Button
         type="button"

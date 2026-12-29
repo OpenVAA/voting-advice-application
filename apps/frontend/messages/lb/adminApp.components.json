@@ -50,7 +50,8 @@
     },
     "collectionList": {
       "outOfRange": "Dës Säit vun der Lëscht ass eidel.",
-      "firstPage": "Op déi éischt Säit goen"
+      "firstPage": "Op déi éischt Säit goen",
+      "clearAll": "Sich a Filteren ewechhuelen"
     },
     "editorForm": {
       "conflict": "Dëst gouf geännert, nodeems Dir et opgemaach hutt, vun engem aneren Administrateur oder vun enger Hannergrondaufgab. Luet nei, fir déi aktuell Versioun ze gesinn, wat Är Ännerunge verwerft, oder späichert nach eng Kéier, fir se ze ersetzen.",
@@ -80,6 +81,34 @@
     },
     "actionMenu": {
       "more": "Méi Aktiounen"
+    },
+    "table": {
+      "sortText": {
+        "ascending": "A bis Z",
+        "descending": "Z bis A"
+      },
+      "sortNumber": {
+        "ascending": "Klengst fir d’éischt",
+        "descending": "Gréisst fir d’éischt"
+      },
+      "sortDate": {
+        "ascending": "Eelst fir d’éischt",
+        "descending": "Neist fir d’éischt"
+      },
+      "sortBy": "Sortéieren no {column}",
+      "showOnly": "Nëmmen uweisen",
+      "showAll": "All uweisen",
+      "filtered": "gefiltert",
+      "columns": {
+        "choose": "Kolonnen auswielen",
+        "show": "Kolonnen uweisen",
+        "reset": "Zréck op déi normal Kolonnen"
+      },
+      "rowActions": "Aktioune fir {name}",
+      "selectGroup": "All an {name} auswielen",
+      "drag": "Zitt {name} fir ze réckelen",
+      "dragOff": "Sortéierung an Filteren ewechhuelen, fir d’Reiefolleg z’änneren",
+      "clearSelection": "Ophiewen"
     }
   }
 }

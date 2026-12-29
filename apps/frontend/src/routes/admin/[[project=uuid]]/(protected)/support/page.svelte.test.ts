@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
+import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
 import type { SupportTicketRow, SupportTicketsPage } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
@@ -44,6 +45,8 @@ vi.mock('$app/navigation', () => ({
   refreshAll: mocks.refreshAll
 }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/support') } }));
+
+installResizeObserver();
 
 const Page = (await import('./+page.svelte')).default;
 
@@ -334,9 +337,11 @@ describe('the Support page', () => {
     expect(target.querySelector('script')).toBeNull();
   });
 
-  it('gives a holder of feedback.manage a checkbox per row, a select-all and the bulk bar', () => {
+  it('gives a holder of feedback.manage a checkbox per row, a select-all and, with a selection, the bulk bar', () => {
     const target = render({ mayResolve: true });
     expect(target.querySelectorAll('input[type="checkbox"]').length).toBe(3);
+    expect(byTestId(target, 'admin-support-bulk')).toBeNull();
+    selectAll(target);
     const bar = byTestId(target, 'admin-support-bulk');
     expect(bar?.getAttribute('role')).toBe('group');
     expect(bar?.getAttribute('aria-label')).toBe('adminApp.support.bulk.label');
@@ -409,9 +414,7 @@ describe('the Support page', () => {
     expect(byTestId(target, 'admin-support-status')?.textContent).toContain('adminApp.support.result.done{"count":1}');
     expect(byTestId(target, 'admin-support-status')?.textContent).not.toContain('changed');
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
-    expect(byTestId(target, 'admin-support-bulk-count')?.textContent?.trim()).toBe(
-      'adminApp.support.bulk.selected{"count":0}'
-    );
+    expect(byTestId(target, 'admin-support-bulk')).toBeNull();
   });
 
   it('announces a refused action and keeps the selection', async () => {
@@ -439,33 +442,21 @@ describe('the Support page', () => {
   it('keeps the note of a refused resolve, and clears it after one that was done', async () => {
     const rows = [ticket(), ticket()];
     const target = render({ rows });
-    const note = byTestId(target, 'admin-support-bulk-note') as HTMLTextAreaElement;
+    function note(): string {
+      return (byTestId(target, 'admin-support-bulk-note') as HTMLTextAreaElement).value;
+    }
     selectAll(target);
     typeNote(target, 'Answered by mail.');
 
     mocks.runCommand.mockResolvedValueOnce(refused(500));
     await pressBulk(target, 'resolve');
-    expect(note.value).toBe('Answered by mail.');
+    expect(note()).toBe('Answered by mail.');
 
     mocks.runCommand.mockResolvedValueOnce(resolved(rows));
     await pressBulk(target, 'resolve');
-    expect(note.value).toBe('');
-
     selectAll(target);
+    expect(note()).toBe('');
     expect(await pressBulk(target, 'resolve')).toMatchObject({ note: '' });
-  });
-
-  it('keeps the bulk buttons in the Tab order with nothing selected, described by the count, and sends nothing', async () => {
-    const target = render();
-    for (const action of ['resolve', 'reopen', 'spam', 'delete']) {
-      const button = byTestId(target, `admin-support-bulk-${action}`) as HTMLButtonElement;
-      expect(button.disabled).toBe(false);
-      expect(button.getAttribute('aria-disabled')).toBe('true');
-      expect(button.getAttribute('aria-describedby')).toBe('admin-support-bulk-count');
-      expect(await pressBulk(target, action)).toBeUndefined();
-    }
-    flushSync();
-    expect(target.querySelector('dialog[open]')).toBeNull();
   });
 
   it('sends no second action and opens no delete dialog while one runs', async () => {
@@ -483,7 +474,7 @@ describe('the Support page', () => {
     expect(await pressBulk(target, 'resolve')).toBeDefined();
   });
 
-  it('keeps focus on the pressed button through an action', async () => {
+  it('keeps focus on the pressed button through an action, then gives it to the table', async () => {
     const rows = [ticket(), ticket()];
     const target = render({ rows });
     selectAll(target);
@@ -494,8 +485,7 @@ describe('the Support page', () => {
     expect(button.disabled).toBe(false);
     expect(document.activeElement).toBe(button);
     await answer(resolved(rows));
-    expect(button.getAttribute('aria-disabled')).toBe('true');
-    expect(document.activeElement).toBe(button);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('adminApp.support.select.all');
   });
 
   it('moves focus to the page’s heading when the reload removes the bar', async () => {
@@ -586,17 +576,13 @@ describe('the Support page', () => {
     expect(byTestId(target, 'admin-support-opt-in')).toBeNull();
   });
 
-  it('writes the filters and the search into the address, from the first page', () => {
-    const target = render({ query: { page: 3 } });
-    const status = byTestId(target, 'admin-support-filter-status') as HTMLSelectElement;
-    const category = byTestId(target, 'admin-support-filter-category') as HTMLSelectElement;
-    const search = byTestId(target, 'admin-support-search-input') as HTMLInputElement;
-    status.value = 'resolved';
-    category.value = 'results';
-    search.value = 'tulos';
+  it('keeps the filters in the address of a search, from the first page', () => {
+    const target = render({ query: { status: 'resolved', category: 'results', page: 3 } });
+    (byTestId(target, 'admin-support-search-input') as HTMLInputElement).value = 'tulos';
     target.querySelector<HTMLFormElement>('form[role="search"]')?.requestSubmit();
     expect(mocks.goto).toHaveBeenCalledWith('/admin/support?status=resolved&category=results&q=tulos', {
-      reset: false
+      reset: false,
+      replaceState: true
     });
   });
 

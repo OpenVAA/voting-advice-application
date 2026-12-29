@@ -1,18 +1,21 @@
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
-import type { FilterBarProps } from '../filterBar';
+import type { ListFilters } from '../filterBar';
 import type { AdminTableProps } from '../table';
 
 export type CollectionListProps<TRow> = Omit<SvelteHTMLElements['div'], 'children'> &
-  Pick<AdminTableProps<TRow>, 'rowId' | 'columns' | 'caption' | 'regionLabel' | 'selection' | 'sort'> & {
+  Pick<
+    AdminTableProps<TRow>,
+    'rowId' | 'rowName' | 'columns' | 'caption' | 'regionLabel' | 'selection' | 'sort' | 'actions' | 'groups' | 'drag'
+  > & {
     /**
      * The start of the `data-testid`s of the list's parts.
      */
     testIdPrefix: string;
     /**
-     * The fields and the addresses of the filter bar. Without it, the list has none.
+     * The fields and the addresses of the search and the filters. Without it, the list has none.
      */
-    filters?: Pick<FilterBarProps, 'fields' | 'kept' | 'href'>;
+    filters?: ListFilters;
     /**
      * The rows of the page shown. Undefined when the list was not read, and then only the filter bar is shown.
      */
@@ -46,7 +49,7 @@ export type CollectionListProps<TRow> = Omit<SvelteHTMLElements['div'], 'childre
       href: (page: number) => string;
     };
     /**
-     * The actions on the selected rows, shown above the table while it has rows.
+     * The actions on the selected rows, shown in place of the total and the search while rows are selected.
      */
     bulk?: Snippet;
     /**

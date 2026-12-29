@@ -3,6 +3,7 @@ A page for the tests: its title, its actions, its tools as buttons and its conte
 -->
 
 <script lang="ts">
+  import { Button } from '#lib/components/button/index.ts';
   import type { AdminPageProps } from '#lib/admin/components/page/index.ts';
 
   let { title, ingress, actions, tools, children }: AdminPageProps = $props();
@@ -13,7 +14,7 @@ A page for the tests: its title, its actions, its tools as buttons and its conte
   {@render ingress?.()}
   {@render actions?.()}
   {#each tools ?? [] as { label, onSelect, testId } (label)}
-    <button type="button" onclick={onSelect} data-testid={testId}>{label}</button>
+    <Button text={label} onclick={onSelect} data-testid={testId} />
   {/each}
   {@render children?.()}
 </main>

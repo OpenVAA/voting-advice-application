@@ -50,7 +50,8 @@
     },
     "collectionList": {
       "outOfRange": "See loendi leht on tühi.",
-      "firstPage": "Mine esimesele lehele"
+      "firstPage": "Mine esimesele lehele",
+      "clearAll": "Tühista otsing ja filtrid"
     },
     "editorForm": {
       "conflict": "Seda muudeti pärast seda, kui sa selle avasid – kas mõni teine administraator või taustatöö. Laadi uuesti, et näha praegust versiooni, mis tühistab sinu muudatused, või salvesta uuesti, et see asendada.",
@@ -80,6 +81,34 @@
     },
     "actionMenu": {
       "more": "Rohkem toiminguid"
+    },
+    "table": {
+      "sortText": {
+        "ascending": "A-st Y-ni",
+        "descending": "Y-st A-ni"
+      },
+      "sortNumber": {
+        "ascending": "Väikseim enne",
+        "descending": "Suurim enne"
+      },
+      "sortDate": {
+        "ascending": "Vanim enne",
+        "descending": "Uusim enne"
+      },
+      "sortBy": "Sordi: {column}",
+      "showOnly": "Näita ainult",
+      "showAll": "Näita kõiki",
+      "filtered": "filtreeritud",
+      "columns": {
+        "choose": "Vali veerud",
+        "show": "Näita veerge",
+        "reset": "Tagasi tavaliste veergude juurde"
+      },
+      "rowActions": "Tegevused: {name}",
+      "selectGroup": "Vali kõik: {name}",
+      "drag": "Lohista, et liigutada: {name}",
+      "dragOff": "Järjekorra muutmiseks tühista sordimine ja filtrid",
+      "clearSelection": "Tühista"
     }
   }
 }

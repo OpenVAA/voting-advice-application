@@ -78,7 +78,7 @@ const BAR = 'admin-pending-tasks-bulk';
 
 function renderBar(rows: Array<PendingTask>) {
   const onApply = vi.fn<(plan: BulkPlan) => void>();
-  const target = render(BulkActionBar, { rows, onApply });
+  const target = render(BulkActionBar, { rows, onApply, onClear: vi.fn() });
   return { target, onApply };
 }
 
@@ -86,7 +86,7 @@ describe('BulkActionBar', () => {
   it('names the selection count in a polite live region', () => {
     const { target } = renderBar([groupRow('g1'), unconfirmedRow('u1')]);
     const count = one(target, `${BAR}-count`);
-    expect(count.getAttribute('aria-live')).toBe('polite');
+    expect(count.getAttribute('role')).toBe('status');
     expect(textOf(count)).toBe('adminApp.pendingTasks.bulk.selected{"count":2}');
   });
 
