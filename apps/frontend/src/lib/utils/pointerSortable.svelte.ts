@@ -259,6 +259,15 @@ export function visibleGap(from: number, gap: number | undefined): number | unde
   return from >= 0 && (gap === from || gap === from + 1) ? undefined : gap;
 }
 
+/**
+ * The index an item takes when it is dropped into `gap`.
+ * @param from - The dragged item's index among the zone's items.
+ * @param gap - The gap it is dropped into.
+ */
+export function landingIndex(from: number, gap: number): number {
+  return gap > from ? gap - 1 : gap;
+}
+
 /** Pixels the pointer must travel before a press becomes a drag, so a click or tap still activates the element. */
 const DRAG_THRESHOLD = 6;
 

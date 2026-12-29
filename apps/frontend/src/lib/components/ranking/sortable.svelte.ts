@@ -1,7 +1,8 @@
-import { createPointerDrag, visibleGap as visibleGapAt } from '#lib/utils/pointerSortable.svelte.ts';
+import { createPointerDrag, landingIndex, visibleGap as visibleGapAt } from '#lib/utils/pointerSortable.svelte.ts';
 import type { Id } from '@openvaa/core';
 import type { Attachment } from 'svelte/attachments';
 import type { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
+import type { PointerDragOptions } from '#lib/utils/pointerSortable.svelte.ts';
 
 /**
  * Pointer dragging for a ranking: a choice is dragged from the pool or within the ranking and dropped into a gap of the ranking.
@@ -37,19 +38,21 @@ export type SortableDone = (id: Id, rank: number, from: 'pool' | 'ranking') => v
  */
 export function createPointerSortable(selection: MultiSelection<{ id: Id }>, done: SortableDone): Sortable {
   return createPointerDrag<Id>({
+    ...RANKED_ROWS,
     ids: () => selection.selected.map(({ id }) => id),
-    idOf: (handle) => handle.dataset.itemId,
-    items: (zone) => [...zone.querySelectorAll<HTMLElement>('[data-ranked-item]')],
-    sourceSelector: '[data-drag-source]',
-    ghostStripped: GHOST_STRIPPED,
     // On touch only a ranked row's handle drags: a swipe on a pool element scrolls the page, and a tap adds it
     canStart: (e, handle) => e.pointerType !== 'touch' || !!handle.closest('[data-ranked-item]'),
     onDrop: (id, gap) => drop(selection, id, gap, done)
   });
 }
 
-/** The data attributes the ghost loses, so that no query for a row or a control finds it. */
-const GHOST_STRIPPED = ['data-ranked-item', 'data-pool-item', 'data-item-id', 'data-index', 'data-move', 'data-remove'];
+/** How the drag engine reads the rows of an ordered list: `[data-ranked-item]` rows, dragged by a handle that carries the row's id in `data-item-id`. */
+export const RANKED_ROWS: Pick<PointerDragOptions, 'idOf' | 'items' | 'sourceSelector' | 'ghostStripped'> = {
+  idOf: (handle) => handle.dataset.itemId,
+  items: (zone) => [...zone.querySelectorAll<HTMLElement>('[data-ranked-item]')],
+  sourceSelector: '[data-drag-source]',
+  ghostStripped: ['data-ranked-item', 'data-pool-item', 'data-item-id', 'data-index', 'data-move', 'data-remove']
+};
 
 /**
  * The insertion cue to show for `gap`: none where a drop would leave the ranking as it is, right above or below the dragged row itself.
@@ -73,7 +76,7 @@ function drop(selection: MultiSelection<{ id: Id }>, id: Id, gap: number, done: 
     const at = selection.add(id, gap);
     if (at >= 0) done(id, at + 1, 'pool');
   } else {
-    const at = selection.move(id, gap > from ? gap - 1 : gap);
+    const at = selection.move(id, landingIndex(from, gap));
     if (at >= 0) done(id, at + 1, 'ranking');
   }
 }
