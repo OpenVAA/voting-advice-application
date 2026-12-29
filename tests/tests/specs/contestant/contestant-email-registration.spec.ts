@@ -502,7 +502,7 @@ test.describe('the login screen', () => {
   }) => {
     await contestantLoginPage.openSignIn();
     await contestantLoginPage.signInScriptLoaded();
-    await contestantLoginPage.expectPasswordLabelInField();
+    await contestantLoginPage.expectLabelsInFields();
     await contestantLoginPage.expectPasswordServedMasked();
     await contestantLoginPage.expectPasswordTogglePair();
   });

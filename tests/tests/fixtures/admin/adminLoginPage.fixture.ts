@@ -14,10 +14,8 @@
  *  - expectAdminHome()       — the address is the Admin App's home and its post-gate content is visible.
  *  - expectProjectHome({ origin, projectId }) — the address is a project's home in the Admin App on that origin, and its post-gate content is visible.
  *  - expectOnLoginPage()     — the address is the login page's and its email field is visible.
- *  - expectEmailFieldLabelled() — the email field is named by its label, shown as its placeholder.
- *  - expectPasswordLabelInField() — the password's label is shown inside its field.
+ *  - expectLabelsInFields()  — the email and the password field each show their label inside them.
  *  - pageScriptLoaded()      — wait until the login page's script has loaded.
- *  - expectFieldLabelsFit() — the email and the password labels each fit their field.
  *  - expectIllustrationBelowHeader() — the header paints no image, and the page's illustration is drawn at a size below the header.
  *  - goBackToHomeOrLoginForm() — go back in the browser's history, and wait until the page has settled on the home or on the login form.
  *  - goBackFromLoginFormToLoginForm() — go back in the browser's history from the login form, and wait until the router has drawn the login form again.
@@ -202,17 +200,11 @@ export function createAdminLoginPage(page: Page) {
     },
 
     /**
-     * Assert that the email field shows its label inside it, as its placeholder: the English text of `common.email`, read from the message source, which names the control as well.
+     * Assert that the email and the password field each show their label inside them, the email field named by the English text of `common.email`, read from the message source.
      */
-    async expectEmailFieldLabelled(): Promise<void> {
+    async expectLabelsInFields(): Promise<void> {
       await expect(emailInput).toHaveAccessibleName(messageOf('common', 'email'));
       await expectLabelInField(emailInput);
-    },
-
-    /**
-     * Assert that the login page's password label is shown inside its field.
-     */
-    async expectPasswordLabelInField(): Promise<void> {
       await expectLabelInField(page.getByTestId(testIds.shared.account.password.field));
     },
 
@@ -222,14 +214,6 @@ export function createAdminLoginPage(page: Page) {
     async pageScriptLoaded(): Promise<void> {
       await expect(emailInput).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await waitForNavigationFocusReset(page);
-    },
-
-    /**
-     * Assert that the login page's email label and password label each fit their field, the password's beside the toggle that shows what was typed.
-     */
-    async expectFieldLabelsFit(): Promise<void> {
-      await expectLabelInField(emailInput);
-      await expectLabelInField(page.getByTestId(testIds.shared.account.password.field));
     },
 
     /**

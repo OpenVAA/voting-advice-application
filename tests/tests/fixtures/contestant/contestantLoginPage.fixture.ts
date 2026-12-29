@@ -48,8 +48,7 @@
  *  - expectEmailKept(address)      — the email field still holds the address.
  *  - refusalShape(address)         — what the sign-in screen shows, as data to compare with another refusal.
  *  - expectInputAttributes()       — the email and password controls tell a browser what they hold.
- *  - expectPasswordLabelInField()    — the password's label is shown inside its field.
- *  - expectFieldLabelsFit()  — the email and the password labels each fit their field.
+ *  - expectLabelsInFields()        — the email and the password field each show their label inside them.
  *  - expectTypedTextAtTheBodySize() — the email and password controls and the sign-in button set their text at the body's size.
  *  - getEmailField()               — the email control, for a step that measures it.
  *  - getPasswordField()            — the password control, for a step that measures it.
@@ -579,16 +578,9 @@ export function createContestantLoginPage(page: Page) {
     },
 
     /**
-     * Assert that the sign-in screen's password label is shown inside its field.
+     * Assert that the sign-in screen's email and password field each show their label inside them.
      */
-    async expectPasswordLabelInField(): Promise<void> {
-      await expectLabelInField(page.getByTestId(testIds.shared.account.password.field));
-    },
-
-    /**
-     * Assert that the sign-in screen's email label and password label each fit their field, the password's beside the toggle that shows what was typed.
-     */
-    async expectFieldLabelsFit(): Promise<void> {
+    async expectLabelsInFields(): Promise<void> {
       await expectLabelInField(page.getByTestId(ids.email));
       await expectLabelInField(page.getByTestId(testIds.shared.account.password.field));
     },
