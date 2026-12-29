@@ -4,7 +4,7 @@ import { invitationCodeLogin } from './invitationCodeLogin';
 import { CONTESTANT_GRANTS, readGrants } from './roles';
 import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
 import type { InvitationCodeLoginContext } from './invitationCodeLogin';
-import type { GrantClaim } from './roles';
+import type { GrantClaim, StoredGrantClaim } from './roles';
 
 /**
  * The code-login helper: a code sign-in on the caller's context, then the admission every sign-in goes through.
@@ -15,10 +15,18 @@ import type { GrantClaim } from './roles';
 const CODE = 'ABCD-EFGH-JKLM';
 const PASSWORD = 'correct horse battery staple';
 
-const ENTITY_EDITOR: GrantClaim = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'editor' };
+const ENTITY_EDITOR: GrantClaim = { scope: 'entity', targetType: 'candidate', targetId: 'cand-1', role: 'editor' };
+
+/** The same grants as a token states them. */
+const STORED_ENTITY_EDITOR: StoredGrantClaim = {
+  scope: 'entity',
+  target_type: 'candidate',
+  target_id: 'cand-1',
+  role: 'editor'
+};
 
 /** A well-formed access token carrying the given grant claims. Its signature is meaningless: nothing here verifies one. */
-function accessTokenFor(grants: Array<GrantClaim>): string {
+function accessTokenFor(grants: Array<StoredGrantClaim>): string {
   return `header.${btoa(JSON.stringify({ grants }))}.signature`;
 }
 
@@ -32,13 +40,13 @@ function accessTokenFor(grants: Array<GrantClaim>): string {
  */
 function contextWith({
   signIn = 'establishes a session',
-  grantsBefore = [ENTITY_EDITOR],
+  grantsBefore = [STORED_ENTITY_EDITOR],
   grantsAfterRefresh = grantsBefore,
   claim = { claimed: [], skipped: [] }
 }: {
   signIn?: 'establishes a session' | 'refuses' | 'throws';
-  grantsBefore?: Array<GrantClaim>;
-  grantsAfterRefresh?: Array<GrantClaim>;
+  grantsBefore?: Array<StoredGrantClaim>;
+  grantsAfterRefresh?: Array<StoredGrantClaim>;
   claim?: InvitationClaimResult;
 } = {}): { context: InvitationCodeLoginContext; calls: Array<string>; signInArguments: Array<unknown> } {
   const calls = new Array<string>();
@@ -108,7 +116,7 @@ describe('invitationCodeLogin', () => {
     expect(calls).toEqual(['signInWithInvitationCode', 'claimInvitations', 'getSession']);
     expect(outcome).toEqual({
       ok: true,
-      session: { access_token: accessTokenFor([ENTITY_EDITOR]) },
+      session: { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) },
       user: { id: 'user-1' },
       claim
     });
@@ -116,7 +124,7 @@ describe('invitationCodeLogin', () => {
 
   it('admits a user whose grant reaches the token only through the refresh after the claim', async () => {
     const claim: InvitationClaimResult = { claimed: [ENTITY_EDITOR], skipped: [] };
-    const { context, calls } = contextWith({ grantsBefore: [], grantsAfterRefresh: [ENTITY_EDITOR], claim });
+    const { context, calls } = contextWith({ grantsBefore: [], grantsAfterRefresh: [STORED_ENTITY_EDITOR], claim });
 
     expect((await login(context)).ok).toBe(true);
     expect(calls).toEqual(['signInWithInvitationCode', 'claimInvitations', 'refreshSession', 'getSession']);

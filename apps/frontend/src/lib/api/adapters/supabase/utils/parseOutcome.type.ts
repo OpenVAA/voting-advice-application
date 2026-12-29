@@ -1,3 +1,5 @@
+import type { ParseIssue } from '#lib/api/base/parseIssue.type.ts';
+
 /**
  * Where a JSONB value came from, carried into the parse-failure record so the report names the read rather than just its shape.
  *
@@ -10,18 +12,6 @@ export type ParseSource = {
   column: string;
   /** The id of the row the value belongs to, when the read has one to hand. */
   id?: string | null;
-};
-
-/**
- * One zod issue, reduced to what is safe to log: the dotted path, and — for an `unrecognized_keys` issue, whose path names the CONTAINING object rather than the offending key — the key names.
- *
- * The offending VALUE is never carried. `keys` is needed because zod reports an unrecognised TOP-LEVEL key at the empty path, so the path names no member and only `keys` identifies what was refused.
- */
-export type ParseIssue = {
-  /** The dotted path zod reported, `''` for an issue at the root. */
-  path: string;
-  /** Present only for `unrecognized_keys`: the keys zod refused. An array, because zod batches every unrecognised key of one object into a single issue. */
-  keys?: Array<string>;
 };
 
 /**

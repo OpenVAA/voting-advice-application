@@ -10,6 +10,7 @@ import type { Id } from '@openvaa/core';
 import type { Colors } from '@openvaa/data';
 import type {
   CandidateEditableProps,
+  DataWriter,
   EditableEntityColor,
   EditableEntityProperty,
   EditablePropsOf,
@@ -21,7 +22,6 @@ import type {
   SetPropertiesOptions,
   UpdateEntityPropertiesResult
 } from '#lib/api/base/dataWriter.type.ts';
-import type { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 import type { PersistedState } from '../utils/persistedState.svelte';
 import type {
   EntityUserDataState,
@@ -77,7 +77,7 @@ const NAME_PROPERTIES = [
 class EntityUserDataStateImpl implements EntityUserDataState {
   #answersLocked: () => boolean;
   // A getter, not an instance: the store builds a writer for each backend call and holds none between them.
-  #dataWriter: () => UniversalDataWriter;
+  #dataWriter: () => DataWriter;
   #locale: () => string;
   #questionIds: () => ReadonlySet<Id> | undefined;
   #reloadQuestions: (() => Promise<void>) | undefined;

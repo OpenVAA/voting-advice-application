@@ -3,41 +3,11 @@ import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { isRefusal } from '../utils/refusalCodes';
 import { userAgent } from '../utils/userAgent';
-import type { SupportTicketCategory, SupportTicketContext } from '@openvaa/app-shared';
-import type { EntityType } from '@openvaa/data';
+import type { SupportTicketContext } from '@openvaa/app-shared';
 import type { Json } from '@openvaa/supabase-types';
 import type { z } from 'zod';
+import type { FileTicketInput, FileTicketOutcome, SupportWriter } from '#lib/api/base/supportWriter.type.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
-
-/**
- * What filing a ticket resolves to: `filed` with the reference the reporter is shown; `throttled` when the caller or the project is past its limit (OV107); `archived` when the project is archived or unknown (OV105); `invalid` for an argument or context the database refused (22023); `timeout` when the call was aborted at its deadline; `failure` otherwise.
- */
-export type FileTicketOutcome =
-  | { type: 'filed'; reference: string }
-  | { type: 'throttled' }
-  | { type: 'archived' }
-  | { type: 'invalid' }
-  | { type: 'timeout' }
-  | { type: 'failure' };
-
-/** One ticket as the support form files it. */
-export interface FileTicketInput {
-  /** The token of this request: a retry with the same token files at most one ticket. */
-  clientToken: string;
-  category: SupportTicketCategory;
-  message: string;
-  /** The address the reporter typed for a reply; absent for none. */
-  replyEmail?: string;
-  /** The entity the ticket is about; the database keeps it only for its own editor. */
-  entity?: { type: EntityType; id: string };
-  context: SupportTicketContext;
-  /** The value of the form's hidden trap field. */
-  trap: string;
-  /** The milliseconds since the draft was begun. */
-  fillMs: number;
-  /** The milliseconds after which the call is aborted. */
-  timeoutMs: number;
-}
 
 /** The event name of a filing that did not answer a reference. A constant, so a sink keys on it; the code goes in the attributes and nothing the reporter typed does. */
 const FILE_FAILURE_MESSAGE = 'A support ticket was not filed.';
@@ -50,7 +20,7 @@ const MAX_FILL_MS = 2_147_483_647;
  *
  * It calls `public.file_support_ticket`, the only function that creates a row of `public.support_tickets`, as whoever is signed in or as anon. It never throws: every outcome is a {@link FileTicketOutcome}, and nothing the reporter typed is logged.
  */
-export class SupabaseSupportWriter extends supabaseAdapterMixin(UniversalAdapter) {
+export class SupabaseSupportWriter extends supabaseAdapterMixin(UniversalAdapter) implements SupportWriter {
   /**
    * @param config - This request's own client, its `fetch` and the project it files in.
    *
@@ -60,11 +30,7 @@ export class SupabaseSupportWriter extends supabaseAdapterMixin(UniversalAdapter
     super(config);
   }
 
-  /**
-   * File one ticket in the adapter's project. A context refused with 22023 that carried `client_errors` is sent once more without them, with the same client token: the refused call wrote nothing, so the token is still free.
-   * @param input - The ticket.
-   * @returns The outcome; never throws.
-   */
+  // A context refused with 22023 that carried `client_errors` is sent once more without them, with the same client token: the refused call wrote nothing, so the token is still free.
   async fileTicket(input: FileTicketInput): Promise<FileTicketOutcome> {
     const outcome = await this.#file(input, input.context);
     if (outcome.type !== 'invalid' || input.context.client_errors === undefined) return outcome;

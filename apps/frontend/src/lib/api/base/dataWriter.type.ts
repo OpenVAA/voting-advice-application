@@ -121,7 +121,7 @@ export interface DataWriter {
   isSessionGone: () => Promise<boolean>;
   /**
    * Read the signed-in user's grants that reach the project this adapter serves: a project grant on it, an entity grant on one of its entities, any global grant and an account grant on its account, whatever the role. The app-entry gates decide on these, because the session's token lists the user's grants in every project and does not say which project an account or an entity belongs to. It decides no authority: the database's policies do.
-   * @returns A `Promise` resolving to the grants, in the shape of the token's `grants` claim. A user with no such grant resolves to an empty array.
+   * @returns A `Promise` resolving to the grants, under the app's names, as the app reads those of the token. A user with no such grant resolves to an empty array.
    * @throws An error if the grants cannot be read. A failed read is never reported as an empty list.
    */
   getProjectGrants: () => DWReturnType<Array<GrantClaim>>;
@@ -347,16 +347,6 @@ export type SignOutOrigin = 'here' | 'elsewhere';
 export type InvitationCodeStatus = 'valid' | 'used' | 'unknown';
 
 /**
- * One grant an invitation promised, in the column names of the database’s `grants` table.
- */
-export type ClaimedInvitation = {
-  scope: string;
-  target_type: string | null;
-  target_id: string | null;
-  role: string;
-};
-
-/**
  * Why a promised grant was not written: the candidate already has another editor, the target is not in the project, or `other` for a reason the database gives that this application does not know.
  */
 export type InvitationSkipReason = 'candidate_has_editor' | 'target_not_in_project' | 'other';
@@ -364,7 +354,7 @@ export type InvitationSkipReason = 'candidate_has_editor' | 'target_not_in_proje
 /**
  * One promised grant that was not written. Its invitation stays open, so it is reported again by every later claim.
  */
-export type SkippedInvitation = ClaimedInvitation & {
+export type SkippedInvitation = GrantClaim & {
   reason: InvitationSkipReason;
 };
 
@@ -375,7 +365,7 @@ export type InvitationClaimResult = {
   /**
    * The grants this claim wrote. Empty when the user had no open invitation.
    */
-  claimed: Array<ClaimedInvitation>;
+  claimed: Array<GrantClaim>;
   /**
    * The promises this claim left open.
    */

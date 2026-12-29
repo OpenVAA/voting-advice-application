@@ -68,12 +68,12 @@ import type {
   GetNominationsOptions,
   GetQuestionsOptions
 } from '#lib/api/base/getDataOptions.type.ts';
+import type { ParseIssue } from '#lib/api/base/parseIssue.type.ts';
 import type { AppCustomization } from '#lib/contexts/app/index.ts';
 import type { StoredProjectLocales } from '#lib/i18n/projectLocales.ts';
 import type { ContrastBackgrounds } from '#lib/utils/color/ensureColors.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
-import type { ParseIssue } from '../utils/parseOutcome.type';
 import type {
   GetQuestionsPayload,
   InternalFlatNomination,
@@ -255,11 +255,6 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   // READERS
   /////////////////////////////////////////////////////////////////////
 
-  /**
-   * The project's locale columns, `projects.default_locale` and `projects.locales`, as stored, or `null` when the database holds no row for the project.
-   * A method of the Supabase provider alone, not of the `DataProvider` interface: the value is two settings read by the server's locale memo, not a data collection.
-   * @throws When the RPC fails or answers something of another shape.
-   */
   async getProjectLocaleSettings(): Promise<StoredProjectLocales | null> {
     const { data, error } = await this.supabase.rpc('project_locale_settings', { p_project_id: this.projectId });
     if (error) throw new Error(`getProjectLocaleSettings: ${error.message}`);
@@ -267,14 +262,6 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     return parseRpcAnswer(ProjectLocaleSettingsSchema, data, 'project_locale_settings');
   }
 
-  /**
-   * The analytics settings this provider's project stores, as `get_public_app_settings` answers them and validated by `StoredSettingsSchema` with the same parse a closed project's settings get. A member the project does not store is absent, and a refused member leaves the settings `{}`, so the deployment's values apply, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}).
-   * A method of the Supabase provider alone, read by the server's analytics memo.
-   *
-   * A refusal is not reported here: the memo reads each project once a minute for the life of the process, so it reports the returned `issues` itself, once for each change.
-   * @returns The settings, and the issues of what the parse refused, empty when nothing was.
-   * @throws When the RPC fails or answers something that is not an object.
-   */
   async getPublicAnalyticsSettings(): Promise<{
     settings: NonNullable<StoredSettings['analytics']>;
     issues: Array<ParseIssue>;

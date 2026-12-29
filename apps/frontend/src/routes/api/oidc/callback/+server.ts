@@ -226,7 +226,7 @@ async function signInThroughIdentityCallback({
     supabase: locals.supabase,
     serverSecret,
     idToken,
-    projectId: dataProvider.projectId,
+    projectId,
     ...asked
   });
   if (!outcome.ok) return failed(outcome.error, outcome.cause);

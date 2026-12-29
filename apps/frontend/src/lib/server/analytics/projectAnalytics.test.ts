@@ -14,8 +14,8 @@ import {
   projectAnalytics
 } from './projectAnalytics';
 import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
+import type { ParseIssue } from '#lib/api/base/parseIssue.type.ts';
 import type * as DataProviderModule from '#lib/api/dataProvider.ts';
-import type { ParseIssue } from '#lib/api/dataProvider.ts';
 
 // The server's own memo reads through a provider built here; the factories are replaced so a case can see which project the provider was built for.
 const { createDataProvider, getPublicAnalyticsSettings } = vi.hoisted(() => ({

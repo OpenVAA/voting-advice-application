@@ -10,7 +10,7 @@ This directory contains the Data API implementation for the OpenVAA frontend, in
 - Data writers for authenticated data operations
 - The Supabase adapter, in `adapters/supabase/`, for all data access
 
-The modules at the root of this directory -- `dataProvider.ts`, `dataWriter.ts`, `adminWriter.ts`, `feedbackWriter.ts` and `supportWriter.ts` -- are the only supported way in. Each exports a FACTORY (`createDataProvider`, `createDataWriter`, `createAdminWriter`, `createAccountAdminWriter`, `createFeedbackWriter`, `createSupportWriter`) that takes a named `AdapterSource` and returns a fresh adapter for ONE request. There is no module-scope adapter instance to reach for.
+The modules at the root of this directory -- `dataProvider.ts`, `dataWriter.ts`, `adminWriter.ts`, `feedbackWriter.ts` and `supportWriter.ts` -- are the only supported way in. Each exports a FACTORY (`createDataProvider`, `createDataWriter`, `createAdminWriter`, `createAccountAdminWriter`, `createFeedbackWriter`, `createSupportWriter`) that takes a named `AdapterSource` and returns a fresh adapter for ONE request, typed as the interface under `base/` it implements: a caller sees the methods, never the Supabase class. What a caller needs beyond them is a new method of the interface. There is no module-scope adapter instance to reach for.
 
 See the documentation for detailed information on how the Data API works and how to use it.
 

@@ -1,4 +1,5 @@
 import type { FeedbackWriter } from '#lib/api/base/feedbackWriter.type.ts';
+import type { FileTicketInput, FileTicketOutcome } from '#lib/api/base/supportWriter.type.ts';
 import type { SupportOpenInput } from '#lib/support/supportOpenInput.ts';
 import type { ComponentContext } from '../component';
 import type { DataContext } from '../data';
@@ -81,6 +82,10 @@ export type AppContext = ComponentContext &
      * Send feedback using the `FeedbackWriter` api.
      */
     sendFeedback: FeedbackWriter['postFeedback'];
+    /**
+     * File a support ticket using the `SupportWriter` api, in the project named: a request is retried in the project it was begun in, and an error page's data names none.
+     */
+    fileSupportTicket: (projectId: string, input: FileTicketInput) => Promise<FileTicketOutcome>;
     /**
      * Start the countdown for the feedback popup, after which it will be shown on next page load. This will do nothing, if the user has already given their feedback.
      * @param delay - The delay in seconds.

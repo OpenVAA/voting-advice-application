@@ -9,6 +9,7 @@ import { mapRow } from '../utils/mapRow';
 import type { LogRecord } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { StoredGrantClaim } from '#lib/auth/roles.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
 // Mock the public environment record before any imports that depend on it
@@ -2925,8 +2926,18 @@ describe('SupabaseDataWriter', () => {
     });
 
     describe('getProjectGrants', () => {
-      const projectAdmin = { scope: 'project', target_type: null, target_id: PROJECT_ID, role: 'admin' };
-      const candidateEditor = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'editor' };
+      const projectAdmin: StoredGrantClaim = {
+        scope: 'project',
+        target_type: null,
+        target_id: PROJECT_ID,
+        role: 'admin'
+      };
+      const candidateEditor: StoredGrantClaim = {
+        scope: 'entity',
+        target_type: 'candidate',
+        target_id: 'cand-1',
+        role: 'editor'
+      };
 
       it('names this adapter project and passes nothing else', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: [], error: null });
@@ -2940,13 +2951,16 @@ describe('SupabaseDataWriter', () => {
         expect(args.p_project_id).toBe(PROJECT_ID);
       });
 
-      it('answers the grants the database names, and drops an entry that is not a grant', async () => {
+      it('answers the grants the database names, renamed, and drops an entry that is not a grant', async () => {
         mockSupabase.rpc.mockResolvedValue({
           data: [projectAdmin, null, { role: 'admin' }, candidateEditor],
           error: null
         });
 
-        expect(await writer.getProjectGrants()).toStrictEqual([projectAdmin, candidateEditor]);
+        expect(await writer.getProjectGrants()).toStrictEqual([
+          { scope: 'project', targetType: null, targetId: PROJECT_ID, role: 'admin' },
+          { scope: 'entity', targetType: 'candidate', targetId: 'cand-1', role: 'editor' }
+        ]);
       });
 
       it('answers no grant for an answer that is not a list', async () => {
@@ -2968,8 +2982,18 @@ describe('SupabaseDataWriter', () => {
     });
 
     describe('claimInvitations', () => {
-      const claimed = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'editor' };
-      const skipped = { scope: 'entity', target_type: 'candidate', target_id: 'cand-2', role: 'editor' };
+      const claimed: StoredGrantClaim = {
+        scope: 'entity',
+        target_type: 'candidate',
+        target_id: 'cand-1',
+        role: 'editor'
+      };
+      const skipped: StoredGrantClaim = {
+        scope: 'entity',
+        target_type: 'candidate',
+        target_id: 'cand-2',
+        role: 'editor'
+      };
 
       it('names this adapter project and passes nothing else', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: { claimed: [], skipped: [] }, error: null });
@@ -2986,13 +3010,24 @@ describe('SupabaseDataWriter', () => {
 
       it('narrows the answer to the grants written and the promises left open', async () => {
         mockSupabase.rpc.mockResolvedValue({
-          data: { claimed: [claimed], skipped: [{ ...skipped, reason: 'candidate_has_editor' }] },
+          data: {
+            claimed: [claimed],
+            skipped: [{ ...skipped, reason: 'candidate_has_editor' }]
+          },
           error: null
         });
 
         expect(await writer.claimInvitations()).toStrictEqual({
-          claimed: [claimed],
-          skipped: [{ ...skipped, reason: 'candidate_has_editor' }]
+          claimed: [{ scope: 'entity', targetType: 'candidate', targetId: 'cand-1', role: 'editor' }],
+          skipped: [
+            {
+              scope: 'entity',
+              targetType: 'candidate',
+              targetId: 'cand-2',
+              role: 'editor',
+              reason: 'candidate_has_editor'
+            }
+          ]
         });
       });
 

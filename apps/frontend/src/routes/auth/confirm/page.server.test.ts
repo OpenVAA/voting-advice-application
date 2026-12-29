@@ -19,6 +19,7 @@ import { COOKIE } from '#lib/cookies/index.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { actions, load } from './+page.server';
 import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
+import type { GrantClaim, StoredGrantClaim } from '#lib/auth/roles.ts';
 
 const writerMocks = vi.hoisted(() => ({ createDataWriter: vi.fn() }));
 /** The deployment's project resolution, `single` unless a case sets host mode. */
@@ -40,7 +41,7 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
 
 const LOCALE = 'fi';
 
-const projectGrant = { scope: 'project', target_type: null, target_id: 'project-1', role: 'editor' };
+const projectGrant: GrantClaim = { scope: 'project', targetType: null, targetId: 'project-1', role: 'editor' };
 
 /** What a claim answers for a user who has a password and no open invitation. */
 const NOTHING_CLAIMED: InvitationClaimResult = { claimed: [], skipped: [] };
@@ -52,7 +53,7 @@ const SESSION = { access_token: 'access-1' };
  * A session the request's cookies hold, whose access token claims the given grants.
  * @param grants - The token's `grants` claim.
  */
-function heldSessionWith(grants: Array<Record<string, unknown>>): { access_token: string; refresh_token: string } {
+function heldSessionWith(grants: Array<StoredGrantClaim>): { access_token: string; refresh_token: string } {
   function segment(value: object): string {
     return Buffer.from(JSON.stringify(value)).toString('base64url');
   }
@@ -62,14 +63,19 @@ function heldSessionWith(grants: Array<Record<string, unknown>>): { access_token
   };
 }
 
-const ADMIN_GRANT = { scope: 'project', target_type: null, target_id: 'project-1', role: 'admin' };
-const CANDIDATE_EDITOR_GRANT = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'editor' };
+const ADMIN_GRANT: StoredGrantClaim = { scope: 'project', target_type: null, target_id: 'project-1', role: 'admin' };
+const CANDIDATE_EDITOR_GRANT: StoredGrantClaim = {
+  scope: 'entity',
+  target_type: 'candidate',
+  target_id: 'cand-1',
+  role: 'editor'
+};
 
 /** The claim of each request built in a test, keyed by that request's locals. */
 const claimsByLocals = new WeakMap<object, () => Promise<InvitationClaimResult>>();
 
 /** The read of the grants that reach the project, of each request built in a test, keyed by that request's locals. */
-const projectGrantsByLocals = new WeakMap<object, () => Promise<Array<Record<string, unknown>>>>();
+const projectGrantsByLocals = new WeakMap<object, () => Promise<Array<GrantClaim>>>();
 
 /** How the sign-out of a held session ends: it works, it answers `{ error }`, or it rejects. */
 type SignOutOutcome = 'works' | 'answers { error }' | 'rejects';
@@ -101,7 +107,7 @@ function requestWith({
   verifyError?: { message: string; status?: number; code?: string } | null;
   signOut?: SignOutOutcome;
   sessionLeftAfterFailure?: boolean;
-  projectGrants?: Array<Record<string, unknown>> | Error;
+  projectGrants?: Array<GrantClaim> | Error;
   /** Whether the request has no project, as on the central host before one is named. */
   projectless?: boolean;
 } = {}) {
@@ -508,7 +514,7 @@ describe('the confirm page in a browser that is signed in', () => {
   it('leads Cancel of an administrator to the central host where the Admin App is served there', async () => {
     resolution.current = { mode: 'host', deploymentHosts: new Set(['admin.zone.example']) };
     const project = '00000000-0000-4000-8000-00000000000a';
-    async function cancelRouteFor(grants: Array<Record<string, unknown>>) {
+    async function cancelRouteFor(grants: Array<StoredGrantClaim>) {
       const { locals } = requestWith({ heldSession: heldSessionWith(grants) });
       locals.projectId = project;
       const url = new URL('https://t1.zone.example/auth/confirm?token_hash=hash-1&type=magiclink');
@@ -534,12 +540,12 @@ describe('the confirm page in a browser that is signed in', () => {
     expect(writerMocks.createDataWriter).not.toHaveBeenCalled();
   });
 
-  it.each([
+  it.each<[string, Array<StoredGrantClaim>, Array<GrantClaim>, string]>([
     ['an admin of another project only', [ADMIN_GRANT], [], APP_ROOT],
     [
       'an admin here who edits a candidate of another project only',
       [ADMIN_GRANT, CANDIDATE_EDITOR_GRANT],
-      [ADMIN_GRANT],
+      [{ scope: 'project', targetType: null, targetId: 'project-1', role: 'admin' }],
       ADMIN_ROOT
     ]
   ])('leads Cancel by the grants that reach this project for %s', async (_kind, grants, projectGrants, home) => {

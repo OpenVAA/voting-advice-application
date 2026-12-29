@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { parseGrantClaims, passwordLogin, readSessionGrants } from '#lib/auth/index.ts';
+import { passwordLogin, readSessionGrants } from '#lib/auth/index.ts';
 import { localizeHref, prefixedHref } from '#lib/i18n/routing.ts';
 import { buildRoute, safeRedirectTarget } from '#lib/routes/index.ts';
 import { invitationClaimOf } from '#lib/server/auth/invitationClaim.ts';
@@ -113,7 +113,7 @@ function projectlessAdmission({
   return {
     claimInvitations: async () => {
       const result = await claim.claimInvitations();
-      claimed = parseGrantClaims(result.claimed);
+      claimed = result.claimed;
       return result;
     },
     getProjectGrants: async () => {

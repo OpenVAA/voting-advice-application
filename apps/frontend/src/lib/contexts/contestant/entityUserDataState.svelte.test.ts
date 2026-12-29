@@ -11,6 +11,7 @@ import {
 import { localStorageState } from '../utils/persistedState.svelte';
 import type {
   CandidateEditableProps,
+  DataWriter,
   EntityUserData,
   LocalizedAnswers,
   LocalizedCandidateData,
@@ -23,7 +24,6 @@ import type {
   SetAnswersResult,
   UpdateEntityPropertiesResult
 } from '#lib/api/base/dataWriter.type.ts';
-import type { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 import type { EntityUserDataState } from './entityUserDataState.type';
 
 // The store reaches its writer through the getter it is constructed with — here a fake, so no browser guard is crossed — but `localStorageWritable` only persists when `browser` is `true`.
@@ -105,7 +105,7 @@ function makeImage(): ImageWithFile {
 }
 
 /**
- * A minimal fake `UniversalDataWriter` exposing only the methods the store calls.
+ * A minimal fake `DataWriter` exposing only the methods the store calls.
  * Both fakes MUST mimic the real adapter return SHAPES, because those shapes are what the store has to reconcile:
  * - `updateAnswers` returns the saved result holding the bare merged answers map (the `upsert_answers` RPC answers just the answers — NOT a candidate) and the row's new version, or `unverified` with the version alone when the write succeeded but its read-back could not be validated, or `changed`; the fake's declared return is widened to match, so a case cannot inject a shape the adapter cannot produce.
  * - `updateEntityProperties` returns the saved result holding ONLY the properties it was given — NOT a full entity — and the row's new version. A fake that returned a full entity (with `id`) would hide a store that drops `id` by replacing the entity wholesale with this partial object.
@@ -182,7 +182,7 @@ function makeFakeWriter() {
     updateAnswers,
     updateEntityProperties,
     getEntityUserData
-  } as unknown as UniversalDataWriter;
+  } as unknown as DataWriter;
   return { writer, updateAnswers, updateEntityProperties, getEntityUserData };
 }
 

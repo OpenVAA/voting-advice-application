@@ -6,6 +6,7 @@ import type {
   SupabaseAdapterConfig,
   SupabaseDatabase
 } from './adapters/supabase/supabaseAdapter.type';
+import type { DataProvider } from './base/dataProvider.type';
 
 // Routes may not import `#lib/supabase/universal` (the adapter-boundary lint rule bans it outside its allowlist), so the root `+layout.server.ts` and `+layout.ts` reach the cookie prefix and the universal client factory through these re-exports.
 export type { UniversalCookie } from '#lib/supabase/universal.ts';
@@ -17,9 +18,8 @@ export { createSupabaseAnonClient } from '#lib/supabase/anon.ts';
 // The server's host memo asks which project a host serves through this re-export for the same reason, since `.rpc` is called only inside the adapter tree.
 export { readProjectForHost } from './adapters/supabase/utils/projectForHost';
 
-// The server's analytics memo reports the settings refusals the provider's public analytics read answers, once for each change, through these re-exports for the same reason.
+// The server's analytics memo reports the settings refusals the provider's public analytics read answers, once for each change, through this re-export for the same reason.
 export { reportPublicAnalyticsRefusal } from './adapters/supabase/dataProvider/supabaseDataProvider';
-export type { ParseIssue } from './adapters/supabase/utils/parseOutcome.type';
 
 // The admin job features reach the job client through this re-export for the same reason. `grep -rn 'createSupabaseJobClient'` lists every site that runs under a token of its own rather than the request's session.
 export { createSupabaseJobClient } from '#lib/supabase/job.ts';
@@ -107,6 +107,6 @@ export function resolveAdapterConfig(source: DataWriterSource): DataWriterConfig
  * @param source - Where this request's client comes from.
  * @returns A provider nothing else holds a reference to.
  */
-export function createDataProvider(source: AdapterSource): SupabaseDataProvider {
+export function createDataProvider(source: AdapterSource): DataProvider {
   return new SupabaseDataProvider(resolveAdapterConfig(source));
 }

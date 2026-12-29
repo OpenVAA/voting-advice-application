@@ -18,7 +18,7 @@ vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter: mocks.createDataWri
 vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider: vi.fn() }));
 
 const { POST } = await import('./+server');
-const { getDefaultLocale, locales } = await import('#lib/i18n/init.ts');
+const { locales } = await import('#lib/i18n/init.ts');
 const { inProject } = await import('#lib/server/i18n/requestScope.testUtils.ts');
 
 /** Post to the endpoint and answer the locales it handed the registration, which the stubbed registration echoes as its body. */
@@ -43,8 +43,7 @@ beforeEach(() => {
     })
   );
   mocks.createDataWriter.mockReset();
-  // The writer takes the request's default locale when it is built, as the Supabase adapter does.
-  mocks.createDataWriter.mockImplementation(() => ({ defaultLocale: getDefaultLocale() }));
+  mocks.createDataWriter.mockReturnValue({});
 });
 
 describe('the identity-provider registration endpoint', () => {

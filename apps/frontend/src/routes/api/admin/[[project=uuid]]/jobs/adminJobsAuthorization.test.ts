@@ -1,6 +1,7 @@
 import { configureLogger, log } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from './active/+server';
+import type { StoredGrantClaim } from '#lib/auth/index.ts';
 
 /**
  * The `/api/admin/[[project=uuid]]/jobs/**` authorization gate, exercised END TO END through a real endpoint.
@@ -30,9 +31,7 @@ for (const method of ['select', 'in', 'eq', 'not', 'order', 'limit'] as const)
   jobsTable[method].mockReturnValue(jobsTable);
 
 /** A well-formed, unexpired access token carrying whatever grants it is given. Its signature is meaningless — that is the whole point. */
-function accessTokenFor(
-  grants: Array<{ scope: string; target_type: string | null; target_id: string | null; role: string }>
-): string {
+function accessTokenFor(grants: Array<StoredGrantClaim>): string {
   return `header.${btoa(JSON.stringify({ grants }))}.signature`;
 }
 

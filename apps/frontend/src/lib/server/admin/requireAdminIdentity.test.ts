@@ -56,7 +56,7 @@ function accessTokenFor(shapes: ReadonlyArray<GrantShape>): string {
     JSON.stringify({
       grants: shapes.map((shape) => ({
         scope: shape.scope,
-        target_type: shape.scope === 'entity' ? (shape.target_type ?? 'candidate') : null,
+        target_type: shape.scope === 'entity' ? (shape.targetType ?? 'candidate') : null,
         target_id: shape.scope === 'global' ? null : 'proj-1',
         role: shape.role
       }))
@@ -261,7 +261,7 @@ describe('requireAdminIdentity — the one decision, in its three shapes', () =>
   });
 
   // The coarse role tests the admin shapes first, so an administrator who also edits an entity is still read as one. The entity grant comes first in each token, so the verdict cannot follow from the order of the claims.
-  it.each(CONTESTANT_GRANTS.map((shape) => [shape.target_type, shape] as const))(
+  it.each(CONTESTANT_GRANTS.map((shape) => [shape.targetType, shape] as const))(
     'yields the allowed verdict for a verified admin who also holds an editor grant on a %s',
     async (_targetType, entityEditor) => {
       const verdict = await requireAdminIdentity({

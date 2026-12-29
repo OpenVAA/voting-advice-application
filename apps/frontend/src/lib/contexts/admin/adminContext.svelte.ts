@@ -80,6 +80,7 @@ export class AdminContextProvider implements AdminContext {
   readonly setPageVisible!: AppContext['setPageVisible'];
   readonly analyticsPolicy!: AppContext['analyticsPolicy'];
   readonly sendFeedback!: AppContext['sendFeedback'];
+  readonly fileSupportTicket!: AppContext['fileSupportTicket'];
   readonly setDataConsent!: AppContext['setDataConsent'];
   readonly setFeedbackStatus!: AppContext['setFeedbackStatus'];
   readonly setSurveyStatus!: AppContext['setSurveyStatus'];
