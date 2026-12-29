@@ -1,7 +1,7 @@
 <!--
 @component The review of what a language model wrote: each question's drafts in one language, as plain text, with a button to approve them and one to discard them.
 
-Each button runs the Command `reviewAiDrafts`, and the page's load is rerun after it.
+Each button runs the Command `reviewAiDrafts` for the drafts as they are shown, and the page's load is rerun after it. When the question has changed since, nothing is approved or discarded, and the status says to read the current drafts. Focus lost with a reviewed draft moves to the heading.
 
 ### Properties
 
@@ -16,6 +16,7 @@ Each button runs the Command `reviewAiDrafts`, and the page's load is rerun afte
 -->
 
 <script lang="ts">
+  import { tick } from 'svelte';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { formatDateTime } from '#lib/admin/utils/formatDateTime.ts';
   import { Button } from '#lib/components/button/index.ts';
@@ -33,14 +34,23 @@ Each button runs the Command `reviewAiDrafts`, and the page's load is rerun afte
 
   const uid = $props.id();
 
+  let heading = $state<HTMLHeadingElement>();
   let pending = $state(false);
-  /** Replaced on every result, so that a repeated outcome shows again after a dismissal. */
+  /** Emptied while a Command runs, so that the live region announces every result, a repeated one included. */
   let outcome = $state<{ tone: 'success' | 'error'; message: TranslationKey }>();
 
-  async function review({ questionId, locale, kind }: AiDraftGroup, decision: AiDraftDecision): Promise<void> {
+  async function review({ questionId, version, locale, kind }: AiDraftGroup, decision: AiDraftDecision): Promise<void> {
     pending = true;
-    const result = await commands.reviewAiDrafts({ questionId, language: locale, kind, decision });
-    if (result.type === 'success') await refreshAll();
+    outcome = undefined;
+    const result = await commands.reviewAiDrafts({
+      questionId,
+      language: locale,
+      kind,
+      expectedVersion: version,
+      decision
+    });
+    const changed = result.type === 'failure' && result.data.type === 'changed';
+    if (result.type === 'success' || changed) await refreshAll();
     pending = false;
     outcome =
       result.type === 'success'
@@ -51,7 +61,12 @@ Each button runs the Command `reviewAiDrafts`, and the page's load is rerun afte
                 ? 'adminApp.languageFeatures.review.discarded'
                 : 'adminApp.languageFeatures.review.approved'
           }
-        : { tone: 'error', message: 'adminApp.languageFeatures.review.failed' };
+        : {
+            tone: 'error',
+            message: changed ? 'adminApp.languageFeatures.review.changed' : 'adminApp.languageFeatures.review.failed'
+          };
+    await tick();
+    if (!document.activeElement || document.activeElement === document.body) heading?.focus();
   }
 
   function generated(time: string | undefined, model: string | undefined): string {
@@ -64,7 +79,8 @@ Each button runs the Command `reviewAiDrafts`, and the page's load is rerun afte
 </script>
 
 <section aria-labelledby="{uid}-title" {...concatClass(restProps, 'gap-md flex w-full flex-col')}>
-  <h2 id="{uid}-title">{t('adminApp.languageFeatures.review.title')}</h2>
+  <!-- bind: keep — heading is a $state single ref, focused when a reviewed draft takes the focus with it -->
+  <h2 id="{uid}-title" tabindex="-1" bind:this={heading}>{t('adminApp.languageFeatures.review.title')}</h2>
   <p>{t('adminApp.languageFeatures.review.description')}</p>
   <StatusBanner
     tone={outcome?.tone ?? 'success'}

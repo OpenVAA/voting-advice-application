@@ -862,6 +862,8 @@ export type SetQuestionLocaleOptions = WithTargetId & {
   /** The locale whose lists are written. */
   locale: string;
   data: { customData: QuestionLocaleCustomData };
+  /** The question's version the lists were read at. A question at another version is not written. Left out, the lists are written whatever the version. */
+  expectedVersion?: string;
 };
 
 export type GetUserEntitiesOptions = {

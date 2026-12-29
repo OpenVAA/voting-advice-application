@@ -67,8 +67,10 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   ] as const;
 
   let selectedQuestionIds = $state<Array<string>>([]);
-  /** The language to condense in: the page's when the tool supports it. */
-  let language = $derived(data.languages.includes(ctx.locale) ? ctx.locale : (data.languages[0] ?? ''));
+  /** The page's language when the tool supports it. */
+  const defaultLanguage = $derived(data.languages.includes(ctx.locale) ? ctx.locale : (data.languages[0] ?? ''));
+  /** The language to condense in. It is derived from the default alone, so a choice outlives a reload of `data`. */
+  let language = $derived(defaultLanguage);
 
   /** The first condition that keeps Generate disabled, as the sentence Generate is described by. */
   const blocker = $derived.by<TranslationKey | undefined>(() => {

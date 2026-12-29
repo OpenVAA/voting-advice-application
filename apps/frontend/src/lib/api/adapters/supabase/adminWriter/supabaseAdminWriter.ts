@@ -251,16 +251,19 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
   async updateQuestionLocale({
     id,
     locale,
-    data: { customData }
-  }: SetQuestionLocaleOptions): Promise<DataApiActionResult> {
+    data: { customData },
+    expectedVersion
+  }: SetQuestionLocaleOptions): Promise<DataApiActionResult | { type: 'changed' }> {
     if (!customData || typeof customData !== 'object')
       throw new Error(`Expected a customData object but got type: ${typeof customData}`);
 
     const { error } = await this.supabase.rpc('merge_question_custom_data_locale', {
       p_question_id: id,
       p_locale: locale,
-      p_patch: customData
+      p_patch: customData,
+      p_expected_version: expectedVersion
     });
+    if (error && isRefusal(error, 'rowChanged')) return { type: 'changed' };
     if (error) throw new Error(`updateQuestionLocale: ${error.message}`);
     return { type: 'success' as const };
   }

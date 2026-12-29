@@ -22,6 +22,7 @@
       "discard": "Kassér",
       "approved": "Teksterne blev godkendt og er nu offentliggjort.",
       "discarded": "Kladderne blev kasseret.",
+      "changed": "Kladderne blev ændret, efter at du åbnede siden. Læs de nuværende kladder, og tag stilling igen.",
       "failed": "Ændringen kunne ikke gemmes. Prøv igen.",
       "generated": "Oprettet {time} med {model}",
       "kind": {

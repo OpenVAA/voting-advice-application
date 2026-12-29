@@ -22,6 +22,7 @@
       "discard": "Rejeter",
       "approved": "Les textes ont été approuvés et sont maintenant publiés.",
       "discarded": "Les brouillons ont été rejetés.",
+      "changed": "Ces brouillons ont changé depuis que vous avez ouvert la page. Lisez les versions actuelles et décidez à nouveau.",
       "failed": "La modification n’a pas pu être enregistrée. Réessayez.",
       "generated": "Généré {time} avec {model}",
       "kind": {

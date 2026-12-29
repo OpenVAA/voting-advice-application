@@ -72,8 +72,13 @@ afterEach(() => {
  * @param languages - The languages the page's load offers.
  */
 function render(languages: Array<string> = ['en', 'fi']): HTMLElement {
+  return renderWith({ data: { languages } });
+}
+
+/** Mount the page with the given props, which may be reactive. */
+function renderWith(props: { data: { languages: Array<string> } }): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
-  const mounted = mount(Page as Component<never>, { target, props: { data: { languages } } as never });
+  const mounted = mount(Page as Component<never>, { target, props: props as never });
   flushSync();
   teardown.push(() => {
     unmount(mounted);
@@ -157,6 +162,22 @@ describe('the argument condensation page', () => {
       questionIds: [],
       language: expect.any(String)
     });
+  });
+
+  it('keeps a chosen language when the page data is loaded again', async () => {
+    const props = $state({ data: { languages: ['en', 'fi'] } });
+    const target = renderWith(props);
+    chooseElection(target);
+    const selector = languageSelector.mock.lastCall![1] as { selected: string };
+    expect(selector.selected).toBe('en');
+    selector.selected = 'fi';
+    props.data = { languages: ['en', 'fi'] };
+    flushSync();
+    runCommand.mockResolvedValueOnce({ type: 'success', data: { type: 'done' } });
+    generate(target).click();
+    await vi.waitFor(() =>
+      expect(runCommand).toHaveBeenLastCalledWith('condenseArguments', expect.objectContaining({ language: 'fi' }))
+    );
   });
 
   it('says that a job is running while one is', () => {

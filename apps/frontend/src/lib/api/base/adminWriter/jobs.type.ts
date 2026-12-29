@@ -10,8 +10,13 @@ import type { JobInfo, JobStatus } from '#lib/server/admin/jobs/jobInfo.type.ts'
 
 /** The jobs a language model does in this writer's project, and what they write. */
 export interface JobAdminWriter {
-  /** Write one locale's lists of a question's locale-keyed custom data (`arguments`, `infoSections`, `terms`), keeping the other locales' lists. */
-  updateQuestionLocale(options: SetQuestionLocaleOptions): Promise<DataApiActionResult>;
+  /**
+   * Write one locale's lists of a question's locale-keyed custom data (`arguments`, `infoSections`, `terms`), keeping the other locales' lists.
+   * @param options - The question, the locale, its lists and the version they were read at, if the write depends on it.
+   * @returns `changed`, with nothing written, when the question is no longer at `expectedVersion`.
+   * @throws For any other refusal or failure.
+   */
+  updateQuestionLocale(options: SetQuestionLocaleOptions): Promise<DataApiActionResult | { type: 'changed' }>;
   /**
    * Start an admin job, as the signed-in admin.
    *

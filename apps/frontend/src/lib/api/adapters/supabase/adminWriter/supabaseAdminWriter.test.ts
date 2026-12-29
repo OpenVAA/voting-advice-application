@@ -254,6 +254,19 @@ describe('SupabaseAdminWriter', () => {
       expect(result).toEqual({ type: 'success' });
     });
 
+    it('names the version the lists were read at, and answers that a newer question has changed', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: 'OV007', message: 'stale' } });
+      const expectedVersion = '2026-01-01T00:00:00.123456+00:00';
+
+      await expect(
+        writer.updateQuestionLocale({ id: 'q1', locale: 'fi', data: { customData: { terms: [] } }, expectedVersion })
+      ).resolves.toEqual({ type: 'changed' });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith(
+        'merge_question_custom_data_locale',
+        expect.objectContaining({ p_expected_version: expectedVersion })
+      );
+    });
+
     it('throws on RPC error', async () => {
       mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'RPC failed' } });
 

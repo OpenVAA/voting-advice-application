@@ -1,7 +1,8 @@
+import { AI_WRITTEN_LISTS } from '@openvaa/app-shared';
 import { QUESTION_INFO_OPERATION } from '@openvaa/question-info';
 import { z } from 'zod';
 import { NOT_PREVIEWED } from './notPreviewed';
-import { IdSchema } from '../schemas';
+import { IdSchema, VersionSchema } from '../schemas';
 import type { CommandRegistry } from '../command.type';
 
 const programUse = { tool: false, reason: 'The request stays open for the minutes the job takes.' } as const;
@@ -13,9 +14,6 @@ const JobSchema = z.strictObject({
   /** The language the texts are written in. */
   language: z.string().min(1)
 });
-
-/** The lists of a question's custom data a language model may write. */
-export const AI_DRAFT_KINDS = ['arguments', 'infoSections', 'terms'] as const;
 
 /** The Commands on the jobs a language model does and on the drafts they write. */
 export const JOB_COMMANDS = {
@@ -49,7 +47,9 @@ export const JOB_COMMANDS = {
       questionId: IdSchema,
       /** The language the texts are in. */
       language: z.string().min(1),
-      kind: z.enum(AI_DRAFT_KINDS),
+      kind: z.enum(AI_WRITTEN_LISTS),
+      /** The question's version the texts were read at. */
+      expectedVersion: VersionSchema,
       decision: z.enum(['approve', 'discard'])
     }),
     effect: 'change',

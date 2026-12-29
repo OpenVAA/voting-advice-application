@@ -110,13 +110,21 @@ describe('reviewAiDrafts', () => {
     content: 'c',
     ai: { model: 'm', generatedAt: '2026-01-01T00:00:00.000Z', approved: false }
   };
-  const REVIEW = { questionId: ELECTION, language: 'fi', kind: 'infoSections', decision: 'approve' };
+  const APPROVED = { ...DRAFT, ai: { ...DRAFT.ai, approved: true } };
+  const VERSION = '2026-01-01T00:00:00.123456+00:00';
+  const REVIEW = {
+    questionId: ELECTION,
+    language: 'fi',
+    kind: 'infoSections',
+    expectedVersion: VERSION,
+    decision: 'approve'
+  };
 
-  function reviewWriter(save: 'success' | 'failure') {
+  function reviewWriter(save: 'success' | 'changed' | 'failure', stored: Array<object> = [DRAFT]) {
     return {
       listQuestionInterchangeRows: async () => ({
         type: 'success',
-        questions: [{ id: ELECTION, name: {}, custom_data: { infoSections: { fi: [DRAFT] } } }]
+        questions: [{ id: ELECTION, name: {}, updated_at: VERSION, custom_data: { infoSections: { fi: stored } } }]
       }),
       updateQuestionLocale: vi.fn(async () => ({ type: save }))
     };
@@ -131,15 +139,38 @@ describe('reviewAiDrafts', () => {
     expect(reviewed.updateQuestionLocale).toHaveBeenCalledWith({
       id: ELECTION,
       locale: 'fi',
-      data: { customData: { infoSections: [{ ...DRAFT, ai: { ...DRAFT.ai, approved: true } }] } }
+      data: { customData: { infoSections: [APPROVED] } },
+      expectedVersion: VERSION
     });
   });
 
-  it('answers a failed save with a 500 and refuses an unknown kind or decision', async () => {
+  it.each([
+    ['the question changed after the page was loaded', { expectedVersion: '2025-12-31T00:00:00+00:00' }, [DRAFT]],
+    ['the drafts were discarded already', {}, []],
+    ['the drafts were approved already', {}, [APPROVED]]
+  ])('answers a 409 and writes nothing when %s', async (_, change, stored) => {
+    const writer = reviewWriter('success', stored);
+    expect(await runTestCommand('reviewAiDrafts', { ...REVIEW, ...change }, { writer })).toMatchObject({
+      type: 'failure',
+      status: 409,
+      data: { type: 'changed' }
+    });
+    expect(writer.updateQuestionLocale).not.toHaveBeenCalled();
+  });
+
+  it('answers a 409 when the question changes before the save', async () => {
+    expect(await runTestCommand('reviewAiDrafts', REVIEW, { writer: reviewWriter('changed') })).toMatchObject({
+      status: 409,
+      data: { type: 'changed' }
+    });
+  });
+
+  it('answers a failed save with a 500 and refuses a review of no version and an unknown kind or decision', async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
     const writer = reviewWriter('failure');
     for (const [change, status] of [
       [{}, 500],
+      [{ expectedVersion: undefined }, 400],
       [{ kind: 'info' }, 400],
       [{ decision: 'publish' }, 400]
     ] as const)

@@ -1,14 +1,17 @@
 /** The review of what a language model wrote: an administrator reads each draft and approves or discards it. Until then no reader of the published data gets it. */
 
-import { isAiDraft, isPlainObject } from '@openvaa/app-shared';
-import { AI_DRAFT_KINDS } from '#lib/commands/admin/jobs.ts';
+import { AI_WRITTEN_LISTS, isAiDraft, isPlainObject } from '@openvaa/app-shared';
 import type { AdminWriter } from '#lib/api/base/adminWriter/adminWriter.type.ts';
+import type { JOB_COMMANDS } from '#lib/commands/admin/jobs.ts';
+import type { CommandPayload } from '#lib/commands/command.type.ts';
 
-export type AiDraftKind = (typeof AI_DRAFT_KINDS)[number];
+export type AiDraftKind = (typeof AI_WRITTEN_LISTS)[number];
 
 /** The drafts of one kind a question holds in one locale, as an administrator reads them. */
 export type AiDraftGroup = {
   questionId: string;
+  /** The question's version the drafts were read at, exactly as the database delivered it. */
+  version: string;
   /** The question's name in the reader's locale. */
   questionName: string;
   locale: string;
@@ -21,7 +24,7 @@ export type AiDraftGroup = {
 };
 
 /** What an administrator decides on the drafts of one {@link AiDraftGroup}. */
-export type AiDraftDecision = 'approve' | 'discard';
+export type AiDraftDecision = CommandPayload<(typeof JOB_COMMANDS)['reviewAiDrafts']>['decision'];
 
 /** The writer's methods the review uses. */
 export type AiDraftWriter = Pick<AdminWriter, 'listQuestionInterchangeRows' | 'updateQuestionLocale'>;
@@ -38,7 +41,7 @@ type StoredItem = Record<string, unknown>;
 export async function readAiDrafts(
   writer: AiDraftWriter,
   locale: string,
-  kinds: ReadonlyArray<AiDraftKind> = AI_DRAFT_KINDS
+  kinds: ReadonlyArray<AiDraftKind> = AI_WRITTEN_LISTS
 ): Promise<Array<AiDraftGroup> | undefined> {
   const rows = await writer.listQuestionInterchangeRows();
   if (rows.type !== 'success') return undefined;
@@ -52,6 +55,7 @@ export async function readAiDrafts(
         const ai = isPlainObject(drafts[0].ai) ? drafts[0].ai : {};
         groups.push({
           questionId: row.id,
+          version: row.updated_at,
           questionName: nameIn(row.name, locale),
           locale: itemLocale,
           kind,
@@ -67,7 +71,7 @@ export async function readAiDrafts(
 
 /**
  * Approve or discard the drafts of one kind a question holds in one locale. An approved draft keeps its provenance, marked approved; a discarded one is removed. Items a person wrote, and items approved earlier, are kept as they are.
- * @returns `'done'`, `'nothing'` when the question holds no such draft, or `'failed'`.
+ * @returns `'done'`; `'changed'`, with nothing written, when the question is not at `expectedVersion` or holds no such draft; or `'failed'`.
  */
 export async function resolveAiDrafts(
   writer: AiDraftWriter,
@@ -75,17 +79,25 @@ export async function resolveAiDrafts(
     questionId,
     locale,
     kind,
+    expectedVersion,
     decision
-  }: { questionId: string; locale: string; kind: AiDraftKind; decision: AiDraftDecision }
-): Promise<'done' | 'nothing' | 'failed'> {
+  }: {
+    questionId: string;
+    locale: string;
+    kind: AiDraftKind;
+    expectedVersion: string;
+    decision: AiDraftDecision;
+  }
+): Promise<'done' | 'changed' | 'failed'> {
   const rows = await writer.listQuestionInterchangeRows();
   if (rows.type !== 'success') return 'failed';
   const row = rows.questions.find((question) => question.id === questionId);
-  const customData = row && isPlainObject(row.custom_data) ? row.custom_data : {};
+  if (row?.updated_at !== expectedVersion) return 'changed';
+  const customData = isPlainObject(row.custom_data) ? row.custom_data : {};
   const lists = storedLists(customData[kind]);
-  if (!Object.hasOwn(lists, locale)) return 'nothing';
+  if (!Object.hasOwn(lists, locale)) return 'changed';
   const list = lists[locale];
-  if (!list.some(isAiDraft)) return 'nothing';
+  if (!list.some(isAiDraft)) return 'changed';
   const resolved =
     decision === 'discard'
       ? list.filter((item) => !isAiDraft(item))
@@ -95,8 +107,10 @@ export async function resolveAiDrafts(
   const result = await writer.updateQuestionLocale({
     id: questionId,
     locale,
-    data: { customData: { [kind]: resolved } }
+    data: { customData: { [kind]: resolved } },
+    expectedVersion
   });
+  if (result.type === 'changed') return 'changed';
   return result.type === 'success' ? 'done' : 'failed';
 }
 

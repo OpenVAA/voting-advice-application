@@ -18,7 +18,7 @@ const LOG_PREFIX = '[Admin App jobs]';
  *
  * - `condenseArguments` and `generateQuestionInfo` answer when the job has ended: `{ type: 'done' }`. `fail(409, { type: 'running' })` when a job of the feature is running already, and `fail(403, { type: 'off' })` when the project does not have the feature; the database decides both.
  * - `stopJobs`: `{ type: 'stopping', count }`. A job stops at its next check. `fail(404, { type: 'not-running' })` when the job named is not running.
- * - `reviewAiDrafts`: `{ type: 'reviewed' }`, also when nothing was left to review.
+ * - `reviewAiDrafts`: `{ type: 'reviewed' }`. `fail(409, { type: 'changed' })`, with nothing written, when the question has changed since the version given or holds no such draft. It runs no model, so it needs only the right to edit questions, not the feature `llm`.
  *
  * Each can also answer a 400, a 403 or a 500 with `{ type: 'error', error }`.
  */
@@ -56,6 +56,7 @@ export const jobCommands = {
 
   reviewAiDrafts: async ({ writer }, { language, ...review }) => {
     const outcome = await resolveAiDrafts(writer, { ...review, locale: language });
+    if (outcome === 'changed') return fail(409, { type: 'changed' as const });
     return outcome === 'failed' ? internalError(LOG_PREFIX, 'reviewAiDrafts') : { type: 'reviewed' as const };
   }
 } satisfies CommandHandlers<typeof JOB_COMMANDS, AdminCommandContext>;
