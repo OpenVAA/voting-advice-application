@@ -19,7 +19,7 @@ Internal to the `input` package — not exported from its barrel. See `./README.
 ### Accessibility
 - Each field is named by the input's label and its row's position of the count ("item 2 of 3"), and in multilingual mode by its language too. Each row's Move up, Move down and Remove button is named by its action and the row's position.
 - Rows are rendered by their position, so a move changes the rows' text rather than moving a row. After a move, focus goes to the moved row's button of the same direction, or to its other button when that one is now disabled.
-- After a removal, focus goes to the previous row's first field, or to the new first row's when the first row was removed.
+- After a removal, focus goes to the previous row's Remove button, or to the new first row's when the first row was removed. When no remaining row can be removed, it goes to that row's first field.
 - An assertive live region, rendered from the start, announces the result of a move, the row by its text and its new position of the count ("“Oslo” moved to position 1 of 2"), and of a removal ("“Oslo” removed"); a row with no text is named by its position. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
 
 ### Properties
@@ -37,7 +37,14 @@ See `MultipleTextPart.type.ts`.
   import { isLocalizedString } from '@openvaa/app-shared';
   import { tick } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
-  import { focusMoveButton, RANKED_ROWS, RankNumber, RowButtons, RowHandle } from '#lib/components/ranking/index.ts';
+  import {
+    focusMoveButton,
+    RANKED_ROWS,
+    RankNumber,
+    rowButton,
+    RowButtons,
+    RowHandle
+  } from '#lib/components/ranking/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { cn, idRefs } from '#lib/utils/components.ts';
@@ -169,12 +176,13 @@ See `MultipleTextPart.type.ts`.
   }
 
   /**
-   * Remove a row and announce it, by its text when it has one. Focus goes to the previous row's first field, or to the first row's when the first row is removed: that field remains after the removal, so focus moves there first and never falls to the page.
+   * Remove a row and announce it, by its text when it has one. Focus goes to the previous row, or to the first one when the first row is removed: to its Remove button, or to its first field when the rows that remain have none. That control remains after the removal, so focus moves there first and never falls to the page.
    */
   async function removeRow(index: number): Promise<void> {
     if (isDisabled || !canRemove) return;
     const text = rowText(rows[index]);
-    fieldAt(Math.max(index - 1, 0))?.focus();
+    const target = Math.max(index - 1, 0);
+    (rows.length - 1 > floor ? rowButton(root, target, 'remove') : fieldAt(target))?.focus();
     rows = rows.filter((_, i) => i !== index);
     emit();
     await tick();
