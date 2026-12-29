@@ -111,4 +111,9 @@ describe('the boolean kind', () => {
     flushSync();
     expect(control().nextElementSibling?.textContent).toBe('common.answer.yes');
   });
+
+  it('says neither yes nor no while it has no value', () => {
+    render({ type: 'boolean', value: undefined });
+    expect(control().nextElementSibling?.textContent).toBe('common.missingAnswer');
+  });
 });

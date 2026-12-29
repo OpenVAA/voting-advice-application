@@ -858,7 +858,7 @@ Multilingual features are only available if the `locales` store contains more th
       {form}
       onChange={handleChange} />
 
-    <!-- 7. Boolean: the switch, and its state in words -->
+    <!-- 7. Boolean: the switch, and its state in words, or a dash while there is no answer -->
   {:else if type === 'boolean'}
     <div class="min-h-touch ms-md gap-x-sm flex items-center">
       <input
@@ -870,7 +870,10 @@ Multilingual features are only available if the `locales` store contains more th
         {...concatClass(restProps, 'toggle toggle-primary vaa-control-edge')}
         checked={!!value}
         onchange={handleChange} />
-      <span aria-hidden="true">{t(value ? 'common.answer.yes' : 'common.answer.no')}</span>
+      <span aria-hidden="true"
+        >{typeof value === 'boolean'
+          ? t(value ? 'common.answer.yes' : 'common.answer.no')
+          : t('common.missingAnswer')}</span>
     </div>
 
     <!-- 8. Select: the combobox, whose prompt is its placeholder. Its list of options extends beyond the field. -->
