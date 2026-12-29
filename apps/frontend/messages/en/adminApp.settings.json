@@ -253,7 +253,9 @@
         "processors": "Other processors",
         "processorsHint": "The companies that handle the data for you, such as hosting, email and analytics, and where they do it.",
         "aiProcessing": "AI tools process candidates’ texts",
-        "aiProcessingHint": "Turn this on before you use the AI tools. The Contestant App’s privacy page then says so."
+        "aiProcessingHint": "Turn this on before you use the AI tools. The Contestant App’s privacy page then says so.",
+        "deleteContestantDataOn": "Delete contestants’ accounts and contact records on",
+        "deleteContestantDataOnHint": "From this day on, the sign-in accounts of candidates and parties, their invitations, the messages sent to them and the feedback are deleted. Their published answers stay. Leave it empty to keep everything."
       }
     },
     "options": {
@@ -393,6 +395,7 @@
     "errors": {
       "number": "Write a whole number.",
       "tooSmall": "The number must be at least {min}.",
+      "date": "Write a date, such as 2027-06-30.",
       "email": "Write one email address, such as name@example.org.",
       "url": "Write an address that starts with https://.",
       "senderName": "The name cannot be used on emails. Use letters, numbers and spaces, and keep it short.",

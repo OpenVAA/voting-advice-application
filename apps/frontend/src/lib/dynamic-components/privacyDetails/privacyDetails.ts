@@ -19,6 +19,8 @@ export type PrivacyDetails = {
   supervisoryAuthority?: string;
   /** Set only for an http or https address. */
   supervisoryAuthorityUrl?: string;
+  /** The day, `YYYY-MM-DD`, from which contestants' accounts, invitations, mailings and feedback are deleted. */
+  deletionDate?: string;
 };
 
 /** The settings the privacy details are worked out from. */
@@ -58,6 +60,9 @@ export function privacyDetails({
     processors,
     ownProcessors: privacy.processors,
     supervisoryAuthority: privacy.supervisoryAuthority?.trim() || undefined,
-    supervisoryAuthorityUrl: url && /^https?:\/\//i.test(url) ? url : undefined
+    supervisoryAuthorityUrl: url && /^https?:\/\//i.test(url) ? url : undefined,
+    deletionDate: /^\d{4}-\d{2}-\d{2}$/.test(privacy.deleteContestantDataOn ?? '')
+      ? privacy.deleteContestantDataOn
+      : undefined
   };
 }

@@ -124,6 +124,7 @@ The form of one group of settings: an `EditorForm` with the control of every set
         switch (field.type) {
           case 'url':
           case 'email':
+          case 'date':
           case 'senderName':
           case 'number':
             return t(`adminApp.settings.errors.${field.type}`);

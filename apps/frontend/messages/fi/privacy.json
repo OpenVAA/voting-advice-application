@@ -72,6 +72,8 @@
       "analytics": "Analytiikkapalvelu vastaanottaa tällä sivulla kuvatut käyttötiedot.",
       "identity": "Kun kirjaudut pankkitunnistautumisella, tunnistuspalvelu varmentaa henkilöllisyytesi. Sovellus saa siltä nimesi ja syntymäaikasi ja tallentaa ne tilisi yhteyteen.",
       "ai": "Kielimalli (tekoäly) käsittelee kysymyksiä ja ehdokkaiden ja puolueiden vastauksiinsa kirjoittamia perusteluja tiivistelmien luonnostelemiseksi. Ihminen tarkistaa jokaisen tiivistelmän ennen kuin se näytetään.",
+      "deletionTitle": "Milloin henkilötiedot poistetaan",
+      "deletion": "{date} alkaen julkaisija poistaa ehdokkaiden ja puolueiden kirjautumistunnukset, heille lähetetyt kutsut ja viestit sekä tämän sovelluksen kautta annetun palautteen. Julkaistut vastaukset säilyvät.",
       "rightsTitle": "Oikeutesi",
       "rights": "Voit pyytää jäljennöksen henkilötiedoistasi, pyytää niiden oikaisemista tai poistamista sekä rajoittaa tai vastustaa niiden käyttöä kirjoittamalla yllä olevaan osoitteeseen.",
       "authority": "Voit myös tehdä valituksen tietosuojaviranomaiselle: {authority}.",

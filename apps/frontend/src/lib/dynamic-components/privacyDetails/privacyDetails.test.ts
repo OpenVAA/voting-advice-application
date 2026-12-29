@@ -4,6 +4,18 @@ import { privacyDetails } from './privacyDetails';
 const bank = { contestantApp: { servedEntityTypes: { candidate: { registrationModes: ['identity_provider'] } } } };
 
 describe('privacyDetails', () => {
+  it('states the deletion day only when it is a date', () => {
+    function on(deleteContestantDataOn: string): string | undefined {
+      return privacyDetails({
+        settings: { privacy: { deleteContestantDataOn } },
+        audience: 'voter',
+        analyticsActive: false
+      }).deletionDate;
+    }
+    expect(on('2027-06-30')).toBe('2027-06-30');
+    expect(on('soon')).toBeUndefined();
+  });
+
   it('names only hosting to a voter of a project with nothing set', () => {
     expect(privacyDetails({ settings: {}, audience: 'voter', analyticsActive: false })).toEqual({
       processors: ['hosting']

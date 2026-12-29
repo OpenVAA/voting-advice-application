@@ -5,7 +5,7 @@ import type { HTMLAttributes, HTMLInputAttributes, SvelteHTMLElements } from 'sv
  * The control a `FormField` renders.
  */
 export type FormFieldType =
-  'text' | 'email' | 'url' | 'search' | 'number' | 'select' | 'textarea' | 'file' | 'checkbox';
+  'text' | 'email' | 'url' | 'search' | 'date' | 'number' | 'select' | 'textarea' | 'file' | 'checkbox';
 
 /**
  * The element a `FormField` renders as its control.

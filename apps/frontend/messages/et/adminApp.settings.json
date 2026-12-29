@@ -253,7 +253,9 @@
         "processors": "Muud töötlejad",
         "processorsHint": "Ettevõtted, kes töötlevad andmeid teie nimel, näiteks majutuse, e-posti ja analüütika jaoks, ning kus nad seda teevad.",
         "aiProcessing": "Tehisintellekti tööriistad töötlevad kandidaatide tekste",
-        "aiProcessingHint": "Lülitage see sisse enne tehisintellekti tööriistade kasutamist. Kandidaadirakenduse privaatsusleht teatab sellest."
+        "aiProcessingHint": "Lülitage see sisse enne tehisintellekti tööriistade kasutamist. Kandidaadirakenduse privaatsusleht teatab sellest.",
+        "deleteContestantDataOn": "Kustuta kandidaatide kontod ja kontaktandmed kuupäeval",
+        "deleteContestantDataOnHint": "Alates sellest päevast kustutatakse kandidaatide ja erakondade sisselogimiskontod, kutsed, neile saadetud sõnumid ja tagasiside. Avaldatud vastused jäävad alles. Jäta tühjaks, kui midagi ei kustutata."
       }
     },
     "options": {
@@ -393,6 +395,7 @@
     "errors": {
       "number": "Kirjuta täisarv.",
       "tooSmall": "Arv peab olema vähemalt {min}.",
+      "date": "Kirjuta kuupäev, näiteks 2027-06-30.",
       "email": "Kirjuta üks e-posti aadress, näiteks name@example.org.",
       "url": "Kirjuta aadress, mille alguses on https://.",
       "senderName": "Seda nime ei saa e-kirjadel kasutada. Kasuta tähti, numbreid ja tühikuid ning ole lühike.",

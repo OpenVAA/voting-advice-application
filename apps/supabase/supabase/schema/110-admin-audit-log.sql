@@ -6,7 +6,7 @@
 --
 -- A row without an entity records an action on a project's people, on the project, on its hosts, on its settings, on an admin's opt-in to its support notifications, a support ticket's resolution or deletion, or a comparison of an official nomination list with the project. It is written only through private.audit_append in 307-audit-triggers.sql, by the audit triggers on the audited tables in the same file, the grant functions, set_admin_contact_opt_in (512-project-settings-rpcs.sql), admin_resolve_support_tickets and admin_delete_support_tickets (513-support-ticket-rpcs.sql), and admin_match_identifiers (522-official-list-rpcs.sql). On a settings or customization row, `fields` holds the changed top-level keys, which are the writer's own key names. A row with no project is an account's, when it names one, or else the deployment's.
 --
--- No automatic retention: the rows of a project go with the project, and those of an account with the account. The row-level security, which lets each row be read by whoever may manage what it records, is in 302-rls.sql, because its policy calls user_can (301-auth-functions.sql).
+-- The rows of a project go with the project, and those of an account with the account; a deployment that sets `audit_log_days` (524-retention.sql) also removes a row that many days after it was written. The row-level security, which lets each row be read by whoever may manage what it records, is in 302-rls.sql, because its policy calls user_can (301-auth-functions.sql).
 CREATE TABLE public.admin_audit_log (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   project_id uuid REFERENCES public.projects (id) ON DELETE CASCADE,

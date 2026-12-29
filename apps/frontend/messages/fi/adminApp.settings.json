@@ -253,7 +253,9 @@
         "processors": "Muut käsittelijät",
         "processorsHint": "Yritykset, jotka käsittelevät tietoja puolestasi, kuten palvelinten, sähköpostin ja analytiikan tarjoajat, ja missä ne sen tekevät.",
         "aiProcessing": "Tekoälytyökalut käsittelevät ehdokkaiden tekstejä",
-        "aiProcessingHint": "Ota tämä käyttöön ennen kuin käytät tekoälytyökaluja. Ehdokassovelluksen tietosuojasivu kertoo siitä."
+        "aiProcessingHint": "Ota tämä käyttöön ennen kuin käytät tekoälytyökaluja. Ehdokassovelluksen tietosuojasivu kertoo siitä.",
+        "deleteContestantDataOn": "Poista ehdokkaiden tunnukset ja yhteystiedot",
+        "deleteContestantDataOnHint": "Tästä päivästä alkaen ehdokkaiden ja puolueiden kirjautumistunnukset, kutsut, heille lähetetyt viestit ja palautteet poistetaan. Julkaistut vastaukset säilyvät. Jätä tyhjäksi, jos mitään ei poisteta."
       }
     },
     "options": {
@@ -393,6 +395,7 @@
     "errors": {
       "number": "Kirjoita kokonaisluku.",
       "tooSmall": "Luvun on oltava vähintään {min}.",
+      "date": "Kirjoita päivämäärä, esimerkiksi 2027-06-30.",
       "email": "Kirjoita yksi sähköpostiosoite, esimerkiksi name@example.org.",
       "url": "Kirjoita osoite, jonka alussa on https://.",
       "senderName": "Nimeä ei voi käyttää sähköposteissa. Käytä kirjaimia, numeroita ja välilyöntejä, ja pidä nimi lyhyenä.",

@@ -72,6 +72,8 @@
       "analytics": "En analystjänst tar emot de användningsdata som beskrivs på den här sidan.",
       "identity": "När du loggar in med bankidentifiering bekräftar en identifieringstjänst vem du är. Applikationen får ditt namn och ditt födelsedatum från den och lagrar dem med ditt konto.",
       "ai": "En språkmodell (artificiell intelligens) behandlar frågorna och de kommentarer som kandidater och partier skriver till sina svar, för att göra utkast till sammanfattningar. En människa granskar varje sammanfattning innan den visas.",
+      "deletionTitle": "När personuppgifter raderas",
+      "deletion": "Från och med {date} raderar utgivaren kandidaternas och partiernas inloggningskonton, inbjudningar och meddelanden som skickats till dem samt den respons som getts via den här applikationen. Publicerade svar finns kvar.",
       "rightsTitle": "Dina rättigheter",
       "rights": "Du kan begära en kopia av dina personuppgifter, få dem rättade eller raderade och begränsa eller invända mot användningen av dem genom att skriva till adressen ovan.",
       "authority": "Du kan också klaga hos dataskyddsmyndigheten: {authority}.",

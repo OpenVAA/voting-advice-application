@@ -253,7 +253,9 @@
         "processors": "Aner Ënneroptragsveraarbechter",
         "processorsHint": "D’Firmen, déi d’Date fir Iech veraarbechten, zum Beispill fir Hosting, E-Mail an Analys, a wou si dat maachen.",
         "aiProcessing": "KI-Tools veraarbechten d’Texter vun de Kandidaten",
-        "aiProcessingHint": "Schalt dëst un, ier Dir d’KI-Tools benotzt. D’Dateschutzsäit vun der Kandidaten-App seet dat dann."
+        "aiProcessingHint": "Schalt dëst un, ier Dir d’KI-Tools benotzt. D’Dateschutzsäit vun der Kandidaten-App seet dat dann.",
+        "deleteContestantDataOn": "Konten a Kontaktdate vun de Kandidate läschen den",
+        "deleteContestantDataOnHint": "Vun dësem Dag un ginn d’Login-Konte vun de Kandidaten a Parteien, hir Invitatiounen, d’Messagen, déi hinne geschéckt goufen, an de Feedback geläscht. Hir publizéiert Äntwerte bleiwen. Loosst et eidel, fir alles ze behalen."
       }
     },
     "options": {
@@ -393,6 +395,7 @@
     "errors": {
       "number": "Schreift eng ganz Zuel.",
       "tooSmall": "D’Zuel muss op d’mannst {min} sinn.",
+      "date": "Schreift en Datum, zum Beispill 2027-06-30.",
       "email": "Schreift eng E-Mail-Adress, zum Beispill name@example.org.",
       "url": "Schreift eng Adress, déi mat https:// ufänkt.",
       "senderName": "Den Numm kann op E-Mailen net benotzt ginn. Benotzt Buschtawen, Zuelen a Leerzeechen an haalt e kuerz.",

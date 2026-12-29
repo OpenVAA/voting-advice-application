@@ -79,7 +79,7 @@ describe('FormField', () => {
     for (const target of [text, select, textarea]) await expectNoAxeViolations(target);
   });
 
-  it.each(['text', 'email', 'search', 'number'] as const)('renders an input of type %s', async (type) => {
+  it.each(['text', 'email', 'search', 'date', 'number'] as const)('renders an input of type %s', async (type) => {
     const target = render({ type, label: 'Field' });
     const input = target.querySelector('input')!;
     expect(input.type).toBe(type);

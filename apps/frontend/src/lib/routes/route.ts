@@ -184,6 +184,8 @@ export const ROUTE = {
   /** The confirm page a mailed link opens: it verifies the link only when its form is posted. It belongs to neither app, so it sits outside both and outside the API. */
   AuthConfirm: '/auth/confirm',
   AuthLogout: UNIVERSAL_API_ROUTES.logout,
+  /** Where the browser reports a second-factor code the auth service refused. */
+  AuthSecondFactorRefused: UNIVERSAL_API_ROUTES.secondFactorRefused,
 
   // Admin App
   /** The Admin App's home, the protected root. Built on a page whose URL names a project it keeps that project; built with none it is `/admin`. */

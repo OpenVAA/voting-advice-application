@@ -1443,6 +1443,7 @@ SELECT
     ),
     'alliances.check_upload_slot_field
 alliances.cleanup_image_on_update
+alliances.enforce_entity_admin_columns
 alliances.enforce_entity_immutability
 alliances.enforce_external_id_immutability
 alliances.enforce_row_version
@@ -1452,6 +1453,7 @@ alliances.validate_entity_size
 candidates.check_upload_slot_field
 candidates.cleanup_answer_files_on_update
 candidates.cleanup_image_on_update
+candidates.enforce_entity_admin_columns
 candidates.enforce_entity_immutability
 candidates.enforce_external_id_immutability
 candidates.enforce_row_version
@@ -1461,6 +1463,7 @@ candidates.validate_entity_color
 candidates.validate_entity_size
 factions.check_upload_slot_field
 factions.cleanup_image_on_update
+factions.enforce_entity_admin_columns
 factions.enforce_entity_immutability
 factions.enforce_external_id_immutability
 factions.enforce_row_version
@@ -1470,6 +1473,7 @@ factions.validate_entity_size
 organizations.check_upload_slot_field
 organizations.cleanup_answer_files_on_update
 organizations.cleanup_image_on_update
+organizations.enforce_entity_admin_columns
 organizations.enforce_entity_immutability
 organizations.enforce_external_id_immutability
 organizations.enforce_row_version

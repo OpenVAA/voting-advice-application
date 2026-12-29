@@ -204,7 +204,7 @@ The control of one setting, chosen by the setting's type. It holds nothing of it
 {:else}
   <FormField
     {...shared}
-    type={field.type === 'email' ? 'email' : 'text'}
+    type={field.type === 'email' || field.type === 'date' ? field.type : 'text'}
     required={field.required}
     maxlength={field.maxLength}
     bind:value={() => text, (written) => onChange(written || null)}

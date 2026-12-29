@@ -324,7 +324,14 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     const { error } = await this.supabase.auth.mfa.challengeAndVerify({ factorId, code });
     if (!error) return { type: 'success' as const };
     // A wrong or expired code, and too many of them.
-    if (error.status === 422 || error.status === 429) return { type: 'failure' as const, status: error.status };
+    if (error.status === 422 || error.status === 429) {
+      // The server records the refusal; the answer to the user does not wait on that.
+      if (typeof window !== 'undefined')
+        void fetch(`${ROUTE.AuthSecondFactorRefused}${error.status === 429 ? '?throttled' : ''}`, {
+          method: 'POST'
+        }).catch(() => undefined);
+      return { type: 'failure' as const, status: error.status };
+    }
     throw new Error(`verifySecondFactor: ${error.message}`);
   }
 

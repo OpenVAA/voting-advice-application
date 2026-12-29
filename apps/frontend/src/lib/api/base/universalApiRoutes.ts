@@ -9,6 +9,7 @@ export const API_ROOT = '/api';
  */
 export const UNIVERSAL_API_ROUTES = {
   logout: `${API_ROOT}/auth/logout`,
+  secondFactorRefused: `${API_ROOT}/auth/second-factor-refused`,
   identityProviderRegistration: `${API_ROOT}/contestant/identity-provider`,
 
   // Job management routes for the Admin App. The optional `project` segment names the project on the central host and is absent in `single` mode.

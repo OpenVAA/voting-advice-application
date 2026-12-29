@@ -72,6 +72,8 @@
       "analytics": "An analytics service receives the usage data described on this page.",
       "identity": "When you sign in with bank identification, an identification service confirms who you are. This application receives your name and date of birth from it and stores them with your account.",
       "ai": "A language model (artificial intelligence) processes the questions and the comments candidates and parties write to their answers, to draft summaries. A person reviews each summary before it is shown.",
+      "deletionTitle": "When personal data is deleted",
+      "deletion": "From {date}, the publisher deletes the sign-in accounts of candidates and parties, the invitations and messages sent to them, and the feedback given through this application. Published answers stay.",
       "rightsTitle": "Your rights",
       "rights": "You can ask for a copy of your personal data, have it corrected or erased, and restrict or object to its use, by writing to the address above.",
       "authority": "You can also complain to the data protection authority: {authority}.",
