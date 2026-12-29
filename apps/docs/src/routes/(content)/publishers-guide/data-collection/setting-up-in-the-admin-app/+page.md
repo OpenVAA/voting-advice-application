@@ -97,7 +97,7 @@ Filter the Contestants list, for example by unanswered questions, choose all tha
 When the election authority has published the candidates, open **Official nomination list** and choose its file, CSV or XLSX, as you received it. Its first row must hold the names of the columns.
 
 1. **Check the columns.** The Admin App suggests which column holds what. Correct the ones it got wrong.
-2. **Choose what to match by.** If the list has birth dates, they are compared with what candidates' bank sign-ins gave. Personal identity codes are not stored, so a column of them is left out; you can remove it from the file before uploading. Otherwise the candidates are found by name, constituency and party. Capitals, accents, the order of the names and the way dates are written make no difference.
+2. **Choose what to match by.** If the list has birth dates, they are compared with what candidates' bank sign-ins gave. A list that gives each candidate's age on election day instead, as Finnish lists do, is compared the same way: choose that column as the birth date, and set the election's date first. Personal identity codes are not stored, so a column of them is left out; you can remove it from the file before uploading. Otherwise the candidates are found by name, constituency and party. Capitals, accents, the order of the names and the way dates are written make no difference.
 3. **Compare.** The rows are listed in groups: those that can be confirmed, those that differ and in what, those where you have to choose the candidate, and those not here at all.
 4. **Go through the groups.** Confirm or correct a whole group at once, or select rows. A match by name alone always waits for you to say that it is the right person.
 

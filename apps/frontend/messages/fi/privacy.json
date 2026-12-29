@@ -101,6 +101,10 @@
       "title": "Käyttötiedot"
     },
     "visitCount": "Sovellus voi laskea, kuinka monta kertaa siinä käydään, riippumatta siitä, mitä valitset käyttötietojen keräämisestä. Vain lukumäärä tallennetaan, ei mitään sinusta. Eväste, jossa ei ole tietoja sinusta, muistaa selaimen sulkemiseen asti, että käynti on laskettu.",
+    "aiProcessing": {
+      "title": "Tekoäly",
+      "content": "Julkaisija käyttää tässä sovelluksessa tekoälytyökaluja. Kielimalli voi käsitellä vastauksiisi kirjoittamiasi kommentteja esimerkiksi laatiakseen yhteenvetoja kysymyksen puolesta ja sitä vastaan esitetyistä perusteluista. Ihminen tarkistaa työkalujen tuottaman sisällön ennen kuin se näytetään."
+    },
     "details": {
       "controllerTitle": "Kuka vastaa tiedoistasi",
       "controller": "{name} on tämän sovelluksen käsittelemien henkilötietojen rekisterinpitäjä.",

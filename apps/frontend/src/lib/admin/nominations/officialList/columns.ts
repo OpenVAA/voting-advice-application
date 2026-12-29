@@ -96,7 +96,12 @@ export function columnsOf(
   return Object.keys(mapping).length ? mapping : undefined;
 }
 
-/** The rows of a list, with its dates in one notation. A birth date that is none is left as it was written, and matches nobody. */
+/** Whether a cell of the birth date column is an age in full years. */
+export function isAge(text: string): boolean {
+  return /^\d{1,3}$/.test(text.trim());
+}
+
+/** The rows of a list, with its dates in one notation. A birth date that is none is left as it was written: an age is looked up as one, and anything else matches nobody. */
 export function rowsOf({ rows }: ListTable, mapping: ColumnMapping): Array<ListRow> {
   function cell(row: Array<string>, field: ListField): string | undefined {
     const column = mapping[field];
@@ -151,7 +156,12 @@ const HEADER_WORDS: Readonly<Record<ListField, ReadonlyArray<string>>> = {
     'sunnikuupaev',
     'naissance',
     'geburtsdatum',
-    'dob'
+    'dob',
+    'ika',
+    'age',
+    'alder',
+    'vanus',
+    'alter'
   ],
   external_id: ['external id', 'ulkoinen tunniste'],
   symbol: [

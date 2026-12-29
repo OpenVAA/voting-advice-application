@@ -19,7 +19,7 @@
       "unnamed": "Kolumn {column}",
       "column": "{header} (till exempel {sample})",
       "matchBy": "Matcha efter",
-      "matchByHint": "En unik identifierare räcker ensam för att matcha en kandidat. Ett födelsedatum gör det bara tillsammans med namnet. Övriga uppgifter skiljer åt kandidater som har dessa gemensamt.",
+      "matchByHint": "En unik identifierare räcker ensam för att matcha en kandidat. Ett födelsedatum eller en ålder gör det bara tillsammans med namnet. Övriga uppgifter skiljer åt kandidater som har dessa gemensamt.",
       "compare": "Jämför",
       "comparing": "Jämför…",
       "problems": {
@@ -29,7 +29,7 @@
       }
     },
     "fields": {
-      "birth_date": "Födelsedatum",
+      "birth_date": "Födelsedatum eller ålder på valdagen",
       "other": "En annan identifierare från bankinloggningen",
       "external_id": "Externt id",
       "name": "Fullständigt namn",
@@ -175,6 +175,7 @@
     ],
     "summary": "Rader i listan: {rows}. Redan bekräftade: {confirmed}.",
     "compareFailed": "Listan kunde inte jämföras. Försök igen.",
+    "compareFailedAge": "Listan kunde inte jämföras. En kolumn med åldrar behöver valdagens datum: ange det på valets sida eller utelämna kolumnen.",
     "writeFailed": "Ändringarna kunde inte sparas. Försök igen.",
     "writeRefused": "{name}: {reason} Därför ändrades ingen av de rader som sparas tillsammans med den.",
     "partlyWritten": "{refusal} Sparade innan dess: {count}.",

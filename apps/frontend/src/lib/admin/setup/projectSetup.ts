@@ -16,7 +16,15 @@ import type { RegistrationValue, SettingValues } from '#lib/admin/settings/setti
  */
 
 /** The steps of the wizard, in order. The last one shows the answers. */
-export const SETUP_STEPS = ['languages', 'elections', 'types', 'constituencies', 'registration', 'summary'] as const;
+export const SETUP_STEPS = [
+  'languages',
+  'elections',
+  'types',
+  'constituencies',
+  'registration',
+  'privacy',
+  'summary'
+] as const;
 
 /** One of {@link SETUP_STEPS}. */
 export type SetupStep = (typeof SETUP_STEPS)[number];
@@ -41,6 +49,9 @@ export type SetupLevel = (typeof SETUP_LEVELS)[number];
 
 /** The most elections the wizard takes. */
 export const MAX_SETUP_ELECTIONS = 20;
+
+/** The longest name of a controller, as the settings take it. */
+export const MAX_CONTROLLER_NAME_LENGTH = 200;
 
 const NameSchema = z.record(z.string(), z.string().max(2000));
 
@@ -69,7 +80,12 @@ export const SetupAnswersSchema = z.strictObject({
   registration: z.partialRecord(
     z.enum(SERVED_ENTITY_TYPES),
     z.strictObject({ registrationModes: z.array(z.enum(REGISTRATION_MODES)) })
-  )
+  ),
+  /** What the privacy pages cannot work out from the settings: who the controller is and where to write about personal data. Either can be left empty. */
+  privacy: z.strictObject({
+    controllerName: z.string().max(MAX_CONTROLLER_NAME_LENGTH),
+    contactEmail: z.string().max(254)
+  })
 });
 
 /** One election of the answers. */
@@ -95,7 +111,8 @@ export const setupField = {
   electionName: (index: number) => `election-${index}-name`,
   arrangement: 'arrangement',
   groupName: (id: string) => `group-${id}`,
-  modes: (type: ServedEntityType) => `registration-${type}`
+  modes: (type: ServedEntityType) => `registration-${type}`,
+  contactEmail: 'privacy-contactEmail'
 } as const;
 
 /** The external id of the group, and of its one constituency, when the whole area is one. */
@@ -118,6 +135,7 @@ export type StoredSetup = {
   constituencyGroups: ReadonlyArray<SetupRow>;
   registration: RegistrationValue | null;
   contestantApp: boolean;
+  privacy: SetupAnswers['privacy'];
 };
 
 /**
@@ -152,6 +170,10 @@ export function setupErrors(answers: SetupAnswers, { pool, modes }: SetupOptions
   for (const type of servedTypesOf(registration))
     if (registration[type]!.registrationModes.length === 0)
       errors.push({ step: 'registration', field: setupField.modes(type), code: 'missing' });
+
+  const contactEmail = answers.privacy.contactEmail.trim();
+  if (contactEmail && !z.email().safeParse(contactEmail).success)
+    errors.push({ step: 'privacy', field: setupField.contactEmail, code: 'invalid' });
   return errors;
 }
 
@@ -190,7 +212,7 @@ export function setupDocument(answers: SetupAnswers) {
 }
 
 /**
- * The app settings the answers decide, by the key of their field. With nobody to register the Contestant App is closed, and its ways of registering are left as they are.
+ * The app settings the answers decide, by the key of their field. With nobody to register the Contestant App is closed, and its ways of registering are left as they are. A privacy detail left empty is stored as none.
  * @param answers - The answers, without errors.
  * @param modes - The deployment's ways of registering.
  */
@@ -200,7 +222,9 @@ export function setupSettings(answers: SetupAnswers, modes: ReadonlyArray<Regist
   return {
     'access.contestantApp': served,
     ...(served ? { 'contestantApp.servedEntityTypes': registration } : {}),
-    'results.sections': offeredEntityTypes(answers.elections)
+    'results.sections': offeredEntityTypes(answers.elections),
+    'privacy.controllerName': answers.privacy.controllerName.trim() || null,
+    'privacy.contactEmail': answers.privacy.contactEmail.trim() || null
   };
 }
 
@@ -248,7 +272,8 @@ export function initialAnswers(stored: StoredSetup, { pool, modes }: SetupOption
     defaultLocale,
     arrangement: arrangementOfGroup(heldIn ?? constituencyGroups[0]?.external_id ?? null),
     groupNames: Object.fromEntries(constituencyGroups.map((row) => [row.external_id!, nameIn(row)])),
-    registration: effectiveRegistration(draft, modes)
+    registration: effectiveRegistration(draft, modes),
+    privacy: stored.privacy
   };
 }
 

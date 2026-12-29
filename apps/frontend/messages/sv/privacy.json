@@ -101,6 +101,10 @@
       "title": "Användningsdata"
     },
     "visitCount": "Applikationen kan räkna hur många gånger den besöks, oavsett vad du väljer om användningsdata. Endast antalet sparas, ingenting om dig. En kaka som inte innehåller någon information om dig kommer ihåg att besöket har räknats, tills webbläsaren stängs.",
+    "aiProcessing": {
+      "title": "Artificiell intelligens",
+      "content": "Utgivaren använder verktyg med artificiell intelligens i den här applikationen. De kommentarer du skriver till dina svar kan behandlas av en språkmodell, till exempel för att utarbeta sammanfattningar av argumenten för och emot en fråga. En människa granskar det verktygen producerar innan det visas."
+    },
     "details": {
       "controllerTitle": "Vem ansvarar för dina uppgifter",
       "controller": "{name} är personuppgiftsansvarig för de personuppgifter som den här applikationen behandlar.",

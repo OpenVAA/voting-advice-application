@@ -73,6 +73,17 @@ describe('matchIdentifiers', () => {
     });
   });
 
+  it('names the election an age is counted on', async () => {
+    answer({ matches: [], unidentified: [] });
+    await writer.matchIdentifiers('birth_date', ['37'], 'e');
+    expect(rpc).toHaveBeenCalledWith('admin_match_identifiers', {
+      p_project_id: TEST_PROJECT_ID,
+      p_kind: 'birth_date',
+      p_values: ['37'],
+      p_election_id: 'e'
+    });
+  });
+
   it('logs a failure without a value', async () => {
     answer(null, '57014');
     expect(await writer.matchIdentifiers('other', [CODE])).toEqual({ type: 'failure' });

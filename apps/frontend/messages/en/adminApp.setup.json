@@ -9,6 +9,7 @@
       "types": "Who is nominated",
       "constituencies": "Constituencies",
       "registration": "Who answers the questions",
+      "privacy": "Privacy details",
       "summary": "Check the answers"
     },
     "languages": {
@@ -49,6 +50,9 @@
     "registration": {
       "hint": "They answer in the Contestant App themselves. Choose nobody if you enter the answers yourselves: the Contestant App is then closed.",
       "noBankId": "Signing in with bank ID is not offered, because it has not been taken into use in this installation."
+    },
+    "privacy": {
+      "hint": "The privacy pages are written from your settings. Only these two cannot be worked out. You can leave them empty for now and fill them in later in Settings, with the other privacy details."
     },
     "summary": {
       "defaultLanguage": "{language} (default)",

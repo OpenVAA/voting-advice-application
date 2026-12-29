@@ -18,11 +18,13 @@ export interface OfficialListAdminWriter {
   /**
    * The candidates a list's personal identifiers name.
    * @param kind - What the identifiers are.
-   * @param values - The identifiers, a birth date as `YYYY-MM-DD`.
+   * @param values - The identifiers, a birth date as `YYYY-MM-DD` or as an age in full years on election day.
+   * @param electionId - The election whose date an age is counted on.
    */
   matchIdentifiers(
     kind: PersonalIdentifierKind,
-    values: ReadonlyArray<string>
+    values: ReadonlyArray<string>,
+    electionId?: string
   ): Promise<({ type: 'success' } & OfficialListMatch) | AdminRefusal>;
   /**
    * Write a batch of changes, all or none.

@@ -9,6 +9,7 @@
       "types": "Qui se présente",
       "constituencies": "Circonscriptions",
       "registration": "Qui répond aux questions",
+      "privacy": "Informations de confidentialité",
       "summary": "Vérifiez les réponses"
     },
     "languages": {
@@ -49,6 +50,9 @@
     "registration": {
       "hint": "Ils répondent eux-mêmes dans l’application des candidats. Ne choisissez personne si vous saisissez les réponses vous-mêmes : l’application des candidats est alors fermée.",
       "noBankId": "L’identification bancaire n’est pas proposée, car elle n’a pas été mise en service dans cette installation."
+    },
+    "privacy": {
+      "hint": "Les pages de confidentialité sont rédigées à partir de vos paramètres. Seules ces deux informations ne peuvent pas être déduites. Vous pouvez les laisser vides pour l’instant et les remplir plus tard dans les Paramètres, avec les autres informations de confidentialité."
     },
     "summary": {
       "defaultLanguage": "{language} (par défaut)",

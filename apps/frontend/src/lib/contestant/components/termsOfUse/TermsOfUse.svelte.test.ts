@@ -5,7 +5,8 @@
  *
  * 1. **Whether the section is shown** — the usage-data section is rendered when `trackEvents` is on and analytics is active, and not when either is off. The visitor's own Global Privacy Control signal does not hide it, because the terms are the same statement to every user. The four cases are each other's controls.
  * 2. **Which text it shows** — the consent-gated text, which names the opt-out box, in mode `gated`, and the consent-free text, which names none, in mode `free`. The two cases are each other's controls.
- * 3. **The language of a text** — a dynamic text written in another language than the page carries that language, and one in the page's own carries none.
+ * 3. **The artificial intelligence section** — shown exactly when the publisher's `privacy.aiProcessing` is on.
+ * 4. **The language of a text** — a dynamic text written in another language than the page carries that language, and one in the page's own carries none.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -17,14 +18,14 @@ import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 import type { SendPolicyInput } from '#lib/contexts/app/tracking/sendPolicy.ts';
 
 const { box } = vi.hoisted(() => ({
-  box: { trackEvents: true, policy: undefined as unknown as SendPolicyInput }
+  box: { trackEvents: true, aiProcessing: false, policy: undefined as unknown as SendPolicyInput }
 }));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: (key: string) => key,
     get appSettings() {
-      return { analytics: { trackEvents: box.trackEvents } };
+      return { analytics: { trackEvents: box.trackEvents }, privacy: { aiProcessing: box.aiProcessing } };
     },
     analyticsPolicy: {
       get current() {
@@ -124,6 +125,19 @@ describe('TermsOfUse — the usage-data text', () => {
 
     expect(text.includes(shownKey), shownKey).toBe(true);
     expect(text.includes(hiddenKey), hiddenKey).toBe(false);
+  });
+});
+
+describe('TermsOfUse — the artificial intelligence section', () => {
+  it.each([true, false])("the publisher's setting %s: shown the same", (aiProcessing) => {
+    box.aiProcessing = aiProcessing;
+    box.policy = policyInput({ active: false, globalPrivacyControl: false });
+    teardown.push(() => (box.aiProcessing = false));
+
+    const text = renderText();
+
+    expect(text.includes('privacy.aiProcessing.title')).toBe(aiProcessing);
+    expect(text.includes('privacy.aiProcessing.content')).toBe(aiProcessing);
   });
 });
 

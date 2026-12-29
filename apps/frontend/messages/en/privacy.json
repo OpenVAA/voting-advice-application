@@ -101,6 +101,10 @@
       "title": "Usage data"
     },
     "visitCount": "The application may count how many times it is visited, whatever you choose about usage data. Only the number is stored, nothing about you. A cookie that holds no information about you remembers that the visit was counted, until the browser is closed.",
+    "aiProcessing": {
+      "title": "Artificial intelligence",
+      "content": "The publisher uses artificial intelligence tools in this application. The comments you write to your answers may be processed by a language model, for example to draft summaries of the arguments for and against a question. A person reviews what the tools produce before it is shown."
+    },
     "details": {
       "controllerTitle": "Who is responsible for your data",
       "controller": "{name} is the controller of the personal data this application processes.",

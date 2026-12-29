@@ -9,6 +9,7 @@
       "types": "Ketkä ovat ehdolla",
       "constituencies": "Vaalipiirit",
       "registration": "Ketkä vastaavat kysymyksiin",
+      "privacy": "Tietosuojatiedot",
       "summary": "Tarkista vastaukset"
     },
     "languages": {
@@ -49,6 +50,9 @@
     "registration": {
       "hint": "He vastaavat itse ehdokassovelluksessa. Älä valitse ketään, jos syötätte vastaukset itse: ehdokassovellus on silloin suljettu.",
       "noBankId": "Pankkitunnuksilla kirjautumista ei tarjota, koska sitä ei ole otettu käyttöön tässä asennuksessa."
+    },
+    "privacy": {
+      "hint": "Tietosuojasivut kirjoitetaan asetustesi perusteella. Vain näitä kahta ei voi päätellä. Voit jättää ne nyt tyhjiksi ja täyttää ne myöhemmin Asetuksissa muiden tietosuojatietojen kanssa."
     },
     "summary": {
       "defaultLanguage": "{language} (oletus)",

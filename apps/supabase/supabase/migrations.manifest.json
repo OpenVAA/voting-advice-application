@@ -424,6 +424,10 @@
     {
       "file": "00105_upload_and_entity_write_limits.sql",
       "sha256": "1a10ef20b3fea96b29f263f779fa837cb8553f1d65e9b7be6482ee9926cd6c18"
+    },
+    {
+      "file": "00106_official_list_age.sql",
+      "sha256": "fa8545f1950cb33f8085400b8651543175d8d45fca25f4208107ece636f168f4"
     }
   ]
 }

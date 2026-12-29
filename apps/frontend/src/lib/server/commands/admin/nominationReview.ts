@@ -26,8 +26,8 @@ export const nominationReviewCommands = {
     return { type: 'done' as const, results, noticeFailed };
   },
 
-  matchIdentifiers: async ({ writer }, { kind, values }) => {
-    const outcome = await writer.matchIdentifiers(kind, values);
+  matchIdentifiers: async ({ writer }, { kind, values, electionId }) => {
+    const outcome = await writer.matchIdentifiers(kind, values, electionId);
     if (outcome.type !== 'success') return adminRpcFailure(outcome, LIST_LOG_PREFIX, 'matchIdentifiers');
     const { matches, unidentified } = outcome;
     return { type: 'matched' as const, matches, unidentified };

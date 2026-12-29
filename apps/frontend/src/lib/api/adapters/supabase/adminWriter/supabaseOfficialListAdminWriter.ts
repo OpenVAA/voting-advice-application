@@ -34,12 +34,14 @@ export class SupabaseOfficialListAdminWriter extends SupabaseMailingAdminWriter 
 
   async matchIdentifiers(
     kind: PersonalIdentifierKind,
-    values: ReadonlyArray<string>
+    values: ReadonlyArray<string>,
+    electionId?: string
   ): Promise<({ type: 'success' } & OfficialListMatch) | AdminRefusal> {
     const { data, error } = await this.supabase.rpc('admin_match_identifiers', {
       p_project_id: this.projectId,
       p_kind: kind,
-      p_values: [...values]
+      p_values: [...values],
+      ...(electionId && { p_election_id: electionId })
     });
     if (error) {
       reportRpcFailure('admin_match_identifiers', error.code);

@@ -101,6 +101,10 @@
       "title": "Brugsdata"
     },
     "visitCount": "Applikationen kan tælle, hvor mange gange den besøges, uanset hvad du vælger om brugsdata. Kun antallet gemmes, intet om dig. En cookie, der ikke indeholder oplysninger om dig, husker, at besøget er talt, indtil browseren lukkes.",
+    "aiProcessing": {
+      "title": "Kunstig intelligens",
+      "content": "Udgiveren bruger værktøjer med kunstig intelligens i denne applikation. De kommentarer, du skriver til dine svar, kan blive behandlet af en sprogmodel, for eksempel for at udarbejde sammenfatninger af argumenterne for og imod et spørgsmål. Et menneske gennemgår det, værktøjerne producerer, før det vises."
+    },
     "details": {
       "controllerTitle": "Hvem er ansvarlig for dine oplysninger",
       "controller": "{name} er dataansvarlig for de personoplysninger, som denne applikation behandler.",
