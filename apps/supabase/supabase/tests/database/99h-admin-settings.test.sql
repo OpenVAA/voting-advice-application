@@ -20,11 +20,16 @@ SELECT
 SELECT
   test_seed_fixture_grants ();
 
+-- Settings the app cannot read, as a row older than the rule on their shape may hold them.
+ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+
 UPDATE public.app_settings
 SET
   settings = '{"matching": {"minimumAnswers": 3}, "contestantApp": {"nominations": {"old": true}}, "ext": {"a": 1}, "notifications": {"voterApp": null}}'
 WHERE
   project_id = test_id ('project_a');
+
+ALTER TABLE public.app_settings ENABLE TRIGGER enforce_app_settings_shape;
 
 UPDATE public.projects
 SET

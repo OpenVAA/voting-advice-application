@@ -22,6 +22,7 @@
       "discard": "Förkasta",
       "approved": "Texterna godkändes och är nu publicerade.",
       "discarded": "Utkasten förkastades.",
+      "changed": "Utkasten ändrades efter att du öppnade sidan. Läs de nuvarande utkasten och fatta beslutet på nytt.",
       "failed": "Ändringen kunde inte sparas. Försök igen.",
       "generated": "Skapad {time} med {model}",
       "kind": {

@@ -12,7 +12,7 @@ SET
   extensions;
 
 SELECT
-  plan (67);
+  plan (69);
 
 SELECT
   create_test_data ();
@@ -253,6 +253,60 @@ SELECT
     '22023',
     NULL,
     'MAILINGS: a language the project does not offer is refused'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE private.deployment_settings
+SET
+  supported_locales = '{en,fi}';
+
+UPDATE public.projects
+SET
+  locales = NULL
+WHERE
+  id = test_id ('project_a');
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_a'),
+    test_grants_claim (test_user_id ('admin_a'))
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.admin_save_mailing(test_id('project_a'), %L, '{"sv": {"subject": "", "body": ""}}', now())$$,
+      pg_temp.id ('everyone')
+    ),
+    '22023',
+    NULL,
+    'MAILINGS: a project without a list of its own offers the deployment''s languages'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    private.mailing_locale (test_id ('project_a'), 'sv'),
+    'en',
+    'MAILINGS: and a person whose language is not among them is written to in the project''s default'
+  );
+
+UPDATE public.projects
+SET
+  locales = '{en,fi}'
+WHERE
+  id = test_id ('project_a');
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_a'),
+    test_grants_claim (test_user_id ('admin_a'))
   );
 
 SELECT

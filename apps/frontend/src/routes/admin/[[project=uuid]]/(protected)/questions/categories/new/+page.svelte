@@ -12,9 +12,10 @@ The form a new question category is created with. A saved category is created as
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import type { ActionData, PageData } from './$types';
+  import type { CategoryFormActionResult } from '#lib/admin/questions/components/index.ts';
+  import type { PageData } from './$types';
 
-  let { data, form }: { data: PageData; form: ActionData } = $props();
+  let { data, form }: { data: PageData; form: CategoryFormActionResult } = $props();
 
   // `t` and `getRoute` are stable references.
   const { t, getRoute } = getAdminContext();

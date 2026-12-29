@@ -51,6 +51,9 @@
         }
       ]
     },
+    "clearAnswers": {
+      "question": "Effacer toutes vos réponses ? Vous ne pourrez pas les récupérer."
+    },
     "faction": {
       "numShown": [
         {

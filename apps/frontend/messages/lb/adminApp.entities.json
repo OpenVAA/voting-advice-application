@@ -130,6 +130,7 @@
         "draft_question": "D’Fro {id} ass en Entworf an hëlt keng Äntwerten un. Verëffentlecht se fir d’éischt oder loosst d’Zell eidel.",
         "image_answer": "Op d’Fro {id} gëtt mat engem Bild geäntwert, dat eng Datei net enthale kann.",
         "invalid_answer": "Dat ass keng Äntwert, déi d’Fro {id} unhëlt. Schreift d’ID vun de Choixen, net hiren Text.",
+        "answer_outside_limit": "D’Äntwert op d’Fro {id} läit ausserhalb vun de Limitte vun der Fro (Minimum: {min}, Maximum: {max}). En Text gëtt an all Sprooch an Zeeche gemooss, eng Lëscht no der Zuel vun den Texter.",
         "comment_without_answer": "Et gëtt e Kommentar zu der Fro {id}, mee keng Äntwert.",
         "invalid_invitation": "Schreift eng E-Mail-Adress oder d’Wuert {code} fir e Registréierungscode.",
         "invitation_email_off": "D’Astellunge vum Projet erlaben hei keng Invitatioun per E-Mail.",

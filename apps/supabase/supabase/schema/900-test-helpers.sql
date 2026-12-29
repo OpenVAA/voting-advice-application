@@ -39,6 +39,7 @@ $$;
 -- - p_column_name - name of the JSONB column to merge into
 -- - p_row_id - UUID primary key of the row to update
 -- - p_partial_data - JSONB object to deep-merge into the existing value
+-- - p_replaced_paths - dotted paths whose stored value is replaced whole instead of merged into, each where p_partial_data names it
 --
 -- SECURITY INVOKER: the caller's RLS policies apply to the UPDATE.
 --------------------------------------------------------------------------------
@@ -46,14 +47,24 @@ CREATE OR REPLACE FUNCTION public.merge_jsonb_column (
   p_table_name text,
   p_column_name text,
   p_row_id uuid,
-  p_partial_data jsonb
+  p_partial_data jsonb,
+  p_replaced_paths text[] DEFAULT '{}'
 ) RETURNS void LANGUAGE plpgsql SECURITY INVOKER
 SET
   search_path = '' AS $$
+DECLARE
+  v_base text := format('%I', p_column_name);
+  v_path text[];
 BEGIN
+  FOR v_path IN SELECT string_to_array(r.path, '.') FROM unnest(p_replaced_paths) AS r(path) LOOP
+    IF p_partial_data #> v_path IS NOT NULL THEN
+      v_base := format('%s #- %L::text[]', v_base, v_path);
+    END IF;
+  END LOOP;
+
   EXECUTE format(
-    'UPDATE public.%I SET %I = public.jsonb_recursive_merge(%I, $1) WHERE id = $2',
-    p_table_name, p_column_name, p_column_name
+    'UPDATE public.%I SET %I = public.jsonb_recursive_merge(%s, $1) WHERE id = $2',
+    p_table_name, p_column_name, v_base
   ) USING p_partial_data, p_row_id;
 END;
 $$;
@@ -65,13 +76,13 @@ GRANT
 EXECUTE ON FUNCTION public.jsonb_recursive_merge (jsonb, jsonb) TO service_role;
 
 REVOKE
-EXECUTE ON FUNCTION public.merge_jsonb_column (text, text, uuid, jsonb)
+EXECUTE ON FUNCTION public.merge_jsonb_column (text, text, uuid, jsonb, text[])
 FROM
   PUBLIC,
   anon;
 
 GRANT
-EXECUTE ON FUNCTION public.merge_jsonb_column (text, text, uuid, jsonb) TO service_role;
+EXECUTE ON FUNCTION public.merge_jsonb_column (text, text, uuid, jsonb, text[]) TO service_role;
 
 GRANT
-EXECUTE ON FUNCTION public.merge_jsonb_column (text, text, uuid, jsonb) TO authenticated;
+EXECUTE ON FUNCTION public.merge_jsonb_column (text, text, uuid, jsonb, text[]) TO authenticated;

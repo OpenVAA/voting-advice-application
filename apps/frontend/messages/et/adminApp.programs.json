@@ -1,25 +1,38 @@
 {
   "adminApp.programs": {
     "list": {
+      "allowAgain": "Ei saa sinu eest tegutseda, sest andsid loa ilma kaheastmelise sisselogimiseta. Kui soovid programmi jälle kasutada, eemalda see ja ühenda uuesti.",
+      "canChange": "Tohib lugeda ja muuta: {projects}",
+      "canRead": "Tohib lugeda: {projects}",
       "empty": "Ükski programm ei tohi sinu eest tegutseda.",
       "failed": "Programme ei õnnestunud lugeda. Proovi hiljem uuesti.",
-      "intro": "Need programmid tohivad sinu eest tegutseda. Igaüks neist näeb ja saab muuta kõike, mida sinagi haldusvaates, kõigis projektides.",
+      "intro": "Need programmid tohivad sinu eest tegutseda, igaüks projektides, mille sa sellele valisid. Kui soovid muuta, mida programm teha tohib, eemalda see ja ühenda uuesti.",
+      "noAccess": "Ei pääse ühessegi projekti. Kui soovid programmi jälle kasutada, eemalda see ja ühenda uuesti.",
       "remove": "Eemalda {name}",
       "removeConfirm": "Kas eemaldada {name} sinu ühendatud programmide hulgast?",
       "removeConfirmLabel": "Eemalda",
       "removeFailed": "Programmi ei õnnestunud eemaldada. Proovi uuesti.",
-      "removed": "Programm eemaldati. Juba antud juurdepääs võib kesta kuni tund aega.",
+      "removed": "Programm eemaldati. Sellel pole enam juurdepääsu sinu projektidele.",
       "title": "Ühendatud programmid"
     },
     "request": {
-      "access": "See näeb ja saab muuta kõike, mida sinagi haldusvaates, kõigis projektides, kuni eemaldad selle oma ühendatud programmide hulgast. Juba antud juurdepääs võib siis kesta veel kuni tund aega.",
+      "access": "Kõik, mida programm loeb, jõuab selle taga oleva teenuseni. See hõlmab ka kandidaatide nimesid ja vastuseid. Programm saab teada ka sinu e-posti aadressi. Kui programm tohib projekte muuta, saab see lisada ja muuta valimisi, küsimusi, kandidaate ja kandideerimisi ning muuta seadeid, näiteks keeli, sobitamist, tulemusi ja avalehte. Arvamusküsimustele juba antud vastuseid see muuta ei saa. Saad selle oma ühendatud programmide hulgast igal ajal eemaldada.",
       "allow": "Luba",
+      "answered": "Sinu vastus on saadetud. Võid programmi tagasi minna.",
       "caution": "Luba see ainult siis, kui alustasid seda ise programmis, mida usaldad. Programm on oma nime ise valinud.",
+      "change": "Lugeda ja muuta",
       "deny": "Ära luba",
       "failed": "Sinu vastust ei õnnestunud saata. Proovi uuesti.",
       "gone": "Taotlus on aegunud või sellele on juba vastatud. Alusta uuesti programmis, mida soovid ühendada.",
+      "mode": "Mida see teha tohib",
+      "closed": "Ühendatud programmid ei ole sisse lülitatud projektides: {projects}.",
+      "noProjects": "Sul pole projekti, mille sisu programm saaks kasutada.",
+      "projects": "Projektid, mida see kasutada tohib",
+      "projectsMissing": "Vali vähemalt üks projekt.",
+      "read": "Ainult lugeda",
       "returnsTo": "Sinu vastus saadetakse aadressile {address}.",
       "title": "Kas {name} tohib sinu eest tegutseda?",
+      "tooWide": "Sul on juurdepääs kõigile selle teenuse projektidele, seega ei saa sa programmi ühendada. Logi sisse kontoga, mis haldab ainult programmile vajalikke projekte.",
       "unreadable": "Taotlust ei õnnestunud lugeda. Uuesti proovimiseks laadi leht uuesti."
     }
   }

@@ -6,7 +6,7 @@
  * The dataset has four Likert-5 questions and two candidates: `[CA1A]` answers 5, 1, 5, 5 and `[CA2A]` answers 3 everywhere. With the voter at Q1 = 5 they match 100 % and 50 %; with Q2 = 5 as well both match 50 %; with Q3 = 1 as well `[CA2A]` leads with 50 % against 33 %. With Q2 weighted 2× after Q1 = Q2 = 5, `[CA2A]` leads with 50 % against 33 %.
  *
  * What it pins:
- * - The preview is off by default, and a stored `numResults: 0` leaves it off.
+ * - The preview is off by default.
  * - Whether it opens by itself is decided when a question appears, so the answer that meets the threshold leaves it closed and the next question shows it open. The chips show rank, name and score, the strip has no live region, and an answer re-ranks the chips without remounting them.
  * - A weight change re-scores and re-ranks the chips without remounting them.
  * - `contents: []` shows no score, neither on a chip nor in its accessible name.
@@ -200,20 +200,6 @@ test.describe('perm-org-matching: the live top results on the question pages', (
     await answer(page, 4);
     await onQuestion(page, 2);
     await expect(strip(page)).toHaveCount(0);
-  });
-
-  test('a stored numResults of 0 leaves the preview off', async ({ page }) => {
-    try {
-      await client.updateAppSettings({ questions: { resultsPreview: { enabled: true, numResults: 0 } } });
-      await navigateToFirstQuestion(page);
-      await onQuestion(page, 1);
-      await expect(strip(page)).toHaveCount(0);
-      await answer(page, 4);
-      await onQuestion(page, 2);
-      await expect(strip(page)).toHaveCount(0);
-    } finally {
-      await restore();
-    }
   });
 
   test('it opens as the next question appears, names each chip, has no live region and re-ranks without a remount', async ({

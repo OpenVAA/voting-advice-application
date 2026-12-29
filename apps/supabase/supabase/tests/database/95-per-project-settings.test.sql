@@ -43,7 +43,7 @@ SET
       "dynamic.appName": {"fi": "Vaalikone A"},
       "accountAccess.signIn.subject": {"fi": "A: kirjaudu"}
     },
-    "theme": {"light": {"primary": "#6b2d7a"}},
+    "theme": {"light": {"primary": "#6b2d7a", "secondary": "#333333", "accent": "#444444", "neutral": "#222222", "base-100": "#ffffff", "warning": "#a83232"}},
     "publisherLogo": {"path": "a/logo.png"},
     "publisherName": {"fi": "Julkaisija A"}
   }'::jsonb
@@ -60,7 +60,7 @@ SET
       "dynamic.appName": {"sv": "Valkompass B"},
       "accountAccess.signIn.subject": {"sv": "B: logga in"}
     },
-    "theme": {"light": {"primary": "#004d40"}},
+    "theme": {"light": {"primary": "#004d40", "secondary": "#333333", "accent": "#444444", "neutral": "#222222", "base-100": "#ffffff", "warning": "#a83232"}},
     "publisherLogo": {"path": "b/logo.png"},
     "publisherName": {"sv": "Utgivare B"}
   }'::jsonb
@@ -187,6 +187,9 @@ SELECT
     'PER-PROJECT: project B, which stores no display name, answers a JSON null'
   );
 
+-- Settings the app cannot read, as a row older than the rule on their shape may hold them.
+ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+
 SELECT
   is (
     pg_temp.sender_name_of (to_jsonb(v.value)),
@@ -220,6 +223,8 @@ FROM
 ORDER BY
   v.n;
 
+ALTER TABLE public.app_settings ENABLE TRIGGER enforce_app_settings_shape;
+
 SELECT
   is (
     pg_temp.sender_name_of (to_jsonb(v.value)),
@@ -252,12 +257,17 @@ FROM
 ORDER BY
   v.n;
 
+-- Settings the app cannot read, as a row older than the rule on their shape may hold them.
+ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+
 SELECT
   is (
     pg_temp.sender_name_of ('42'::jsonb),
     'null'::jsonb,
     'PER-PROJECT: a display name stored as a number is answered null'
   );
+
+ALTER TABLE public.app_settings ENABLE TRIGGER enforce_app_settings_shape;
 
 -- =====================================================================
 -- The public contact
@@ -343,14 +353,14 @@ SELECT
 SELECT
   is (
     pg_temp.mail_settings (test_id ('project_a')) -> 'branding',
-    '{"lightTheme": {"primary": "#6b2d7a"}, "lightLogoPath": "a/logo.png", "lightLogoPathByLocale": {}}'::jsonb,
+    '{"lightTheme": {"primary": "#6b2d7a", "secondary": "#333333", "accent": "#444444", "neutral": "#222222", "base-100": "#ffffff", "warning": "#a83232"}, "lightLogoPath": "a/logo.png", "lightLogoPathByLocale": {}}'::jsonb,
     'PER-PROJECT: project A''s mails are drawn in project A''s light theme and logo'
   );
 
 SELECT
   is (
     pg_temp.mail_settings (test_id ('project_b')) -> 'branding',
-    '{"lightTheme": {"primary": "#004d40"}, "lightLogoPath": "b/logo.png", "lightLogoPathByLocale": {}}'::jsonb,
+    '{"lightTheme": {"primary": "#004d40", "secondary": "#333333", "accent": "#444444", "neutral": "#222222", "base-100": "#ffffff", "warning": "#a83232"}, "lightLogoPath": "b/logo.png", "lightLogoPathByLocale": {}}'::jsonb,
     'PER-PROJECT: project B''s mails are drawn in project B''s light theme and logo'
   );
 

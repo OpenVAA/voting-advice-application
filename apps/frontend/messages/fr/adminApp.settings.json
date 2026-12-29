@@ -36,6 +36,10 @@
         "title": "Élections et questions",
         "intro": "Le parcours de l’électeur, du choix des élections aux questions."
       },
+      "answerSaving": {
+        "title": "Réponses enregistrées",
+        "intro": "Si les réponses des électeurs sont conservées sur leur propre appareil, et combien de temps."
+      },
       "matching": {
         "title": "Correspondance",
         "intro": "La manière dont les électeurs sont comparés aux candidats et aux partis."
@@ -257,6 +261,15 @@
         "processorsHint": "Les entreprises qui traitent les données pour vous, par exemple pour l’hébergement, le courrier électronique et la mesure d’audience, et où elles le font.",
         "aiProcessing": "Des outils d’IA traitent les textes des candidats",
         "aiProcessingHint": "Activez ceci avant d’utiliser les outils d’IA. La page de confidentialité de l’application des candidats l’indique alors."
+      },
+      "answerSaving": {
+        "prompt": "Demander aux électeurs s’ils veulent enregistrer leurs réponses",
+        "saveByDefault": "Enregistrer les réponses sur l’appareil tant que l’électeur n’a pas choisi",
+        "saveByDefaultHint": "Si cette option est désactivée, les réponses d’un électeur qui n’a pas choisi disparaissent à la fermeture de l’onglet.",
+        "expireFrom": "Compter les jours à partir de",
+        "expireFromHint": "Si aucune élection n’a de date, ou si le jour de suppression est passé, les réponses enregistrées sont supprimées 30 jours après la dernière modification de l’électeur.",
+        "expireAfterDays": "Supprimer les réponses enregistrées après (jours)",
+        "expireAfterDaysHint": "Avec 0, elles sont conservées jusqu’à ce que l’électeur les efface."
       }
     },
     "options": {
@@ -335,7 +348,16 @@
         "results": "Les résultats",
         "picker": "Là où l’électeur choisit une élection ou une circonscription"
       },
-      "own": "Un réglage fait hors de l’application d’administration"
+      "own": "Un réglage fait hors de l’application d’administration",
+      "answerSaving": {
+        "beforeQuestions": "Sur une page avant les questions",
+        "popup": "Dans une fenêtre au-dessus des questions qui indique le menu",
+        "never": "Jamais"
+      },
+      "answerExpiry": {
+        "lastElection": "La dernière date d’élection",
+        "lastChange": "La dernière modification de l’électeur"
+      }
     },
     "card": {
       "questions": {
@@ -420,6 +442,7 @@
       "features": "Fonctions supplémentaires",
       "unknown": "Lecture impossible",
       "feature": {
+        "connected_programs": "Programmes connectés",
         "llm": "Fonctions de modèle de langage"
       }
     }

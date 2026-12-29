@@ -4,6 +4,47 @@
       "collapsedAriaInfo": "Napauta näyttääksesi kaikki vaihtoehdot",
       "listboxAriaLabel": "Valitse vaihtoehto"
     },
+    "answerSaving": {
+      "ask": {
+        "content": "Jos tallennat ne, voit jatkaa myöhemmin ja palata tuloksiisi. Muut tämän selaimen käyttäjät voivat silloin nähdä ne.",
+        "dontSave": "Älä tallenna",
+        "heroEmoji": "💾",
+        "save": "Tallenna tälle laitteelle",
+        "sharedDevice": "Valitse ”Älä tallenna”, jos käytät yhteistä tietokonetta esimerkiksi koulussa tai kirjastossa. Vastauksesi poistetaan silloin, kun suljet välilehden.",
+        "title": "Tallennetaanko vastauksesi tälle laitteelle?"
+      },
+      "changeLater": "Voit muuttaa valintaasi valikosta.",
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "Tallennetut vastaukset poistetaan, kun sovellus avataan tässä selaimessa seuraavan kerran sen jälkeen, kun niitä ei ole muutettu 1 päivään.",
+              "days=*": "Tallennetut vastaukset poistetaan, kun sovellus avataan tässä selaimessa seuraavan kerran sen jälkeen, kun niitä ei ole muutettu {days} päivään."
+            }
+          }
+        ],
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "Tallennetut vastaukset poistetaan, kun sovellus avataan tässä selaimessa seuraavan kerran {formattedDate} tai sen jälkeen."
+            }
+          }
+        ]
+      },
+      "menu": {
+        "start": "Tallenna vastaukset tälle laitteelle"
+      },
+      "popup": {
+        "notSaved": "Jos tallennat ne, voit jatkaa myöhemmin ja palata tuloksiisi. Ennen valintaasi ne säilyvät vain, kunnes suljet välilehden. Älä tallenna niitä yhteiselle tietokoneelle.",
+        "saved": "Ne tallennetaan nyt tänne, joten voit jatkaa myöhemmin ja palata tuloksiisi. Älä tallenna niitä yhteiselle tietokoneelle."
+      }
+    },
     "constituencySelector": {
       "selectPrompt": "Valitse {constituencyGroup}"
     },
@@ -24,6 +65,8 @@
         "invalidFile": "Tiedosto on vääränlainen.",
         "invalidNumber": "Luku ei kelpaa.",
         "invalidUrl": "Verkko-osoite ei ole kelvollinen.",
+        "numberTooLarge": "Suurin sallittu luku on {max}.",
+        "numberTooSmall": "Pienin sallittu luku on {min}.",
         "oversizeFile": "Tiedosto on liian suuri. Enimmäiskoko on {maxFilesize} Mt."
       },
       "errorWithLabel": "{label}: {error}",
@@ -37,15 +80,20 @@
       "noColor": "Ei väriä",
       "noImage": "Ei kuvaa",
       "noneSelected": "Ei valintoja",
+      "numberMax": "Anna luku, joka on enintään {max}.",
+      "numberMin": "Anna luku, joka on vähintään {min}.",
+      "numberRange": "Anna luku, joka on vähintään {min} ja enintään {max}.",
       "optionAdded": "{option} lisätty. {selection}",
       "optionMoved": "{option} siirretty sijalle {position}/{count}",
       "optionRemoved": "{option} poistettu. {selection}",
       "removeOptionInField": "Poista valinta: {option}, {position}, {field}",
       "requiredLocaleInfo": "Vaadittava kieli: {language}. Muut kielet ovat vapaaehtoisia.",
       "selectAnother": "Valitse lisää",
+      "selectAtMost": "Valitse enintään {max}.",
       "selectFirst": "Valitse ensimmäinen",
       "selectOne": "Valitse",
       "selectedOptions": "Valittu: {options}",
+      "selectionLimitReached": "Voit valita enintään {max}. Poista yksi valinta, jos haluat valita toisen.",
       "showTranslations": "Käännökset"
     },
     "matchScore": {

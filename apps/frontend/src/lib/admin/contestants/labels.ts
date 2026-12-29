@@ -1,4 +1,4 @@
-import { actionRefusal } from '#lib/admin/utils/actionRefusal.ts';
+import { actionRefusal, refusalReason } from '#lib/admin/utils/actionRefusal.ts';
 import { isKeyOf } from '#lib/admin/utils/isKeyOf.ts';
 import type {
   ContestantAccountState,
@@ -9,8 +9,8 @@ import type {
   ContestantUnanswered
 } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
+import type { CommandResult } from '#lib/commands/index.ts';
 import type { TranslationKey } from '#types/index.ts';
-import type { ActionResult } from '$app/forms';
 
 /**
  * The message keys of the contestant page, for the values its data carries in their hyphenated or dotted form.
@@ -146,7 +146,7 @@ export const FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
 
 /**
  * The message key of a refusal reason, or of the generic failure for a value that is none.
- * @param reason - The reason as an action answered it.
+ * @param reason - The reason as a Command answered it.
  * @returns The key.
  */
 export function refusalKey(reason: unknown): TranslationKey {
@@ -156,13 +156,13 @@ export function refusalKey(reason: unknown): TranslationKey {
 }
 
 /**
- * The message key that says why an action on contestants did not do what it was asked.
- * @param result - The action's answer, or null when the request itself failed.
+ * The message key that says why a Command on contestants did not do what it was asked.
+ * @param result - The Command's result.
  * @returns The key.
  */
-export function actionProblem(result: ActionResult | null): TranslationKey {
-  if (result && actionRefusal(result) === 'forbidden') return 'adminApp.contestants.refusals.forbidden';
-  return refusalKey(result?.type === 'failure' ? result.data?.reason : undefined);
+export function commandProblem(result: CommandResult<unknown, unknown>): TranslationKey {
+  if (actionRefusal(result) === 'forbidden') return 'adminApp.contestants.refusals.forbidden';
+  return refusalKey(refusalReason(result));
 }
 
 /**

@@ -59,12 +59,6 @@ function writerOf(rows: Rows = {}, filled: Array<string> = []) {
   };
 }
 
-function formOf(answers: unknown): FormData {
-  const form = new FormData();
-  form.set('answers', JSON.stringify(answers));
-  return form;
-}
-
 describe('the state of a project', () => {
   it.each<[string, Rows, Array<string>, string]>([
     ['an empty project', {}, [], 'new'],
@@ -96,8 +90,8 @@ describe('saveProjectSetup', () => {
   it('writes the languages, the settings and the structure, in that order', async () => {
     const writer = writerOf();
     const onLocalesSaved = vi.fn();
-    const reply = await saveProjectSetup(writer as never, formOf(ANSWERS), { ...OPTIONS, onLocalesSaved });
-    expect(reply).toEqual({ type: 'created', locales: ['fi', 'en'] });
+    const reply = await saveProjectSetup(writer as never, ANSWERS, { ...OPTIONS, onLocalesSaved });
+    expect(reply).toEqual({ type: 'created', routing: { defaultLocale: 'fi', locales: ['fi', 'en'] } });
     expect(writer.calls).toEqual(['languages', 'settings', 'structure']);
     expect(writer.saveProjectSettings.mock.calls[0][1]).toEqual({ locales: ['en', 'fi'], default_locale: 'fi' });
     expect(onLocalesSaved).toHaveBeenCalledOnce();
@@ -115,7 +109,7 @@ describe('saveProjectSetup', () => {
         { id: 'c2', external_id: 'north' }
       ]
     });
-    expect(await saveProjectSetup(writer as never, formOf(ANSWERS), OPTIONS)).toMatchObject({ type: 'created' });
+    expect(await saveProjectSetup(writer as never, ANSWERS, OPTIONS)).toMatchObject({ type: 'created' });
     expect(writer.deleteCollectionRow.mock.calls.map(([table, id]) => [table, id])).toEqual([
       ['elections', 'e2'],
       ['constituency_groups', 'g1'],
@@ -139,7 +133,7 @@ describe('saveProjectSetup', () => {
   ])('%s', async (_, rows, written) => {
     const writer = writerOf(rows);
     writer.getStoredSettings.mockResolvedValue({ type: 'success', settings: { results: { sections: ['candidate'] } } });
-    expect(await saveProjectSetup(writer as never, formOf(ANSWERS), OPTIONS)).toMatchObject({ type: 'created' });
+    expect(await saveProjectSetup(writer as never, ANSWERS, OPTIONS)).toMatchObject({ type: 'created' });
     const changes = writer.saveAppSettings.mock.calls[0][1] as Array<{ path: Array<string> }>;
     expect(changes.some(({ path }) => path.join('.') === 'results.sections')).toBe(written);
   });
@@ -147,23 +141,20 @@ describe('saveProjectSetup', () => {
   it('removes nothing when the structure is not stored', async () => {
     const writer = writerOf({ constituency_groups: [{ id: 'g1', external_id: 'whole-area' }] });
     writer.importProject.mockResolvedValueOnce({ type: 'failure' } as never);
-    expect(await saveProjectSetup(writer as never, formOf(ANSWERS), OPTIONS)).toMatchObject({ status: 500 });
+    expect(await saveProjectSetup(writer as never, ANSWERS, OPTIONS)).toMatchObject({ status: 500 });
     expect(writer.deleteCollectionRow).not.toHaveBeenCalled();
   });
 
-  it.each<[string, unknown, number, string]>([
-    ['answers of another form', { locales: 'fi' }, 400, 'error'],
-    ['incomplete answers', { ...ANSWERS, arrangement: null }, 422, 'invalid']
-  ])('writes nothing for %s', async (_, answers, status, type) => {
+  it('writes nothing for incomplete answers', async () => {
     const writer = writerOf();
-    const reply = await saveProjectSetup(writer as never, formOf(answers), OPTIONS);
-    expect(reply).toMatchObject({ status, data: { type } });
+    const reply = await saveProjectSetup(writer as never, { ...ANSWERS, arrangement: null }, OPTIONS);
+    expect(reply).toMatchObject({ status: 422, data: { type: 'invalid' } });
     expect(writer.calls).toEqual([]);
   });
 
   it('writes nothing over a project with content of its own', async () => {
     const writer = writerOf({}, ['organizations']);
-    const reply = await saveProjectSetup(writer as never, formOf(ANSWERS), OPTIONS);
+    const reply = await saveProjectSetup(writer as never, ANSWERS, OPTIONS);
     expect(reply).toMatchObject({ status: 409, data: { type: 'closed' } });
     expect(writer.calls).toEqual([]);
   });
@@ -171,7 +162,7 @@ describe('saveProjectSetup', () => {
   it('stops at the first refused write', async () => {
     const writer = writerOf();
     writer.saveAppSettings.mockResolvedValueOnce({ type: 'forbidden' });
-    expect(await saveProjectSetup(writer as never, formOf(ANSWERS), OPTIONS)).toMatchObject({ status: 403 });
+    expect(await saveProjectSetup(writer as never, ANSWERS, OPTIONS)).toMatchObject({ status: 403 });
     expect(writer.importProject).not.toHaveBeenCalled();
   });
 });

@@ -13,7 +13,7 @@ export function acceptedProjects(
   accepted: ReadonlyArray<GrantShape>
 ): Array<UserProject> {
   return projects
-    .filter((project) => hasAnyGrant([{ ...project.role, target_type: null, target_id: null }], accepted))
+    .filter((project) => hasAnyGrant([{ ...project.role, targetType: null, targetId: null }], accepted))
     .sort((a, b) => compare(a.name, b.name) || compare(a.project_id, b.project_id));
 }
 

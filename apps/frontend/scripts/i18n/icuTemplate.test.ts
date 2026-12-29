@@ -54,19 +54,22 @@ describe('icuTemplateOf', () => {
     expect(texts).toEqual(['one one', '2 one', 'one 2', '2 2']);
   });
 
-  it('writes a date local as a date with the same fields', () => {
+  it.each([
+    ['2-digit', 'MM'],
+    ['long', 'MMMM']
+  ] as const)('writes a date local with a %s month as a date with the same fields', (month, field) => {
     const template = icuTemplateOf(
       variant(
         { 'on=*': 'On {on}.' },
         [],
-        ['input day', 'local on = day: datetime year=numeric month=2-digit day=numeric']
+        ['input day', `local on = day: datetime year=numeric month=${month} day=numeric`]
       )
     );
-    expect(template).toBe('On {day, date, ::yMMd}.');
+    expect(template).toBe(`On {day, date, ::y${field}d}.`);
     const day = new Date(2027, 3, 5);
     for (const locale of ['en', 'fi', 'sv'])
       expect(format(template, { day }, locale)).toBe(
-        `On ${new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: 'numeric' }).format(day)}.`
+        `On ${new Intl.DateTimeFormat(locale, { year: 'numeric', month, day: 'numeric' }).format(day)}.`
       );
   });
 

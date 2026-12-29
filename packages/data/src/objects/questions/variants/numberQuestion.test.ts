@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { COORDINATE, MISSING_VALUE, NumberQuestion, numberRangeIssues, QUESTION_TYPE } from '../../../internal';
 import { getTestData, getTestDataRoot } from '../../../testUtils';
+import type { NumberQuestionData } from '../../../internal';
 
 const root = getTestDataRoot();
 const questionData = getTestData().questions.questions;
@@ -49,10 +50,15 @@ test('Should normalize a value outside min and max as missing but keep it as an 
   expect(obj.isAnswered({ value: 200 })).toBe(true);
 });
 
-test('numberRangeIssues refuses only an empty range', () => {
+test('numberRangeIssues refuses an empty and a reversed range', () => {
   expect(numberRangeIssues(3, 3)).toEqual([{ code: 'zeroRange' }]);
   expect(numberRangeIssues(0, 10)).toEqual([]);
-  expect(numberRangeIssues(10, 0)).toEqual([]);
+  expect(numberRangeIssues(10, 0)).toEqual([{ code: 'minAboveMax' }]);
   expect(numberRangeIssues(3)).toEqual([]);
   expect(numberRangeIssues(null, null)).toEqual([]);
+});
+
+test('Should construct a question with a reversed range but not one with an empty range', () => {
+  expect(() => new NumberQuestion({ data: { ...objData, min: 10, max: 0 } as NumberQuestionData, root })).not.toThrow();
+  expect(() => new NumberQuestion({ data: { ...objData, min: 3, max: 3 } as NumberQuestionData, root })).toThrow();
 });

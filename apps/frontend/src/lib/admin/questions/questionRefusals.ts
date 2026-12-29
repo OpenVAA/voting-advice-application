@@ -5,10 +5,10 @@
 import type { CreateQuestionOutcome, SaveQuestionOutcome } from '#lib/api/adminWriter.ts';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 
-/** A refusal of a question create or save. `changed`, a write by someone else since the question was read, is handled apart from them. */
+/** A refusal of a question create or save. `changed`, a write by someone else since the question was read, `notReady` and `unconfirmed` have replies of their own. */
 export type QuestionRefusal = Exclude<
   SaveQuestionOutcome['type'] | CreateQuestionOutcome['type'],
-  'saved' | 'created' | 'changed'
+  'saved' | 'created' | 'changed' | 'notReady' | 'unconfirmed'
 >;
 
 /**

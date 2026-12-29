@@ -75,7 +75,7 @@ FROM
 --
 -- Returns `{ "id", "updated_at" }` of the pending request.
 --
--- Refusals, in this order: 42501 when the caller holds no editor grant on the entity in the project (private.caller_entity_ids), which covers an administrator, a project editor and another entity's editor; OV002 while the project's contestant editing is `locked`; OV009 when the entity is not confirmed, because an unconfirmed entity's editor changes its names directly; 22023 for p_names of another shape and for an entity type that is not served. `nominationsLocked` does not refuse.
+-- Refusals, in this order: 42501 when the caller holds no editor grant on the entity in the project (private.caller_entity_ids), which covers an administrator, a project editor and another entity's editor; OV026 when the caller has not accepted the project's terms of use; OV002 while the project's contestant editing is `locked`; OV009 when the entity is not confirmed, because an unconfirmed entity's editor changes its names directly; 22023 for p_names of another shape and for an entity type that is not served. `nominationsLocked` does not refuse.
 --
 -- Records nothing in public.admin_audit_log: the caller is the contestant.
 --
@@ -100,6 +100,11 @@ BEGIN
      OR (p_entity_id IN (SELECT private.caller_entity_ids(p_project_id, p_entity_type))) IS NOT TRUE THEN
     RAISE EXCEPTION 'request_entity_name_change: the caller does not edit this entity'
       USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT private.terms_of_use_accepted(p_project_id) THEN
+    RAISE EXCEPTION 'request_entity_name_change: the terms of use of the project are not accepted'
+      USING ERRCODE = 'OV026';
   END IF;
 
   IF private.project_contestant_editing(p_project_id) = 'locked' THEN

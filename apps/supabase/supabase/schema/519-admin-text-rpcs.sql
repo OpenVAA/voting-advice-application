@@ -13,7 +13,7 @@
 --
 -- The changes are applied as a whole and not one by one, since an import can hold every text of the applications in every locale.
 --
--- Refusals: 42501 without `project.edit_app_settings`; 22023 for an argument of another shape or a change that is not expected; OV007 when an expected text is stored with another value now, and then nothing is written. Nothing here checks what a text may hold: the caller does.
+-- Refusals: 42501 without `project.edit_app_settings`; 22023 for an argument of another shape or a change that is not expected; OV007 when an expected text is stored with another value now, and then nothing is written; 23514 for overrides of another shape than the app's schema describes, by the trigger enforce_app_settings_shape (312-app-settings-shape.sql). The caller checks the rules beyond that shape.
 --
 -- Invoker rights: row-level security gates the read and the write besides the explicit check.
 --------------------------------------------------------------------------------

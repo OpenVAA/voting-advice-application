@@ -43,10 +43,10 @@ import {
 } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
 import { IMAGE_SLOTS, PAGE_HERO_SLOTS } from '../../../../apps/frontend/src/lib/admin/branding/brandingGroups';
-import { BODY_SIZE_CAP } from '../../../../apps/frontend/src/lib/server/http/bodySizeHandle';
+import { BODY_SIZE_CAP } from '../../../../apps/frontend/src/lib/server/http/bodySizeCap';
 import {
   accessTokenOf,
-  actionPost,
+  commandPost,
   restAs,
   sessionContextOf,
   sessionCookieNameOf,
@@ -466,12 +466,8 @@ function stylesheetLinks(page: Page, href: string): Locator {
 }
 
 /** The colour form's fields of a passing light palette, as a crafted save posts them. */
-function colorFields(expectedVersion: string): Record<string, string> {
-  return {
-    ...Object.fromEntries(Object.entries(LIGHT_INPUT).map(([key, value]) => [`light.${key}`, value])),
-    darkMode: 'derived',
-    expectedVersion
-  };
+function colorsPayload(expectedVersion: string) {
+  return { theme: { light: LIGHT_INPUT }, expectedVersion };
 }
 
 /** An SVG that references a file on another host, which the sanitiser refuses. */
@@ -1114,14 +1110,17 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     expect(await client.getAppCustomization()).toEqual({ theme: { light: LIGHT_INPUT } });
   });
 
-  test('a candidate and a user with no project grant are refused by the editor action', async ({ page, browser }) => {
+  test('a candidate and a user with no project grant are refused by the editor’s Command', async ({
+    page,
+    browser
+  }) => {
     await signInToAdminApp(page, personas.admin);
     const cookieName = await sessionCookieNameOf(page);
 
     for (const outsider of [personas.candidate, personas.noGrant]) {
       const context = await sessionContextOf(browser, outsider, cookieName);
       const outsiderPage = await context.newPage();
-      const answer = await actionPost(outsiderPage, EDITOR_ROUTE, 'saveColors', colorFields(await storedVersion()));
+      const answer = await commandPost(outsiderPage, 'saveColors', colorsPayload(await storedVersion()));
       expect(await client.getAppCustomization()).toEqual({});
       expect(answer).toEqual({ httpStatus: 403, type: 'failure', status: 403 });
       await context.close();
@@ -1149,17 +1148,19 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
   test('an invalid stored member outside the group is named and blocks the colours, and a crafted save is refused', async ({
     page
   }, testInfo) => {
-    const invalid = { contestantAppFAQ: 'invalid' };
+    // The database keeps to the shape of a member; that no two logos share an id is the app's rule alone.
+    const logo = { id: crypto.randomUUID(), path: 'missing.png' };
+    const invalid = { partnerLogos: [logo, logo] };
     await client.replaceAppCustomization(invalid);
     await signInAndOpenEditor(page, personas.admin);
 
-    await expect(page.getByTestId(testIds.admin.branding.invalidStored)).toContainText('contestantAppFAQ');
+    await expect(page.getByTestId(testIds.admin.branding.invalidStored)).toContainText('partnerLogos');
     await assertAxeScan(page, EDITOR_SCAN, testInfo, `${EDITOR_SCAN.name}-invalid-stored`);
     const save = saveColorsButton(page);
     await expect(save).toHaveAttribute('aria-disabled', 'true');
-    await expect(save).toHaveAccessibleDescription(/contestantAppFAQ/);
+    await expect(save).toHaveAccessibleDescription(/partnerLogos/);
 
-    const answer = await actionPost(page, EDITOR_ROUTE, 'saveColors', colorFields(await storedVersion()));
+    const answer = await commandPost(page, 'saveColors', colorsPayload(await storedVersion()));
     expect(answer).toEqual({ httpStatus: 400, type: 'failure', status: 400 });
     expect(await client.getAppCustomization()).toEqual(invalid);
 

@@ -4,9 +4,12 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type * as AppShared from '@openvaa/app-shared';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
 import type { AdminContestantEntity } from '#lib/api/adminWriter.ts';
+import type { CommandFormOptions } from '#lib/commands/index.ts';
+import type { ContestantWrite } from '../contestantWrite.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -23,6 +26,16 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
     get locale() {
       return 'en';
     },
+    locales: offeredLocales
+  })
+}));
+
+const runCommand = vi.fn();
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({
+    commands: fakeAdminCommands((name, payload) => runCommand(name, payload)),
+    t,
+    locale: 'en',
     locales: offeredLocales
   })
 }));
@@ -78,6 +91,14 @@ const organization: AdminContestantEntity = {
   version: VERSION
 };
 
+/** Sends each form's Command and leaves the outcome alone. */
+function send<TSuccess, TFailure>(
+  _write: ContestantWrite,
+  run: CommandFormOptions<TSuccess, TFailure>['run']
+): CommandFormOptions<TSuccess, TFailure> {
+  return { run, submit: () => () => undefined };
+}
+
 let component: ReturnType<typeof mount> | undefined;
 let target: HTMLElement;
 
@@ -86,28 +107,24 @@ afterEach(() => {
   if (component) unmount(component);
   component = undefined;
   target?.remove();
+  runCommand.mockReset();
 });
 
 function render(entity: AdminContestantEntity, changed?: boolean, status?: FormStatus): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
   component = mount(EntityFieldsForm, {
     target,
-    props: { entity, changed, submit: () => undefined, status }
+    props: { entity, changed, send, status }
   });
   flushSync();
   return target;
 }
 
-function input(target: HTMLElement, name: string): HTMLInputElement | null {
-  return target.querySelector<HTMLInputElement>(`input[name="${name}"]`);
-}
-
-function hiddenValues(target: HTMLElement, column: string): Array<string> {
-  return LOCALES.map((code) => {
-    const element = input(target, `${column}.${code}`)!;
-    expect(element.type).toBe('hidden');
-    return element.value;
-  });
+/** What a press of Save sends. */
+function saved(target: HTMLElement): { id: string; expectedVersion: string; values: Record<string, unknown> } {
+  target.querySelector('form')!.requestSubmit();
+  expect(runCommand.mock.lastCall![0]).toBe('saveRow');
+  return runCommand.mock.lastCall![1];
 }
 
 /** The visible control of a field, by its test id or the test id of its container, in one locale for a multilingual field. */
@@ -125,71 +142,70 @@ function edit(element: HTMLInputElement, value: string): void {
 }
 
 describe('EntityFieldsForm', () => {
-  it('posts to the saveFields action with the loaded version', () => {
-    const target = render(candidate);
-    const form = target.querySelector('form')!;
-    expect(form.getAttribute('method')).toBe('POST');
-    expect(form.getAttribute('action')).toBe('?/saveFields');
-    const version = input(target, 'expectedVersion')!;
-    expect(version.type).toBe('hidden');
-    expect(version.value).toBe(VERSION);
+  it('saves the row over the version read', () => {
+    expect(saved(render(candidate))).toMatchObject({
+      collection: 'candidates',
+      id: candidate.id,
+      expectedVersion: VERSION
+    });
   });
 
-  it("renders a candidate's names in the shared fields and posts them, with one short-name entry per locale", () => {
+  it("renders a candidate's names in the shared fields and saves them, with one short name per locale", () => {
     const target = render(candidate);
     expect(control(target, 'admin-contestant-profile-first-name').value).toBe('Anna');
     expect(control(target, 'admin-contestant-profile-last-name').value).toBe('Aalto');
     expect(target.querySelector('[data-testid="admin-contestant-profile-short-name"]')).not.toBeNull();
-    expect(input(target, 'first_name')!.type).toBe('hidden');
-    expect(input(target, 'first_name')!.value).toBe('Anna');
-    expect(input(target, 'last_name')!.value).toBe('Aalto');
-    expect(input(target, 'name.en')).toBeNull();
-    expect(hiddenValues(target, 'short_name')).toEqual(['', 'AA', '']);
-    expect(input(target, 'short_name.de')).toBeNull();
+    expect(saved(target).values).toEqual({
+      first_name: 'Anna',
+      last_name: 'Aalto',
+      short_name: { en: '', fi: 'AA', sv: '' }
+    });
   });
 
-  it("renders an organization's name and short name in the shared fields and posts one entry per locale", () => {
+  it("renders an organization's name and short name in the shared fields and saves one text per locale", () => {
     const target = render(organization);
-    expect(input(target, 'first_name')).toBeNull();
     expect(control(target, 'admin-contestant-profile-name', 'en').value).toBe('Party');
-    expect(hiddenValues(target, 'name')).toEqual(['Party', 'Puolue', '']);
-    expect(hiddenValues(target, 'short_name')).toEqual(['', '', 'P']);
+    expect(saved(target).values).toEqual({
+      name: { en: 'Party', fi: 'Puolue', sv: '' },
+      short_name: { en: '', fi: '', sv: 'P' }
+    });
   });
 
-  it('posts one entry per locale the project offers and none for another pool locale', () => {
+  it('saves one text per locale the project offers and none for another pool locale', () => {
     offeredLocales = ['fi', 'en'];
-    const target = render(organization);
-    const names = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"]')].map(({ name }) => name);
-    expect(names.filter((name) => name.startsWith('name.'))).toEqual(['name.fi', 'name.en']);
-    expect(names.filter((name) => name.startsWith('short_name.'))).toEqual(['short_name.fi', 'short_name.en']);
-    expect(input(target, 'name.sv')).toBeNull();
-    expect(input(target, 'short_name.sv')).toBeNull();
+    expect(saved(render(organization)).values).toEqual({
+      name: { fi: 'Puolue', en: 'Party' },
+      short_name: { fi: '', en: '' }
+    });
   });
 
-  it('posts what is edited in the fields', () => {
+  it('saves what is edited in the fields', () => {
     const candidateTarget = render(candidate);
     edit(control(candidateTarget, 'admin-contestant-profile-first-name'), 'Anni');
-    expect(input(candidateTarget, 'first_name')!.value).toBe('Anni');
     edit(control(candidateTarget, 'admin-contestant-profile-short-name', 'en'), 'AnA');
-    expect(hiddenValues(candidateTarget, 'short_name')).toEqual(['AnA', 'AA', '']);
+    expect(saved(candidateTarget).values).toMatchObject({
+      first_name: 'Anni',
+      short_name: { en: 'AnA', fi: 'AA', sv: '' }
+    });
     unmount(component!);
     component = undefined;
     candidateTarget.remove();
 
     const target = render(organization);
     edit(control(target, 'admin-contestant-profile-name', 'en'), 'Renamed');
-    expect(hiddenValues(target, 'name')).toEqual(['Renamed', 'Puolue', '']);
+    expect(saved(target).values).toMatchObject({ name: { en: 'Renamed', fi: 'Puolue', sv: '' } });
   });
 
-  it('on a changed result says so and holds the given entity, so every input and the version are the current row', () => {
+  it('on a changed result says so and holds the given entity, so every field and the version are the current row', () => {
     const current: AdminContestantEntity = { ...candidate, firstName: 'Anni', version: NEXT_VERSION };
     const target = render(current, true);
     const message = target.querySelector('[data-testid="admin-contestant-fields-changed"]')!;
     expect(message.textContent).toContain('adminApp.contestants.changed');
     expect(message.getAttribute('role')).toBeNull();
-    expect(input(target, 'expectedVersion')!.value).toBe(NEXT_VERSION);
-    expect(input(target, 'first_name')!.value).toBe('Anni');
-    expect(input(target, 'last_name')!.value).toBe('Aalto');
+    expect(saved(target)).toMatchObject({
+      expectedVersion: NEXT_VERSION,
+      values: { first_name: 'Anni', last_name: 'Aalto' }
+    });
     expect(control(target, 'admin-contestant-profile-first-name').value).toBe('Anni');
     expect(target.querySelector('button[type="submit"]')!.textContent).toContain(
       'adminApp.contestants.actions.saveAgain'

@@ -1,7 +1,7 @@
 import { CHOICE_TYPES, TYPE_SETTING_KEYS } from '#lib/admin/questions/questionForm.ts';
 import { sameIdList, withUnofferedTypes } from '#lib/admin/questions/scopeFields.ts';
 import type { AdminChoice, AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
-import type { FormChoice, QuestionFormModel, QuestionType } from '#lib/admin/questions/questionForm.ts';
+import type { QuestionFormModel, QuestionType } from '#lib/admin/questions/questionForm.ts';
 
 /**
  * The changes to a question that alter what its stored answers mean, found by comparing the stored question with the editor's form. The browser runs the diff to decide whether a save asks first, and the server runs it again against the question it re-reads, so an answer that arrived after the page loaded still asks.
@@ -42,6 +42,12 @@ export type SemanticChange =
   | { code: 'bounds'; type: QuestionType; keys: Array<string> }
   | { code: 'scope'; parts: Array<ScopePart> };
 
+/** A text of a question that its answers were given to: the question itself or its background. */
+export type WordingField = 'name' | 'info';
+
+/** The texts a new wording is looked for in, in the order the changes are listed. */
+const WORDING_FIELDS: ReadonlyArray<WordingField> = ['name', 'info'];
+
 /** What a diff compares. */
 export interface SemanticDiffInput {
   /** The question as stored. */
@@ -67,7 +73,7 @@ const LIMIT_KEYS: ReadonlyArray<string> = ['min', 'max', 'minItems', 'maxItems',
  * - `bounds` with every answer limit whose number differs, empty and absent being the same; on a type change only the limits both types have are compared.
  * - `scope` with each part whose set differs, empty being the same as all.
  *
- * Names, descriptions, the open-answer and required flags, the long-answer box and the maximum length are never semantic.
+ * A new wording is no semantic change and is listed by {@link wordingChanges}. Short names, the open-answer and required flags, the long-answer box and the maximum length are never semantic.
  * @param input - The stored question, the form and the category types of both.
  * @returns The changes; empty when the save changes nothing stored answers depend on.
  */
@@ -108,13 +114,30 @@ export function semanticDiff(input: SemanticDiffInput): Array<SemanticChange> {
 }
 
 /**
- * Whether a save must ask first: it makes a semantic change and the question has answers, or its answers could not be counted.
- * @param changes - The changes of {@link semanticDiff}.
+ * The texts a save rewords: those whose stored non-empty text differs, or is cleared, in a project locale the form carries. The database asks a person to confirm a new wording of an answered question, and lets a program make it after a preview.
+ * @param before - The question as stored.
+ * @param after - The form's contents.
+ * @param locales - The project's locales, the default first.
+ */
+export function wordingChanges(
+  before: Pick<AdminQuestionEditorRow, WordingField>,
+  after: Pick<QuestionFormModel, WordingField>,
+  locales: ReadonlyArray<string>
+): Array<WordingField> {
+  return WORDING_FIELDS.filter((field) => textChanged(before[field], after[field], locales));
+}
+
+/**
+ * Whether a save must ask first: it makes a semantic change or a new wording, and the question has answers or its answers could not be counted.
+ * @param found - The changes of {@link semanticDiff} and of {@link wordingChanges}.
  * @param answerTotal - The candidates' and parties' answers together, or `null` when they could not be counted.
  * @returns `true` when the confirmation must open.
  */
-export function needsConfirmation(changes: ReadonlyArray<SemanticChange>, answerTotal: number | null): boolean {
-  return changes.length > 0 && hasOrMayHaveAnswers(answerTotal);
+export function needsConfirmation(
+  { changes, wording }: { changes: ReadonlyArray<SemanticChange>; wording: ReadonlyArray<WordingField> },
+  answerTotal: number | null
+): boolean {
+  return changes.length + wording.length > 0 && hasOrMayHaveAnswers(answerTotal);
 }
 
 /**
@@ -138,7 +161,7 @@ function choiceChanges(input: SemanticDiffInput, ordinal: boolean): Array<Semant
       return;
     }
     const position = index + 1;
-    if (labelChanged(previous.label, choice, locales))
+    if (textChanged(previous.label, choice.label, locales))
       changes.push({ code: 'choiceLabel', position, id: previous.id, label: choice.label });
     if (ordinal) {
       const from = storedNumber(previous.normalizableValue);
@@ -153,13 +176,17 @@ function choiceChanges(input: SemanticDiffInput, ordinal: boolean): Array<Semant
   return changes;
 }
 
-/** Whether a kept choice's stored non-empty label text differs, or is cleared, in a project locale the form carries. */
-function labelChanged(stored: AdminChoice['label'], choice: FormChoice, locales: ReadonlyArray<string>): boolean {
-  const before: Record<string, string> = typeof stored === 'string' ? { [locales[0]]: stored } : stored;
+/** Whether a stored non-empty text differs, or is cleared, in a project locale the form carries. */
+function textChanged(
+  stored: AdminChoice['label'] | AdminQuestionEditorRow['info'],
+  text: Record<string, string>,
+  locales: ReadonlyArray<string>
+): boolean {
+  const before = (typeof stored === 'string' ? { [locales[0]]: stored } : (stored ?? {})) as Record<string, string>;
   return locales.some((locale) => {
-    if (!Object.hasOwn(choice.label, locale)) return false;
+    if (!Object.hasOwn(text, locale)) return false;
     const was = (before[locale] ?? '').trim();
-    return was !== '' && was !== (choice.label[locale] ?? '').trim();
+    return was !== '' && was !== (text[locale] ?? '').trim();
   });
 }
 

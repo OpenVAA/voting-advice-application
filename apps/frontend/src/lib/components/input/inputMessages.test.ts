@@ -44,7 +44,7 @@ describe('the messages of Input', () => {
   });
 
   // `translations.test.ts` holds every other locale to the base locale's placeholders.
-  it('use every parameter of the position and announcement messages in the base locale', () => {
+  it('use every parameter of the position, limit and announcement messages in the base locale', () => {
     const { input, multipleTextInput } = messagesOf(BASE_LOCALE);
     const expected: Array<[string | undefined, Array<string>]> = [
       [input.itemPosition, ['position', 'count']],
@@ -53,6 +53,11 @@ describe('the messages of Input', () => {
       [input.optionMoved, ['option', 'position', 'count']],
       [input.selectedOptions, ['options']],
       [input.noneSelected, []],
+      [input.numberRange, ['min', 'max']],
+      [input.numberMin, ['min']],
+      [input.numberMax, ['max']],
+      [input.selectAtMost, ['max']],
+      [input.selectionLimitReached, ['max']],
       [multipleTextInput.itemMoved, ['position', 'count']],
       [multipleTextInput.itemRemoved, ['position']],
       [multipleTextInput.namedItemMoved, ['text', 'position', 'count']],

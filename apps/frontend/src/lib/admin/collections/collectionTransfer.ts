@@ -1,6 +1,7 @@
 import { planImport } from './import/planImport';
 import type { InterchangeFormat } from '@openvaa/app-shared';
 import type { EventAttributes } from '#lib/analytics/events.schema.ts';
+import type { TransferName } from '#lib/commands/admin/transfers.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { AdminCollection } from './collectionDescription';
 import type {
@@ -13,11 +14,11 @@ import type { CheckedReply } from './import/importPlan.type';
 import type { ImportRules } from './import/planImport';
 
 /** What the export and import of described collections is made from. */
-export type CollectionTransferInput<TSlug extends string = string> = {
+export type CollectionTransferInput<TSlug extends TransferName = TransferName> = {
   format: InterchangeFormat;
   /** The description of every collection of the format. */
   collections: ReadonlyArray<AdminCollection>;
-  /** What the file's name says it holds, in lower-case ASCII. */
+  /** The transfer's name to the Commands, which the file's name holds too. */
   fileSlug: TSlug;
   /** The rules the collections add to the planner's, or a function from what a plan is made of to them. */
   rules?: ImportRules | ((input: PlanImportInput<Pick<CheckedReply, 'stored'>>) => ImportRules);
@@ -32,7 +33,9 @@ export type CollectionTransferInput<TSlug extends string = string> = {
 };
 
 /** The description of an export and import that the shared pages and server functions take. */
-export type CollectionTransfer<TSlug extends string = string> = TransferDescription<Pick<CheckedReply, 'stored'>> & {
+export type CollectionTransfer<TSlug extends TransferName = TransferName> = TransferDescription<
+  Pick<CheckedReply, 'stored'>
+> & {
   fileSlug: TSlug;
 };
 
@@ -44,7 +47,7 @@ export type TrackedTransfer = CollectionTransfer<EventAttributes<'adminRows_expo
  * @param input - See {@link CollectionTransferInput}.
  * @returns The description that the shared dialogs and the server's functions take.
  */
-export function defineCollectionTransfer<TSlug extends string>({
+export function defineCollectionTransfer<TSlug extends TransferName>({
   format,
   collections,
   fileSlug,
@@ -60,7 +63,6 @@ export function defineCollectionTransfer<TSlug extends string>({
 
   return {
     format,
-    actions: TRANSFER_ACTIONS,
     fileSlug,
     exportOptions,
     plan: (input) => {
@@ -83,9 +85,6 @@ export function defineCollectionTransfer<TSlug extends string>({
     }
   };
 }
-
-/** The form actions of a page with an export and import, as `transferActions` makes them. */
-export const TRANSFER_ACTIONS = { export: 'exportRows', check: 'checkImport', commit: 'commitImport' } as const;
 
 /** The generic sentences of the dialogs. */
 export const TRANSFER_SENTENCES: TransferTexts['sentences'] = {

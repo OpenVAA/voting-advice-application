@@ -1446,6 +1446,7 @@ alliances.cleanup_image_on_update
 alliances.enforce_entity_immutability
 alliances.enforce_external_id_immutability
 alliances.enforce_row_version
+alliances.enforce_terms_of_use_accepted
 alliances.set_updated_at
 alliances.validate_entity_color
 alliances.validate_entity_size
@@ -1455,6 +1456,7 @@ candidates.cleanup_image_on_update
 candidates.enforce_entity_immutability
 candidates.enforce_external_id_immutability
 candidates.enforce_row_version
+candidates.enforce_terms_of_use_accepted
 candidates.set_updated_at
 candidates.validate_answers_before_insert_or_update
 candidates.validate_entity_color
@@ -1464,6 +1466,7 @@ factions.cleanup_image_on_update
 factions.enforce_entity_immutability
 factions.enforce_external_id_immutability
 factions.enforce_row_version
+factions.enforce_terms_of_use_accepted
 factions.set_updated_at
 factions.validate_entity_color
 factions.validate_entity_size
@@ -1473,6 +1476,7 @@ organizations.cleanup_image_on_update
 organizations.enforce_entity_immutability
 organizations.enforce_external_id_immutability
 organizations.enforce_row_version
+organizations.enforce_terms_of_use_accepted
 organizations.set_updated_at
 organizations.validate_answers_before_insert_or_update
 organizations.validate_entity_color

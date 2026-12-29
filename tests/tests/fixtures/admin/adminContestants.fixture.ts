@@ -30,7 +30,7 @@
  *   - `adminContestantPage` — the test-scoped page object of one contestant's page, {@link createAdminContestantPage}; its `nominationsPanel()` answers the steps of the page's Nominations panel, {@link createNominationsPanel}.
  *   - `contestantPageAddress(type, id)` — the address of a contestant's page.
  *   - `contestantAppEntityAddress(type, id)` — the address of an entity's home in the Contestant App, which an admin opens to act as the entity.
- *   - `actionPost(page, path, action, form)` — post a form to one of a page's actions as the page's browser session, as an enhanced form does, and answer what SvelteKit answered.
+ *   - `commandPost(page, command, payload)` — send a Command of the Admin App as the page's browser session, and answer what the application answered.
  *   - `rpcAs(persona, name, args)` — call a database function through the REST API as the persona.
  *   - `restAs(persona, method, path, body)` — call the REST API as the persona.
  *   - `sessionContextOf(browser, persona, cookieName)` — a browser context holding the persona's session in the application's session cookie, for a user no sign-in screen keeps signed in.
@@ -918,34 +918,26 @@ export async function listThroughFunction(accessToken?: string): Promise<number>
   return response.status;
 }
 
-/** What SvelteKit answered a form action posted as an enhanced form posts it. */
-export interface ActionAnswer {
+/** What the application answered a Command. */
+export interface CommandAnswer {
   /** The HTTP status of the response. */
   readonly httpStatus: number;
-  /** The result's type: `success`, `failure`, `redirect` or `error`. */
+  /** The result's type: `success`, `failure` or `error`. */
   readonly type: string | undefined;
-  /** The result's own status, for a failure. */
+  /** The result's own status. */
   readonly status: number | undefined;
 }
 
 /**
- * Post a form to one of a page's actions as the page's browser session, with the headers an enhanced form sends: the application's origin and `x-sveltekit-action`.
+ * Send a Command of the Admin App as the page's browser session, without the page.
  *
- * @param page - A page whose browser context holds the session to post as, or none.
- * @param path - The page's path.
- * @param action - The action's name.
- * @param form - The form's fields.
+ * @param page - A page whose browser context holds the session to send as, or none.
+ * @param command - The Command's name.
+ * @param payload - Its payload.
  */
-export async function actionPost(
-  page: Page,
-  path: string,
-  action: string,
-  form: Record<string, string>
-): Promise<ActionAnswer> {
-  const origin = runOriginFromEnv();
-  const response = await page.request.post(`${origin}${path}?/${action}`, {
-    headers: { Origin: origin, 'x-sveltekit-action': 'true', Accept: 'application/json' },
-    form,
+export async function commandPost(page: Page, command: string, payload: unknown): Promise<CommandAnswer> {
+  const response = await page.request.post(`${runOriginFromEnv()}/api/admin/commands/${command}`, {
+    data: payload,
     maxRedirects: 0
   });
   const body: unknown = await response.json().catch(() => undefined);

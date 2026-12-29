@@ -537,6 +537,18 @@ describe('the questions page', () => {
     expect(writes.map((w) => w.ids)).toEqual([['a-1'], ['a-1']]);
   });
 
+  it('says that an answer is outside its limit in the status line, without a button that saves again', async () => {
+    const target = render();
+    inputs.get('a-1')!.onChange!({ value: '3', question: A1 });
+    writes[0].resolve({ type: 'answerOutsideLimit', questionId: 'a-1' });
+    await settle();
+    afterSavingShown();
+    expect(statusOf(target, 'a-1').textContent).toContain('contestantApp.common.answerOutsideLimit');
+    expect(target.querySelector('[data-testid="contestant-autosave-save-again"]')).toBeNull();
+    expect(readAnswersLocked).not.toHaveBeenCalled();
+    expect(writes).toHaveLength(1);
+  });
+
   it('sends contestantAnswer_saved from the list for each stored write, and nothing for a write not stored', async () => {
     const stored = { value: '1' } as LocalizedAnswer;
     render({ answers: { 'a-1': stored }, saved: { 'a-1': stored } });

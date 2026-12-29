@@ -267,7 +267,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$INSERT INTO app_settings (id, project_id, settings) VALUES (gen_random_uuid(), '%s', '{"sneaky":true}')$$,
+      $$INSERT INTO app_settings (id, project_id, settings) VALUES (gen_random_uuid(), '%s', '{"header": {"showHelp": true}}')$$,
       test_id ('project_a')
     ),
     '42501',

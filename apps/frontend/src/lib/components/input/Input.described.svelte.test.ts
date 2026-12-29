@@ -148,6 +148,30 @@ describe('the info line', () => {
     }
   );
 
+  it.each<{ kind: Kind; props: Record<string, unknown>; key: string }>([
+    { kind: 'number', props: { min: 0, max: 10 }, key: 'numberRange' },
+    { kind: 'number', props: { min: 0 }, key: 'numberMin' },
+    { kind: 'number', props: { max: 10 }, key: 'numberMax' },
+    { kind: 'select-multiple', props: { maxItems: 1 }, key: 'selectAtMost' }
+  ])('states the limit of a $kind input after the caller’s info by $key', ({ kind, props, key }) => {
+    mountKind(kind, { info: 'Help.', ...props });
+
+    const [control] = controls(kind);
+    expect(describedBy(control)).toContain(INFO_ID);
+    expect(target.querySelector(`#${INFO_ID}`)?.textContent).toBe(`Help. components.input.${key}`);
+  });
+
+  it.each<{ kind: Kind; props: Record<string, unknown> }>([
+    { kind: 'number', props: { min: 0, max: 10, locked: true } },
+    { kind: 'number', props: { min: null, max: null } },
+    { kind: 'select-multiple', props: { maxItems: OPTIONS.length } },
+    { kind: 'select-multiple', props: { maxItems: 1, disabled: true } }
+  ])('states no limit of a $kind input with $props', ({ kind, props }) => {
+    mountKind(kind, props);
+
+    expect(target.querySelector(`#${INFO_ID}`)).toBeNull();
+  });
+
   it('is joined to the description the caller of a text-multilingual input passed, before the translation info', () => {
     mountKind('text-multilingual', { info: 'Help.', 'aria-describedby': 'note' });
 

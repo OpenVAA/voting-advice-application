@@ -10,7 +10,7 @@
 -- - 103-questions.sql (question_categories, questions, validate_question_category_project, enforce_row_version)
 -- - 105-answers.sql (validate_question_type_change)
 -- - 501-bulk-operations.sql (bulk_import, resolve_external_ref)
--- - 504-admin-rpcs.sql (merge_question_custom_data, merge_question_custom_data_locale)
+-- - 504-admin-rpcs.sql (merge_question_custom_data_locale)
 -- - 505-question-rpcs.sql (admin_question_answer_counts)
 BEGIN;
 
@@ -150,6 +150,9 @@ VALUES
     false
   );
 
+-- An answer outside a question's limit is refused when it is written, so the one stored here stands for an answer older than the limit.
+ALTER TABLE candidates DISABLE TRIGGER validate_answers_before_insert_or_update;
+
 UPDATE candidates
 SET
   answers = COALESCE(answers, '{}'::jsonb) || jsonb_build_object(
@@ -164,6 +167,8 @@ SET
   )
 WHERE
   id = test_id ('candidate_a');
+
+ALTER TABLE candidates ENABLE TRIGGER validate_answers_before_insert_or_update;
 
 UPDATE candidates
 SET
@@ -1038,7 +1043,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+      $$UPDATE questions SET sort_order = 1, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
       (
         SELECT
           version
@@ -1079,7 +1084,7 @@ VALUES
     test_sqlstate_as (
       NULL,
       format(
-        $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+        $$UPDATE questions SET sort_order = 2, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
         (
           SELECT
             version
@@ -1100,7 +1105,7 @@ VALUES
     test_sqlstate_as (
       NULL,
       format(
-        $$UPDATE questions SET name = '{"en":"QS current"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+        $$UPDATE questions SET sort_order = 3, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
         (
           SELECT
             version
@@ -1196,12 +1201,12 @@ SELECT
     ARRAY[
       test_sqlstate_as (
         NULL,
-        $$UPDATE questions SET name = '{"en":"QS unversioned"}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$
+        $$UPDATE questions SET sort_order = 4 WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$
       ),
       test_sqlstate_as (
         NULL,
         format(
-          $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+          $$UPDATE questions SET sort_order = 5, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (
             SELECT
               version
@@ -1219,36 +1224,10 @@ SELECT
 
 SELECT
   throws_ok (
-    $$UPDATE questions SET name = '{"en":"QS null"}'::jsonb, updated_at = NULL WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+    $$UPDATE questions SET sort_order = 6, updated_at = NULL WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
     '22023',
     'questions: the version is required',
     'GUARD: a question update naming a NULL version is refused'
-  );
-
-SELECT
-  is (
-    ARRAY[
-      test_sqlstate_as (
-        NULL,
-        $$SELECT public.merge_question_custom_data('eeeeeeee-eeee-eeee-eeee-000000007908', '{"note": "merged"}'::jsonb)$$
-      ),
-      test_sqlstate_as (
-        NULL,
-        format(
-          $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
-          (
-            SELECT
-              version
-            FROM
-              versions
-            WHERE
-              name = 'qs_read'
-          )
-        )
-      )
-    ],
-    ARRAY['00000', 'OV007'],
-    'GUARD: merge_question_custom_data is not checked by the version guard'
   );
 
 SELECT
@@ -1261,7 +1240,7 @@ SELECT
       test_sqlstate_as (
         NULL,
         format(
-          $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+          $$UPDATE questions SET sort_order = 7, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (
             SELECT
               version
@@ -1274,7 +1253,43 @@ SELECT
       )
     ],
     ARRAY['00000', 'OV007'],
-    'GUARD: merge_question_custom_data_locale is not checked by the version guard'
+    'GUARD: merge_question_custom_data_locale without a version is not checked by the version guard'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      test_sqlstate_as (
+        NULL,
+        format(
+          $$SELECT public.merge_question_custom_data_locale('eeeeeeee-eeee-eeee-eeee-000000007908', 'en', '{"terms": []}'::jsonb, %L)$$,
+          (
+            SELECT
+              version
+            FROM
+              versions
+            WHERE
+              name = 'qs_read'
+          )
+        )
+      ),
+      test_sqlstate_as (
+        'admin_a',
+        format(
+          $$SELECT public.merge_question_custom_data_locale('eeeeeeee-eeee-eeee-eeee-000000007908', 'en', '{"terms": []}'::jsonb, %L)$$,
+          (
+            SELECT
+              updated_at
+            FROM
+              questions
+            WHERE
+              id = 'eeeeeeee-eeee-eeee-eeee-000000007908'
+          )
+        )
+      )
+    ],
+    ARRAY['OV007', '00000'],
+    'GUARD: with one, merge_question_custom_data_locale refuses a stale version and an administrator writes with the stored one'
   );
 
 SELECT
@@ -1302,7 +1317,7 @@ SELECT
       test_sqlstate_as (
         NULL,
         format(
-          $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+          $$UPDATE questions SET sort_order = 8, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (
             SELECT
               version

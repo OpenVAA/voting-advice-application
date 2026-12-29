@@ -36,6 +36,10 @@
         "title": "Valimised ja küsimused",
         "intro": "Valija teekond valimiste valikust küsimusteni."
       },
+      "answerSaving": {
+        "title": "Salvestatud vastused",
+        "intro": "Kas valijate vastused jäävad nende enda seadmesse ja kui kauaks."
+      },
       "matching": {
         "title": "Sobivus",
         "intro": "Kuidas valijaid kandidaatide ja erakondadega võrreldakse."
@@ -257,6 +261,15 @@
         "processorsHint": "Ettevõtted, kes töötlevad andmeid teie nimel, näiteks majutuse, e-posti ja analüütika jaoks, ning kus nad seda teevad.",
         "aiProcessing": "Tehisintellekti tööriistad töötlevad kandidaatide tekste",
         "aiProcessingHint": "Lülitage see sisse enne tehisintellekti tööriistade kasutamist. Kandidaadirakenduse privaatsusleht teatab sellest."
+      },
+      "answerSaving": {
+        "prompt": "Küsi valijatelt, kas vastused salvestada",
+        "saveByDefault": "Salvesta vastused valija seadmesse, kuni valija on valinud",
+        "saveByDefaultHint": "Kui see on välja lülitatud, kaovad valikut mitte teinud valija vastused kaardi sulgemisel.",
+        "expireFrom": "Millest päevi loetakse",
+        "expireFromHint": "Kui ühelgi valimisel pole kuupäeva või eemaldamise päev on möödas, eemaldatakse salvestatud vastused 30 päeva pärast valija viimast muudatust.",
+        "expireAfterDays": "Eemalda salvestatud vastused pärast (päeva)",
+        "expireAfterDaysHint": "Väärtusega 0 säilivad vastused, kuni valija need tühjendab."
       }
     },
     "options": {
@@ -335,7 +348,16 @@
         "results": "Tulemused",
         "picker": "Kus valija valib valimised või valimisringkonna"
       },
-      "own": "Väljaspool haldusrakendust tehtud säte"
+      "own": "Väljaspool haldusrakendust tehtud säte",
+      "answerSaving": {
+        "beforeQuestions": "Eraldi lehel enne küsimusi",
+        "popup": "Küsimuste kohal hüpikaknas, mis osutab menüüle",
+        "never": "Mitte kunagi"
+      },
+      "answerExpiry": {
+        "lastElection": "Viimasest valimispäevast",
+        "lastChange": "Valija viimasest muudatusest"
+      }
     },
     "card": {
       "questions": {
@@ -420,6 +442,7 @@
       "features": "Lisafunktsioonid",
       "unknown": "Ei õnnestunud lugeda",
       "feature": {
+        "connected_programs": "Ühendatud programmid",
         "llm": "Keelemudeli funktsioonid"
       }
     }

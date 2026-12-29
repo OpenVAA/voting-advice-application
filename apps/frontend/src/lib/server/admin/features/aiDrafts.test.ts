@@ -1,21 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
-import { aiDraftDecisionOf, readAiDrafts, resolveAiDrafts } from './aiDrafts';
+import { readAiDrafts, resolveAiDrafts } from './aiDrafts';
 import type { AiDraftWriter } from './aiDrafts';
 
 const AI = { model: 'm', generatedAt: '2026-01-01T00:00:00.000Z' };
 const DRAFT = { title: 'Draft', content: '<b>bold</b>', ai: { ...AI, approved: false } };
 const APPROVED = { title: 'Approved', content: 'a', ai: { ...AI, approved: true } };
+const VERSION = '2026-01-01T00:00:00.123456+00:00';
 const WRITTEN = { title: 'By a person', content: 'p' };
 
 /** A writer over one question with the given custom data, recording what is saved. */
-function writerOf(customData: unknown, save: 'success' | 'failure' = 'success') {
+function writerOf(customData: unknown, save: 'success' | 'changed' | 'failure' = 'success') {
   const updateQuestionLocale = vi.fn(async () => ({ type: save }));
   const writer = {
     listQuestionInterchangeRows: async () => ({
       type: 'success',
       categories: [],
       imageCount: 0,
-      questions: [{ id: 'q1', name: { en: 'Question one', fi: 'Kysymys yksi' }, custom_data: customData }]
+      questions: [
+        { id: 'q1', name: { en: 'Question one', fi: 'Kysymys yksi' }, updated_at: VERSION, custom_data: customData }
+      ]
     }),
     updateQuestionLocale
   } as unknown as AiDraftWriter;
@@ -32,6 +35,7 @@ describe('readAiDrafts', () => {
     await expect(readAiDrafts(writer, 'fi')).resolves.toEqual([
       {
         questionId: 'q1',
+        version: VERSION,
         questionName: 'Kysymys yksi',
         locale: 'fi',
         kind: 'arguments',
@@ -41,6 +45,7 @@ describe('readAiDrafts', () => {
       },
       {
         questionId: 'q1',
+        version: VERSION,
         questionName: 'Kysymys yksi',
         locale: 'fi',
         kind: 'infoSections',
@@ -52,6 +57,20 @@ describe('readAiDrafts', () => {
     await expect(readAiDrafts(writer, 'fi', ['terms'])).resolves.toEqual([]);
   });
 
+  it('shows a text of any type, as the Voter App prints it, and no time that cannot be read', async () => {
+    const ai = { generatedAt: 'just now', approved: false };
+    const { writer } = writerOf({
+      infoSections: { fi: [{ title: 'T', content: ['Hidden text'], ai }] },
+      arguments: { fi: [{ type: 'likertPros', arguments: [{ id: '1', content: 42 }], ai }] }
+    });
+    const groups = await readAiDrafts(writer, 'fi');
+    expect(groups?.map(({ items }) => items)).toEqual([
+      [{ heading: 'likertPros', lines: ['42'] }],
+      [{ heading: 'T', lines: ['Hidden text'] }]
+    ]);
+    expect(groups?.every((group) => !('generatedAt' in group))).toBe(true);
+  });
+
   it('answers undefined when the questions cannot be read', async () => {
     const writer = { listQuestionInterchangeRows: async () => ({ type: 'failure' }) } as unknown as AiDraftWriter;
     await expect(readAiDrafts(writer, 'en')).resolves.toBeUndefined();
@@ -59,7 +78,7 @@ describe('readAiDrafts', () => {
 });
 
 describe('resolveAiDrafts', () => {
-  const target = { questionId: 'q1', locale: 'fi', kind: 'infoSections' } as const;
+  const target = { questionId: 'q1', locale: 'fi', kind: 'infoSections', expectedVersion: VERSION } as const;
 
   it('approves the drafts and keeps every other item as it is', async () => {
     const { writer, updateQuestionLocale } = writerOf({ infoSections: { fi: [WRITTEN, DRAFT, APPROVED] } });
@@ -67,7 +86,8 @@ describe('resolveAiDrafts', () => {
     expect(updateQuestionLocale).toHaveBeenCalledWith({
       id: 'q1',
       locale: 'fi',
-      data: { customData: { infoSections: [WRITTEN, { ...DRAFT, ai: { ...AI, approved: true } }, APPROVED] } }
+      data: { customData: { infoSections: [WRITTEN, { ...DRAFT, ai: { ...AI, approved: true } }, APPROVED] } },
+      expectedVersion: VERSION
     });
   });
 
@@ -77,18 +97,31 @@ describe('resolveAiDrafts', () => {
     expect(updateQuestionLocale).toHaveBeenCalledWith({
       id: 'q1',
       locale: 'fi',
-      data: { customData: { infoSections: [WRITTEN, APPROVED] } }
+      data: { customData: { infoSections: [WRITTEN, APPROVED] } },
+      expectedVersion: VERSION
     });
+  });
+
+  it('writes nothing when the question is at another version than the drafts were read at', async () => {
+    const { writer, updateQuestionLocale } = writerOf({ infoSections: { fi: [DRAFT] } });
+    const expectedVersion = '2026-01-01T00:00:00.123455+00:00';
+    await expect(resolveAiDrafts(writer, { ...target, expectedVersion, decision: 'approve' })).resolves.toBe('changed');
+    expect(updateQuestionLocale).not.toHaveBeenCalled();
+  });
+
+  it('answers changed when the question changes before the save', async () => {
+    const { writer } = writerOf({ infoSections: { fi: [DRAFT] } }, 'changed');
+    await expect(resolveAiDrafts(writer, { ...target, decision: 'approve' })).resolves.toBe('changed');
   });
 
   it('writes nothing when the question holds no such draft', async () => {
     const { writer, updateQuestionLocale } = writerOf({ infoSections: { fi: [WRITTEN, APPROVED] } });
-    await expect(resolveAiDrafts(writer, { ...target, decision: 'approve' })).resolves.toBe('nothing');
+    await expect(resolveAiDrafts(writer, { ...target, decision: 'approve' })).resolves.toBe('changed');
     await expect(resolveAiDrafts(writer, { ...target, locale: '__proto__', decision: 'approve' })).resolves.toBe(
-      'nothing'
+      'changed'
     );
     await expect(resolveAiDrafts(writer, { ...target, questionId: 'other', decision: 'discard' })).resolves.toBe(
-      'nothing'
+      'changed'
     );
     expect(updateQuestionLocale).not.toHaveBeenCalled();
   });
@@ -96,31 +129,5 @@ describe('resolveAiDrafts', () => {
   it('answers failed when the save fails', async () => {
     const { writer } = writerOf({ infoSections: { fi: [DRAFT] } }, 'failure');
     await expect(resolveAiDrafts(writer, { ...target, decision: 'approve' })).resolves.toBe('failed');
-  });
-});
-
-describe('aiDraftDecisionOf', () => {
-  /** A form of the given fields. */
-  function form(fields: Record<string, string>): FormData {
-    const data = new FormData();
-    for (const [name, value] of Object.entries(fields)) data.set(name, value);
-    return data;
-  }
-
-  it('reads a decision, and none from a form that asks for something else', () => {
-    expect(aiDraftDecisionOf(form({ intent: 'approve', questionId: 'q1', locale: 'fi', kind: 'terms' }))).toEqual({
-      questionId: 'q1',
-      locale: 'fi',
-      kind: 'terms',
-      decision: 'approve'
-    });
-    expect(aiDraftDecisionOf(form({ electionId: 'e1' }))).toBeUndefined();
-  });
-
-  it('refuses a decision with a field missing or unknown', () => {
-    expect(aiDraftDecisionOf(form({ intent: 'discard', questionId: 'q1', locale: 'fi', kind: 'info' }))).toBe(
-      'invalid'
-    );
-    expect(aiDraftDecisionOf(form({ intent: 'discard', locale: 'fi', kind: 'terms' }))).toBe('invalid');
   });
 });

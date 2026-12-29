@@ -73,7 +73,7 @@ Two saves of the same project do not overwrite each other: a save made on a stal
 
 ### Other routes
 
-The Admin App's [Texts](/developers-guide/admin-app#texts) page edits the translation overrides. The rest of the customization, and branding when the Admin App is not used, is written to the `customization` column of the project's `app_settings` row directly, for example in Supabase Studio, or in an `app_settings` row loaded through [data import](/developers-guide/backend/data-import-and-deletion). Upload the images to the `public-assets` bucket and store their paths. Such a write is not validated on the way in; run the value through `validateStoredCustomization` first (see [Validation on write and on read](#validation-on-write-and-on-read)). For test and demo data, a [dev-seed](/developers-guide/development/seed-data) template can declare a `customization` with its branding files, which the writer uploads, validates and writes.
+The Admin App's [Texts](/developers-guide/admin-app#texts) page edits the translation overrides. The rest of the customization, and branding when the Admin App is not used, is written to the `customization` column of the project's `app_settings` row directly, for example in Supabase Studio, or in an `app_settings` row loaded through [data import](/developers-guide/backend/data-import-and-deletion). Upload the images to the `public-assets` bucket and store their paths. The database refuses a member of another shape, but does not check the rules that are code, such as a theme's contrast; run the value through `validateStoredCustomization` first (see [Validation on write and on read](#validation-on-write-and-on-read)). For test and demo data, a [dev-seed](/developers-guide/development/seed-data) template can declare a `customization` with its branding files, which the writer uploads, validates and writes.
 
 ## Branding
 
@@ -94,7 +94,7 @@ The files of a project's branding live in the `public-assets` bucket under `<pro
 
 A writer, the branding editor among them, refuses a customization that is invalid with `validateStoredCustomization` from `@openvaa/app-shared`. It checks the schema and also derives the theme, so a palette that fails a contrast pair is refused up front, with an error that names each refused path and, for a palette, the scheme, the pair and the ratio. The dev-seed writer validates every template's customization this way before it writes anything.
 
-`bulk_import` and a direct write to the column (Supabase Studio, the REST API) do not run this check. The read side covers them: the data provider keeps each member that passes the schema and ignores each one that does not, member by member, and a theme that parses but fails contrast is dropped alone. A dropped theme leaves the static theme in place and is logged once as an error, naming the failing pairs but no colour value. The page never breaks on a stored brand.
+The database holds every write, `bulk_import` and a direct write to the column (Supabase Studio, the REST API) among them, to the schema: a member that is added or changed to another shape is refused by name (see [Editing the stored settings](/developers-guide/configuration/app-settings#editing-the-stored-settings)). The rules that are code are not part of that check: a theme's contrast, a font's set of faces, the uniqueness of partner logo ids, and a video's rules on captions and `noSpeech`. The read side covers what is left, and what was stored before: the data provider keeps each member that passes the schema and ignores each one that does not, member by member, and a theme that parses but fails contrast is dropped alone. A dropped theme leaves the static theme in place and is logged once as an error, naming the failing pairs but no colour value. The page never breaks on a stored brand.
 
 ### How it reaches the page
 
@@ -268,5 +268,6 @@ The hero emojis (`dynamic.<page>.heroEmoji`) and the page titles are plain trans
 ## Adding a customization option
 
 1. Add the field to `StoredCustomizationSchema` in `@openvaa/app-shared`.
-2. Add the field to `AppCustomization` in the frontend.
-3. Derive the application value from the stored one in the Supabase data provider's `_getAppCustomization` (for example, localize a string or turn a path into a URL).
+2. Run `yarn workspace @openvaa/app-shared generate:stored-shape`, which writes the schema into `311-stored-shape-schemas.sql` for the database, and append a migration that replaces the function it changed. A unit test fails until the file is regenerated, and `yarn check:schema-equivalence` until the migration is there. Without them the database refuses the new field.
+3. Add the field to `AppCustomization` in the frontend.
+4. Derive the application value from the stored one in the Supabase data provider's `_getAppCustomization` (for example, localize a string or turn a path into a URL).

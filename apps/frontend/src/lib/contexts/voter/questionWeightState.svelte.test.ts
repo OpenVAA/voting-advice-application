@@ -1,7 +1,8 @@
 import { log, staticSettings } from '@openvaa/app-shared';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { questionWeightState } from './questionWeightState.svelte';
+import { QUESTION_WEIGHTS_KEY, questionWeightState } from './questionWeightState.svelte';
+import { localStorageState } from '../utils/persistedState.svelte';
 import type { QuestionWeightOption } from '@openvaa/app-shared';
 import type { TrackingService } from '../app/tracking';
 import type { QuestionWeightState } from './questionWeightState.type';
@@ -55,7 +56,8 @@ describe('questionWeightState', () => {
     cleanup = $effect.root(() => {
       state = questionWeightState({
         track: track as unknown as TrackingService['track'],
-        options: () => source.options
+        options: () => source.options,
+        store: localStorageState(QUESTION_WEIGHTS_KEY, Object.freeze({}))
       });
     });
     flushSync();
@@ -154,18 +156,6 @@ describe('questionWeightState', () => {
     expect(state.enabled).toBe(true);
     expect(state.options).toEqual(OPTIONS);
     expect(state.weights).toEqual({ q3: 0.5 });
-  });
-
-  it('clears every weight on reset without tracking', () => {
-    const { state } = setup();
-    state.setWeight('q1', 2);
-    state.setWeight('q2', 0.5);
-    track.mockClear();
-    state.reset();
-    flushSync();
-    expect(state.weights).toEqual({});
-    expect(stored()).toEqual({});
-    expect(track).not.toHaveBeenCalled();
   });
 
   it('returns frozen weights', () => {

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS, readGrants } from './roles';
 import { admitSession, claimAndRefresh } from './sessionAdmission';
 import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
-import type { GrantClaim, GrantShape } from './roles';
+import type { GrantClaim, GrantShape, StoredGrantClaim } from './roles';
 import type { SessionAdmissionContext } from './sessionAdmission';
 
 /**
@@ -17,12 +17,26 @@ import type { SessionAdmissionContext } from './sessionAdmission';
  */
 
 /** A well-formed access token carrying the given grant claims. Its signature is meaningless: nothing here verifies one. */
-function accessTokenFor(grants: Array<GrantClaim>): string {
+function accessTokenFor(grants: Array<StoredGrantClaim>): string {
   return `header.${btoa(JSON.stringify({ grants }))}.signature`;
 }
 
-const ENTITY_EDITOR: GrantClaim = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'editor' };
-const PROJECT_ADMIN: GrantClaim = { scope: 'project', target_type: null, target_id: 'proj-1', role: 'admin' };
+const ENTITY_EDITOR: GrantClaim = { scope: 'entity', targetType: 'candidate', targetId: 'cand-1', role: 'editor' };
+const PROJECT_ADMIN: GrantClaim = { scope: 'project', targetType: null, targetId: 'proj-1', role: 'admin' };
+
+/** The same grants as a token states them. */
+const STORED_ENTITY_EDITOR: StoredGrantClaim = {
+  scope: 'entity',
+  target_type: 'candidate',
+  target_id: 'cand-1',
+  role: 'editor'
+};
+const STORED_PROJECT_ADMIN: StoredGrantClaim = {
+  scope: 'project',
+  target_type: null,
+  target_id: 'proj-1',
+  role: 'admin'
+};
 
 /** A claim that found nothing to claim, for a user who has a password. */
 const NOTHING_CLAIMED: InvitationClaimResult = { claimed: [], skipped: [] };
@@ -45,31 +59,29 @@ function contextWith({
   hasSession = true,
   user = { id: 'user-1' }
 }: {
-  grantsBefore?: Array<GrantClaim>;
-  grantsAfterRefresh?: Array<GrantClaim>;
+  grantsBefore?: Array<StoredGrantClaim>;
+  grantsAfterRefresh?: Array<StoredGrantClaim>;
   claim?: InvitationClaimResult | Error;
   refresh?: 'succeeds' | 'returns an error' | 'throws';
   hasSession?: boolean;
   user?: { id: string } | null;
-} = {}): { context: SessionAdmissionContext; calls: Array<string>; signOutArguments: Array<unknown> } {
+} = {}): { context: SessionAdmissionContext; calls: Array<string> } {
   const calls = new Array<string>();
-  const signOutArguments = new Array<unknown>();
   let accessToken = accessTokenFor(grantsBefore);
   return {
     calls,
-    signOutArguments,
     context: {
       auth: {
         refreshSession: async () => {
           calls.push('refreshSession');
           if (refresh === 'throws') throw new Error('refresh endpoint unreachable');
-          if (refresh === 'returns an error') return { error: { message: 'refresh token revoked' } };
+          if (refresh === 'returns an error')
+            return { error: { name: 'AuthApiError', message: 'refresh token revoked' } };
           accessToken = accessTokenFor(grantsAfterRefresh);
           return { error: null };
         },
-        signOut: async (options) => {
+        signOut: async () => {
           calls.push('signOut');
-          signOutArguments.push(options);
           return { error: null };
         }
       },
@@ -104,7 +116,7 @@ describe('admitSession', () => {
 
   it('claims, then refreshes, then reads the session, and gates on the session it read', async () => {
     const claim: InvitationClaimResult = { claimed: [ENTITY_EDITOR], skipped: [] };
-    const { context, calls } = contextWith({ grantsAfterRefresh: [ENTITY_EDITOR], claim });
+    const { context, calls } = contextWith({ grantsAfterRefresh: [STORED_ENTITY_EDITOR], claim });
 
     const outcome = await admit(context, CONTESTANT_GRANTS);
 
@@ -114,28 +126,27 @@ describe('admitSession', () => {
 
   it('admits a first-time invitee whose token carries no grant until the refresh', async () => {
     const claim: InvitationClaimResult = { claimed: [ENTITY_EDITOR], skipped: [] };
-    const { context, signOutArguments } = contextWith({ grantsBefore: [], grantsAfterRefresh: [ENTITY_EDITOR], claim });
+    const { context, calls } = contextWith({ grantsBefore: [], grantsAfterRefresh: [STORED_ENTITY_EDITOR], claim });
 
     const outcome = await admit(context, CONTESTANT_GRANTS);
 
     expect(outcome).toEqual({
       ok: true,
-      session: { access_token: accessTokenFor([ENTITY_EDITOR]) },
+      session: { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) },
       user: { id: 'user-1' },
       claim
     });
-    expect(signOutArguments).toEqual([]);
+    expect(calls).not.toContain('signOut');
   });
 
   // The control of the case above: the same user and the same gate, with a claim that wrote nothing.
   it('does not refresh and refuses that user when nothing was claimed, signing the local session out', async () => {
-    const { context, calls, signOutArguments } = contextWith({ grantsBefore: [], grantsAfterRefresh: [ENTITY_EDITOR] });
+    const { context, calls } = contextWith({ grantsBefore: [], grantsAfterRefresh: [STORED_ENTITY_EDITOR] });
 
     const outcome = await admit(context, CONTESTANT_GRANTS);
 
     expect(outcome).toEqual({ ok: false, status: 403, reason: 'grantNotAllowed' });
     expect(calls).toEqual(['claimInvitations', 'getSession', 'signOut']);
-    expect(signOutArguments).toEqual([{ scope: 'local' }]);
   });
 
   it('does not refresh when every invitation was skipped', async () => {
@@ -152,7 +163,7 @@ describe('admitSession', () => {
   it('admits a returning user on the grants the token already carries when the claim throws, without a refresh', async () => {
     const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
     const { context, calls } = contextWith({
-      grantsBefore: [ENTITY_EDITOR],
+      grantsBefore: [STORED_ENTITY_EDITOR],
       claim: new Error('claimInvitations: the database is unreachable')
     });
 
@@ -160,7 +171,7 @@ describe('admitSession', () => {
 
     expect(outcome).toEqual({
       ok: true,
-      session: { access_token: accessTokenFor([ENTITY_EDITOR]) },
+      session: { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) },
       user: { id: 'user-1' }
     });
     expect(calls).toEqual(['claimInvitations', 'getSession']);
@@ -172,8 +183,8 @@ describe('admitSession', () => {
   it('logs a refresh that returns an error and gates on the session as it is', async () => {
     const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
     const claim: InvitationClaimResult = { claimed: [ENTITY_EDITOR], skipped: [] };
-    const invitee = contextWith({ grantsAfterRefresh: [ENTITY_EDITOR], claim, refresh: 'returns an error' });
-    const returning = contextWith({ grantsBefore: [ENTITY_EDITOR], claim, refresh: 'returns an error' });
+    const invitee = contextWith({ grantsAfterRefresh: [STORED_ENTITY_EDITOR], claim, refresh: 'returns an error' });
+    const returning = contextWith({ grantsBefore: [STORED_ENTITY_EDITOR], claim, refresh: 'returns an error' });
 
     expect(await admit(invitee.context, CONTESTANT_GRANTS)).toEqual({
       ok: false,
@@ -190,7 +201,7 @@ describe('admitSession', () => {
   it('logs a refresh that throws and gates on the session as it is', async () => {
     const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
     const claim: InvitationClaimResult = { claimed: [ENTITY_EDITOR], skipped: [] };
-    const { context, calls } = contextWith({ grantsBefore: [ENTITY_EDITOR], claim, refresh: 'throws' });
+    const { context, calls } = contextWith({ grantsBefore: [STORED_ENTITY_EDITOR], claim, refresh: 'throws' });
 
     expect((await admit(context, CONTESTANT_GRANTS)).ok).toBe(true);
     expect(calls).toEqual(['claimInvitations', 'refreshSession', 'getSession']);
@@ -200,8 +211,8 @@ describe('admitSession', () => {
   // The entry point still chooses the door. A claimed project-admin grant opens the Admin App's shapes and not the Contestant App's.
   it('admits a claimed project-admin grant against the admin shapes and refuses it against the contestant shapes', async () => {
     const claim: InvitationClaimResult = { claimed: [PROJECT_ADMIN], skipped: [] };
-    const admin = contextWith({ grantsAfterRefresh: [PROJECT_ADMIN], claim });
-    const contestant = contextWith({ grantsAfterRefresh: [PROJECT_ADMIN], claim });
+    const admin = contextWith({ grantsAfterRefresh: [STORED_PROJECT_ADMIN], claim });
+    const contestant = contextWith({ grantsAfterRefresh: [STORED_PROJECT_ADMIN], claim });
 
     expect((await admit(admin.context, ADMIN_GRANTS)).ok).toBe(true);
     expect(await admit(contestant.context, CONTESTANT_GRANTS)).toEqual({
@@ -209,7 +220,7 @@ describe('admitSession', () => {
       status: 403,
       reason: 'grantNotAllowed'
     });
-    expect(contestant.signOutArguments).toEqual([{ scope: 'local' }]);
+    expect(contestant.calls).toContain('signOut');
   });
 
   it('returns a 500-class failure when no session comes back, after the claim', async () => {
@@ -231,7 +242,7 @@ describe('admitSession', () => {
 
   it('keeps two concurrent invocations with different contexts from observing each other', async () => {
     const claim: InvitationClaimResult = { claimed: [ENTITY_EDITOR], skipped: [] };
-    const invitee = contextWith({ grantsAfterRefresh: [ENTITY_EDITOR], claim });
+    const invitee = contextWith({ grantsAfterRefresh: [STORED_ENTITY_EDITOR], claim });
     const stranger = contextWith();
 
     const [inviteeOutcome, strangerOutcome] = await Promise.all([
@@ -259,7 +270,7 @@ describe('admitSession with the grants that reach the project', () => {
    * @param projectGrants - What the read resolves to, or the error it rejects with.
    * @param tokenGrants - The grants the token carries.
    */
-  function contextReadingProject(projectGrants: Array<GrantClaim> | Error, tokenGrants: Array<GrantClaim>) {
+  function contextReadingProject(projectGrants: Array<GrantClaim> | Error, tokenGrants: Array<StoredGrantClaim>) {
     const built = contextWith({ grantsBefore: tokenGrants });
     built.context.getProjectGrants = async () => {
       built.calls.push('getProjectGrants');
@@ -270,34 +281,34 @@ describe('admitSession with the grants that reach the project', () => {
   }
 
   it('refuses an admin of another project only, signing the local session out', async () => {
-    const { context, calls } = contextReadingProject([], [PROJECT_ADMIN]);
+    const { context, calls } = contextReadingProject([], [STORED_PROJECT_ADMIN]);
 
     expect(await admit(context, ADMIN_GRANTS)).toEqual({ ok: false, status: 403, reason: 'grantNotAllowed' });
     expect(calls).toEqual(['claimInvitations', 'getSession', 'getProjectGrants', 'signOut']);
   });
 
   it("refuses an entity editor of another project only, though the token carries the editor's grant", async () => {
-    const { context, calls } = contextReadingProject([], [ENTITY_EDITOR]);
+    const { context, calls } = contextReadingProject([], [STORED_ENTITY_EDITOR]);
 
     expect(await admit(context, CONTESTANT_GRANTS)).toEqual({ ok: false, status: 403, reason: 'grantNotAllowed' });
     expect(calls).toEqual(['claimInvitations', 'getSession', 'getProjectGrants', 'signOut']);
   });
 
   it('admits on an entity editor grant that reaches the project', async () => {
-    const { context } = contextReadingProject([ENTITY_EDITOR], [ENTITY_EDITOR]);
+    const { context } = contextReadingProject([ENTITY_EDITOR], [STORED_ENTITY_EDITOR]);
 
     expect((await admit(context, CONTESTANT_GRANTS)).ok).toBe(true);
   });
 
   it('admits on an admin grant that reaches the project', async () => {
-    const { context } = contextReadingProject([PROJECT_ADMIN], [PROJECT_ADMIN, ENTITY_EDITOR]);
+    const { context } = contextReadingProject([PROJECT_ADMIN], [STORED_PROJECT_ADMIN, STORED_ENTITY_EDITOR]);
 
     expect((await admit(context, ADMIN_GRANTS)).ok).toBe(true);
   });
 
   it('refuses, signing the local session out, when the grants that reach the project cannot be read', async () => {
     const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    const { context, calls } = contextReadingProject(new Error('the database is unreachable'), [PROJECT_ADMIN]);
+    const { context, calls } = contextReadingProject(new Error('the database is unreachable'), [STORED_PROJECT_ADMIN]);
 
     expect(await admit(context, ADMIN_GRANTS)).toEqual({ ok: false, status: 500, reason: 'grantsUnread' });
     expect(calls).toEqual(['claimInvitations', 'getSession', 'getProjectGrants', 'signOut']);

@@ -28,6 +28,10 @@ DROP TABLE IF EXISTS retired_grid;
 SELECT
   plan (24);
 
+-- set_test_user would otherwise record acceptances for the callers whose views are compared.
+SET
+  LOCAL test.terms_of_use = 'as stored';
+
 SELECT
   create_test_data ();
 

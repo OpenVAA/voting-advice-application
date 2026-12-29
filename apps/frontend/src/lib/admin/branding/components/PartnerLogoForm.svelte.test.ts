@@ -1,5 +1,5 @@
 /**
- * `PartnerLogoForm.svelte`: the form of one partner logo. What the save and the removal forms post is read through `FormData` of each form, as the browser would submit it, so the inputs that belong to the save form by their `form` attribute are included.
+ * `PartnerLogoForm.svelte`: the form of one partner logo. What the save and the removal forms send is read through `FormData` of each form, as the browser would submit it, so the inputs that belong to the save form by their `form` attribute are included.
  *
  * The context's `t` returns its key followed by its parameters.
  */
@@ -9,6 +9,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setProjectLocales } from '#lib/i18n/index.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { recordSend, submitForm } from '../brandingSend.testUtils';
 import type { BrandingPartnerLogoSummary } from '../brandingAction.type';
 import type { PartnerLogoFormProps } from './PartnerLogoForm.type';
 
@@ -54,37 +55,22 @@ const ENTRY: BrandingPartnerLogoSummary = {
 
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
-/** The forms submitted, with what each posted. */
-let submissions: Array<{ action: string; values: Record<string, string> }>;
-
-function stringsOf(form: HTMLFormElement): Record<string, string> {
-  return Object.fromEntries(
-    [...new FormData(form)].filter(([, value]) => typeof value === 'string').map(([name, value]) => [name, value])
-  ) as Record<string, string>;
-}
-
-function captureSubmit(event: Event): void {
-  event.preventDefault();
-  const form = event.target as HTMLFormElement;
-  submissions.push({ action: form.getAttribute('action') ?? '', values: stringsOf(form) });
-}
+let recorded = recordSend();
 
 afterEach(() => {
   setProjectLocales(null);
   if (component) unmount(component);
   component = undefined;
   target?.remove();
-  document.removeEventListener('submit', captureSubmit, true);
 });
 
 function render(props: Partial<PartnerLogoFormProps> = {}, theme: 'light' | 'dark' = 'light'): void {
   target = document.body.appendChild(document.createElement('div'));
   target.setAttribute('data-theme', theme);
-  submissions = [];
-  document.addEventListener('submit', captureSubmit, true);
+  recorded = recordSend();
   component = mount(PartnerLogoForm, {
     target,
-    props: { version: VERSION, pending: false, submit: () => undefined, ...props } as PartnerLogoFormProps
+    props: { version: VERSION, pending: false, send: recorded.send, ...props } as PartnerLogoFormProps
   });
   flushSync();
 }
@@ -92,7 +78,7 @@ function render(props: Partial<PartnerLogoFormProps> = {}, theme: 'light' | 'dar
 /** Render the form of a stored entry that can be replaced, as reloaded page data replaces it. */
 function renderReloadable(entry: BrandingPartnerLogoSummary): (next: BrandingPartnerLogoSummary) => void {
   target = document.body.appendChild(document.createElement('div'));
-  const props = $state({ entry, position: 1, version: VERSION, pending: false, submit: () => undefined });
+  const props = $state({ entry, position: 1, version: VERSION, pending: false, send: recorded.send });
   component = mount(PartnerLogoForm, { target, props });
   flushSync();
   return (next) => {
@@ -110,6 +96,12 @@ function saveForm(): HTMLFormElement {
   const form = target.querySelector<HTMLFormElement>('form[data-testid="branding-partner-logo-form"]');
   if (!form) throw new Error('The save form is not rendered');
   return form;
+}
+
+/** What the save form gives its Command. */
+function savedPayload(): unknown {
+  submitForm(saveForm());
+  return recorded.sent.at(-1)?.payload;
 }
 
 function fileInput(name: string): HTMLInputElement {
@@ -137,15 +129,17 @@ function chooseFile(input: HTMLInputElement, name: string): void {
 }
 
 describe('PartnerLogoForm — a new partner logo', () => {
-  it('posts to savePartnerLogo with the version and no id, and needs a light file', () => {
+  it('sends savePartnerLogo with the version and no id, and needs a light file', () => {
     render();
     const form = saveForm();
-    expect(form.getAttribute('method')).toBe('POST');
-    expect(form.getAttribute('action')).toBe('?/savePartnerLogo');
-    expect(form.getAttribute('enctype')).toBe('multipart/form-data');
-    const values = stringsOf(form);
-    expect(values.expectedVersion).toBe(VERSION);
-    expect(values).not.toHaveProperty('id');
+    expect(recorded.bound).toContain('savePartnerLogo');
+    expect(savedPayload()).toEqual({
+      id: undefined,
+      files: {},
+      alt: Object.fromEntries(LOCALES.map((code) => [code, ''])),
+      href: '',
+      expectedVersion: VERSION
+    });
     expect(textOf(target.querySelector('legend'))).toBe(`${KEY}.new`);
     const light = fileInput('light');
     expect(light.form).toBe(form);
@@ -217,9 +211,10 @@ describe('PartnerLogoForm — a new partner logo', () => {
     href.dispatchEvent(new Event('input', { bubbles: true }));
     href.dispatchEvent(new Event('change', { bubbles: true }));
     flushSync();
-    const values = stringsOf(saveForm());
-    for (const code of LOCALES) expect(values).toHaveProperty(`alt.${code}`, '');
-    expect(values.href).toBe('https://partner.example/');
+    expect(savedPayload()).toMatchObject({
+      alt: Object.fromEntries(LOCALES.map((code) => [code, ''])),
+      href: 'https://partner.example/'
+    });
   });
 
   it('shows and posts only the locales the project offers', () => {
@@ -240,7 +235,7 @@ describe('PartnerLogoForm — a new partner logo', () => {
     render({ onCancel });
     target.querySelector<HTMLButtonElement>('[data-testid="branding-partner-logo-cancel"]')!.click();
     expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(submissions).toEqual([]);
+    expect(recorded.sent).toEqual([]);
   });
 
   it.each(['light', 'dark'] as const)('passes axe in the %s scheme', async (theme) => {
@@ -252,11 +247,11 @@ describe('PartnerLogoForm — a new partner logo', () => {
 describe('PartnerLogoForm — a stored partner logo', () => {
   it('posts its id, its alt text and its link', () => {
     render({ entry: ENTRY, position: 2 });
-    const values = stringsOf(saveForm());
-    expect(values.id).toBe(ENTRY.id);
-    expect(values['alt.en']).toBe('Partner A');
-    expect(values['alt.fi']).toBe('Kumppani A');
-    expect(values.href).toBe('https://partner-a.example/');
+    expect(savedPayload()).toMatchObject({
+      id: ENTRY.id,
+      alt: { en: 'Partner A', fi: 'Kumppani A' },
+      href: 'https://partner-a.example/'
+    });
     expect(textOf(target.querySelector('legend'))).toBe(`${KEY}.entry{"position":2}`);
     expect(textOf(target.querySelector('[data-testid="branding-partner-logo-file-light"]'))).not.toContain(
       'common.required'
@@ -295,10 +290,10 @@ describe('PartnerLogoForm — a stored partner logo', () => {
     target.querySelector<HTMLButtonElement>('[data-testid="branding-partner-logo-remove-dark-confirm"]')!.click();
     flushSync();
     await tick();
-    expect(submissions).toEqual([
+    expect(recorded.sent).toEqual([
       {
-        action: '?/removePartnerLogoImage',
-        values: { id: ENTRY.id, variant: 'dark', expectedVersion: VERSION }
+        command: 'removePartnerLogoImage',
+        payload: { id: ENTRY.id, variant: 'dark', expectedVersion: VERSION }
       }
     ]);
   });
@@ -317,10 +312,10 @@ describe('PartnerLogoForm — a stored partner logo', () => {
       .click();
     flushSync();
     await tick();
-    expect(submissions).toEqual([
+    expect(recorded.sent).toEqual([
       {
-        action: '?/removePartnerLogoImage',
-        values: { id: ENTRY.id, variant: 'locale.fi.light', expectedVersion: VERSION }
+        command: 'removePartnerLogoImage',
+        payload: { id: ENTRY.id, variant: 'locale.fi.light', expectedVersion: VERSION }
       }
     ]);
   });

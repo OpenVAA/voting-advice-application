@@ -4,6 +4,47 @@
       "collapsedAriaInfo": "Tryck för att visa alla alternativ",
       "listboxAriaLabel": "Välj ett alternativ"
     },
+    "answerSaving": {
+      "ask": {
+        "content": "Om du sparar dem kan du fortsätta senare och återvända till dina resultat. Alla som använder den här webbläsaren kan då se dem.",
+        "dontSave": "Spara inte",
+        "heroEmoji": "💾",
+        "save": "Spara på den här enheten",
+        "sharedDevice": "Välj ”Spara inte” på en delad dator, till exempel i skolan eller på ett bibliotek. Dina svar tas då bort när du stänger fliken.",
+        "title": "Vill du spara dina svar på den här enheten?"
+      },
+      "changeLater": "Du kan ändra ditt val i menyn.",
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "Sparade svar tas bort nästa gång applikationen öppnas i den här webbläsaren efter 1 dag utan ändringar.",
+              "days=*": "Sparade svar tas bort nästa gång applikationen öppnas i den här webbläsaren efter {days} dagar utan ändringar."
+            }
+          }
+        ],
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "Sparade svar tas bort nästa gång applikationen öppnas i den här webbläsaren den {formattedDate} eller senare."
+            }
+          }
+        ]
+      },
+      "menu": {
+        "start": "Spara svaren på den här enheten"
+      },
+      "popup": {
+        "notSaved": "Om du sparar dem kan du fortsätta senare och återvända till dina resultat. Tills du har valt finns de kvar bara tills du stänger fliken. Spara dem inte på en delad dator.",
+        "saved": "De sparas här nu, så du kan fortsätta senare och återvända till dina resultat. Spara dem inte på en delad dator."
+      }
+    },
     "constituencySelector": {
       "selectPrompt": "Välj {constituencyGroup}"
     },
@@ -24,6 +65,8 @@
         "invalidFile": "Filen är ogiltig.",
         "invalidNumber": "Talet är inte giltigt.",
         "invalidUrl": "Webbadressen är inte giltig.",
+        "numberTooLarge": "Det största tillåtna talet är {max}.",
+        "numberTooSmall": "Det minsta tillåtna talet är {min}.",
         "oversizeFile": "Filen är för stor. Den maximala storleken är {maxFilesize} MB."
       },
       "errorWithLabel": "{label}: {error}",
@@ -37,15 +80,20 @@
       "noColor": "Ingen färg",
       "noImage": "Ingen bild",
       "noneSelected": "Inget valt",
+      "numberMax": "Ange ett tal som är högst {max}.",
+      "numberMin": "Ange ett tal som är minst {min}.",
+      "numberRange": "Ange ett tal från {min} till {max}.",
       "optionAdded": "{option} tillagd. {selection}",
       "optionMoved": "{option} flyttad till plats {position} av {count}",
       "optionRemoved": "{option} borttagen. {selection}",
       "removeOptionInField": "Välj bort {option}, {position}, {field}",
       "requiredLocaleInfo": "Obligatoriskt språk: {language}. Övriga språk är valfria.",
       "selectAnother": "Välj en annan",
+      "selectAtMost": "Välj högst {max}.",
       "selectFirst": "Välj först",
       "selectOne": "Välj",
       "selectedOptions": "Valda: {options}",
+      "selectionLimitReached": "Du kan välja högst {max}. Ta bort ett val om du vill välja ett annat.",
       "showTranslations": "Översättningar"
     },
     "matchScore": {

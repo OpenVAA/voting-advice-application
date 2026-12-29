@@ -14,7 +14,7 @@ import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { load as adminProtectedLoad } from '../../../../routes/admin/[[project=uuid]]/(protected)/+layout.server';
 import { load as contestantProtectedLoad } from '../../../../routes/contestant/(protected)/+layout.server';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { GrantShape } from '#lib/auth/index.ts';
+import type { GrantShape, StoredGrantClaim } from '#lib/auth/index.ts';
 import type { SupabaseDatabase } from './supabaseAdapter.type';
 
 vi.mock('#lib/utils/publicEnv.ts', () => ({
@@ -24,18 +24,18 @@ vi.mock('#lib/utils/publicEnv.ts', () => ({
   }
 }));
 
-const CANDIDATE_EDITOR: GrantShape = { scope: 'entity', role: 'editor', target_type: 'candidate' };
+const CANDIDATE_EDITOR: GrantShape = { scope: 'entity', role: 'editor', targetType: 'candidate' };
 const PROJECT_ADMIN: GrantShape = { scope: 'project', role: 'admin' };
 
 /**
- * The grant claims of the given shapes, as the token and the read of the project's grants both state them.
+ * The grant claims of the given shapes, as the token and the database's answer of the project's grants both state them.
  * @param shapes - The grant shapes.
  * @returns The claims.
  */
-function claimsFor(shapes: ReadonlyArray<GrantShape>) {
+function claimsFor(shapes: ReadonlyArray<GrantShape>): Array<StoredGrantClaim> {
   return shapes.map((shape) => ({
     scope: shape.scope,
-    target_type: shape.scope === 'entity' ? (shape.target_type ?? 'candidate') : null,
+    target_type: shape.scope === 'entity' ? (shape.targetType ?? 'candidate') : null,
     target_id: 'target-1',
     role: shape.role
   }));

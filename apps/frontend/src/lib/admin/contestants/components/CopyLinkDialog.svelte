@@ -4,14 +4,14 @@
 
 A button that opens a dialog in which an admin copies a password reset or sign-in link to the Contestant App, for an account or an invitation.
 
-- The dialog first warns that anyone with the link can sign in as the contestant, that it works once and only until a newer link is made. Only when the admin goes on is the link made, by the page's `copyLink` action.
+- The dialog first warns that anyone with the link can sign in as the contestant, that it works once and only until a newer link is made. Only when the admin goes on is the link made.
 - The link is then shown below the warning in a `CopyableValue`: a read-only field, to which focus moves, with a copy button and its status. It lives in this component's state alone and is dropped when the dialog closes, and the page's data is then read again, so the history shows the copy.
 - A refusal, such as a link made too soon after another, is shown in an error banner until the link is shown.
 - A result that arrives after the dialog was closed is not shown: a link made then is dropped and the page's data read again.
 
 ### Properties
 
-- `entityType`: the contestant's type.
+- `contestant`: the contestant's type and id.
 - `target`: the account (`{ userId, mail }`, with the kind of link) or the invitation (`{ invitationId }`) the link is for.
 - `contestantName`: the contestant's name, which the warning names.
 - `noLinkReasonId`: the id of the visible sentence that says why no link can be made; while it is set, the opening button is disabled and described by it.
@@ -24,7 +24,7 @@ A button that opens a dialog in which an admin copies a password reset or sign-i
 ### Usage
 
 ```tsx
-<CopyLinkDialog entityType="candidate" target={{ userId, mail: 'sign-in' }} contestantName="Anna Aalto" data-testid="admin-contestant-copy-link" />
+<CopyLinkDialog {contestant} target={{ userId, mail: 'sign-in' }} contestantName="Anna Aalto" data-testid="admin-contestant-copy-link" />
 ```
 -->
 
@@ -33,7 +33,7 @@ A button that opens a dialog in which an admin copies a password reset or sign-i
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { refreshAll } from '$app/navigation';
   import CopyableValue from './CopyableValue.svelte';
   import { linkMailOf } from '../contestantLinks';
@@ -41,9 +41,10 @@ A button that opens a dialog in which an admin copies a password reset or sign-i
   import { createLinkRequest } from '../linkRequest.svelte';
   import type { CopyLinkDialogProps } from './CopyLinkDialog.type';
 
-  let { entityType, target, contestantName, noLinkReasonId, 'data-testid': testId }: CopyLinkDialogProps = $props();
+  let { contestant, target, contestantName, noLinkReasonId, 'data-testid': testId }: CopyLinkDialogProps = $props();
 
-  const { t, track } = getAppContext();
+  // `t`, `track` and `commands` are stable references.
+  const { t, track, commands } = getAdminContext();
 
   const uid = $props.id();
   const linkId = `${uid}-link`;
@@ -60,13 +61,17 @@ A button that opens a dialog in which an admin copies a password reset or sign-i
 
   async function showLink(): Promise<void> {
     if (request.pending) return;
-    const { result, stale } = await request.post('copyLink', target);
+    const { result, stale } = await request.follow(commands.copyLink({ contestant, target }));
     if (stale) {
-      if (result?.type === 'success') refreshAll();
+      if (result.type === 'success') refreshAll();
       return;
     }
     if (request.link === null) return;
-    track('adminContestants_linkMade', { entityType, mail: linkMailOf(target), action: 'copy' });
+    track('adminContestants_linkMade', {
+      entityType: contestant.type,
+      mail: linkMailOf(target),
+      action: 'copy'
+    });
     await tick();
     document.getElementById(linkId)?.focus();
   }

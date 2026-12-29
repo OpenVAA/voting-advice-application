@@ -6,7 +6,7 @@ It needs no app settings and no data: without settings it writes to the static `
 
 ### Dynamic component
 
-Accesses `AppContext` (the app, the locale, the contact) and the support writer.
+Accesses `AppContext` (the app, the locale, the contact, tracking and `fileSupportTicket`).
 
 ### Properties
 

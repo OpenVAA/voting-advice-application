@@ -5,7 +5,7 @@
 -- - admin_save_app_settings() - set and remove members of the project's stored app settings
 -- - admin_save_project_settings() - save the project's name, locales and openness to voters
 --
--- Both saves name the values they were made against, so two admins who change different settings both keep their change and two who change the same one do not overwrite each other. Nothing here checks what a setting may hold: the caller does, as every reader of public.app_settings does.
+-- Both saves name the values they were made against, so two admins who change different settings both keep their change and two who change the same one do not overwrite each other. The trigger enforce_app_settings_shape (312-app-settings-shape.sql) holds the shape of the stored settings, and the caller checks the rules beyond it.
 --
 -- Depends on:
 -- - 100-tenancy.sql, 106-app-settings.sql and their policies in 302-rls.sql
@@ -45,7 +45,7 @@ EXECUTE ON FUNCTION private.jsonb_with_member (jsonb, text[], jsonb) TO authenti
 --
 -- p_expected and p_changes are arrays of `{"path": [<key>, …], "value": <any>}`; an entry without `value` stands for a member that is not stored. p_expected is what the caller read, and must hold every path that p_changes names. Members that no entry names are kept as they are, whatever they hold. A project without a settings row gets one.
 --
--- Refusals: 42501 without `project.edit_app_settings`; 22023 for an argument of another shape or a change whose path is not expected; OV007 when an expected member is stored with another value now, and then nothing is written.
+-- Refusals: 42501 without `project.edit_app_settings`; 22023 for an argument of another shape or a change whose path is not expected; OV007 when an expected member is stored with another value now, and then nothing is written; 23514 for a member of another shape than the app's schema describes, by the trigger enforce_app_settings_shape (312-app-settings-shape.sql).
 --
 -- Invoker rights: row-level security gates the read and the write besides the explicit check.
 --------------------------------------------------------------------------------

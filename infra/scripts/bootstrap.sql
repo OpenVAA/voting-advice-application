@@ -32,6 +32,8 @@
 --     BOOTSTRAP_ADMIN_SECOND_FACTOR:  the current value of `admin_second_factor`, `all` on a new database
 --     BOOTSTRAP_TENANT_ZONE:       the current value of `tenant_zone`, none on a new database
 --     BOOTSTRAP_RESERVED_SUBDOMAINS:  the current value of `reserved_subdomains`, empty on a new database
+--     BOOTSTRAP_SUPPORTED_LOCALES:  the current value of `supported_locales`, none on a new database
+--     CONNECTED_PROGRAMS_SECRET:   the current value of `program_secret_hash`, none on a new database
 --   Optional, by the project step, with the value used when not set:
 --     BOOTSTRAP_PROJECT_NAME:      Default Project
 --     BOOTSTRAP_DEFAULT_LOCALE:    en

@@ -5,26 +5,27 @@
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
-import type { ContestantAccountDetail, ContestantInvitationDetail } from '@openvaa/app-shared';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
+import type { ContestantAccountDetail, ContestantInvitationDetail, NominationPanelElement } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const runCommand = vi.fn();
+
 const context = {
   t,
+  commands: fakeAdminCommands(runCommand),
+  locales: ['en'],
+  appSettings: { contestantApp: { servedEntityTypes: { candidate: { registrationModes: ['email', 'code'] } } } },
   track: vi.fn(),
   getRoute: { current: () => '/admin/contestants' },
   get locale() {
     return 'en';
   }
 };
-
-const mocks = vi.hoisted(() => ({
-  /** The enhance callback of each enhanced form, and the form. */
-  enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
-}));
 
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
@@ -46,15 +47,8 @@ vi.mock('#layouts/main/index.ts', () => ({
     props.children?.(anchor);
   }
 }));
-vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), refreshAll: vi.fn(async () => undefined) }));
-vi.mock('$app/forms', () => ({
-  applyAction: vi.fn(),
-  deserialize: (text: string) => JSON.parse(text),
-  enhance: (form: HTMLFormElement, submit: (input: unknown) => unknown) => {
-    mocks.enhanced.push({ form, submit });
-    return { destroy: () => undefined };
-  }
-}));
+const refreshAll = vi.hoisted(() => vi.fn(async (): Promise<void> => undefined));
+vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), refreshAll }));
 
 const Page = (await import('./+page.svelte')).default;
 
@@ -72,7 +66,8 @@ afterAll(() => restoreDialogs());
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
-  mocks.enhanced.length = 0;
+  runCommand.mockReset();
+  refreshAll.mockReset();
 });
 
 const NEXT_VERSION = '2026-12-01T10:05:00.654321+00:00';
@@ -108,10 +103,39 @@ function pageData(version = '2026-12-01T10:00:00.123456+00:00') {
         history: []
       }
     },
-    nominations: [],
+    nominations: [] as Array<NominationPanelElement>,
     mayConfirm: false,
     contestantAppOrigin: '' as string | null
   };
+}
+
+/** The page's data with an account and an invitation that a link can be mailed to. */
+function dataWithMails() {
+  const data = pageData();
+  data.contestant.summary.accounts = [
+    {
+      user_id: '00000000-0000-4000-8000-0000000000a1',
+      email: 'anna@example.com',
+      email_confirmed: true,
+      password_set: true,
+      sign_in_method: 'email',
+      last_sign_in_at: null,
+      preferred_locale: null,
+      masked_identifier: null,
+      privileged: false
+    }
+  ];
+  data.contestant.summary.invitations = [
+    {
+      id: INVITATION_ID,
+      kind: 'email',
+      email: 'new@example.com',
+      state: 'open',
+      created_at: '2026-11-30T10:00:00.000Z',
+      expires_at: null
+    }
+  ];
+  return data;
 }
 
 /** Mount the page with reactive props, so a test can reload its data. */
@@ -127,21 +151,24 @@ function render(): { target: HTMLElement; props: { data: ReturnType<typeof pageD
   return { target, props };
 }
 
-type Callback = (input: { result: unknown; update: () => Promise<void> }) => Promise<void>;
+/** What finds the form of each write that a test makes. */
+const FORMS = {
+  saveNames: '[data-testid="admin-contestant-fields-form"]',
+  replaceInvitation: '[data-testid="admin-contestant-invitation"] form',
+  createCode: 'form:has([data-testid="admin-contestant-create-code"])',
+  sendSignInLink: 'form:has([data-testid="admin-contestant-invitation-send-link"])',
+  sendResetLink: 'form:has([data-testid="admin-contestant-send-reset"])',
+  changeEmail: 'form:has([data-testid="admin-contestant-change-address-input"])',
+  reveal: 'form:has([data-testid="admin-contestant-reveal"])',
+  saveSymbol: '[data-testid="admin-contestant-nomination-symbol"]'
+};
 
-/** Submit the enhanced form of an action and answer it with `result`, running `reload` as the data reload. */
-async function answer(action: string, result: unknown, reload: () => void = () => undefined): Promise<void> {
-  const form = mocks.enhanced.findLast(({ form }) => form.getAttribute('action') === `?/${action}`);
-  expect(form, action).toBeDefined();
-  const callback = (await form!.submit({ action: new URL(`http://localhost/?/${action}`) })) as Callback;
-  await callback({
-    result,
-    update: async () => {
-      reload();
-      flushSync();
-    }
-  });
-  await tick();
+/** Submit the form of a write whose Command answers `result`, running `reload` as the data reload. */
+async function answer(write: keyof typeof FORMS, result: unknown, reload: () => void = () => undefined): Promise<void> {
+  runCommand.mockResolvedValueOnce(result);
+  refreshAll.mockImplementationOnce(async () => reload());
+  document.querySelector(FORMS[write])!.dispatchEvent(new SubmitEvent('submit', { cancelable: true, bubbles: true }));
+  for (let i = 0; i < 10; i++) await tick();
   flushSync();
 }
 
@@ -152,19 +179,11 @@ function byTestId(target: HTMLElement, testId: string): HTMLElement | null {
 describe('the contestant page', () => {
   it('moves focus to the issued code once a reissue that made one has reloaded the page', async () => {
     const { target } = render();
-    const reissue = mocks.enhanced.find(({ form }) => form.getAttribute('action') === '?/replaceInvitation');
-    expect(reissue).toBeDefined();
-
-    const callback = (await reissue!.submit({ action: new URL('http://localhost/?/replaceInvitation') })) as (input: {
-      result: unknown;
-      update: () => Promise<void>;
-    }) => Promise<void>;
-    await callback({
-      result: { type: 'success', status: 200, data: { type: 'done', notice: 'invitationReplaced', code: 'ABCD-1234' } },
-      update: async () => undefined
+    await answer('replaceInvitation', {
+      type: 'success',
+      status: 200,
+      data: { type: 'done', code: 'ABCD-1234' }
     });
-    await tick();
-    flushSync();
 
     const field = target.querySelector<HTMLInputElement>('[data-testid="admin-contestant-issued-code-value"]');
     expect(field?.value).toBe('ABCD-1234');
@@ -172,19 +191,93 @@ describe('the contestant page', () => {
   });
 
   it.each([
-    ['sendLink', 'linkSent', 'adminContestants_linkMade', { mail: 'sign-in', action: 'send' }],
-    ['sendLink', 'resetSent', 'adminContestants_linkMade', { mail: 'recovery', action: 'send' }],
-    ['createCode', 'codeCreated', 'adminContestants_codesCreated', { created: 1 }]
-  ])('sends the event of %s once it answers %s, and none for a refusal', async (action, notice, event, attributes) => {
+    [
+      'sendSignInLink',
+      { type: 'done', mail: 'sign-in' },
+      'adminContestants_linkMade',
+      { mail: 'sign-in', action: 'send' }
+    ],
+    [
+      'sendResetLink',
+      { type: 'done', mail: 'recovery' },
+      'adminContestants_linkMade',
+      { mail: 'recovery', action: 'send' }
+    ],
+    ['createCode', { type: 'codes', codes: [{ code: 'ABCD-1234' }] }, 'adminContestants_codesCreated', { created: 1 }]
+  ] as const)('sends the event of %s once it lands, and none for a refusal', async (write, data, event, attributes) => {
     context.track.mockClear();
-    render();
-    const { submit } = mocks.enhanced.at(-1)!;
-    const callback = (await submit({ action: new URL(`http://localhost/?/${action}`) })) as Callback;
-    const update = vi.fn(async () => undefined);
-    await callback({ result: { type: 'failure', status: 422, data: { type: 'refused', reason: 'mode' } }, update });
+    const { props } = render();
+    props.data = dataWithMails();
+    flushSync();
+    await answer(write, { type: 'failure', status: 422, data: { type: 'refused', reason: 'mode' } });
     expect(context.track).not.toHaveBeenCalled();
-    await callback({ result: { type: 'success', status: 200, data: { type: 'done', notice } }, update });
+    await answer(write, { type: 'success', status: 200, data });
     expect(context.track.mock.calls).toEqual([[event, { entityType: 'candidate', ...attributes }]]);
+  });
+
+  describe('the answers that decide what is said', () => {
+    const NOMINATION: NominationPanelElement = {
+      id: 'n-1',
+      election_id: 'e-1',
+      election_name: { en: 'Parliament' },
+      constituency_id: 'c-1',
+      constituency_name: { en: 'Helsinki' },
+      election_round: null,
+      election_symbol: '12',
+      confirmed: false,
+      custom_data: null,
+      updated_at: NEXT_VERSION,
+      writable: true,
+      parent: null,
+      parent_status: 'none',
+      parent_nomination_id: null,
+      parent_confirmed: null,
+      parent_required: false,
+      listed_under: 0,
+      confirmed_under: 0
+    };
+
+    function renderAll(): HTMLElement {
+      const { target, props } = render();
+      const data = dataWithMails();
+      data.contestant.summary.accounts[0].masked_identifier = '123***89';
+      props.data = { ...data, nominations: [NOMINATION], mayConfirm: true };
+      flushSync();
+      return target;
+    }
+
+    it.each([
+      ['changeEmail', { type: 'done', noticeFailed: false, auditFailed: false }, 'notices.addressChanged'],
+      ['changeEmail', { type: 'done', noticeFailed: true, auditFailed: false }, 'notices.addressChangedNoticeFailed'],
+      ['changeEmail', { type: 'done', noticeFailed: true, auditFailed: true }, 'notices.addressChangedAuditFailed'],
+      ['sendResetLink', { type: 'done', mail: 'recovery' }, 'notices.resetSent'],
+      ['saveSymbol', { type: 'done' }, 'nominations.notices.symbolSaved'],
+      ['saveSymbol', { type: 'partial', done: 1, total: 2 }, 'nominations.partial{"done":"1","total":"2"}']
+    ] as const)('announce %s answered with %j as %s', async (write, data, said) => {
+      const target = renderAll();
+      await answer(write, { type: 'success', status: 200, data });
+      expect(refreshAll).toHaveBeenCalledOnce();
+      expect(byTestId(target, 'admin-contestant-announcer')!.textContent?.trim()).toBe(`adminApp.contestants.${said}`);
+    });
+
+    it('show a revealed identifier in its account, and announce nothing', async () => {
+      const target = renderAll();
+      const data = { type: 'revealed', userId: 'u', value: '123456-789', personal_identifiers: {} };
+      await answer('reveal', { type: 'success', status: 200, data });
+      expect(byTestId(target, 'admin-contestant-account-identifier')!.textContent).toBe('123456-789');
+      expect(byTestId(target, 'admin-contestant-reveal')).toBeNull();
+      expect(byTestId(target, 'admin-contestant-announcer')!.textContent?.trim()).toBe('');
+    });
+
+    it('refuse a code that was not made, leaving the page as it is and sending no event', async () => {
+      context.track.mockClear();
+      const target = renderAll();
+      await answer('createCode', { type: 'success', status: 200, data: { type: 'codes', codes: [{ code: null }] } });
+      expect(byTestId(target, 'admin-contestant-announcer')!.textContent).toContain('adminApp.contestants.refusals.');
+      expect(byTestId(target, 'admin-contestant-issued-code')).toBeNull();
+      expect(refreshAll).not.toHaveBeenCalled();
+      expect(context.track).not.toHaveBeenCalled();
+    });
   });
 
   describe('outcomes', () => {
@@ -196,7 +289,7 @@ describe('the contestant page', () => {
       expect(announcer.getAttribute('aria-live')).toBe('polite');
       const formBefore = byTestId(target, 'admin-contestant-fields-form');
 
-      await answer('saveFields', { type: 'success', status: 200, data: { type: 'saved' } }, () => {
+      await answer('saveNames', { type: 'success', status: 200, data: { type: 'saved' } }, () => {
         props.data = pageData(NEXT_VERSION);
       });
 
@@ -211,7 +304,7 @@ describe('the contestant page', () => {
 
     it('shows a fields refusal above Save', async () => {
       const { target } = render();
-      await answer('saveFields', { type: 'failure', status: 400, data: { type: 'invalid' } });
+      await answer('saveNames', { type: 'failure', status: 400, data: { type: 'invalid', errors: [] } });
       expect(byTestId(target, 'admin-contestant-announcer')!.textContent).toContain(
         'adminApp.contestants.refusals.invalid'
       );
@@ -223,7 +316,7 @@ describe('the contestant page', () => {
 
     it('says a fields save over a newer row once, in the static message above Save, and announces it', async () => {
       const { target } = render();
-      await answer('saveFields', { type: 'failure', status: 409, data: { type: 'changed' } });
+      await answer('saveNames', { type: 'failure', status: 409, data: { type: 'changed' } });
       expect(byTestId(target, 'admin-contestant-announcer')!.textContent).toContain('adminApp.contestants.changed');
       expect(byTestId(target, 'admin-contestant-fields-changed')!.textContent).toContain(
         'adminApp.contestants.changed'
@@ -237,7 +330,7 @@ describe('the contestant page', () => {
       await answer('replaceInvitation', {
         type: 'success',
         status: 200,
-        data: { type: 'done', notice: 'invitationReplaced' }
+        data: { type: 'done' }
       });
       const banner = byTestId(target, 'admin-contestant-status')!;
       expect(banner.textContent).toContain('adminApp.contestants.notices.invitationReplaced');
@@ -293,30 +386,7 @@ describe('the links into the Contestant App', () => {
       'admin-contestant-invitation-copy-link'
     ];
     const { target, props } = render();
-    const data = pageData();
-    data.contestant.summary.accounts = [
-      {
-        user_id: '00000000-0000-4000-8000-0000000000a1',
-        email: 'anna@example.com',
-        email_confirmed: true,
-        password_set: true,
-        sign_in_method: 'email',
-        last_sign_in_at: null,
-        preferred_locale: null,
-        masked_identifier: null,
-        privileged: false
-      }
-    ];
-    data.contestant.summary.invitations = [
-      {
-        id: INVITATION_ID,
-        kind: 'email',
-        email: 'new@example.com',
-        state: 'open',
-        created_at: '2026-11-30T10:00:00.000Z',
-        expires_at: null
-      }
-    ];
+    const data = dataWithMails();
     props.data = data;
     flushSync();
     for (const id of buttons) expect(byTestId(target, id)!.getAttribute('aria-disabled'), id).toBeNull();

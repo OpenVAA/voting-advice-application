@@ -15,13 +15,14 @@ See `SelectMultiplePart.type.ts`.
 
 ### Accessibility
 - The combobox behaves as `Select`'s: its list opens on focus, a click or an arrow key; the arrow keys move the highlighted option, which is the combobox's `aria-activedescendant`, and nothing is added until Enter, Tab or a click selects an option. Typing filters the options.
-- After a selection the combobox is emptied for the next one, and its placeholder says whether to select the first, another or that all are selected. Focus stays on it after Enter.
+- After a selection the combobox is emptied for the next one, and its placeholder says whether to select the first, another or that all are selected, and is empty while no more can be selected. Focus stays on it after Enter.
 - The combobox is described by the current selection, numbered when `ordered` ("Selected: 1. Finnish, 2. English", or "None selected"), so that a screen reader reads it whenever focus enters the combobox.
+- While `limitText` is set, it is shown below the selected rows and describes the combobox. It is not a live region: the announcement below repeats it for each option refused.
 - The selected rows are rendered by their position, so a move or a removal changes the rows' text rather than moving a row, and focus never falls to the page.
 - Each selected option's buttons are named after the option, its position of the count and the input's label. Each move button is disabled at its end of the list.
 - After a move, focus goes to the moved option's button of the same direction, or to its other button when that one is now disabled.
 - After a removal, focus goes to the Remove button of the previous selected option, else to that of the next, else to the combobox.
-- An assertive live region, rendered from the start, announces the result of each action: an added or a removed option with the selection that results ("English added. Selected: 1. Finnish, 2. English"), and a moved option's new position of the count. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
+- An assertive live region, rendered from the start, announces the result of each action: an added or a removed option with the selection that results ("English added. Selected: 1. Finnish, 2. English"), a moved option's new position of the count, or `limitText` for an option refused. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
 
 ### Bindable functions
 - `focus`: Moves focus to the combobox, which opens its list.
@@ -53,6 +54,7 @@ See `SelectMultiplePart.type.ts`.
     options,
     selectedOptions,
     unselectedOptions,
+    limitText,
     ordered,
     restProps,
     onShadedBg,
@@ -92,6 +94,7 @@ See `SelectMultiplePart.type.ts`.
   let selectedId = $state('');
 
   const selectionId = $derived(`${id}-selection`);
+  const limitId = $derived(`${id}-limit`);
 
   /**
    * Move focus to the combobox, which opens its list. Does nothing when it is not rendered.
@@ -101,7 +104,7 @@ See `SelectMultiplePart.type.ts`.
   }
 
   /**
-   * Add the option selected in the combobox, empty the combobox and announce the addition with the selection that results.
+   * Add the option selected in the combobox, empty the combobox and announce the addition with the selection that results, or the limit when the option was refused for it.
    */
   async function handleSelect(optionId: string | undefined): Promise<void> {
     selectedId = '';
@@ -109,6 +112,10 @@ See `SelectMultiplePart.type.ts`.
     if (!option) return;
     onAddOption?.(option.id);
     await tick();
+    if (!selectedOptions.some((o) => o.id === option.id)) {
+      if (limitText) announcer.announce(limitText);
+      return;
+    }
     announcer.announce(t('components.input.optionAdded', { option: option.label, selection: selectionText }));
   }
 
@@ -177,7 +184,7 @@ See `SelectMultiplePart.type.ts`.
           bind:selected={selectedId}
           {id}
           aria-labelledby="{id}-label"
-          aria-describedby={idRefs(selectionId, describedBy)}
+          aria-describedby={idRefs(selectionId, describedBy, limitText ? limitId : undefined)}
           aria-invalid={invalid ? 'true' : undefined}
           aria-required={required ? 'true' : undefined}
           {...concatClass(restProps ?? {}, `${selectClass} max-w-none ps-md`)}
@@ -185,7 +192,9 @@ See `SelectMultiplePart.type.ts`.
             (selectedOptions.length > 0
               ? selectedOptions.length === options.length
                 ? t('components.input.allSelected')
-                : t('components.input.selectAnother')
+                : limitText
+                  ? ''
+                  : t('components.input.selectAnother')
               : t('components.input.selectFirst'))}
           options={unselectedOptions.map((option) => ({ id: String(option.id), label: option.label }))}
           autocomplete="on"
@@ -244,7 +253,11 @@ See `SelectMultiplePart.type.ts`.
     </div>
   {/each}
 
-  <!-- The announcement of the last addition, removal or move -->
+  {#if limitText}
+    <p id={limitId} class="small-label text-secondary">{limitText}</p>
+  {/if}
+
+  <!-- The announcement of the last addition, refusal, removal or move -->
   <div aria-live="assertive" aria-atomic="true" class="sr-only" data-testid="input-option-status">
     {announcer.message}
   </div>

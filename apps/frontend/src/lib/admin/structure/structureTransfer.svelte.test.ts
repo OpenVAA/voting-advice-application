@@ -8,12 +8,14 @@ import { createImportSession } from '#lib/admin/collections/import/importSession
 import { exportBlob } from '#lib/admin/collections/import/writeExportFile.ts';
 import { checkImport, commitImport, exportRows } from '#lib/server/admin/transferPages.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import { STRUCTURE_TRANSFER } from './structure';
 import { fakeWriter, VERSION_1 } from '../collections/fixtures/sampleCollection';
-import type { ImportPostAction, ImportSession } from '#lib/admin/collections/import/importSession.svelte.ts';
+import type { ImportSession } from '#lib/admin/collections/import/importSession.svelte.ts';
 import type { CollectionRow } from '#lib/api/adminWriter.ts';
 import type { CommitWriter } from '#lib/server/admin/transferPages.ts';
+import type { FakeCommandRun } from '#lib/testing/fakeCommands.testUtils.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -66,19 +68,18 @@ async function fileOf(document: StructureDocument, extension: Extension = 'json'
 /** A session that posts to the server's own functions, over a write that records its commit. */
 function serverSession() {
   const write = vi.fn<CommitWriter>(async () => ({ type: 'imported', created: 0, updated: 1 }));
-  const post = vi.fn<ImportPostAction>(async (action, { payload }) => {
-    const form = new FormData();
-    form.set('payload', payload);
+  const post = vi.fn<FakeCommandRun>(async (name, given) => {
+    const { transfer: _transfer, ...payload } = given as Record<string, unknown>;
     const reply =
-      action === STRUCTURE_TRANSFER.actions.check
-        ? await checkImport(STRUCTURE_TRANSFER, structureWriter(), form, LOCALES)
-        : await commitImport(STRUCTURE_TRANSFER, structureWriter(), form, LOCALES, write);
-    if ('status' in reply) return { type: 'failure', status: reply.status, data: reply.data, location: '' };
-    return { type: 'success', status: 200, data: reply, location: '' };
+      name === 'checkImport'
+        ? await checkImport(STRUCTURE_TRANSFER, structureWriter(), payload, LOCALES)
+        : await commitImport(STRUCTURE_TRANSFER, structureWriter(), payload, LOCALES, write);
+    if ('status' in reply) return { type: 'failure', status: reply.status, data: reply.data };
+    return { type: 'success', status: 200, data: reply };
   });
   const session = createImportSession({
     description: STRUCTURE_TRANSFER,
-    postAction: post,
+    commands: fakeAdminCommands(post),
     locales: LOCALES,
     defaultLocale: 'en'
   });

@@ -1059,6 +1059,8 @@ FROM
 WHERE
   schemaname = 'public'
   AND cmd = 'SELECT'
+  -- A restrictive policy only narrows what these admit, so it is no assembly.
+  AND permissive = 'PERMISSIVE'
   AND tablename IN (
     'candidates',
     'organizations',
@@ -1066,7 +1068,7 @@ WHERE
     'alliances'
   );
 
--- Derived, never named: a ninth entity SELECT policy cannot appear un-guarded.
+-- Derived, never named: a ninth permissive entity SELECT policy cannot appear un-guarded.
 SELECT
   is (
     (
@@ -1076,7 +1078,7 @@ SELECT
         m17_assembly
     ),
     8,
-    'eight-assembly guard: exactly eight entity SELECT policies exist, four anon and four authenticated'
+    'eight-assembly guard: exactly eight permissive entity SELECT policies exist, four anon and four authenticated'
   );
 
 SELECT

@@ -24,6 +24,7 @@
     },
     "notInPlan": {
       "branding": "Votre offre ne comprend pas vos propres couleurs, police, favicon et logo de l’éditeur. Vous pouvez les définir ici, mais les applications ne les utilisent pas.",
+      "connected_programs": "Votre offre ne permet pas à d’autres programmes, comme des applications d’IA, d’utiliser le projet.",
       "hide_credit": "Votre offre ne permet pas de masquer la ligne sur OpenVAA. Elle est toujours affichée.",
       "identity_provider": "Votre offre ne comprend pas la connexion avec une banque ou un autre fournisseur d’identité. Personne ne peut s’inscrire ainsi, même si cette option est choisie ici.",
       "llm": "Votre offre ne comprend pas les fonctions de modèle de langage."

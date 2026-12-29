@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import type * as AppShared from '@openvaa/app-shared';
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
@@ -15,8 +16,11 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const runCommand = vi.fn();
+
 const context = {
   t,
+  commands: fakeAdminCommands(runCommand),
   getRoute: { current: (route: string) => `/route/${route}` },
   get locale() {
     return 'en';
@@ -47,7 +51,6 @@ vi.mock('$app/navigation', () => ({
   refreshAll: mocks.refreshAll
 }));
 vi.mock('$app/state', () => ({ page: mocks.page }));
-vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
 
 const POOL_LOCALES = ['en', 'fi', 'sv'];
 
@@ -128,6 +131,7 @@ afterAll(() => restoreDialogs());
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  runCommand.mockReset();
   mocks.refreshAll.mockClear();
   mocks.goto.mockClear();
   mocks.page.url = new URL(PAGE_URL);
@@ -155,6 +159,16 @@ function render(form: unknown = null, question: AdminQuestionEditorRow | null = 
   return { target, props };
 }
 
+/** The version a save of the form is made on. */
+function versionSent(root: ParentNode): unknown {
+  byTestId(root, 'admin-question-editor-form')!.dispatchEvent(
+    new SubmitEvent('submit', { cancelable: true, bubbles: true })
+  );
+  const [name, payload] = runCommand.mock.lastCall!;
+  expect(name).toBe('saveQuestion');
+  return (payload as { expectedVersion: string }).expectedVersion;
+}
+
 function byTestId(root: ParentNode, testId: string): HTMLElement | null {
   return root.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
 }
@@ -177,7 +191,7 @@ describe('the question editor page', () => {
     expect(banner?.textContent?.trim()).toBe('');
     expect(byTestId(target, 'admin-question-editor-form')).not.toBeNull();
     expect(byTestId(target, 'admin-question-editor-summary')).not.toBeNull();
-    expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(VERSION);
+    expect(versionSent(target)).toBe(VERSION);
     await expectNoAxeViolations(target);
   });
 
@@ -254,7 +268,7 @@ describe('the question editor page', () => {
       `${E}.saved{"question":"Stored"}`
     );
     expect((byTestId(target, 'admin-question-editor-name-en') as HTMLTextAreaElement).value).toBe('Stored');
-    expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(NEWER);
+    expect(versionSent(target)).toBe(NEWER);
     expect(document.activeElement).toBe(byTestId(target, 'admin-question-editor-save'));
     await expectNoAxeViolations(target);
   });
@@ -274,7 +288,7 @@ describe('the question editor page', () => {
     expect(byTestId(target, 'admin-question-editor-status')?.textContent?.trim()).toBe(
       `${E}.saved{"question":"Stored"}`
     );
-    expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(saved);
+    expect(versionSent(target)).toBe(saved);
     await vi.waitFor(() => expect(document.activeElement).toBe(byTestId(target, 'admin-question-editor-save')));
   });
 
@@ -312,7 +326,7 @@ describe('the question editor page', () => {
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(byTestId(target, 'admin-question-editor-status')?.textContent?.trim()).toBe(`${E}.reloaded`);
     expect(byTestId(target, 'admin-question-editor-conflict')).toBeNull();
-    expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(NEWER);
+    expect(versionSent(target)).toBe(NEWER);
   });
 
   it('a refusal by the admin gate reads as a lost permission, with Back to questions', () => {

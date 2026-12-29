@@ -161,6 +161,8 @@ export const BASE_APP_SETTINGS = {
     },
     showAllNominations: true
   },
+  // The voter is not asked where to keep their answers, so a walk goes straight to the questions.
+  answerSaving: { prompt: 'never', saveByDefault: true },
   matching: {
     minimumAnswers: 5,
     organizationMatching: 'impute'
@@ -985,7 +987,7 @@ export const baseTemplate: Template = {
           // test-e2e-base-qu-open-filt-mun-ne INTENTIONALLY missing — case (d).
           // Info answers for filtering.
           'test-e2e-base-qu-info-multipleChoiceCategorical': { value: ['c'] },
-          'test-e2e-base-qu-info-number': { value: 99 }
+          'test-e2e-base-qu-info-number': { value: 79 }
         })
       },
       {

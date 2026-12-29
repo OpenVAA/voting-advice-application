@@ -22,6 +22,7 @@
       "discard": "Verwerfen",
       "approved": "D’Texter goufe guttgeheescht a si elo publizéiert.",
       "discarded": "D’Entwërf goufe verworf.",
+      "changed": "Dës Entwërf hu geännert, nodeems Dir d’Säit opgemaach hutt. Liest déi aktuell Entwërf an entscheet nach eng Kéier.",
       "failed": "D’Ännerung konnt net gespäichert ginn. Probéiert nach eng Kéier.",
       "generated": "Generéiert {time} mam {model}",
       "kind": {

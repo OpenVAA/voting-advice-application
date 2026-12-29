@@ -13,7 +13,7 @@
 
   const ctx = getAdminContext();
   // Stable members: safe to destructure. The job projections are NOT — see below.
-  const { t, abortAllJobs } = ctx;
+  const { t, commands } = ctx;
 
   ////////////////////////////////////////////////////////////////////////
   // Get jobs
@@ -34,12 +34,8 @@
   // Emergency: abort all running jobs
   async function performEmergencyCleanup() {
     abortError = undefined;
-    try {
-      await abortAllJobs();
-    } catch (error) {
-      console.error(error);
-      abortError = t('adminApp.jobs.abortAllFailed');
-    }
+    const { type } = await commands.stopJobs({});
+    if (type !== 'success') abortError = t('adminApp.jobs.abortAllFailed');
   }
 </script>
 

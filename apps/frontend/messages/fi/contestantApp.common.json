@@ -1,5 +1,6 @@
 {
   "contestantApp.common": {
+    "answerOutsideLimit": "Ei tallennettu, koska vastauksesi kysymykseen ”{question}” ei ole kysymykselle asetetun rajan mukainen. Muutoksesi säilyvät: korjaa vastaus rajan mukaiseksi, jotta ne voidaan tallentaa.",
     "autosave": {
       "changed": "Ei tallennettu, koska tietojasi muutettiin sillä välin muualla. Tekstisi säilyy: tallenna se painamalla Tallenna uudelleen.",
       "failed": "Ei vielä tallennettu. Tekstisi säilyy ja tallentuu seuraavan muutoksen yhteydessä tai kun painat Tallenna.",

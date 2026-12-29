@@ -32,19 +32,18 @@ The dialog that gives many contestants a registration code each and downloads th
   import { downloadCodesFile } from '#lib/admin/collections/import/codesFile.ts';
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { contestantRowName } from '../contestantDisplayName';
   import { CODES_BATCH_SIZE, selectionKey } from '../contestantTargets';
-  import { actionProblem } from '../labels';
+  import { commandProblem } from '../labels';
   import type { ContestantNameRow, ExistingInvitationChoice, InvitationCodeOutcome } from '@openvaa/app-shared';
   import type { CodesDialogProps } from './CodesDialog.type';
 
   let { type, ids, onDone }: CodesDialogProps = $props();
 
-  // `t` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t, track } = ctx;
+  // `t`, `track` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, track, commands } = ctx;
 
   const NO_NAMES = { first_name: null, last_name: null, name: null, short_name: null };
 
@@ -73,19 +72,15 @@ The dialog that gives many contestants a registration code each and downloads th
     unfinished = selectionKey(type, asked);
     while (handled.length < asked.length) {
       const batch = asked.slice(handled.length, handled.length + CODES_BATCH_SIZE);
-      const result = await postAction('createCodes', {
-        entityType: type,
-        ids: JSON.stringify(batch),
-        existing
-      });
-      if (result?.type !== 'success' || !result.data) {
-        if (handled.length === 0) return t(actionProblem(result));
+      const result = await commands.createCodes({ entityType: type, ids: batch, existing });
+      if (result.type !== 'success') {
+        if (handled.length === 0) return t(commandProblem(result));
         if (!(await download())) return t('adminApp.entities.transfer.codes.failed');
         return t('adminApp.invitations.codes.stopped', { done: handled.length, total: asked.length });
       }
-      handled = [...handled, ...(result.data.codes as Array<InvitationCodeOutcome>)];
-      for (const row of result.data.contestants as Array<ContestantNameRow>) named.set(row.id, row);
-      projectName = result.data.projectName as string | null;
+      handled = [...handled, ...result.data.codes];
+      for (const row of result.data.contestants) named.set(row.id, row);
+      projectName = result.data.projectName;
     }
     const made = handled.filter(({ outcome }) => outcome === 'created').length;
     if (!(await download())) return t('adminApp.entities.transfer.codes.failed');

@@ -33,9 +33,9 @@
   // Get contexts
   ////////////////////////////////////////////////////////////////////////
 
-  // `abortJob` and `t` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `commands` and `t` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
-  const { abortJob, t } = ctx;
+  const { commands, t } = ctx;
 
   ////////////////////////////////////////////////////////////////////////
   // Handle messages
@@ -68,12 +68,8 @@
   async function handleAbortJob() {
     if (job.status !== 'running') return;
     abortError = undefined;
-    try {
-      await abortJob({ jobId: job.id });
-    } catch (error) {
-      console.error(error);
-      abortError = t('adminApp.jobs.abortJobFailed');
-    }
+    const { type } = await commands.stopJobs({ id: job.id });
+    if (type !== 'success') abortError = t('adminApp.jobs.abortJobFailed');
   }
 
   ////////////////////////////////////////////////////////////////////////

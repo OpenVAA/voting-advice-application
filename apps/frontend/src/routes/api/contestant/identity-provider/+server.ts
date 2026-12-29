@@ -3,7 +3,7 @@ import { json } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
-import { getProjectLocales } from '#lib/i18n/index.ts';
+import { getDefaultLocale, getProjectLocales } from '#lib/i18n/index.ts';
 import { handleIdentityProviderRegistration } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 
@@ -18,7 +18,7 @@ export async function POST({ request, locals, cookies, fetch, url }: RequestEven
   const writer = createDataWriter({ fetch, locals });
   const { status, body } = await handleIdentityProviderRegistration(request, {
     origin: url.origin,
-    defaultLocale: writer.defaultLocale,
+    defaultLocale: getDefaultLocale(),
     locale: locals.currentLocale,
     supportedLocales: [...getProjectLocales()],
     getVerifiedUser: async () => {

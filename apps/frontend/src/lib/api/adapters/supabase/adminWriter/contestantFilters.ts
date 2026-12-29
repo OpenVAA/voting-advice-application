@@ -1,23 +1,4 @@
-import type { ContestantAccountState, ContestantLastSignIn, ContestantUnanswered } from '@openvaa/app-shared';
-
-/** The list's filters as the list query holds them. An absent filter does not narrow the list. */
-export interface ContestantListFilters {
-  state?: ContestantAccountState;
-  lastSignIn?: ContestantLastSignIn;
-  confirmed?: boolean;
-  /** Whether the contestant has a nomination. */
-  nominated?: boolean;
-  /** Whether information the Contestant App requires of the contestant is missing. */
-  infoMissing?: boolean;
-  /** How many of the opinion questions the Contestant App asks the contestant are unanswered. */
-  unanswered?: ContestantUnanswered;
-  /** An election id. */
-  election?: string;
-  /** A constituency id. */
-  constituency?: string;
-  /** The id of the party a candidate is nominated by, itself or through a faction. */
-  party?: string;
-}
+import type { ContestantListFilters } from '#lib/api/base/adminWriter/contestants.type.ts';
 
 /**
  * The filters under the database's keys.

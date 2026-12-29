@@ -10,9 +10,10 @@ The form in which every stored field, the image and the answers of a candidate o
   import { contestantListHref } from '#lib/admin/contestants/listQuery.ts';
   import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import type { CollectionEditorReply } from '#lib/admin/collections/components/index.ts';
   import type { PageProps } from './$types';
 
-  let { data, form, params }: PageProps = $props();
+  let { data, form, params }: Omit<PageProps, 'form'> & { form: CollectionEditorReply } = $props();
 
   // `t` and `getRoute` are stable references.
   const { t, getRoute } = getAdminContext();

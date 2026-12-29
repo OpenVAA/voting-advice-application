@@ -2,27 +2,27 @@
 
 # Entity fields form
 
-The names of a contestant as an admin edits them, posted to the page's `saveFields` action.
+The names of a contestant as an admin edits them.
 
-- The name fields are `EntityProfileFields`, as in the Contestant App's profile: a candidate's first and last name, an organization's name and short name with a field for each locale. A candidate's short name is one more field for each locale beside them. The edited values are posted in hidden inputs, the person names as `first_name` and `last_name` and a localized name as one `name.<locale>` or `short_name.<locale>` for each locale the project offers. Saving keeps every stored locale the form does not edit: the action merges what was submitted over what is stored.
+- The name fields are `EntityProfileFields`, as in the Contestant App's profile: a candidate's first and last name, an organization's name and short name with a field for each locale. A candidate's short name is one more field for each locale beside them. Saving keeps every stored locale the form does not edit: the server merges what was sent over what is stored.
 - The form ends in the save row, `FormActions`: Save, the primary button, stays at the bottom of the window while the form is on screen. There is no Cancel: the page has several sections and a Back link, so a Cancel here would have no single meaning.
-- While a required name is empty (a candidate's first or last name, an organization's name in the required locale) the Save button is blocked: a sentence above it says why, and pressing it moves focus to the first empty field. The action refuses such a save as well.
+- While a required name is empty (a candidate's first or last name, an organization's name in the required locale) the Save button is blocked: a sentence above it says why, and pressing it moves focus to the first empty field. The server refuses such a save as well.
 - The outcome of the latest fields save (`status`) is shown above Save as a visible copy the admin can dismiss; it is not a live region, because the page remounts the form on every new version and announces the outcome from a live region of its own.
-- The form carries the version the entity was loaded with, so a save over a newer row is refused.
+- The save names the version the entity was loaded with, so a save over a newer row is refused.
 - After such a refusal (`changed` set) the save row says so in a static message above Save; the page's live region is what announces the refusal. The page then gives it the entity as it now is, so every field and the version are the current row's, and a second save cannot write the stale values of an untouched field back.
 
 ### Properties
 
 - `entity`: the entity as the page loaded it.
 - `changed`: whether the last save was refused because the entity had changed.
-- `submit`: the enhance callback of the form.
+- `send`: gives the form its Command and the page the outcome.
 - `status`: the outcome of the latest fields save, shown above Save, as `FormActions` takes it.
 - Any valid attributes of a `<form>` element.
 
 ### Usage
 
 ```tsx
-<EntityFieldsForm {entity} {changed} {submit} {status} />
+<EntityFieldsForm {entity} {changed} {send} {status} />
 ```
 -->
 
@@ -31,22 +31,23 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
   import { untrack } from 'svelte';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { CONTESTANTS } from '#lib/admin/entities/entities.ts';
+  import { commandForm } from '#lib/commands/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { entityDescriptorOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { isRequiredNameMissing } from '#lib/contestant/utils/nameRule.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { EntityProfileFields } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { enhance } from '$app/forms';
   import type { LocalizedString } from '@openvaa/app-shared';
   import type { IdentityFieldDescriptor } from '#lib/contestant/utils/entityDescriptor.ts';
   import type { EntityProfileFieldValues } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import type { EntityFieldsFormProps } from './EntityFieldsForm.type';
 
-  let { entity, changed = false, submit, status, ...restProps }: EntityFieldsFormProps = $props();
+  let { entity, changed = false, send, status, ...restProps }: EntityFieldsFormProps = $props();
 
-  // `t` and `locales` are stable references.
-  const { t, locales } = getAppContext();
+  // `t`, `locales` and `commands` are stable references.
+  const { t, locales, commands } = getAdminContext();
 
   const uid = $props.id();
 
@@ -88,25 +89,32 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
     control?.focus();
   }
 
-  function textIn(value: LocalizedString | undefined, code: string): string {
-    return value && Object.hasOwn(value, code) ? value[code] : '';
+  /** The text of each locale the project offers, empty for one without. */
+  function textsOf(value: LocalizedString = {}): Record<string, string> {
+    return Object.fromEntries(locales.map((code) => [code, Object.hasOwn(value, code) ? value[code] : '']));
+  }
+
+  function save(): ReturnType<typeof commands.saveRow> {
+    const { text, byLocale } = values;
+    return commands.saveRow({
+      collection: CONTESTANTS[entity.entityType].name,
+      id: entity.id,
+      expectedVersion: entity.version,
+      values: {
+        ...(entity.entityType === 'candidate'
+          ? { first_name: text.firstName ?? '', last_name: text.lastName ?? '' }
+          : { name: textsOf(byLocale.name) }),
+        short_name: textsOf(byLocale.shortName)
+      }
+    });
   }
 </script>
 
-{#snippet localizedHiddenInputs(column: string, value: LocalizedString | undefined)}
-  {#each locales as code (code)}
-    <input type="hidden" name="{column}.{code}" value={textIn(value, code)} />
-  {/each}
-{/snippet}
-
 <form
   method="POST"
-  action="?/saveFields"
-  use:enhance={submit}
+  use:commandForm={send('saveNames', save)}
   {...concatClass(restProps, 'gap-md flex flex-col')}
   data-testid="admin-contestant-fields-form">
-  <input type="hidden" name="expectedVersion" value={entity.version} />
-
   <EntityProfileFields
     type={entity.entityType}
     {values}
@@ -124,12 +132,7 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
       onShadedBg
       containerProps={{ 'data-testid': `${TEST_ID_PREFIX}profile-short-name` }}
       onChange={(value) => handleNameChange('shortName', value)} />
-    <input type="hidden" name="first_name" value={values.text.firstName ?? ''} />
-    <input type="hidden" name="last_name" value={values.text.lastName ?? ''} />
-  {:else}
-    {@render localizedHiddenInputs('name', values.byLocale.name)}
   {/if}
-  {@render localizedHiddenInputs('short_name', values.byLocale.shortName)}
 
   <FormActions
     submitLabel={t(changed ? 'adminApp.contestants.actions.saveAgain' : 'adminApp.contestants.actions.save')}

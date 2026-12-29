@@ -1,17 +1,22 @@
 import { collectionsOf, entriesOf } from '@openvaa/app-shared';
 import { readImportFile } from './readImportFile';
 import type { InterchangeIssue } from '@openvaa/app-shared';
-import type { ActionResult } from '$app/forms';
+import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
+import type { TRANSFER_COMMANDS } from '#lib/commands/admin/transfers.ts';
+import type { CommandPayload } from '#lib/commands/index.ts';
 import type { TransferDescription } from './importDescription.type';
 import type { ImportedCode, ImportPlan, ImportPlanRow, RefusedRow } from './importPlan.type';
 import type { ImportFileRead } from './readImportFile';
 
 /**
- * The import dialog's steps as state, apart from the DOM: the file is read and parsed in the browser, a clean parse is checked by the server and planned over its snapshot, the preview's commit is enabled or disabled with a reason, and the commit is one request whose reply becomes the result, a stale banner or a refusal banner. The module posts through the `postAction` it is given and imports no `$app` module.
+ * The import dialog's steps as state, apart from the DOM: the file is read and parsed in the browser, a clean parse is checked by the server and planned over its snapshot, the preview's commit is enabled or disabled with a reason, and the commit is one request whose reply becomes the result, a stale banner or a refusal banner. The module calls the Commands it is given and imports no `$app` module.
  */
 
-/** Post a form action of the page, answering `null` when the request itself failed. */
-export type ImportPostAction = (action: string, fields: Record<string, string>) => Promise<ActionResult | null>;
+/** The Commands an import calls. */
+export type ImportCommands = Pick<AdminCommands, 'checkImport' | 'commitImport'>;
+
+type CheckResult = Awaited<ReturnType<ImportCommands['checkImport']>>;
+type CommitResult = Awaited<ReturnType<ImportCommands['commitImport']>>;
 
 /** The step the dialog shows. */
 export type ImportStep = 'choose' | 'checking' | 'preview' | 'result';
@@ -40,8 +45,8 @@ export type ImportCommitReason =
 export type ImportSessionOptions = {
   /** The import. */
   description: TransferDescription;
-  /** Posts a form action of the page. */
-  postAction: ImportPostAction;
+  /** The Admin App's Commands. */
+  commands: ImportCommands;
   /** The project's locales, default first. */
   locales: ReadonlyArray<string>;
   /** The project's default locale. */
@@ -50,7 +55,7 @@ export type ImportSessionOptions = {
   onImported?: (result: ImportResult) => void;
 };
 
-/** The largest payload a session posts: the server's `BODY_SIZE_LIMIT` of 16 MiB, less room for the rest of the form. */
+/** The largest payload a session sends: the server's `BODY_SIZE_LIMIT` of 16 MiB, less room for what surrounds the rows. */
 export const MAX_PAYLOAD_BYTES = 16 * 1024 * 1024 - 64 * 1024;
 
 const TOO_LARGE_TO_SEND: ImportFileError = { type: 'refused', key: 'adminApp.import.file.tooLargeToSend' };
@@ -161,16 +166,17 @@ export class ImportSession {
     const plan = this.plan;
     const read = this.read;
     if (this.commitReason || this.pending || !plan?.commit || !read) return;
-    const payload = this.#payloadOf(read, {
-      versions: plan.commit.versions,
-      confirmed: plan.confirmSet,
+    const payload = {
+      ...this.#payloadOf(read),
+      versions: [...plan.commit.versions],
+      confirmed: [...plan.confirmSet],
       ...(this.removeLinks ? { removeLinks: true } : {})
-    });
-    if (payload === null) return this.#refuse(TOO_LARGE_TO_SEND);
+    };
+    if (isTooLarge(payload)) return this.#refuse(TOO_LARGE_TO_SEND);
     const run = this.#run;
     this.pending = true;
     this.banner = null;
-    const reply = await this.#options.postAction(this.#options.description.actions.commit, { payload });
+    const reply = await this.#options.commands.commitImport(payload);
     if (run !== this.#run) return;
     this.pending = false;
     const result = importedOf(reply, plan, this.#options.description);
@@ -223,30 +229,29 @@ export class ImportSession {
   }
 
   /**
-   * The JSON that a check or a commit posts, or `null` when it is larger than the server takes. The columns and the empty cells of each row stay in the browser: they place and word the notices that its own plan shows, and in a wide table they are most of the size.
+   * The transfer and the rows that a check or a commit sends. The columns and the empty cells of each row stay in the browser: they place and word the notices that its own plan shows, and in a wide table they are most of the size.
    */
-  #payloadOf(read: ImportParsedFile, rest: object = {}): string | null {
+  #payloadOf(read: ImportParsedFile): CommandPayload<(typeof TRANSFER_COMMANDS)['checkImport']> {
     const { patch } = read.result;
-    const posted = Object.fromEntries(
+    const rows = Object.fromEntries(
       this.#names.map((name) => [
         name,
         entriesOf(patch, name).map((entry) => ({ ...entry, source: { ...entry.source, columns: {}, empty: [] } }))
       ])
     );
-    const payload = JSON.stringify({ patch: { ...patch, ...posted }, ...rest });
-    return new Blob([payload]).size > MAX_PAYLOAD_BYTES ? null : payload;
+    return { transfer: this.#options.description.fileSlug, patch: { ...patch, ...rows } };
   }
 
-  /** Post the server check of the parsed file and plan over its reply. */
+  /** Have the server check the parsed file and plan over its reply. */
   async #check(run: number): Promise<void> {
     const read = this.read;
     if (!read) return;
     const payload = this.#payloadOf(read);
-    if (payload === null) return this.#refuse(TOO_LARGE_TO_SEND);
+    if (isTooLarge(payload)) return this.#refuse(TOO_LARGE_TO_SEND);
     this.step = 'checking';
     this.checkRefusal = null;
     this.pending = true;
-    const reply = await this.#options.postAction(this.#options.description.actions.check, { payload });
+    const reply = await this.#options.commands.checkImport(payload);
     if (run !== this.#run) return;
     this.pending = false;
     const checked = checkedOf(reply);
@@ -275,63 +280,64 @@ export class ImportSession {
 
 /**
  * Create the step state of one import dialog.
- * @param options - The action poster, the project's locales and the callback of a saved import.
+ * @param options - The Commands, the project's locales and the callback of a saved import.
  * @returns The session.
  */
 export function createImportSession(options: ImportSessionOptions): ImportSession {
   return new ImportSession(options);
 }
 
+/** Whether a payload is larger than the server takes. */
+function isTooLarge(payload: object): boolean {
+  return new Blob([JSON.stringify(payload)]).size > MAX_PAYLOAD_BYTES;
+}
+
 /** The data of a successful check, or `null` for any other reply. */
-function checkedOf(reply: ActionResult | null): object | null {
-  if (reply?.type !== 'success' || reply.data?.type !== 'checked') return null;
+function checkedOf(reply: CheckResult): object | null {
+  if (reply.type !== 'success') return null;
   const { type: _type, ...checked } = reply.data;
   return checked;
 }
 
 /** Why a check answered no snapshot, chosen by the reply's type and status alone. */
-function checkRefusalOf(reply: ActionResult | null): ImportCheckRefusal {
-  if (reply?.type !== 'failure') return { kind: 'failed' };
+function checkRefusalOf(reply: CheckResult): ImportCheckRefusal {
+  if (reply.type !== 'failure') return { kind: 'failed' };
   if (reply.status === 403) return { kind: 'forbidden' };
-  if (reply.data?.type === 'refusedRows' && Array.isArray(reply.data.items))
-    return { kind: 'refusedRows', items: reply.data.items };
+  if (reply.data.type === 'refusedRows') return { kind: 'refusedRows', items: reply.data.items };
   return { kind: 'failed' };
 }
 
 /** The counts of a saved commit, or `null` for any other reply. A count that the reply does not have is the one of the plan it saved. */
-function importedOf(
-  reply: ActionResult | null,
-  { summary }: ImportPlan,
-  { texts }: TransferDescription
-): ImportResult | null {
-  if (reply?.type !== 'success' || reply.data?.type !== 'imported') return null;
+function importedOf(reply: CommitResult, { summary }: ImportPlan, { texts }: TransferDescription): ImportResult | null {
+  if (reply.type !== 'success') return null;
   const { created, updated } = reply.data;
+  const counts: Readonly<Record<string, unknown>> = reply.data;
   const planned: Readonly<Record<string, number>> = summary;
-  const added = Object.keys(texts.result ?? {}).map((key) => [key, reply.data?.[key] ?? planned[key]]);
+  const added = Object.keys(texts.result ?? {}).map((key) => [key, counts[key] ?? planned[key]]);
   return { created, updated, ...Object.fromEntries(added) };
 }
 
 /** The registration codes a saved commit answered. */
-function codesOf(reply: ActionResult | null): ReadonlyArray<ImportedCode> {
-  return reply?.type === 'success' && Array.isArray(reply.data?.codes) ? reply.data.codes : [];
+function codesOf(reply: CommitResult): ReadonlyArray<ImportedCode> {
+  return (reply.type === 'success' && reply.data.codes) || [];
 }
 
 /** The project's name, where a saved commit answered it. */
-function projectNameOf(reply: ActionResult | null): string | null {
-  return reply?.type === 'success' && typeof reply.data?.projectName === 'string' ? reply.data.projectName : null;
+function projectNameOf(reply: CommitResult): string | null {
+  return (reply.type === 'success' && 'projectName' in reply.data && reply.data.projectName) || null;
 }
 
 /**
  * The banner of a refused commit, chosen by the reply's type and status alone. A plan the server finds errors in or nothing to commit for means the stored rows moved, worded as the database's refusal and as stale.
  */
-function bannerOf(reply: ActionResult | null, { texts }: TransferDescription): ImportBanner {
-  if (reply?.type !== 'failure') return { kind: 'failed' };
+function bannerOf(reply: CommitResult, { texts }: TransferDescription): ImportBanner {
+  if (reply.type !== 'failure') return { kind: 'failed' };
   if (reply.status === 403) return { kind: 'forbidden' };
-  const type: unknown = reply.data?.type;
-  if (typeof type === 'string' && Object.hasOwn(texts.refusals ?? {}, type)) return { kind: type };
-  switch (type) {
+  const { data } = reply;
+  if (Object.hasOwn(texts.refusals ?? {}, data.type)) return { kind: data.type };
+  switch (data.type) {
     case 'stale':
-      return { kind: 'stale', count: Number(reply.data?.count) || 0 };
+      return { kind: 'stale', count: data.count };
     case 'nothing':
       return { kind: 'stale', count: 0 };
     case 'refusedInvalid':

@@ -11,7 +11,7 @@
  *
  * Right after it has established the session, the route withdraws every count of the logout modal the request carries, so no count a closed tab left can end that session. A callback that fails before then leaves the count in place.
  *
- * The real Idura provider and the real `getActiveProvider` factory drive the route; only the provider's network-facing methods are spied. The data provider the route reads the settings and the project through is replaced, and so is the request's Supabase client.
+ * The real Idura provider and the real `getActiveProvider` factory drive the route; only the provider's network-facing methods are spied. The data provider the route reads the settings through is replaced, and so is the request's Supabase client.
  *
  * @vitest-environment node
  */
@@ -213,7 +213,7 @@ describe('GET /api/oidc/callback', () => {
   beforeEach(() => {
     resolution.current = SINGLE_MODE;
     mockServerConstants.IDENTITY_CALLBACK_SERVER_SECRET = SERVER_SECRET;
-    createDataProvider.mockReturnValue({ projectId: PROJECT_ID, getAppSettings });
+    createDataProvider.mockReturnValue({ getAppSettings });
     getAppSettings.mockResolvedValue(settingsAllowing({ candidate: ['identity_provider', 'email'] }));
     invoke.mockResolvedValue(functionAnswered({ result: 'created', token: SIGN_IN_TOKEN }));
     verifyOtp.mockResolvedValue({ data: { session: { access_token: 'a' }, user: {} }, error: null });

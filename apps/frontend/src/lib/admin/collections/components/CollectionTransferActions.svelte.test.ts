@@ -14,6 +14,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({ t: (key: string) => key, track: mocks.track })
 }));
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({ t: (key: string) => key, track: mocks.track })
+}));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t: (key: string) => key }) }));
 vi.mock('$app/navigation', () => ({ refreshAll: vi.fn(async () => undefined) }));
 vi.mock('../import/components', () => ({

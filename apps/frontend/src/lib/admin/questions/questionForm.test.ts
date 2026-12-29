@@ -6,14 +6,13 @@ import {
   customDataPatch,
   MAX_CHOICES,
   newQuestionFields,
-  parseQuestionForm,
   readQuestionForm,
   rowToFormModel,
   TYPE_SETTING_KEYS,
   validateQuestionModel
 } from './questionForm';
 import type { AdminQuestionEditorRow } from '@openvaa/app-shared';
-import type { QuestionFormModel, QuestionFormOptions, QuestionFormResult } from './questionForm';
+import type { QuestionFormError, QuestionFormModel, QuestionFormOptions } from './questionForm';
 
 const LOCALES = ['en', 'fi'] as const;
 const CATEGORY_ID = '22222222-2222-4222-8222-222222222222';
@@ -89,8 +88,17 @@ function categoricalChoices(count: number): Entries {
   return choiceEntries(Array.from({ length: count }, (_, i) => ({ key: `c${i}`, id: `choice-00000${i}` })));
 }
 
-function parsed(form: FormData): QuestionFormResult {
-  return parseQuestionForm(form, OPTIONS);
+type ParsedForm =
+  | { type: 'ok'; model: QuestionFormModel }
+  | { type: 'invalid'; errors: Array<QuestionFormError>; values: QuestionFormModel }
+  | { type: 'malformed' };
+
+/** Read and check a form as its page and the Command do. */
+function parsed(form: FormData): ParsedForm {
+  const model = readQuestionForm(form, LOCALES);
+  if (!model) return { type: 'malformed' };
+  const errors = validateQuestionModel(model, OPTIONS);
+  return errors.length > 0 ? { type: 'invalid', errors, values: model } : { type: 'ok', model };
 }
 
 /** The errors of a parse, as field and code pairs with their params. */

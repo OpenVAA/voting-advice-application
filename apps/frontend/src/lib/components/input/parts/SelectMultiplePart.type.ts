@@ -53,6 +53,10 @@ export type SelectMultiplePartProps = {
    */
   unselectedOptions: ReadonlyArray<AnyChoice>;
   /**
+   * The sentence saying that no more options can be selected, set while that is so. It is shown below the selected options, describes the combobox and is announced when an option is refused. @default undefined
+   */
+  limitText?: string;
+  /**
    * Whether the selected options can be moved: each selected row gets a Move up and a Move down button while two or more are selected and the input is neither locked nor disabled. @default false
    */
   ordered?: boolean;

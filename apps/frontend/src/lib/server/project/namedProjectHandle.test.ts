@@ -28,7 +28,7 @@ const PROTECTED_ROUTE = '/admin/[[project=uuid]]/(protected)/questions';
 const LOGIN_ROUTE = '/admin/login';
 
 function claim(scope: GrantClaim['scope'], role: GrantClaim['role']): GrantClaim {
-  return { scope, role, target_type: null, target_id: null };
+  return { scope, role, targetType: null, targetId: null };
 }
 
 function project(

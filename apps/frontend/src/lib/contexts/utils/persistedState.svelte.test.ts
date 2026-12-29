@@ -238,6 +238,21 @@ describe('persistedState helpers', () => {
     });
   });
 
+  it.each(['localStorageState', 'sessionStorageState'] as const)(
+    'clear of a %s handle removes its key and returns to the default',
+    async (factory) => {
+      const module = await importWithBrowser(true);
+      const cleanup = $effect.root(() => {
+        const store = module[factory]('to-clear', 'default');
+        store.set('kept');
+        store.clear();
+        expect(store.current).toBe('default');
+        expect(mockStorageData['to-clear']).toBeUndefined();
+      });
+      cleanup();
+    }
+  );
+
   describe('sessionStorageState (rune-native helper)', () => {
     it('returns defaultValue when nothing is stored', async () => {
       const { sessionStorageState } = await importWithBrowser(true);

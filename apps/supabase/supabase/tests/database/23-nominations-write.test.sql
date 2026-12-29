@@ -2966,6 +2966,9 @@ SELECT
     'SOURCE: a settings row with no access member is open'
   );
 
+-- Settings the app cannot read, as a row older than the rule on their shape may hold them.
+ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+
 SELECT
   is (
     pg_temp.editing_with_access (
@@ -2974,6 +2977,8 @@ SELECT
     'open',
     'SOURCE: an access member without the key is open, whatever its other members say'
   );
+
+ALTER TABLE public.app_settings ENABLE TRIGGER enforce_app_settings_shape;
 
 SELECT
   is (
@@ -2998,6 +3003,9 @@ SELECT
     'SOURCE: the JSON string "open" is answered as stored'
   );
 
+-- Settings the app cannot read, as a row older than the rule on their shape may hold them.
+ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+
 SELECT
   is (
     pg_temp.editing_with_access ('{"contestantEditing":true}'::jsonb),
@@ -3018,6 +3026,8 @@ SELECT
     'open',
     'SOURCE: an access member that is an array and not an object is open'
   );
+
+ALTER TABLE public.app_settings ENABLE TRIGGER enforce_app_settings_shape;
 
 DELETE FROM app_settings
 WHERE

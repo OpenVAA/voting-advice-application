@@ -10,8 +10,10 @@ import { untrack } from 'svelte';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
 import { toDistanceMetric } from '#lib/utils/matching/index.ts';
 import { page } from '$app/state';
-import { answerState } from './answerState.svelte';
+import { answerSavingState } from './answerSavingState.svelte';
+import { ANSWER_STORE_KEY, answerState } from './answerState.svelte';
 import { countAnswers } from './countAnswers';
+import { electionDatesOf } from './electionDatesOf';
 import { filterState } from './filters/filterState.svelte';
 import { matchState } from './matchState.svelte';
 import {
@@ -21,7 +23,7 @@ import {
   reportUnknownPreviewElection,
   resultsPreviewElectionOf
 } from './nominationAndQuestionState.svelte';
-import { questionWeightState } from './questionWeightState.svelte';
+import { QUESTION_WEIGHTS_KEY, questionWeightState } from './questionWeightState.svelte';
 import { resolveResultsEntityType } from './resultsEntityType';
 import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
@@ -33,10 +35,13 @@ import { toQuestionBlocks } from '../utils/questionBlocks';
 import { rollUpQuestionCategories } from '../utils/questionRollup';
 import { sameRefs } from '../utils/sameRefs';
 import type { Id } from '@openvaa/core';
-import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
+import type { Answers, AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
+import type { Frozen } from '#lib/utils/freeze.ts';
 import type { AppContext } from '../app';
 import type { QuestionBlocks } from '../utils/questionBlocks';
+import type { AnswerSavingState } from './answerSavingState.svelte';
 import type { MatchState } from './matchState.svelte';
+import type { StoredWeights } from './questionWeightState.svelte';
 import type { VoterContext } from './voterContext.type';
 
 const context = defineContext<VoterContext>('Voter');
@@ -114,11 +119,23 @@ export class VoterContextProvider implements VoterContext {
   // Sub-state producers. Their arguments are thunks, evaluated on first read, so they may reference fields declared later.
   ////////////////////////////////////////////////////////////
 
-  #answers = answerState({ track: this.#appContext.track });
+  #answerSaving = answerSavingState({
+    settings: () => this.#appSettings.answerSaving,
+    // Read from the page's data, because the data root holds the elections only once this context exists.
+    electionDates: () => electionDatesOf(page.data.electionData),
+    isClosed: () => this.#appSettings.projectClosed === true,
+    track: this.#appContext.track
+  });
+
+  #answers = answerState({
+    track: this.#appContext.track,
+    store: this.#answerSaving.persisted(ANSWER_STORE_KEY, Object.freeze({}) as Frozen<Answers>)
+  });
 
   #questionWeights = questionWeightState({
     track: this.#appContext.track,
-    options: () => getQuestionWeightOptions(this.#appSettings.matching.questionWeights)
+    options: () => getQuestionWeightOptions(this.#appSettings.matching.questionWeights),
+    store: this.#answerSaving.persisted(QUESTION_WEIGHTS_KEY, Object.freeze({}) as StoredWeights)
   });
 
   // Matching and filtering depend on the available nominations and questions, for which we use a utility store
@@ -292,6 +309,7 @@ export class VoterContextProvider implements VoterContext {
   readonly setPageVisible!: AppContext['setPageVisible'];
   readonly analyticsPolicy!: AppContext['analyticsPolicy'];
   readonly sendFeedback!: AppContext['sendFeedback'];
+  readonly fileSupportTicket!: AppContext['fileSupportTicket'];
   readonly setDataConsent!: AppContext['setDataConsent'];
   readonly setFeedbackStatus!: AppContext['setFeedbackStatus'];
   readonly setSurveyStatus!: AppContext['setSurveyStatus'];
@@ -451,7 +469,7 @@ export class VoterContextProvider implements VoterContext {
 
   resetVoterData = (): void => {
     this.#answers.reset();
-    this.#questionWeights.reset();
+    this.#answerSaving.clear();
     this.#firstQuestionId.set(null);
     this.#resultsPreviewOpen.set(null);
     // Clearing the seed guard makes the seeding effect select every category again.
@@ -477,6 +495,9 @@ export class VoterContextProvider implements VoterContext {
 
   get answers() {
     return this.#answers;
+  }
+  get answerSaving(): AnswerSavingState {
+    return this.#answerSaving;
   }
   get autoAdvance() {
     return this.#autoAdvance;

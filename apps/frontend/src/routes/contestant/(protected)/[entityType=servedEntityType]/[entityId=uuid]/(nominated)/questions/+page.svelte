@@ -6,7 +6,7 @@ Shows the opinion questions the entity the user edits is asked, under their cate
 
 While answers are not locked, each question shows its answering input, and a chosen answer is stored at once, one question at a time, with a status line under the question. A multiple-choice selection is stored only while the number chosen is inside its limits, and the sentence stating them is drawn in the warning colour while it is not; a ranking is stored only while its bounds accept it. Emptying a ranking deletes its stored answer at once, and the question then counts as unanswered; the open answer of a ranking that takes one is held by the page and stored with the next ranking. Under the input of a question that takes an open answer is its field: the full field while the answer holds text, otherwise a single row that grows into the full field once something is typed into it. An open answer is stored as it is typed, once typing pauses and when the field is left. One written before an answer is chosen is held by the page and stored with the answer once one is. Leaving the page while it holds an open answer, a multiple-choice selection outside its limits or a ranking its bounds do not accept asks first.
 
-A write refused because the entity was changed elsewhere since it was read says so in the question's status line, which offers a button that saves it again. When a write is not stored and answers turn out to be locked, the page reads its data again and shows the note that answers can no longer be edited. While answers are locked each question shows its answer and open answer without inputs.
+A write refused because the entity was changed elsewhere since it was read says so in the question's status line, which offers a button that saves it again. One refused because the answer is outside a limit of its question says so there too, naming the question, without that button. When a write is not stored and answers turn out to be locked, the page reads its data again and shows the note that answers can no longer be edited. While answers are locked each question shows its answer and open answer without inputs.
 
 ### Settings
 
@@ -289,6 +289,7 @@ A write refused because the entity was changed elsewhere since it was read says 
                 {/if}
                 <AutosaveStatus
                   status={autosave.status(question.id)}
+                  questionName={question.text}
                   onSaveAgain={() => autosave.saveAgain(question.id)}
                   floating />
               {/if}

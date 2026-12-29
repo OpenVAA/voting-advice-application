@@ -206,7 +206,7 @@ export type ProjectsOverviewPage = z.infer<typeof ProjectsOverviewPageSchema>;
 /** For whom somebody acted on a project: `deployment` for a global admin, `account` for an admin of the project's account, null for anyone else. */
 const ActorScopeSchema = z.enum(['deployment', 'account']).nullable();
 
-/** One entry of a project's history: what was done, to which fields, by whom and, for a grant, to whom. An address is null when nobody signed in, the user is gone or has no real address, or the caller may not see it; `actor_scope` then still tells for whom they acted. `details` depends on the action. */
+/** One entry of a project's history: what was done, to which fields, by whom and, for a grant, to whom. An address is null when nobody signed in, the user is gone or has no real address, or the caller may not see it; `actor_scope` then still tells for whom they acted. `program_name` names the connected program that acted for them, and is null when they acted themselves. `details` depends on the action. */
 const ProjectHistoryRowSchema = z.strictObject({
   id: z.number().int(),
   action: z.string(),
@@ -215,7 +215,8 @@ const ProjectHistoryRowSchema = z.strictObject({
   created_at: z.string(),
   actor_email: z.string().nullable(),
   actor_scope: ActorScopeSchema,
-  subject_email: z.string().nullable()
+  subject_email: z.string().nullable(),
+  program_name: z.string().nullable()
 });
 
 /** The answer of `admin_project_history`: one page of the entries, newest first, and the number of them all. */

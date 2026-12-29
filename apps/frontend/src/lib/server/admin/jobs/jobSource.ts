@@ -2,6 +2,9 @@ import { createSupabaseJobClient } from '#lib/api/dataProvider.ts';
 import { assertValidJobId } from './assertValidJobId';
 import type { AdapterSource } from '#lib/api/dataProvider.ts';
 
+/** What a job is given of the request that started it. */
+export type JobRequest = { fetch: Fetch; locals: Pick<App.Locals, 'projectId' | 'safeGetSession'> };
+
 /**
  * Build the source an admin job reads and writes through for its whole run: the project of the request that started it, and a client of the job's own over the initiating admin's verified session.
  *
@@ -16,7 +19,7 @@ export async function createJobSource({
   source
 }: {
   jobId: string;
-  source: { fetch: Fetch; locals: App.Locals };
+  source: JobRequest;
 }): Promise<AdapterSource> {
   // THE IDENTIFIER GUARD, AND IT IS FIRST — ahead of the credential work below and of everything the feature builds from the source, so an invalid start does no credential work and makes no outbound call.
   assertValidJobId(jobId);

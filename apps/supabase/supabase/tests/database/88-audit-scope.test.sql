@@ -1160,7 +1160,7 @@ SELECT
 
 UPDATE public.app_settings
 SET
-  settings = settings || '{"theme": "dark"}'
+  settings = settings || '{"survey": {"linkTemplate": "dark"}}'
 WHERE
   project_id = test_id ('project_a');
 
@@ -1175,7 +1175,7 @@ SELECT
       NULL,
       test_user_id ('admin_a'),
       NULL,
-      '{theme}',
+      '{survey}',
       '{}'
     ),
     'AUDIT-SCOPE: a settings write writes one settings.write row naming the changed key'
@@ -1231,7 +1231,7 @@ SELECT
 
 UPDATE public.app_settings
 SET
-  settings = settings || '{"theme": "light"}'
+  settings = settings || '{"survey": {"linkTemplate": "light"}}'
 WHERE
   project_id = test_id ('project_a');
 
@@ -1243,7 +1243,7 @@ SELECT
       NULL,
       NULL,
       NULL,
-      '{theme}',
+      '{survey}',
       '{}'
     ),
     'AUDIT-SCOPE: the owner''s settings write is recorded with no actor'
@@ -1262,7 +1262,7 @@ SELECT
 
 SELECT
   lives_ok (
-    $$UPDATE public.app_settings SET settings = settings || '{"theme": "dark"}' WHERE project_id = test_id ('project_a')$$,
+    $$UPDATE public.app_settings SET settings = settings || '{"survey": {"linkTemplate": "dark"}}' WHERE project_id = test_id ('project_a')$$,
     'AUDIT-SCOPE: a write by a session whose user does not exist is not refused by the log'
   );
 
@@ -1277,7 +1277,7 @@ SELECT
       NULL,
       NULL,
       NULL,
-      '{theme}',
+      '{survey}',
       '{}'
     ),
     'AUDIT-SCOPE: that write is recorded with no actor'
@@ -1317,7 +1317,7 @@ INSERT INTO
 VALUES
   (
     'aaaaaaaa-aaaa-aaaa-aaaa-000000000830',
-    '{"theme": "light"}'
+    '{"survey": {"linkTemplate": "light"}}'
   );
 
 INSERT INTO

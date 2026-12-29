@@ -1,5 +1,4 @@
 import { log } from '@openvaa/app-shared';
-import { resolve } from '$app/paths';
 import { UniversalAdapter } from './universalAdapter';
 import { UNIVERSAL_API_ROUTES } from './universalApiRoutes';
 import type { EntityNotices } from '@openvaa/app-shared';
@@ -7,8 +6,6 @@ import type { GrantClaim } from '#lib/auth/roles.ts';
 import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { DataApiActionResult } from './actionResult.type';
 import type {
-  AbortAllJobsOptions,
-  AbortJobOptions,
   AddressConfirmationResult,
   BasicUserData,
   DataWriter,
@@ -96,10 +93,6 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._claimAdminInvitations();
   }
 
-  login(opts: { username: string; password: string }): DWReturnType<DataApiActionResult> {
-    return this._login(opts);
-  }
-
   async logout(): DWReturnType<DataApiActionResult> {
     const [clientResult, backendResult] = await Promise.all([
       (await this.post({
@@ -129,10 +122,6 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
 
   getBasicUserData(): DWReturnType<BasicUserData> {
     return this._getBasicUserData();
-  }
-
-  isSessionGone(): Promise<boolean> {
-    return this._isSessionGone();
   }
 
   getProjectGrants(): DWReturnType<Array<GrantClaim>> {
@@ -235,20 +224,6 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   }
 
   /////////////////////////////////////////////////////////////////////
-  // Universal job management methods for the Admin App
-  /////////////////////////////////////////////////////////////////////
-
-  async abortJob({ jobId, project }: AbortJobOptions): Promise<DataApiActionResult> {
-    return (await this.post({
-      url: resolve(UNIVERSAL_API_ROUTES.jobAbort, { jobId, project })
-    })) as DataApiActionResult;
-  }
-
-  async abortAllJobs({ project }: AbortAllJobsOptions = {}): Promise<DataApiActionResult> {
-    return (await this.post({ url: resolve(UNIVERSAL_API_ROUTES.jobAbortAll, { project }) })) as DataApiActionResult;
-  }
-
-  /////////////////////////////////////////////////////////////////////
   // PROTECTED INTERNAL METHODS TO BE IMPLEMENTED BY SUBCLASSES
   /////////////////////////////////////////////////////////////////////
   protected abstract _checkInvitationCode(opts: { code: string }): DWReturnType<InvitationCodeStatus>;
@@ -264,10 +239,8 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   }): DWReturnType<DataApiActionResult>;
   protected abstract _claimInvitations(): DWReturnType<InvitationClaimResult>;
   protected abstract _claimAdminInvitations(): DWReturnType<InvitationClaimResult>;
-  protected abstract _login(opts: { username: string; password: string }): DWReturnType<DataApiActionResult>;
   protected abstract _logout(): DWReturnType<DataApiActionResult>;
   protected abstract _getBasicUserData(): DWReturnType<BasicUserData>;
-  protected abstract _isSessionGone(): Promise<boolean>;
   protected abstract _getProjectGrants(): DWReturnType<Array<GrantClaim>>;
   protected abstract _onSignOut(handler: (origin: SignOutOrigin) => void): () => void;
   protected abstract _setPassword(opts: SetPasswordOptions): DWReturnType<SetPasswordResult>;

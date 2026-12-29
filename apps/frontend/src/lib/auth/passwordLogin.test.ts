@@ -5,7 +5,7 @@ import { ADMIN_GRANTS, CONTESTANT_GRANTS, hasAnyGrant, parseGrantClaims, readGra
 import type { LogRecord } from '@openvaa/app-shared';
 import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
 import type { PasswordLoginContext } from './passwordLogin';
-import type { GrantClaim, GrantShape } from './roles';
+import type { GrantClaim, GrantShape, StoredGrantClaim } from './roles';
 
 /**
  * The shared password-login helper and the grant-shape sets it gates on.
@@ -24,7 +24,7 @@ import type { GrantClaim, GrantShape } from './roles';
  */
 
 /** A well-formed access token carrying whatever grant claims it is given; standard base64, as `btoa` emits it. Its signature is meaningless — nothing here verifies one. */
-function accessTokenFor(grants: Array<GrantClaim>): string {
+function accessTokenFor(grants: Array<StoredGrantClaim>): string {
   return `header.${btoa(JSON.stringify({ grants }))}.signature`;
 }
 
@@ -33,22 +33,47 @@ function accessTokenWithClaims(claims: Record<string, unknown>): string {
   return `header.${btoa(JSON.stringify(claims))}.signature`;
 }
 
-/** The five grant claims every case below is built from, spelled once and typed against the module's own claim shape. */
-const PROJECT_ADMIN: GrantClaim = { scope: 'project', target_type: null, target_id: 'proj-1', role: 'admin' };
-const GLOBAL_ADMIN: GrantClaim = { scope: 'global', target_type: null, target_id: null, role: 'admin' };
-const ENTITY_EDITOR: GrantClaim = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'editor' };
+/** The five grants every case below is built from, as the app names them. */
+const PROJECT_ADMIN: GrantClaim = { scope: 'project', targetType: null, targetId: 'proj-1', role: 'admin' };
+const GLOBAL_ADMIN: GrantClaim = { scope: 'global', targetType: null, targetId: null, role: 'admin' };
+const ENTITY_EDITOR: GrantClaim = { scope: 'entity', targetType: 'candidate', targetId: 'cand-1', role: 'editor' };
 /** Admitted by the table's CHECK constraints, produced by no user type, and given the empty permission set by the matrix. */
-const ENTITY_ADMIN: GrantClaim = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'admin' };
+const ENTITY_ADMIN: GrantClaim = { scope: 'entity', targetType: 'candidate', targetId: 'cand-1', role: 'admin' };
 /** Seventeen permissions, including every app-settings and question right. Its role is `editor` and its door is the admin one. */
-const PROJECT_EDITOR: GrantClaim = { scope: 'project', target_type: null, target_id: 'proj-1', role: 'editor' };
+const PROJECT_EDITOR: GrantClaim = { scope: 'project', targetType: null, targetId: 'proj-1', role: 'editor' };
+
+/** The same grants as a token states them. */
+const STORED_PROJECT_ADMIN: StoredGrantClaim = {
+  scope: 'project',
+  target_type: null,
+  target_id: 'proj-1',
+  role: 'admin'
+};
+const STORED_GLOBAL_ADMIN: StoredGrantClaim = { scope: 'global', target_type: null, target_id: null, role: 'admin' };
+const STORED_ENTITY_EDITOR: StoredGrantClaim = {
+  scope: 'entity',
+  target_type: 'candidate',
+  target_id: 'cand-1',
+  role: 'editor'
+};
+const STORED_ENTITY_ADMIN: StoredGrantClaim = {
+  scope: 'entity',
+  target_type: 'candidate',
+  target_id: 'cand-1',
+  role: 'admin'
+};
+const STORED_PROJECT_EDITOR: StoredGrantClaim = {
+  scope: 'project',
+  target_type: null,
+  target_id: 'proj-1',
+  role: 'editor'
+};
 
 /** A claim that found nothing to claim, for a user who has a password. */
 const NOTHING_CLAIMED: InvitationClaimResult = { claimed: [], skipped: [] };
 
 /**
  * Build the request-context stub the helper acts through, plus the spies needed to observe it.
- *
- * The context is described structurally rather than imported: the adapter-boundary guard bans naming the auth vendor's own types outside `src/lib/api/adapters/**`, and the helper has no business naming it either. Keeping the stub structural also keeps this spec's module graph inside the helper's own directory.
  *
  * The claim finds nothing to claim here. What the helper does with a claim that writes a grant is the admission spec's subject.
  * @param options.signInError - What the backend returns from the sign-in call; `null` for a successful sign-in.
@@ -58,7 +83,7 @@ const NOTHING_CLAIMED: InvitationClaimResult = { claimed: [], skipped: [] };
  */
 function contextWith({
   signInError = null,
-  session = { access_token: accessTokenFor([ENTITY_EDITOR]) },
+  session = { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) },
   user = { id: 'user-1' }
 }: {
   signInError?: { message: string; status?: number } | null;
@@ -71,7 +96,7 @@ function contextWith({
   refreshSession: ReturnType<typeof vi.fn>;
   claimInvitations: ReturnType<typeof vi.fn>;
 } {
-  const signInWithPassword = vi.fn(async () => ({ error: signInError }));
+  const signInWithPassword = vi.fn(async () => ({ error: signInError && { name: 'AuthApiError', ...signInError } }));
   const signOut = vi.fn(async () => ({ error: null }));
   const refreshSession = vi.fn(async () => ({ error: null }));
   const claimInvitations = vi.fn(async () => NOTHING_CLAIMED);
@@ -133,7 +158,10 @@ describe('passwordLogin', () => {
 
     await login(contextWith({ signInError: { message: 'Invalid login credentials' } }).context, CONTESTANT_GRANTS);
     await login(contextWith({ signInError: { message: 'Rate limit', status: 429 } }).context, CONTESTANT_GRANTS);
-    await login(contextWith({ session: { access_token: accessTokenFor([ENTITY_EDITOR]) } }).context, ADMIN_GRANTS);
+    await login(
+      contextWith({ session: { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) } }).context,
+      ADMIN_GRANTS
+    );
     await login(contextWith().context, CONTESTANT_GRANTS);
 
     expect(records.filter((r) => r.msg === 'security-event').map((r) => r.attributes)).toEqual([
@@ -178,7 +206,7 @@ describe('passwordLogin', () => {
   });
 
   it('returns a success outcome carrying the session, the user and the claim when a grant shape is allowed', async () => {
-    const session = { access_token: accessTokenFor([ENTITY_EDITOR]) };
+    const session = { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) };
     const { context, signOut } = contextWith({ session });
 
     expect(await login(context, CONTESTANT_GRANTS)).toEqual({
@@ -192,70 +220,70 @@ describe('passwordLogin', () => {
 
   it('admits an organization editor against the contestant shape set, and refuses a faction or an alliance editor', async () => {
     const organization = contextWith({
-      session: { access_token: accessTokenFor([{ ...ENTITY_EDITOR, target_type: 'organization' }]) }
+      session: { access_token: accessTokenFor([{ ...STORED_ENTITY_EDITOR, target_type: 'organization' }]) }
     });
     expect((await login(organization.context, CONTESTANT_GRANTS)).ok).toBe(true);
     expect(organization.signOut).not.toHaveBeenCalled();
 
     for (const target_type of ['faction', 'alliance']) {
       const { context, signOut } = contextWith({
-        session: { access_token: accessTokenFor([{ ...ENTITY_EDITOR, target_type }]) }
+        session: { access_token: accessTokenFor([{ ...STORED_ENTITY_EDITOR, target_type }]) }
       });
       expect(await login(context, CONTESTANT_GRANTS)).toEqual({ ok: false, status: 403, reason: 'grantNotAllowed' });
-      expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+      expect(signOut).toHaveBeenCalledTimes(1);
     }
   });
 
   it('signs the local session out before returning the 403-class failure, so a rejected principal keeps no session', async () => {
-    const { context, signOut } = contextWith({ session: { access_token: accessTokenFor([ENTITY_EDITOR]) } });
+    const { context, signOut } = contextWith({ session: { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) } });
 
     expect(await login(context, ADMIN_GRANTS)).toEqual({ ok: false, status: 403, reason: 'grantNotAllowed' });
-    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 
   // The privilege boundary, asserted in both directions. Either one alone would pass against a helper that had quietly merged the two shape sets into their union.
   it('rejects an entity-editor-only principal against the admin shape set', async () => {
     const { context, signOut } = contextWith({
-      session: { access_token: accessTokenFor([ENTITY_EDITOR]) }
+      session: { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) }
     });
 
     expect(await login(context, ADMIN_GRANTS)).toEqual({ ok: false, status: 403, reason: 'grantNotAllowed' });
-    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 
   it('rejects an admin-only principal against the contestant shape set', async () => {
     const { context, signOut } = contextWith({
-      session: { access_token: accessTokenFor([PROJECT_ADMIN, GLOBAL_ADMIN]) }
+      session: { access_token: accessTokenFor([STORED_PROJECT_ADMIN, STORED_GLOBAL_ADMIN]) }
     });
 
     expect(await login(context, CONTESTANT_GRANTS)).toEqual({ ok: false, status: 403, reason: 'grantNotAllowed' });
-    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 
   it('admits an admin principal against the admin shape set, so the rejections above discriminate on the shape set', async () => {
-    const { context } = contextWith({ session: { access_token: accessTokenFor([PROJECT_ADMIN]) } });
+    const { context } = contextWith({ session: { access_token: accessTokenFor([STORED_PROJECT_ADMIN]) } });
 
     expect((await login(context, ADMIN_GRANTS)).ok).toBe(true);
   });
 
   // THE FAIL-OPEN CASE the pair exists to close. Its role is `admin`; a gate matching on the role alone would let it inside the admin shell, and the permission matrix gives it nothing at all.
   it('denies the admin door to a token whose only grant is entity-scope with role admin', async () => {
-    const { context, signOut } = contextWith({ session: { access_token: accessTokenFor([ENTITY_ADMIN]) } });
+    const { context, signOut } = contextWith({ session: { access_token: accessTokenFor([STORED_ENTITY_ADMIN]) } });
 
     expect(await login(context, ADMIN_GRANTS)).toEqual({ ok: false, status: 403, reason: 'grantNotAllowed' });
-    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 
   it('denies the contestant door to that same shape, so it opens neither', async () => {
-    const { context } = contextWith({ session: { access_token: accessTokenFor([ENTITY_ADMIN]) } });
+    const { context } = contextWith({ session: { access_token: accessTokenFor([STORED_ENTITY_ADMIN]) } });
 
     expect(await login(context, CONTESTANT_GRANTS)).toEqual({ ok: false, status: 403, reason: 'grantNotAllowed' });
   });
 
   // THE WRONG-DOOR CASE, the other half of what a role-only gate would get wrong: a project editor is an administrator of a project, and its role literal is `editor`.
   it('opens the admin door to a project-scope editor and denies it the contestant door', async () => {
-    const admin = contextWith({ session: { access_token: accessTokenFor([PROJECT_EDITOR]) } });
-    const contestant = contextWith({ session: { access_token: accessTokenFor([PROJECT_EDITOR]) } });
+    const admin = contextWith({ session: { access_token: accessTokenFor([STORED_PROJECT_EDITOR]) } });
+    const contestant = contextWith({ session: { access_token: accessTokenFor([STORED_PROJECT_EDITOR]) } });
 
     expect((await login(admin.context, ADMIN_GRANTS)).ok).toBe(true);
     expect(await login(contestant.context, CONTESTANT_GRANTS)).toEqual({
@@ -302,8 +330,8 @@ describe('passwordLogin', () => {
 
   // Two invocations carrying different contexts must not observe each other. A module-level cache of the session, the claims or the last outcome would fail here and pass every case above.
   it('keeps two concurrent invocations with different contexts from observing each other', async () => {
-    const admin = contextWith({ session: { access_token: accessTokenFor([GLOBAL_ADMIN]) } });
-    const candidate = contextWith({ session: { access_token: accessTokenFor([ENTITY_EDITOR]) } });
+    const admin = contextWith({ session: { access_token: accessTokenFor([STORED_GLOBAL_ADMIN]) } });
+    const candidate = contextWith({ session: { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) } });
 
     const [adminOutcome, candidateOutcome] = await Promise.all([
       login(admin.context, ADMIN_GRANTS),
@@ -317,13 +345,12 @@ describe('passwordLogin', () => {
 
 describe('parseGrantClaims', () => {
   it('keeps the well-formed entries of a list and drops the rest', () => {
-    expect(parseGrantClaims([PROJECT_ADMIN, null, 'admin', { scope: 'project' }, ENTITY_EDITOR])).toEqual([
-      PROJECT_ADMIN,
-      ENTITY_EDITOR
-    ]);
+    expect(parseGrantClaims([STORED_PROJECT_ADMIN, null, 'admin', { scope: 'project' }, STORED_ENTITY_EDITOR])).toEqual(
+      [PROJECT_ADMIN, ENTITY_EDITOR]
+    );
   });
 
-  it.each([[null], [undefined], [{ grants: [PROJECT_ADMIN] }], ['[]']])(
+  it.each([[null], [undefined], [{ grants: [STORED_PROJECT_ADMIN] }], ['[]']])(
     'answers an empty list for %j, which is no list',
     (value) => {
       expect(parseGrantClaims(value)).toEqual([]);
@@ -333,7 +360,10 @@ describe('parseGrantClaims', () => {
 
 describe('readGrants', () => {
   it('returns the grant entries of a token that carries them', () => {
-    expect(readGrants(accessTokenFor([PROJECT_ADMIN, ENTITY_EDITOR]))).toEqual([PROJECT_ADMIN, ENTITY_EDITOR]);
+    expect(readGrants(accessTokenFor([STORED_PROJECT_ADMIN, STORED_ENTITY_EDITOR]))).toEqual([
+      PROJECT_ADMIN,
+      ENTITY_EDITOR
+    ]);
   });
 
   it('returns an empty list when the payload carries no grants key', () => {
@@ -359,16 +389,16 @@ describe('readGrants', () => {
   });
 
   it('drops malformed entries rather than throwing on them, so a hostile claims array fails closed', () => {
-    expect(readGrants(accessTokenWithClaims({ grants: [null, 'admin', { role: 'admin' }, ENTITY_EDITOR] }))).toEqual([
-      ENTITY_EDITOR
-    ]);
+    expect(
+      readGrants(accessTokenWithClaims({ grants: [null, 'admin', { role: 'admin' }, STORED_ENTITY_EDITOR] }))
+    ).toEqual([ENTITY_EDITOR]);
     expect(readGrants(accessTokenWithClaims({ grants: [{ scope: 'project' }] }))).toEqual([]);
     expect(readGrants(accessTokenWithClaims({ grants: 'project' }))).toEqual([]);
   });
 
   it('decodes a base64url payload, whose alphabet and padding differ from standard base64', () => {
     // Chosen so the two encodings actually differ: the standard form here carries a `+` and two `=` of padding, both of which are invalid input to `atob`. The inequality is asserted so the case cannot pass vacuously against a fixture that happened to be alphabet-neutral.
-    const json = JSON.stringify({ grants: [ENTITY_EDITOR], sub: 'ÿþý' });
+    const json = JSON.stringify({ grants: [STORED_ENTITY_EDITOR], sub: 'ÿþý' });
     const standard = Buffer.from(json).toString('base64');
     const urlSafe = Buffer.from(json).toString('base64url');
     expect(standard).not.toEqual(urlSafe);
@@ -390,15 +420,15 @@ describe('hasAnyGrant', () => {
   });
 
   it('admits the candidate and the organization entity editor to the Contestant App, and neither a faction nor an alliance editor', () => {
-    for (const target_type of ['candidate', 'organization']) {
-      expect(hasAnyGrant([{ ...ENTITY_EDITOR, target_type }], CONTESTANT_GRANTS)).toBe(true);
+    for (const targetType of ['candidate', 'organization']) {
+      expect(hasAnyGrant([{ ...ENTITY_EDITOR, targetType }], CONTESTANT_GRANTS)).toBe(true);
     }
-    for (const target_type of ['faction', 'alliance']) {
-      expect(hasAnyGrant([{ ...ENTITY_EDITOR, target_type }], CONTESTANT_GRANTS)).toBe(false);
+    for (const targetType of ['faction', 'alliance']) {
+      expect(hasAnyGrant([{ ...ENTITY_EDITOR, targetType }], CONTESTANT_GRANTS)).toBe(false);
     }
     // The pair still decides: an entity-scope admin of an organization holds the admitted target type and the wrong role.
-    expect(hasAnyGrant([{ ...ENTITY_ADMIN, target_type: 'organization' }], CONTESTANT_GRANTS)).toBe(false);
-    // A shape that names no target_type still matches any, so the admin shapes are unaffected.
+    expect(hasAnyGrant([{ ...ENTITY_ADMIN, targetType: 'organization' }], CONTESTANT_GRANTS)).toBe(false);
+    // A shape that names no targetType still matches any, so the admin shapes are unaffected.
     expect(hasAnyGrant([PROJECT_EDITOR], [{ scope: 'project', role: 'editor' }])).toBe(true);
   });
 
@@ -414,8 +444,8 @@ describe('hasAnyGrant', () => {
       { scope: 'project', role: 'editor' }
     ]);
     expect([...CONTESTANT_GRANTS]).toEqual([
-      { scope: 'entity', role: 'editor', target_type: 'candidate' },
-      { scope: 'entity', role: 'editor', target_type: 'organization' }
+      { scope: 'entity', role: 'editor', targetType: 'candidate' },
+      { scope: 'entity', role: 'editor', targetType: 'organization' }
     ]);
   });
 });

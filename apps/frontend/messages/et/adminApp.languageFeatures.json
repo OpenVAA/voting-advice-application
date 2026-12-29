@@ -22,6 +22,7 @@
       "discard": "Lükka tagasi",
       "approved": "Tekstid kiideti heaks ja on nüüd avaldatud.",
       "discarded": "Mustandid lükati tagasi.",
+      "changed": "Mustandid muutusid pärast seda, kui lehe avasid. Loe praegused mustandid läbi ja otsusta uuesti.",
       "failed": "Muudatust ei saanud salvestada. Proovi uuesti.",
       "generated": "Loodud {time} mudeliga {model}",
       "kind": {

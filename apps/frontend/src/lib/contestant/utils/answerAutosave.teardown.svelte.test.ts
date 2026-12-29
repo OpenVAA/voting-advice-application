@@ -5,14 +5,15 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { editedAnswersKey, entityUserDataState } from '#lib/contexts/contestant/entityUserDataState.svelte.ts';
+import { testContestantAppCommands } from '#lib/testing/contestantAppCommands.testUtils.ts';
 import { createAnswerAutosave } from './answerAutosave.svelte';
 import type {
+  DataWriter,
   EntityUserData,
   LocalizedAnswers,
   LocalizedEntityData,
   SetAnswersResult
 } from '#lib/api/base/dataWriter.type.ts';
-import type { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 
 vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
 
@@ -59,7 +60,8 @@ describe('answer autosave, the entity layout torn down while text is pending', (
     cleanup = $effect.root(() => {
       store = entityUserDataState({
         answersLocked: () => false,
-        dataWriter: () => ({ updateAnswers }) as unknown as UniversalDataWriter,
+        commands: testContestantAppCommands(() => ({ updateAnswers })),
+        dataWriter: () => ({}) as DataWriter,
         locale: () => 'en'
       });
     });

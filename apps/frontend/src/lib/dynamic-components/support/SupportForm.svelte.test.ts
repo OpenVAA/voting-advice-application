@@ -7,7 +7,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { page } from '$app/state';
-import type { FileTicketInput, FileTicketOutcome } from '#lib/api/supportWriter.ts';
+import type { FileTicketInput, FileTicketOutcome } from '#lib/api/base/supportWriter.type.ts';
 
 const PROJECT = '00000000-0000-4000-8000-0000000000aa';
 const OTHER_PROJECT = '00000000-0000-4000-8000-0000000000dd';
@@ -23,7 +23,7 @@ const { app, track, writer } = vi.hoisted(() => ({
     fileTicket: (async () => ({ type: 'filed', reference: 'ABCD2345' })) as (
       input: FileTicketInput
     ) => Promise<FileTicketOutcome>,
-    sources: new Array<{ projectId: string | null }>()
+    projects: new Array<string>()
   }
 }));
 
@@ -52,6 +52,10 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: translate,
     track,
+    fileSupportTicket: (projectId: string, input: FileTicketInput) => {
+      writer.projects.push(projectId);
+      return writer.fileTicket(input);
+    },
     locale: 'en',
     appType: { current: 'voter' },
     ...(app.withSettings ? { appSettings: { admin: { email: SUPPORT_EMAIL } } } : {})
@@ -62,20 +66,13 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: translate, darkMode: false })
 }));
 
-vi.mock('#lib/api/supportWriter.ts', () => ({
-  createSupportWriter: (source: { projectId: string | null }) => {
-    writer.sources.push(source);
-    return { fileTicket: (input: FileTicketInput) => writer.fileTicket(input) };
-  }
-}));
-
 const { SupportForm } = await import('.');
 
 let teardown: Array<() => void> = [];
 
 beforeEach(() => {
   app.withSettings = true;
-  writer.sources = [];
+  writer.projects = [];
   track.mockClear();
   page.data = { projectId: PROJECT };
   page.route.id = null;
@@ -206,7 +203,7 @@ describe('SupportForm', () => {
     });
     expect(input.context).toMatchObject({ app: 'voter', locale: 'en', build: 'test' });
     expect(input.entity).toBeUndefined();
-    expect(writer.sources.at(-1)!.projectId).toBe(PROJECT);
+    expect(writer.projects.at(-1)).toBe(PROJECT);
     const reference = byTestId(target, 'support-reference');
     expect(reference.getAttribute('role')).toBe('status');
     expect(reference.textContent).toContain('ABCD2345');
@@ -423,7 +420,7 @@ describe('SupportForm', () => {
 
     await send(target);
 
-    expect(writer.sources.at(-1)!.projectId).toBe(BODY_PROJECT);
+    expect(writer.projects.at(-1)).toBe(BODY_PROJECT);
     const href = byTestId<HTMLAnchorElement>(target, 'send-fallback-mailto').getAttribute('href')!;
     expect(href.startsWith(`mailto:${staticSettings.admin.email}?`)).toBe(true);
   });
@@ -469,7 +466,7 @@ describe('SupportForm', () => {
     fill(target, 'For the second project');
     await send(target);
 
-    expect(writer.sources.at(-1)!.projectId).toBe(OTHER_PROJECT);
+    expect(writer.projects.at(-1)).toBe(OTHER_PROJECT);
     expect(inputs).toHaveLength(1);
     expect(inputs[0].message).toBe('For the second project');
     expect(inputs[0].clientToken).not.toBe(token);

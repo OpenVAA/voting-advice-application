@@ -63,23 +63,23 @@ export type CustomData = {
      */
     longText?: boolean;
     /**
-     * For number questions: the maximum answer value. When both `min` and `max` are set the question is matchable; the Supabase data provider bridges these into `NumberQuestionData.min`/`max`.
+     * For number questions: the maximum answer value. When both `min` and `max` are set the question is matchable; the Supabase data provider bridges these into `NumberQuestionData.min`/`max`. The database refuses a greater answer.
      */
     max?: number;
     /**
-     * For `MultipleTextInput`: the maximum number of value rows. Once reached, adding further rows is disabled.
+     * For `MultipleTextInput`: the maximum number of value rows. Once reached, adding further rows is disabled, and the database refuses a longer list.
      */
     maxItems?: number;
     /**
-     * For `QuestionInput`. If provided, will set the `maxlength` of text inputs.
+     * For text questions: the most characters an answer has in each language. The inputs set it as their `maxlength`, and the database refuses a longer answer.
      */
     maxlength?: number;
     /**
-     * For multiple-choice questions, both multi-choice categorical (`multipleChoiceCategorical`) and ranking (`preferenceOrder`): the most choices a valid answer selects or ranks. With neither `minSelections` nor `maxSelections` set, a categorical answer selects at least one choice and a ranking ranks every choice. The database refuses a ranking bound outside 1 to the number of choices and a `minSelections` above the `maxSelections`. The Supabase data provider bridges both bounds into the question data's `minSelections`/`maxSelections`.
+     * For multiple-choice questions, both multi-choice categorical (`multipleChoiceCategorical`) and ranking (`preferenceOrder`): the most choices a valid answer selects or ranks. With neither `minSelections` nor `maxSelections` set, a categorical answer selects at least one choice and a ranking ranks every choice. The database refuses a ranking bound outside 1 to the number of choices and a `minSelections` above the `maxSelections`. The Supabase data provider bridges both bounds into the question data's `minSelections`/`maxSelections`. The database refuses an answer with more choices.
      */
     maxSelections?: number;
     /**
-     * For number questions: the minimum answer value. When both `min` and `max` are set the question is matchable; the Supabase data provider bridges these into `NumberQuestionData.min`/`max`.
+     * For number questions: the minimum answer value. When both `min` and `max` are set the question is matchable; the Supabase data provider bridges these into `NumberQuestionData.min`/`max`. The database refuses a smaller answer.
      */
     min?: number;
     /**

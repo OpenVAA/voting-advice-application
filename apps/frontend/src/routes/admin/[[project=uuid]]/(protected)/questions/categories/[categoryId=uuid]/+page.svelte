@@ -15,9 +15,10 @@ One question category's form: its names, description, type and scope. A save sta
   import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import type { ActionData, PageData } from './$types';
+  import type { CategoryFormActionResult } from '#lib/admin/questions/components/index.ts';
+  import type { PageData } from './$types';
 
-  let { data, form }: { data: PageData; form: ActionData } = $props();
+  let { data, form }: { data: PageData; form: CategoryFormActionResult } = $props();
 
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();

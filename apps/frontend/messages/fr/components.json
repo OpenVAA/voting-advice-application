@@ -4,6 +4,47 @@
       "collapsedAriaInfo": "Appuyez pour afficher toutes les options",
       "listboxAriaLabel": "Sélectionner une option"
     },
+    "answerSaving": {
+      "ask": {
+        "content": "Si vous les enregistrez, vous pourrez continuer plus tard et revenir à vos résultats. Toute personne utilisant ce navigateur pourra alors les voir.",
+        "dontSave": "Ne pas enregistrer",
+        "heroEmoji": "💾",
+        "save": "Enregistrer sur cet appareil",
+        "sharedDevice": "Sur un ordinateur partagé, par exemple à l’école ou à la bibliothèque, choisissez « Ne pas enregistrer ». Vos réponses seront alors supprimées à la fermeture de l’onglet.",
+        "title": "Enregistrer vos réponses sur cet appareil ?"
+      },
+      "changeLater": "Vous pouvez modifier votre choix dans le menu.",
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "Les réponses enregistrées sont supprimées à la prochaine ouverture de l’application dans ce navigateur après 1 jour sans modification.",
+              "days=*": "Les réponses enregistrées sont supprimées à la prochaine ouverture de l’application dans ce navigateur après {days} jours sans modification."
+            }
+          }
+        ],
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "Les réponses enregistrées sont supprimées à la prochaine ouverture de l’application dans ce navigateur à partir du {formattedDate}."
+            }
+          }
+        ]
+      },
+      "menu": {
+        "start": "Enregistrer les réponses sur cet appareil"
+      },
+      "popup": {
+        "notSaved": "Si vous les enregistrez, vous pourrez continuer plus tard et revenir à vos résultats. Tant que vous n’avez pas choisi, elles sont conservées seulement jusqu’à la fermeture de l’onglet. Ne les enregistrez pas sur un ordinateur partagé.",
+        "saved": "Elles sont actuellement enregistrées ici : vous pouvez continuer plus tard et revenir à vos résultats. Ne les enregistrez pas sur un ordinateur partagé."
+      }
+    },
     "constituencySelector": {
       "selectPrompt": "Sélectionnez {constituencyGroup}"
     },
@@ -24,6 +65,8 @@
         "invalidFile": "Le fichier n’est pas valide.",
         "invalidNumber": "Le nombre n’est pas valide.",
         "invalidUrl": "L’URL n’est pas valide.",
+        "numberTooLarge": "Le plus grand nombre autorisé est {max}.",
+        "numberTooSmall": "Le plus petit nombre autorisé est {min}.",
         "oversizeFile": "Le fichier est trop volumineux. La taille maximale est de {maxFilesize} Mo."
       },
       "errorWithLabel": "{label} : {error}",
@@ -37,15 +80,20 @@
       "noColor": "Aucune couleur",
       "noImage": "Aucune image",
       "noneSelected": "Aucune sélection",
+      "numberMax": "Saisissez un nombre inférieur ou égal à {max}.",
+      "numberMin": "Saisissez un nombre supérieur ou égal à {min}.",
+      "numberRange": "Saisissez un nombre compris entre {min} et {max}.",
       "optionAdded": "{option} ajouté. {selection}",
       "optionMoved": "{option} déplacé en position {position} sur {count}",
       "optionRemoved": "{option} retiré. {selection}",
       "removeOptionInField": "Désélectionner {option}, {position}, {field}",
       "requiredLocaleInfo": "Langue obligatoire : {language}. Les autres langues sont facultatives.",
       "selectAnother": "Sélectionner une autre",
+      "selectAtMost": "Sélectionnez-en {max} au maximum.",
       "selectFirst": "Sélectionner d’abord",
       "selectOne": "Sélectionner",
       "selectedOptions": "Sélection : {options}",
+      "selectionLimitReached": "Vous pouvez en sélectionner {max} au maximum. Retirez-en un pour en choisir un autre.",
       "showTranslations": "Traductions"
     },
     "matchScore": {

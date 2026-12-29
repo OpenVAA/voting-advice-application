@@ -18,6 +18,7 @@
 -- - private.question_hidden_as_draft(boolean, uuid) - the draft rule: whether a question is hidden as a draft, itself or through its category; called by the two question SELECT policies, get_questions, private.question_is_draft and storage_path_is_public
 -- - private.question_is_draft(uuid, uuid) - whether a question of a project is a draft or in a draft category; called by validate_answers_jsonb
 -- - private.grant_reaches_project(grant_scope_type, entity_type, uuid, uuid) - whether one grant reaches a project; executable by no API role
+-- - private.second_factor_required() - whether the caller must give a second factor to act as an administrator
 -- - private.second_factor_owed() - whether the caller's session lacks a second factor it must give; user_can and user_has_account_grant then count no administrative grant
 -- - get_caller_second_factor() - whether the caller has a verified factor and whether the session owes one, for the Admin App's gate
 -- - user_can(grant_scope_type, uuid, grant_permission, entity_type) - may the caller do this verb to this object; the one predicate the RLS policies delegate their authority decision to
@@ -67,6 +68,8 @@ service_role;
 --
 -- COALESCE gives a user with no grant rows an empty array rather than NULL or a missing key, the state a grant-less identity should carry.
 --
+-- A token of a connected program, whose `client_id` the auth service sets before the hook runs, gets the role and the audience `connected_program` and an empty `grants` claim: the role has no right of its own (115-connected-programs.sql), and the program is not told what the user may do.
+--
 -- The ORDER BY makes two tokens for one user identical, so they can be diffed. Correctness does not depend on it: jsonb_agg defines no element order, so the test compares the array as a set.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.custom_access_token_hook (p_event jsonb) RETURNS jsonb LANGUAGE plpgsql STABLE
@@ -77,6 +80,14 @@ DECLARE
   grants_claim jsonb;
 BEGIN
   claims := p_event->'claims';
+
+  IF claims ->> 'client_id' IS NOT NULL THEN
+    RETURN jsonb_set(
+      p_event,
+      '{claims}',
+      claims || '{"role": "connected_program", "aud": "connected_program", "grants": []}'::jsonb
+    );
+  END IF;
 
   SELECT COALESCE(jsonb_agg(
     jsonb_build_object(
@@ -598,24 +609,43 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- second_factor_required: must the caller give a second factor to act as an administrator?
+--
+-- True for an account with a verified factor, a holder of a global grant, and anyone when the deployment's `admin_second_factor` is `all`, whether or not the session gave it.
+--
+-- SECURITY DEFINER because it reads auth.mfa_factors, public.grants and private.deployment_settings, none of which an API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.second_factor_required () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified')
+    OR EXISTS (SELECT 1 FROM public.grants g WHERE g.user_id = (SELECT auth.uid()) AND g.scope = 'global')
+    OR COALESCE((SELECT d.admin_second_factor FROM private.deployment_settings d) = 'all', false);
+$$;
+
+--------------------------------------------------------------------------------
 -- second_factor_owed: does the caller's session lack a second factor it must give?
 --
--- True for a signed-in caller whose token is not at assurance level `aal2` and who must give a second factor: an account with a verified factor, a holder of a global grant, or anyone when the deployment's `admin_second_factor` is `all`. A token without the `aal` claim counts as one factor.
+-- True for a signed-in caller whose token is not at assurance level `aal2` and who must give a second factor (private.second_factor_required). A token without the `aal` claim counts as one factor.
+--
+-- A connected program's token is always at `aal1`. In its place counts the session in which the user allowed the program (private.program_access.second_factor), so a program allowed with one factor stops working once its user owes a second, until they allow it again.
 --
 -- While it is true, user_can and user_has_account_grant count none of the caller's global, account and project grants; an entity grant, a contestant's, still counts. get_caller_second_factor below answers it to the Admin App, whose gate asks for the factor.
 --
--- SECURITY DEFINER because it reads auth.mfa_factors, public.grants and private.deployment_settings, none of which an API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
+-- SECURITY DEFINER because it reads private.program_access, which no API role reads. It answers about the caller alone, so it keeps the EXECUTE the blanket `private` grant below gives the API roles.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.second_factor_owed () RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT (SELECT auth.uid()) IS NOT NULL
-    AND COALESCE((SELECT auth.jwt()) ->> 'aal', 'aal1') <> 'aal2'
-    AND (
-      EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = (SELECT auth.uid()) AND f.status = 'verified')
-      OR EXISTS (SELECT 1 FROM public.grants g WHERE g.user_id = (SELECT auth.uid()) AND g.scope = 'global')
-      OR COALESCE((SELECT d.admin_second_factor FROM private.deployment_settings d) = 'all', false)
-    );
+    AND NOT CASE
+      WHEN private.current_program() IS NULL THEN COALESCE((SELECT auth.jwt()) ->> 'aal', 'aal1') = 'aal2'
+      ELSE EXISTS (
+        SELECT 1 FROM private.program_access a
+        WHERE a.user_id = (SELECT auth.uid()) AND a.client_id = private.current_program() AND a.second_factor
+      )
+    END
+    AND private.second_factor_required();
 $$;
 
 --------------------------------------------------------------------------------
@@ -659,6 +689,8 @@ EXECUTE ON FUNCTION public.get_caller_second_factor () TO authenticated;
 --
 -- It reads the caller's rows of public.grants, keyed on (SELECT auth.uid()), in every branch, and never the token's `grants` claim. So a grant counts from the moment it is written, and a deleted grant is denied at once: the next statement of a session whose token still carries it is refused, for a read and for a write alike. custom_access_token_hook still writes the claim, for the frontend's app-entry gates. A session with no caller id, such as anon, reads no row and is denied. The table's enum columns and its two CHECK constraints hold every row to the declared vocabularies and shapes, so no row needs to be skipped.
 --
+-- A connected program's token is asked one thing more, before any grant: the project of the object must be one the user chose for the program (private.within_program_reach). At account and global scope such a token is always denied.
+--
 -- SECURITY DEFINER because public.grants is revoked from every API role, and because the reach hops read public.projects and the entity tables, which the caller's own row-level security would filter. search_path is empty because a mutable search_path on a SECURITY DEFINER function is a privilege-escalation primitive.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.user_can (
@@ -683,6 +715,16 @@ BEGIN
 
   -- An entity is named by its type and id together, so an entity-scope question without a type denies.
   IF p_scope = 'entity' AND p_target_type IS NULL THEN RETURN false; END IF;
+
+  IF private.current_program() IS NOT NULL THEN
+    IF p_scope NOT IN ('project', 'entity') THEN RETURN false; END IF;
+    IF p_scope = 'project' THEN
+      v_project_id := p_target_id;
+    ELSE
+      v_project_id := private.entity_project_id(p_target_type, p_target_id);
+    END IF;
+    IF NOT private.within_program_reach(v_project_id) THEN RETURN false; END IF;
+  END IF;
 
   -- The caller's own rows. A NULL caller id matches no row, so the loop does not run and the answer is false.
   FOR g IN
@@ -763,6 +805,8 @@ $$;
 --
 -- It reads the caller's rows of public.grants, keyed on (SELECT auth.uid()), as user_can does, and never the token's `grants` claim, which custom_access_token_hook still writes for the frontend's app-entry gates. So a deleted grant is denied at once, and a session with no caller id reads no row and is denied.
 --
+-- A connected program's token is always denied: its reach is projects, never an account.
+--
 -- The global admin is a disjunct here rather than a separate policy term, so the `accounts` SELECT stays a single call.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.user_has_account_grant (p_account_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
@@ -773,6 +817,7 @@ SET
     FROM public.grants g
     WHERE g.user_id = (SELECT auth.uid())
       AND NOT private.second_factor_owed()
+      AND private.current_program() IS NULL
       AND (
         (g.scope = 'global' AND g.role = 'admin')
         OR (g.scope = 'account' AND g.target_id = p_account_id)
@@ -1013,6 +1058,7 @@ SET
     AND g.scope = 'entity'
     AND g.role = 'editor'
     AND g.target_type = p_entity_type
+    AND private.within_program_reach(p_project_id)
     AND CASE p_entity_type
       WHEN 'candidate' THEN EXISTS (SELECT 1 FROM public.candidates e WHERE e.id = g.target_id AND e.project_id = p_project_id)
       WHEN 'organization' THEN EXISTS (SELECT 1 FROM public.organizations e WHERE e.id = g.target_id AND e.project_id = p_project_id)
@@ -1425,6 +1471,7 @@ SET
   FROM public.grants g
   WHERE g.user_id = (SELECT auth.uid())
     AND p_project_id IS NOT NULL
+    AND private.within_program_reach(p_project_id)
     AND private.grant_reaches_project(g.scope, g.target_type, g.target_id, p_project_id);
 $$;
 

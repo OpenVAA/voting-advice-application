@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { z } from 'zod';
 import { isMailSenderName, MailSenderNameSchema } from './mailSettings';
 
 /** The display-name vectors. `95-per-project-settings.test.sql` checks the same names in Postgres, and `mailSenderNameRule.test.ts` of the Edge Functions holds the three copies of the rule equal. */
@@ -37,5 +38,14 @@ describe('the mail sender display name', () => {
     const name = '😀'.repeat(64);
     expect(isMailSenderName(name)).toBe(true);
     expect(isMailSenderName(name + '😀')).toBe(false);
+  });
+
+  test('has a JSON Schema that agrees with the check', () => {
+    const { minLength, maxLength, pattern } = z.toJSONSchema(MailSenderNameSchema);
+    function takes(name: string): boolean {
+      return [...name].length >= minLength! && [...name].length <= maxLength! && new RegExp(pattern!, 'u').test(name);
+    }
+    expect(ACCEPTED.filter((name) => !takes(name))).toEqual([]);
+    expect(REFUSED.filter(takes)).toEqual([]);
   });
 });

@@ -24,6 +24,9 @@ SELECT
 SELECT
   create_test_data ();
 
+-- The file stores settings the app cannot read, as a row older than the rule on their shape may hold them.
+ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+
 -- Project A allows the identity provider for both types, project B for neither.
 UPDATE app_settings
 SET

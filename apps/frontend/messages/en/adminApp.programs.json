@@ -1,25 +1,38 @@
 {
   "adminApp.programs": {
     "list": {
+      "allowAgain": "Cannot act for you, because you allowed it without two-step sign-in. To use it again, remove it and connect it again.",
+      "canChange": "Can read and change: {projects}",
+      "canRead": "Can read: {projects}",
       "empty": "No program may act for you.",
       "failed": "The programs could not be read. Try again later.",
-      "intro": "These programs may act for you. Each of them can see and change everything that you can in the Admin App, in every project.",
+      "intro": "These programs may act for you, each in the projects you chose for it. To change what one of them may do, remove it and connect it again.",
+      "noAccess": "Reaches no project. To use it again, remove it and connect it again.",
       "remove": "Remove {name}",
       "removeConfirm": "Remove {name} from your connected programs?",
       "removeConfirmLabel": "Remove",
       "removeFailed": "The program could not be removed. Try again.",
-      "removed": "The program was removed. Access it already has can last for up to an hour.",
+      "removed": "The program was removed. It no longer has access to your projects.",
       "title": "Connected programs"
     },
     "request": {
-      "access": "It will be able to see and change everything that you can in the Admin App, in every project, until you remove it from your connected programs. Access it already has then can last for up to an hour more.",
+      "access": "What the program reads goes to the service behind the program. That includes candidates’ names and answers. The program also learns your email address. If it may change projects, it can add and change elections, questions, candidates and nominations, and change settings such as the languages, matching, results and front page. It cannot change answers already given to opinion questions. You can remove it from your connected programs at any time.",
       "allow": "Allow",
+      "answered": "Your answer was sent. You can go back to the program.",
       "caution": "Allow it only if you started this yourself, in a program you trust. The program has chosen its own name.",
+      "change": "Read and change",
       "deny": "Don’t allow",
       "failed": "Your answer could not be sent. Try again.",
       "gone": "This request has expired or has already been answered. Start again in the program you want to connect.",
+      "mode": "What it may do",
+      "closed": "Connected programs are not switched on in: {projects}.",
+      "noProjects": "You have no project whose content a program could use.",
+      "projects": "Projects it may use",
+      "projectsMissing": "Choose at least one project.",
+      "read": "Read only",
       "returnsTo": "Your answer is sent to {address}.",
       "title": "Let {name} act for you?",
+      "tooWide": "You have access to every project on this service, so you can’t connect a program. Sign in with an account that administers only the projects the program needs.",
       "unreadable": "The request could not be read. Reload the page to try again."
     }
   }

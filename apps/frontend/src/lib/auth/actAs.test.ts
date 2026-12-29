@@ -8,24 +8,24 @@ import { describe, expect, it } from 'vitest';
 import { contestantLockOf, isActAs } from './actAs';
 import type { GrantClaim } from './roles';
 
-const PROJECT_ADMIN: GrantClaim = { scope: 'project', target_type: null, target_id: 'project-1', role: 'admin' };
-const ACCOUNT_ADMIN: GrantClaim = { scope: 'account', target_type: null, target_id: 'account-1', role: 'admin' };
-const GLOBAL_ADMIN: GrantClaim = { scope: 'global', target_type: null, target_id: null, role: 'admin' };
-const PROJECT_EDITOR: GrantClaim = { scope: 'project', target_type: null, target_id: 'project-1', role: 'editor' };
-const CANDIDATE_EDITOR: GrantClaim = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'editor' };
+const PROJECT_ADMIN: GrantClaim = { scope: 'project', targetType: null, targetId: 'project-1', role: 'admin' };
+const ACCOUNT_ADMIN: GrantClaim = { scope: 'account', targetType: null, targetId: 'account-1', role: 'admin' };
+const GLOBAL_ADMIN: GrantClaim = { scope: 'global', targetType: null, targetId: null, role: 'admin' };
+const PROJECT_EDITOR: GrantClaim = { scope: 'project', targetType: null, targetId: 'project-1', role: 'editor' };
+const CANDIDATE_EDITOR: GrantClaim = { scope: 'entity', targetType: 'candidate', targetId: 'cand-1', role: 'editor' };
 const OTHER_CANDIDATE_EDITOR: GrantClaim = {
   scope: 'entity',
-  target_type: 'candidate',
-  target_id: 'cand-2',
+  targetType: 'candidate',
+  targetId: 'cand-2',
   role: 'editor'
 };
 const SAME_ID_ORGANIZATION_EDITOR: GrantClaim = {
   scope: 'entity',
-  target_type: 'organization',
-  target_id: 'cand-1',
+  targetType: 'organization',
+  targetId: 'cand-1',
   role: 'editor'
 };
-const ENTITY_ADMIN: GrantClaim = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'admin' };
+const ENTITY_ADMIN: GrantClaim = { scope: 'entity', targetType: 'candidate', targetId: 'cand-1', role: 'admin' };
 
 describe('isActAs', () => {
   it.each([

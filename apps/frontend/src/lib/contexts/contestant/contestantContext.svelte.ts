@@ -1,8 +1,11 @@
 import { log } from '@openvaa/app-shared';
 import { DEFAULT_NOMINATION_SHAPE } from '@openvaa/data';
 import { onMount } from 'svelte';
+import { UNIVERSAL_API_ROUTES } from '#lib/api/base/universalApiRoutes.ts';
 import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
 import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
+import { dataOrThrow } from '#lib/commands/contestant/dataOrThrow.ts';
+import { createCommandCallers, serverTransport } from '#lib/commands/index.ts';
 import {
   discardGuardedEdits,
   dropLinksOfPageLeft,
@@ -19,8 +22,10 @@ import {
 import { CONTESTANT_ENTITY_DEPENDENCY } from '#lib/contestant/utils/entityDependency.ts';
 import { entityDescriptorOf } from '#lib/contestant/utils/entityDescriptor.ts';
 import { isNameEditable, isRequiredNameMissing } from '#lib/contestant/utils/nameRule.ts';
+import { localizeHref } from '#lib/i18n/routing.ts';
 import { contestantHomeRoute } from '#lib/routes/index.ts';
 import { invalidate } from '$app/navigation';
+import { resolve } from '$app/paths';
 import { page } from '$app/state';
 import { entityUserDataState } from './entityUserDataState.svelte';
 import { getAppContext } from '../app';
@@ -49,6 +54,7 @@ import type {
 } from '#lib/api/base/dataWriter.type.ts';
 import type { EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
 import type { ActAsState } from '#lib/auth/index.ts';
+import type { ContestantAppCommands } from '#lib/commands/contestant/contestantAppCommands.type.ts';
 import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/index.ts';
 import type { ContestantLoginError } from '#lib/contestant/utils/loginError.ts';
 import type { NameFieldValues } from '#lib/contestant/utils/nameRule.ts';
@@ -219,9 +225,15 @@ export class ContestantContextProvider implements ContestantContext {
     return questions.length > 0 ? new Set(questions.map(({ id }) => id)) : undefined;
   });
 
+  // The Commands by name. The context's own methods call them, most with the entity the route names. The address is built at the call, in the page's locale.
+  #commands = createCommandCallers<ContestantAppCommands>(
+    serverTransport((command) => localizeHref(resolve(UNIVERSAL_API_ROUTES.contestantAppCommand, { command })))
+  );
+
   // userData composite producer — declared AFTER #answersLocked + #locale because the getter-thunks read them. The thunks are lazy, so this is safe.
   #userData = entityUserDataState({
     answersLocked: () => this.#answersLocked,
+    commands: this.#commands,
     dataWriter: prepareDataWriter,
     locale: () => this.#locale,
     questionIds: () => this.#servedQuestionIds,
@@ -362,6 +374,7 @@ export class ContestantContextProvider implements ContestantContext {
   readonly setPageVisible!: AppContext['setPageVisible'];
   readonly analyticsPolicy!: AppContext['analyticsPolicy'];
   readonly sendFeedback!: AppContext['sendFeedback'];
+  readonly fileSupportTicket!: AppContext['fileSupportTicket'];
   readonly setDataConsent!: AppContext['setDataConsent'];
   readonly setFeedbackStatus!: AppContext['setFeedbackStatus'];
   readonly setSurveyStatus!: AppContext['setSurveyStatus'];
@@ -556,10 +569,7 @@ export class ContestantContextProvider implements ContestantContext {
   };
 
   // Rejects when the write fails and neither catches nor logs: the caller is what shows the failure to the user.
-  acceptTermsOfUse = async (): Promise<DataApiActionResult> => {
-    const dw = prepareDataWriter();
-    return dw.acceptTermsOfUse();
-  };
+  acceptTermsOfUse = (): Promise<DataApiActionResult> => dataOrThrow(this.#commands.acceptTermsOfUse({}));
 
   // The two calls on the nominations of the entity the route names. Each reads the selected entity when it is called, and neither catches nor logs: the caller is what shows a failure to the user.
   setEntityNominations = async (
@@ -567,7 +577,9 @@ export class ContestantContextProvider implements ContestantContext {
     readFrom: ReadonlyArray<EntityNomination>
   ): Promise<SetEntityNominationsResult> => {
     const target = this.#selectedEntityTarget();
-    return prepareDataWriter().setEntityNominations({ target, nominations, readFrom });
+    return dataOrThrow(
+      this.#commands.setEntityNominations({ target, nominations: [...nominations], readFrom: [...readFrom] })
+    );
   };
 
   getNominationParentOptions = async (
@@ -580,7 +592,7 @@ export class ContestantContextProvider implements ContestantContext {
   // The name request and the notices of the entity the route names. Each reads the selected entity when it is called, synchronously, so a tracking scope that calls it reads again when the entity changes.
   requestNameChange = async (names: EntityNames): Promise<RequestNameChangeResult> => {
     const target = this.#selectedEntityTarget();
-    return prepareDataWriter().requestNameChange({ ...target, names });
+    return dataOrThrow(this.#commands.requestNameChange({ ...target, names }));
   };
 
   getNotices = async (): Promise<EntityNotices | undefined> => {
@@ -591,7 +603,7 @@ export class ContestantContextProvider implements ContestantContext {
 
   dismissNotice = async (id: Id): Promise<DismissNoticeResult> => {
     if (this.#actAs) return { type: 'failure' };
-    return prepareDataWriter().dismissNotice(id);
+    return dataOrThrow(this.#commands.dismissNotice({ id }));
   };
 
   /**

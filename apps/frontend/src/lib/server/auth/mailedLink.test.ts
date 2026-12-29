@@ -42,7 +42,7 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
 const ADDRESS = 'invited+one@example.com';
 const LOCALE = 'fi';
 
-const editorGrant = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'editor' };
+const editorGrant: GrantClaim = { scope: 'entity', targetType: 'candidate', targetId: 'cand-1', role: 'editor' };
 
 /** What a claim answers for a user who has a password and no open invitation. */
 const NOTHING_CLAIMED: InvitationClaimResult = { claimed: [], skipped: [] };
@@ -62,11 +62,11 @@ const claimsByLocals = new WeakMap<object, () => Promise<InvitationClaimResult>>
 /** The read of the grants that reach the project, of each request built in a test, keyed by that request's locals. */
 const projectGrantsByLocals = new WeakMap<object, () => Promise<Array<GrantClaim>>>();
 
-const PROJECT_ADMIN_GRANT: GrantClaim = { scope: 'project', target_type: null, target_id: 'project-1', role: 'admin' };
+const PROJECT_ADMIN_GRANT: GrantClaim = { scope: 'project', targetType: null, targetId: 'project-1', role: 'admin' };
 const CANDIDATE_EDITOR_GRANT: GrantClaim = {
   scope: 'entity',
-  target_type: 'candidate',
-  target_id: 'cand-1',
+  targetType: 'candidate',
+  targetId: 'cand-1',
   role: 'editor'
 };
 
@@ -488,8 +488,8 @@ describe('verifyMailedLink', () => {
     expect(recovery.calls).toEqual(['verifyOtp', 'refreshSession']);
     expect(claimAdminInvitations).toHaveBeenCalledTimes(2);
     expect(writerMocks.createDataWriter.mock.calls).toEqual([
-      [{ fetch: signIn.fetch, client: signIn.client, projectId: null }],
-      [{ fetch: recovery.fetch, client: recovery.client, projectId: null }]
+      [{ fetch: signIn.fetch, locals: signIn.args.locals, projectId: null }],
+      [{ fetch: recovery.fetch, locals: recovery.args.locals, projectId: null }]
     ]);
   });
 

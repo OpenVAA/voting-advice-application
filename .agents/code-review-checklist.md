@@ -53,6 +53,15 @@ _Apply when changes touch `apps/supabase/` or database-related code._
 - [ ] pgTAP tests follow the transaction boundary pattern (BEGIN/ROLLBACK) and use `create_test_data()` for fixtures.
 - [ ] pgTAP assertions use correct patterns: `ok()` for positive, `lives_ok()`+`is()` for silent RLS denial, `throws_ok()` for expected errors.
 
+### Action Chain
+
+_Apply when changes add or change a write, a Command, a context method or a method of a data API interface._
+
+- [ ] Access checks and content rules are made in the database, so that they hold however a write arrives. A check in the app only words or warns of what the database refuses.
+- [ ] Writes, and the reads that go with them, are methods of the abstract interfaces in `apps/frontend/src/lib/api/base/`, which name nothing of Supabase or Postgres. The Supabase class implements every method.
+- [ ] A write of the Admin App, or of what the Contestant App stores for its user, except the details an identity-provider account saves on arrival and the preferred locale, is a Command that carries out a writer method of the same name, or composes or narrows some and says why. Its handler is given its context, whose `writer` makes every read and write, never a database client; only a Command that starts a job uses `jobRequest`.
+- [ ] Components call it through their app's context, and the caller and the server share one payload schema.
+
 ### Supabase Adapter
 
 _Apply when changes touch `apps/frontend/src/lib/api/adapters/supabase/`._

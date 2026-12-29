@@ -12,8 +12,47 @@
       "trackingId": "See brauseri vahekaart hoiab uurimistunnust lingist, millega rakendus avati. Seda hoitakse, kuni vahekaart suletakse, see lisatakse igale kasutussündmusele, mille see rakendus saadab, ka neile, mis näitavad sinu vastuseid, ning see lisatakse kasutajaküsitluse lingile, kui küsitlus seda küsib.",
       "title": "Analüütika"
     },
+    "answerSaving": {
+      "change": "Saad igal ajal menüüs oma valikut muuta ja vastused tühjendada.",
+      "choice": {
+        "asked": "Rakendus küsib, kas salvestada sinu vastused sellesse seadmesse.",
+        "menu": "Saad menüüs valida, kas sinu vastused salvestatakse sellesse seadmesse."
+      },
+      "default": {
+        "notSaved": "Kuni sa pole valinud, neid ei salvestata.",
+        "saved": "Kuni sa pole valinud, need salvestatakse."
+      },
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "Need eemaldatakse, kui rakendus avatakse selles brauseris järgmine kord pärast seda, kui neid pole 1 päeva muudetud.",
+              "days=*": "Need eemaldatakse, kui rakendus avatakse selles brauseris järgmine kord pärast seda, kui neid pole {days} päeva muudetud."
+            }
+          }
+        ],
+        "never": "Need säilivad, kuni sa need tühjendad.",
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "Need eemaldatakse, kui rakendus avatakse selles brauseris järgmine kord alates kuupäevast {formattedDate}."
+            }
+          }
+        ]
+      },
+      "notSaved": "Salvestamata vastused säilivad brauseri kaardil, kuni selle sulged.",
+      "saved": "Salvestatud vastuseid ja küsimustele antud kaalu hoitakse sinu brauseri kohalikus salvestuskohas (local storage), kus kõik sama brauseri kasutajad võivad neid näha.",
+      "title": "Sinu vastused",
+      "usageData": "Kui kasutusandmeid kogutakse, võidakse nende osana saata ka sinu vastused, nagu on kirjeldatud jaotises Analüütika."
+    },
     "cookies": {
-      "content": "Rakendus ei kasuta küpsiseid sinu andmete salvestamiseks. Sinu vastused ja eelistused salvestatakse sinu brauseri kohalikku salvestuskohta (local storage) parema kasutuskogemuse tagamiseks ja see salvestatud koopia jääb sinu seadmesse. Kui kasutusandmeid kogutakse, võidakse nende osana saata ka sinu vastused, nagu on kirjeldatud jaotises Analüütika.",
+      "content": "Rakendus ei kasuta küpsiseid sinu andmete salvestamiseks. Sinu eelistused salvestatakse sinu brauseri kohalikku salvestuskohta (local storage) parema kasutuskogemuse tagamiseks ja see salvestatud koopia jääb sinu seadmesse.",
       "title": "Küpsised"
     },
     "dataCollection": {

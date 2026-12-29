@@ -14,23 +14,25 @@
  * 9. **Three admins of two projects in `host` mode** each see only their own Admin App projects: an admin of A who is a candidate editor in B is offered A alone, an admin of B is offered B alone, and an admin of both is offered both, the request's project marked `current` whichever it is.
  * 10. **The disabled features.** An admitted answer names each feature keyword answered `disabled` for the project, and none that is enabled or whose state could not be read. A refused caller's are not asked for.
  *
- * `#lib/api/dataWriter`, `listCallerProjects`, `featureEnabled`, `projectResolution` and the admin-extension server registry are replaced, so no Supabase client is built; the session check is the writer's. The grant reading is the real one, running on the fake event's session.
+ * `#lib/api/dataWriter`, `#lib/api/sessionWriter`, `listCallerProjects`, `featureEnabled`, `projectResolution` and the admin-extension server registry are replaced, so no Supabase client is built; the session check is the session writer's. The grant reading is the real one, running on the fake event's session.
  */
 
 import { log } from '@openvaa/app-shared';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { parseGrantClaims } from '#lib/auth/index.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { load } from './+layout.server';
 import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
-import type { GrantClaim, GrantShape } from '#lib/auth/index.ts';
+import type { GrantShape, StoredGrantClaim } from '#lib/auth/index.ts';
 
 const {
   createDataWriter,
+  createSessionWriter,
   getBasicUserData,
   getProjectGrants,
   getSecondFactor,
-  isSessionGone,
+  isSignedOut,
   updateUserSettings,
   listAccounts,
   listCallerProjects,
@@ -41,10 +43,11 @@ const {
   privateEnv
 } = vi.hoisted(() => ({
   createDataWriter: vi.fn(),
+  createSessionWriter: vi.fn(),
   getBasicUserData: vi.fn(),
   getProjectGrants: vi.fn(),
   getSecondFactor: vi.fn(),
-  isSessionGone: vi.fn(),
+  isSignedOut: vi.fn(),
   updateUserSettings: vi.fn(),
   listAccounts: vi.fn(),
   listCallerProjects: vi.fn(),
@@ -58,6 +61,7 @@ const {
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
 vi.mock('#lib/server/privateEnv.ts', () => ({ env: privateEnv }));
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
+vi.mock('#lib/api/sessionWriter.ts', () => ({ createSessionWriter }));
 vi.mock('#lib/api/adminWriter.ts', () => ({
   createAccountAdminWriter: () => ({ listAccounts }),
   createAdminWriter: () => ({ getAllowedFeatures }),
@@ -78,7 +82,7 @@ const LOGIN_FAILED_ROUTE = buildRoute({ route: 'AdminAppLogin', locale: 'en', er
 const ADMIN_GRANT: GrantShape = { scope: 'project', role: 'admin' };
 const ACCOUNT_ADMIN_GRANT: GrantShape = { scope: 'account', role: 'admin' };
 const GLOBAL_ADMIN_GRANT: GrantShape = { scope: 'global', role: 'admin' };
-const CANDIDATE_EDITOR_GRANT: GrantShape = { scope: 'entity', role: 'editor', target_type: 'candidate' };
+const CANDIDATE_EDITOR_GRANT: GrantShape = { scope: 'entity', role: 'editor', targetType: 'candidate' };
 const PROJECT_EDITOR_GRANT: GrantShape = { scope: 'project', role: 'editor' };
 
 /** What the load answers an admitted caller beside the user: no gate, nothing disabled or withheld, and no project read. */
@@ -103,14 +107,14 @@ function accessTokenFor(shapes: ReadonlyArray<GrantShape>): string {
 }
 
 /**
- * The grant claims of the given shapes, as the token and the read of the project's grants both state them.
+ * The grant claims of the given shapes, as the token states them.
  * @param shapes - The grant shapes.
  * @returns The claims.
  */
-function claimsFor(shapes: ReadonlyArray<GrantShape>): Array<GrantClaim> {
+function claimsFor(shapes: ReadonlyArray<GrantShape>): Array<StoredGrantClaim> {
   return shapes.map((shape) => ({
     scope: shape.scope,
-    target_type: shape.scope === 'entity' ? (shape.target_type ?? 'candidate') : null,
+    target_type: shape.scope === 'entity' ? (shape.targetType ?? 'candidate') : null,
     target_id: 'proj-1',
     role: shape.role
   }));
@@ -145,7 +149,7 @@ function makeEvent(
   projectless = false,
   projectId = 'proj-1'
 ): FakeEvent {
-  getProjectGrants.mockResolvedValue(claimsFor(projectGrants));
+  getProjectGrants.mockResolvedValue(parseGrantClaims(claimsFor(projectGrants)));
   updateUserSettings.mockImplementation(async ({ settings }) => settings);
   paramReads = [];
   const params = new Proxy({} as { project?: string }, {
@@ -210,6 +214,7 @@ async function thrownBy(event: FakeEvent): Promise<unknown> {
 }
 
 beforeEach(() => {
+  createSessionWriter.mockReturnValue({ isSignedOut });
   getAllowedFeatures.mockResolvedValue({ type: 'success', features: null });
   listCallerProjects.mockResolvedValue({ type: 'success', projects: [] });
   getSecondFactor.mockResolvedValue({ enrolled: false, owed: false });
@@ -277,13 +282,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it("sends a candidate editor of this project to the Contestant App's home, and reads no user-level data", async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
 
     await expect(runLoad(makeEvent([CANDIDATE_EDITOR_GRANT]))).resolves.toEqual({
       admitted: false,
@@ -294,13 +293,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('answers a candidate editor of another project only with admitted false', async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
 
     await expect(runLoad(makeEvent([CANDIDATE_EDITOR_GRANT], []))).resolves.toEqual({ admitted: false });
     expect(getBasicUserData).not.toHaveBeenCalled();
@@ -308,30 +301,18 @@ describe("the Admin App's protected server load", () => {
 
   it('answers a candidate editor whose read of the grants that reach this project fails with admitted false, and logs it', async () => {
     const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     const event = makeEvent([CANDIDATE_EDITOR_GRANT]);
     getProjectGrants.mockRejectedValue(new Error('The read failed.'));
 
     await expect(runLoad(event)).resolves.toEqual({ admitted: false });
     expect(logged).toHaveBeenCalledTimes(1);
-    expect(isSessionGone).not.toHaveBeenCalled();
+    expect(isSignedOut).not.toHaveBeenCalled();
     expect(getBasicUserData).not.toHaveBeenCalled();
   });
 
   it('answers an admin of another project only with admitted false, and reads no user-level data', async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
 
     await expect(runLoad(makeEvent([ADMIN_GRANT], []))).resolves.toEqual({ admitted: false });
     expect(getProjectGrants).toHaveBeenCalledTimes(1);
@@ -339,13 +320,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it("sends an admin whose only grant here is a candidate editor grant to the Contestant App's home", async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
 
     await expect(runLoad(makeEvent([ADMIN_GRANT, CANDIDATE_EDITOR_GRANT], [CANDIDATE_EDITOR_GRANT]))).resolves.toEqual({
       admitted: false,
@@ -357,16 +332,10 @@ describe("the Admin App's protected server load", () => {
 
   it('answers a failed read of the grants that reach this project, with a session left, with a 503, and signs nobody out', async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     const event = makeEvent([ADMIN_GRANT]);
     getProjectGrants.mockRejectedValue(new Error('The read failed.'));
-    isSessionGone.mockResolvedValue(false);
+    isSignedOut.mockResolvedValue(false);
 
     const thrown = await thrownBy(event);
 
@@ -379,16 +348,10 @@ describe("the Admin App's protected server load", () => {
 
   it('redirects a failed read of the grants that reach this project, with no session left, to the login page with loginFailed', async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     const event = makeEvent([ADMIN_GRANT]);
     getProjectGrants.mockRejectedValue(new Error('The read failed.'));
-    isSessionGone.mockResolvedValue(true);
+    isSignedOut.mockResolvedValue(true);
 
     const thrown = await thrownBy(event);
 
@@ -399,13 +362,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('answers a session with no grants with admitted false, and reads nothing', async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
 
     await expect(runLoad(makeEvent([]))).resolves.toEqual({ admitted: false });
     expect(getProjectGrants).not.toHaveBeenCalled();
@@ -413,13 +370,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('admits a session with an admin grant beside a candidate editor grant', async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));
 
     await expect(runLoad(makeEvent([CANDIDATE_EDITOR_GRANT, ADMIN_GRANT]))).resolves.toEqual({
@@ -429,13 +380,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('admits a project editor of this project', async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));
 
     await expect(runLoad(makeEvent([PROJECT_EDITOR_GRANT]))).resolves.toEqual({
@@ -445,13 +390,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('gives an admitted user whose account has no password the set-password gate', async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(false));
 
     await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toEqual({
@@ -466,7 +405,6 @@ describe("the Admin App's protected server load", () => {
       getBasicUserData,
       getProjectGrants,
       getSecondFactor,
-      isSessionGone,
       updateUserSettings
     });
     getBasicUserData.mockResolvedValue(adminWith(true));
@@ -483,13 +421,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('gives an admitted user with a password no gate, and returns no part of the session', async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));
 
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
@@ -503,13 +435,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('stores the request locale as the preferred locale of an admitted user whose stored one differs, and writes nothing when it is the same', async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue({ ...adminWith(true), settings: { preferredLocale: 'fi' } });
 
     await runLoad(makeEvent([ADMIN_GRANT]));
@@ -522,13 +448,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it("stores nothing while the project's locales are not known, and answers as before", async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     const user = { ...adminWith(true), settings: { preferredLocale: 'fi' } };
     getBasicUserData.mockResolvedValue(user);
     const event = makeEvent([ADMIN_GRANT]);
@@ -544,13 +464,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('says that programs may act for the user only while the deployment allows it', async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));
     for (const [value, expected] of [
       ['true', true],
@@ -565,36 +479,26 @@ describe("the Admin App's protected server load", () => {
 
   it('answers a failed read with a session left with a 503 in the reader’s language, and signs nobody out', async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockRejectedValue(new Error('The read failed.'));
-    isSessionGone.mockResolvedValue(false);
+    isSignedOut.mockResolvedValue(false);
 
-    const thrown = await thrownBy(makeEvent([ADMIN_GRANT]));
+    const event = makeEvent([ADMIN_GRANT]);
+    const thrown = await thrownBy(event);
 
     expect(isHttpError(thrown) && { status: thrown.status, body: thrown.body }).toEqual({
       status: 503,
       body: { status: 503, message: 'error.default' }
     });
-    expect(isSessionGone).toHaveBeenCalledTimes(1);
+    expect(createSessionWriter).toHaveBeenCalledExactlyOnceWith({ locals: event.locals });
+    expect(isSignedOut).toHaveBeenCalledTimes(1);
   });
 
   it('redirects a failed read with no session left to the login page with loginFailed', async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(undefined);
-    isSessionGone.mockResolvedValue(true);
+    isSignedOut.mockResolvedValue(true);
 
     const thrown = await thrownBy(makeEvent([ADMIN_GRANT]));
 
@@ -606,15 +510,9 @@ describe("the Admin App's protected server load", () => {
 
   it('reads user-level data whose password fact is not a boolean as a failed read', async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue({ ...adminWith(true), passwordSet: undefined });
-    isSessionGone.mockResolvedValue(false);
+    isSignedOut.mockResolvedValue(false);
 
     const thrown = await thrownBy(makeEvent([ADMIN_GRANT]));
 
@@ -622,13 +520,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('reaches its end with no read of url, route or any param but project', async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(false));
 
     await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('gate', 'setPassword');
@@ -647,13 +539,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('reads params.project on a refused path too, and on a request that names no project', async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     await runLoad(makeEvent([]));
     expect(paramReads).toEqual(['project']);
     await runLoad(makeEvent([ADMIN_GRANT], undefined, true));
@@ -663,17 +549,11 @@ describe("the Admin App's protected server load", () => {
 
 describe("the Admin App's protected server load: the withheld features", () => {
   it.each([
-    [{ type: 'success', features: ['llm', 'branding'] }, ['hide_credit', 'identity_provider']],
+    [{ type: 'success', features: ['llm', 'branding'] }, ['hide_credit', 'identity_provider', 'connected_programs']],
     [{ type: 'success', features: null }, []],
     [{ type: 'failure' }, []]
   ])('answers the features the plan leaves out for %j', async (outcome, withheldFeatures) => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));
     getAllowedFeatures.mockResolvedValue(outcome);
 
@@ -683,33 +563,22 @@ describe("the Admin App's protected server load: the withheld features", () => {
 
 describe("the Admin App's protected server load: the disabled features", () => {
   it.each([
-    ['disabled', ['llm']],
+    ['disabled', ['llm', 'connected_programs']],
     ['enabled', []],
     ['unknown', []]
   ])('answers for a feature that is %s the list %j', async (verdict, disabledFeatures) => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));
     featureEnabled.mockResolvedValue(verdict);
     const event = makeEvent([ADMIN_GRANT]);
 
     await expect(runLoad(event)).resolves.toHaveProperty('disabledFeatures', disabledFeatures);
-    expect(featureEnabled).toHaveBeenCalledExactlyOnceWith({ fetch: event.fetch, locals: event.locals }, 'llm');
+    for (const keyword of ['llm', 'connected_programs'])
+      expect(featureEnabled).toHaveBeenCalledWith({ fetch: event.fetch, locals: event.locals }, keyword);
   });
 
   it('asks for none for a refused caller', async () => {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
 
     await expect(runLoad(makeEvent([ADMIN_GRANT], []))).resolves.toEqual({ admitted: false });
     expect(featureEnabled).not.toHaveBeenCalled();
@@ -720,13 +589,7 @@ describe("the Admin App's protected server load: the permissions", () => {
   const PERMISSIONS = ['project.edit_questions', 'project.edit_entities'];
 
   function admitted() {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));
   }
 
@@ -785,13 +648,7 @@ describe("the Admin App's protected server load: the project choices", () => {
   }
 
   function admitted() {
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));
   }
 
@@ -826,7 +683,10 @@ describe("the Admin App's protected server load: the project choices", () => {
       ]
     });
     expect(listCallerProjects).toHaveBeenCalledTimes(1);
-    expect(listCallerProjects).toHaveBeenCalledWith({ locals: expect.objectContaining({ projectId: 'proj-1' }) });
+    expect(listCallerProjects).toHaveBeenCalledWith({
+      fetch: expect.any(Function),
+      locals: expect.objectContaining({ projectId: 'proj-1' })
+    });
   });
 
   it("answers in single mode only the request's project", async () => {
@@ -856,13 +716,7 @@ describe("the Admin App's protected server load: the project choices", () => {
 
   it('reads nothing for a refused caller or a request that names no project', async () => {
     registry.hasProjectSelection = true;
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
 
     await expect(runLoad(makeEvent([ADMIN_GRANT], []))).resolves.toEqual({ admitted: false });
     await expect(runLoad(makeEvent([ADMIN_GRANT], undefined, true))).resolves.toEqual({ admitted: false });
@@ -906,20 +760,17 @@ describe("the Admin App's protected server load: the project choices of three ad
     projectResolution.mockReturnValue({ mode: 'host', deploymentHosts: new Set(['central.example']) });
     listCallerProjects.mockReset();
     listCallerProjects.mockResolvedValue({ type: 'success', projects: rows });
-    createDataWriter.mockReturnValue({
-      getBasicUserData,
-      getProjectGrants,
-      getSecondFactor,
-      isSessionGone,
-      updateUserSettings
-    });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, getSecondFactor, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));
 
     const data = await runLoad(makeEvent(tokenGrants, [ADMIN_GRANT], false, projectId));
 
     expect(data).toHaveProperty('admitted', true);
     expect(listCallerProjects).toHaveBeenCalledTimes(1);
-    expect(listCallerProjects).toHaveBeenCalledWith({ locals: expect.objectContaining({ projectId }) });
+    expect(listCallerProjects).toHaveBeenCalledWith({
+      fetch: expect.any(Function),
+      locals: expect.objectContaining({ projectId })
+    });
     return (data as { projectChoices?: unknown }).projectChoices;
   }
 

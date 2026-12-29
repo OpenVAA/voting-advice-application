@@ -376,6 +376,42 @@
     {
       "file": "00093_retention.sql",
       "sha256": "a5b349659533d2a172024264b762eff18964f5eb59385e4fac9ef2d161d1d245"
+    },
+    {
+      "file": "00094_connected_program_access.sql",
+      "sha256": "42a8f180eab51ed97110e81e00a23435d46e55595f6bdca4ad86ae0ddcf93981"
+    },
+    {
+      "file": "00095_content_rules.sql",
+      "sha256": "e5fd3830c0f59afdd9eadc15fd810bb36757bfff9fa394194fd9c91e2f12ca6d"
+    },
+    {
+      "file": "00096_connected_program_reading.sql",
+      "sha256": "73dcbe455b90a3d545534f6a5a6aee7d377d9870202d42847b73af8caf05856f"
+    },
+    {
+      "file": "00097_program_changes.sql",
+      "sha256": "49986b3aac6e47e8514a0bd862474f632b5aa016f4c6240b4c6413db64b3fd18"
+    },
+    {
+      "file": "00098_answer_limits.sql",
+      "sha256": "3e105ceece1f4eecc95dbc9a053595136b7673b3f7b716fdc0d85bccdc4ad572"
+    },
+    {
+      "file": "00099_terms_before_saves.sql",
+      "sha256": "3188c06f65e23cb6d02086453db1d6ecd5de47576db37986ab92c19ada0dd736"
+    },
+    {
+      "file": "00100_app_settings_shape.sql",
+      "sha256": "2a6fc99a70f301edbc1dee10535f55213edc5a47ebdbcab50715defa6cd6291b"
+    },
+    {
+      "file": "00101_connected_program_limits.sql",
+      "sha256": "d8d3235b752475db5d2fc7aff796472a10a30e630ffb46289e7ca3a9c25ad5a7"
+    },
+    {
+      "file": "00102_answer_saving_settings.sql",
+      "sha256": "933e2d81d1c571d5ac680e53c46bcb15d67eee32b65060c25b25d73ba5da4931"
     }
   ]
 }

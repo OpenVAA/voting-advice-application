@@ -146,16 +146,16 @@ describe('issueMessage parameters', () => {
     ).toBe(`${I}.conflicting_value{"column":"a.b","cell":"custom_data","path":"a.b"}`);
   });
 
-  it('words not_ready with the readiness reasons', () => {
+  it.each(['not_ready', 'published_incomplete'])('words %s with the readiness reasons', (code) => {
     const message = issueMessage(
       issue({
-        code: 'not_ready',
+        code,
         params: { reasons: [{ code: 'nameMissing', locales: ['fi', 'sv'] }] }
       } as unknown as InterchangeIssue),
       CTX
     );
     expect(message).toBe(
-      `${I}.not_ready{"reasons":"adminApp.questions.readiness.nameMissing{\\"languages\\":\\"Suomi and Svenska\\"}"}`
+      `${I}.${code}{"reasons":"adminApp.questions.readiness.nameMissing{\\"languages\\":\\"Suomi and Svenska\\"}"}`
     );
   });
 

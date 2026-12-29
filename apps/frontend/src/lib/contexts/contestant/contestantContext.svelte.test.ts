@@ -233,6 +233,14 @@ vi.mock('svelte', (importOriginal) =>
 // The writer a call of the context prepares. A test that reads it fills the box.
 const { writerBox } = vi.hoisted(() => ({ writerBox: { writer: undefined as unknown } }));
 vi.mock('../utils/prepareDataWriter', () => ({ prepareDataWriter: () => writerBox.writer }));
+// The Commands are carried out here, by the same writer.
+vi.mock('#lib/commands/commandCallers.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  serverTransport: () => async (name: string, payload: unknown) => {
+    const { testContestantAppTransport } = await import('#lib/testing/contestantAppCommands.testUtils.ts');
+    return testContestantAppTransport(() => writerBox.writer)(name, payload);
+  }
+}));
 
 // The announcement of a Log out between tabs. `heard` is what `heardLogoutAnnouncement` answers; a case that follows a sign-out sets it.
 const { announcementBox } = vi.hoisted(() => ({

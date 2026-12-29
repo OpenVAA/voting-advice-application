@@ -56,6 +56,12 @@ export const dynamicSettings: DynamicSettings = {
     questionWeights: 'none',
     distanceMetric: 'manhattan'
   },
+  answerSaving: {
+    prompt: 'beforeQuestions',
+    saveByDefault: false,
+    expireFrom: 'lastElection',
+    expireAfterDays: 7
+  },
   questions: {
     categoryIntros: {
       allowSkip: true,

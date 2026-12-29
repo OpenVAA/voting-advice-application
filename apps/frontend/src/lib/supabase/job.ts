@@ -7,7 +7,7 @@ import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapte
 /**
  * Create a Supabase client that acts as the user of a given access token, holds no session and takes no part in the request's browser session. Two callers need it: a long-running admin job, which holds its admin's authority for the whole run, and `verifyAccessToken`.
  *
- * A job cannot use the request's client. `createSupabaseServerClient` writes refreshed sessions onto the request's cookie jar, but the admin job features run for minutes and the form action awaits them inline, so:
+ * A job cannot use the request's client. `createSupabaseServerClient` writes refreshed sessions onto the request's cookie jar, but the admin job features run for minutes and the Command awaits them inline, so:
  *   1. A refreshed session written onto a response that is only sent when the job finishes reaches nobody once the platform gateway has timed the connection out, and the admin's session silently regresses.
  *   2. Once the response has been generated, SvelteKit replaces the jar's setter with one that throws, so a refresh after that point raises inside the client.
  * This client has no cookie adapter and does not refresh its token, so neither can happen.
@@ -18,12 +18,15 @@ import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapte
  *
  * `accessToken` is optional because the caller's verified-session lookup may find no session. A missing token throws instead of producing an anonymous client. What a job should do when the admin's session expires mid-run is not decided here.
  * @param options.accessToken - The access token to act with: the initiating admin's, from the request hook's session helper, or a bearer token, which `verifyAccessToken` has the auth service check before it hands the client on.
+ * @param options.headers - Further headers for every request the client makes.
  * @returns A client carrying that user's authority and no session state of its own.
  */
 export function createSupabaseJobClient({
-  accessToken
+  accessToken,
+  headers
 }: {
   accessToken: string | undefined;
+  headers?: Readonly<Record<string, string>>;
 }): SupabaseClient<SupabaseDatabase> {
   if (!accessToken)
     throw new Error(
@@ -31,7 +34,7 @@ export function createSupabaseJobClient({
     );
 
   return createClient<SupabaseDatabase>(constants.PUBLIC_SUPABASE_URL, resolvePublishableKey(), {
-    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    global: { headers: { ...headers, Authorization: `Bearer ${accessToken}` } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
 }

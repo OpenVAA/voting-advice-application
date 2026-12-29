@@ -130,6 +130,7 @@
         "draft_question": "La question {id} est un brouillon et n’accepte pas de réponses. Publiez-la d’abord, ou laissez la cellule vide.",
         "image_answer": "On répond à la question {id} par une image, qu’un fichier ne peut pas contenir.",
         "invalid_answer": "Ce n’est pas une réponse que la question {id} accepte. Écrivez les identifiants des choix, pas leurs libellés.",
+        "answer_outside_limit": "La réponse à la question {id} est hors des limites de la question (minimum : {min}, maximum : {max}). Un texte se mesure en caractères dans chaque langue, une liste en nombre de textes.",
         "comment_without_answer": "Il y a un commentaire sur la question {id}, mais pas de réponse.",
         "invalid_invitation": "Écrivez une adresse e-mail, ou le mot {code} pour un code d’inscription.",
         "invitation_email_off": "Les paramètres du projet n’autorisent pas l’invitation par e-mail ici.",

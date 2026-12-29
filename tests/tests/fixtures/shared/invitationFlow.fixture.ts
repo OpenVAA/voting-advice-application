@@ -61,7 +61,7 @@ import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { SeededInvitation } from '@openvaa/dev-seed';
 import type { Page, Request, Route } from '@playwright/test';
-import type { GrantClaim } from '../../../../apps/frontend/src/lib/auth/roles';
+import type { StoredGrantClaim } from '../../../../apps/frontend/src/lib/auth/roles';
 import type { AccountAccessAnswer } from '../../utils/accountAccessClient';
 import type { RpcAnswer, SessionTokens } from '../../utils/authApi';
 import type { EntityGrantTarget, LinkWitnessOutcome } from '../../utils/supabaseAdminClient';
@@ -281,17 +281,17 @@ export function createInvitationFlow(
     freshAddress: (): string => freshInvitationAddress(addressPrefix),
 
     /** The grant a project-scope invitation of the suite's project promises, as its four columns. */
-    projectGrant(role: 'admin' | 'editor'): GrantClaim {
+    projectGrant(role: 'admin' | 'editor'): StoredGrantClaim {
       return { scope: 'project', target_type: null, target_id: projectId, role };
     },
 
     /** The grant an entity-scope editor invitation for a reserved row promises, as its four columns. */
-    promisedGrant(target: DedicatedTarget, row: DedicatedRow): GrantClaim {
+    promisedGrant(target: DedicatedTarget, row: DedicatedRow): StoredGrantClaim {
       return { scope: 'entity', target_type: target, target_id: row.id, role: 'editor' };
     },
 
     /** The grant an editor invitation for an entity of the suite's project promises, as its four columns. */
-    async editorGrantOn(entity: EntityGrantTarget): Promise<GrantClaim> {
+    async editorGrantOn(entity: EntityGrantTarget): Promise<StoredGrantClaim> {
       return { scope: 'entity', target_type: entity.entityType, target_id: await entityIdOf(entity), role: 'editor' };
     },
 
@@ -807,12 +807,12 @@ export function createInvitationFlow(
     },
 
     /** The grants a session's access token carries, as a set of four-column tuples. */
-    grantsClaimOf(session: SessionTokens): Array<GrantClaim> {
+    grantsClaimOf(session: SessionTokens): Array<StoredGrantClaim> {
       return asGrantSet(readGrantsClaim(session.accessToken));
     },
 
     /** The grants an access token carries, as a set of four-column tuples. For a token a function answered with. */
-    grantsClaimOfToken(accessToken: string): Array<GrantClaim> {
+    grantsClaimOfToken(accessToken: string): Array<StoredGrantClaim> {
       return asGrantSet(readGrantsClaim(accessToken));
     },
 
@@ -828,7 +828,7 @@ export function createInvitationFlow(
     // -----------------------------------------------------------------------
 
     /** The rows of `public.grants` a user holds, as a set of four-column tuples. */
-    async grantRowsOf(email: string): Promise<Array<GrantClaim>> {
+    async grantRowsOf(email: string): Promise<Array<StoredGrantClaim>> {
       return asGrantSet(await adminClient().grantRowsForUser(email));
     },
 
@@ -978,17 +978,17 @@ function jsonObjectOf(body: string | null): Record<string, unknown> | undefined 
 }
 
 /** Grants as a set: reduced to their four columns and sorted, so two sets compare with `toEqual`. */
-function asGrantSet(grants: ReadonlyArray<GrantClaim>): Array<GrantClaim> {
-  return grants.map(toGrantClaim).sort((a, b) => grantKey(a).localeCompare(grantKey(b)));
+function asGrantSet(grants: ReadonlyArray<StoredGrantClaim>): Array<StoredGrantClaim> {
+  return grants.map(toStoredGrantClaim).sort((a, b) => grantKey(a).localeCompare(grantKey(b)));
 }
 
 /** The four specification columns of a grant and nothing else, in a fixed key order. */
-function toGrantClaim({ scope, target_type, target_id, role }: GrantClaim): GrantClaim {
+function toStoredGrantClaim({ scope, target_type, target_id, role }: StoredGrantClaim): StoredGrantClaim {
   return { scope, target_type, target_id, role };
 }
 
 /** A grant as a comparable string, for sorting. */
-function grantKey(grant: GrantClaim): string {
+function grantKey(grant: StoredGrantClaim): string {
   return [grant.scope, grant.target_type ?? '', grant.target_id ?? '', grant.role].join('|');
 }
 

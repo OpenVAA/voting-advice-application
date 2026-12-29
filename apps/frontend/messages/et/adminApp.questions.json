@@ -417,9 +417,23 @@
         "countsUnknown": "Vastuste arvu ei õnnestunud lugeda, seega võib sellel olla vastuseid.",
         "listIntro": "See salvestamine muudab:",
         "consequence": "Vastused säilivad, kuid need ei pruugi enam öelda seda, mida kandidaadid ja erakonnad mõtlesid. Muudatus, mis muudaks vastuse kehtetuks, keelatakse.",
-        "confirm": "Salvesta muudatused"
+        "confirm": "Salvesta muudatused",
+        "categoryCounts": [
+          {
+            "declarations": ["input total"],
+            "selectors": ["total"],
+            "match": {
+              "total=0": "Selle küsimustel pole veel vastuseid.",
+              "total=1": "Selle küsimustel on 1 vastus.",
+              "total=*": "Selle küsimustel on {total} vastust."
+            }
+          }
+        ],
+        "categoryCountsUnknown": "Selle küsimuste vastuste arvu ei õnnestunud lugeda, seega võib neil olla vastuseid."
       },
       "changes": {
+        "questionText": "Küsimuse tekst.",
+        "infoText": "Küsimuse juures näidatav taustateave.",
         "type": "Vastuse tüüp, {from} → {to}.",
         "categoryType": "Teema tüüp, {from} → {to}: arvamusküsimusi kasutatakse sobitamisel, taustaküsimusi mitte.",
         "choiceLabel": "Valiku {position} silt ({label}).",

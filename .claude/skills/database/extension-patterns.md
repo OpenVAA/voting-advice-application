@@ -175,7 +175,7 @@ Follow these steps to add a new test file:
 
 **Test user helpers:**
 
-- `set_test_user('authenticated', user_id, user_grants)` -- simulates an authenticated user; the claim is projected out of `public.grants` by `test_grants_claim`, the same path the Access Token Hook takes. The third argument WRITES the rows it describes AND asserts they are set-equal to the table's projection; pass `'[]'::jsonb` when the file inserts its own grant rows
+- `set_test_user('authenticated', user_id, user_grants)` -- simulates an authenticated user; the claim is projected out of `public.grants` by `test_grants_claim`, the same path the Access Token Hook takes. The third argument WRITES the rows it describes AND asserts they are set-equal to the table's projection; pass `'[]'::jsonb` when the file inserts its own grant rows. The call also records the user's acceptance of every project's terms of use, so a file that tests the acceptance itself first runs `SET LOCAL test.terms_of_use = 'as stored'`
 - `set_test_user('anon')` -- simulates anonymous user
 - `reset_role()` -- switches back to postgres superuser for fixture operations
 - `test_user_id('name')` -- returns predictable UUID for named test user (admin_a, admin_b, candidate_a, candidate_b, candidate_a2, organization_a, super_admin, account_admin_a)

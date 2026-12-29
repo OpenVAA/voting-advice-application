@@ -19,7 +19,6 @@ The dialog that imports the rows of described collections from a file, one step 
 ### Properties
 
 - `description`: the import.
-- `postAction`: posts a form action of the page.
 - `locales`: the project's locales, default first.
 - `defaultLocale`: the project's default locale.
 - Any valid attributes of the `AdminDialog`, `data-testid` included.
@@ -38,7 +37,6 @@ The dialog that imports the rows of described collections from a file, one step 
 <ImportDialog
   bind:this={importDialog}
   description={QUESTION_TRANSFER}
-  {postAction}
   locales={projectLocales()}
   defaultLocale={getDefaultLocale()}
   onImported={refreshList}
@@ -53,7 +51,7 @@ The dialog that imports the rows of described collections from a file, one step 
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import ImportCodes from './ImportCodes.svelte';
   import ImportPreview from './ImportPreview.svelte';
@@ -65,11 +63,11 @@ The dialog that imports the rows of described collections from a file, one step 
   import type { ImportStep } from '../importSession.svelte';
   import type { ImportDialogProps } from './ImportDialog.type';
 
-  let { description, postAction, locales, defaultLocale, onImported, ...restProps }: ImportDialogProps = $props();
+  let { description, locales, defaultLocale, onImported, ...restProps }: ImportDialogProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
-  const ctx = getAppContext();
-  const { t } = ctx;
+  // `t` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t, commands } = ctx;
   const uid = $props.id();
 
   const FILE_ID = `${uid}-file`;
@@ -101,7 +99,9 @@ The dialog that imports the rows of described collections from a file, one step 
     get description() {
       return description;
     },
-    postAction: (action, fields) => postAction(action, fields),
+    get commands() {
+      return commands;
+    },
     get locales() {
       return locales;
     },

@@ -36,6 +36,10 @@
         "title": "Walen a Froen",
         "intro": "De Wee vum Wieler vun der Auswiel vun de Walen bis bei d’Froen."
       },
+      "answerSaving": {
+        "title": "Gespäichert Äntwerten",
+        "intro": "Ob d’Äntwerte vun de Wieler op hirem eegenen Apparat bleiwen, a wéi laang."
+      },
       "matching": {
         "title": "Iwwereneestëmmung",
         "intro": "Wéi d’Wieler mat de Kandidaten an de Parteie verglach ginn."
@@ -257,6 +261,15 @@
         "processorsHint": "D’Firmen, déi d’Date fir Iech veraarbechten, zum Beispill fir Hosting, E-Mail an Analys, a wou si dat maachen.",
         "aiProcessing": "KI-Tools veraarbechten d’Texter vun de Kandidaten",
         "aiProcessingHint": "Schalt dëst un, ier Dir d’KI-Tools benotzt. D’Dateschutzsäit vun der Kandidaten-App seet dat dann."
+      },
+      "answerSaving": {
+        "prompt": "D’Wieler froen, ob hir Äntwerte gespäichert solle ginn",
+        "saveByDefault": "D’Äntwerten um Apparat späicheren, bis de Wieler gewielt huet",
+        "saveByDefaultHint": "Wann dëst aus ass, sinn d’Äntwerte vun engem Wieler, deen net gewielt huet, fort, wann den Tab zougemaach gëtt.",
+        "expireFrom": "D’Deeg ziele vun",
+        "expireFromHint": "Wann keng Wal en Datum huet oder den Dag vum Läschen eriwwer ass, gi gespäichert Äntwerten 30 Deeg no der leschter Ännerung vum Wieler geläscht.",
+        "expireAfterDays": "Gespäichert Äntwerten läschen no (Deeg)",
+        "expireAfterDaysHint": "Mat 0 bleiwen se, bis de Wieler se läscht."
       }
     },
     "options": {
@@ -335,7 +348,16 @@
         "results": "D’Resultater",
         "picker": "Wou de Wieler eng Wal oder e Walbezierk wielt"
       },
-      "own": "Eng Astellung, déi baussent der Admin-App gemaach gouf"
+      "own": "Eng Astellung, déi baussent der Admin-App gemaach gouf",
+      "answerSaving": {
+        "beforeQuestions": "Op enger Säit virun de Froen",
+        "popup": "An enger Fënster iwwer de Froen, déi op de Menü weist",
+        "never": "Ni"
+      },
+      "answerExpiry": {
+        "lastElection": "Dem leschte Waldatum",
+        "lastChange": "Der leschter Ännerung vum Wieler"
+      }
     },
     "card": {
       "questions": {
@@ -420,6 +442,7 @@
       "features": "Zousätzlech Funktiounen",
       "unknown": "Konnt net gelies ginn",
       "feature": {
+        "connected_programs": "Verbonne Programmer",
         "llm": "Sproochmodell-Funktiounen"
       }
     }

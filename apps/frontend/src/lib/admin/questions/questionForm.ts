@@ -17,7 +17,7 @@ import type { SettingRule } from '#lib/admin/questions/questionSafety.ts';
 import type { EditorScope } from '#lib/admin/questions/scopeFields.ts';
 
 /**
- * The question editor's form: the posted inputs read into a model, the model validated into field codes, a stored question mapped to the model, and the model turned into the smallest write. The browser and the server use the same functions, so they never disagree about what a form says.
+ * The question editor's form: the inputs read into a model, the model validated into field codes, a stored question mapped to the model, and the model turned into the smallest write. The browser reads the form and both it and the server validate the model with the same function, so they never disagree about what it says.
  *
  * Input names: `name.<locale>`, `short_name.<locale>`, `info.<locale>`, `type`, `category_id`, the hidden `choices.order` (a JSON array of `{ key, id }` in display order), `choices.<key>.label.<locale>`, `choices.<key>.value`, `settings.<customDataKey>`, the checkboxes `allowOpen` and `required`, and the checkbox groups `election_ids`, `constituency_ids` and `entity_type`. Choice inputs are named by a form-local key, never by the choice id, which may contain a dot. Errors are codes, never text.
  */
@@ -51,7 +51,7 @@ export const MAX_CHOICES = 100;
 /** One choice as the form holds it: its form-local key, its id as stored or generated, its label by locale and the raw text of its ordinal value. */
 export type FormChoice = { key: string; id: string; label: Record<string, string>; value: string };
 
-/** The form's contents, in the browser while it is edited and on the server once it is posted. */
+/** The form's contents, in the browser while it is edited and in the Command that saves it. */
 export type QuestionFormModel = {
   name: Record<string, string>;
   short_name: Record<string, string>;
@@ -115,22 +115,16 @@ export interface QuestionFormOptions {
   scope: EditorScope;
 }
 
-/** A form that may be saved, its errors with its model, or a post no form of the editor could have sent. */
-export type QuestionFormResult =
-  | { type: 'ok'; model: QuestionFormModel }
-  | { type: 'invalid'; errors: Array<QuestionFormError>; model: QuestionFormModel }
-  | { type: 'malformed' };
-
 /** The `custom_data` keys a save sets and removes; every other key is kept. */
 export type CustomDataPatch = { set: Record<string, unknown>; remove: Array<string> };
 
 /**
- * Read a posted question form into its model.
+ * Read a question form into its model.
  *
  * Texts are trimmed; a localized input in a locale outside `locales` is ignored. A checkbox is true when posted. The settings read are those of the posted type. A checkbox group with nothing checked is `null`.
- * @param form - The posted form.
+ * @param form - The form's fields.
  * @param locales - The project's locales.
- * @returns The model, or `null` when the post is structurally malformed: a `choices.order` that is not a JSON array of `{ key, id }` with a non-blank text `id`, a duplicate choice id or key, or a choice input whose key is not in the order.
+ * @returns The model, or `null` when the form is structurally malformed: a `choices.order` that is not a JSON array of `{ key, id }` with a non-blank text `id`, a duplicate choice id or key, or a choice input whose key is not in the order.
  */
 export function readQuestionForm(form: FormData, locales: ReadonlyArray<string>): QuestionFormModel | null {
   const type = questionTypeOf(textOf(form.get('type')) ?? '');
@@ -159,19 +153,6 @@ export function readQuestionForm(form: FormData, locales: ReadonlyArray<string>)
 
 /** The setting posted as a checkbox and stored as a boolean; every other setting is a number. */
 const BOOLEAN_SETTING = 'longText';
-
-/**
- * Read and validate a posted question form.
- * @param form - The posted form.
- * @param options - The project's locales, categories, elections and constituencies.
- * @returns `ok` with the model, `invalid` with the errors of {@link validateQuestionModel} and the model, or `malformed` when {@link readQuestionForm} returns `null`.
- */
-export function parseQuestionForm(form: FormData, options: QuestionFormOptions): QuestionFormResult {
-  const model = readQuestionForm(form, options.locales);
-  if (!model) return { type: 'malformed' };
-  const errors = validateQuestionModel(model, options);
-  return errors.length > 0 ? { type: 'invalid', errors, model } : { type: 'ok', model };
-}
 
 /**
  * Validate a form model.
@@ -565,7 +546,7 @@ function readChoices(form: FormData, locales: ReadonlyArray<string>): Array<Form
 }
 
 /** The shape of a form-local choice key. */
-const CHOICE_KEY_PATTERN = /^[A-Za-z0-9_-]+$/;
+export const CHOICE_KEY_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 /** Whether a stored question takes open answers: its `custom_data.allowOpen` override, else the column, else on. */
 function effectiveAllowOpen(row: Pick<AdminQuestionEditorRow, 'custom_data' | 'allow_open'>): boolean {

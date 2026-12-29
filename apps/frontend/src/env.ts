@@ -19,6 +19,7 @@ export const variables = defineEnvVars({
   ANALYTICS_RESEARCH_PRIOR_CONSENT: { schema: raw },
   ANALYTICS_VISIT_ID_MODE: { schema: raw },
   CONNECTED_PROGRAMS: { schema: raw },
+  CONNECTED_PROGRAMS_SECRET: { schema: raw },
   DEPLOYMENT_DIAGNOSTICS: { schema: raw },
   DEPLOYMENT_HOSTS: { schema: raw },
   HOST_HEADER: { schema: raw },

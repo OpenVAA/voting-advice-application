@@ -2,6 +2,7 @@
 import { configureLogger, log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
+import { createSessionWriter } from '#lib/api/sessionWriter.ts';
 import { logoutDeadlineHandle } from '#lib/auth/logoutDeadlineHandle.ts';
 import { HTML_DEFAULT_LOCALE_ATTRIBUTE, HTML_LOCALES_ATTRIBUTE } from '#lib/i18n/strategy.ts';
 import { getLocale, isLocale } from '#lib/paraglide/runtime.js';
@@ -173,7 +174,7 @@ export function renderHtmlRoot(
  * Redirects a signed-in caller away from a gated application's entry routes, the screens a visitor signs in or registers through, and a caller with no session away from its `(protected)` routes. The gated applications, the Contestant App and the Admin App, are the rows of `APP_GATES` in `#lib/routes/index.ts`; this handler loops over that table and names no application itself.
  *
  * - The session is read only after a row has matched, so public voter pages make no session round trip.
- * - This is a session gate, not a role gate. Whether the signed-in user may act in the application is decided by that application's protected layout and form actions.
+ * - This is a session gate, not a role gate. Whether the signed-in user may act in the application is decided by that application's protected layout and by its form actions and Commands.
  * - Both redirect targets are built by `buildRoute` from a route key in the row, which adds the locale prefix, as in the protected layouts' own login redirects.
  */
 const appGateHandle: Handle = async ({ event, resolve }) => {
@@ -212,7 +213,7 @@ export const handle: Handle = sequence(
   inFlightHandle,
   projectResolutionHandle,
   supabaseHandle,
-  logoutDeadlineHandle((event) => event.locals.supabase.auth.signOut({ scope: 'local' })),
+  logoutDeadlineHandle((event) => createSessionWriter(event).signOut()),
   namedProjectHandle,
   projectLocalesHandle,
   localePrefixRedirectHandle,

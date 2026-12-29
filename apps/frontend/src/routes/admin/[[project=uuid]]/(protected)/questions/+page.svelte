@@ -8,17 +8,18 @@ The project's question categories in stored order, each with its questions, thei
 - The filters are a GET form, which works without JavaScript. The Election filter is shown only when the project has more than one election and the Constituency filter only when it has constituencies, whose options are narrowed to the chosen election's.
 - The total line says how many questions the project holds, or how many of them the filters show.
 - A project with no category says so; filters that match nothing say so with Clear filters; a list that could not be read says so instead of the filters and the list; answer counts that could not be read are said to be unavailable and the list is still shown.
-- Each question row has one publish toggle, Publish while the question is a draft and Unpublish otherwise; the label and icon flip on the same element, so focus stays on it. A draft that is not ready keeps its Publish focusable but disabled, described by its readiness line. The toggle posts to `?/setQuestionDraft`, which works without JavaScript; with it, the list reloads and the outcome is announced.
+- Each question row has one publish toggle, Publish while the question is a draft and Unpublish otherwise; the label and icon flip on the same element, so focus stays on it. A draft that is not ready keeps its Publish focusable but disabled, described by its readiness line. After it the list reloads and the outcome is announced.
 - Each category header has one toggle, Publish category or Unpublish category, disabled with the category's readiness line while the category is a draft that is not ready. It opens a dialog stating the consequence: how many questions publishing makes visible and how many drafts stay hidden, or that voters stop seeing the category. A refusal stays inside the dialog.
 - Each question row has Delete. When the answer counts are known it opens a danger dialog naming how many answers the delete removes, offering Unpublish instead for a published question, and asking for the question's external id, or its name in the default locale when it has none, before Delete question can be pressed. When the counts are unknown it opens a dialog that says so and can only unpublish the question or close: no delete can be confirmed without the counts.
 - Each category header has Delete category, always enabled. For an empty category it opens a danger dialog that deletes it; for a category that still holds questions it opens a dialog explaining why it cannot be deleted, with one Close. A category that gained a question after the page was loaded is refused by the database, and the refusal is explained in the alert banner.
 - Import questions and Export questions follow Add category. Import is always enabled; Export is disabled, with its reason, while the project has no category. Each opens its dialog, which never navigates, and focus returns to the button when it closes. A saved import reloads the list and says what it created and updated in the page banner; an export names its file, its counts and the images it left out there.
 - Add category, the page's focal action, opens the new-category page; it is shown whenever the list was read, and again in the empty state of a project with no category. After a category is created the page says so. Each category header has Edit category, which opens the category's page.
 - Each category header's first action is Add question, described by the category's heading, which opens the new-question page with the category chosen; an empty category offers it again in its empty state. Each question's name is a link to its editor, and is plain text in reorder mode.
+- What a language model or a connected program wrote and nobody has approved yet is reviewed below the list, in `AiDraftReview`; the section is absent while there is none, and stays once shown, so its outcome is announced.
 - After a question is deleted focus moves to its category heading, or to the total line when that heading is not listed; after a category is deleted, to the next category's heading, or to Add category when there is none.
 - The page banner is always mounted, so an outcome written into it is announced; a refusal is shown in an alert banner below it. When the filters are set and a write takes the item out of the list, the banner says so and focus moves to the item's category heading, or to the total line when the category is no longer listed either.
 - Reorder questions enters reorder mode, held in page state, not the URL. It is absent when the project has no category and disabled, with its reason, while a filter is set, since the order covers every question. In reorder mode the filters, the total line, Add category and every action give way to the instructions above the list and, after it, the kit's save row with Discard new order left of Save order, which stays at the bottom of the window while the list is on screen; each category and question has a drag handle, Move up and Move down, and questions move only within their own category. Sections and rows are rendered by position, so a focused Move button keeps focus. Each move, by button or by drag, is announced in an assertive live region that is always mounted; after a button move focus stays on the moved item's button of the same direction, else its other one, and after a drop it goes to the dropped item's Move up, else its Move down.
-- Save order, disabled with its reason while nothing has moved, posts the whole order to `?/reorder` in one request; while it is pending every control is held. A saved order ends reorder mode, reloads the list, is announced in the page banner and returns focus to Reorder questions. A refusal keeps reorder mode and the arrangement, says so in a dismissible alert in the save row above Save order and returns focus to Save order; when the questions changed since the page was loaded, the alert offers Reload questions, which reloads the list, ends reorder mode and focuses Reorder questions. Discard new order restores the stored order and ends reorder mode without asking.
+- Save order, disabled with its reason while nothing has moved, sends the whole order in one request; while it is pending every control is held. A saved order ends reorder mode, reloads the list, is announced in the page banner and returns focus to Reorder questions. A refusal keeps reorder mode and the arrangement, says so in a dismissible alert in the save row above Save order and returns focus to Save order; when the questions changed since the page was loaded, the alert offers Reload questions, which reloads the list, ends reorder mode and focuses Reorder questions. Discard new order restores the stored order and ends reorder mode without asking.
 - While the order is changed, a navigation away is held and a danger dialog asks first: Cancel keeps the arrangement and focuses Save order, Leave without saving goes on. A full unload is held by the browser's own prompt.
 -->
 
@@ -29,6 +30,7 @@ The project's question categories in stored order, each with its questions, thei
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FilterBar } from '#lib/admin/components/filterBar/index.ts';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
+  import { AiDraftReview } from '#lib/admin/components/languageFeatures/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { DeleteQuestionBody, QuestionCategorySection } from '#lib/admin/questions/components/index.ts';
@@ -47,14 +49,13 @@ The project's question categories in stored order, each with its questions, thei
   import { readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
   import { ReorderSession } from '#lib/admin/questions/reorderSession.svelte.ts';
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
+  import { refusalReason } from '#lib/admin/utils/actionRefusal.ts';
   import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
-  import { postAction } from '#lib/admin/utils/postAction.ts';
   import { listHref } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getDefaultLocale, translate } from '#lib/i18n/index.ts';
-  import { applyAction, enhance } from '$app/forms';
   import { goto, refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
@@ -64,20 +65,27 @@ The project's question categories in stored order, each with its questions, thei
   import type { QuestionListQuery, QuestionListStatus } from '#lib/admin/questions/listQuery.ts';
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
   import type { AnswerTotal } from '#lib/api/adminWriter.ts';
+  import type { AdminCommands } from '#lib/commands/admin/adminCommands.type.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { ActionResult, SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 
-  // `t` and `getRoute` are stable references.
+  // `t`, `getRoute` and `commands` are stable references.
   const ctx = getAdminContext();
-  const { t, getRoute } = ctx;
+  const { t, getRoute, commands } = ctx;
 
   /** The filters, read from the address on the page so that applying them does not run the load again. */
   const query = $derived(parseQuestionListQuery(new URLSearchParams(page.url.search)));
   const list = $derived(buildQuestionList({ categories: data.categories, questions: data.questions, query }));
   const filtered = $derived(hasActiveFilter(query));
+
+  let hadDrafts = false;
+  /** Whether the review of drafts is shown: from the first draft on, also after the last one is reviewed. */
+  const reviewShown = $derived.by(() => {
+    if (data.drafts?.length !== 0) hadDrafts = true;
+    return hadDrafts;
+  });
 
   /** The elections and constituencies the filters choose from, the root layout's; none when they could not be read. */
   const scopeChoices = $derived(scopeChoicesOf(data.electionData, data.constituencyData));
@@ -150,7 +158,7 @@ The project's question categories in stored order, each with its questions, thei
   const locales = projectLocales();
   const localeNames = $derived(projectLocaleNames(ctx.locale));
 
-  /** The message of each outcome a publish action answers. */
+  /** The message of each outcome a publish Command answers. */
   const QUESTION_NOTICE_KEYS: Readonly<Record<'published' | 'publishedHidden' | 'unpublished', TranslationKey>> = {
     published: 'adminApp.questions.publish.questionDone',
     publishedHidden: 'adminApp.questions.publish.questionDoneHidden',
@@ -167,7 +175,7 @@ The project's question categories in stored order, each with its questions, thei
   let totalLine = $state<HTMLElement | undefined>();
   /** Where focus goes once a category dialog has closed, when its opener is no longer listed. */
   let focusAfterDialog: HTMLElement | undefined;
-  /** The questions whose toggle has posted and not yet been answered. */
+  /** The questions whose toggle has been sent and not yet answered. */
   const sending = new Set<string>();
 
   /** The question whose delete dialog is open: its name, the phrase to type, its answer counts (null when unknown), whether it is a draft and its category. */
@@ -183,7 +191,7 @@ The project's question categories in stored order, each with its questions, thei
   let countsUnknownDialog = $state<AdminDialog | undefined>();
   /** A refusal of a write made from a delete dialog, shown inside it. */
   let deleteError = $state('');
-  /** Whether Unpublish instead has posted and not yet been answered. */
+  /** Whether Unpublish instead has been sent and not yet answered. */
   let unpublishing = $state(false);
 
   /** The category whose delete dialog, or not-deletable dialog, is open, with how many questions it holds. */
@@ -266,10 +274,9 @@ The project's question categories in stored order, each with its questions, thei
     });
   }
 
-  /** The text of a refusal the publish actions answer: what the item lacks, or that the change was not saved. */
-  function refusalOf(result: ActionResult, item: string): string {
-    if (result.type === 'failure' && result.status === 422 && result.data?.type === 'notReady')
-      return refusedText(item, result.data.reasons as Array<ReadinessReason>);
+  /** The text of a refusal the publish Commands answer: what the item lacks, or that the change was not saved. */
+  function refusalOf(result: Awaited<ReturnType<AdminCommands['setQuestionDraft']>>, item: string): string {
+    if (result.type === 'failure' && result.data.type === 'notReady') return refusedText(item, result.data.reasons);
     return t('adminApp.questions.errors.writeFailed');
   }
 
@@ -278,38 +285,28 @@ The project's question categories in stored order, each with its questions, thei
     return left ? `${text} ${t('adminApp.questions.list.leftFilter')}` : text;
   }
 
-  /** The enhance callback of a question's toggle: once the list has reloaded, the outcome is announced and focus is placed. */
-  function submitQuestion(id: string): SubmitFunction {
-    return ({ cancel }) => {
-      if (sending.has(id)) return cancel();
-      sending.add(id);
-      status = null;
-      const question = questionById.get(id);
-      const name = question ? questionTitle(question, ctx.locale, t) : '';
-      const categoryId = question?.category_id;
-      return async ({ result, update }) => {
-        try {
-          if (result.type === 'redirect') return applyAction(result);
-          if (result.type !== 'success' || result.data?.type !== 'done') {
-            status = { text: refusalOf(result, name), error: true };
-            return;
-          }
-          const notice = result.data.notice as keyof typeof QUESTION_NOTICE_KEYS;
-          await update({ reset: false });
-          await tick();
-          const left = filtered && !isQuestionListed(id);
-          status = { text: outcomeText(t(QUESTION_NOTICE_KEYS[notice], { question: name }), left), error: false };
-          const target = !left
-            ? document.getElementById(`${id}-visibility`)
-            : categoryId && isCategoryListed(categoryId)
-              ? document.getElementById(`${categoryId}-heading`)
-              : totalLine;
-          target?.focus();
-        } finally {
-          sending.delete(id);
-        }
-      };
-    };
+  /** Publish or unpublish a question from its toggle: once the list has reloaded, the outcome is announced and focus is placed. */
+  async function toggleQuestion(question: AdminQuestionRow): Promise<void> {
+    const { id, category_id } = question;
+    if (sending.has(id)) return;
+    sending.add(id);
+    status = null;
+    const name = questionTitle(question, ctx.locale, t);
+    try {
+      const result = await commands.setQuestionDraft({ id, draft: !question.draft });
+      if (result.type !== 'success') {
+        status = { text: refusalOf(result, name), error: true };
+        return;
+      }
+      await refreshAll();
+      await tick();
+      const left = filtered && !isQuestionListed(id);
+      const text = t(QUESTION_NOTICE_KEYS[result.data.notice], { question: name });
+      status = { text: outcomeText(text, left), error: false };
+      (left ? headingOrTotal(category_id) : document.getElementById(`${id}-visibility`))?.focus();
+    } finally {
+      sending.delete(id);
+    }
   }
 
   /** Open the publish or unpublish dialog of a category, with the counts it states. */
@@ -325,14 +322,13 @@ The project's question categories in stored order, each with its questions, thei
     (category.draft ? publishDialog : unpublishDialog)?.openModal();
   }
 
-  /** Post a category's publish or unpublish. A refusal is returned, which keeps the dialog open and shows it. */
+  /** Publish or unpublish the category of the open dialog. A refusal is returned, which keeps the dialog open and shows it. */
   async function confirmCategory(publish: boolean): Promise<string | void> {
     const pending = pendingCategory;
     if (!pending) return;
-    const result = await postAction('setCategoryDraft', { id: pending.id, draft: publish ? 'false' : 'true' });
-    if (!result) return t('adminApp.questions.errors.writeFailed');
-    if (result.type !== 'success' || result.data?.type !== 'done') return refusalOf(result, pending.name);
-    const count = Number(result.data.count);
+    const result = await commands.setQuestionCategoryDraft({ id: pending.id, draft: !publish });
+    if (result.type !== 'success') return refusalOf(result, pending.name);
+    const { count } = result.data;
     await refreshAll();
     await tick();
     const left = filtered && !isCategoryListed(pending.id);
@@ -377,9 +373,8 @@ The project's question categories in stored order, each with its questions, thei
   async function confirmDelete(): Promise<string | void> {
     const pending = pendingDelete;
     if (!pending) return;
-    const result = await postAction('deleteQuestion', { id: pending.id });
-    if (!result || result.type !== 'success' || result.data?.type !== 'done')
-      return t('adminApp.questions.errors.writeFailed');
+    const result = await commands.deleteQuestion({ id: pending.id });
+    if (result.type !== 'success') return t('adminApp.questions.errors.writeFailed');
     await refreshAll();
     await tick();
     status = { text: t('adminApp.questions.delete.questionDone', { question: pending.name }), error: false };
@@ -393,9 +388,9 @@ The project's question categories in stored order, each with its questions, thei
     unpublishing = true;
     deleteError = '';
     try {
-      const result = await postAction('setQuestionDraft', { id: pending.id, draft: 'true' });
-      if (!result || result.type !== 'success' || result.data?.type !== 'done') {
-        deleteError = result ? refusalOf(result, pending.name) : t('adminApp.questions.errors.writeFailed');
+      const result = await commands.setQuestionDraft({ id: pending.id, draft: true });
+      if (result.type !== 'success') {
+        deleteError = refusalOf(result, pending.name);
         return;
       }
       await refreshAll();
@@ -430,16 +425,15 @@ The project's question categories in stored order, each with its questions, thei
     if (!pending) return;
     const ids = list.sections.map((section) => section.category.id);
     const nextId = ids[ids.indexOf(pending.id) + 1];
-    const result = await postAction('deleteCategory', { id: pending.id });
-    if (result?.type === 'failure' && result.status === 422 && result.data?.reason === 'inUse') {
+    const result = await commands.deleteQuestionCategory({ id: pending.id });
+    if (refusalReason(result) === 'inUse') {
       await refreshAll();
       await tick();
       const count = (questionsByCategory.get(pending.id) ?? []).length;
       status = { text: t('adminApp.questions.delete.categoryBlockedBody', { count }), error: true };
       return;
     }
-    if (!result || result.type !== 'success' || result.data?.type !== 'done')
-      return t('adminApp.questions.errors.writeFailed');
+    if (result.type !== 'success') return t('adminApp.questions.errors.writeFailed');
     await refreshAll();
     await tick();
     status = { text: t('adminApp.questions.delete.categoryDone', { category: pending.name }), error: false };
@@ -498,10 +492,10 @@ The project's question categories in stored order, each with its questions, thei
       const question = questionById.get(id);
       return question ? questionTitle(question, ctx.locale, t) : id;
     },
-    postReorder: async (payload) => {
-      const result = await postAction('reorder', { order: JSON.stringify(payload) });
-      if (result?.type === 'success' && result.data?.type === 'reordered') return 'saved';
-      return result?.type === 'failure' && result.status === 409 && result.data?.type === 'stale' ? 'stale' : 'failed';
+    postReorder: async (order) => {
+      const result = await commands.reorderQuestions({ order });
+      if (result.type === 'success') return 'saved';
+      return result.type === 'failure' && result.data.type === 'stale' ? 'stale' : 'failed';
     },
     refresh: refreshAll,
     ids: { reorderButton: reorderButtonId, saveOrder: saveOrderId }
@@ -518,12 +512,6 @@ The project's question categories in stored order, each with its questions, thei
     if (await reorder.save()) status = { text: t('adminApp.questions.reorder.saved'), error: false };
   }
 
-  /** A toggle's action address: the list's own query followed by the action, so a submission, with or without JavaScript, lands on the list as it is filtered. */
-  const questionAction = $derived.by(() => {
-    const search = new URLSearchParams(page.url.search).toString();
-    return `?${search ? `${search}&` : ''}/setQuestionDraft`;
-  });
-
   /** The address of the list for `query`. */
   function hrefOf(query: QuestionListQuery): string {
     return listHref(page.url.pathname, serializeQuestionListQuery(query));
@@ -534,21 +522,18 @@ The project's question categories in stored order, each with its questions, thei
 
 {#snippet rowActions(question: AdminQuestionRow)}
   {@const notReady = isQuestionNotReady(question)}
-  <form method="POST" action={questionAction} use:enhance={submitQuestion(question.id)} class="contents">
-    <input type="hidden" name="id" value={question.id} />
-    <input type="hidden" name="draft" value={question.draft ? 'false' : 'true'} />
-    <Button
-      type="submit"
-      id="{question.id}-visibility"
-      color="secondary"
-      class="w-auto"
-      text={t(question.draft ? 'adminApp.questions.publish.question' : 'adminApp.questions.unpublish.question')}
-      icon={question.draft ? 'show' : 'hide'}
-      disabled={notReady}
-      disabledReasonId={notReady ? `${question.id}-readiness` : undefined}
-      aria-describedby="{question.id}-name"
-      data-testid="admin-questions-row-visibility" />
-  </form>
+  <Button
+    type="button"
+    onclick={() => toggleQuestion(question)}
+    id="{question.id}-visibility"
+    color="secondary"
+    class="w-auto"
+    text={t(question.draft ? 'adminApp.questions.publish.question' : 'adminApp.questions.unpublish.question')}
+    icon={question.draft ? 'show' : 'hide'}
+    disabled={notReady}
+    disabledReasonId={notReady ? `${question.id}-readiness` : undefined}
+    aria-describedby="{question.id}-name"
+    data-testid="admin-questions-row-visibility" />
   <Button
     type="button"
     color="warning"
@@ -826,6 +811,10 @@ The project's question categories in stored order, each with its questions, thei
           {/each}
         </div>
       {/if}
+
+      {#if reviewShown}
+        <AiDraftReview drafts={data.drafts} data-testid="admin-questions-drafts" />
+      {/if}
     {/if}
   </div>
 
@@ -956,7 +945,6 @@ The project's question categories in stored order, each with its questions, thei
   <!-- bind: keep — importDialog is a $state single ref; the toolbar's Import opens it imperatively -->
   <ImportDialog
     bind:this={importDialog}
-    {postAction}
     {locales}
     defaultLocale={locales[0]}
     onImported={handleImported}
@@ -965,7 +953,6 @@ The project's question categories in stored order, each with its questions, thei
   <!-- bind: keep — exportDialog is a $state single ref; the toolbar's Export opens it imperatively -->
   <ExportDialog
     bind:this={exportDialog}
-    {postAction}
     {locales}
     counts={{ categories: data.categories.length, questions: data.questions.length }}
     onExported={handleExported}

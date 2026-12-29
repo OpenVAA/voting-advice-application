@@ -25,6 +25,4 @@ export type NominationFieldsProps = {
   id: string;
   /** The start of the controls' `data-testid`s, each followed by a dash and the field. */
   testId: string;
-  /** Called after every choice. */
-  onChange?: () => void;
 };

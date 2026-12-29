@@ -41,6 +41,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
   import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { ENTITY_IMAGE_MAX_BYTES } from './entityImageLimit';
   import type { IdentityFieldDescriptor } from '#lib/contestant/utils/entityDescriptor.ts';
   import type { EntityProfileFieldsProps } from './EntityProfileFields.type';
 
@@ -163,6 +164,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
       label={t(`common.entityImage.${type}`)}
       info={descriptor.imageInfo ? t(descriptor.imageInfo) : undefined}
       value={image.value}
+      maxFilesize={ENTITY_IMAGE_MAX_BYTES}
       onChange={image.onChange}
       locked={image.locked}
       onShadedBg

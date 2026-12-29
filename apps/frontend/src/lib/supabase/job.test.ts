@@ -49,6 +49,12 @@ describe('createSupabaseJobClient — a credential without a session', () => {
     expect(lastOptions().global).toEqual({ headers: { Authorization: 'Bearer the-initiating-admin-token' } });
   });
 
+  it('adds the caller’s further headers, which cannot replace the credential', () => {
+    createSupabaseJobClient({ accessToken: 'token', headers: { 'x-extra': '1', Authorization: 'other' } });
+
+    expect(lastOptions().global).toEqual({ headers: { 'x-extra': '1', Authorization: 'Bearer token' } });
+  });
+
   it('configures NOTHING ELSE, so there is no adapter through which a session write could be attempted', () => {
     createSupabaseJobClient({ accessToken: 'the-initiating-admin-token' });
 

@@ -733,13 +733,13 @@ class AdminQuestionsClient extends SupabaseAdminClient {
   }
 
   /**
-   * Merge a patch into a question's `custom_data` through `merge_question_custom_data`, the function background jobs write through.
+   * Merge a patch into a question's stored `custom_data`, key by key, without naming the row's version.
    *
-   * @throws Error if the call fails.
+   * @throws Error if the question cannot be read or written.
    */
   async mergeQuestionCustomData(id: string, patch: Record<string, unknown>): Promise<void> {
-    const { error } = await this.client.rpc('merge_question_custom_data', { p_question_id: id, p_patch: patch });
-    if (error) throw new Error(`${STEP}: merging into the custom data of the question ${id} failed: ${error.message}`);
+    const { custom_data } = await this.questionRow(id);
+    await this.writeRow('questions', id, { custom_data: { ...custom_data, ...patch } });
   }
 }
 

@@ -124,6 +124,20 @@ Settings controlling which entities are shown in the app.
   - `organization`: Whether to hide parties that have not answered every opinion question posed to parties. Default: `false`.
 - `showAllNominations`: Whether to show the `/nominations` route on which all nominations in the app are shown. Default: `true`.
 
+### `answerSaving`
+
+Settings related to where the voter's answers are kept. Saved on the device, they are there when the voter comes back later, for anyone who uses the same browser. Otherwise they are kept only until the voter closes the tab. The menu always lets the voter switch between the two.
+
+- `prompt`: How the voter is asked whether to save their answers. A voter who has chosen is not asked again, but a choice not to save lasts only as long as the tab, so that the next person on a shared computer is asked. The options are:
+  - `beforeQuestions`: on a page of its own before the questions. This is the default.
+  - `popup`: in a popup over the question pages, which points at the menu and leaves the page usable.
+  - `never`: not at all.
+- `saveByDefault`: Whether the answers of a voter who has not chosen are saved on the device. Default: `false`.
+- `expireFrom`: What the days in `expireAfterDays` are counted from. The options are:
+  - `lastElection`: the last date of the project's elections. This is the default. If no election has a date, or the day of removal has passed, saved answers are removed 30 days after the voter's last change.
+  - `lastChange`: the voter's last change.
+- `expireAfterDays`: The number of days after which saved answers are removed. They are removed when the voter next opens the app on that device. `0` keeps them until the voter clears them. Default: `7`.
+
 ### `matching`
 
 Settings related to the matching algorithm.

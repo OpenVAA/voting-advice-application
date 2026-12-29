@@ -1,6 +1,7 @@
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { answerState } from './answerState.svelte';
+import { ANSWER_STORE_KEY, answerState } from './answerState.svelte';
+import { localStorageState } from '../utils/persistedState.svelte';
 import type { TrackingService } from '../app/tracking';
 import type { AnswerState } from './answerState.type';
 
@@ -34,7 +35,10 @@ describe('answerState', () => {
   function setup(): AnswerState {
     let store!: AnswerState;
     cleanup = $effect.root(() => {
-      store = answerState({ track: track as unknown as TrackingService['track'] });
+      store = answerState({
+        track: track as unknown as TrackingService['track'],
+        store: localStorageState(ANSWER_STORE_KEY, Object.freeze({}))
+      });
     });
     flushSync();
     return store;

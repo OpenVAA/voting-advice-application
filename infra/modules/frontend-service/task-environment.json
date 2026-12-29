@@ -75,7 +75,7 @@
       "name": "BODY_SIZE_LIMIT",
       "source": "value",
       "required": false,
-      "description": "The largest request body the server accepts, as bytes or with a K, M or G suffix; the Admin App's question import posts files of up to 5 MB as JSON, and its branding editor forms of up to about 10.25 MiB without language images, so 16M is the value to use. The server's default, 512K, refuses both. A branding save with many large language images can exceed the limit and is then refused. It is a ceiling for the Admin App's question import and export actions, its branding uploads and its two image uploads; a hook holds every other POST, PUT or PATCH to 512K, and refuses one sent without a Content-Length, with 413."
+      "description": "The largest request body the server accepts, as bytes or with a K, M or G suffix; the Admin App's question import posts files of up to 5 MB as JSON, and its branding editor forms of up to about 10.25 MiB without language images, so 16M is the value to use. The server's default, 512K, refuses both. A branding save with many large language images can exceed the limit and is then refused. It is a ceiling for the Commands marked `large`: the Admin App's imports and uploads of images and fonts, and the Contestant App's saves of answers and properties, which may carry an image. A hook holds every other POST, PUT or PATCH to 512K, and refuses one sent without a Content-Length, with 413."
     },
     {
       "name": "SHUTDOWN_TIMEOUT",
@@ -141,7 +141,14 @@
       "name": "CONNECTED_PROGRAMS",
       "source": "value",
       "required": false,
-      "description": "Set to true to serve the Admin App page on which an administrator allows another program to act for them, and to let the /api/ext endpoints accept such a program's token; it needs the OAuth server of the Supabase project. While it is not true, a program allowed earlier still reaches Supabase's own API: remove the programs before switching this off, and switch the OAuth server off too."
+      "description": "Set to true to serve the Admin App page on which an administrator allows another program to act for them, and to let the /api/ext endpoints accept such a program's token; it needs the OAuth server of the Supabase project. CONNECTED_PROGRAMS_SECRET must then be in the parameter store and its hash in the database."
+    },
+    {
+      "name": "CONNECTED_PROGRAMS_SECRET",
+      "source": "parameter",
+      "required": false,
+      "switched_on_by": "CONNECTED_PROGRAMS",
+      "description": "The secret with which the server proves to the database that a connected program's request comes through it; the database refuses every other request of a program. At least 32 random bytes; infra/scripts/bootstrap-deployment.sql stores its SHA-256 from the same variable."
     },
     {
       "name": "PUBLIC_IDENTITY_PROVIDER_TYPE",

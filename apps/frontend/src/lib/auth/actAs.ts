@@ -56,8 +56,8 @@ export function isActAs(
     (grant) =>
       grant.scope === 'entity' &&
       grant.role === 'editor' &&
-      grant.target_type === entityType &&
-      grant.target_id === entityId
+      grant.targetType === entityType &&
+      grant.targetId === entityId
   );
 }
 

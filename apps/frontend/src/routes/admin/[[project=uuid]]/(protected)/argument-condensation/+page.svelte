@@ -16,11 +16,9 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { enhance } from '$app/forms';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { ActionResult, SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -33,6 +31,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   const ctx = getAdminContext();
   const {
     t,
+    commands,
     jobs: { activeJobsByFeature }
   } = ctx;
 
@@ -68,6 +67,10 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   ] as const;
 
   let selectedQuestionIds = $state<Array<string>>([]);
+  /** The page's language when the tool supports it. */
+  const defaultLanguage = $derived(data.languages.includes(ctx.locale) ? ctx.locale : (data.languages[0] ?? ''));
+  /** The language to condense in. It is derived from the default alone, so a choice outlives a reload of `data`. */
+  let language = $derived(defaultLanguage);
 
   /** The first condition that keeps Generate disabled, as the sentence Generate is described by. */
   const blocker = $derived.by<TranslationKey | undefined>(() => {
@@ -102,34 +105,19 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
     }
   });
 
-  async function handleSubmit({ cancel }: Parameters<SubmitFunction>[0]) {
-    // Generate is disabled while a blocker holds; a submission by other means is cancelled the same way.
-    if (blocker) {
-      cancel();
-      return;
-    }
-
+  /** Run the job. The answer comes when it has ended; the job panel below shows how it goes. */
+  async function start(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    // Generate is disabled while a blocker holds; a submission by other means does nothing either.
+    if (blocker || loading) return;
     status = 'loading';
-
-    // The form will submit to the server action which will:
-    // 1. Create a job for tracking progress
-    // 2. Run the actual argument condensation
-    // 3. Update job progress and messages in real-time
-    return async ({ result, update: _update }: { result: ActionResult; update: () => Promise<void> }) => {
-      outcome = {};
-      if (result.type === 'error') {
-        status = 'error';
-      } else if (result.type === 'failure') {
-        // SvelteKit returns `failure` for `fail(...)`; treat as error UX-wise
-        status = 'error';
-      } else if (result.type === 'success') {
-        status = 'success';
-      } else if (result.type === 'redirect') {
-        // Shouldn't happen here, but log if it does
-        status = 'success';
-      }
-      // Don't call update() — prevents default form action behavior (page reload)
-    };
+    const result = await commands.condenseArguments({
+      electionId: selectedElectionId,
+      questionIds: selectedOption === 'selectedQuestions' ? selectedQuestionIds : [],
+      language
+    });
+    outcome = {};
+    status = result.type === 'success' ? 'success' : 'error';
   }
 </script>
 
@@ -138,16 +126,11 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
     <p>{t('adminApp.argumentCondensation.description')}</p>
   {/snippet}
 
-  <form
-    method="POST"
-    class="gap-lg grid w-full"
-    use:enhance={handleSubmit}
-    data-testid="admin-argument-condensation-form">
+  <form class="gap-lg grid w-full" onsubmit={start} data-testid="admin-argument-condensation-form">
     {#if !loading && !argumentCondensationJob}
       <FormField
         type="select"
         id="election-select"
-        name="electionId"
         label={t('adminApp.argumentCondensation.generate.selectElection')}
         bind:value={selectedElectionId}
         onchange={() => (selectedQuestionIds = [])}
@@ -180,7 +163,6 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
           <CheckboxGroup
             legend={t('adminApp.argumentCondensation.generate.selectedQuestions')}
             legendClass="sr-only"
-            name="questionIds"
             selectAll={{
               label:
                 selectedQuestionIds.length === availableQuestions.length
@@ -196,7 +178,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
       {/if}
 
       {#if data.languages.length > 0}
-        <LanguageSelector name="language" languages={data.languages} />
+        <LanguageSelector bind:selected={language} languages={data.languages} />
       {/if}
     {/if}
 

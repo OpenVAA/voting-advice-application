@@ -4,6 +4,47 @@
       "collapsedAriaInfo": "Tap to show all options",
       "listboxAriaLabel": "Select an option"
     },
+    "answerSaving": {
+      "ask": {
+        "content": "If you save them, you can continue later and come back to your results. Anyone who uses this browser can then see them.",
+        "dontSave": "Don’t save",
+        "heroEmoji": "💾",
+        "save": "Save on this device",
+        "sharedDevice": "On a shared computer, for example at school or in a library, choose “Don’t save”. Your answers are then removed when you close this tab.",
+        "title": "Save your answers on this device?"
+      },
+      "changeLater": "You can change your choice in the menu.",
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "Saved answers are removed the next time the application is opened in this browser after 1 day without a change to them.",
+              "days=*": "Saved answers are removed the next time the application is opened in this browser after {days} days without a change to them."
+            }
+          }
+        ],
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "Saved answers are removed the next time the application is opened in this browser on {formattedDate} or later."
+            }
+          }
+        ]
+      },
+      "menu": {
+        "start": "Save answers on this device"
+      },
+      "popup": {
+        "notSaved": "If you save them, you can continue later and come back to your results. Until you choose, they are kept only until you close this tab. Don’t save them on a shared computer.",
+        "saved": "They are saved here now, so you can continue later and come back to your results. Don’t save them on a shared computer."
+      }
+    },
     "constituencySelector": {
       "selectPrompt": "Select {constituencyGroup}"
     },
@@ -24,6 +65,8 @@
         "invalidFile": "The file is invalid.",
         "invalidNumber": "The number is not valid.",
         "invalidUrl": "The URL is not valid.",
+        "numberTooLarge": "The largest number allowed is {max}.",
+        "numberTooSmall": "The smallest number allowed is {min}.",
         "oversizeFile": "The file is too large. The maximum size is {maxFilesize} MB."
       },
       "errorWithLabel": "{label}: {error}",
@@ -37,15 +80,20 @@
       "noColor": "No colour",
       "noImage": "No image",
       "noneSelected": "None selected",
+      "numberMax": "Enter a number of at most {max}.",
+      "numberMin": "Enter a number of at least {min}.",
+      "numberRange": "Enter a number from {min} to {max}.",
       "optionAdded": "{option} added. {selection}",
       "optionMoved": "{option} moved to position {position} of {count}",
       "optionRemoved": "{option} removed. {selection}",
       "removeOptionInField": "Deselect {option}, {position}, {field}",
       "requiredLocaleInfo": "Required language: {language}. The other languages are optional.",
       "selectAnother": "Select another",
+      "selectAtMost": "Select at most {max}.",
       "selectFirst": "Select first",
       "selectOne": "Select",
       "selectedOptions": "Selected: {options}",
+      "selectionLimitReached": "You can select at most {max}. Remove one to select another.",
       "showTranslations": "Translations"
     },
     "matchScore": {

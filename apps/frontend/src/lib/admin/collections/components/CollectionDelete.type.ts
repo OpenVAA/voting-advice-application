@@ -6,6 +6,10 @@ export type CollectionDeleteProps = {
    */
   collection: AdminCollection;
   /**
+   * The row.
+   */
+  id: string;
+  /**
    * The row's name, which a grave delete asks for.
    */
   rowName: string;

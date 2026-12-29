@@ -200,6 +200,26 @@ describe('the settings', () => {
     );
   });
 
+  it.each([
+    ['a retired setting', { retired: { enabled: true } }, undefined],
+    ['a setting with a retired member', { footer: { showCredit: true, retired: true } }, undefined],
+    [
+      'an invalid member',
+      { matching: { minimumAnswers: 3, questionWeights: [{ weight: 2 }, { weight: 3 }] } },
+      { path: ['matching'], value: { minimumAnswers: 3 } }
+    ]
+  ])('leave out %s, which the source’s app ignores, and copy the rest', async (_, ignored, kept) => {
+    const source = projectWriter({ settings: { ...ignored, header: { showHelp: true } } });
+    const target = projectWriter({});
+    const [{ outcome }] = await copy(source, target, 'settings');
+    expect(outcome).toMatchObject({ type: 'copied', references: 0 });
+    const changes = [...(kept ? [kept] : []), { path: ['header'], value: { showHelp: true } }];
+    expect(target.saveAppSettings).toHaveBeenCalledExactlyOnceWith(
+      changes.map(({ path }) => ({ path })),
+      changes
+    );
+  });
+
   it('name the contestant limit when it refuses them', async () => {
     const target = projectWriter({});
     target.saveAppSettings.mockResolvedValue({ type: 'contestant-limit' } as never);

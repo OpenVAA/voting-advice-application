@@ -153,11 +153,13 @@
         "mailSend": "Joukkoviesti lähetetty"
       },
       "actor": "tekijä {actor}",
+      "actorThroughProgram": "tekijä {actor}, ohjelman {program} kautta",
       "changedFields": "Muutettu: {fields}",
       "fields": {
         "image": "Kuva"
       },
-      "unknownActor": "tekijä ylläpitäjä"
+      "unknownActor": "tekijä ylläpitäjä",
+      "unknownActorThroughProgram": "tekijä ylläpitäjä, ohjelman {program} kautta"
     },
     "intro": "Etsi ehdokas tai puolue, katso heidän tilinsä tila ja auta heitä kirjautumaan.",
     "invitation": {

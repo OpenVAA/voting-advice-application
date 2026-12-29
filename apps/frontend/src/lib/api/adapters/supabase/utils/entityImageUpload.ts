@@ -1,9 +1,10 @@
 import { log, STORED_IMAGE_CACHE_CONTROL } from '@openvaa/app-shared';
 import { z } from 'zod';
-import { StorageFullError } from '#lib/api/base/storageFullError.ts';
+import { StorageFullError } from './storageFullError';
 import { storageIsFull } from './storageIsFull';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { EntityCollection } from '#lib/api/base/adminWriter/collections.type.ts';
 
 /**
  * The file extensions an entity's upload may end up carrying in its Storage object path.
@@ -15,9 +16,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * Deriving the extension from a fixed set makes the produced path a member of a small, known language regardless of what was uploaded.
  */
 export const ALLOWED_IMAGE_EXTENSIONS: ReadonlySet<string> = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif']);
-
-/** The tables of the entities. A table's name is also the folder segment of its entities' uploads. */
-export type EntityTable = 'organizations' | 'candidates' | 'factions' | 'alliances';
 
 /**
  * Upload one file supplied for an entity to the `public-assets` bucket and return the object path it was stored at.
@@ -40,7 +38,7 @@ export async function uploadEntityImage({
 }: {
   client: SupabaseClient<Database>;
   projectId: string;
-  table: EntityTable;
+  table: EntityCollection;
   id: string;
   file: File;
 }): Promise<string> {

@@ -22,6 +22,7 @@
       "discard": "Hylkää",
       "approved": "Tekstit hyväksyttiin ja ne on nyt julkaistu.",
       "discarded": "Luonnokset hylättiin.",
+      "changed": "Luonnokset muuttuivat sen jälkeen, kun avasit sivun. Lue nykyiset luonnokset ja päätä uudelleen.",
       "failed": "Muutosta ei voitu tallentaa. Yritä uudelleen.",
       "generated": "Luotu {time} mallilla {model}",
       "kind": {

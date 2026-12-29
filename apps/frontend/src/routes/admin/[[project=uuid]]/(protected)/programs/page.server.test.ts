@@ -1,16 +1,14 @@
 import { log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { actions, load } from './+page.server';
+import { load } from './+page.server';
 
-const { env, oauth } = vi.hoisted(() => ({
+const { env, oauth, rpc } = vi.hoisted(() => ({
+  rpc: vi.fn(),
   env: {} as Record<string, string | undefined>,
   oauth: {
     getAuthorizationDetails: vi.fn(),
-    approveAuthorization: vi.fn(),
-    denyAuthorization: vi.fn(),
-    listGrants: vi.fn(),
-    revokeGrant: vi.fn()
+    listGrants: vi.fn()
   }
 }));
 vi.mock('#lib/server/privateEnv.ts', () => ({ env }));
@@ -18,6 +16,12 @@ vi.mock('#lib/server/privateEnv.ts', () => ({ env }));
 const ADMIN_GRANT = { scope: 'project', role: 'admin', scope_id: 'p-1' };
 const REQUEST_URL = 'https://admin.example.com/admin/programs?authorization_id=abc';
 const LIST_URL = 'https://admin.example.com/admin/programs';
+const NOTHING = { request: null, choice: null, programs: null };
+/** The answer of `list_program_projects`. */
+const PROJECTS = [
+  { id: 'p-1', name: 'First', programs_on: true, can_change: true, allow_again: false },
+  { id: 'p-2', name: 'Second', programs_on: false, can_change: true, allow_again: false }
+];
 const BACK = 'https://program.example.com/callback?code=1';
 
 /** What the protected layout's load answers an administrator who must pass no gate. */
@@ -25,20 +29,17 @@ const ADMITTED = { admitted: true, gate: null } as object;
 
 function event(
   url = REQUEST_URL,
-  { grants = [ADMIN_GRANT] as Array<object> | null, form = {}, parent = async () => ADMITTED } = {}
+  { grants = [ADMIN_GRANT] as Array<object> | null, parent = async () => ADMITTED } = {}
 ) {
   const payload = Buffer.from(JSON.stringify({ grants })).toString('base64url');
-  const body = new FormData();
-  for (const [name, value] of Object.entries(form)) body.set(name, value as string);
   return {
     url: new URL(url),
     locals: {
       currentLocale: 'en',
-      supabase: { auth: { oauth } },
+      supabase: { auth: { oauth }, rpc },
       safeGetSession: async () => ({ session: grants && { access_token: `h.${payload}.s` } })
     },
     parent,
-    request: { formData: async () => body },
     setHeaders: vi.fn()
   } as never;
 }
@@ -55,14 +56,21 @@ function framingOf(opened: ReturnType<typeof event>): unknown {
   return setHeaders.mock.calls[0]?.[0]?.['x-frame-options'];
 }
 
+/** Answer the database's functions, each with success unless `answers` says otherwise. */
+function answerRpcs(answers: Record<string, unknown>): void {
+  const all: Record<string, unknown> = { list_program_projects: { data: PROJECTS, error: null }, ...answers };
+  rpc.mockImplementation(async (name: string) => all[name] ?? { data: null, error: null });
+}
+
 function expectAuthNotAsked(): void {
-  for (const call of Object.values(oauth)) expect(call).not.toHaveBeenCalled();
+  for (const call of [...Object.values(oauth), rpc]) expect(call).not.toHaveBeenCalled();
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(log, 'error').mockImplementation(() => undefined);
   env.CONNECTED_PROGRAMS = 'true';
+  answerRpcs({});
   oauth.getAuthorizationDetails.mockResolvedValue({
     data: {
       authorization_id: 'abc',
@@ -74,13 +82,11 @@ beforeEach(() => {
 });
 
 describe('who may open the page', () => {
-  it.each([undefined, '', 'false', '1'])('is absent, its actions included, with the switch at %s', async (value) => {
+  it.each([undefined, '', 'false', '1'])('is absent with the switch at %s', async (value) => {
     env.CONNECTED_PROGRAMS = value;
-    for (const run of [load, ...Object.values(actions)]) {
-      const opened = event();
-      await expect(run(opened)).rejects.toMatchObject({ status: 404 });
-      expect(framingOf(opened)).toBe('DENY');
-    }
+    const opened = event();
+    await expect(load(opened)).rejects.toMatchObject({ status: 404 });
+    expect(framingOf(opened)).toBe('DENY');
     expectAuthNotAsked();
   });
 
@@ -100,53 +106,33 @@ describe('who may open the page', () => {
     ['who must pass a gate first', { admitted: true, gate: 'setPassword' }]
   ])('shows nothing to a user %s, and asks Auth nothing', async (_who, layout) => {
     for (const url of [REQUEST_URL, LIST_URL])
-      expect(await load(event(url, { parent: async () => layout }))).toEqual({ request: null, programs: null });
-    expectAuthNotAsked();
-  });
-
-  it('takes no action from a visitor with no session', async () => {
-    for (const action of Object.values(actions)) {
-      const opened = event(REQUEST_URL, { grants: null });
-      await expect(action(opened)).rejects.toMatchObject({ status: 403 });
-      expect(framingOf(opened)).toBe('DENY');
-    }
-    expectAuthNotAsked();
-  });
-
-  it('takes no action from a user with no administrator grant', async () => {
-    const grants = [{ scope: 'candidate', role: 'editor', scope_id: 'x' }];
-    for (const action of Object.values(actions)) {
-      const opened = event(REQUEST_URL, { grants, form: { id: 'c-1' } });
-      await expect(action(opened)).rejects.toMatchObject({ status: 403 });
-      expect(framingOf(opened)).toBe('DENY');
-    }
+      expect(await load(event(url, { parent: async () => layout }))).toEqual(NOTHING);
     expectAuthNotAsked();
   });
 });
 
 describe('a program’s request', () => {
-  it('is shown and not answered by opening the page, which no other site may frame', async () => {
+  it('is shown by opening the page, which no other site may frame', async () => {
     const opened = event();
     expect(await load(opened)).toMatchObject({
-      request: { type: 'request', program: { name: 'Helper' }, returnsTo: 'program.example.com' }
+      request: { type: 'request', program: { name: 'Helper' }, returnsTo: 'program.example.com' },
+      choice: { type: 'projects', projects: PROJECTS }
     });
     expect((opened as { setHeaders: unknown }).setHeaders).toHaveBeenCalledWith({
       'content-security-policy': "frame-ancestors 'none'",
       'x-frame-options': 'DENY'
     });
-    expect(oauth.approveAuthorization).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['allow', oauth.approveAuthorization, oauth.denyAuthorization],
-    ['deny', oauth.denyAuthorization, oauth.approveAuthorization]
-  ] as const)('%s takes that answer back to the program', async (name, called, other) => {
-    called.mockResolvedValue({ data: { redirect_url: BACK }, error: null });
-    const opened = event();
-    await expect(actions[name](opened)).rejects.toMatchObject({ status: 303, location: BACK });
-    expect(framingOf(opened)).toBe('DENY');
-    expect(called).toHaveBeenCalledWith('abc', { skipBrowserRedirect: true });
-    expect(other).not.toHaveBeenCalled();
+  it('offers no project to a user whose access is to the whole deployment', async () => {
+    const grants = [ADMIN_GRANT, { scope: 'global', role: 'admin' }];
+    expect(await load(event(REQUEST_URL, { grants }))).toMatchObject({ choice: { type: 'tooWide' } });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('is said to be unreadable when the user’s projects are', async () => {
+    answerRpcs({ list_program_projects: { data: null, error: { code: 'XX000' } } });
+    expect(await load(event())).toMatchObject({ request: { type: 'failed' }, choice: null });
   });
 
   it('leads straight back when the user allowed the program earlier', async () => {
@@ -159,43 +145,43 @@ describe('a program’s request', () => {
   it.each([400, 404])('is gone when Auth answers %s', async (status) => {
     oauth.getAuthorizationDetails.mockResolvedValue({ data: null, error: authError(status) });
     expect(await load(event())).toMatchObject({ request: { type: 'gone' } });
-    oauth.approveAuthorization.mockResolvedValue({ data: null, error: authError(status) });
-    expect(await actions.allow(event())).toMatchObject({ status: 410 });
     expect(log.error).not.toHaveBeenCalled();
   });
 
   it('is said to have failed, and the failure logged, when Auth answers anything else', async () => {
     oauth.getAuthorizationDetails.mockResolvedValue({ data: null, error: authError(503) });
     expect(await load(event())).toMatchObject({ request: { type: 'failed' } });
-    oauth.denyAuthorization.mockResolvedValue({ data: null, error: authError(500) });
-    const opened = event();
-    expect(await actions.deny(opened)).toMatchObject({ status: 503, data: { answered: false } });
-    // The load that follows the answer sets the headers.
-    expect(framingOf(opened)).toBeUndefined();
-    expect(log.error).toHaveBeenCalledTimes(2);
+    expect(log.error).toHaveBeenCalledTimes(1);
   });
 
   it('is gone, and Auth is asked nothing, when its id could change the path of the call', async () => {
     const url = `${LIST_URL}?authorization_id=../../user`;
-    expect(await load(event(url))).toEqual({ request: { type: 'gone' }, programs: null });
-    expect(await actions.allow(event(url))).toMatchObject({ status: 410 });
-    expect(await actions.deny(event(url))).toMatchObject({ status: 410 });
+    expect(await load(event(url))).toEqual({ ...NOTHING, request: { type: 'gone' } });
     expectAuthNotAsked();
   });
 });
 
 describe('the programs allowed so far', () => {
-  it('are listed, or said to be unreadable', async () => {
-    oauth.listGrants.mockResolvedValue({ data: [{ client: { id: 'c-1', name: 'Helper' } }], error: null });
-    expect(await load(event(LIST_URL))).toMatchObject({ request: null, programs: [{ id: 'c-1', name: 'Helper' }] });
+  it('are listed with what each may do, or said to be unreadable', async () => {
+    const clients = [
+      { id: 'c-1', name: 'Helper' },
+      { id: 'c-2', name: 'Other' }
+    ];
+    oauth.listGrants.mockResolvedValue({ data: clients.map((client) => ({ client })), error: null });
+    const projects = [{ id: 'p-1', name: 'First', programs_on: true }];
+    const choices = [{ client_id: 'c-1', name: 'Helper', can_change: true, allow_again: true, projects }];
+    answerRpcs({ list_allowed_programs: { data: choices, error: null } });
+    expect(await load(event(LIST_URL))).toEqual({
+      ...NOTHING,
+      programs: [
+        { ...clients[0], access: { projects, canChange: true, allowAgain: true } },
+        { ...clients[1], access: null }
+      ]
+    });
+    answerRpcs({ list_allowed_programs: { data: null, error: { code: 'XX000' } } });
+    expect(await load(event(LIST_URL))).toMatchObject({ programs: null });
+    answerRpcs({ list_allowed_programs: { data: [], error: null } });
     oauth.listGrants.mockResolvedValue({ data: null, error: new Error('down') });
     expect(await load(event(LIST_URL))).toMatchObject({ programs: null });
-  });
-
-  it('are removed one at a time', async () => {
-    oauth.revokeGrant.mockResolvedValue({ data: {}, error: null });
-    expect(await actions.remove(event(LIST_URL, { form: { id: 'c-1' } }))).toEqual({ removed: true });
-    expect(oauth.revokeGrant).toHaveBeenCalledWith({ clientId: 'c-1' });
-    expect(await actions.remove(event(LIST_URL))).toMatchObject({ status: 400 });
   });
 });

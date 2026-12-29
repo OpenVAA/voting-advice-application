@@ -18,7 +18,7 @@
 import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { NOMINATION_SHAPE, QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, tick, unmount } from 'svelte';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROUTE } from '#lib/routes/index.ts';
 import { load } from './+page';
 import type { ElectionData } from '@openvaa/data';
@@ -156,6 +156,14 @@ vi.mock('#lib/contexts/auth/index.ts', () => ({
 
 vi.mock('#lib/contexts/utils/prepareDataWriter.ts', () => ({ prepareDataWriter: () => writer }));
 
+vi.mock('#lib/commands/commandCallers.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  serverTransport: () => async (name: string, payload: unknown) => {
+    const { testContestantAppTransport } = await import('#lib/testing/contestantAppCommands.testUtils.ts');
+    return testContestantAppTransport(() => writer)(name, payload);
+  }
+}));
+
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: false })
 }));
@@ -198,6 +206,9 @@ const SUBMIT = '[data-testid="contestant-nomination-submit"]';
 let pageData = $state.raw<Record<string, unknown>>({});
 
 let teardown: Array<() => void> = [];
+
+// The transport's module is loaded before a press, which keeps its import out of the time `vi.waitFor` allows.
+beforeAll(async () => void (await import('#lib/testing/contestantAppCommands.testUtils.ts')));
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -281,13 +292,17 @@ function one<TElement extends HTMLElement = HTMLElement>(root: ParentNode, selec
   return found[0];
 }
 
-/** Let what a press started run to its end. */
-async function afterPress(): Promise<void> {
-  for (let turn = 0; turn < 10; turn++) {
-    await tick();
-    await Promise.resolve();
+/**
+ * Wait until what a press started has come to its outcome, and one turn more, in which a second navigation would show.
+ * @param outcome - Throws until the outcome is there.
+ */
+async function afterPress(outcome: () => void): Promise<void> {
+  await vi.waitFor(() => {
     flushSync();
-  }
+    outcome();
+  });
+  await tick();
+  flushSync();
 }
 
 /** The page mounted under its layouts, and the function that replaces every load's data in place without flushing. */
@@ -337,7 +352,7 @@ describe('after a save that gave the entity its first nomination', () => {
     refreshAll.mockImplementation(async () => replaceWith(next));
 
     one<HTMLButtonElement>(root, SUBMIT).click();
-    await afterPress();
+    await afterPress(() => expect(goto).toHaveBeenCalled());
 
     expect(writer.setEntityNominations).toHaveBeenCalledTimes(1);
     expect(refreshAll).toHaveBeenCalledTimes(1);
@@ -369,7 +384,7 @@ describe('after a save that gave the entity its first nomination', () => {
     teardown.push(() => observer.disconnect());
 
     one<HTMLButtonElement>(root, SUBMIT).click();
-    await afterPress();
+    await afterPress(() => expect(goto).toHaveBeenCalled());
 
     expect(goto).toHaveBeenCalledTimes(1);
     expect(one(root, LIST)).toBe(list);
@@ -384,7 +399,7 @@ describe('after a save that gave the entity its first nomination', () => {
     const { root } = await render([]);
 
     one<HTMLButtonElement>(root, SUBMIT).click();
-    await afterPress();
+    await afterPress(() => expect(goto).toHaveBeenCalled());
 
     expect(writer.setEntityNominations).toHaveBeenCalledTimes(1);
     expect(refreshAll).toHaveBeenCalledTimes(1);
@@ -407,7 +422,7 @@ describe('after a save that was not stored', () => {
     refreshAll.mockImplementation(async () => replaceWith(next));
 
     one<HTMLButtonElement>(root, SUBMIT).click();
-    await afterPress();
+    await afterPress(() => expect(one(root, MESSAGE).getAttribute('data-outcome')).toBe('hasCandidates'));
 
     expect(goto).not.toHaveBeenCalled();
     expect(one(root, MESSAGE).getAttribute('data-outcome')).toBe('hasCandidates');

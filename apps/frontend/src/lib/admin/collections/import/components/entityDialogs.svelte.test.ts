@@ -7,10 +7,11 @@ import { ENTITY_TRANSFER } from '#lib/admin/entities/entityTransfer.ts';
 import { PROJECT_TRANSFER } from '#lib/admin/project/projectTransfer.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 import { readXlsxRows } from '../xlsx';
+import type { FakeCommandRun } from '#lib/testing/fakeCommands.testUtils.ts';
 import type { TransferDescription } from '../importDescription.type';
 import type { ExportedReply, ImportPlan } from '../importPlan.type';
-import type { ImportPostAction } from '../importSession.svelte';
 import type * as WriteExportFile from '../writeExportFile';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -18,6 +19,10 @@ function t(key: string, params?: Record<string, unknown>): string {
 }
 
 const downloadBlob = vi.hoisted(() => vi.fn());
+const runCommand = vi.fn<FakeCommandRun>();
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({ t, locale: 'en', commands: fakeAdminCommands(runCommand) })
+}));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ t, locale: 'en', track: vi.fn() }) }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
 vi.mock('../writeExportFile', async (importOriginal) => ({
@@ -38,26 +43,26 @@ afterEach(() => {
   component = undefined;
   document.body.replaceChildren();
   downloadBlob.mockReset();
+  runCommand.mockReset();
 });
 
 async function openExport(description: TransferDescription, reply: Partial<ExportedReply> = {}) {
-  const post = vi.fn<ImportPostAction>(async () => ({
+  runCommand.mockImplementation(async () => ({
     type: 'success',
     status: 200,
-    data: { type: 'exported', document: { candidates: [] }, imageCount: 0, projectName: 'P', ...reply },
-    location: ''
+    data: { type: 'exported', document: { candidates: [] }, imageCount: 0, projectName: 'P', ...reply }
   }));
   const dialog = mount(ExportDialog, {
     target: document.body,
-    props: { description, postAction: post, locales: ['en'], counts: {} }
+    props: { description, locales: ['en'], counts: {} }
   });
   component = dialog;
   flushSync();
   dialog.openModal();
-  await vi.waitFor(() => expect(post).toHaveBeenCalled());
+  await vi.waitFor(() => expect(runCommand).toHaveBeenCalled());
   await tick();
   flushSync();
-  return post;
+  return runCommand;
 }
 
 const TWO_CANDIDATES = {
@@ -77,7 +82,7 @@ function checkbox(label: string): HTMLInputElement {
 }
 
 function optionsOf(post: Awaited<ReturnType<typeof openExport>>): Array<string> {
-  return JSON.parse(post.mock.calls.at(-1)![1].options);
+  return (post.mock.calls.at(-1)![1] as { options: Array<string> }).options;
 }
 
 const O = 'adminApp.entities.transfer.options';

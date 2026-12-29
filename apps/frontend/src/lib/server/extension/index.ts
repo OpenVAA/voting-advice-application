@@ -20,6 +20,7 @@ export {
   type DeleteAccountInvitationOutcome,
   type DeleteInvitationOutcome,
   type DeleteProjectOutcome,
+  type EntityImportResult,
   type InviteAccountAdminOutcome,
   type InviteProjectMemberOutcome,
   listCallerProjects,
@@ -60,8 +61,33 @@ export {
   type SuspendAccountOutcome,
   type UserProjectsOutcome
 } from '#lib/api/adminWriter.ts';
-/** Whom a request with a bearer token acts for: the caller of an endpoint that another program calls. */
-export { type BearerCaller, readBearerCaller } from '#lib/api/bearerCaller.ts';
+/** Whom a request with a bearer token acts for: the caller of an endpoint that another program calls, with what previewing a change and making it answer. */
+export {
+  type ApplyPreviewOutcome,
+  type BearerCaller,
+  type PreviewOutcome,
+  readBearerCaller
+} from '#lib/api/bearerCaller.ts';
+/** The answer to a caller {@link readBearerCaller} does not accept, which tells a program where to learn how to sign in. */
+export { unauthorized } from './unauthorized';
+/** The Commands of the Admin App that a program may be given as tools, which {@link BearerCaller} runs by name, and those of them it previews. */
+export {
+  type CommandForProgram,
+  listCommandsForPrograms,
+  PREVIEWED_COMMANDS
+} from '#lib/server/commands/admin/index.ts';
+/** The structured logger. A record holds no person's data and no token. */
+export { log } from '@openvaa/app-shared';
+/** What the project's settings are, the values of one group, and what is said of a change of them before it is made. */
+export {
+  describeSettings,
+  previewSettingsAdvice,
+  readSettings,
+  type SettingDescription,
+  type SettingsAdvice,
+  type SettingsGroupDescription,
+  type SettingsReadOutcome
+} from '#lib/server/admin/settingsReading.ts';
 /** The locales of a project other than the request's. */
 export { readProjectLocales } from '#lib/server/i18n/readProjectLocales.ts';
 /** The write of a project's offered locales that this server's next request already reads. */
@@ -79,6 +105,7 @@ export {
   exportProject,
   importProject,
   previewProjectImport,
+  projectContentSchema,
   type ProjectExportOptions,
   type ProjectExportOutcome,
   type ProjectImportNotice,
@@ -87,6 +114,10 @@ export {
   type ProjectImportPreviewOutcome,
   type ProjectImportPreviewRow
 } from '#lib/server/admin/projectContent.ts';
+/** The members that name the format of the document {@link exportProject} writes and {@link importProject} takes. */
+export { PROJECT_CONTENT_HEADER } from '#lib/server/admin/projectReader.ts';
+/** An answered question that an import would change, with what a person is warned of before it. */
+export type { AnsweredQuestionChange } from '#lib/server/admin/answeredQuestions.ts';
 /** The copy of parts of one project into another by a writer of each. */
 export {
   copyProject,

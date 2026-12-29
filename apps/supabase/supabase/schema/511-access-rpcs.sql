@@ -8,6 +8,7 @@
 --
 -- Depends on:
 -- - 100-tenancy.sql (public.projects)
+-- - 115-connected-programs.sql (private.within_program_reach)
 -- - 102-entities.sql (the four entity tables)
 -- - 300-auth-tables.sql (public.grants)
 -- - 301-auth-functions.sql (public.user_can, public.grant_role_permissions, private.grant_reaches_project, private.entity_project_id)
@@ -24,6 +25,8 @@
 -- `role` is the widest reaching grant as `{ "scope", "role" }`: global before account before project before entity, and within a scope `admin` before `editor`.
 --
 -- `permissions` is the set of verbs `user_can('project', <project>, <verb>)` answers true for, in the enum's order, and 89-user-projects.test.sql pins it equal to that answer for every fixture identity. It is computed as user_can decides: a global, account or project grant contributes its whole matrix row, and an entity grant contributes `project.read_structure` alone, and only when its own row holds that verb (user_can's project-read branch). A project reached only by grants that contribute nothing is listed with `[]`.
+--
+-- A connected program's token is answered the chosen projects alone (private.within_program_reach).
 --
 -- SECURITY DEFINER because public.grants is revoked from every API role and the reach hops read public.projects and the entity tables, which the caller's own row-level security would filter. It reads the table, keyed on (SELECT auth.uid()), never the token's `grants` claim. `authenticated` alone holds EXECUTE: anon and the service role have no caller.
 --------------------------------------------------------------------------------
@@ -42,6 +45,7 @@ SET
     JOIN public.projects p
       ON private.grant_reaches_project(g.scope, g.target_type, g.target_id, p.id)
     WHERE g.user_id = (SELECT auth.uid())
+      AND private.within_program_reach(p.id)
   ),
   widest AS (
     SELECT DISTINCT ON (r.project_id) r.project_id, r.scope, r.role

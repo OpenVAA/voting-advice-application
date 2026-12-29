@@ -1,25 +1,38 @@
 {
   "adminApp.programs": {
     "list": {
+      "allowAgain": "Kann net an Ärem Numm handelen, well Dir en ouni d’Umeldung an zwee Schrëtt erlaabt hutt. Wann Dir de Programm nees benotze wëllt, huelt en ewech a verbannt en nei.",
+      "canChange": "Däerf liesen an änneren: {projects}",
+      "canRead": "Däerf liesen: {projects}",
       "empty": "Kee Programm däerf an Ärem Numm handelen.",
       "failed": "D’Programmer konnten net gelies ginn. Probéiert et méi spéit nach eng Kéier.",
-      "intro": "Dës Programmer däerfen an Ärem Numm handelen. Jiddwer vun hinne kann alles gesinn an änneren, wat Dir an der Administratiouns-Applikatioun kënnt, an alle Projeten.",
+      "intro": "Dës Programmer däerfen an Ärem Numm handelen, all Programm an de Projeten, déi Dir dofir gewielt hutt. Wann Dir ännere wëllt, wat e Programm däerf maachen, huelt en ewech a verbannt en nei.",
+      "noAccess": "Kënnt u kee Projet. Wann Dir de Programm nees benotze wëllt, huelt en ewech a verbannt en nei.",
       "remove": "{name} ewechhuelen",
       "removeConfirm": "{name} aus Äre verbonnene Programmer ewechhuelen?",
       "removeConfirmLabel": "Ewechhuelen",
       "removeFailed": "De Programm konnt net ewechgeholl ginn. Probéiert et nach eng Kéier.",
-      "removed": "De Programm gouf ewechgeholl. Den Zougang, deen e schonn huet, ka bis zu enger Stonn daueren.",
+      "removed": "De Programm gouf ewechgeholl. En huet keen Zougang méi zu Äre Projeten.",
       "title": "Verbonne Programmer"
     },
     "request": {
-      "access": "E kann alles gesinn an änneren, wat Dir an der Administratiouns-Applikatioun kënnt, an alle Projeten, bis Dir en aus Äre verbonnene Programmer ewechhuelt. Den Zougang, deen en dann schonn huet, kann nach bis zu enger Stonn daueren.",
+      "access": "Wat de Programm liest, geet un de Service hannert dem Programm. Dat gëllt och fir d’Nimm an d’Äntwerte vun de Kandidaten. De Programm gesäit och Är E-Mail-Adress. Wann e Projeten änneren däerf, kann e Walen, Froen, Kandidaten an Nominatiounen derbäisetzen an änneren, an Astellungen änneren, wéi d’Sproochen, de Matching, d’Resultater an d’Startsäit. Äntwerten, déi schonn op Meenungsfroe gi goufen, kann en net änneren. Dir kënnt en zu all Moment aus Äre verbonnene Programmer ewechhuelen.",
       "allow": "Erlaben",
+      "answered": "Är Äntwert gouf geschéckt. Dir kënnt an de Programm zréckgoen.",
       "caution": "Erlaabt et nëmmen, wann Dir dat selwer an engem Programm ugefaangen hutt, deem Dir vertraut. De Programm huet säin Numm selwer gewielt.",
+      "change": "Liesen an änneren",
       "deny": "Net erlaben",
       "failed": "Är Äntwert konnt net geschéckt ginn. Probéiert et nach eng Kéier.",
       "gone": "D’Ufro ass ofgelaf oder gouf scho beäntwert. Fänkt nei un an deem Programm, deen Dir verbanne wëllt.",
+      "mode": "Wat en däerf maachen",
+      "closed": "Verbonne Programmer sinn net ageschalt an: {projects}.",
+      "noProjects": "Dir hutt kee Projet, deem säin Inhalt e Programm benotze kéint.",
+      "projects": "Projeten, déi e benotzen däerf",
+      "projectsMissing": "Wielt op d’mannst ee Projet.",
+      "read": "Nëmme liesen",
       "returnsTo": "Är Äntwert gëtt un {address} geschéckt.",
       "title": "Däerf {name} an Ärem Numm handelen?",
+      "tooWide": "Dir hutt Zougang zu alle Projeten an dësem Service a kënnt dowéinst kee Programm verbannen. Mellt Iech mat engem Kont un, deen nëmmen déi Projeten administréiert, déi de Programm brauch.",
       "unreadable": "D’Ufro konnt net gelies ginn. Luet d’Säit nei, fir et nach eng Kéier ze probéieren."
     }
   }

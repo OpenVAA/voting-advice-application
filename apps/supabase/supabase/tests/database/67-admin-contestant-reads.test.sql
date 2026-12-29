@@ -16,7 +16,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (121);
+  plan (122);
 
 SELECT
   create_test_data ();
@@ -1335,7 +1335,8 @@ INSERT INTO
     actor_id,
     entity_type,
     entity_id,
-    action
+    action,
+    program_name
   )
 VALUES
   (
@@ -1343,7 +1344,8 @@ VALUES
     test_user_id ('super_admin'),
     'candidate',
     pg_temp.tid ('cand_idp'),
-    'link.copy'
+    'link.copy',
+    'Helper'
   );
 
 SELECT
@@ -1393,6 +1395,27 @@ SELECT
     ),
     'super_admin@test.com',
     'ADMIN-READS: it is to a global admin'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_object_agg(h ->> 'action', h -> 'program_name')
+      FROM
+        jsonb_array_elements(
+          public.admin_contestant_account (
+            test_id ('project_a'),
+            'candidate',
+            pg_temp.tid ('cand_idp'),
+            NULL,
+            10,
+            test_user_id ('admin_a')
+          ) -> 'history'
+        ) h
+    ),
+    '{"link.copy": "Helper", "identifier.reveal": null}'::jsonb,
+    'ADMIN-READS: the history names the connected program that acted, and none where the admin did'
   );
 
 SELECT
@@ -2041,7 +2064,9 @@ SELECT
           entity_id = pg_temp.tid ('cand_d')
       ),
       'actor_email',
-      'admin_a@test.com'
+      'admin_a@test.com',
+      'program_name',
+      NULL
     ),
     'ADMIN-READS: the recorded change is the newest history row with its field names'
   );

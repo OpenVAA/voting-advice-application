@@ -134,7 +134,10 @@ A record whose `attributes.clientBuild` differs from `attributes.build` comes fr
 
 ```sql
 select
-  coalesce(p.name, 'no project (the deployment''s own mails)') as project,
+  coalesce(
+    p.name,
+    'no project (the deployment''s own mails)'
+  ) as project,
   sum(c.sent) as sent,
   sum(c.failed) as failed
 from

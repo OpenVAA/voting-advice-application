@@ -20,11 +20,16 @@ SELECT
 SELECT
   test_seed_fixture_grants ();
 
+-- Settings the app cannot read, as a row older than the rule on their shape may hold them.
+ALTER TABLE public.app_settings DISABLE TRIGGER enforce_app_settings_shape;
+
 UPDATE public.app_settings
 SET
   customization = '{"publisherName": {"en": "Paper"}, "translationOverrides": {"a.b": {"en": "One", "sv": "Ett"}, "gone.key": {"en": "Old"}, "odd": 7, "blank.key": {"en": "", "fi": 3}}}'
 WHERE
   project_id = test_id ('project_a');
+
+ALTER TABLE public.app_settings ENABLE TRIGGER enforce_app_settings_shape;
 
 -- One save as a user: its SQLSTATE.
 CREATE FUNCTION pg_temp.save (

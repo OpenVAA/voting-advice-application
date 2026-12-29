@@ -8,7 +8,7 @@
 --   2. Question delete cascade: removes orphaned answer keys when a question is deleted
 --   3. Question edit protection: prevents a change of type, choices, ranking bounds or multiple-choice bounds that would invalidate existing answers, through the answer scan private.question_stored_answers and the per-answer test private.answer_misfit_reason that admin_question_answers_fit shares
 --
--- Depends on: 011-validation-functions.sql (validate_answer_value, private.multiple_choice_selection_fits, the private schema), 102-entities.sql, 103-questions.sql
+-- Depends on: 011-validation-functions.sql (validate_answer_value, private.multiple_choice_selection_fits, private.answer_outside_limit, the private schema), 102-entities.sql, 103-questions.sql
 --------------------------------------------------------------------------------
 -- JSONB answer validation trigger function (smart: validates only changed keys)
 --
@@ -16,6 +16,7 @@
 -- - On UPDATE: validates only new or modified keys.
 -- - Returns early when the answers column is unchanged or empty.
 -- - Refuses an answer to a draft question, or to a question of a draft category, with OV011 for every writer (private.question_is_draft, asked before the lookup, which runs under the writer's row-level security); an unchanged stored answer to one is skipped and kept. A draft hides the question, not the answers already stored: they stay on the entity rows, which voters read whole, until the question is deleted or the answers are removed.
+-- - Refuses a value outside a limit of its question with OV025 (private.answer_outside_limit, and validate_answer_value for a ranking), its detail the JSON object `{"questionId", "limit"}`: the question's id and the limit's name. A value that is stored already is kept when only the rest of its answer changes, so a limit lowered later never stops an open answer from being edited.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_answers_jsonb () RETURNS trigger
 SET
@@ -25,6 +26,7 @@ DECLARE
   p_answer_value jsonb;
   p_question_record record;
   p_old_answers jsonb;
+  p_limit text;
 BEGIN
   -- Short-circuit: no change to answers column
   IF TG_OP = 'UPDATE' AND NEW.answers IS NOT DISTINCT FROM OLD.answers THEN
@@ -63,12 +65,27 @@ BEGIN
       RAISE EXCEPTION 'Question % not found in project', p_question_id;
     END IF;
 
-    PERFORM public.validate_answer_value(
-      p_answer_value,
-      p_question_record.type,
-      p_question_record.choices,
-      p_question_record.custom_data
-    );
+    p_limit := NULL;
+    -- validate_answer_value refuses a ranking over its limit without knowing the question's id, so that refusal is raised again below.
+    BEGIN
+      PERFORM public.validate_answer_value(
+        p_answer_value,
+        p_question_record.type,
+        p_question_record.choices,
+        p_question_record.custom_data
+      );
+    EXCEPTION WHEN SQLSTATE 'OV025' THEN
+      GET STACKED DIAGNOSTICS p_limit = PG_EXCEPTION_DETAIL;
+    END;
+
+    IF p_limit IS NULL AND p_old_answers -> p_question_id -> 'value' IS DISTINCT FROM p_answer_value -> 'value' THEN
+      p_limit := private.answer_outside_limit(p_answer_value -> 'value', p_question_record.type, p_question_record.custom_data);
+    END IF;
+
+    IF p_limit IS NOT NULL THEN
+      RAISE EXCEPTION 'The answer to question % is outside its limit %', p_question_id, p_limit
+        USING ERRCODE = 'OV025', DETAIL = json_build_object('questionId', p_question_id, 'limit', p_limit)::text;
+    END IF;
   END LOOP;
 
   RETURN NEW;

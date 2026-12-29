@@ -1,7 +1,7 @@
 <!--
 @component The review of what a language model wrote: each question's drafts in one language, as plain text, with a button to approve them and one to discard them.
 
-Each button submits a form to the page's default action with the fields `intent` (`approve` or `discard`), `questionId`, `locale` and `kind`; the page's load is rerun after it.
+Each button runs the Command `reviewAiDrafts` for the drafts as they are shown, and the page's load is rerun after it. When the question has changed since, nothing is approved or discarded, and the status says to read the current drafts. Focus lost with a reviewed draft moves to the heading.
 
 ### Properties
 
@@ -16,43 +16,57 @@ Each button submits a form to the page's default action with the fields `intent`
 -->
 
 <script lang="ts">
+  import { tick } from 'svelte';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { formatDateTime } from '#lib/admin/utils/formatDateTime.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { enhance } from '$app/forms';
+  import { refreshAll } from '$app/navigation';
+  import type { AiDraftDecision, AiDraftGroup } from '#lib/server/admin/features/aiDrafts.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { SubmitFunction } from '$app/forms';
   import type { AiDraftReviewProps } from './AiDraftReview.type';
 
   let { drafts, ...restProps }: AiDraftReviewProps = $props();
 
   const ctx = getAdminContext();
-  const { t } = ctx;
+  const { t, commands } = ctx;
 
   const uid = $props.id();
 
+  let heading = $state<HTMLHeadingElement>();
   let pending = $state(false);
-  /** Replaced on every result, so that a repeated outcome shows again after a dismissal. */
+  /** Emptied while a Command runs, so that the live region announces every result, a repeated one included. */
   let outcome = $state<{ tone: 'success' | 'error'; message: TranslationKey }>();
 
-  function submit({ formData }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
-    const discarded = formData.get('intent') === 'discard';
+  async function review({ questionId, version, locale, kind }: AiDraftGroup, decision: AiDraftDecision): Promise<void> {
     pending = true;
-    return async ({ result, update }) => {
-      await update({ reset: false });
-      pending = false;
-      outcome =
-        result.type === 'success'
-          ? {
-              tone: 'success',
-              message: discarded
+    outcome = undefined;
+    const result = await commands.reviewAiDrafts({
+      questionId,
+      language: locale,
+      kind,
+      expectedVersion: version,
+      decision
+    });
+    const changed = result.type === 'failure' && result.data.type === 'changed';
+    if (result.type === 'success' || changed) await refreshAll();
+    pending = false;
+    outcome =
+      result.type === 'success'
+        ? {
+            tone: 'success',
+            message:
+              decision === 'discard'
                 ? 'adminApp.languageFeatures.review.discarded'
                 : 'adminApp.languageFeatures.review.approved'
-            }
-          : { tone: 'error', message: 'adminApp.languageFeatures.review.failed' };
-    };
+          }
+        : {
+            tone: 'error',
+            message: changed ? 'adminApp.languageFeatures.review.changed' : 'adminApp.languageFeatures.review.failed'
+          };
+    await tick();
+    if (!document.activeElement || document.activeElement === document.body) heading?.focus();
   }
 
   function generated(time: string | undefined, model: string | undefined): string {
@@ -65,7 +79,8 @@ Each button submits a form to the page's default action with the fields `intent`
 </script>
 
 <section aria-labelledby="{uid}-title" {...concatClass(restProps, 'gap-md flex w-full flex-col')}>
-  <h2 id="{uid}-title">{t('adminApp.languageFeatures.review.title')}</h2>
+  <!-- bind: keep — heading is a $state single ref, focused when a reviewed draft takes the focus with it -->
+  <h2 id="{uid}-title" tabindex="-1" bind:this={heading}>{t('adminApp.languageFeatures.review.title')}</h2>
   <p>{t('adminApp.languageFeatures.review.description')}</p>
   <StatusBanner
     tone={outcome?.tone ?? 'success'}
@@ -95,14 +110,9 @@ Each button submits a form to the page's default action with the fields `intent`
               </ul>
             {/each}
           </div>
-          <form method="POST" class="gap-sm flex flex-wrap" use:enhance={submit}>
-            <input type="hidden" name="questionId" value={group.questionId} />
-            <input type="hidden" name="locale" value={group.locale} />
-            <input type="hidden" name="kind" value={group.kind} />
+          <div class="gap-sm flex flex-wrap">
             <Button
-              type="submit"
-              name="intent"
-              value="approve"
+              onclick={() => review(group, 'approve')}
               variant="main"
               class="py-xs w-auto max-w-full"
               disabled={pending}
@@ -110,15 +120,13 @@ Each button submits a form to the page's default action with the fields `intent`
               aria-label="{t('adminApp.languageFeatures.review.approve')}: {group.questionName}"
               data-testid="admin-ai-draft-approve" />
             <Button
-              type="submit"
-              name="intent"
-              value="discard"
+              onclick={() => review(group, 'discard')}
               class="py-xs w-auto max-w-full"
               disabled={pending}
               text={t('adminApp.languageFeatures.review.discard')}
               aria-label="{t('adminApp.languageFeatures.review.discard')}: {group.questionName}"
               data-testid="admin-ai-draft-discard" />
-          </form>
+          </div>
         </li>
       {/each}
     </ul>

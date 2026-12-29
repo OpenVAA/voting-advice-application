@@ -276,32 +276,6 @@ function resolveFieldName(field: string): string {
 }
 
 /**
- * The {@link SETTINGS_REPLACED_WHOLE} paths that `settings` names, each as a payload that sets only that path to `null`.
- *
- * `jsonb_recursive_merge` replaces a non-object base whole, so merging one of these payloads before the settings themselves makes the stored value at that path exactly the one `settings` states.
- */
-function replacedWholeClearPayloads(settings: Record<string, unknown>): Array<Record<string, unknown>> {
-  const payloads: Array<Record<string, unknown>> = [];
-  for (const path of SETTINGS_REPLACED_WHOLE) {
-    const segments = path.split('.');
-    let node: unknown = settings;
-    let named = true;
-    for (const segment of segments) {
-      if (!node || typeof node !== 'object' || Array.isArray(node) || !Object.hasOwn(node, segment)) {
-        named = false;
-        break;
-      }
-      node = (node as Record<string, unknown>)[segment];
-    }
-    if (!named || node === undefined) continue;
-    let payload: unknown = null;
-    for (const segment of [...segments].reverse()) payload = { [segment]: payload };
-    payloads.push(payload as Record<string, unknown>);
-  }
-  return payloads;
-}
-
-/**
  * Read a row's answer payload — under {@link ANSWERS_BY_EXTERNAL_ID_KEY} and no other spelling.
  *
  * ⚠ **`row.answers_by_external_id` is NOT a second legal spelling, and there is deliberately no fallback to it here.** It is not functional in either direction:
@@ -783,7 +757,7 @@ export class SupabaseAdminClient {
   /**
    * Deep-merge partial settings into the app_settings.settings JSONB column.
    *
-   * Uses the merge_jsonb_column RPC for recursive deep merge. Callers only need to send the settings they want to change. A member at a path of `SETTINGS_REPLACED_WHOLE` (`@openvaa/app-shared`), today only `contestantApp.servedEntityTypes`, is replaced whole instead: when `partialSettings` names it, a first merge sets that path to `null` and the second stores exactly the value given, so a served type the stored map has and the new one leaves out is dropped. The two merges are separate writes, so a failed second one leaves the member `null`.
+   * Uses the merge_jsonb_column RPC for recursive deep merge. Callers only need to send the settings they want to change. A member at a path of `SETTINGS_REPLACED_WHOLE` (`@openvaa/app-shared`), today only `contestantApp.servedEntityTypes`, is replaced whole instead when `partialSettings` names it, so a served type the stored map has and the new one leaves out is dropped.
    *
    * Baseline test-setup no longer calls this method: it lives in the `@openvaa/dev-seed` e2e template's `app_settings.fixed[]` block, and in the per-variant filesystem templates at `tests/tests/setup/templates/variant-*.ts`. Do not reintroduce
    * `updateAppSettings({ ... })` blocks into `tests/tests/setup/*.setup.ts`.
@@ -808,15 +782,14 @@ export class SupabaseAdminClient {
 
     if (fetchError) throw new Error(`updateAppSettings: failed to fetch app_settings: ${fetchError.message}`);
 
-    for (const payload of [...replacedWholeClearPayloads(partialSettings), partialSettings]) {
-      const { error } = await this.client.rpc('merge_jsonb_column', {
-        p_table_name: 'app_settings',
-        p_column_name: 'settings',
-        p_row_id: row.id,
-        p_partial_data: payload
-      });
-      if (error) throw new Error(`updateAppSettings: merge failed: ${error.message}`);
-    }
+    const { error } = await this.client.rpc('merge_jsonb_column', {
+      p_table_name: 'app_settings',
+      p_column_name: 'settings',
+      p_row_id: row.id,
+      p_partial_data: partialSettings,
+      p_replaced_paths: [...SETTINGS_REPLACED_WHOLE]
+    });
+    if (error) throw new Error(`updateAppSettings: merge failed: ${error.message}`);
   }
 
   /**

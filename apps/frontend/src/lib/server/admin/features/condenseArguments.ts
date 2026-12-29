@@ -12,6 +12,7 @@ import type { CondensationRunResult } from '@openvaa/argument-condensation';
 import type { Id, Serializable } from '@openvaa/core';
 import type { AnyQuestionVariant, SingleChoiceCategoricalQuestion } from '@openvaa/data';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { JobRequest } from '../jobs/jobSource';
 
 /**
  * Run argument condensation for selected or all opinion questions.
@@ -23,7 +24,7 @@ import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
  * @param args.questionIds - If empty, runs all opinion questions applicable to the election
  * @param args.source - The initiating admin's request context, read ONCE for its verified session and then left behind; the job's own client is built from that session's credential and carries every read and every write the run makes, so the whole run reads and writes as one identity and none of it depends on the request outliving it
  * @param args.locale - Language for prompts ('en'|'fi' currently supported)
- * @param args.jobId - The id of the job's `admin_jobs` row, which the form action started as `running`
+ * @param args.jobId - The id of the job's `admin_jobs` row, which the Command started as `running`
  * @returns DataApiActionResult indicating success/failure
  */
 export async function condenseArguments({
@@ -35,7 +36,7 @@ export async function condenseArguments({
 }: {
   electionId: Id;
   questionIds: Array<Id>;
-  source: { fetch: Fetch; locals: App.Locals };
+  source: JobRequest;
   locale: string;
   jobId: string;
 }): Promise<DataApiActionResult> {

@@ -13,7 +13,7 @@ One light or dark image of a branding form: an image input that previews the ima
 - `scheme`: the scheme the image is for, in which its box is painted.
 - `label`: the label of the image input.
 - `id`: the id of the image input. Its button, which takes focus, has it with `-image-label` appended.
-- `name`: the name the chosen file is posted under.
+- `name`: the name the chosen file is sent under.
 - `form`: the id of the save form.
 - `url`: the address of the stored image, or `null`.
 - `accept`: the file types the input takes.
@@ -26,7 +26,7 @@ One light or dark image of a branding form: an image input that previews the ima
 - `describedBy`: the ids of further texts that describe the input.
 - `onChange`: called with the chosen image.
 - `testId`: the test id of the image input's container.
-- `removal`: the removal's form action, hidden fields, texts, test id and enhance callback. Default: `undefined`
+- `removal`: the removal's texts and test id, and how its form calls the Command. Default: `undefined`
 
 ### Usage
 
@@ -47,9 +47,9 @@ One light or dark image of a branding form: an image input that previews the ima
 -->
 
 <script lang="ts">
+  import { commandForm } from '#lib/commands/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { Input } from '#lib/components/input/index.ts';
-  import { enhance } from '$app/forms';
   import type { BrandingImageFieldProps } from './BrandingImageField.type';
 
   let {
@@ -116,10 +116,12 @@ One light or dark image of a branding form: an image input that previews the ima
         data-testid={removal.testId} />
     {/if}
     <!-- The form holds no button: the confirmation outside it submits it. It stays when the image is gone, so the caller can still tell where the removal came from. -->
-    <form method="POST" action={removal.action} use:enhance={removal.submit} bind:this={removeForm} class="hidden">
-      {#each Object.entries(removal.fields) as [field, fieldValue] (field)}
-        <input type="hidden" name={field} value={fieldValue} />
-      {/each}
+    <form
+      method="POST"
+      use:commandForm={removal.options}
+      bind:this={removeForm}
+      class="hidden"
+      data-testid="{removal.testId}-form">
     </form>
   {/if}
 </div>

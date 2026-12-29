@@ -7,36 +7,13 @@ import type {
   OfficialListMatch,
   PersonalIdentifierKind
 } from '@openvaa/app-shared';
-import type { AdminRpcRefusal } from './adminRpcOutcome';
-
-/** Why one change kept its batch from being written. */
-export type OfficialListRefusal =
-  | 'changed'
-  | 'not-found'
-  | 'parent-required'
-  | 'shape'
-  | 'parent-unconfirmed'
-  | 'listed'
-  | 'duplicate'
-  | 'contestant-limit'
-  | 'invalid'
-  | 'forbidden'
-  | 'failure';
-
-/** The outcome of a batch of changes. `refused`: nothing was written, for the change at `index`. */
-export type ApplyOfficialListOutcome =
-  | { type: 'success'; written: number; created: Array<string> }
-  | { type: 'refused'; index: number; reason: OfficialListRefusal }
-  | AdminRpcRefusal;
+import type { ApplyOfficialListOutcome, OfficialListAdminWriter } from '#lib/api/base/adminWriter/officialList.type.ts';
+import type { AdminRefusal } from '#lib/api/base/adminWriter/outcomes.type.ts';
 
 /**
  * Supabase implementation of comparing an official nomination list with this adapter's project and writing what an administrator chose from it, on the admin's own session. The list's personal identifiers go to the database as arguments alone and none is answered or logged.
  */
-export class SupabaseOfficialListAdminWriter extends SupabaseMailingAdminWriter {
-  /**
-   * What an official list of an election's candidates is compared with.
-   * @param electionId - The election; the project's first when left out.
-   */
+export class SupabaseOfficialListAdminWriter extends SupabaseMailingAdminWriter implements OfficialListAdminWriter {
   async getOfficialListData(
     electionId?: string
   ): Promise<{ type: 'success'; data: OfficialListData } | { type: 'not-found' } | { type: 'failure' }> {
@@ -55,15 +32,10 @@ export class SupabaseOfficialListAdminWriter extends SupabaseMailingAdminWriter 
       : reportAnswerFailure('admin_official_list_data', read.error);
   }
 
-  /**
-   * The candidates a list's personal identifiers name.
-   * @param kind - What the identifiers are.
-   * @param values - The identifiers, a birth date as `YYYY-MM-DD`.
-   */
   async matchIdentifiers(
     kind: PersonalIdentifierKind,
     values: ReadonlyArray<string>
-  ): Promise<({ type: 'success' } & OfficialListMatch) | AdminRpcRefusal> {
+  ): Promise<({ type: 'success' } & OfficialListMatch) | AdminRefusal> {
     const { data, error } = await this.supabase.rpc('admin_match_identifiers', {
       p_project_id: this.projectId,
       p_kind: kind,
@@ -79,10 +51,6 @@ export class SupabaseOfficialListAdminWriter extends SupabaseMailingAdminWriter 
       : reportAnswerFailure('admin_match_identifiers', read.error);
   }
 
-  /**
-   * Write a batch of changes, all or none.
-   * @param changes - At most `OFFICIAL_LIST_MAX_CHANGES`.
-   */
   async applyOfficialList(changes: ReadonlyArray<OfficialListChange>): Promise<ApplyOfficialListOutcome> {
     const { data, error } = await this.supabase.rpc('admin_apply_official_list', {
       p_project_id: this.projectId,

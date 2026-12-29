@@ -5,6 +5,7 @@
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { fakeAdminCommands } from '#lib/testing/fakeCommands.testUtils.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -15,6 +16,15 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({ t, track: (...args: Array<unknown>) => track(...args) })
 }));
 
+const runCommand = vi.fn();
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({
+    commands: fakeAdminCommands((name, payload) => runCommand(name, payload)),
+    t,
+    track: (...args: Array<unknown>) => track(...args)
+  })
+}));
+
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t })
 }));
@@ -23,10 +33,6 @@ const refreshAll = vi.fn();
 
 vi.mock('$app/navigation', () => ({
   refreshAll: () => refreshAll()
-}));
-
-vi.mock('$app/forms', () => ({
-  deserialize: (text: string) => JSON.parse(text)
 }));
 
 const CopyLinkDialog = (await import('./CopyLinkDialog.svelte')).default;
@@ -48,20 +54,14 @@ afterEach(() => {
   teardown = [];
   refreshAll.mockReset();
   track.mockReset();
-  vi.unstubAllGlobals();
+  runCommand.mockReset();
 });
 
-/** Stub `fetch` with one answer the test releases when it chooses. */
+/** Answers the Command when the test chooses. */
 function deferredAnswer(): (body: unknown) => void {
-  const { promise: answer, resolve: release } = Promise.withResolvers<unknown>();
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => {
-      const body = await answer;
-      return { text: async () => JSON.stringify(body) };
-    })
-  );
-  return release;
+  const { promise, resolve } = Promise.withResolvers<unknown>();
+  runCommand.mockReturnValue(promise);
+  return resolve;
 }
 
 function render(): HTMLElement {
@@ -69,7 +69,7 @@ function render(): HTMLElement {
   const component = mount(CopyLinkDialog, {
     target,
     props: {
-      entityType: 'candidate',
+      contestant: { type: 'candidate', id: 'c1' },
       target: { userId: 'u1', mail: 'recovery' },
       contestantName: 'Anna Aalto',
       'data-testid': TEST_ID
@@ -97,15 +97,17 @@ async function settle(): Promise<void> {
 }
 
 describe('CopyLinkDialog', () => {
-  it('shows the link the action answered, asked for with its kind', async () => {
+  it('shows the link the Command answered, asked for with its kind', async () => {
     const release = deferredAnswer();
     const target = render();
     expect(target.querySelector(`[data-testid="${TEST_ID}"]`)?.textContent).toContain('actions.copyReset');
     click(target, TEST_ID);
     expect(target.textContent).toContain('dialogs.copyLink.resetBody');
     click(target, `${TEST_ID}-show`);
-    const body = vi.mocked(fetch).mock.calls[0][1]?.body as FormData;
-    expect(Object.fromEntries(body)).toEqual({ userId: 'u1', mail: 'recovery' });
+    expect(runCommand).toHaveBeenCalledExactlyOnceWith('copyLink', {
+      contestant: { type: 'candidate', id: 'c1' },
+      target: { userId: 'u1', mail: 'recovery' }
+    });
     release({ type: 'success', status: 200, data: { type: 'link', link: LINK } });
     await settle();
     const field = target.querySelector<HTMLInputElement>(`[data-testid="${TEST_ID}-value"]`)!;

@@ -664,7 +664,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      'UPDATE app_settings SET settings = ''{"hacked":true}''::jsonb WHERE id = ''%s''',
+      'UPDATE app_settings SET settings = ''{"survey": {"linkTemplate": "hacked"}}''::jsonb WHERE id = ''%s''',
       test_id ('app_settings_a')
     ),
     'anon UPDATE on app_settings does not raise error'
@@ -677,7 +677,7 @@ SELECT
   is (
     (
       SELECT
-        settings ->> 'theme'
+        settings #>> '{survey,linkTemplate}'
       FROM
         app_settings
       WHERE

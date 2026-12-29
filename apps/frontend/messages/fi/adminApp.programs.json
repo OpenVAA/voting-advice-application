@@ -1,25 +1,38 @@
 {
   "adminApp.programs": {
     "list": {
+      "allowAgain": "Ei voi toimia puolestasi, koska sallit sen ilman kaksivaiheista kirjautumista. Jos haluat käyttää ohjelmaa taas, poista se ja yhdistä se uudelleen.",
+      "canChange": "Saa lukea ja muuttaa: {projects}",
+      "canRead": "Saa lukea: {projects}",
       "empty": "Mikään ohjelma ei saa toimia puolestasi.",
       "failed": "Ohjelmia ei voitu lukea. Yritä myöhemmin uudelleen.",
-      "intro": "Nämä ohjelmat saavat toimia puolestasi. Jokainen niistä näkee ja voi muuttaa kaikkea, mitä sinäkin ylläpitonäkymässä, kaikissa projekteissa.",
+      "intro": "Nämä ohjelmat saavat toimia puolestasi, kukin sille valitsemissasi projekteissa. Jos haluat muuttaa, mitä ohjelma saa tehdä, poista se ja yhdistä se uudelleen.",
+      "noAccess": "Ei pääse mihinkään projektiin. Jos haluat käyttää ohjelmaa taas, poista se ja yhdistä se uudelleen.",
       "remove": "Poista {name}",
       "removeConfirm": "Poistetaanko {name} yhdistetyistä ohjelmistasi?",
       "removeConfirmLabel": "Poista",
       "removeFailed": "Ohjelmaa ei voitu poistaa. Yritä uudelleen.",
-      "removed": "Ohjelma poistettiin. Sillä jo oleva käyttöoikeus voi olla voimassa enintään tunnin.",
+      "removed": "Ohjelma poistettiin. Se ei enää pääse projekteihisi.",
       "title": "Yhdistetyt ohjelmat"
     },
     "request": {
-      "access": "Se näkee ja voi muuttaa kaikkea, mitä sinäkin ylläpitonäkymässä, kaikissa projekteissa, kunnes poistat sen yhdistetyistä ohjelmistasi. Sillä jo oleva käyttöoikeus voi silloin olla voimassa vielä enintään tunnin.",
+      "access": "Kaikki, mitä ohjelma lukee, päätyy sen taustalla olevalle palvelulle. Mukana ovat myös ehdokkaiden nimet ja vastaukset. Ohjelma saa tietoonsa myös sähköpostiosoitteesi. Jos ohjelma saa muuttaa projekteja, se voi lisätä ja muuttaa vaaleja, kysymyksiä, ehdokkaita ja ehdokkuuksia sekä muuttaa asetuksia, kuten kieliä, vastausten vertailua, tuloksia ja etusivua. Väittämiin jo annettuja vastauksia se ei voi muuttaa. Voit poistaa sen yhdistetyistä ohjelmistasi milloin tahansa.",
       "allow": "Salli",
+      "answered": "Vastauksesi lähetettiin. Voit palata ohjelmaan.",
       "caution": "Salli tämä vain, jos aloitit sen itse ohjelmassa, johon luotat. Ohjelma on valinnut nimensä itse.",
+      "change": "Lukea ja muuttaa",
       "deny": "Älä salli",
       "failed": "Vastaustasi ei voitu lähettää. Yritä uudelleen.",
       "gone": "Pyyntö on vanhentunut tai siihen on jo vastattu. Aloita uudelleen ohjelmassa, jonka haluat yhdistää.",
+      "mode": "Mitä se saa tehdä",
+      "closed": "Yhdistetyt ohjelmat eivät ole käytössä projekteissa: {projects}.",
+      "noProjects": "Sinulla ei ole projektia, jonka sisältöä ohjelma voisi käyttää.",
+      "projects": "Projektit, joita se saa käyttää",
+      "projectsMissing": "Valitse vähintään yksi projekti.",
+      "read": "Vain lukea",
       "returnsTo": "Vastauksesi lähetetään osoitteeseen {address}.",
       "title": "Saako {name} toimia puolestasi?",
+      "tooWide": "Sinulla on pääsy palvelun kaikkiin projekteihin, joten et voi yhdistää ohjelmaa. Kirjaudu sisään tilillä, joka ylläpitää vain ohjelman tarvitsemia projekteja.",
       "unreadable": "Pyyntöä ei voitu lukea. Yritä uudelleen lataamalla sivu uudestaan."
     }
   }

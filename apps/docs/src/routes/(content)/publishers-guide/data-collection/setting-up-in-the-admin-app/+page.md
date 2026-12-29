@@ -47,7 +47,7 @@ If the whole country is one constituency, add that one constituency and a group 
 
 Open **Questions**. Add a category first, then its questions. The categories of opinion questions are used in matching, and those of information questions, such as age or occupation, are not.
 
-A new category or question is a draft that only you see. **Publish** it when its texts are ready. Finish the questions before you invite anyone: once there are answers, a change that alters what they mean asks for a confirmation or is refused.
+A new category or question is a draft that only you see. **Publish** it when its texts are ready. Finish the questions before you invite anyone: once there are answers, a change that alters what they mean asks for a confirmation or is refused, and a new wording asks for a confirmation too.
 
 <figure>
 <img src="/images/guides/admin-questions.png"
@@ -142,7 +142,7 @@ Instead of going through the steps page by page, you can write everything into o
 
 A new question or category stays a draft unless its `draft` cell says `FALSE`. Under **Columns** you can take all sheets and columns, also those that are rarely used.
 
-An AI agent can fill in the file for you: see [Filling a project with an AI agent](/publishers-guide/data-collection/filling-with-an-ai-agent).
+An AI agent can fill in the file for you, or on some services work in the project directly: see [Filling a project with an AI agent](/publishers-guide/data-collection/filling-with-an-ai-agent).
 
 ## Keep a copy
 

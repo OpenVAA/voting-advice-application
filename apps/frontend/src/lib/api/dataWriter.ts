@@ -1,5 +1,6 @@
 import { SupabaseDataWriter } from './adapters/supabase/dataWriter/supabaseDataWriter';
 import { resolveAdapterConfig } from './dataProvider';
+import type { DataWriter } from './base/dataWriter.type';
 import type { DataWriterSource } from './dataProvider';
 
 /**
@@ -9,6 +10,6 @@ import type { DataWriterSource } from './dataProvider';
  * @param source - Where this request's client comes from. Unlike the other factories' sources, it may name no project.
  * @returns A new writer.
  */
-export function createDataWriter(source: DataWriterSource): SupabaseDataWriter {
+export function createDataWriter(source: DataWriterSource): DataWriter {
   return new SupabaseDataWriter(resolveAdapterConfig(source));
 }

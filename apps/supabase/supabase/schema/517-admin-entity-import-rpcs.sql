@@ -14,7 +14,7 @@
 --------------------------------------------------------------------------------
 -- admin_entity_reach: which candidates and organizations of a project can already be reached, and how others can be invited
 --
--- Returns `{"modes", "reached"}`. `modes` holds for each of the two types the ways of inviting that the project allows, among `email` and `code`: none while its Contestant App is closed. `reached` is an array of `{"type", "external_id", "account", "email"}`, one per candidate and organization that has an editor's account or an open invitation: whether it has an account, and the address of the first account, or else of the first open invitation, null when neither shows one. A code is told nowhere and an address on the placeholder domain is left out.
+-- Returns `{"modes", "reached"}`. `modes` holds for each of the two types the ways of inviting that the project allows, among `email` and `code`: none while its Contestant App is closed. `reached` is an array of `{"type", "external_id", "account", "email"}`, one per candidate and organization that has an editor's account or an open invitation: whether it has an account, and the address of the first account, or else of the first open invitation, null when neither shows one. A code is told nowhere and an address on the placeholder domain is left out. A connected program is told no address and no way of inviting, since it may not invite.
 --
 -- 42501 without `project.edit_entities`. SECURITY DEFINER with an empty search_path, because no API role may read public.grants and auth.users.
 --------------------------------------------------------------------------------
@@ -29,7 +29,8 @@ BEGIN
       SELECT jsonb_object_agg(t.type, COALESCE((
         SELECT jsonb_agg(m.mode ORDER BY m.mode DESC)
         FROM unnest(ARRAY['email', 'code']) AS m(mode)
-        WHERE NOT private.project_contestant_app_closed(p_project_id)
+        WHERE private.current_program() IS NULL
+          AND NOT private.project_contestant_app_closed(p_project_id)
           AND private.registration_mode_allowed(p_project_id, t.type, m.mode)
       ), '[]'::jsonb))
       FROM unnest(ARRAY['candidate', 'organization']) AS t(type)
@@ -50,7 +51,7 @@ BEGIN
         FROM public.invitations i
         WHERE i.project_id = p_project_id AND i.scope = 'entity' AND private.invitation_is_open(i)
       )
-      SELECT COALESCE(jsonb_agg(jsonb_build_object('type', x.type, 'external_id', x.external_id, 'account', x.account, 'email', x.email)), '[]'::jsonb)
+      SELECT COALESCE(jsonb_agg(jsonb_build_object('type', x.type, 'external_id', x.external_id, 'account', x.account, 'email', CASE WHEN private.current_program() IS NULL THEN x.email END)), '[]'::jsonb)
       FROM (
         SELECT
           e.type, e.external_id, bool_or(r.account) AS account,

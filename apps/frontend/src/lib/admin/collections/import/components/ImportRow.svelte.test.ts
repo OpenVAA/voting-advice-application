@@ -271,6 +271,24 @@ describe('ImportRow', () => {
     await expectNoAxeViolations(target);
   });
 
+  it('counts the answers of a category’s questions together', () => {
+    const target = render({
+      row: row({
+        kind: 'category',
+        outcome: 'update',
+        confirm: {
+          changes: [{ code: 'categoryType', from: 'opinion', to: 'info' }],
+          wording: [],
+          counts: { candidates: 3, organizations: 1 }
+        }
+      })
+    });
+    expect(target.textContent).toContain(
+      `adminApp.questions.editor.confirm.categoryCounts${JSON.stringify({ total: 4 })}`
+    );
+    expect(target.textContent).not.toContain('adminApp.questions.editor.confirm.counts');
+  });
+
   it('says the answers could not be counted when the counts are unknown', async () => {
     const target = render({
       row: row({

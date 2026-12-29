@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LocalizedStringSchema } from './localizedString.schema';
 import { StoredLocaleImageSchema } from './storedImage.schema';
-import { isWebUrl } from '../../settings/cssSafe.schema';
+import { isWebUrl, WEB_URL_PATTERN } from '../../settings/cssSafe.schema';
 
 /**
  * The most partner logos a project's customization may hold.
@@ -33,7 +33,7 @@ export const StoredPartnerLogoSchema = z.strictObject({
   /** The alt text per locale. */
   alt: LocalizedStringSchema.optional(),
   /** The page the logo links to, an `http:` or `https:` URL. */
-  href: z.string().refine(isWebUrl, 'Expected an http or https URL').optional()
+  href: z.string().refine(isWebUrl, 'Expected an http or https URL').meta({ pattern: WEB_URL_PATTERN }).optional()
 });
 
 /**

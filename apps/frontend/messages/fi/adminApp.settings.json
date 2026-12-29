@@ -36,6 +36,10 @@
         "title": "Vaalit ja väittämät",
         "intro": "Äänestäjän polku vaalien valinnasta väittämiin."
       },
+      "answerSaving": {
+        "title": "Tallennetut vastaukset",
+        "intro": "Säilytetäänkö äänestäjän vastaukset hänen omalla laitteellaan ja kuinka kauan."
+      },
       "matching": {
         "title": "Yhteensopivuus",
         "intro": "Miten äänestäjän vastauksia verrataan ehdokkaisiin ja puolueisiin."
@@ -257,6 +261,15 @@
         "processorsHint": "Yritykset, jotka käsittelevät tietoja puolestasi, kuten palvelinten, sähköpostin ja analytiikan tarjoajat, ja missä ne sen tekevät.",
         "aiProcessing": "Tekoälytyökalut käsittelevät ehdokkaiden tekstejä",
         "aiProcessingHint": "Ota tämä käyttöön ennen kuin käytät tekoälytyökaluja. Ehdokassovelluksen tietosuojasivu kertoo siitä."
+      },
+      "answerSaving": {
+        "prompt": "Kysy äänestäjiltä, tallennetaanko vastaukset",
+        "saveByDefault": "Tallenna vastaukset äänestäjän laitteelle, kunnes äänestäjä valitsee",
+        "saveByDefaultHint": "Kun tämä on pois päältä, valintaa tekemättömän äänestäjän vastaukset häviävät, kun välilehti suljetaan.",
+        "expireFrom": "Mistä päivät lasketaan",
+        "expireFromHint": "Jos vaaleille ei ole asetettu päivää tai poistopäivä on jo ohi, tallennetut vastaukset poistetaan 30 päivän kuluttua äänestäjän viimeisestä muutoksesta.",
+        "expireAfterDays": "Poista tallennetut vastaukset, kun on kulunut (päivää)",
+        "expireAfterDaysHint": "0 säilyttää vastaukset, kunnes äänestäjä tyhjentää ne."
       }
     },
     "options": {
@@ -335,7 +348,16 @@
         "results": "Tulokset",
         "picker": "Vaalien ja vaalipiirin valinta"
       },
-      "own": "Hallintasovelluksen ulkopuolella tehty asetus"
+      "own": "Hallintasovelluksen ulkopuolella tehty asetus",
+      "answerSaving": {
+        "beforeQuestions": "Omalla sivullaan ennen väittämiä",
+        "popup": "Väittämien päällä ponnahdusikkunassa, joka osoittaa valikkoon",
+        "never": "Ei koskaan"
+      },
+      "answerExpiry": {
+        "lastElection": "Viimeisestä vaalipäivästä",
+        "lastChange": "Äänestäjän viimeisestä muutoksesta"
+      }
     },
     "card": {
       "questions": {
@@ -420,6 +442,7 @@
       "features": "Lisäominaisuudet",
       "unknown": "Ei voitu lukea",
       "feature": {
+        "connected_programs": "Yhdistetyt ohjelmat",
         "llm": "Kielimallitoiminnot"
       }
     }

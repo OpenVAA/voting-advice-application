@@ -12,7 +12,6 @@ import {
   initialAnswers,
   isSetupOnly,
   offeredEntityTypes,
-  SetupAnswersSchema,
   setupDocument,
   setupErrors,
   setupLocales,
@@ -21,8 +20,7 @@ import {
   WHOLE_AREA_ID
 } from '#lib/admin/setup/projectSetup.ts';
 import { t } from '#lib/i18n/index.ts';
-import { adminRpcFailure, badInput, forbidden, internalError } from './actionFailures';
-import { jsonFieldOf } from './formFields';
+import { adminRpcFailure, forbidden, internalError } from './actionFailures';
 import { importProject } from './projectContent';
 import type { GrantPermission } from '@openvaa/app-shared';
 import type { RegistrationValue, SettingValues, StoredMember } from '#lib/admin/settings/settingsForm.ts';
@@ -41,9 +39,6 @@ export type ProjectSetupData =
 type SetupStateWriter = Pick<AdminWriter, 'listCollectionRows' | 'hasRows'>;
 
 const LOG_PREFIX = '[Admin App project setup]';
-
-/** The longest form taken, in characters. */
-const MAX_FORM_LENGTH = 200_000;
 
 /** The permissions on the project that a setup needs. */
 const SETUP_PERMISSIONS: ReadonlyArray<GrantPermission> = [
@@ -120,16 +115,15 @@ export async function loadProjectSetup(
 /**
  * Set the project up from the answers.
  * @param writer - The admin's writer.
- * @param form - `answers`, as JSON.
+ * @param answers - The wizard's answers.
  * @param options - See {@link SetupOptions}; `onLocalesSaved`: called once the project's languages are stored, also when a later part fails.
+ * @returns `{ type: 'created', routing }` with the languages the project is served in, `fail(422, { type: 'invalid', errors })`, `fail(409, { type: 'closed' })` for a project with content of its own, 403 or 500.
  */
 export async function saveProjectSetup(
   writer: AdminWriter,
-  form: FormData,
+  answers: SetupAnswers,
   { pool, modes, onLocalesSaved }: SetupOptions & { onLocalesSaved?: () => void }
 ) {
-  const answers = jsonFieldOf(form.get('answers'), SetupAnswersSchema, MAX_FORM_LENGTH);
-  if (!answers) return badInput();
   const errors = setupErrors(answers, { pool, modes });
   if (errors.length > 0) return fail(422, { type: 'invalid' as const, errors });
 
@@ -172,7 +166,10 @@ export async function saveProjectSetup(
     case 'imported':
     case 'unchanged':
       if (!(await removeLeftovers(writer, read, document))) return internalError(LOG_PREFIX, 'removeLeftovers');
-      return { type: 'created' as const, locales: setupLocales(answers) };
+      return {
+        type: 'created' as const,
+        routing: { defaultLocale: answers.defaultLocale, locales: setupLocales(answers) }
+      };
     case 'refused':
       return outcome.reason === 'forbidden' ? forbidden() : internalError(LOG_PREFIX, 'importProject');
     default:

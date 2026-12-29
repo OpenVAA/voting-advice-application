@@ -7,6 +7,8 @@ const OPTIONS = {
   questions: {
     q1: { type: 'singleChoiceOrdinal', choices: ['1', '2'], draft: false },
     motto: { type: 'text', choices: [], draft: false },
+    slogan: { type: 'text', choices: [], draft: false, max: 5 },
+    age: { type: 'number', choices: [], draft: false, min: 18, max: 79 },
     draft: { type: 'text', choices: [], draft: true },
     photo: { type: 'image', choices: [], draft: false }
   },
@@ -61,6 +63,29 @@ describe('mergeAnswers', () => {
     const { answers, unserved } = merge({ motto: { value: { sv: 'Framåt' } } });
     expect(answers.motto).toEqual(STORED.motto);
     expect(unserved).toEqual(['sv']);
+  });
+
+  it('keeps a stored answer over its limit that the file repeats, and takes a new comment on it', () => {
+    const stored = { slogan: { value: { fi: 'Eteenpäin' } }, age: { value: 120 } };
+    const given = { slogan: { value: { fi: 'Eteenpäin' } }, age: { value: '120', info: 'Old' } };
+    expect(merge(given, stored)).toEqual({
+      answers: { ...stored, age: { value: 120, info: { en: 'Old' } } },
+      unserved: [],
+      issues: []
+    });
+  });
+
+  it('refuses a language added beside a stored text over its limit, and leaves the answer as stored', () => {
+    const stored = { slogan: { value: { fi: 'Eteenpäin' } } };
+    const { answers, issues } = merge({ slogan: { value: { en: 'On' } } }, stored);
+    expect(answers).toEqual(stored);
+    expect(issues).toEqual([{ code: 'answer_outside_limit', path: ['slogan'], params: { id: 'slogan', max: 5 } }]);
+  });
+
+  it('names both limits of a number outside them', () => {
+    const { answers, issues } = merge({ age: { value: '120' } }, {});
+    expect(answers).toEqual({});
+    expect(issues).toEqual([{ code: 'answer_outside_limit', path: ['age'], params: { id: 'age', min: 18, max: 79 } }]);
   });
 
   it.each([

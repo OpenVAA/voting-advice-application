@@ -1,6 +1,5 @@
 import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
 import { ROUTE } from '#lib/routes/index.ts';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
@@ -9,6 +8,7 @@ import { mapRow } from '../utils/mapRow';
 import type { LogRecord } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { StoredGrantClaim } from '#lib/auth/roles.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type * as EntityImageUpload from '../utils/entityImageUpload';
 
@@ -107,7 +107,6 @@ function createMockSupabaseClient() {
 
   return {
     auth: {
-      signInWithPassword: vi.fn(),
       signOut: vi.fn(),
       updateUser: vi.fn(),
       getUser: vi.fn(),
@@ -362,31 +361,6 @@ describe('SupabaseDataWriter', () => {
     writer = new SupabaseDataWriter(config);
     // Mock global fetch for _logout's server-side cookie clearing call
     globalThis.fetch = vi.fn().mockResolvedValue({ ok: true });
-  });
-
-  describe('login', () => {
-    it('calls signInWithPassword and returns success', async () => {
-      mockSupabase.auth.signInWithPassword.mockResolvedValue({ data: {}, error: null });
-
-      const result = await writer.login({ username: 'test@example.com', password: 'pass' });
-
-      expect(mockSupabase.auth.signInWithPassword).toHaveBeenCalledWith({
-        email: 'test@example.com',
-        password: 'pass'
-      });
-      expect(result).toEqual({ type: 'success' });
-    });
-
-    it('throws Error with Supabase error message on failure', async () => {
-      mockSupabase.auth.signInWithPassword.mockResolvedValue({
-        data: {},
-        error: { message: 'Invalid login credentials' }
-      });
-
-      await expect(writer.login({ username: 'test@example.com', password: 'wrong' })).rejects.toThrow(
-        'Invalid login credentials'
-      );
-    });
   });
 
   describe('logout (via backendLogout)', () => {
@@ -837,35 +811,34 @@ describe('SupabaseDataWriter', () => {
       ).rejects.toThrow('setAnswers: RPC failed');
     });
 
-    it('throws the answers-locked error when the database refuses the write because answers are locked', async () => {
+    it('answers answersLocked when the database refuses the write because answers are locked', async () => {
       mockSupabase.rpc.mockResolvedValue({
         data: null,
         error: { code: 'OV002', message: 'upsert_answers: answers are locked in this project' }
       });
 
-      const write = writer.updateAnswers({
+      const result = await writer.updateAnswers({
         expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
         answers: { q1: { value: 1 } }
       });
 
-      await expect(write).rejects.toBeInstanceOf(AnswersLockedError);
-      await expect(write).rejects.not.toThrow(/upsert_answers/);
+      expect(result).toEqual({ type: 'answersLocked' });
     });
 
-    it('throws the answers-locked error for an overwrite the lock refuses', async () => {
+    it('answers answersLocked for an overwrite the lock refuses', async () => {
       mockSupabase.rpc.mockResolvedValue({
         data: null,
         error: { code: 'OV002', message: 'upsert_answers: answers are locked in this project' }
       });
 
-      await expect(
-        writer.overwriteAnswers({
-          expectedVersion: VERSION,
-          target: { type: 'candidate', id: 'entity-1' },
-          answers: { q1: { value: 1 } }
-        })
-      ).rejects.toBeInstanceOf(AnswersLockedError);
+      const result = await writer.overwriteAnswers({
+        expectedVersion: VERSION,
+        target: { type: 'candidate', id: 'entity-1' },
+        answers: { q1: { value: 1 } }
+      });
+
+      expect(result).toEqual({ type: 'answersLocked' });
     });
 
     it.each([
@@ -876,7 +849,7 @@ describe('SupabaseDataWriter', () => {
       ],
       ['the same text with no code', { message: 'upsert_answers: answers are locked in this project' }],
       ['another of the refusal codes', { code: 'OV003', message: 'upsert_answers: answers are locked in this project' }]
-    ])('throws the method error, and not the answers-locked one, for %s', async (_shape, error) => {
+    ])('throws the method error, and does not answer answersLocked, for %s', async (_shape, error) => {
       mockSupabase.rpc.mockResolvedValue({ data: null, error });
 
       const write = writer.updateAnswers({
@@ -886,7 +859,27 @@ describe('SupabaseDataWriter', () => {
       });
 
       await expect(write).rejects.toThrow(/^setAnswers: /);
-      await expect(write).rejects.not.toBeInstanceOf(AnswersLockedError);
+    });
+
+    it('answers storageFull when a file has no room, and removes the files uploaded before it', async () => {
+      const uploadMock = vi
+        .fn()
+        .mockResolvedValueOnce({ data: { path: 'uploaded' }, error: null })
+        .mockResolvedValueOnce({ data: null, error: { message: 'new row violates row-level security policy' } });
+      const removeMock = vi.fn().mockResolvedValue({ data: [], error: null });
+      mockSupabase.storage.from.mockReturnValue({ upload: uploadMock, remove: removeMock });
+      mockSupabase.rpc.mockResolvedValue({ data: false, error: null });
+      const file = new File(['data'], 'img.jpg', { type: 'image/jpeg' });
+
+      const result = await writer.updateAnswers({
+        expectedVersion: VERSION,
+        target: { type: 'candidate', id: 'entity-1' },
+        answers: { 'q-first': { value: file }, 'q-second': { value: file } }
+      });
+
+      expect(result).toEqual({ type: 'storageFull' });
+      expect(removeMock).toHaveBeenCalledWith([uploadMock.mock.calls[0][0]]);
+      expect(mockSupabase.rpc.mock.calls.map(([name]) => name)).toEqual(['storage_has_room']);
     });
 
     it('throws on Storage upload error', async () => {
@@ -1024,6 +1017,32 @@ describe('SupabaseDataWriter', () => {
 
       expect(result).toEqual({ type: 'questionsChanged' });
     });
+
+    it('names the question whose answer is outside its limit, from the detail of the refusal', async () => {
+      const questionId = '00000000-0000-0000-0000-0000000000a1';
+      mockSupabase.rpc.mockResolvedValue({
+        data: null,
+        error: { code: 'OV025', message: 'outside its limit', details: JSON.stringify({ questionId, limit: 'max' }) }
+      });
+
+      const result = await writer.updateAnswers({ expectedVersion: VERSION, target, answers });
+
+      expect(result).toEqual({ type: 'answerOutsideLimit', questionId });
+    });
+
+    it.each([null, 'max', '{"limit":"max"}'])(
+      'throws when the refusal of an answer outside its limit names no question: %s',
+      async (details) => {
+        mockSupabase.rpc.mockResolvedValue({
+          data: null,
+          error: { code: 'OV025', message: 'outside its limit', details }
+        });
+
+        await expect(writer.updateAnswers({ expectedVersion: VERSION, target, answers })).rejects.toThrow(
+          'The answer of validate_answers_jsonb did not match its schema'
+        );
+      }
+    );
 
     it('still throws on an RPC error — a failed write is not an unverified one', async () => {
       mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'RPC failed' } });
@@ -2403,8 +2422,7 @@ describe('SupabaseDataWriter', () => {
       const result = await writer.updateEntityProperties({
         expectedVersion: VERSION,
         target: { type: 'organization', id: 'org-1' },
-        // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
-        properties: { image: { file: imageFile() } as never }
+        properties: { image: { file: imageFile() } }
       });
 
       const [uploadedPath] = uploadMock.mock.calls[0];
@@ -2505,8 +2523,7 @@ describe('SupabaseDataWriter', () => {
           writer.updateEntityProperties({
             expectedVersion: VERSION,
             target: FACTION,
-            // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
-            properties: { image: { file: imageFile() } as never }
+            properties: { image: { file: imageFile() } }
           })
       ]
     ])('%s rejects a target of a type the application does not serve, naming the type', async (_name, write) => {
@@ -2995,8 +3012,18 @@ describe('SupabaseDataWriter', () => {
     });
 
     describe('getProjectGrants', () => {
-      const projectAdmin = { scope: 'project', target_type: null, target_id: PROJECT_ID, role: 'admin' };
-      const candidateEditor = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'editor' };
+      const projectAdmin: StoredGrantClaim = {
+        scope: 'project',
+        target_type: null,
+        target_id: PROJECT_ID,
+        role: 'admin'
+      };
+      const candidateEditor: StoredGrantClaim = {
+        scope: 'entity',
+        target_type: 'candidate',
+        target_id: 'cand-1',
+        role: 'editor'
+      };
 
       it('names this adapter project and passes nothing else', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: [], error: null });
@@ -3010,13 +3037,16 @@ describe('SupabaseDataWriter', () => {
         expect(args.p_project_id).toBe(PROJECT_ID);
       });
 
-      it('answers the grants the database names, and drops an entry that is not a grant', async () => {
+      it('answers the grants the database names, renamed, and drops an entry that is not a grant', async () => {
         mockSupabase.rpc.mockResolvedValue({
           data: [projectAdmin, null, { role: 'admin' }, candidateEditor],
           error: null
         });
 
-        expect(await writer.getProjectGrants()).toStrictEqual([projectAdmin, candidateEditor]);
+        expect(await writer.getProjectGrants()).toStrictEqual([
+          { scope: 'project', targetType: null, targetId: PROJECT_ID, role: 'admin' },
+          { scope: 'entity', targetType: 'candidate', targetId: 'cand-1', role: 'editor' }
+        ]);
       });
 
       it('answers no grant for an answer that is not a list', async () => {
@@ -3038,8 +3068,18 @@ describe('SupabaseDataWriter', () => {
     });
 
     describe('claimInvitations', () => {
-      const claimed = { scope: 'entity', target_type: 'candidate', target_id: 'cand-1', role: 'editor' };
-      const skipped = { scope: 'entity', target_type: 'candidate', target_id: 'cand-2', role: 'editor' };
+      const claimed: StoredGrantClaim = {
+        scope: 'entity',
+        target_type: 'candidate',
+        target_id: 'cand-1',
+        role: 'editor'
+      };
+      const skipped: StoredGrantClaim = {
+        scope: 'entity',
+        target_type: 'candidate',
+        target_id: 'cand-2',
+        role: 'editor'
+      };
 
       it('names this adapter project and passes nothing else', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: { claimed: [], skipped: [] }, error: null });
@@ -3056,13 +3096,24 @@ describe('SupabaseDataWriter', () => {
 
       it('narrows the answer to the grants written and the promises left open', async () => {
         mockSupabase.rpc.mockResolvedValue({
-          data: { claimed: [claimed], skipped: [{ ...skipped, reason: 'candidate_has_editor' }] },
+          data: {
+            claimed: [claimed],
+            skipped: [{ ...skipped, reason: 'candidate_has_editor' }]
+          },
           error: null
         });
 
         expect(await writer.claimInvitations()).toStrictEqual({
-          claimed: [claimed],
-          skipped: [{ ...skipped, reason: 'candidate_has_editor' }]
+          claimed: [{ scope: 'entity', targetType: 'candidate', targetId: 'cand-1', role: 'editor' }],
+          skipped: [
+            {
+              scope: 'entity',
+              targetType: 'candidate',
+              targetId: 'cand-2',
+              role: 'editor',
+              reason: 'candidate_has_editor'
+            }
+          ]
         });
       });
 
@@ -3116,8 +3167,7 @@ describe('SupabaseDataWriter', () => {
       const result = await writer.updateEntityProperties({
         expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
-        // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
-        properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } as never }
+        properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } }
       });
 
       const [storagePath] = uploadMock.mock.calls[0];
@@ -3145,12 +3195,26 @@ describe('SupabaseDataWriter', () => {
         .updateEntityProperties({
           expectedVersion: VERSION,
           target: { type: 'candidate', id: 'entity-1' },
-          // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
-          properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } as never }
+          properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } }
         })
         .catch(() => undefined);
 
       expect(removeMock).toHaveBeenCalledWith([uploadMock.mock.calls[0][0]]);
+    });
+
+    it('answers storageFull when the image has no room, and writes nothing', async () => {
+      const uploadMock = vi.fn().mockResolvedValue({ data: null, error: { message: 'refused' } });
+      mockSupabase.storage.from.mockReturnValue({ upload: uploadMock });
+      mockSupabase.rpc.mockResolvedValue({ data: false, error: null });
+
+      const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
+        target: { type: 'candidate', id: 'entity-1' },
+        properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } }
+      });
+
+      expect(result).toEqual({ type: 'storageFull' });
+      expect(mockSupabase.rpc.mock.calls.map(([name]) => name)).toEqual(['storage_has_room']);
     });
 
     it('clears the image column on null, uploads nothing and returns no image', async () => {
@@ -3177,8 +3241,7 @@ describe('SupabaseDataWriter', () => {
         writer.updateEntityProperties({
           expectedVersion: VERSION,
           target: { type: 'candidate', id: 'bad-id' },
-          // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
-          properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } as never }
+          properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } }
         })
       ).rejects.toThrow('updateEntityProperties: Row not found');
     });
@@ -3220,7 +3283,8 @@ describe('SupabaseDataWriter', () => {
         writer.updateEntityProperties({
           expectedVersion: VERSION,
           target: { type: 'organization', id: 'entity-1' },
-          properties: { image: { url: 'https://example.test/logo.png' }, name: { en: 'Name' } }
+          // reason: an image with no file is the state under test and the public option type cannot name it.
+          properties: { image: { url: 'https://example.test/logo.png' } as never, name: { en: 'Name' } }
         })
       ).toThrow(/^updateEntityProperties: .*image/);
       expect(uploadMock).not.toHaveBeenCalled();
@@ -3366,8 +3430,7 @@ describe('SupabaseDataWriter', () => {
           name,
           shortName,
           color: { normal: '#2546a8' },
-          // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
-          image: { file: new File(['x'], 'logo.png', { type: 'image/png' }) } as never
+          image: { file: new File(['x'], 'logo.png', { type: 'image/png' }) }
         }
       });
 
@@ -3515,8 +3578,7 @@ describe('SupabaseDataWriter', () => {
           properties: {
             // reason: a colour outside the public option type is the state under test.
             color: color as never,
-            // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
-            image: { file: new File(['x'], 'logo.png', { type: 'image/png' }) } as never
+            image: { file: new File(['x'], 'logo.png', { type: 'image/png' }) }
           }
         })
       ).rejects.toThrow(/^updateEntityProperties: .*color/);
@@ -3662,19 +3724,19 @@ describe('SupabaseDataWriter', () => {
       expect(result).toEqual({ type: 'changed' });
     });
 
-    it('throws AnswersLockedError when editing is locked, and never resolves to the changed result', async () => {
+    it('answers answersLocked when editing is locked', async () => {
       mockPropertiesRpc(mockSupabase, null, {
         code: 'OV002',
         message: 'update_entity_properties: editing is locked in this project'
       });
 
-      await expect(
-        writer.updateEntityProperties({
-          expectedVersion: VERSION,
-          target: ORGANIZATION,
-          properties: { color: { normal: '#2546a8' } }
-        })
-      ).rejects.toBeInstanceOf(AnswersLockedError);
+      const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
+        target: ORGANIZATION,
+        properties: { color: { normal: '#2546a8' } }
+      });
+
+      expect(result).toEqual({ type: 'answersLocked' });
     });
 
     it('throws for a stored write whose reply holds no version, naming the method', async () => {
@@ -4408,8 +4470,7 @@ describe('SupabaseDataWriter', () => {
       await writer.updateEntityProperties({
         expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
-        // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
-        properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } as never }
+        properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } }
       });
 
       expect(uploadMock.mock.calls[0][0]).toMatch(new RegExp(`^${PROJECT_ID}/candidates/entity-1/`));

@@ -7,16 +7,14 @@ import parser from 'svelte-eslint-parser';
 /**
  * The adapter-boundary allowlist: the files under `src/**` that the adapter-boundary guard below does not lint (see phase 157).
  *
- * Every entry is named EXPLICITLY rather than implied by a wildcard, so the list says exactly which files may reach Supabase directly. It is a shrinking target rather than a permanent amnesty: an entry comes off it once its file no longer reaches Supabase outside the adapter.
+ * Every entry is named EXPLICITLY rather than implied by a wildcard, so the list says exactly which files may reach Supabase directly. A route or server module never belongs here: what it needs of Supabase is a method of one of the abstract classes under `src/lib/api/base/`.
  *
  * GROUP 1 — the boundary's own INSIDE. These are not "leaks" at all; they are what the adapter IS, and they are permanent by construction. A guard that fired here would be broken rather than strict.
  *
- * GROUP 2 — the six grandfathered sites OUTSIDE the boundary, each annotated with its disposition (see phase 158). One is a route file, one the password sign-in action both apps' login routes share, one the server helper sign-outs go through and one the server module that verifies a mailed link; the last two live under `src/` but outside the scope the guard was written for, and are recorded here so the guard does not fail on files it was never meant to cover.
- *
- * GROUP 3 — the auth form actions and callback that must call the request's own cookie-bearing `locals.supabase`, because `DataWriter` has no method for the call.
+ * GROUP 2 — the two files outside the boundary that declare and populate the request's client.
  */
 const ADAPTER_BOUNDARY_ALLOWLIST = [
-  // GROUP 1 of 3, the boundary's own inside, permanent by construction.
+  // GROUP 1 of 2, the boundary's own inside, permanent by construction.
   // The Supabase adapter itself. Supabase specifics are exactly what this directory is for.
   'src/lib/api/adapters/**',
   // The browser and server Supabase client factories the adapter is built on.
@@ -26,34 +24,16 @@ const ADAPTER_BOUNDARY_ALLOWLIST = [
   'src/lib/api/dataWriter.ts',
   'src/lib/api/adminWriter.ts',
   'src/lib/api/feedbackWriter.ts',
+  'src/lib/api/sessionWriter.ts',
   'src/lib/api/supportWriter.ts',
-  // The two other seams that turn a client into something named for its caller: the user a bearer token stands for, and the OAuth server's calls for the programs a user allows.
+  // The seam that turns a client into the user a bearer token stands for.
   'src/lib/api/bearerCaller.ts',
-  'src/lib/api/connectedPrograms.ts',
 
-  // GROUP 2 of 3, the six grandfathered sites, each annotated with its disposition (see phase 158). None of them can be taken off the list by an edit of its file alone: the shared password sign-in action is the heart of the login collapse, the mailed-link module needs adapter methods that do not exist, the logout handler would create a route cycle, and the remaining three either hand the cookie-capable client to the adapter or declare and populate it. The six below are a worklist, not an oversight.
-  // The verification of a mailed link, which the confirm page's action calls: `auth.verifyOtp`, the refresh after the claim and the local sign-out after a failed one, all needing adapter methods that do not exist on `DataWriter` today.
-  'src/lib/server/auth/mailedLink.ts',
-  // ONE site, a bare `locals.supabase.auth.signOut()` on the request's own cookie-bearing client. Every sign-out of the Contestant App's protected loads and the confirm page's sign-out of a session it finds go through this helper, so no load or action of those routes needs an entry of its own.
-  'src/lib/server/auth/signOutOrFail.ts',
-  // The hardest of the six: the password sign-in action of both apps' login routes, which hands `locals.supabase.auth`, the auth surface of the request's own cookie-bearing client, to the password sign-in helper so the session cookies land on the action's response; `DataWriter` has no method that takes its place. The heart of the login collapse (see phase 158).
-  'src/lib/server/auth/passwordLoginAction.ts',
-  // The easiest of the six, with a caveat: the handler signs out the local session, which `SupabaseDataWriter._logout` already does, but that method `fetch`es THIS route to clear the httpOnly cookies, so moving the call into the writer would create a cycle that has to be broken first.
-  'src/routes/api/auth/logout/+server.ts',
-  // Outside the scope the guard was written for: this file POPULATES `event.locals.supabase`, which is the structural reason the files above can reach Supabase without importing it.
+  // GROUP 2 of 2, the two files that hand the request's client on, permanent by construction.
+  // This file populates `event.locals.supabase` and reads its session before the response, so that a refreshed session's cookies are written.
   'src/hooks.server.ts',
   // Unreachable by this guard on purpose: this file DECLARES `supabase` on the global `App.Locals` interface, which is a type declaration rather than an import or a member access, so the guard should not pretend to reach it.
-  'src/app.d.ts',
-
-  // GROUP 3 of 3, the auth form actions and callback that must call the request's own cookie-bearing `locals.supabase`, because `DataWriter` has no method for the call; the session is established on that client, so its cookies reach the browser only through it.
-  // Code sign-in: the Contestant App's code sign-in action refreshes the session after the claim and signs it out locally when the grant gate refuses.
-  'src/routes/contestant/register/code/sign-in/+page.server.ts',
-  // OIDC token verification: the identity provider's callback verifies the token `identity-callback` answers with.
-  'src/routes/api/oidc/callback/+server.ts',
-  // The callback's call to `identity-callback`, sent with the server secret.
-  'src/lib/server/auth/identityCallback.ts',
-  // The visit count's call to `voter-session`, sent with the server secret.
-  'src/lib/server/voterSession.ts'
+  'src/app.d.ts'
 ];
 
 /**

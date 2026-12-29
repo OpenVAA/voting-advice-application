@@ -22,6 +22,7 @@
       "discard": "Discard",
       "approved": "The texts were approved and are now published.",
       "discarded": "The drafts were discarded.",
+      "changed": "These drafts changed after you opened the page. Read the current ones and decide again.",
       "failed": "The change could not be saved. Try again.",
       "generated": "Generated {time} with {model}",
       "kind": {
