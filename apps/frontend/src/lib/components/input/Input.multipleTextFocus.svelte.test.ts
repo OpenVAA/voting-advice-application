@@ -159,7 +159,7 @@ describe('Input multiple-text — focus after a move', () => {
 });
 
 describe('Input multiple-text — focus after a removal', () => {
-  it('goes to the previous row’s field and announces the removed row by its text', async () => {
+  it('goes to the previous row’s Remove button and announces the removed row by its text', async () => {
     const onChange = vi.fn();
     render({ value: ['x', 'y', 'z'], onChange });
     button(REMOVE, 2).focus();
@@ -168,7 +168,7 @@ describe('Input multiple-text — focus after a removal', () => {
     await settle();
 
     expect(onChange).toHaveBeenLastCalledWith(['x', 'y']);
-    expect(document.activeElement).toBe(rows()[1]);
+    expect(document.activeElement).toBe(button(REMOVE, 1));
     await expectAnnounced(`components.multipleTextInput.namedItemRemoved:${JSON.stringify({ text: 'z' })}`);
   });
 
@@ -181,17 +181,17 @@ describe('Input multiple-text — focus after a removal', () => {
     await expectAnnounced(`components.multipleTextInput.itemRemoved:${JSON.stringify({ position: '3' })}`);
   });
 
-  it('goes to the previous row’s field when a middle row is removed', async () => {
+  it('goes to the previous row’s Remove button when a middle row is removed', async () => {
     render({ value: ['x', 'y', 'z'] });
 
     button(REMOVE, 1).click();
     await settle();
 
     expect(rows().map((row) => row.value)).toEqual(['x', 'z']);
-    expect(document.activeElement).toBe(rows()[0]);
+    expect(document.activeElement).toBe(button(REMOVE, 0));
   });
 
-  it('goes to the new first row’s field when the first row is removed', async () => {
+  it('goes to the field of the row that remains when it cannot be removed', async () => {
     render({ value: ['x', 'y'] });
 
     button(REMOVE, 0).click();
