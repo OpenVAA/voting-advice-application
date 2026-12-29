@@ -104,7 +104,7 @@ Multilingual features are only available if the `locales` store contains more th
   import { isEmptyValue } from '@openvaa/core';
   import { getEffectiveSelectionBounds, isSelectionCountWithinBounds } from '@openvaa/data';
   import { flushSync, onMount, tick } from 'svelte';
-  import { Button, TIGHT_BUTTON_CLASS } from '#lib/components/button/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage, LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { RankingInput } from '#lib/components/ranking/index.ts';
@@ -963,7 +963,7 @@ Multilingual features are only available if the `locales` store contains more th
             <Button
               type="button"
               variant="icon"
-              class={TIGHT_BUTTON_CLASS}
+              tight
               text={t('components.passwordInput.showPassword')}
               icon={passwordRevealed ? 'hide' : 'show'}
               aria-pressed={passwordRevealed}

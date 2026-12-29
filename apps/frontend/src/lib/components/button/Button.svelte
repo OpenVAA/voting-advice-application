@@ -24,6 +24,7 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 - `disabledReasonId`: The id of the visible sentence that says why the button is disabled. While the button is `disabled`, not `loading`, and given this, it stays in the Tab order: it is rendered as a `<button>` marked `aria-disabled="true"` instead of natively disabled, is described first by the sentence, before any description the caller gives, and a press of it, by any means, neither calls `onclick`, submits a form nor follows `href`, but calls `onDisabledPress`. It looks the same as a natively disabled button.
 - `disabledReason`: The sentence that says why the button is disabled, for a reason that needs no place on the page. It behaves as `disabledReasonId` does, the button described by a hidden copy of the sentence, and shows the sentence as the button's tooltip, on hover and on keyboard focus but not on touch. Pass this or `disabledReasonId`, not both.
 - `variant`: Type of the button, which defines it's appearance. Default: `'normal'`
+- `tight`: Makes the `icon` variant as wide as it is high, for a button that stands flush in a field or a row. Default: `false`
 - `iconPos`: Position of the icon in the button. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. Note that `top` and `bottom` are not supported if `variant='main'`. Default: `'right'` if `variant='main'`, otherwise `'left'`
 - `loading`: Set to `true` to show a loading spinner instead of the possible icon and disable the button. Default: `false`
 - `loadingText`: The text shown when `loading` is `true`. Default: `t('common.loading')`
@@ -78,6 +79,7 @@ text="Add to list">
     suffixProps = undefined,
     variant = 'normal',
     icon = null,
+    tight = false,
     iconPos = 'right',
     color = 'primary',
     href = undefined,
@@ -145,6 +147,8 @@ text="Add to list">
     // 2. Variant-defined classes
     switch (variant) {
       case 'icon':
+        c += ` btn-ghost ${tight ? 'w-touch justify-center px-0' : 'justify-start'}`;
+        break;
       case 'responsive-icon':
         c += ' btn-ghost justify-start';
         break;

@@ -41,6 +41,10 @@ export type ButtonProps = ButtonBaseElementProps &
      */
     variant?: 'main' | 'prominent' | 'icon' | 'normal' | 'responsive-icon' | 'secondary' | 'floating-icon' | null;
     /**
+     * Makes the `icon` variant as wide as it is high, for a button that stands flush in a field or a row. @default false
+     */
+    tight?: boolean;
+    /**
      * Position of the icon in the button. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. Note that `top` and `bottom` are not supported if `variant='main'`. @default 'right' if `variant='main'`, otherwise `left`
      */
     iconPos?: 'left' | 'right' | 'top' | 'bottom';

@@ -14,11 +14,10 @@ See `ImagePart.type.ts`.
 
 <script lang="ts">
   import { isImage } from '@openvaa/data';
-  import { Button, TIGHT_BUTTON_CLASS } from '#lib/components/button/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
   import { ModalContainer } from '#lib/components/modal/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { cn } from '#lib/utils/components.ts';
   import type { ImagePartProps } from './ImagePart.type';
 
   let {
@@ -80,7 +79,8 @@ See `ImagePart.type.ts`.
           type="button"
           variant="icon"
           icon="close"
-          class={cn(TIGHT_BUTTON_CLASS, 'bg-base-100 !absolute end-8 top-8 rounded-full')}
+          tight
+          class="bg-base-100 !absolute end-8 top-8 rounded-full"
           text={t('common.closeDialog')}
           onclick={() => lightbox?.closeModal()} />
       </div>
@@ -97,7 +97,8 @@ See `ImagePart.type.ts`.
       variant={url ? 'icon' : 'normal'}
       icon={url ? 'sync' : 'photo'}
       iconPos="left"
-      class={url ? TIGHT_BUTTON_CLASS : 'px-sm !w-auto'}
+      tight={!!url}
+      class={url ? undefined : 'px-sm !w-auto'}
       id="{id}-image-label"
       data-testid="input-image-upload"
       aria-labelledby="{id}-label {id}-image-label"
