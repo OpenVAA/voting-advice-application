@@ -18,3 +18,4 @@ export const invalidateAll = invalidate;
 export const pushState = () => {};
 export const replaceState = () => {};
 export const refreshAll = invalidate;
+export const applyAction = async () => {};

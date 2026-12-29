@@ -157,9 +157,9 @@ One table for every list: search, sorting and filters from the column headers, s
     {#if chosen.length && bed.knobs.bulk === 'swap'}
       {@render bulkButtons()}
     {:else}
-      <label class="search vaa-control-edge"><Icon name="search" size="sm" /><input type="search" placeholder="Search {noun[1]}" aria-label="Search {noun[1]}" bind:value={search} oninput={() => (page = 1)} /></label>
-      <span class="total" role="status">{narrowed ? `${shown.length} of ${rows.length}` : rows.length} {rows.length === 1 ? noun[0] : noun[1]}</span>
       {@render toolbar?.()}
+      <span class="total end" role="status">{narrowed ? `${shown.length} of ${rows.length}` : rows.length} {rows.length === 1 ? noun[0] : noun[1]}</span>
+      <label class="search vaa-control-edge"><Icon name="search" size="sm" /><input type="search" placeholder="Search {noun[1]}" aria-label="Search {noun[1]}" bind:value={search} oninput={() => (page = 1)} /></label>
     {/if}
   </div>
   {#if chips.length}
