@@ -135,7 +135,8 @@ function dataOf(question: AdminQuestionEditorRow | null = QUESTION) {
   return {
     question,
     categories: question ? CATEGORIES : [],
-    counts: question ? { candidates: 0, parties: 0 } : null,
+    counts: question ? { candidates: 0, organizations: 0 } : null,
+    scales: [],
     electionData: [],
     constituencyData: { groups: [], constituencies: [] }
   };

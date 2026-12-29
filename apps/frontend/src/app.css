@@ -458,7 +458,7 @@
   /**
    * The reading width of a page's content, at the page's start. An element marked `wide`, such as a table, takes the whole width at any depth: whatever holds one is not limited, and what stands beside it is. `:where()` gives the rule no specificity, so a `max-w-*` utility on the element wins.
    */
-  :where(.page-columns > :not(.wide, :has(.wide)), .page-columns :has(.wide) > :not(.wide, :has(.wide))) {
+  :where(.page-columns > :not(.wide, :has(.wide), dialog), .page-columns :has(.wide) > :not(.wide, :has(.wide), dialog)) {
     max-width: var(--max-width-xl);
   }
 

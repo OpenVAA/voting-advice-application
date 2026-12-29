@@ -263,7 +263,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
     {...concatClass(
       restProps,
       cn(
-        '@container/table focus-visible:outline-primary focus-visible:outline-2',
+        'wide @container/table focus-visible:outline-primary focus-visible:outline-2',
         isFitting ? 'overflow-x-clip' : 'overflow-x-auto'
       )
     )}
@@ -349,7 +349,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
                 </td>
               {/if}
               <th scope="rowgroup" colspan={visibleColumns.length} class={cn(BAND_CLASS, 'px-10 text-start')}>
-                <div class="flex items-center gap-10" data-drag-source>
+                <div class="flex flex-wrap items-center gap-x-10" data-drag-source>
                   {@render handle(key, heading.name)}
                   <button
                     type="button"

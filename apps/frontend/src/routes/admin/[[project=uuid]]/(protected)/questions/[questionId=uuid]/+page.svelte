@@ -77,7 +77,10 @@ One question's editor: its texts in every project locale, its type, choices and 
     if (reloadedUnder && reloadedUnder.reply === form) return t('adminApp.questions.editor.reloaded');
     if (!form && created) return t('adminApp.questions.editor.created', { question: questionName });
     if (form?.type !== 'saved') return '';
-    const saved = t('adminApp.questions.editor.saved', { question: questionName });
+    const saved = [
+      t('adminApp.questions.editor.saved', { question: questionName }),
+      ...(form.sharedWith ? [t('adminApp.questions.editor.savedShared', { count: form.sharedWith })] : [])
+    ].join(' ');
     if (!form.movedTo) return saved;
     const target = data.categories.find(({ id }) => id === form.movedTo);
     const category = target ? categoryTitle(target, ctx.locale, t) : t('adminApp.questions.category.untitled');
@@ -135,6 +138,7 @@ One question's editor: its texts in every project locale, its type, choices and 
             question={data.question}
             categories={data.categories}
             counts={data.counts}
+            scales={data.scales}
             initialCategoryId={null}
             elections={scopeChoices.elections}
             constituencies={scopeChoices.constituencies}

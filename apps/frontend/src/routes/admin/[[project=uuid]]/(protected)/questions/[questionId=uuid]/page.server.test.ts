@@ -78,6 +78,7 @@ beforeEach(() => {
     question: QUESTION,
     categories: CATEGORIES,
     counts: COUNTS,
+    scales: [],
     initialCategoryId: null
   });
 });
@@ -89,16 +90,16 @@ function runLoad(admitted = true) {
 
 describe('question editor load', () => {
   it('not admitted → nothing, and no writer and no read', async () => {
-    expect(await runLoad(false)).toEqual({ question: null, categories: [], counts: null });
+    expect(await runLoad(false)).toEqual({ question: null, categories: [], counts: null, scales: [] });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
     expect(mocks.loadQuestionEditor).not.toHaveBeenCalled();
   });
 
   it('answers the question as read, the categories and the counts and no session', async () => {
     const data = await runLoad();
-    expect(data).toEqual({ question: QUESTION, categories: CATEGORIES, counts: COUNTS });
+    expect(data).toEqual({ question: QUESTION, categories: CATEGORIES, counts: COUNTS, scales: [] });
     expect(data.question?.updated_at).toBe(VERSION);
-    expect(Object.keys(data).sort()).toEqual(['categories', 'counts', 'question']);
+    expect(Object.keys(data).sort()).toEqual(['categories', 'counts', 'question', 'scales']);
     expect(mocks.loadQuestionEditor).toHaveBeenCalledWith({
       writer: mocks.writer,
       questionId: QUESTION_ID,
@@ -112,6 +113,7 @@ describe('question editor load', () => {
       question: QUESTION,
       categories: CATEGORIES,
       counts: null,
+      scales: [],
       initialCategoryId: null
     });
     expect((await runLoad()).counts).toBeNull();

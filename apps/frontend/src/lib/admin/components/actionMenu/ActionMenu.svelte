@@ -28,6 +28,7 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
 
 <script lang="ts">
   import { DropdownMenu } from 'bits-ui';
+  import { tick } from 'svelte';
   import { Icon } from '#lib/components/icon/index.ts';
   import { cn } from '#lib/utils/components.ts';
   import { closeOnEscape, POPUP_CLASS, POPUP_CONTENT_PROPS, POPUP_ITEM_CLASS, popupTarget } from '../popup';
@@ -44,6 +45,14 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
       trigger?.focus();
     }
   );
+
+  /** Close the menu and give the focus back before the action runs: a dialog it opens returns the focus to where it was. */
+  async function run(onSelect: () => void): Promise<void> {
+    open = false;
+    await tick();
+    trigger?.focus();
+    onSelect();
+  }
 </script>
 
 {#snippet content({ label, icon, disabled, disabledReason }: ActionItem)}
@@ -82,7 +91,7 @@ A “…” button that opens a menu of actions, for a table row, a heading or t
             'no-underline'
           )}
           disabled={item.disabled}
-          onSelect={item.onSelect}
+          onSelect={item.onSelect && (() => run(item.onSelect!))}
           data-testid={item.testId}>
           {#snippet child({ props })}
             {#if item.href && !item.disabled}

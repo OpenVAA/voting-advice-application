@@ -352,23 +352,76 @@
       },
       "choices": {
         "legend": "Choices",
-        "hint": "Moving a choice changes only the order voters see; its id stays.",
-        "ordinalHint": "Each choice's value places answers on the scale used in matching. Moving a choice changes only the order voters see; its value and id stay.",
+        "hint": "Enter goes to the next row. Rows copied from a spreadsheet can be pasted into any field.",
         "heading": "Choice {position}",
         "id": "Id: {id}",
-        "label": "Label",
         "value": "Value",
-        "valueHint": "Where this choice sits on the scale.",
-        "moveUp": "Move choice {position} up",
-        "moveDown": "Move choice {position} down",
-        "remove": "Remove choice",
+        "remove": "Remove",
         "add": "Add choice",
         "added": "Choice {position} added.",
         "removed": "Choice {position} removed.",
         "moved": "{label}: position {position} of {count}.",
         "minimum": "A question of this type needs at least two choices.",
-        "scaleOrder": "The values are not in the order of the choices, so the scale voters see and the scale used in matching differ.",
-        "scaleDuplicate": "Two choices have the same value, so matching cannot tell their answers apart."
+        "missing": "Missing",
+        "valueOf": "Value of choice {position}",
+        "actions": "Actions of choice {position}",
+        "addAbove": "Add a choice above",
+        "pasted": "The pasted rows were filled in. The question now has {count} choices.",
+        "uneven": "The values are not evenly spaced, so in the matching some neighbouring choices are further apart than others.",
+        "byHand": {
+          "open": "Set the values by hand…",
+          "title": "Set the values by hand?",
+          "body": "The values say how far apart the choices are in the matching. Automatic ones are evenly spaced, which is right for nearly every scale.",
+          "keep": "Keep them automatic",
+          "confirm": "Set by hand",
+          "automatic": "Use automatic values"
+        },
+        "sets": {
+          "use": "Use a ready-made set",
+          "agree5": "Disagree to agree, 5 steps",
+          "agree4": "Disagree to agree, 4 steps",
+          "yesNo": "Yes, no",
+          "labels": {
+            "stronglyDisagree": "Strongly disagree",
+            "disagree": "Disagree",
+            "neutral": "Neutral",
+            "agree": "Agree",
+            "stronglyAgree": "Strongly agree",
+            "yes": "Yes",
+            "no": "No"
+          },
+          "used": "The question now has the {count} choices of the set."
+        },
+        "other": {
+          "open": "From another question…",
+          "title": "Use the choices of another question",
+          "search": "Search questions and choices",
+          "noMatch": "No question or choice matches.",
+          "named": "“{question}”",
+          "namedMore": "“{question}” and {count} more",
+          "values": "Values {values}"
+        },
+        "shared": {
+          "count": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "{count} other question has the same choices.",
+                "count=*": "{count} other questions have the same choices."
+              }
+            }
+          ],
+          "goesToAll": "Your changes go to all {count} questions with these choices.",
+          "goesToThis": "Your changes go to this question only.",
+          "edit": "Edit choices",
+          "change": "Change",
+          "title": "Change the choices of every question that has them?",
+          "answered": "{count} of them already have answers.",
+          "show": "Show the questions",
+          "changeAll": "Change all {count} questions",
+          "changeThis": "Only this question"
+        }
       },
       "scope": {
         "categoryLimits": "The category applies to: {scope}.",
@@ -417,7 +470,9 @@
             }
           }
         ],
-        "categoryCountsUnknown": "The number of answers to its questions could not be read, so they may have answers."
+        "categoryCountsUnknown": "The number of answers to its questions could not be read, so they may have answers.",
+        "sharedCounts": "The change goes to {questions} questions. Answers given to them: {total}.",
+        "sharedCountsUnknown": "The change goes to {questions} questions. The number of answers to them could not be read, so they may have answers."
       },
       "changes": {
         "questionText": "The text of the question.",
@@ -448,7 +503,8 @@
         "answers": "The change was not saved: some answers already given would no longer be valid. Keep the answered choices, set limits that the answers fit, or keep the type, then save again.",
         "invalid": "The change was not saved because the question's choices, limits or category are not valid. Check them and save again.",
         "forbidden": "You no longer have permission to edit this project's questions. Ask a project admin for access, or go back to the questions list.",
-        "deleted": "This question has been deleted, so the changes cannot be saved."
+        "deleted": "This question has been deleted, so the changes cannot be saved.",
+        "sharedChanged": "Nothing was saved: another question with the same choices was changed or deleted after this page was opened. Reload the page and make the change again."
       },
       "notReady": "Not saved: a published question must stay complete: {reasons}.",
       "errors": {
@@ -470,7 +526,8 @@
         "rankingIdsNotText": "A preference order question cannot keep these choices: remove choices {positions} and add them again.",
         "scaleFlat": "Give the choices at least two different values.",
         "scaleNotMonotonic": "Let the values rise, or fall, from each choice to the next."
-      }
+      },
+      "savedShared": "Changed in other questions too: {count}."
     },
     "scopeFailed": "The elections and constituencies could not be loaded. Reload the page to try again.",
     "duplicate": {

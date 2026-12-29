@@ -7,6 +7,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - **Summary band** (editing): the question's status, its candidate and party answer counts, or Not available when they could not be read, and its read-only external id. A note says when voters see the question.
 - **Question text:** the question, short name and description, one input per project locale, the default locale first; the question is required in the default locale. Under each field, a line names the languages it is missing in, as the admin types: always for the question, and for the short name and description once one locale has text. The Before-publishing line lists everything the question lacks before it may be published, by the same rule as the questions list.
 - **Type and answers:** the answer type with a hint that follows it; on an answered question a note says what a type change does. A choice type shows its choices, the several-choice and ranking types their limits too, and every other type its own settings. Choices typed in the form survive a switch to another type and back; a switch into a choice type with no choices seeds two empty ones. Allow an explanation and Answer required apply to every type.
+- **Shared choices:** a scale whose choices other questions have too asks whether an edit goes to all of them. Such a save changes them together, and the confirmation counts the answers to all.
 - **Category and scope:** the category, each named with its type and marked when a draft; a line says where the chosen category applies; the elections, shown only when the project has more than one, the constituencies, shown only when it has any, and who answers it. A warning names what is checked outside the category's scope.
 - It is an `EditorForm`, which gives it the save row, the error summary, the conflict and the question asked before unsaved changes are left.
 - The form is checked in the browser before it is sent, and again on the server. Field errors are shown on the fields and in an error summary above Save question, which takes focus and links to each field.
@@ -20,6 +21,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - `question`: the question as the page loaded it, or `null` for a new one.
 - `categories`: the project's question categories, in stored order.
 - `counts`: the question's candidate and party answer counts, or `null` when unknown.
+- `scales`: the project's other scale questions, whose choices the question can take or share.
 - `initialCategoryId`: the category a new question starts in, or `null`.
 - `elections`: the project's elections.
 - `constituencies`: the project's constituencies.
@@ -32,7 +34,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
 ```tsx
 {#key data.question?.updated_at}
-  <QuestionForm mode="edit" question={data.question} categories={data.categories} counts={data.counts} initialCategoryId={null} elections={data.elections} constituencies={data.constituencies} {form} onreload={announceReload} status={outcome ? { message: outcome } : undefined} />
+  <QuestionForm mode="edit" question={data.question} categories={data.categories} counts={data.counts} scales={data.scales} initialCategoryId={null} elections={data.elections} constituencies={data.constituencies} {form} onreload={announceReload} status={outcome ? { message: outcome } : undefined} />
 {/key}
 ```
 -->
@@ -47,6 +49,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { newChoiceId } from '#lib/admin/questions/choiceId.ts';
+  import { sameChoices } from '#lib/admin/questions/choiceScale.ts';
   import {
     CATEGORY_TYPE_KEYS,
     categoryTitle,
@@ -91,16 +94,18 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     QuestionType
   } from '#lib/admin/questions/questionForm.ts';
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
-  import type { CategoryType } from '#lib/admin/questions/semanticDiff.ts';
+  import type { CategoryType, SemanticChangeCode } from '#lib/admin/questions/semanticDiff.ts';
   import type { AnswerTotal } from '#lib/api/adminWriter.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { QuestionFormActionResult, QuestionFormProps } from './QuestionForm.type';
+  import type { ChoiceSharing } from './SharedChoicesDialog.type';
 
   let {
     mode,
     question,
     categories,
     counts,
+    scales,
     initialCategoryId,
     elections,
     constituencies,
@@ -123,6 +128,14 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
   const QUESTION_TYPES = Object.keys(QUESTION_TYPE_KEYS) as Array<QuestionType>;
   const SINGLE_CHOICE_TYPES: ReadonlyArray<QuestionType> = Object.values(SINGLE_CHOICE_QUESTION_TYPE);
+
+  /** The changes that go to the questions sharing the choices too. */
+  const CHOICE_CHANGES: ReadonlyArray<SemanticChangeCode> = [
+    'choiceLabel',
+    'choiceValue',
+    'choiceRemoved',
+    'choiceAdded'
+  ];
 
   /** The ids every field's control and error are derived from. ChoiceEditor and TypeSettings take theirs as their `id`, so the error summary links into them. */
   const IDS = {
@@ -238,14 +251,15 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   const nameMissing = $derived(missingLine(model.name));
   const shortNameMissing = $derived(hasText(model.short_name) ? missingLine(model.short_name) : undefined);
   const infoMissing = $derived(hasText(model.info) ? missingLine(model.info) : undefined);
-  const choiceMissing = $derived(
-    Object.fromEntries(
-      model.choices.flatMap(({ key, label }) => {
-        const line = missingLine(label);
-        return line ? [[key, line]] : [];
-      })
-    )
+
+  /** The other questions with the same choices as this one has stored, and whether the edits of the choices go to them too. */
+  const peers = $derived(
+    question?.type === 'singleChoiceOrdinal' && model.type === question.type
+      ? scales.filter(({ choices }) => sameChoices(question.choices, choices, DEFAULT_LOCALE))
+      : []
   );
+  let sharing = $state<ChoiceSharing | undefined>();
+  const sharedWith = $derived(sharing === 'all' ? peers : []);
 
   /** Whether the stored question is published, from which a save may not take what its publish required. */
   const published = $derived(mode === 'edit' && !!question && !question.draft);
@@ -509,7 +523,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     if (browserErrors) return 'invalid';
     const stored = newer?.row ?? question;
     if (mode !== 'edit' || !stored || confirmed) return undefined;
-    const activeCounts = newer ? newer.counts : counts;
     const storedCategoryType = categoryTypeOf(stored.category_id) ?? 'opinion';
     const changes = semanticDiff({
       stored,
@@ -519,8 +532,10 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       locales: LOCALE_CODES
     });
     const wording = wordingChanges(stored, model, LOCALE_CODES);
-    if (!needsConfirmation({ changes, wording }, totalOf(activeCounts))) return undefined;
-    openConfirmation({ changes, wording, counts: activeCounts });
+    const others = changes.some(({ code }) => CHOICE_CHANGES.includes(code)) ? sharedWith : [];
+    const together = countsOf([newer ? newer.counts : counts, ...others.map(({ answers }) => answers)]);
+    if (!needsConfirmation({ changes, wording }, totalOf(together))) return undefined;
+    openConfirmation({ changes, wording, counts: together, questions: others.length + 1 });
     return 'ask';
   }
 
@@ -529,7 +544,13 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     const contents = readQuestionForm(fields, LOCALE_CODES);
     if (!contents) return { type: 'failure', status: 400, data: { type: 'malformed' } };
     if (question)
-      return commands.saveQuestion({ id: question.id, expectedVersion: version, confirmed, question: contents });
+      return commands.saveQuestion({
+        id: question.id,
+        expectedVersion: version,
+        confirmed,
+        question: contents,
+        shareChoicesWith: sharedWith.map(({ id, updated_at }) => ({ id, expectedVersion: updated_at }))
+      });
     return redirectOnSuccess(
       await commands.createQuestion({ question: contents }),
       ({ id }) => `${getRoute.current({ route: 'AdminAppQuestion', questionId: id })}?created=1`
@@ -543,6 +564,19 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
   function categoryTypeOf(categoryId: string): CategoryType | undefined {
     return categories.find(({ id }) => id === categoryId)?.category_type;
+  }
+
+  /** The answers to several questions together, `null` when those of one are not known. */
+  function countsOf(all: ReadonlyArray<AnswerTotal | null>): AnswerTotal | null {
+    return all.reduce(
+      (sum, own) =>
+        sum &&
+        own && {
+          candidates: sum.candidates + own.candidates,
+          organizations: sum.organizations + own.organizations
+        },
+      { candidates: 0, organizations: 0 }
+    );
   }
 
   function totalOf(answerCounts: AnswerTotal | null): number | null {
@@ -710,7 +744,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
           locales={LOCALE_CODES}
           {localeNames}
           {errors}
-          missingLines={choiceMissing}
+          {scales}
+          {peers}
+          bind:sharing
           onstructurechange={handleStructureChange} />
       {/if}
       {#if hasTypeSettings}
@@ -804,6 +840,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     changes={confirmation.changes}
     wording={confirmation.wording}
     counts={confirmation.counts}
+    questions={confirmation.questions}
     intro={t('adminApp.questions.editor.confirm.listIntro')} />
   <p>{t('adminApp.questions.editor.confirm.consequence')}</p>
 </ConfirmDialog>

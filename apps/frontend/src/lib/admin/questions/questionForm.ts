@@ -160,7 +160,7 @@ const BOOLEAN_SETTING = 'longText';
  *
  * - `nameMissing` (`language`) for a blank default-locale name; `tooLong` (`max`) for a text over its bound.
  * - `typeMissing` for no type; `categoryMissing` for no category or one outside the project; `unknownScope` for an election, constituency or entity type outside what the form offers.
- * - For a choice type: `choicesTooFew` under {@link MIN_CHOICES} choices and `choicesTooMany` (`max`) over {@link MAX_CHOICES}; `choiceLabelMissing` (`position`, `language`) for a blank default-locale label and `tooLong` (`max`) for a label over the name's bound in any locale; for an ordinal question `choiceValueMissing` (`position`) for a value that is not a number, and `scaleFlat` when every value is the same; for a ranking question `rankingIdsNotText` (`positions`) when a choice's id is a number, which the database refuses for that type and the form cannot change.
+ * - For a choice type: `choicesTooFew` under {@link MIN_CHOICES} choices and `choicesTooMany` (`max`) over {@link MAX_CHOICES}; `choiceLabelMissing` (`position`, `language`) for a blank default-locale label and `tooLong` (`max`) for a label over the name's bound in any locale; for an ordinal question `choiceValueMissing` (`position`) for a value that is not a number, `scaleFlat` when every value is the same and `scaleNotMonotonic` when they neither all rise nor all fall; for a ranking question `rankingIdsNotText` (`positions`) when a choice's id is a number, which the database refuses for that type and the form cannot change.
  * - For the settings: `notNumber`, `wholeNumber`, `atLeast` (`min`), `atMost` (`max`), `minAboveMax`, and for a number question `rangeEmpty` when the lowest equals the highest value. A bound pair's error is shown on its lower bound.
  * @param model - The model.
  * @param options - The project's locales, categories, elections and constituencies.
@@ -382,9 +382,9 @@ export function applyCustomDataPatch(
 /**
  * The choices a save writes: `null` for a non-choice type, else each choice built over its stored self, if any. A choice that is not stored keeps its posted id only when it has the shape {@link newChoiceId} generates; any other id is replaced by a newly generated one, because a choice's id cannot be changed once it is stored.
  */
-function buildChoices(
+export function buildChoices(
   stored: Array<AdminChoice> | null,
-  model: QuestionFormModel,
+  model: Pick<QuestionFormModel, 'type' | 'choices'>,
   locales: ReadonlyArray<string>
 ): Array<AdminChoice> | null {
   if (!model.type || !CHOICE_TYPES.includes(model.type)) return null;
@@ -453,7 +453,9 @@ function choiceErrors(model: QuestionFormModel, defaultLocale: string): Array<Qu
     if (valueMissing.has(position))
       errors.push({ field: `choice:${choice.key}:value`, code: 'choiceValueMissing', params: { position } });
   });
-  if (safety.some(({ code }) => code === 'scaleFlat')) errors.push({ field: 'choices', code: 'scaleFlat' });
+  const scale = safety.find(({ code }) => code === 'scaleFlat' || code === 'scaleNotMonotonic');
+  if (scale && !errors.some(({ field }) => field === 'choices'))
+    errors.push({ field: 'choices', code: scale.code as 'scaleFlat' | 'scaleNotMonotonic' });
   const ranking = safety.find(({ code }) => code === 'rankingIdsNotText');
   if (ranking && !errors.some(({ field }) => field === 'choices'))
     errors.push({

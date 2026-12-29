@@ -1,6 +1,7 @@
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
+import type { ScaleQuestion } from '#lib/admin/questions/choiceScale.ts';
 import type { QuestionEditorReplyBody } from '#lib/admin/questions/questionEditorReply.ts';
 import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 import type { CategoryFormConstituency, CategoryFormElection } from './CategoryForm.type';
@@ -27,6 +28,10 @@ export type QuestionFormProps = Omit<SvelteHTMLElements['form'], 'children'> & {
    * How many answers candidates and organizations have given to the question, or `null` when they could not be counted. Ignored for a new question.
    */
   counts: AnswerTotal | null;
+  /**
+   * The project's other scale questions, whose choices can be used in this one or changed with its.
+   */
+  scales: ReadonlyArray<ScaleQuestion>;
   /**
    * The category a new question starts in, or `null` for none.
    */

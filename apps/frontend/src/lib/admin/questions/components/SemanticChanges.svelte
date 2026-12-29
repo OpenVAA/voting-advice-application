@@ -32,7 +32,7 @@ The list, inside the question editor's confirmation, of the changes a save makes
   import { concatClass } from '#lib/utils/components.ts';
   import type { SemanticChangesProps } from './SemanticChanges.type';
 
-  let { changes, wording = [], counts, intro, ...restProps }: SemanticChangesProps = $props();
+  let { changes, wording = [], counts, questions = 1, intro, ...restProps }: SemanticChangesProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -40,7 +40,7 @@ The list, inside the question editor's confirmation, of the changes a save makes
 </script>
 
 {#if counts !== undefined}
-  <p>{answerCountsText(counts, t)}</p>
+  <p>{answerCountsText(counts, t, questions)}</p>
 {/if}
 {#if intro}
   <p>{intro}</p>

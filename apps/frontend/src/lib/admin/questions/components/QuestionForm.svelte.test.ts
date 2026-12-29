@@ -4,6 +4,7 @@
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { mockLayout, press } from '#lib/admin/components/popup/popup.testUtils.ts';
 import { questionRefusalKey } from '#lib/admin/questions/questionRefusals.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
@@ -146,6 +147,7 @@ const requestSubmit = vi.fn();
 const onreload = vi.fn();
 
 beforeAll(() => {
+  mockLayout();
   restoreDialogs = polyfillDialogs();
   const original = HTMLFormElement.prototype.requestSubmit;
   HTMLFormElement.prototype.requestSubmit = requestSubmit;
@@ -183,6 +185,7 @@ function render(props: Partial<QuestionFormProps> = {}): HTMLElement {
       question: null,
       categories: CATEGORIES,
       counts: null,
+      scales: [],
       initialCategoryId: null,
       elections: ELECTIONS,
       constituencies: CONSTITUENCIES,
@@ -367,7 +370,7 @@ describe('QuestionForm — new and edit', () => {
   });
 
   it('focuses Save question when mounted after a save', async () => {
-    const target = renderEdit({ form: { type: 'saved', version: NEWER, movedTo: null } });
+    const target = renderEdit({ form: { type: 'saved', version: NEWER, movedTo: null, sharedWith: 0 } });
     await settle();
     expect(document.activeElement).toBe(saveButton(target));
   });
@@ -405,13 +408,12 @@ describe('QuestionForm — live lines', () => {
     expect(missingLineOf(en)).toBeNull();
   });
 
-  it('lists the missing languages of a choice label under it', async () => {
+  it('says in the field of a choice text that it is missing', async () => {
     const target = renderEdit();
     const card = choiceCard(target, 1);
-    await typeInto(field(card, 'admin-question-editor-choice-label-sv'), '');
-    expect(byTestId(card, 'admin-question-editor-missing')?.textContent?.trim()).toBe(
-      `${E}.translations.missing{"languages":"${lang('sv')}"}`
-    );
+    const swedish = field(card, 'admin-question-editor-choice-label-sv');
+    await typeInto(swedish, '');
+    expect(swedish.placeholder).toBe(`${E}.choices.missing`);
   });
 });
 
@@ -633,7 +635,7 @@ describe('QuestionForm — semantic-change confirmation', () => {
     expect(openDialog()?.textContent).toContain(`${E}.confirm.countsUnknown`);
   });
 
-  it('does not ask for a question without answers, for a choice move, nor for a short name', async () => {
+  it('does not ask for a question without answers, nor for a short name', async () => {
     const unanswered = renderEdit({ counts: { candidates: 0, organizations: 0 } });
     await typeInto(field(choiceCard(unanswered, 1), 'admin-question-editor-choice-label-en'), 'Strongly disagree');
     expect(await submit()).toBeDefined();
@@ -642,11 +644,19 @@ describe('QuestionForm — semantic-change confirmation', () => {
     mocks.navigationGuards.length = 0;
 
     const answered = renderEdit();
-    byTestId(choiceCard(answered, 1), 'admin-question-editor-choice-down')!.click();
-    await settle();
     await typeInto(field(answered, 'admin-question-editor-short-name-en'), 'Tax');
     expect(await submit()).toBeDefined();
     expect(openDialog()).toBeUndefined();
+  });
+
+  it('asks for a moved choice of an answered scale, which takes the value of its new place', async () => {
+    const answered = renderEdit();
+    byTestId(choiceCard(answered, 1), 'admin-question-editor-choice-actions')!.focus();
+    await press('Enter');
+    byTestId(document, 'admin-question-editor-choice-down')!.click();
+    await settle();
+    expect(await submit()).toBeUndefined();
+    expect(openDialog()!.textContent).toContain('choiceValue');
   });
 
   it('asks for a new wording of an answered question', async () => {
@@ -691,6 +701,46 @@ describe('QuestionForm — semantic-change confirmation', () => {
     await settle();
     expect(requestSubmit).toHaveBeenCalledTimes(1);
     expect(await submit()).toMatchObject({ confirmed: true });
+  });
+});
+
+describe('QuestionForm — choices other questions have too', () => {
+  const PEER = {
+    id: '99999999-9999-4999-8999-999999999999',
+    name: { en: 'Peer' },
+    updated_at: '2026-02-02T00:00:00+00:00',
+    choices: QUESTION.choices!.map((choice) => ({ ...choice, id: `p${choice.id}` })),
+    answers: { candidates: 4, organizations: 1 }
+  };
+
+  async function editFor(answer: 'all' | 'this'): Promise<HTMLElement> {
+    const target = renderEdit({ scales: [PEER] });
+    byTestId(target, 'admin-question-editor-choice-unlock')!.click();
+    await settle();
+    byTestId(document, `admin-question-editor-shared-${answer}`)!.click();
+    await settle();
+    await typeInto(field(choiceCard(target, 1), 'admin-question-editor-choice-label-en'), 'No');
+    return target;
+  }
+
+  it('sends an edit for all of them with the version read of each, after counting the answers of all', async () => {
+    await editFor('all');
+    expect(await submit()).toBeUndefined();
+    expect(openDialog()!.textContent).toContain(`${E}.confirm.sharedCounts{"questions":2,"total":8}`);
+    byTestId(openDialog()!, 'admin-question-editor-confirm')!.click();
+    await settle();
+    expect(await submit()).toMatchObject({
+      shareChoicesWith: [{ id: PEER.id, expectedVersion: PEER.updated_at }]
+    });
+  });
+
+  it('sends an edit for this question alone, with its own counts', async () => {
+    await editFor('this');
+    expect(await submit()).toBeUndefined();
+    expect(openDialog()!.textContent).toContain(`${E}.confirm.counts{"candidates":3,"parties":0}`);
+    byTestId(openDialog()!, 'admin-question-editor-confirm')!.click();
+    await settle();
+    expect(await submit()).toMatchObject({ shareChoicesWith: [] });
   });
 });
 

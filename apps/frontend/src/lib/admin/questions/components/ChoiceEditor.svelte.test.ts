@@ -1,12 +1,15 @@
 /**
- * `ChoiceEditor.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the cards with their headings, ids, labels and ordinal values; the hidden `choices.order` with each id; moves that keep ids and values, re-set focus and are announced; Add choice with a new unique id and the next value; Remove with its focus order and the two-choice minimum; the scale warnings; field errors and missing-translation lines; the structure-change callback; and no axe violation in each state.
+ * `ChoiceEditor.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the rows with their texts, ids and values; the hidden `choices.order`; moving, adding and removing from the row's menu; Enter and pasting; values set by hand; ready-made choices and those of another question; the lock on choices other questions have too; errors and the warning on uneven values; and no axe violation in each state.
  */
 
-import { flushSync, mount, tick, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { mockLayout, press, settle } from '#lib/admin/components/popup/popup.testUtils.ts';
 import { CHOICE_ID_PATTERN } from '#lib/admin/questions/choiceId.ts';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
+import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import type { ScaleQuestion } from '#lib/admin/questions/choiceScale.ts';
 import type { FormChoice } from '#lib/admin/questions/questionForm.ts';
 import type { ChoiceEditorProps } from './ChoiceEditor.type';
 
@@ -23,10 +26,15 @@ const context = {
 
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
+vi.mock('#lib/i18n/index.ts', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  tIn: (key: string, _: object, locale: string) => `${locale}:${key.split('.').at(-1)}`
+}));
 
 const { default: ChoiceEditor } = await import('./ChoiceEditor.svelte');
 
 const C = 'adminApp.questions.editor.choices';
+const T = 'admin-question-editor-';
 const LOCALES = ['en', 'fi'];
 const LOCALE_NAMES = { en: 'English', fi: 'Suomi' };
 
@@ -34,18 +42,53 @@ function choice(key: string, id: string, en: string, value = ''): FormChoice {
   return { key, id, label: { en, fi: `${en}-fi` }, value };
 }
 
-const THREE: Array<FormChoice> = [
-  choice('c0', '1', 'One', '1'),
-  choice('c1', 'b', 'Two', '2'),
-  choice('c2', 'choice-abc123', 'Three', '3')
-];
+function scaleOf(...values: Array<string>): Array<FormChoice> {
+  return values.map((value, index) => choice(`c${index}`, `id${index}`, `L${index}`, value));
+}
+
+const THREE = scaleOf('1', '2', '3');
+
+function question(id: string, name: string, choices: ReadonlyArray<[string, number]>, candidates = 0): ScaleQuestion {
+  return {
+    id,
+    name: { en: name },
+    updated_at: '2026-01-01',
+    choices: choices.map(([en, normalizableValue], index) => ({
+      id: `${id}-${index}`,
+      label: { en, fi: `${en}-fi` },
+      normalizableValue
+    })),
+    answers: { candidates, organizations: 0 }
+  };
+}
+
+const PEER = question(
+  'peer',
+  'Peer question',
+  [
+    ['L0', 1],
+    ['L1', 2],
+    ['L2', 3]
+  ],
+  2
+);
+const OTHER = question('other', 'Other question', [
+  ['Never', 0],
+  ['Always', 10]
+]);
 
 let teardown: Array<() => void> = [];
+let restoreDialogs: () => void;
+
+beforeAll(() => {
+  mockLayout();
+  restoreDialogs = polyfillDialogs();
+  return () => restoreDialogs();
+});
 
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
-  vi.useRealTimers();
 });
 
 function render(props: Partial<ChoiceEditorProps> = {}): HTMLElement {
@@ -68,297 +111,286 @@ function render(props: Partial<ChoiceEditorProps> = {}): HTMLElement {
   return target;
 }
 
-function byTestId(root: ParentNode, testId: string): HTMLElement | null {
-  return root.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+function part<TElement extends HTMLElement = HTMLInputElement>(root: ParentNode, name: string): TElement | null {
+  return root.querySelector<TElement>(`[data-testid="${T}${name}"]`);
 }
 
-function cards(root: ParentNode): Array<HTMLElement> {
-  return [...root.querySelectorAll<HTMLElement>('[data-testid="admin-question-editor-choice"]')];
+function rows(root: ParentNode): Array<HTMLElement> {
+  return [...root.querySelectorAll<HTMLElement>(`[data-testid="${T}choice"]`)];
 }
 
-function cardIds(root: ParentNode): Array<string | null> {
-  return cards(root).map((card) => card.getAttribute('data-choice-id'));
+function text(row: HTMLElement, locale = 'en'): HTMLInputElement {
+  return part(row, `choice-label-${locale}`)!;
 }
 
-function button(card: HTMLElement, action: 'up' | 'down' | 'remove'): HTMLButtonElement {
-  return byTestId(card, `admin-question-editor-choice-${action}`) as HTMLButtonElement;
+function texts(root: ParentNode, locale = 'en'): Array<string> {
+  return rows(root).map((row) => text(row, locale).value);
 }
 
-function valueInput(card: HTMLElement): HTMLInputElement | null {
-  return byTestId(card, 'admin-question-editor-choice-value') as HTMLInputElement | null;
+function values(root: ParentNode): Array<string | undefined> {
+  return rows(root).map((row) => part(row, 'choice-value')?.value);
 }
 
-function order(root: ParentNode): string {
-  return root.querySelector<HTMLInputElement>('input[name="choices.order"]')!.value;
+function order(root: ParentNode): Array<{ key: string; id: string }> {
+  return JSON.parse(root.querySelector<HTMLInputElement>('input[name="choices.order"]')!.value);
 }
 
-function announcer(root: ParentNode): string {
-  return byTestId(root, 'admin-question-editor-choice-announcer')?.textContent?.trim() ?? '';
-}
-
-function headings(root: ParentNode): Array<string> {
-  return [...root.querySelectorAll('h3')].map((heading) => heading.textContent?.trim() ?? '');
-}
-
-async function settle(): Promise<void> {
-  for (let i = 0; i < 5; i++) {
-    await tick();
-    await Promise.resolve();
-  }
-  flushSync();
-}
-
-async function press(element: HTMLElement): Promise<void> {
-  element.click();
+async function click(element: HTMLElement | null): Promise<void> {
+  element!.click();
   await settle();
 }
 
-function setValue(card: HTMLElement, value: string): void {
-  const control = valueInput(card)!;
+/** Choose an item of a menu, which the popup library renders outside the editor. */
+async function fromMenu(trigger: HTMLElement | null, item: string): Promise<void> {
+  trigger!.focus();
+  await press('Enter');
+  await click(part<HTMLElement>(document, item));
+}
+
+function rowMenu(target: HTMLElement, index: number, item: string): Promise<void> {
+  return fromMenu(part(rows(target)[index], 'choice-actions'), `choice-${item}`);
+}
+
+function openDialog(): HTMLDialogElement | undefined {
+  return [...document.querySelectorAll('dialog')].find(({ open }) => open);
+}
+
+async function editByHand(target: HTMLElement): Promise<void> {
+  await click(part(target, 'choice-by-hand'));
+  await click(part(openDialog()!, 'choice-by-hand-confirm'));
+}
+
+async function setValue(target: HTMLElement, index: number, value: string): Promise<void> {
+  const control = part(rows(target)[index], 'choice-value')!;
   control.value = value;
   control.dispatchEvent(new Event('input', { bubbles: true }));
-  flushSync();
+  await settle();
 }
 
-function values(list: Array<string>): Array<FormChoice> {
-  return list.map((value, index) => choice(`c${index}`, `id${index}`, `L${index}`, value));
+function paste(input: HTMLInputElement, content: string): Event {
+  const event = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
+    clipboardData: { getData: () => content }
+  });
+  input.dispatchEvent(event);
+  return event;
 }
 
-function warning(target: HTMLElement): string | undefined {
-  return byTestId(target, 'admin-question-editor-scale-warning')?.textContent?.trim();
-}
-
-describe('ChoiceEditor', () => {
-  it('renders a card per choice with its heading, id, a label per locale and, on ordinal, a value', async () => {
+describe('ChoiceEditor — rows', () => {
+  it('shows a row per choice with a required text per language, and the value automatically', async () => {
     const target = render();
-    const fieldset = byTestId(target, 'admin-question-editor-choices')!;
-    expect(fieldset.tagName).toBe('FIELDSET');
-    expect(fieldset.querySelector('legend')?.textContent?.trim()).toBe(`${C}.legend`);
-    expect(fieldset.textContent).toContain(`${C}.ordinalHint`);
-    expect(cardIds(target)).toEqual(['1', 'b', 'choice-abc123']);
-    expect(headings(target)).toEqual([1, 2, 3].map((position) => `${C}.heading{"position":${position}}`));
-    expect(cards(target)[0].textContent).toContain(`${C}.id{"id":"1"}`);
-    expect(cards(target)[0].querySelector('h3')?.getAttribute('tabindex')).toBe('-1');
-    const en = byTestId(cards(target)[1], 'admin-question-editor-choice-label-en') as HTMLInputElement;
-    expect(en.name).toBe('choices.c1.label.en');
-    expect(en.value).toBe('Two');
-    expect(en.required).toBe(true);
-    const fi = byTestId(cards(target)[1], 'admin-question-editor-choice-label-fi') as HTMLInputElement;
-    expect(fi.name).toBe('choices.c1.label.fi');
-    expect(fi.required).toBe(false);
-    const value = valueInput(cards(target)[2])!;
-    expect(value.name).toBe('choices.c2.value');
-    expect(value.type).toBe('number');
-    expect(value.step).toBe('any');
-    expect(value.required).toBe(true);
-    expect(value.value).toBe('3');
-    expect(target.textContent).toContain(`${C}.valueHint`);
-    await expectNoAxeViolations(target);
+    expect(rows(target).map((row) => row.dataset.choiceId)).toEqual(['id0', 'id1', 'id2']);
+    expect(rows(target)[1].getAttribute('aria-label')).toBe(`${C}.heading{"position":2}`);
+    expect(text(rows(target)[1]).name).toBe('choices.c1.label.en');
+    expect(text(rows(target)[1], 'fi').name).toBe('choices.c1.label.fi');
+    expect(texts(target, 'fi')).toEqual(['L0-fi', 'L1-fi', 'L2-fi']);
+    expect(values(target)).toEqual(['1', '2', '3']);
+    expect(part(rows(target)[0], 'choice-value')!.type).toBe('hidden');
+    expect(order(target)).toEqual(THREE.map(({ key, id }) => ({ key, id })));
+    await expectNoAxeViolations(document.body);
   });
 
-  it('shows no value on a categorical question and the plain hint', () => {
-    const target = render({ type: 'singleChoiceCategorical' });
-    expect(target.textContent).toContain(`${C}.hint`);
-    expect(target.textContent).not.toContain(`${C}.ordinalHint`);
-    expect(cards(target).map(valueInput)).toEqual([null, null, null]);
+  it('shows no value on a question of another type, nor ready-made choices on a ranking', () => {
+    expect(values(render({ type: 'singleChoiceCategorical' }))).toEqual([undefined, undefined, undefined]);
+    expect(part(render({ type: 'preferenceOrder' }), 'choice-sets')).toBeNull();
   });
 
-  it('posts the display order with each id', () => {
-    const target = render();
-    const raw = order(target);
-    expect(raw).toContain('"id":"1"');
-    expect(JSON.parse(raw)).toEqual([
-      { key: 'c0', id: '1' },
-      { key: 'c1', id: 'b' },
-      { key: 'c2', id: 'choice-abc123' }
-    ]);
+  it('says an empty text is missing in its field', () => {
+    const target = render({ choices: [{ ...THREE[0], label: { en: 'Yes' } }, THREE[1]] });
+    expect(text(rows(target)[0], 'fi').placeholder).toBe(`${C}.missing`);
   });
 
-  it('moves a choice down without changing any id or value, renumbers and keeps focus on Move down', async () => {
-    vi.useFakeTimers();
-    const target = render();
-    const first = cards(target)[0];
-    await press(button(first, 'down'));
-    expect(cardIds(target)).toEqual(['b', '1', 'choice-abc123']);
-    expect(JSON.parse(order(target))).toEqual([
-      { key: 'c1', id: 'b' },
-      { key: 'c0', id: '1' },
-      { key: 'c2', id: 'choice-abc123' }
-    ]);
-    expect(order(target)).toContain('"id":"1"');
-    expect(cards(target).map((card) => valueInput(card)!.value)).toEqual(['2', '1', '3']);
-    expect(cards(target).map((card) => valueInput(card)!.name)).toEqual([
-      'choices.c1.value',
-      'choices.c0.value',
-      'choices.c2.value'
-    ]);
-    expect(headings(target)).toEqual([1, 2, 3].map((position) => `${C}.heading{"position":${position}}`));
-    expect(cards(target)[1]).toBe(first);
-    expect(document.activeElement).toBe(button(first, 'down'));
-    vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
-    flushSync();
-    expect(announcer(target)).toBe(`${C}.moved{"label":"One","position":2,"count":3}`);
-  });
-
-  it('disables Move up on the first card and Move down on the last, and moves focus to the other button at an edge', async () => {
-    const target = render();
-    expect(button(cards(target)[0], 'up').disabled).toBe(true);
-    expect(button(cards(target)[0], 'down').disabled).toBe(false);
-    expect(button(cards(target)[2], 'down').disabled).toBe(true);
-    const middle = cards(target)[1];
-    await press(button(middle, 'down'));
-    expect(cards(target)[2]).toBe(middle);
-    expect(document.activeElement).toBe(button(middle, 'up'));
-    await expectNoAxeViolations(target);
-    const third = cards(target)[1];
-    await press(button(third, 'up'));
-    await press(button(third, 'up'));
-    expect(cards(target)[0]).toBe(third);
-    expect(document.activeElement).toBe(button(third, 'down'));
-    expect(cardIds(target)).toEqual(['choice-abc123', '1', 'b']);
-    await expectNoAxeViolations(target);
-  });
-
-  it('names a moved choice by its heading when its label is empty', async () => {
-    vi.useFakeTimers();
-    const target = render({ choices: [choice('c0', 'a', '', '1'), choice('c1', 'b', 'B', '2')] });
-    await press(button(cards(target)[0], 'down'));
-    vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
-    flushSync();
-    expect(announcer(target)).toBe(`${C}.moved{"label":"${C}.heading{\\"position\\":2}","position":2,"count":2}`);
-  });
-
-  it('adds a choice with a new unique id, empty labels and the next value, focusing its label', async () => {
-    vi.useFakeTimers();
+  it('moves a choice from its menu, the values staying with the places, and says so', async () => {
     const onstructurechange = vi.fn();
     const target = render({ onstructurechange });
-    await press(byTestId(target, 'admin-question-editor-choice-add')!);
-    expect(cards(target)).toHaveLength(4);
-    const added = cards(target)[3];
-    const id = added.getAttribute('data-choice-id')!;
-    expect(id).toMatch(CHOICE_ID_PATTERN);
-    expect(['1', 'b', 'choice-abc123']).not.toContain(id);
-    const en = byTestId(added, 'admin-question-editor-choice-label-en') as HTMLInputElement;
-    expect(en.value).toBe('');
-    expect(valueInput(added)!.value).toBe('4');
-    expect(document.activeElement).toBe(en);
-    expect(JSON.parse(order(target)).at(-1)).toEqual({ key: expect.stringMatching(/^n\d+$/), id });
-    expect(onstructurechange).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
+    await rowMenu(target, 0, 'down');
+    expect(texts(target)).toEqual(['L1', 'L0', 'L2']);
+    expect(order(target).map(({ id }) => id)).toEqual(['id1', 'id0', 'id2']);
+    expect(values(target)).toEqual(['1', '2', '3']);
+    expect(onstructurechange).toHaveBeenCalledOnce();
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCEMENT_DELAY_MS));
     flushSync();
-    expect(announcer(target)).toBe(`${C}.added{"position":4}`);
+    expect(part(target, 'choice-announcer')!.textContent?.trim()).toBe(
+      `${C}.moved{"label":"L0","position":2,"count":3}`
+    );
   });
 
-  it('gives an added ordinal choice the value 1 when no choice has one, and a categorical one no value', async () => {
-    const ordinal = render({ choices: [choice('c0', 'a', 'A'), choice('c1', 'b', 'B')] });
-    await press(byTestId(ordinal, 'admin-question-editor-choice-add')!);
-    expect(valueInput(cards(ordinal)[2])!.value).toBe('1');
-    const categorical = render({ type: 'multipleChoiceCategorical' });
-    await press(byTestId(categorical, 'admin-question-editor-choice-add')!);
-    expect(valueInput(cards(categorical)[3])).toBeNull();
-  });
-
-  it('removes a choice, focusing the next heading, then disables Remove at two choices with its reason', async () => {
-    vi.useFakeTimers();
+  it('adds a choice last, or above another, with an id of its own and the focus in its text', async () => {
     const target = render();
-    const second = cards(target)[1];
-    await press(button(cards(target)[0], 'remove'));
-    expect(cardIds(target)).toEqual(['b', 'choice-abc123']);
-    expect(document.activeElement).toBe(second.querySelector('h3'));
-    vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
-    flushSync();
-    expect(announcer(target)).toBe(`${C}.removed{"position":1}`);
-    const minimum = [...target.querySelectorAll('p')].find((line) => line.textContent?.trim() === `${C}.minimum`)!;
-    expect(minimum).toBeDefined();
-    for (const card of cards(target)) {
-      const remove = button(card, 'remove');
-      expect(remove.getAttribute('aria-disabled')).toBe('true');
-      expect(remove.getAttribute('aria-describedby')?.split(' ')).toContain(minimum.id);
+    await click(part(target, 'choice-add'));
+    expect(texts(target)).toEqual(['L0', 'L1', 'L2', '']);
+    expect(order(target)[3].id).toMatch(CHOICE_ID_PATTERN);
+    expect(document.activeElement).toBe(text(rows(target)[3]));
+    await rowMenu(target, 1, 'add-above');
+    expect(texts(target)).toEqual(['L0', '', 'L1', 'L2', '']);
+    expect(values(target)).toEqual(['1', '2', '3', '4', '5']);
+    expect(document.activeElement).toBe(text(rows(target)[1]));
+  });
+
+  it('removes a choice, focusing the next one, until two are left', async () => {
+    const target = render();
+    await rowMenu(target, 0, 'remove');
+    expect(texts(target)).toEqual(['L1', 'L2']);
+    expect(document.activeElement).toBe(text(rows(target)[0]));
+    await rowMenu(target, 0, 'remove');
+    expect(rows(target)).toHaveLength(2);
+  });
+
+  it('goes to the next row on Enter and adds one after the last', async () => {
+    const target = render({ choices: THREE.slice(0, 2) });
+    text(rows(target)[0], 'fi').focus();
+    expect((await press('Enter')).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(text(rows(target)[1], 'fi'));
+    await press('Enter');
+    expect(rows(target)).toHaveLength(3);
+    expect(document.activeElement).toBe(text(rows(target)[2], 'fi'));
+  });
+
+  it('fills rows and languages from pasted lines and tabs, and leaves a plain text to the browser', async () => {
+    const target = render({ choices: THREE.slice(0, 2) });
+    expect(paste(text(rows(target)[0]), 'Plain').defaultPrevented).toBe(false);
+    expect(paste(text(rows(target)[1]), 'No\tEi\r\n\r\nMaybe\tEhkä\tKanske\n').defaultPrevented).toBe(true);
+    await settle();
+    expect(texts(target)).toEqual(['L0', 'No', 'Maybe']);
+    expect(texts(target, 'fi')).toEqual(['L0-fi', 'Ei', 'Ehkä']);
+    paste(text(rows(target)[0], 'fi'), 'A\nB');
+    await settle();
+    expect(texts(target)).toEqual(['L0', 'No', 'Maybe']);
+    expect(texts(target, 'fi')).toEqual(['A', 'B', 'Ehkä']);
+  });
+});
+
+describe('ChoiceEditor — values set by hand', () => {
+  it('asks first, then edits them, and goes back to automatic ones', async () => {
+    const target = render();
+    await click(part(target, 'choice-by-hand'));
+    expect(openDialog()!.textContent).toContain(`${C}.byHand.body`);
+    expect(part(rows(target)[0], 'choice-value')!.type).toBe('hidden');
+    await click(part(openDialog()!, 'choice-by-hand-confirm'));
+    expect(openDialog()).toBeUndefined();
+    expect(document.activeElement).toBe(part(rows(target)[0], 'choice-value'));
+    await setValue(target, 2, '10');
+    expect(values(target)).toEqual(['1', '2', '10']);
+    await click(part(target, 'choice-by-hand'));
+    expect(values(target)).toEqual(['1', '2', '3']);
+    expect(document.activeElement).toBe(part(target, 'choice-by-hand'));
+  });
+
+  it('gives a new place a value between its neighbours', async () => {
+    const target = render({ choices: scaleOf('0', '1', '4') });
+    await rowMenu(target, 2, 'add-above');
+    expect(values(target)).toEqual(['0', '1', '2.5', '4']);
+    await click(part(target, 'choice-add'));
+    expect(values(target)).toEqual(['0', '1', '2.5', '4', '5.5']);
+  });
+
+  it('warns of uneven values and refuses ones that turn back or repeat', async () => {
+    const target = render();
+    const group = part(target, 'choices')!;
+    await editByHand(target);
+    expect(part(target, 'scale-warning')).toBeNull();
+    await setValue(target, 2, '9');
+    expect(part(target, 'scale-warning')!.textContent).toContain(`${C}.uneven`);
+    expect(group.getAttribute('aria-describedby')).toContain(part(target, 'scale-warning')!.id);
+    for (const value of ['2', '0']) {
+      await setValue(target, 2, value);
+      expect(group.textContent).toContain('adminApp.questions.editor.errors.scaleNotMonotonic');
+      expect(part(target, 'scale-warning')).toBeNull();
     }
-    await press(button(cards(target)[0], 'remove'));
-    expect(cards(target)).toHaveLength(2);
+    await expectNoAxeViolations(document.body);
   });
+});
 
-  it('focuses the previous heading when the last choice is removed', async () => {
+describe('ChoiceEditor — ready-made choices', () => {
+  it('replaces the choices by a set in every language, with new ids', async () => {
     const target = render();
-    const second = cards(target)[1];
-    await press(button(cards(target)[2], 'remove'));
-    expect(document.activeElement).toBe(second.querySelector('h3'));
-    expect(button(second, 'remove').getAttribute('aria-describedby')?.split(' ')).toContain(
-      second.querySelector('h3')!.id
-    );
+    await fromMenu(part(target, 'choice-sets'), 'choice-set-yesNo');
+    expect(rows(target)).toHaveLength(2);
+    expect(texts(target).every((label) => label.startsWith('en:'))).toBe(true);
+    expect(texts(target, 'fi').every((label) => label.startsWith('fi:'))).toBe(true);
+    expect(order(target).every(({ id }) => CHOICE_ID_PATTERN.test(id))).toBe(true);
+    expect(values(target)).toEqual(['1', '2']);
   });
 
-  it('calls onstructurechange once after each add, remove and move, after the page shows it', async () => {
-    const counts: Array<number> = [];
-    const onstructurechange = vi.fn(() => counts.push(cards(document.body).length));
-    const target = render({ onstructurechange });
-    await press(byTestId(target, 'admin-question-editor-choice-add')!);
-    await press(button(cards(target)[0], 'remove'));
-    await press(button(cards(target)[0], 'down'));
-    expect(onstructurechange).toHaveBeenCalledTimes(3);
-    expect(counts).toEqual([4, 3, 3]);
+  it('takes the choices and the values of another question, found by its name', async () => {
+    const target = render({ scales: [PEER, { ...PEER, id: 'peer2' }, OTHER] });
+    await fromMenu(part(target, 'choice-sets'), 'choice-set-other');
+    const dialog = openDialog()!;
+    function items(): Array<HTMLElement> {
+      return [...dialog.querySelectorAll<HTMLElement>(`[data-testid="${T}other-choices-item"]`)];
+    }
+    expect(items()).toHaveLength(2);
+    expect(items()[0].textContent).toContain('L0 · L1 · L2');
+    expect(items()[0].textContent).toContain(`${C}.other.namedMore{"question":"Peer question","count":1}`);
+    expect(items()[1].textContent).toContain(`${C}.other.values{"values":"0, 10"}`);
+    await expectNoAxeViolations(document.body);
+    const search = part(dialog, 'other-choices-search')!;
+    search.value = 'other q';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    expect(items()).toHaveLength(1);
+    await click(items()[0]);
+    expect(openDialog()).toBeUndefined();
+    expect(texts(target)).toEqual(['Never', 'Always']);
+    expect(texts(target, 'fi')).toEqual(['Never-fi', 'Always-fi']);
+    expect(values(target)).toEqual(['0', '10']);
+    expect(part(rows(target)[0], 'choice-value')!.type).toBe('number');
   });
 
-  it('warns when ordinal values are out of the display order or duplicated, but not when they run either way', () => {
-    expect(warning(render({ choices: values(['1', '3', '2']) }))).toBe(`${C}.scaleOrder`);
-    expect(warning(render({ choices: values(['1', '2', '2']) }))).toBe(`${C}.scaleDuplicate`);
-    expect(warning(render({ choices: values(['3', '2', '1']) }))).toBeUndefined();
-    expect(warning(render({ choices: values(['1', '2', '3']) }))).toBeUndefined();
-    const live = render({ choices: values(['1', '2', '3']) });
-    setValue(cards(live)[2], '0');
-    expect(warning(live)).toBe(`${C}.scaleOrder`);
-    expect(warning(render({ type: 'singleChoiceCategorical', choices: values(['1', '3', '2']) }))).toBeUndefined();
+  it('offers no other choices where no question has any', async () => {
+    const target = render();
+    part<HTMLElement>(target, 'choice-sets')!.focus();
+    await press('Enter');
+    expect(part(document, 'choice-set-agree5')).not.toBeNull();
+    expect(part(document, 'choice-set-other')).toBeNull();
+  });
+});
+
+describe('ChoiceEditor — choices other questions have too', () => {
+  it('locks them until the admin has said where the edits go', async () => {
+    const target = render({ scales: [PEER], peers: [PEER] });
+    expect(text(rows(target)[0]).readOnly).toBe(true);
+    expect(part(target, 'choice-add')).toBeNull();
+    expect(part(target, 'choice-actions')).toBeNull();
+    expect(part(target, 'choice-shared')!.textContent).toContain(`${C}.shared.count{"count":1}`);
+    await expectNoAxeViolations(document.body);
+
+    await click(text(rows(target)[0]));
+    const dialog = openDialog()!;
+    expect(dialog.textContent).toContain(`${C}.shared.answered{"count":1}`);
+    expect(dialog.textContent).toContain('Peer question');
+    await expectNoAxeViolations(document.body);
+    await click(part(dialog, 'shared-all'));
+    expect(text(rows(target)[0]).readOnly).toBe(false);
+    expect(part(target, 'choice-shared')!.textContent).toContain(`${C}.shared.goesToAll{"count":2}`);
+    expect(document.activeElement).toBe(text(rows(target)[0]));
+
+    await click(part(target, 'choice-shared')!.querySelector('button'));
+    await click(part(openDialog()!, 'shared-this'));
+    expect(part(target, 'choice-shared')!.textContent).toContain(`${C}.shared.goesToThis`);
   });
 
-  it('shows a choice error on its own field and a list error under the legend', () => {
-    const target = render({
-      errors: [
-        { field: 'choice:c1:label', code: 'choiceLabelMissing', params: { position: 2, language: 'en' } },
-        { field: 'choice:c2:value', code: 'choiceValueMissing', params: { position: 3 } },
-        { field: 'choices', code: 'scaleFlat' }
-      ]
-    });
-    const [first, second, third] = cards(target);
-    expect(second.textContent).toContain(
-      'adminApp.questions.editor.errors.choiceLabelMissing{"position":2,"language":"English"}'
-    );
-    expect(first.textContent).not.toContain('choiceLabelMissing');
-    expect(valueInput(third)!.getAttribute('aria-invalid')).toBe('true');
-    expect(third.textContent).toContain('adminApp.questions.editor.errors.choiceValueMissing{"position":3}');
-    const fieldset = byTestId(target, 'admin-question-editor-choices')!;
-    const listError = [...fieldset.querySelectorAll('p')].find(
-      (line) => line.textContent?.trim() === 'adminApp.questions.editor.errors.scaleFlat'
-    )!;
-    expect(fieldset.getAttribute('aria-describedby')?.split(' ')).toContain(listError.id);
+  it('asks nothing on a question of another type', () => {
+    const target = render({ type: 'singleChoiceCategorical', peers: [PEER] });
+    expect(text(rows(target)[0]).readOnly).toBe(false);
+    expect(part(target, 'choice-shared')).toBeNull();
   });
+});
 
-  it('shows a missing-translation line after the label of the choice it belongs to', () => {
-    const target = render({ missingLines: { c0: 'Missing in Suomi.' } });
-    const lines = [...target.querySelectorAll('[data-testid="admin-question-editor-missing"]')];
-    expect(lines).toHaveLength(1);
-    expect(lines[0].textContent?.trim()).toBe('Missing in Suomi.');
-    expect(cards(target)[0].contains(lines[0])).toBe(true);
-    expect(lines[0].previousElementSibling?.tagName).toBe('FIELDSET');
-    const labelField = lines[0].previousElementSibling!;
-    expect(labelField.getAttribute('aria-describedby')?.split(' ')).toContain(lines[0].id);
-    expect(cards(target)[1].querySelector('fieldset')?.getAttribute('aria-describedby') ?? '').not.toContain('missing');
+it('ChoiceEditor shows each error where it belongs', async () => {
+  const E = 'adminApp.questions.editor.errors';
+  const target = render({
+    choices: scaleOf('1', '', '5'),
+    errors: [
+      { field: 'choice:c0:label', code: 'choiceLabelMissing', params: { position: 1, language: 'en' } },
+      { field: 'choice:c1:value', code: 'choiceValueMissing', params: { position: 2 } },
+      { field: 'choices', code: 'scaleFlat' }
+    ]
   });
-
-  it('has no axe violation with two choices and Remove disabled', async () => {
-    const target = render({ choices: [choice('c0', 'a', 'A', '1'), choice('c1', 'b', 'B', '2')] });
-    expect(button(cards(target)[0], 'remove').getAttribute('aria-disabled')).toBe('true');
-    await expectNoAxeViolations(target);
-  });
-
-  it('has no axe violation with five ordinal choices and a scale warning', async () => {
-    const target = render({
-      choices: ['1', '2', '4', '3', '5'].map((value, index) => choice(`c${index}`, String(index), `L${index}`, value))
-    });
-    const warning = byTestId(target, 'admin-question-editor-scale-warning')!;
-    expect(warning).not.toBeNull();
-    const fieldset = byTestId(target, 'admin-question-editor-choices')!;
-    expect(fieldset.getAttribute('aria-describedby')?.split(' ')).toContain(warning.id);
-    await expectNoAxeViolations(target);
-  });
+  const [first, second, third] = rows(target);
+  expect(first.textContent).toContain(`${E}.choiceLabelMissing{"position":1,"language":"English"}`);
+  expect(second.textContent).toContain(`${E}.choiceValueMissing{"position":2}`);
+  expect(part(second, 'choice-value')!.getAttribute('aria-invalid')).toBe('true');
+  expect(third.textContent).not.toContain(E);
+  expect(part(target, 'choices')!.textContent).toContain(`${E}.scaleFlat`);
+  await expectNoAxeViolations(document.body);
 });

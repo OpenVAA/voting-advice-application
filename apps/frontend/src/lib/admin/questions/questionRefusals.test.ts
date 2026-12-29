@@ -12,7 +12,8 @@ const EXPECTED: Record<QuestionRefusal, string> = {
   invalid: 'adminApp.questions.editor.refused.invalid',
   forbidden: 'adminApp.questions.editor.refused.forbidden',
   'not-found': 'adminApp.questions.editor.refused.deleted',
-  failure: 'adminApp.questions.errors.writeFailed'
+  failure: 'adminApp.questions.errors.writeFailed',
+  sharedChanged: 'adminApp.questions.editor.refused.sharedChanged'
 };
 
 /**

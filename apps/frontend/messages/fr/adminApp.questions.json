@@ -352,23 +352,76 @@
       },
       "choices": {
         "legend": "Choix possibles",
-        "hint": "Déplacer un choix ne change que l’ordre que voient les électeurs ; son identifiant reste.",
-        "ordinalHint": "La valeur de chaque choix place les réponses sur l’échelle utilisée dans la correspondance. Déplacer un choix ne change que l’ordre que voient les électeurs ; sa valeur et son identifiant restent.",
+        "hint": "Entrée passe à la ligne suivante. Les lignes copiées d’un tableur peuvent être collées dans n’importe quel champ.",
         "heading": "Choix {position}",
         "id": "Identifiant : {id}",
-        "label": "Libellé",
         "value": "Valeur",
-        "valueHint": "La place de ce choix sur l’échelle.",
-        "moveUp": "Monter le choix {position}",
-        "moveDown": "Descendre le choix {position}",
-        "remove": "Supprimer le choix",
+        "remove": "Retirer",
         "add": "Ajouter un choix",
         "added": "Choix {position} ajouté.",
         "removed": "Choix {position} supprimé.",
         "moved": "{label} : position {position} sur {count}.",
         "minimum": "Une question de ce type nécessite au moins deux choix.",
-        "scaleOrder": "Les valeurs ne suivent pas l’ordre des choix, donc l’échelle que voient les électeurs et celle utilisée dans la correspondance diffèrent.",
-        "scaleDuplicate": "Deux choix ont la même valeur, donc la correspondance ne peut pas distinguer leurs réponses."
+        "missing": "Manquant",
+        "valueOf": "Valeur du choix {position}",
+        "actions": "Actions du choix {position}",
+        "addAbove": "Ajouter un choix au-dessus",
+        "pasted": "Les lignes collées ont été remplies. La question a maintenant {count} choix.",
+        "uneven": "Les valeurs ne sont pas régulièrement espacées : dans la comparaison, certains choix voisins sont plus éloignés que d’autres.",
+        "byHand": {
+          "open": "Définir les valeurs à la main…",
+          "title": "Définir les valeurs à la main ?",
+          "body": "Les valeurs indiquent l’écart entre les choix dans la comparaison. Les valeurs automatiques sont régulièrement espacées, ce qui convient à presque toutes les échelles.",
+          "keep": "Garder les valeurs automatiques",
+          "confirm": "Définir à la main",
+          "automatic": "Utiliser les valeurs automatiques"
+        },
+        "sets": {
+          "use": "Utiliser une série prête à l’emploi",
+          "agree5": "Pas d’accord à d’accord, 5 niveaux",
+          "agree4": "Pas d’accord à d’accord, 4 niveaux",
+          "yesNo": "Oui, non",
+          "labels": {
+            "stronglyDisagree": "Pas du tout d’accord",
+            "disagree": "Plutôt pas d’accord",
+            "neutral": "Neutre",
+            "agree": "Plutôt d’accord",
+            "stronglyAgree": "Tout à fait d’accord",
+            "yes": "Oui",
+            "no": "Non"
+          },
+          "used": "La question a maintenant les {count} choix de la série."
+        },
+        "other": {
+          "open": "D’une autre question…",
+          "title": "Utiliser les choix d’une autre question",
+          "search": "Rechercher des questions et des choix",
+          "noMatch": "Aucune question ni aucun choix ne correspond.",
+          "named": "« {question} »",
+          "namedMore": "« {question} » et {count} de plus",
+          "values": "Valeurs {values}"
+        },
+        "shared": {
+          "count": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "{count} autre question a les mêmes choix.",
+                "count=*": "{count} autres questions ont les mêmes choix."
+              }
+            }
+          ],
+          "goesToAll": "Vos modifications s’appliquent aux {count} questions qui ont ces choix.",
+          "goesToThis": "Vos modifications s’appliquent à cette question seulement.",
+          "edit": "Modifier les choix",
+          "change": "Changer",
+          "title": "Modifier les choix de toutes les questions qui les ont ?",
+          "answered": "Dont {count} avec déjà des réponses.",
+          "show": "Afficher les questions",
+          "changeAll": "Modifier les {count} questions",
+          "changeThis": "Seulement cette question"
+        }
       },
       "scope": {
         "categoryLimits": "La catégorie s’applique à : {scope}.",
@@ -417,7 +470,9 @@
             }
           }
         ],
-        "categoryCountsUnknown": "Le nombre de réponses à ses questions n’a pas pu être lu : elles ont peut-être des réponses."
+        "categoryCountsUnknown": "Le nombre de réponses à ses questions n’a pas pu être lu : elles ont peut-être des réponses.",
+        "sharedCounts": "La modification s’applique à {questions} questions. Réponses déjà données : {total}.",
+        "sharedCountsUnknown": "La modification s’applique à {questions} questions. Le nombre de réponses n’a pas pu être lu ; il est possible qu’elles en aient."
       },
       "changes": {
         "questionText": "Le texte de la question.",
@@ -448,7 +503,8 @@
         "answers": "La modification n’a pas été enregistrée : certaines réponses déjà données ne seraient plus valides. Conservez les choix qui ont des réponses, fixez des limites que les réponses respectent ou gardez le type, puis enregistrez à nouveau.",
         "invalid": "La modification n’a pas été enregistrée, car les choix, les limites ou la catégorie de la question ne sont pas valides. Vérifiez-les et enregistrez à nouveau.",
         "forbidden": "Vous n’avez plus l’autorisation de modifier les questions de ce projet. Demandez l’accès à un administrateur du projet, ou revenez à la liste des questions.",
-        "deleted": "Cette question a été supprimée, les modifications ne peuvent donc pas être enregistrées."
+        "deleted": "Cette question a été supprimée, les modifications ne peuvent donc pas être enregistrées.",
+        "sharedChanged": "Rien n’a été enregistré : une autre question qui a les mêmes choix a été modifiée ou supprimée depuis l’ouverture de cette page. Rechargez la page et refaites la modification."
       },
       "notReady": "Non enregistrée : une question publiée doit rester complète : {reasons}.",
       "errors": {
@@ -470,7 +526,8 @@
         "rankingIdsNotText": "Une question d’ordre de préférence ne peut pas garder ces choix : supprimez les choix {positions} et ajoutez-les de nouveau.",
         "scaleFlat": "Donnez aux choix au moins deux valeurs différentes.",
         "scaleNotMonotonic": "Faites augmenter, ou diminuer, les valeurs d’un choix au suivant."
-      }
+      },
+      "savedShared": "Modifié aussi dans d’autres questions : {count}."
     },
     "scopeFailed": "Les élections et les circonscriptions n’ont pas pu être chargées. Rechargez la page pour réessayer.",
     "duplicate": {

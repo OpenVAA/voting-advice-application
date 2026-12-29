@@ -119,12 +119,14 @@ import type {
   QuestionCategoriesOutcome,
   QuestionCategoryFields,
   QuestionCategoryReadOutcome,
+  QuestionEdit,
   QuestionInterchangeRowsOutcome,
   QuestionMove,
   QuestionReadOutcome,
   QuestionsAndCategoriesOutcome,
   ReorderQuestionsOutcome,
   SaveQuestionOutcome,
+  SaveQuestionsOutcome,
   ScopeExternalIdsOutcome
 } from '#lib/api/base/adminWriter/questions.type.ts';
 import type {
@@ -1037,15 +1039,29 @@ export class SupabaseAdminWriter extends SupabaseOfficialListAdminWriter impleme
       .select('updated_at');
     if (confirmed) write.setHeader(...CONFIRM_ANSWER_CHANGE);
     const { data, error } = await write.maybeSingle();
-    if (error) {
-      const policy = contentPolicyRefusalOf(error);
-      if (policy) return policy;
-      const refusal = questionWriteRefusalOf(error, ['rowChanged', 'answersInvalidated', 'forbidden']);
-      if (refusal.type !== 'changed') reportRpcFailure('questions.update', error.code);
-      return refusal;
-    }
+    if (error) return savedQuestionRefusalOf(error, 'questions.update');
     if (data == null) return { type: 'not-found' };
     return { type: 'saved', version: data.updated_at };
+  }
+
+  async saveQuestions(
+    edits: ReadonlyArray<QuestionEdit>,
+    { confirmed = false }: { confirmed?: boolean } = {}
+  ): Promise<SaveQuestionsOutcome> {
+    const write = this.supabase.rpc('admin_save_questions', {
+      p_project_id: this.projectId,
+      p_questions: edits.map(({ id, changes, expectedVersion }) => ({
+        ...questionColumns(changes),
+        id,
+        updated_at: expectedVersion
+      })) as Json
+    });
+    if (confirmed) write.setHeader(...CONFIRM_ANSWER_CHANGE);
+    const { data, error } = await write;
+    if (error) return savedQuestionRefusalOf(error, 'admin_save_questions');
+    const versions = z.record(z.string(), z.string()).safeParse(data);
+    if (!versions.success) return reportAnswerFailure('admin_save_questions', versions.error);
+    return { type: 'saved', versions: versions.data };
   }
 
   async deleteQuestion(id: string): Promise<DeleteOutcome> {
@@ -1367,6 +1383,18 @@ function questionWriteRefusalOf<TKey extends OutcomeRefusalKey>(
 ): { type: RefusalType<TKey> } | { type: 'invalid' } | { type: 'failure' } {
   const refusal = rpcRefusalOf(error, accepted);
   return refusal.type === 'failure' && isInvalidValue(error) ? { type: 'invalid' } : refusal;
+}
+
+/** The refusal of a save of one question or of several, reported by code unless a question was only written since it was read. */
+function savedQuestionRefusalOf(
+  error: Parameters<typeof contentPolicyRefusalOf>[0],
+  call: string
+): Exclude<SaveQuestionOutcome, { type: 'saved' }> {
+  const policy = contentPolicyRefusalOf(error);
+  if (policy) return policy;
+  const refusal = questionWriteRefusalOf(error, ['rowChanged', 'answersInvalidated', 'forbidden']);
+  if (refusal.type !== 'changed') reportRpcFailure(call, error.code);
+  return refusal;
 }
 
 /** The fields a candidate and an organization row share, as the admin page edits them. */

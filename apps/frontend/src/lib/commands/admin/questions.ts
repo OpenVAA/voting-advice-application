@@ -5,6 +5,7 @@ import { CHOICE_KEY_PATTERN } from '#lib/admin/questions/questionForm.ts';
 import { NOT_PREVIEWED } from './notPreviewed';
 import { IdSchema, LocalizedTextsSchema, RowSchema, VersionSchema } from '../schemas';
 import type { CategoryFormValues } from '#lib/admin/questions/categoryForm.ts';
+import type { SharedQuestion } from '#lib/admin/questions/choiceScale.ts';
 import type { FormChoice, QuestionFormModel } from '#lib/admin/questions/questionForm.ts';
 import type { CommandRegistry } from '../command.type';
 
@@ -72,7 +73,11 @@ export const QUESTION_COMMANDS = {
       id: IdSchema,
       expectedVersion: VersionSchema,
       confirmed: ConfirmedSchema,
-      question: QuestionSchema
+      question: QuestionSchema,
+      /** The other questions with the same choices that get the edited ones too, all or none of them. */
+      shareChoicesWith: z
+        .array(z.strictObject({ id: IdSchema, expectedVersion: VersionSchema }) satisfies z.ZodType<SharedQuestion>)
+        .default([])
     }),
     effect: 'change',
     programUse: { tool: false, reason: NOT_PREVIEWED }

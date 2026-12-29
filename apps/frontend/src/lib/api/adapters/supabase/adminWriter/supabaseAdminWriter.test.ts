@@ -2228,6 +2228,60 @@ describe('SupabaseAdminWriter', () => {
         });
       });
 
+      describe('saveQuestions', () => {
+        const OTHER_ID = '77777777-7777-4777-8777-777777777777';
+        const EDITS = [
+          { id: QUESTION_ID, changes: { name: { en: 'New' } }, expectedVersion: VERSION },
+          { id: OTHER_ID, changes: { choices: [] }, expectedVersion: NEW_VERSION }
+        ];
+
+        /** Answer the next call of the function, and return the spy on its confirmation header. */
+        function answerWith(answer: { data: unknown; error: unknown }) {
+          const setHeader = vi.fn();
+          mockSupabase.rpc.mockReturnValueOnce(Object.assign(Promise.resolve(answer), { setHeader }));
+          return setHeader;
+        }
+
+        it('sends every question with its changed columns and read version in one call', async () => {
+          const versions = { [QUESTION_ID]: 'a', [OTHER_ID]: 'b' };
+          const setHeader = answerWith({ data: versions, error: null });
+          await expect(writer.saveQuestions(EDITS)).resolves.toEqual({ type: 'saved', versions });
+          expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_save_questions', {
+            p_project_id: PROJECT_ID,
+            p_questions: [
+              { id: QUESTION_ID, name: { en: 'New' }, updated_at: VERSION },
+              { id: OTHER_ID, choices: [], updated_at: NEW_VERSION }
+            ]
+          });
+          expect(setHeader).not.toHaveBeenCalled();
+        });
+
+        it('states the confirmation when the person gave it', async () => {
+          const setHeader = answerWith({ data: {}, error: null });
+          await writer.saveQuestions(EDITS, { confirmed: true });
+          expect(setHeader).toHaveBeenCalledWith('x-openvaa-confirm', 'answers');
+        });
+
+        it.each([
+          ['OV007', 'changed'],
+          ['OV012', 'answersInvalidated'],
+          ['OV020', 'unconfirmed'],
+          ['42501', 'forbidden'],
+          ['23514', 'invalid'],
+          ['XX000', 'failure']
+        ])('answers %s as %s', async (code, type) => {
+          answerWith({ data: null, error: { code, message: 'x' } });
+          await expect(writer.saveQuestions(EDITS)).resolves.toEqual({ type });
+        });
+
+        it('answers a reply without versions as a failure', async () => {
+          answerWith({ data: [1], error: null });
+          await expect(withCapturedLogs(() => writer.saveQuestions(EDITS))).resolves.toMatchObject({
+            result: { type: 'failure' }
+          });
+        });
+      });
+
       describe('saveQuestion', () => {
         it('names only the changed columns and the read version byte for byte, and answers saved', async () => {
           mockSupabase._mockResponses.questions = { data: { updated_at: NEW_VERSION }, error: null };

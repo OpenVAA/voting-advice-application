@@ -100,7 +100,13 @@ The inputs of one text in several languages, joined as in the shared `Input`: si
         <input
           {...shared}
           type="text"
-          class={cn(fieldClass, corners, labelled && (headed ? HEADED_CLASS : tallFieldClass))}
+          class={cn(
+            fieldClass,
+            corners,
+            onclick && 'cursor-pointer',
+            'placeholder:text-warning',
+            labelled && (headed ? HEADED_CLASS : tallFieldClass)
+          )}
           value={textOf(locale.code)}
           oninput={({ currentTarget }) => onInput?.(locale.code, currentTarget.value)}
           onkeydown={(event) => onKeydown?.(event, index)}

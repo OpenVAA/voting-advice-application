@@ -32,7 +32,11 @@ A short piece of information, such as a row's status, as an icon with its text. 
     success: 'text-success',
     warning: 'text-warning'
   } as const;
-  const TEXT_CLASS = { auto: '@max-[60rem]/table:sr-only', icon: 'sr-only', full: '' } as const;
+  const TEXT_CLASS = {
+    auto: '@max-[60rem]/table:sr-only @min-[60rem]/table:whitespace-nowrap',
+    icon: 'sr-only',
+    full: ''
+  } as const;
 </script>
 
 <span

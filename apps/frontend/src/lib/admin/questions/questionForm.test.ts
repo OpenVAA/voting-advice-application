@@ -327,8 +327,17 @@ describe('validateQuestionModel', () => {
     ]);
   });
 
-  it('accepts an ordinal scale with a duplicated value among different ones', () => {
-    expect(errorsOf(formFor('singleChoiceOrdinal', ordinalChoices(['1', '2', '2'])))).toEqual([]);
+  it.each([
+    ['repeats a value', ['1', '2', '2']],
+    ['turns back', ['1', '3', '2']]
+  ])('refuses an ordinal scale that %s', (_, values) => {
+    expect(errorsOf(formFor('singleChoiceOrdinal', ordinalChoices(values)))).toEqual([
+      { field: 'choices', code: 'scaleNotMonotonic' }
+    ]);
+  });
+
+  it('accepts an ordinal scale that falls', () => {
+    expect(errorsOf(formFor('singleChoiceOrdinal', ordinalChoices(['3', '2.5', '-1'])))).toEqual([]);
   });
 
   it('refuses a number question whose lowest equals its highest value', () => {

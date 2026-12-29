@@ -352,23 +352,76 @@
       },
       "choices": {
         "legend": "Wielméiglechkeeten",
-        "hint": "Eng Wielméiglechkeet ze réckelen ännert just d’Reiefolleg, déi d’Wieler gesinn; hir Kennung bleift.",
-        "ordinalHint": "De Wäert vun all Wielméiglechkeet setzt d’Äntwerten op d’Skala, déi beim Matching benotzt gëtt. Eng Wielméiglechkeet ze réckelen ännert just d’Reiefolleg, déi d’Wieler gesinn; hire Wäert an hir Kennung bleiwen.",
+        "hint": "Enter geet op déi nächst Zeil. Zeilen, déi aus enger Tabell kopéiert goufen, kënnen an all Feld agesat ginn.",
         "heading": "Wielméiglechkeet {position}",
         "id": "Kennung: {id}",
-        "label": "Bezeechnung",
         "value": "Wäert",
-        "valueHint": "Wou dës Wielméiglechkeet op der Skala läit.",
-        "moveUp": "Wielméiglechkeet {position} erop réckelen",
-        "moveDown": "Wielméiglechkeet {position} erof réckelen",
-        "remove": "Wielméiglechkeet ewechhuelen",
+        "remove": "Ewechhuelen",
         "add": "Wielméiglechkeet derbäisetzen",
         "added": "Wielméiglechkeet {position} derbäigesat.",
         "removed": "Wielméiglechkeet {position} ewechgeholl.",
         "moved": "{label}: Plaz {position} vu {count}.",
         "minimum": "Eng Fro vun dësem Typ brauch op d’mannst zwou Wielméiglechkeeten.",
-        "scaleOrder": "D’Wäerter sinn net an der Reiefolleg vun de Wielméiglechkeeten, dofir ënnerscheede sech d’Skala, déi d’Wieler gesinn, an d’Skala, déi beim Matching benotzt gëtt.",
-        "scaleDuplicate": "Zwou Wielméiglechkeeten hunn dee selwechte Wäert, dofir kann de Matching hir Äntwerten net ausenaner halen."
+        "missing": "Feelt",
+        "valueOf": "Wäert vun der Wielméiglechkeet {position}",
+        "actions": "Aktioune fir d’Wielméiglechkeet {position}",
+        "addAbove": "Wielméiglechkeet driwwer bäifügen",
+        "pasted": "Déi agesaten Zeile goufen ausgefëllt. D’Fro huet elo {count} Wielméiglechkeeten.",
+        "uneven": "D’Wäerter sinn net gläichméisseg verdeelt, dofir leien am Verglach e puer Nopesch-Wielméiglechkeete méi wäit auserneen ewéi anerer.",
+        "byHand": {
+          "open": "D’Wäerter vun Hand setzen…",
+          "title": "D’Wäerter vun Hand setzen?",
+          "body": "D’Wäerter soen, wéi wäit d’Wielméiglechkeeten am Verglach auserneeleien. Déi automatesch si gläichméisseg verdeelt, wat fir bal all Skala passt.",
+          "keep": "Automatesch loossen",
+          "confirm": "Vun Hand setzen",
+          "automatic": "Automatesch Wäerter benotzen"
+        },
+        "sets": {
+          "use": "E fäerdege Saz benotzen",
+          "agree5": "Net averstanen bis averstanen, 5 Stufen",
+          "agree4": "Net averstanen bis averstanen, 4 Stufen",
+          "yesNo": "Jo, nee",
+          "labels": {
+            "stronglyDisagree": "Guer net averstanen",
+            "disagree": "Éischter net averstanen",
+            "neutral": "Neutral",
+            "agree": "Éischter averstanen",
+            "stronglyAgree": "Ganz averstanen",
+            "yes": "Jo",
+            "no": "Nee"
+          },
+          "used": "D’Fro huet elo déi {count} Wielméiglechkeete vum Saz."
+        },
+        "other": {
+          "open": "Aus enger anerer Fro…",
+          "title": "D’Wielméiglechkeete vun enger anerer Fro benotzen",
+          "search": "Froen a Wielméiglechkeete sichen",
+          "noMatch": "Keng Fro a keng Wielméiglechkeet entsprécht.",
+          "named": "„{question}“",
+          "namedMore": "„{question}“ an {count} méi",
+          "values": "Wäerter {values}"
+        },
+        "shared": {
+          "count": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "{count} aner Fro huet déi selwecht Wielméiglechkeeten.",
+                "count=*": "{count} aner Froen hunn déi selwecht Wielméiglechkeeten."
+              }
+            }
+          ],
+          "goesToAll": "Är Ännerunge gi fir all {count} Froe mat dëse Wielméiglechkeete gemaach.",
+          "goesToThis": "Är Ännerunge gi just fir dës Fro gemaach.",
+          "edit": "Wielméiglechkeeten änneren",
+          "change": "Wiesselen",
+          "title": "D’Wielméiglechkeeten an all Froen änneren, déi se hunn?",
+          "answered": "{count} dovu mat Äntwerten.",
+          "show": "D’Froe weisen",
+          "changeAll": "All {count} Froen änneren",
+          "changeThis": "Just dës Fro"
+        }
       },
       "scope": {
         "categoryLimits": "D’Kategorie gëllt fir: {scope}.",
@@ -417,7 +470,9 @@
             }
           }
         ],
-        "categoryCountsUnknown": "D’Zuel vun den Äntwerten op hir Froe konnt net gelies ginn, also kënnen et Äntwerte ginn."
+        "categoryCountsUnknown": "D’Zuel vun den Äntwerten op hir Froe konnt net gelies ginn, also kënnen et Äntwerte ginn.",
+        "sharedCounts": "D’Ännerung gëtt a {questions} Froe gemaach. Äntwerten drop: {total}.",
+        "sharedCountsUnknown": "D’Ännerung gëtt a {questions} Froe gemaach. D’Zuel vun den Äntwerte konnt net gelies ginn, dofir kënne se Äntwerten hunn."
       },
       "changes": {
         "questionText": "Den Text vun der Fro.",
@@ -448,7 +503,8 @@
         "answers": "D’Ännerung gouf net gespäichert: e puer Äntwerten, déi scho ginn goufen, wiere net méi gëlteg. Behaalt d’Wielméiglechkeeten, op déi geäntwert gouf, setzt Grenzen, an déi d’Äntwerte passen, oder behaalt den Typ, a späichert dann nach eng Kéier.",
         "invalid": "D’Ännerung gouf net gespäichert, well d’Wielméiglechkeeten, d’Grenzen oder d’Kategorie vun der Fro net gëlteg sinn. Kontrolléiert se a späichert nach eng Kéier.",
         "forbidden": "Dir hutt net méi d’Recht, d’Froe vun dësem Projet z’änneren. Frot en Administrateur vum Projet no Zougang, oder gitt zréck op d’Lëscht vun de Froen.",
-        "deleted": "Dës Fro gouf geläscht, dofir kënnen d’Ännerungen net gespäichert ginn."
+        "deleted": "Dës Fro gouf geläscht, dofir kënnen d’Ännerungen net gespäichert ginn.",
+        "sharedChanged": "Näischt gouf gespäichert: eng aner Fro mat deene selwechte Wielméiglechkeete gouf geännert oder geläscht, zënter dës Säit opgemaach gouf. Luet d’Säit nei a maacht d’Ännerung nach eng Kéier."
       },
       "notReady": "Net gespäichert: eng publizéiert Fro muss komplett bleiwen: {reasons}.",
       "errors": {
@@ -470,7 +526,8 @@
         "rankingIdsNotText": "Eng Fro mat Präferenzuerdnung kann dës Wielméiglechkeeten net behalen: läscht d’Wielméiglechkeeten {positions} a setzt se nei derbäi.",
         "scaleFlat": "Gitt de Wielméiglechkeeten op d’mannst zwee verschidde Wäerter.",
         "scaleNotMonotonic": "Loosst d’Wäerter vun enger Wielméiglechkeet op déi nächst klammen oder falen."
-      }
+      },
+      "savedShared": "Och an anere Froe geännert: {count}."
     },
     "scopeFailed": "D’Walen an d’Walbezierker konnten net geluede ginn. Luet d’Säit nei, fir et nach eng Kéier ze probéieren.",
     "duplicate": {

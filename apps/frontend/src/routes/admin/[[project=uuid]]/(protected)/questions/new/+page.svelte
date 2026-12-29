@@ -54,6 +54,7 @@ The form a new question is created with: its texts in every project locale, its 
         question={null}
         categories={data.categories}
         counts={null}
+        scales={data.scales}
         initialCategoryId={data.initialCategoryId}
         elections={scopeChoices.elections}
         constituencies={scopeChoices.constituencies}

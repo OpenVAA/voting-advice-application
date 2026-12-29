@@ -188,12 +188,14 @@ The row above an Admin App list: how many rows there are and the search at the e
   {/if}
 {/snippet}
 
-<div {...concatClass(restProps, 'flex flex-col gap-xs')} data-keep-focus-on-nav>
+<div {...concatClass(restProps, 'wide flex flex-col gap-xs')} data-keep-focus-on-nav>
   {#if replacement}
     {@render replacement()}
   {:else}
     <div class="gap-x-sm gap-y-xs flex min-h-60 flex-wrap items-center justify-end">
-      <p class="small-info me-auto" role="status" data-testid={count ? `${testIdPrefix}-total` : undefined}>{count}</p>
+      <p class="small-info my-0 me-auto" role="status" data-testid={count ? `${testIdPrefix}-total` : undefined}>
+        {count}
+      </p>
       {#if hasButton}
         <Popover.Root bind:open>
           <Popover.Trigger

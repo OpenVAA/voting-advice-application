@@ -133,6 +133,13 @@ export interface QuestionAdminWriter {
     options?: { confirmed?: boolean }
   ): Promise<SaveQuestionOutcome>;
   /**
+   * Save the edits of several questions: all of them, or none.
+   * @param edits - Each question once, with the version it was read with and the columns to write.
+   * @param options.confirmed - Whether the person confirmed changes that alter what stored answers mean. @default false
+   * @returns `saved` with the new version of each question by its id, or why none was saved, as of the first question refused.
+   */
+  saveQuestions(edits: ReadonlyArray<QuestionEdit>, options?: { confirmed?: boolean }): Promise<SaveQuestionsOutcome>;
+  /**
    * Delete a question of the project. The answers to it go with it.
    * @param id - The question.
    * @returns `deleted`, `not-found` when no such question is visible, `forbidden`, or a failure.
@@ -249,6 +256,13 @@ export type SaveQuestionOutcome =
   | { type: 'answersInvalidated' }
   | { type: 'not-found' }
   | AdminRefusal;
+
+/** An edit of one question: the columns to write and the version it was read with. */
+export type QuestionEdit = { id: string; changes: AdminQuestionFields; expectedVersion: string };
+
+/** The outcome of saving several questions: as of saving one, with the new version of each by its id. */
+export type SaveQuestionsOutcome =
+  { type: 'saved'; versions: Readonly<Record<string, string>> } | Exclude<SaveQuestionOutcome, { type: 'saved' }>;
 
 /** The outcome of deleting a question category. `inUse`: questions still belong to it. */
 export type DeleteCategoryOutcome = DeleteOutcome | { type: 'inUse' };

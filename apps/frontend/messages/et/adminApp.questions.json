@@ -352,23 +352,76 @@
       },
       "choices": {
         "legend": "Valikud",
-        "hint": "Valiku liigutamine muudab ainult valijatele nähtavat järjekorda; selle tunnus jääb samaks.",
-        "ordinalHint": "Iga valiku väärtus paigutab vastused sobitamisel kasutatavale skaalale. Valiku liigutamine muudab ainult valijatele nähtavat järjekorda; selle väärtus ja tunnus jäävad samaks.",
+        "hint": "Enter viib järgmisele reale. Arvutustabelist kopeeritud read saab kleepida ükskõik millisele väljale.",
         "heading": "Valik {position}",
         "id": "Tunnus: {id}",
-        "label": "Silt",
         "value": "Väärtus",
-        "valueHint": "Kus see valik skaalal asub.",
-        "moveUp": "Liiguta valikut {position} üles",
-        "moveDown": "Liiguta valikut {position} alla",
-        "remove": "Eemalda valik",
+        "remove": "Eemalda",
         "add": "Lisa valik",
         "added": "Valik {position} on lisatud.",
         "removed": "Valik {position} on eemaldatud.",
         "moved": "{label}: koht {position}/{count}.",
         "minimum": "Selle tüübi küsimusel peab olema vähemalt kaks valikut.",
-        "scaleOrder": "Väärtused ei ole valikute järjekorras, seega erinevad valijatele nähtav skaala ja sobitamisel kasutatav skaala.",
-        "scaleDuplicate": "Kahel valikul on sama väärtus, seega ei saa sobitamine nende vastuseid eristada."
+        "missing": "Puudub",
+        "valueOf": "Valiku {position} väärtus",
+        "actions": "Valiku {position} toimingud",
+        "addAbove": "Lisa valik ülespoole",
+        "pasted": "Kleebitud read täideti. Küsimusel on nüüd {count} valikut.",
+        "uneven": "Väärtused ei ole ühtlaste vahedega, seega on mõned kõrvuti valikud võrdlemisel üksteisest kaugemal kui teised.",
+        "byHand": {
+          "open": "Määra väärtused käsitsi…",
+          "title": "Kas määrata väärtused käsitsi?",
+          "body": "Väärtused näitavad, kui kaugel valikud võrdlemisel üksteisest on. Automaatsed väärtused on ühtlaste vahedega, mis sobib peaaegu igale skaalale.",
+          "keep": "Jäta automaatseks",
+          "confirm": "Määra käsitsi",
+          "automatic": "Kasuta automaatseid väärtusi"
+        },
+        "sets": {
+          "use": "Kasuta valmis komplekti",
+          "agree5": "Ei nõustu kuni nõustun, 5 astet",
+          "agree4": "Ei nõustu kuni nõustun, 4 astet",
+          "yesNo": "Jah, ei",
+          "labels": {
+            "stronglyDisagree": "Ei nõustu üldse",
+            "disagree": "Pigem ei nõustu",
+            "neutral": "Neutraalne",
+            "agree": "Pigem nõustun",
+            "stronglyAgree": "Nõustun täielikult",
+            "yes": "Jah",
+            "no": "Ei"
+          },
+          "used": "Küsimusel on nüüd komplekti {count} valikut."
+        },
+        "other": {
+          "open": "Teisest küsimusest…",
+          "title": "Kasuta teise küsimuse valikuid",
+          "search": "Otsi küsimusi ja valikuid",
+          "noMatch": "Ükski küsimus ega valik ei vasta otsingule.",
+          "named": "„{question}”",
+          "namedMore": "„{question}” ja veel {count}",
+          "values": "Väärtused {values}"
+        },
+        "shared": {
+          "count": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "{count} teisel küsimusel on samad valikud.",
+                "count=*": "{count} teisel küsimusel on samad valikud."
+              }
+            }
+          ],
+          "goesToAll": "Muudatused tehakse kõigis {count} küsimuses, millel on need valikud.",
+          "goesToThis": "Muudatused tehakse ainult selles küsimuses.",
+          "edit": "Muuda valikuid",
+          "change": "Muuda",
+          "title": "Kas muuta valikuid kõigis küsimustes, millel need on?",
+          "answered": "Neist {count} on juba vastuseid saanud.",
+          "show": "Näita küsimusi",
+          "changeAll": "Muuda kõiki {count} küsimust",
+          "changeThis": "Ainult see küsimus"
+        }
       },
       "scope": {
         "categoryLimits": "Teema kehtib: {scope}.",
@@ -417,7 +470,9 @@
             }
           }
         ],
-        "categoryCountsUnknown": "Selle küsimuste vastuste arvu ei õnnestunud lugeda, seega võib neil olla vastuseid."
+        "categoryCountsUnknown": "Selle küsimuste vastuste arvu ei õnnestunud lugeda, seega võib neil olla vastuseid.",
+        "sharedCounts": "Muudatus tehakse {questions} küsimuses. Neile antud vastuseid: {total}.",
+        "sharedCountsUnknown": "Muudatus tehakse {questions} küsimuses. Vastuste arvu ei õnnestunud lugeda, seega võib neil olla vastuseid."
       },
       "changes": {
         "questionText": "Küsimuse tekst.",
@@ -448,7 +503,8 @@
         "answers": "Muudatust ei salvestatud: mõned juba antud vastused ei oleks enam kehtivad. Jäta alles valikud, millele on vastatud, määra piirid, millesse vastused mahuvad, või jäta tüüp samaks ja salvesta siis uuesti.",
         "invalid": "Muudatust ei salvestatud, sest küsimuse valikud, piirid või teema ei ole kehtivad. Kontrolli neid ja salvesta uuesti.",
         "forbidden": "Sul pole enam õigust selle projekti küsimusi muuta. Küsi projekti administraatorilt juurdepääsu või mine tagasi küsimuste loendisse.",
-        "deleted": "See küsimus on kustutatud, seega muudatusi ei saa salvestada."
+        "deleted": "See küsimus on kustutatud, seega muudatusi ei saa salvestada.",
+        "sharedChanged": "Midagi ei salvestatud: teist samade valikutega küsimust on pärast selle lehe avamist muudetud või see on kustutatud. Laadi leht uuesti ja tee muudatus uuesti."
       },
       "notReady": "Ei salvestatud: avaldatud küsimus peab jääma täielikuks: {reasons}.",
       "errors": {
@@ -470,7 +526,8 @@
         "rankingIdsNotText": "Eelistuste järjekorra küsimus ei saa neid valikuid säilitada: eemalda valikud {positions} ja lisa need uuesti.",
         "scaleFlat": "Anna valikutele vähemalt kaks erinevat väärtust.",
         "scaleNotMonotonic": "Las väärtustel igast valikust järgmiseni kasvada või kahaneda."
-      }
+      },
+      "savedShared": "Muudetud ka teistes küsimustes: {count}."
     },
     "scopeFailed": "Valimisi ja valimisringkondi ei õnnestunud laadida. Proovimiseks laadi leht uuesti.",
     "duplicate": {

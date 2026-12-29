@@ -8,6 +8,8 @@ export { default as DeleteQuestionsDialog } from './DeleteQuestionsDialog.svelte
 export * from './DeleteQuestionsDialog.type';
 export { default as MoveQuestionsDialog } from './MoveQuestionsDialog.svelte';
 export * from './MoveQuestionsDialog.type';
+export { default as OtherChoicesDialog } from './OtherChoicesDialog.svelte';
+export * from './OtherChoicesDialog.type';
 export { default as QuestionBulkActions } from './QuestionBulkActions.svelte';
 export * from './QuestionBulkActions.type';
 export { default as QuestionForm } from './QuestionForm.svelte';
@@ -16,5 +18,7 @@ export { default as ScopeFields } from './ScopeFields.svelte';
 export * from './ScopeFields.type';
 export { default as SemanticChanges } from './SemanticChanges.svelte';
 export * from './SemanticChanges.type';
+export { default as SharedChoicesDialog } from './SharedChoicesDialog.svelte';
+export * from './SharedChoicesDialog.type';
 export { default as TypeSettings } from './TypeSettings.svelte';
 export * from './TypeSettings.type';

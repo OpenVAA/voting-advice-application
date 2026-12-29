@@ -102,4 +102,6 @@ export type QuestionConfirmation = {
   changes: Array<SemanticChange>;
   wording: Array<WordingField>;
   counts: AnswerTotal | null;
+  /** How many questions the change goes to, which the counts are of together. @default 1 */
+  questions?: number;
 };

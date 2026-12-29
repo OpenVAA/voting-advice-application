@@ -289,6 +289,20 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     value: '{count} questions',
     reason: 'the same word in French'
   },
+  {
+    locale: 'da',
+    file: 'adminApp.questions.json',
+    key: 'adminApp.questions.editor.choices.sets.labels.neutral',
+    value: 'Neutral',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.questions.json',
+    key: 'adminApp.questions.editor.choices.sets.labels.neutral',
+    value: 'Neutral',
+    reason: 'the same word in Luxembourgish'
+  },
   { locale: 'fr', file: 'common.json', key: 'common.info', value: 'Info', reason: 'the same word in French' },
   { locale: 'fr', file: 'common.json', key: 'common.menu', value: 'Menu', reason: 'the same word in French' },
   {

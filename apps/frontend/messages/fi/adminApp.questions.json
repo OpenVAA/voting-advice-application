@@ -352,23 +352,76 @@
       },
       "choices": {
         "legend": "Vaihtoehdot",
-        "hint": "Vaihtoehdon siirtäminen muuttaa vain äänestäjien näkemää järjestystä; sen tunniste säilyy.",
-        "ordinalHint": "Kunkin vaihtoehdon arvo sijoittaa vastaukset vertailussa käytettävälle asteikolle. Vaihtoehdon siirtäminen muuttaa vain äänestäjien näkemää järjestystä; sen arvo ja tunniste säilyvät.",
+        "hint": "Enter siirtää seuraavalle riville. Taulukkolaskennasta kopioidut rivit voi liittää mihin tahansa kenttään.",
         "heading": "Vaihtoehto {position}",
         "id": "Tunniste: {id}",
-        "label": "Nimike",
         "value": "Arvo",
-        "valueHint": "Vaihtoehdon kohta asteikolla.",
-        "moveUp": "Siirrä vaihtoehtoa {position} ylöspäin",
-        "moveDown": "Siirrä vaihtoehtoa {position} alaspäin",
-        "remove": "Poista vaihtoehto",
+        "remove": "Poista",
         "add": "Lisää vaihtoehto",
         "added": "Vaihtoehto {position} lisätty.",
         "removed": "Vaihtoehto {position} poistettu.",
         "moved": "{label}: sijainti {position}/{count}.",
         "minimum": "Tämän tyypin kysymys tarvitsee vähintään kaksi vaihtoehtoa.",
-        "scaleOrder": "Arvot eivät ole vaihtoehtojen järjestyksessä, joten äänestäjien näkemä asteikko ja vertailussa käytetty asteikko eroavat.",
-        "scaleDuplicate": "Kahdella vaihtoehdolla on sama arvo, joten vertailu ei erota niiden vastauksia toisistaan."
+        "missing": "Puuttuu",
+        "valueOf": "Vaihtoehdon {position} arvo",
+        "actions": "Vaihtoehdon {position} toiminnot",
+        "addAbove": "Lisää vaihtoehto yläpuolelle",
+        "pasted": "Liitetyt rivit täytettiin. Kysymyksellä on nyt {count} vaihtoehtoa.",
+        "uneven": "Arvot eivät ole tasavälein, joten vertailussa jotkin vierekkäiset vaihtoehdot ovat kauempana toisistaan kuin toiset.",
+        "byHand": {
+          "open": "Aseta arvot käsin…",
+          "title": "Asetetaanko arvot käsin?",
+          "body": "Arvot kertovat, kuinka kaukana vaihtoehdot ovat toisistaan vertailussa. Automaattiset arvot ovat tasavälein, mikä sopii lähes jokaiseen asteikkoon.",
+          "keep": "Pidä ne automaattisina",
+          "confirm": "Aseta käsin",
+          "automatic": "Käytä automaattisia arvoja"
+        },
+        "sets": {
+          "use": "Käytä valmista sarjaa",
+          "agree5": "Eri mieltä – samaa mieltä, 5 porrasta",
+          "agree4": "Eri mieltä – samaa mieltä, 4 porrasta",
+          "yesNo": "Kyllä, ei",
+          "labels": {
+            "stronglyDisagree": "Täysin eri mieltä",
+            "disagree": "Jokseenkin eri mieltä",
+            "neutral": "Ei samaa eikä eri mieltä",
+            "agree": "Jokseenkin samaa mieltä",
+            "stronglyAgree": "Täysin samaa mieltä",
+            "yes": "Kyllä",
+            "no": "Ei"
+          },
+          "used": "Kysymyksellä on nyt sarjan {count} vaihtoehtoa."
+        },
+        "other": {
+          "open": "Toisesta kysymyksestä…",
+          "title": "Käytä toisen kysymyksen vaihtoehtoja",
+          "search": "Hae kysymyksiä ja vaihtoehtoja",
+          "noMatch": "Mikään kysymys tai vaihtoehto ei vastaa hakua.",
+          "named": "”{question}”",
+          "namedMore": "”{question}” ja {count} muuta",
+          "values": "Arvot {values}"
+        },
+        "shared": {
+          "count": [
+            {
+              "declarations": ["input count"],
+              "selectors": ["count"],
+              "match": {
+                "count=1": "{count} muulla kysymyksellä on samat vaihtoehdot.",
+                "count=*": "{count} muulla kysymyksellä on samat vaihtoehdot."
+              }
+            }
+          ],
+          "goesToAll": "Muutokset tehdään kaikkiin {count} kysymykseen, joilla on nämä vaihtoehdot.",
+          "goesToThis": "Muutokset tehdään vain tähän kysymykseen.",
+          "edit": "Muokkaa vaihtoehtoja",
+          "change": "Vaihda",
+          "title": "Muutetaanko vaihtoehdot kaikissa kysymyksissä, joilla ne ovat?",
+          "answered": "Niistä {count} on jo saanut vastauksia.",
+          "show": "Näytä kysymykset",
+          "changeAll": "Muuta kaikki {count} kysymystä",
+          "changeThis": "Vain tämä kysymys"
+        }
       },
       "scope": {
         "categoryLimits": "Teema koskee kohteita: {scope}.",
@@ -417,7 +470,9 @@
             }
           }
         ],
-        "categoryCountsUnknown": "Sen kysymysten vastausten määrää ei voitu lukea, joten niihin voi olla vastauksia."
+        "categoryCountsUnknown": "Sen kysymysten vastausten määrää ei voitu lukea, joten niihin voi olla vastauksia.",
+        "sharedCounts": "Muutos tehdään {questions} kysymykseen. Niihin annettuja vastauksia: {total}.",
+        "sharedCountsUnknown": "Muutos tehdään {questions} kysymykseen. Niihin annettujen vastausten määrää ei voitu lukea, joten niillä voi olla vastauksia."
       },
       "changes": {
         "questionText": "Kysymyksen teksti.",
@@ -448,7 +503,8 @@
         "answers": "Muutosta ei tallennettu: osa jo annetuista vastauksista ei olisi enää kelvollisia. Säilytä vaihtoehdot, joihin on vastattu, aseta rajat, joihin vastaukset mahtuvat, tai pidä tyyppi ennallaan ja tallenna sitten uudelleen.",
         "invalid": "Muutosta ei tallennettu, koska kysymyksen vaihtoehdot, rajat tai teema eivät ole kelvollisia. Tarkista ne ja tallenna uudelleen.",
         "forbidden": "Sinulla ei ole enää oikeutta muokata tämän projektin kysymyksiä. Pyydä käyttöoikeutta projektin ylläpitäjältä tai palaa kysymysluetteloon.",
-        "deleted": "Tämä kysymys on poistettu, joten muutoksia ei voi tallentaa."
+        "deleted": "Tämä kysymys on poistettu, joten muutoksia ei voi tallentaa.",
+        "sharedChanged": "Mitään ei tallennettu: toista kysymystä, jolla on samat vaihtoehdot, on muutettu tai se on poistettu tämän sivun avaamisen jälkeen. Lataa sivu uudelleen ja tee muutos uudestaan."
       },
       "notReady": "Ei tallennettu: julkaistun kysymyksen on pysyttävä valmiina: {reasons}.",
       "errors": {
@@ -470,7 +526,8 @@
         "rankingIdsNotText": "Tärkeysjärjestyskysymys ei voi säilyttää näitä vaihtoehtoja: poista vaihtoehdot {positions} ja lisää ne uudelleen.",
         "scaleFlat": "Anna vaihtoehdoille vähintään kaksi eri arvoa.",
         "scaleNotMonotonic": "Anna arvojen nousta tai laskea vaihtoehdosta seuraavaan."
-      }
+      },
+      "savedShared": "Muutettu myös muissa kysymyksissä: {count}."
     },
     "scopeFailed": "Vaaleja ja vaalipiirejä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
     "duplicate": {

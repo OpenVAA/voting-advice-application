@@ -27,6 +27,14 @@ Each can be changed later. "Open" ones wait for the operator.
 21. **A category with questions cannot be deleted**: the action is disabled and says so.
 22. **The status filter** has visible, draft and hidden by its category.
 23. **The rule for a scale's values** passes over a choice without a value, and lets a scale stored in another order be until its choices are edited, so no live question breaks.
+24. **All languages are open at once only where every translation is expected** (the question's text, a category's name, the choices). Other fields show one language and a button with the count.
+25. **Languages stand side by side in the choice table**, but below each other in fields of reading width, where three would be too narrow.
+26. **An empty choice text says "Missing"** in its field, in place of a sentence below every choice.
+27. **Whether an edit goes to every question with the same choices is asked before the edit**, for scales only. Until answered the choices are locked.
+28. **If one of those questions changed meanwhile, nothing is saved** and the admin is asked to reload.
+29. **Values belong to the place in the order**: a moved choice takes the value of its new place, which on an answered question is asked about first.
+30. **Ready-made sets**: agree/disagree with 5 and with 4 steps, and yes/no. A set, or another question's choices, replaces the choices with new ones, so on an answered question it is refused as removing choices.
+31. **The choice table is at most 72 rem wide**; other tables take the whole window.
 
 ## Open
 
