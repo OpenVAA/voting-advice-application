@@ -3,7 +3,7 @@ spike: 050
 name: admin-component-test-bed
 type: comparison
 validates: "Given the Admin App's shared components, when tables, multilingual fields, choices, the save bar and the page layout are redrawn, then the operator can pick a default for each"
-verdict: PENDING
+verdict: VALIDATED
 related: [048]
 tags: [admin, components, layout, tables, i18n]
 ---
@@ -12,7 +12,7 @@ tags: [admin, components, layout, tables, i18n]
 
 Artifact: https://claude.ai/artifact/BsoS2SM67p7kkbfQsvGP1q (slug 58133083-633c-4479-b823-b26d9fac21f0)
 
-A page built from the app's own components and styles, with invented data, on which each open choice is an option. "Copy my choices" gives the picks as text. The verdict waits for them.
+A page built from the app's own components and styles, with invented data, on which each open choice is an option. "Copy my choices" gives the picks as text.
 
 - `./run.sh` starts it on port 5198; `./build.sh` writes `dist/index.html`, one file; `node checks.cjs [folder]` drives it (sorting, filters, selection, dragging, choices, saving, axe at 1440 and 360 px).
 - Options and their defaults: `src/knobs.ts`. The components' list with a suggestion for each: `src/inventory.ts`.
@@ -44,6 +44,10 @@ A page built from the app's own components and styles, with invented data, on wh
 - A scale's value stands at the end of its row and follows the order by default. "Set the values by hand…" asks first and advises against it. Decimals are allowed, uneven spacing gives a warning, and values that neither rise nor fall all the way stop the saving.
 - "Use a ready-made set" also has "From another question…", which lists every scale in use and finds one by its choices or its questions. A question's "…" menu has "Duplicate": a draft copy below the original, without the answers.
 - A scale that other questions have too is locked at first. Editing it asks whether to change them all or this question only.
+
+- The drop line shows only where the dragged row can be dropped, for a category or anything else. The dragging is the preference order question's engine.
+- The column settings button has a red badge when changes have been applied, like the filters button of the results.
+- "Now it's good to go": the test bed's defaults with these rulings are the design. Built in the workstream `admin-components` (v2.28), with the new `Input`.
 
 ### For the build
 
