@@ -488,9 +488,8 @@ export const testIds = {
     support: {
       // The count of tickets that pass the filters, in a polite live region.
       total: 'admin-support-total',
-      // The search field, and the button that applies the search and the filters.
+      // The search field.
       search: 'admin-support-search-input',
-      apply: 'admin-support-filters-apply',
       // One row of the table of tickets.
       row: 'admin-support-row',
       // A row's disclosure of the message and the details, which carries data-ticket-id, and what it shows.

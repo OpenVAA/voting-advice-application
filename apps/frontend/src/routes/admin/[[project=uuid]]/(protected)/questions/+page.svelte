@@ -430,10 +430,9 @@ The project's questions in one table, below the headings of their categories, wi
     status = { text: texts.filter(Boolean).join(' '), error: failed > 0 };
   }
 
-  async function handleDeleted(text: string, categoryId: string): Promise<void> {
+  async function handleDeleted(text: string): Promise<void> {
     selection.clear();
     await reportDone(text);
-    if (!focusTableMenu(categoryId, 'group')) focusTitle();
   }
 
   async function handleDeleteFailed(text: string): Promise<void> {
@@ -914,7 +913,11 @@ The project's questions in one table, below the headings of their categories, wi
   onCreateCategory={createCategory} />
 
 <!-- bind: keep — deleteDialog is a $state single ref; opened from a question's menu and the bulk actions -->
-<DeleteQuestionsDialog bind:this={deleteDialog} onDone={handleDeleted} onFailed={handleDeleteFailed} />
+<DeleteQuestionsDialog
+  bind:this={deleteDialog}
+  onDone={handleDeleted}
+  onFailed={handleDeleteFailed}
+  onClose={({ id, category }) => focusQuestion(id, category.id)} />
 
 <!-- bind: keep — moveConfirm is a $state single ref; opened when the database asks for the move to be confirmed -->
 <ConfirmDialog

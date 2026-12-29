@@ -44,7 +44,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { expect, test as base } from '@playwright/test';
-import { kitDismissButton, kitSaveRow } from './adminKit.fixture';
+import { kitSaveRow, openFilters } from './adminKit.fixture';
 import { createAdminLoginPage } from './adminLoginPage.fixture';
 import { createNominationsPanel } from './adminNominationsPanel.fixture';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
@@ -77,6 +77,7 @@ import { questionId, readRows } from '../../utils/permStateSteps';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
+import { testIds } from '../../utils/testIds';
 import { createEmailBucket } from '../shared/emailBucket.fixture';
 import { createMultilingualTextField } from '../shared/multilingualTextFieldFixture.fixture';
 import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
@@ -496,12 +497,13 @@ export function createAdminContestantsList(page: Page) {
     /** Search for the text and wait until the address holds it. */
     async search(text: string): Promise<void> {
       await page.getByTestId(LIST_TEST_IDS.searchInput).fill(text);
-      await page.getByTestId(LIST_TEST_IDS.filtersApply).click();
+      await page.getByTestId(LIST_TEST_IDS.searchInput).press('Enter');
       await this.expectUrl({ q: text.trim() });
     },
 
-    /** Choose an option of a filter, by its value or its label. The filter applies when {@link applyFilters} is pressed. */
+    /** Open Filters and choose an option of a filter, by its value or its label. The filter applies when {@link applyFilters} is pressed. */
     async filter(name: ContestantListFilter, option: { value: string } | { label: string }): Promise<void> {
+      await openFilters(page, 'admin-contestants');
       await page.getByTestId(FILTER_TEST_IDS[name]).selectOption(option);
     },
 
@@ -558,9 +560,13 @@ export function createAdminContestantsList(page: Page) {
       await page.getByTestId(LIST_TEST_IDS.next).click();
     },
 
-    /** Select every contestant that matches the list and wait until the selection bar counts them. */
+    /** Select every contestant on the list's page and wait until the selection bar counts them. */
     async selectAll(count: number): Promise<void> {
-      await page.getByTestId(LIST_TEST_IDS.bulkAll).click();
+      await page
+        .getByTestId(LIST_TEST_IDS.table)
+        .getByRole('columnheader')
+        .getByRole('checkbox')
+        .check({ timeout: TIMEOUTS.slowPage });
       await expect(page.getByTestId(LIST_TEST_IDS.bulkCount)).toContainText(String(count));
     },
 
@@ -707,11 +713,6 @@ export function createAdminContestantPage(page: Page) {
       return page.getByTestId(PAGE_TEST_IDS.fieldsStatus);
     },
 
-    /** The Dismiss message button of the latest result of a fields save. */
-    fieldsStatusDismiss(): Locator {
-      return kitDismissButton(page, PAGE_TEST_IDS.fieldsStatus);
-    },
-
     /** The message the fields form shows after a save over a newer row. */
     fieldsChanged(): Locator {
       return page.getByTestId(PAGE_TEST_IDS.fieldsChanged);
@@ -719,13 +720,13 @@ export function createAdminContestantPage(page: Page) {
 
     /** The portrait the page shows. */
     image(): Locator {
-      return page.getByTestId(PAGE_TEST_IDS.image);
+      return page.getByTestId(PAGE_TEST_IDS.imageField).getByTestId(testIds.shared.inputImagePreview);
     },
 
-    /** Choose a file for the portrait and press upload. */
+    /** Choose a file for the portrait and save the fields form, which holds it. */
     async uploadImage(path: string): Promise<void> {
-      await page.getByTestId(PAGE_TEST_IDS.imageInput).setInputFiles(path);
-      await page.getByTestId(PAGE_TEST_IDS.imageUpload).click();
+      await page.getByTestId(PAGE_TEST_IDS.imageField).getByTestId(testIds.shared.inputImageFile).setInputFiles(path);
+      await this.saveFields();
     },
 
     /** The text that says whether the contestant is confirmed. */

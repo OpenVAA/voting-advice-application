@@ -45,7 +45,6 @@
       "email": "E-post",
       "externalId": "Externt id",
       "identifier": "Personlig identifierare",
-      "links": "Inloggningshjälp",
       "name": "Namn",
       "nominationsRegion": "Nomineringar per val",
       "party": "Parti",
@@ -179,7 +178,6 @@
       "noContestantApp": "Ingen adress hittades för projektets kandidatapp, så ingen länk kan skapas. Om projektet har en adress, ladda om sidan.",
       "none": "Det finns ingen adress att skicka en länk till. Öppna kandidatens sida för att bjuda in en.",
       "open": "Skicka en länk",
-      "openFor": "Skicka en länk: {name}",
       "resetSentTo": "{name}: Länken för lösenordsåterställning skickades.",
       "sentTo": "{name}: Inloggningslänken skickades.",
       "title": "Skicka eller kopiera en länk: {name}"

@@ -45,7 +45,6 @@
       "email": "Sähköposti",
       "externalId": "Ulkoinen tunnus",
       "identifier": "Henkilötunniste",
-      "links": "Kirjautumisapu",
       "name": "Nimi",
       "nominationsRegion": "Ehdokkuudet vaaleittain",
       "party": "Puolue",
@@ -179,7 +178,6 @@
       "noContestantApp": "Tämän projektin ehdokassovellukselle ei löytynyt osoitetta, joten linkkiä ei voi luoda. Jos projektilla on osoite, lataa sivu uudelleen.",
       "none": "Linkille ei ole osoitetta. Avaa ehdokkaan sivu ja lähetä kutsu.",
       "open": "Lähetä linkki",
-      "openFor": "Lähetä linkki: {name}",
       "resetSentTo": "{name}: Salasanan vaihtolinkki lähetettiin.",
       "sentTo": "{name}: Kirjautumislinkki lähetettiin.",
       "title": "Lähetä tai kopioi linkki: {name}"

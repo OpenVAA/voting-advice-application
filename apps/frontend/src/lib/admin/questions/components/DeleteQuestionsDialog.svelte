@@ -12,8 +12,9 @@ Open it with `open(rows)`.
 
 ### Callbacks
 
-- `onDone`: called with what was done and the category the questions were in.
+- `onDone`: called with what was done.
 - `onFailed`: called when some of several questions could not be deleted.
+- `onClose`: called with the first of the questions once the dialog has closed, to place the focus.
 
 ### Usage
 
@@ -33,7 +34,7 @@ Open it with `open(rows)`.
   import type { QuestionListRow } from '../listModel.ts';
   import type { DeleteQuestionsDialogProps } from './DeleteQuestionsDialog.type';
 
-  let { onDone, onFailed }: DeleteQuestionsDialogProps = $props();
+  let { onDone, onFailed, onClose }: DeleteQuestionsDialogProps = $props();
 
   // `t` and `commands` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
@@ -87,7 +88,7 @@ Open it with `open(rows)`.
       : t('adminApp.questions.bulk.deleted', { count: asked.length });
     let failed = 0;
     for (const { id } of asked) if ((await commands.deleteQuestion({ id })).type !== 'success') failed++;
-    if (!failed) return onDone(doneText, asked[0].category.id);
+    if (!failed) return onDone(doneText);
     if (failed === asked.length) return t('adminApp.questions.errors.writeFailed');
     return onFailed(t('adminApp.questions.bulk.failed', { count: failed }));
   }
@@ -98,7 +99,7 @@ Open it with `open(rows)`.
     error = '';
     const doneText = t('adminApp.questions.unpublish.questionDone', { question: name });
     const result = await commands.setQuestionDraft({ id: single.id, draft: true });
-    if (result.type === 'success') await onDone(doneText, rows[0].category.id);
+    if (result.type === 'success') await onDone(doneText);
     else error = t('adminApp.questions.errors.writeFailed');
     unpublishing = false;
     if (error) return;
@@ -118,6 +119,7 @@ Open it with `open(rows)`.
   pending={unpublishing}
   {error}
   onConfirm={handleConfirm}
+  onClose={() => onClose(rows[0])}
   confirmTestId="admin-questions-delete-confirm">
   {#if single}
     <DeleteQuestionBody
@@ -137,6 +139,7 @@ Open it with `open(rows)`.
   {title}
   pending={unpublishing}
   {error}
+  onClose={() => onClose(rows[0])}
   data-testid="admin-questions-delete-counts-unknown">
   <DeleteQuestionBody
     counts={null}

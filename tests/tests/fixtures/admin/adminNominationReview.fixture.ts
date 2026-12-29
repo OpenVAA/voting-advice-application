@@ -17,6 +17,7 @@
 
 import { expect } from '@playwright/test';
 import { createAdminContestantPage } from './adminContestants.fixture';
+import { openFilters } from './adminKit.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { OTHER_PROJECT_ID } from '../../utils/adminContestantsData';
 import {
@@ -215,9 +216,12 @@ export function createAdminPendingTasksQueue(page: Page) {
 
     /** Filter by a kind and search for a text, and wait until the address holds both. */
     async filter(kind: string, q: string): Promise<void> {
+      await openFilters(page, 'admin-pending-tasks');
       await page.getByTestId(T.filterKind).selectOption(kind);
-      await page.getByTestId(T.searchInput).fill(q);
       await page.getByTestId(T.apply).click();
+      await expect(page).toHaveURL((url) => url.searchParams.get('kind') === kind, { timeout: TIMEOUTS.slowPage });
+      await page.getByTestId(T.searchInput).fill(q);
+      await page.getByTestId(T.searchInput).press('Enter');
       await expect(page).toHaveURL((url) => url.searchParams.get('kind') === kind && url.searchParams.get('q') === q, {
         timeout: TIMEOUTS.slowPage
       });

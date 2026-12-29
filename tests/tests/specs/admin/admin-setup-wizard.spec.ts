@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openAdminPage } from '../../fixtures/admin/adminCollection.fixture';
 import { signInToAdminApp } from '../../fixtures/admin/adminContestants.fixture';
+import { fillLocalizedField } from '../../fixtures/admin/adminKit.fixture';
 import { checkState, reachAndCheck } from '../../fixtures/admin/adminPageState.fixture';
 import { createAdminExportDialog, createAdminImportDialog } from '../../fixtures/admin/adminQuestionImport';
 import { TIMEOUTS } from '../../helpers';
@@ -78,8 +79,7 @@ async function contentOfProject(): Promise<Record<string, unknown>> {
 
 /** Fill a localized field of the wizard in every language of the project. */
 async function fillNames(page: Page, prefix: string, text: string): Promise<void> {
-  for (const [code, value] of Object.entries(inEveryLocale(text)))
-    await page.getByTestId(`${prefix}-${code}`).fill(value);
+  await fillLocalizedField(page, prefix, inEveryLocale(text));
 }
 
 /** Go to the wizard's next step and wait for its heading, which takes the focus. */

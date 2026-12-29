@@ -99,11 +99,9 @@
     },
     "category": {
       "untitled": "Untitled category",
-      "empty": "No questions in this category yet.",
       "edit": "Edit category",
       "publish": "Publish category",
       "unpublish": "Unpublish category",
-      "delete": "Delete category",
       "newTitle": "Add a category",
       "editTitle": "Edit category: {category}",
       "back": "Back to questions",
@@ -209,7 +207,6 @@
       "categoryDone": "Unpublished: {category}. Its questions are hidden from voters."
     },
     "delete": {
-      "question": "Delete",
       "questionTitle": "Delete the question {question}?",
       "questionAnswers": [
         {
@@ -232,7 +229,6 @@
       "categoryBody": "The category is empty. Deleting it cannot be undone.",
       "categoryConfirm": "Delete category",
       "categoryDone": "Deleted: {category}.",
-      "categoryBlockedTitle": "The category {category} cannot be deleted",
       "categoryBlockedBody": [
         {
           "declarations": ["input count"],

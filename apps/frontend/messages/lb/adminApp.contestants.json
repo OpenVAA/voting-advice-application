@@ -45,7 +45,6 @@
       "email": "E-Mail",
       "externalId": "Externen Identifiant",
       "identifier": "Perséinlechen Identifiant",
-      "links": "Hëllef beim Aloggen",
       "name": "Numm",
       "nominationsRegion": "Nominatioune pro Wal",
       "party": "Partei",
@@ -179,7 +178,6 @@
       "noContestantApp": "Fir d’Kandidaten-App vun dësem Projet gouf keng Adress fonnt, dofir ka kee Link gemaach ginn. Wann de Projet eng huet, luet d’Säit nei.",
       "none": "Et gëtt keng Adress, un déi e Link geschéckt kéint ginn. Maacht d’Säit vum Kandidat op, fir eng anzelueden.",
       "open": "E Link schécken",
-      "openFor": "E Link schécken: {name}",
       "resetSentTo": "{name}: De Link fir d’Passwuert zréckzesetze gouf geschéckt.",
       "sentTo": "{name}: De Login-Link gouf geschéckt.",
       "title": "E Link schécken oder kopéieren: {name}"

@@ -37,6 +37,8 @@ export { AdminPage, type AdminPageProps } from '#lib/admin/components/page/index
 export { type AdminColumn, AdminTable, type AdminTableProps } from '#lib/admin/components/table/index.ts';
 /** The Admin App list: a filter bar, the table, its total and its pages. */
 export { CollectionList, type CollectionListProps } from '#lib/admin/components/collectionList/index.ts';
+/** A short piece of information as an icon with its text, which a narrow table shows as the icon alone. */
+export { IconText, type IconTextProps } from '#lib/admin/components/iconText/index.ts';
 /** The Admin App table's pagination control. */
 export { Pagination, type PaginationProps } from '#lib/admin/components/table/index.ts';
 /** The Admin App status banner. */

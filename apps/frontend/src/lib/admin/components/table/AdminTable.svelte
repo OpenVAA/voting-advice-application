@@ -404,8 +404,9 @@ A table of the Admin App: a caption, a column header per column and a row per it
                     {/if}
                   </th>
                 {:else}
-                  <td class={classOf(column, LINE_CLASS, column.cellClass)} data-testid={column.cellTestId}
-                    >{@render column.cell(row, column.id)}</td>
+                  <td
+                    class={classOf(column, LINE_CLASS, 'hyphens-none', column.cellClass)}
+                    data-testid={column.cellTestId}>{@render column.cell(row, column.id)}</td>
                 {/if}
               {/each}
               {#if hasLastCell}

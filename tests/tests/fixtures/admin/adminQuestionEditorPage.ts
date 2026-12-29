@@ -3,7 +3,7 @@
  */
 
 import { expect } from '@playwright/test';
-import { kitDismissButton, kitSaveRow } from './adminKit.fixture';
+import { fillLocalizedField, kitSaveRow } from './adminKit.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { EDITOR_DEFAULT_LOCALE, EDITOR_TEST_IDS } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
@@ -51,16 +51,16 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
       await waitForNavigationFocusReset(page);
     },
 
-    /** Open a question's page and wait until it has hydrated: text typed earlier is read as the form's starting point, so Save question would stay idle. */
+    /** Open a question's page and wait until it has hydrated: text typed earlier is read as the form's starting point, so Save question would stay out of sight. */
     async goto(id: string): Promise<void> {
       await page.goto(this.path(id), { waitUntil: 'domcontentloaded' });
       await this.expectLoaded();
       await waitForNavigationFocusReset(page);
     },
 
-    /** Wait until the page shows its form's Save button. */
+    /** Wait until the page shows its form. */
     async expectLoaded(): Promise<void> {
-      await expect(save).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(page.getByTestId(EDITOR_TEST_IDS.form)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
     /** The page's title. */
@@ -73,9 +73,15 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
       return page.getByTestId(`${EDITOR_FIELD_PREFIXES[field]}-${code}`);
     },
 
-    /** Write texts into a localized field's inputs, by locale code; the other locales' inputs are left as they are. */
+    /** Write texts into a localized field's inputs, by locale code, showing its translations first when one of them is not shown; the other locales' inputs are left as they are. */
     async fill(field: EditorField, values: Readonly<Record<string, string>>): Promise<void> {
-      for (const [code, text] of Object.entries(values)) await this.field(field, code).fill(text);
+      await fillLocalizedField(page, EDITOR_FIELD_PREFIXES[field], values);
+    },
+
+    /** Show the inputs of every locale of a localized field, when they are not shown already. */
+    async showTranslations(field: EditorField): Promise<void> {
+      const button = page.getByTestId(`${EDITOR_FIELD_PREFIXES[field]}-translations`);
+      if ((await button.count()) && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
     },
 
     /** The answer type select. */
@@ -98,7 +104,7 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
       await this.categorySelect().selectOption({ value: categoryId });
     },
 
-    /** Every choice card, in the order shown. */
+    /** Every choice's row, in the order shown. */
     choices(): Locator {
       return choices;
     },
@@ -109,12 +115,20 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
       return choices.evaluateAll((cards) => cards.map((card) => card.getAttribute('data-choice-id') ?? ''));
     },
 
-    /** Press Move up or Move down on the choice at a position (from 0), and wait until another choice holds that position. */
+    /** Choose Move up or Move down in the menu of the choice at a position (from 0), and wait until another choice holds that position. */
     async moveChoice(index: number, direction: 'up' | 'down'): Promise<void> {
-      const card = choices.nth(index);
-      const id = await card.getAttribute('data-choice-id');
-      await card.getByTestId(direction === 'up' ? EDITOR_TEST_IDS.choiceUp : EDITOR_TEST_IDS.choiceDown).click();
+      const row = choices.nth(index);
+      const id = await row.getAttribute('data-choice-id');
+      await row.getByTestId(EDITOR_TEST_IDS.choiceActions).click();
+      await page.getByTestId(direction === 'up' ? EDITOR_TEST_IDS.choiceUp : EDITOR_TEST_IDS.choiceDown).click();
       await expect(choices.nth(index)).not.toHaveAttribute('data-choice-id', id ?? '', { timeout: TIMEOUTS.page });
+    },
+
+    /** Let the choices be edited on a question that shares its scale with others: press Edit choices and choose whether the change goes to this question alone or to every question with the scale. */
+    async unlockChoices(scope: 'this' | 'all'): Promise<void> {
+      await page.getByTestId(EDITOR_TEST_IDS.choiceUnlock).click();
+      await page.getByTestId(scope === 'this' ? EDITOR_TEST_IDS.sharedThis : EDITOR_TEST_IDS.sharedAll).click();
+      await expect(page.getByTestId(EDITOR_TEST_IDS.choiceUnlock)).toHaveCount(0);
     },
 
     /** The Save button, whose label changes after a conflict. */
@@ -161,11 +175,6 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
     /** The outcome banner above Save question. */
     banner(): Locator {
       return page.getByTestId(EDITOR_TEST_IDS.status);
-    },
-
-    /** The outcome banner's Dismiss message button. */
-    dismissBanner(): Locator {
-      return kitDismissButton(page, EDITOR_TEST_IDS.status);
     },
 
     /** The edit page's screen-reader live region that announces each outcome. */
@@ -220,12 +229,7 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
       await this.choiceLabel(index, code).fill(label);
     },
 
-    /** Write the value of the ordinal choice at a position (from 0). */
-    async fillChoiceValue(index: number, value: number): Promise<void> {
-      await choices.nth(index).getByTestId(EDITOR_TEST_IDS.choiceValue).fill(String(value));
-    },
-
-    /** Press Add choice and wait until one more choice card is shown. */
+    /** Press Add choice and wait until one more choice is shown. */
     async addChoice(): Promise<void> {
       const before = await choices.count();
       await page.getByTestId(EDITOR_TEST_IDS.choiceAdd).click();

@@ -99,11 +99,9 @@
     },
     "category": {
       "untitled": "Kategorie ouni Titel",
-      "empty": "An dëser Kategorie sinn nach keng Froen.",
       "edit": "Kategorie änneren",
       "publish": "Kategorie publizéieren",
       "unpublish": "Publikatioun vun der Kategorie zréckzéien",
-      "delete": "Kategorie läschen",
       "newTitle": "Eng Kategorie bäifügen",
       "editTitle": "Kategorie änneren: {category}",
       "back": "Zréck bei d’Froen",
@@ -209,7 +207,6 @@
       "categoryDone": "Zréckgezunn: {category}. Hir Froe si fir d’Wieler verstoppt."
     },
     "delete": {
-      "question": "Läschen",
       "questionTitle": "D’Fro {question} läschen?",
       "questionAnswers": [
         {
@@ -232,7 +229,6 @@
       "categoryBody": "D’Kategorie ass eidel. D’Läsche kann net réckgängeg gemaach ginn.",
       "categoryConfirm": "Kategorie läschen",
       "categoryDone": "Geläscht: {category}.",
-      "categoryBlockedTitle": "D’Kategorie {category} kann net geläscht ginn",
       "categoryBlockedBody": [
         {
           "declarations": ["input count"],

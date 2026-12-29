@@ -45,7 +45,6 @@
       "email": "Email",
       "externalId": "External id",
       "identifier": "Personal identifier",
-      "links": "Sign-in help",
       "name": "Name",
       "nominationsRegion": "Nominations by election",
       "party": "Party",
@@ -179,7 +178,6 @@
       "noContestantApp": "No address was found for this project’s Contestant App, so no link can be made. If the project has one, reload the page.",
       "none": "There is no address a link could be sent to. Open the contestant’s page to invite one.",
       "open": "Send a link",
-      "openFor": "Send a link: {name}",
       "resetSentTo": "{name}: The password reset link was sent.",
       "sentTo": "{name}: The sign-in link was sent.",
       "title": "Send or copy a link: {name}"

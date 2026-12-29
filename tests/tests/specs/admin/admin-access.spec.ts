@@ -576,7 +576,7 @@ const LAYOUT_PAGES = [
     route: 'AdminAppHome',
     ready: (page: Page) => page.getByRole('link', { name: messageOf('adminApp.jobs', 'title') })
   },
-  { route: 'AdminAppQuestions', ready: (page: Page) => page.getByTestId(QUESTION_LIST_TEST_IDS.filters) },
+  { route: 'AdminAppQuestions', ready: (page: Page) => page.getByTestId(QUESTION_LIST_TEST_IDS.total) },
   { route: 'AdminAppQuestionInfoGeneration', ready: (page: Page) => page.getByTestId('admin-question-info-form') }
 ] as const;
 

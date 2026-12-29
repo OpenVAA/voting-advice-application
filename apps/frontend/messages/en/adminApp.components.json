@@ -27,7 +27,6 @@
     },
     "formActions": {
       "label": "Save actions",
-      "unchanged": "No changes to save.",
       "unsaved": "Unsaved changes",
       "saving": "Saving…"
     },

@@ -99,11 +99,9 @@
     },
     "category": {
       "untitled": "Unavngivet kategori",
-      "empty": "Der er endnu ingen spørgsmål i denne kategori.",
       "edit": "Rediger kategori",
       "publish": "Udgiv kategori",
       "unpublish": "Træk kategori tilbage",
-      "delete": "Slet kategori",
       "newTitle": "Tilføj en kategori",
       "editTitle": "Rediger kategori: {category}",
       "back": "Tilbage til spørgsmålene",
@@ -209,7 +207,6 @@
       "categoryDone": "Trukket tilbage: {category}. Dens spørgsmål er skjult for vælgerne."
     },
     "delete": {
-      "question": "Slet",
       "questionTitle": "Slet spørgsmålet {question}?",
       "questionAnswers": [
         {
@@ -232,7 +229,6 @@
       "categoryBody": "Kategorien er tom. Sletningen kan ikke fortrydes.",
       "categoryConfirm": "Slet kategori",
       "categoryDone": "Slettet: {category}.",
-      "categoryBlockedTitle": "Kategorien {category} kan ikke slettes",
       "categoryBlockedBody": [
         {
           "declarations": ["input count"],

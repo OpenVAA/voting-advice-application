@@ -3,9 +3,14 @@
  *
  * Surface:
  *  - `kitSaveRow(scope)` — the save row a `FormActions` renders inside the scope: a group named by the kit's `formActions.label`.
- *  - `kitDismissButton(page, bannerTestId)` — the Dismiss message button of a `StatusBanner`, whose test id is the banner's followed by `-dismiss`.
+ *  - `fillLocalizedField(page, prefix, values)` — writes texts into a `LocalizedField`, showing its translations when it must.
+ *  - `openMenu(trigger)` — opens an `ActionMenu`, whose items are then found by their test ids on the page.
+ *  - `pressPageTool(page, testId)` — presses one of an `AdminPage`'s tools, in its menu where the page is narrow.
+ *  - `openFilters(page, prefix)`, `pickOption(page, input, label)` — a `FilterBar`'s popover, and an option of one of its `Picker`s.
  */
 
+import { expect } from '@playwright/test';
+import { TIMEOUTS } from '../../helpers';
 import { messageOf } from '../../utils/messages';
 import type { Locator, Page } from '@playwright/test';
 
@@ -19,11 +24,70 @@ export function kitSaveRow(scope: Page | Locator): Locator {
 }
 
 /**
- * The Dismiss message button of a status banner.
+ * Write texts into the inputs of a localized field, by locale code. The translations are shown first when the input of one of the locales is not.
  *
  * @param page - The page.
- * @param bannerTestId - The banner's test id.
+ * @param prefix - The field's test-id prefix.
+ * @param values - The texts by locale code; the other locales' inputs are left as they are.
  */
-export function kitDismissButton(page: Page, bannerTestId: string): Locator {
-  return page.getByTestId(`${bannerTestId}-dismiss`);
+export async function fillLocalizedField(
+  page: Page,
+  prefix: string,
+  values: Readonly<Record<string, string>>
+): Promise<void> {
+  for (const [code, text] of Object.entries(values)) {
+    const input = page.getByTestId(`${prefix}-${code}`);
+    if (!(await input.isVisible())) await page.getByTestId(`${prefix}-translations`).click();
+    await input.fill(text);
+  }
+}
+
+/**
+ * Open an action menu and wait until its items are shown. A menu whose trigger was pressed before the page took over is opened by a second press.
+ *
+ * @param trigger - The menu's button.
+ */
+export async function openMenu(trigger: Locator): Promise<void> {
+  await expect(async () => {
+    if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true', { timeout: 1000 });
+  }).toPass({ timeout: TIMEOUTS.page });
+}
+
+/**
+ * Press one of a page's tools: its button, or its item in the “…” menu that a narrow page has in the buttons' place.
+ *
+ * @param page - The page.
+ * @param testId - The tool's test id.
+ */
+export async function pressPageTool(page: Page, testId: string): Promise<void> {
+  const button = page.getByTestId(testId);
+  const menu = page.getByTestId('admin-page-tools');
+  await expect(button.or(menu).filter({ visible: true }).first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  if (await button.isVisible()) return button.click();
+  await openMenu(menu);
+  await page.getByTestId(`${testId}-menu-item`).click();
+}
+
+/**
+ * Open the filters of a collection list.
+ *
+ * @param page - The page.
+ * @param prefix - The list's test-id prefix.
+ */
+export async function openFilters(page: Page, prefix: string): Promise<void> {
+  await openMenu(page.getByTestId(`${prefix}-filters-open`));
+  await expect(page.getByTestId(`${prefix}-filters`)).toBeVisible();
+}
+
+/**
+ * Choose an option of a picker by its label.
+ *
+ * @param page - The page.
+ * @param input - The picker's text box.
+ * @param label - The option's label.
+ */
+export async function pickOption(page: Page, input: Locator, label: string): Promise<void> {
+  await input.fill(label);
+  await page.getByRole('option', { name: label, exact: true }).click();
 }

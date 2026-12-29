@@ -75,10 +75,7 @@ const FACTION = 'Harbour Youth';
 const ALLIANCE = 'Waterside Alliance';
 const CATEGORY = 'Transport';
 const QUESTIONS = ['The ferry should be free.', 'The harbour should be closed to cars.'] as const;
-const CHOICES = [
-  { label: 'Disagree', value: 1 },
-  { label: 'Agree', value: 5 }
-];
+const CHOICES = ['Disagree', 'Agree'];
 const REWORDED = 'Find your Lakeside candidate';
 const MAIL_SUBJECT = 'Your candidate page is open';
 
@@ -240,10 +237,8 @@ test('a category and its questions are written and published', async ({ page }) 
     await editor.gotoNew(categoryId);
     await editor.fill('name', inEveryLocale(question));
     await editor.selectType('singleChoiceOrdinal');
-    for (const [index, choice] of CHOICES.entries()) {
-      for (const [locale, label] of Object.entries(inEveryLocale(choice.label)))
-        await editor.fillChoice(index, locale, label);
-      await editor.fillChoiceValue(index, choice.value);
+    for (const [index, label] of CHOICES.entries()) {
+      for (const [locale, text] of Object.entries(inEveryLocale(label))) await editor.fillChoice(index, locale, text);
     }
     await editor.save();
     await expect(editor.banner()).toBeVisible({ timeout: TIMEOUTS.slowPage });

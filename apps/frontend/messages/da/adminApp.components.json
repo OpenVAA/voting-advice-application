@@ -27,7 +27,6 @@
     },
     "formActions": {
       "label": "Gem-handlinger",
-      "unchanged": "Ingen ændringer at gemme.",
       "unsaved": "Ikke-gemte ændringer",
       "saving": "Gemmer…"
     },

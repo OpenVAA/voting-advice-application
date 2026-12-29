@@ -27,7 +27,6 @@
     },
     "formActions": {
       "label": "Salvestamise toimingud",
-      "unchanged": "Salvestamiseks pole muudatusi.",
       "unsaved": "Salvestamata muudatused",
       "saving": "Salvestamine…"
     },

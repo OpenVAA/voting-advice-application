@@ -99,11 +99,9 @@
     },
     "category": {
       "untitled": "Nimetön teema",
-      "empty": "Tässä teemassa ei ole vielä kysymyksiä.",
       "edit": "Muokkaa teemaa",
       "publish": "Julkaise teema",
       "unpublish": "Peru teeman julkaisu",
-      "delete": "Poista teema",
       "newTitle": "Lisää teema",
       "editTitle": "Muokkaa teemaa: {category}",
       "back": "Takaisin kysymyksiin",
@@ -209,7 +207,6 @@
       "categoryDone": "Julkaisu peruttu: {category}. Sen kysymykset on piilotettu äänestäjiltä."
     },
     "delete": {
-      "question": "Poista",
       "questionTitle": "Poistetaanko kysymys {question}?",
       "questionAnswers": [
         {
@@ -232,7 +229,6 @@
       "categoryBody": "Teema on tyhjä. Poistamista ei voi perua.",
       "categoryConfirm": "Poista teema",
       "categoryDone": "Poistettu: {category}.",
-      "categoryBlockedTitle": "Teemaa {category} ei voi poistaa",
       "categoryBlockedBody": [
         {
           "declarations": ["input count"],

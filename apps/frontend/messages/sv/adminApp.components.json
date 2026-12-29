@@ -27,7 +27,6 @@
     },
     "formActions": {
       "label": "Spara-åtgärder",
-      "unchanged": "Inga ändringar att spara.",
       "unsaved": "Osparade ändringar",
       "saving": "Sparar…"
     },

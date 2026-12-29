@@ -51,50 +51,73 @@ export function inEveryLocale(text: string): Record<string, string> {
   return textsFor((code) => (code === 'en' ? text : `${text} (${code})`));
 }
 
-/** The test ids of the question list, as the page carries them. Row-level ids repeat per row: a spec scopes them by the section's `data-category-id` and by the row header's text. */
+/** The test ids of the question list, as the page carries them. A row and a category's heading are told apart by the `data-entry` beside their shared test id: the question's id, or the category's after {@link GROUP_ENTRY_PREFIX}. */
 export const LIST_TEST_IDS = Object.freeze({
   status: 'admin-questions-status',
+  refused: 'admin-questions-refused',
+  addQuestion: 'admin-questions-add-question',
   addCategory: 'admin-questions-add-category',
-  reorder: 'admin-questions-reorder',
+  filtersOpen: 'admin-questions-filters-open',
   filters: 'admin-questions-filters',
   filter: Object.freeze({
+    type: 'admin-questions-filter-type',
     election: 'admin-questions-filter-election',
     constituency: 'admin-questions-filter-constituency',
-    entityType: 'admin-questions-filter-entity-type',
-    categoryType: 'admin-questions-filter-category-type',
+    entityType: 'admin-questions-filter-entityType',
+    categoryType: 'admin-questions-filter-categoryType',
     status: 'admin-questions-filter-status'
   }),
   filtersApply: 'admin-questions-filters-apply',
+  filtersActive: 'admin-questions-filters-active',
+  filtersClear: 'admin-questions-filters-clear',
+  search: 'admin-questions-search-input',
   total: 'admin-questions-total',
-  loadFailed: 'admin-questions-load-failed',
-  empty: 'admin-questions-empty',
-  noResult: 'admin-questions-no-result',
-  category: 'admin-questions-category',
+  table: 'admin-questions-table',
+  columns: 'admin-questions-table-columns',
+  group: 'admin-questions-row-group',
+  groupActions: 'admin-questions-row-group-actions',
+  categoryCount: 'admin-questions-category-count',
+  categoryAddQuestion: 'admin-questions-category-add-question',
   categoryEdit: 'admin-questions-category-edit',
   categoryVisibility: 'admin-questions-category-visibility',
+  categoryUp: 'admin-questions-category-up',
+  categoryDown: 'admin-questions-category-down',
   categoryDelete: 'admin-questions-category-delete',
-  table: 'admin-questions-table',
   row: 'admin-questions-row',
   rowEdit: 'admin-questions-row-edit',
-  categoryAddQuestion: 'admin-questions-category-add-question',
-  categoryEmptyAddQuestion: 'admin-questions-category-empty-add-question',
+  rowLack: 'admin-questions-row-lack',
+  rowActions: 'admin-questions-row-actions',
   rowVisibility: 'admin-questions-row-visibility',
+  rowDuplicate: 'admin-questions-row-duplicate',
+  rowUp: 'admin-questions-row-up',
+  rowDown: 'admin-questions-row-down',
+  rowMove: 'admin-questions-row-move',
   rowDelete: 'admin-questions-row-delete',
+  dragHandle: 'drag-handle',
+  reorderAnnouncer: 'admin-questions-reorder-announcer',
+  reorderReload: 'admin-questions-reorder-reload',
+  bulk: 'admin-questions-bulk',
+  bulkCount: 'admin-questions-bulk-count',
+  bulkClear: 'admin-questions-bulk-clear',
+  bulkPublish: 'admin-questions-bulk-publish',
+  bulkUnpublish: 'admin-questions-bulk-unpublish',
+  bulkMove: 'admin-questions-bulk-move',
+  bulkDelete: 'admin-questions-bulk-delete',
+  move: 'admin-questions-move',
+  moveCategory: 'admin-questions-move-category',
+  moveNew: 'admin-questions-move-new',
+  moveNewName: 'admin-questions-move-new-name',
+  moveCreate: 'admin-questions-move-create',
+  moveConfirm: 'admin-questions-move-confirm',
   deleteUnpublishInstead: 'admin-questions-delete-unpublish-instead',
   deleteConfirm: 'admin-questions-delete-confirm',
   publishCategoryConfirm: 'admin-questions-publish-category-confirm',
   unpublishCategoryConfirm: 'admin-questions-unpublish-category-confirm',
-  categoryNotDeletable: 'admin-questions-category-not-deletable',
-  categoryNotDeletableClose: 'admin-questions-category-not-deletable-close',
-  deleteCategoryConfirm: 'admin-questions-delete-category-confirm',
-  dragHandle: 'admin-questions-drag-handle',
-  reorderSave: 'admin-questions-reorder-save',
-  reorderDiscard: 'admin-questions-reorder-discard',
-  reorderAnnouncer: 'admin-questions-reorder-announcer',
-  reorderReload: 'admin-questions-reorder-reload',
-  reorderLeaveConfirm: 'admin-questions-reorder-leave-confirm',
-  refused: 'admin-questions-refused'
+  deleteCategoryConfirm: 'admin-questions-delete-category-confirm'
 });
+
+/** What comes before a category's id in the `data-entry` of its heading in the question list. */
+export const GROUP_ENTRY_PREFIX = 'group:';
 
 /** The test ids of the import dialog and of the list's Import questions, as the page carries them. A section's id is `section` followed by its kind. */
 export const IMPORT_TEST_IDS = Object.freeze({
@@ -149,6 +172,7 @@ export type QuestionListFilter = keyof typeof LIST_TEST_IDS.filter;
 
 /** The test ids of the category page. A localized field's id is its prefix followed by `-<locale>`. */
 export const CATEGORY_PAGE_TEST_IDS = Object.freeze({
+  form: 'admin-question-category-form',
   back: 'admin-question-category-back',
   save: 'admin-question-category-save',
   cancel: 'admin-question-category-cancel',
@@ -165,7 +189,7 @@ export const CATEGORY_PAGE_TEST_IDS = Object.freeze({
   infoPrefix: 'admin-question-category-info'
 });
 
-/** The test ids of the question editor. A localized field's id is its prefix followed by `-<locale>`; choice-level ids repeat per choice card, which carries its choice id as `data-choice-id`. */
+/** The test ids of the question editor. A localized field's id is its prefix followed by `-<locale>`; choice-level ids repeat per choice, whose row carries its choice id as `data-choice-id`. */
 export const EDITOR_TEST_IDS = Object.freeze({
   back: 'admin-question-editor-back',
   status: 'admin-question-editor-status',
@@ -185,6 +209,10 @@ export const EDITOR_TEST_IDS = Object.freeze({
   type: 'admin-question-editor-type',
   choices: 'admin-question-editor-choices',
   choice: 'admin-question-editor-choice',
+  choiceActions: 'admin-question-editor-choice-actions',
+  choiceUnlock: 'admin-question-editor-choice-unlock',
+  sharedThis: 'admin-question-editor-shared-this',
+  sharedAll: 'admin-question-editor-shared-all',
   choiceUp: 'admin-question-editor-choice-up',
   choiceDown: 'admin-question-editor-choice-down',
   choiceRemove: 'admin-question-editor-choice-remove',
@@ -370,7 +398,7 @@ export function editorLocalized(text: string): LocalizedText {
   return Object.freeze(Object.fromEntries(EDITOR_LOCALES.map((locale) => [locale, `${text} (${locale})`])));
 }
 
-/** One choice of a question a test creates through the editor: its label in every editor locale and, on an ordinal question, its value. */
+/** One choice of a question a test creates through the editor: its label in every editor locale and, on an ordinal question, the value the editor gives it for its place. */
 export interface NewChoice {
   readonly label: LocalizedText;
   readonly value?: number;

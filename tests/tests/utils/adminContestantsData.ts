@@ -194,7 +194,6 @@ export const LIST_TEST_IDS = Object.freeze({
   previous: 'admin-contestants-previous',
   next: 'admin-contestants-next',
   status: 'admin-contestants-status',
-  bulkAll: 'admin-contestants-bulk-all',
   bulkCount: 'admin-contestants-bulk-count',
   bulkMail: 'admin-contestants-bulk-mail',
   bulkAnnounce: 'admin-contestants-bulk-announce',
@@ -215,7 +214,7 @@ export const LIST_TAB_INDEX = Object.freeze({ candidate: 0, organization: 1 });
 
 /** The data-testids of the Admin App's contestant page, which only this spec and its fixture read. */
 export const PAGE_TEST_IDS = Object.freeze({
-  title: 'admin-contestant-title',
+  title: 'admin-page-title',
   openInContestantApp: 'admin-contestant-open-in-contestant-app',
   status: 'admin-contestant-status',
   announcer: 'admin-contestant-announcer',
@@ -224,10 +223,7 @@ export const PAGE_TEST_IDS = Object.freeze({
   fieldsSave: 'admin-contestant-fields-save',
   fieldsStatus: 'admin-contestant-fields-status',
   fieldsChanged: 'admin-contestant-fields-changed',
-  imageForm: 'admin-contestant-image-form',
-  image: 'admin-contestant-image',
-  imageInput: 'admin-contestant-image-input',
-  imageUpload: 'admin-contestant-image-upload',
+  imageField: 'admin-contestant-profile-image-upload',
   confirmed: 'admin-contestant-confirmed',
   confirm: 'admin-contestant-confirm',
   confirmBody: 'admin-contestant-confirm-body',

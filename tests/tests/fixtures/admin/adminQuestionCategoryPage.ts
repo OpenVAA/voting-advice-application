@@ -3,7 +3,7 @@
  */
 
 import { expect } from '@playwright/test';
-import { kitSaveRow } from './adminKit.fixture';
+import { fillLocalizedField, kitSaveRow } from './adminKit.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { CATEGORY_PAGE_TEST_IDS } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
@@ -49,7 +49,7 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
       return localePath(locale) + buildRoute({ route: 'AdminAppQuestionCategory', locale, params: { categoryId: id } });
     },
 
-    /** Open the new-category page and wait until it has hydrated: text typed earlier is read as the form's starting point, so Save category would stay idle. */
+    /** Open the new-category page and wait until it has hydrated: text typed earlier is read as the form's starting point, so Save category would stay out of sight. */
     async gotoNew(): Promise<void> {
       await page.goto(this.newPath(), { waitUntil: 'domcontentloaded' });
       await this.expectLoaded();
@@ -63,9 +63,9 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
       await waitForNavigationFocusReset(page);
     },
 
-    /** Wait until the page shows its form's Save button. */
+    /** Wait until the page shows its form. */
     async expectLoaded(): Promise<void> {
-      await expect(save).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(page.getByTestId(CATEGORY_PAGE_TEST_IDS.form)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
     /** The input of a localized field in one locale. */
@@ -73,9 +73,9 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
       return page.getByTestId(`${FIELD_PREFIXES[field]}-${code}`);
     },
 
-    /** Write texts into a localized field's inputs, by locale code; the other locales' inputs are left as they are. */
+    /** Write texts into a localized field's inputs, by locale code, showing its translations first when one of them is not shown; the other locales' inputs are left as they are. */
     async fillLocalized(field: CategoryPageField, values: Readonly<Record<string, string>>): Promise<void> {
-      for (const [code, text] of Object.entries(values)) await this.input(field, code).fill(text);
+      await fillLocalizedField(page, FIELD_PREFIXES[field], values);
     },
 
     /** The radio of a category type. */
@@ -122,7 +122,7 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
       return page.getByTestId(CATEGORY_PAGE_TEST_IDS.conflict);
     },
 
-    /** The page's outcome message, shown above Save category where it can be dismissed. */
+    /** The page's outcome message, shown above Save category. */
     banner(): Locator {
       return page.getByTestId(CATEGORY_PAGE_TEST_IDS.status);
     },

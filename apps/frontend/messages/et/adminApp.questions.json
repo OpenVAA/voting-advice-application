@@ -99,11 +99,9 @@
     },
     "category": {
       "untitled": "Pealkirjata teema",
-      "empty": "Selles teemas pole veel küsimusi.",
       "edit": "Muuda teemat",
       "publish": "Avalda teema",
       "unpublish": "Tühista teema avaldamine",
-      "delete": "Kustuta teema",
       "newTitle": "Lisa teema",
       "editTitle": "Muuda teemat: {category}",
       "back": "Tagasi küsimuste juurde",
@@ -209,7 +207,6 @@
       "categoryDone": "Avaldamine tühistatud: {category}. Selle küsimused on valijate eest peidetud."
     },
     "delete": {
-      "question": "Kustuta",
       "questionTitle": "Kas kustutada küsimus {question}?",
       "questionAnswers": [
         {
@@ -232,7 +229,6 @@
       "categoryBody": "Teema on tühi. Kustutamist ei saa tagasi võtta.",
       "categoryConfirm": "Kustuta teema",
       "categoryDone": "Kustutatud: {category}.",
-      "categoryBlockedTitle": "Teemat {category} ei saa kustutada",
       "categoryBlockedBody": [
         {
           "declarations": ["input count"],

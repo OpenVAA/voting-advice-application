@@ -45,7 +45,6 @@
       "email": "E-mail",
       "externalId": "Eksternt id",
       "identifier": "Personlig identifikator",
-      "links": "Hjælp til login",
       "name": "Navn",
       "nominationsRegion": "Opstillinger pr. valg",
       "party": "Parti",
@@ -179,7 +178,6 @@
       "noContestantApp": "Der blev ikke fundet nogen adresse til projektets kandidatmodul, så der kan ikke laves et link. Hvis projektet har en adresse, så genindlæs siden.",
       "none": "Der er ingen adresse, et link kan sendes til. Åbn kandidatens side for at invitere en.",
       "open": "Send et link",
-      "openFor": "Send et link: {name}",
       "resetSentTo": "{name}: Linket til nulstilling af adgangskoden blev sendt.",
       "sentTo": "{name}: Login-linket blev sendt.",
       "title": "Send eller kopiér et link: {name}"

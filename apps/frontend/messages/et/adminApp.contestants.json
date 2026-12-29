@@ -45,7 +45,6 @@
       "email": "E-post",
       "externalId": "Väline ID",
       "identifier": "Isikutunnus",
-      "links": "Abi sisselogimisel",
       "name": "Nimi",
       "nominationsRegion": "Kandideerimised valimiste kaupa",
       "party": "Erakond",
@@ -179,7 +178,6 @@
       "noContestantApp": "Selle projekti kandidaatide rakendusele ei leitud aadressi, seega ei saa linki luua. Kui projektil on aadress, laadi leht uuesti.",
       "none": "Pole aadressi, kuhu linki saata. Kutse tegemiseks ava kandidaadi leht.",
       "open": "Saada link",
-      "openFor": "Saada link: {name}",
       "resetSentTo": "{name}: Parooli lähtestamise link saadeti.",
       "sentTo": "{name}: Sisselogimislink saadeti.",
       "title": "Saada või kopeeri link: {name}"

@@ -184,7 +184,7 @@ declareLightAndDarkScans({
   open: (page) => signInAndOpen(page, 'AdminAppQuestions'),
   reach: (page) => expectShown(page, QUESTION_LIST_TEST_IDS.total),
   proveReach: async (page) => {
-    await expect(page.getByTestId(QUESTION_LIST_TEST_IDS.category).first()).toBeVisible();
+    await expect(page.getByTestId(QUESTION_LIST_TEST_IDS.group).first()).toBeVisible();
   }
 });
 

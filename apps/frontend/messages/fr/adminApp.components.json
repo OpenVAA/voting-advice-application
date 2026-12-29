@@ -27,7 +27,6 @@
     },
     "formActions": {
       "label": "Actions d'enregistrement",
-      "unchanged": "Aucune modification à enregistrer.",
       "unsaved": "Modifications non enregistrées",
       "saving": "Enregistrement…"
     },

@@ -27,7 +27,6 @@
     },
     "formActions": {
       "label": "Tallennustoiminnot",
-      "unchanged": "Ei tallennettavia muutoksia.",
       "unsaved": "Tallentamattomia muutoksia",
       "saving": "Tallennetaan…"
     },

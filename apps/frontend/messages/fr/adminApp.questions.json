@@ -99,11 +99,9 @@
     },
     "category": {
       "untitled": "Catégorie sans titre",
-      "empty": "Cette catégorie ne contient encore aucune question.",
       "edit": "Modifier la catégorie",
       "publish": "Publier la catégorie",
       "unpublish": "Dépublier la catégorie",
-      "delete": "Supprimer la catégorie",
       "newTitle": "Ajouter une catégorie",
       "editTitle": "Modifier la catégorie : {category}",
       "back": "Retour aux questions",
@@ -209,7 +207,6 @@
       "categoryDone": "Dépubliée : {category}. Ses questions sont masquées pour les électeurs."
     },
     "delete": {
-      "question": "Supprimer",
       "questionTitle": "Supprimer la question {question} ?",
       "questionAnswers": [
         {
@@ -232,7 +229,6 @@
       "categoryBody": "La catégorie est vide. Sa suppression est irréversible.",
       "categoryConfirm": "Supprimer la catégorie",
       "categoryDone": "Supprimée : {category}.",
-      "categoryBlockedTitle": "La catégorie {category} ne peut pas être supprimée",
       "categoryBlockedBody": [
         {
           "declarations": ["input count"],

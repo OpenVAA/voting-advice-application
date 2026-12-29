@@ -628,7 +628,7 @@ test.describe('the contestant page', () => {
     expect(organization?.name).toEqual({ en: ORGANIZATION.name });
   });
 
-  test("contestant page: the fields' Save stays in view while the form is on screen, and its saved message above Save can be dismissed", async ({
+  test("contestant page: the fields' Save stays in view while the form is on screen; it appears with the first change, and the saved message stands in its place until the next change", async ({
     page,
     adminContestantPage: contestant
   }) => {
@@ -639,6 +639,8 @@ test.describe('the contestant page', () => {
     await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
     const row = contestant.fieldsRow();
     const save = contestant.fieldsSaveButton();
+    await expect(save).toBeHidden();
+    await contestant.fillField('short_name', 'AA-short', 'en');
 
     const form = await page.getByTestId(PAGE_TEST_IDS.fieldsForm).boundingBox();
     expect(form && form.y + form.height, 'the fields form reaches below the window').toBeGreaterThan(viewportHeight);
@@ -647,25 +649,17 @@ test.describe('the contestant page', () => {
     expect(stuck && viewportHeight - (stuck.y + stuck.height)).toBeGreaterThanOrEqual(0);
     expect(stuck && viewportHeight - (stuck.y + stuck.height)).toBeLessThanOrEqual(8);
 
-    await contestant.fillField('short_name', 'AA-short', 'en');
     await contestant.saveFields();
     await expect(contestant.fieldsStatus()).toHaveText(savedText, { timeout: TIMEOUTS.slowPage });
     await expect(row.getByTestId(PAGE_TEST_IDS.fieldsStatus)).toHaveCount(1);
-    const statusBox = await contestant.fieldsStatus().boundingBox();
-    const saveBox = await save.boundingBox();
-    expect(statusBox && saveBox && statusBox.y + statusBox.height <= saveBox.y).toBe(true);
+    await expect(contestant.fieldsStatus()).toBeInViewport({ ratio: 1 });
     await expect(contestant.status()).toHaveText('');
     await expect(contestant.announcer()).toHaveText(savedText);
 
-    await contestant.fieldsStatusDismiss().click();
-    await expect(contestant.fieldsStatus()).toHaveText('');
-    await expect(save).toBeFocused();
-
-    // Another action's outcome is shown at the top of the page, not above the fields' Save.
-    await contestant.uploadImage(PORTRAIT);
-    await expect(contestant.status()).toHaveText(savedText, { timeout: TIMEOUTS.slowPage });
-    await expect(contestant.fieldsStatus()).toHaveText('');
-    await expect(contestant.announcer()).toHaveText(savedText);
+    // The outcome gives way to the next change.
+    await contestant.fillField('short_name', 'AA-shorter', 'en');
+    await expect(contestant.fieldsStatus()).toHaveText(messageOf('adminApp.components', 'formActions.unsaved'));
+    await expect(save).toBeVisible();
   });
 
   test('fields: an admin replaces the portrait, and a stale upload is refused', async ({
@@ -679,7 +673,9 @@ test.describe('the contestant page', () => {
 
     const uploadReloaded = nextPageDataReload(page);
     await contestant.uploadImage(PORTRAIT);
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
+    await expect(contestant.fieldsStatus()).toHaveText(messageOf(MESSAGES, 'notices.saved'), {
+      timeout: TIMEOUTS.slowPage
+    });
     await expect(contestant.image()).toBeVisible({ timeout: TIMEOUTS.slowPage });
     await uploadReloaded;
     const uploaded = (await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image;
@@ -688,12 +684,14 @@ test.describe('the contestant page', () => {
     // A newer write the page has not read.
     await adminContestants.bumpEntityVersion(CANDIDATE_FIX.externalId);
     await contestant.uploadImage(PORTRAIT);
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'changed'), { timeout: TIMEOUTS.slowPage });
+    await expect(contestant.fieldsChanged()).toHaveText(messageOf(MESSAGES, 'changed'), { timeout: TIMEOUTS.slowPage });
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image).toEqual(uploaded);
 
     // The refusal left the page on the current version, so the next upload lands.
     await contestant.uploadImage(PORTRAIT);
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
+    await expect(contestant.fieldsStatus()).toHaveText(messageOf(MESSAGES, 'notices.saved'), {
+      timeout: TIMEOUTS.slowPage
+    });
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image).not.toEqual(uploaded);
   });
 

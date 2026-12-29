@@ -45,7 +45,6 @@
       "email": "E-mail",
       "externalId": "Identifiant externe",
       "identifier": "Identifiant personnel",
-      "links": "Aide à la connexion",
       "name": "Nom",
       "nominationsRegion": "Candidatures par élection",
       "party": "Parti",
@@ -179,7 +178,6 @@
       "noContestantApp": "Aucune adresse n’a été trouvée pour l’application des candidats de ce projet : aucun lien ne peut être créé. Si le projet en a une, rechargez la page.",
       "none": "Il n’y a aucune adresse à laquelle envoyer un lien. Ouvrez la page du candidat pour en inviter une.",
       "open": "Envoyer un lien",
-      "openFor": "Envoyer un lien : {name}",
       "resetSentTo": "{name} : Le lien de réinitialisation du mot de passe a été envoyé.",
       "sentTo": "{name} : Le lien de connexion a été envoyé.",
       "title": "Envoyer ou copier un lien : {name}"

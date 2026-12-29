@@ -99,11 +99,9 @@
     },
     "category": {
       "untitled": "Namnlös kategori",
-      "empty": "Inga frågor i den här kategorin ännu.",
       "edit": "Redigera kategori",
       "publish": "Publicera kategori",
       "unpublish": "Avpublicera kategori",
-      "delete": "Radera kategori",
       "newTitle": "Lägg till en kategori",
       "editTitle": "Redigera kategori: {category}",
       "back": "Tillbaka till frågorna",
@@ -209,7 +207,6 @@
       "categoryDone": "Avpublicerad: {category}. Dess frågor är dolda för väljarna."
     },
     "delete": {
-      "question": "Radera",
       "questionTitle": "Radera frågan {question}?",
       "questionAnswers": [
         {
@@ -232,7 +229,6 @@
       "categoryBody": "Kategorin är tom. Raderingen kan inte ångras.",
       "categoryConfirm": "Radera kategori",
       "categoryDone": "Raderad: {category}.",
-      "categoryBlockedTitle": "Kategorin {category} kan inte raderas",
       "categoryBlockedBody": [
         {
           "declarations": ["input count"],
