@@ -23,6 +23,7 @@ export type IconName = keyof typeof ICONS;
 
 /** All the available icons and tuples of their folders and filenames without the SVG extension in the `svg` folder */
 export const ICONS = {
+  add: ['material', 'add'],
   addToList: ['material', 'playlist_add_check'],
   alliance: ['material', 'link'],
   calendar: ['material', 'calendar_month'],
