@@ -44,6 +44,7 @@ The category is a select named by its visible label; the message has a visible l
   import { recentClientErrors } from '#lib/clientErrors/reporter.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { CountedTextarea, Input } from '#lib/components/input/index.ts';
+  import { labelClass } from '#lib/components/input/shared.ts';
   import { Select } from '#lib/components/select/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { SendFallback } from '#lib/dynamic-components/sendFallback/index.ts';
@@ -316,8 +317,8 @@ The category is a select named by its visible label; the message has a visible l
   {:else}
     <p class="mb-0">{t('support.intro')}</p>
 
-    <div class="gap-sm grid">
-      <label id="{id}-category-label" for="{id}-category" class="font-bold">{t('support.category.legend')}</label>
+    <div class="grid">
+      <label id="{id}-category-label" for="{id}-category" class={labelClass}>{t('support.category.legend')}</label>
       <Select
         id="{id}-category"
         aria-labelledby="{id}-category-label"
