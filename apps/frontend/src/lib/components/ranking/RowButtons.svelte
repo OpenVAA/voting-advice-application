@@ -13,7 +13,7 @@ See `RowButtons.type.ts`. Any valid attributes of a `<div>` element are passed t
 -->
 
 <script lang="ts">
-  import { Button, TIGHT_BUTTON_CLASS } from '#lib/components/button/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import type { RowButtonsProps } from './RowButtons.type';
 
@@ -32,7 +32,7 @@ See `RowButtons.type.ts`. Any valid attributes of a `<div>` element are passed t
     return {
       type: 'button',
       variant: 'icon',
-      class: TIGHT_BUTTON_CLASS,
+      tight: true,
       'data-index': index,
       'data-testid': testIdPrefix && `${testIdPrefix}-${action}`
     } as const;

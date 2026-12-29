@@ -48,7 +48,6 @@ One light or dark image of a branding form: an image input that previews the ima
 
 <script lang="ts">
   import { commandForm } from '#lib/commands/index.ts';
-  import { TIGHT_BUTTON_CLASS } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import type { BrandingImageFieldProps } from './BrandingImageField.type';
@@ -92,7 +91,7 @@ One light or dark image of a branding form: an image input that previews the ima
       disabled={!!blockedReasonId}
       disabledReasonId={blockedReasonId}
       onConfirm={() => removeForm?.requestSubmit()}
-      class={TIGHT_BUTTON_CLASS}
+      tight
       data-testid={removal.testId} />
   {/if}
 {/snippet}
