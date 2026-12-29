@@ -194,6 +194,19 @@ describe('QuestionInterchangeSchema', () => {
         path: ['questions', 0, 'choices']
       },
       {
+        name: 'an ordinal question whose values neither rise nor fall throughout',
+        question: {
+          type: 'singleChoiceOrdinal',
+          choices: [
+            { id: '1', label: 'A', normalizableValue: 1 },
+            { id: '2', label: 'B', normalizableValue: 3 },
+            { id: '3', label: 'C', normalizableValue: 2 }
+          ]
+        },
+        code: 'scale_not_monotonic',
+        path: ['questions', 0, 'choices']
+      },
+      {
         name: 'a number question whose min equals its max',
         question: { type: 'number', custom_data: { min: 5, max: 5 } },
         code: 'zero_value_range',

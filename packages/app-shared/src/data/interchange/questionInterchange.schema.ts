@@ -158,8 +158,9 @@ function choiceIssues(question: {
       issues.push({ code: 'missing_normalizable_value', path: ['choices', index, 'normalizableValue'] });
     else values.push(normalizableValue);
   });
-  if (choices.length >= 2 && values.length === choices.length && ordinalScaleIssues(values).length)
-    issues.push({ code: 'zero_value_range', path: ['choices'] });
+  if (choices.length >= 2 && values.length === choices.length)
+    for (const { code } of ordinalScaleIssues(values))
+      issues.push({ code: code === 'zeroRange' ? 'zero_value_range' : 'scale_not_monotonic', path: ['choices'] });
 
   if (type === QUESTION_TYPE.PreferenceOrder || type === QUESTION_TYPE.MultipleChoiceCategorical)
     issues.push(...selectionBoundIssues(type, question.custom_data, choices.length));
