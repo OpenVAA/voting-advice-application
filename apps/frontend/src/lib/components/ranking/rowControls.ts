@@ -6,16 +6,11 @@
 export type MoveDirection = 'up' | 'down';
 
 /**
- * The button of the row at `index`, as rendered now.
- * @param root - The element that holds the list.
+ * Focus the move button of `direction` of the row at `index`, or its other one when that one is disabled.
+ * @param direction - The direction of the button that was pressed.
  */
-export function rowButton(
-  root: HTMLElement | undefined,
-  index: number,
-  action: MoveDirection | 'remove'
-): HTMLButtonElement | undefined {
-  const selector = action === 'remove' ? '[data-remove]' : `[data-move="${action}"]`;
-  return root?.querySelector<HTMLButtonElement>(`${selector}[data-index="${index}"]`) ?? undefined;
+export function focusMoveButton(root: HTMLElement | undefined, index: number, direction: MoveDirection): void {
+  firstRowButton(root, index, direction === 'up' ? ['up', 'down'] : ['down', 'up'])?.focus();
 }
 
 /**
@@ -31,9 +26,14 @@ export function firstRowButton(
 }
 
 /**
- * Focus the move button of `direction` of the row at `index`, or its other one when that one is disabled.
- * @param direction - The direction of the button that was pressed.
+ * The button of the row at `index`, as rendered now.
+ * @param root - The element that holds the list.
  */
-export function focusMoveButton(root: HTMLElement | undefined, index: number, direction: MoveDirection): void {
-  firstRowButton(root, index, direction === 'up' ? ['up', 'down'] : ['down', 'up'])?.focus();
+export function rowButton(
+  root: HTMLElement | undefined,
+  index: number,
+  action: MoveDirection | 'remove'
+): HTMLButtonElement | undefined {
+  const selector = action === 'remove' ? '[data-remove]' : `[data-move="${action}"]`;
+  return root?.querySelector<HTMLButtonElement>(`${selector}[data-index="${index}"]`) ?? undefined;
 }

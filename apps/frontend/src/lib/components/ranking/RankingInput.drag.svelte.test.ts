@@ -54,7 +54,7 @@ afterEach(() => {
 /** The drag handle of the ranked row at `index`. */
 function handleOf(root: HTMLElement, index: number): HTMLElement {
   const handle = root.querySelector<HTMLElement>(
-    `[data-ranked-item][data-index="${index}"] [data-testid="ranking-drag-handle"]`
+    `[data-ranked-item][data-index="${index}"] [data-testid="drag-handle"]`
   );
   if (!handle) throw new Error(`No handle at ${index}`);
   return handle;
@@ -153,7 +153,7 @@ describe('RankingInput — drag', () => {
 
   it('does not drag a locked input', async () => {
     const h = renderRanking({ locked: true, value: ['a', 'b'] });
-    expect(h.root.querySelector('[data-testid="ranking-drag-handle"]')).toBeNull();
+    expect(h.root.querySelector('[data-testid="drag-handle"]')).toBeNull();
     const row = h.root.querySelector<HTMLElement>('[data-testid="ranking-display"] li:nth-child(2)')!;
     await drag(row.firstElementChild as HTMLElement, 5);
     expect(h.onChange).not.toHaveBeenCalled();
