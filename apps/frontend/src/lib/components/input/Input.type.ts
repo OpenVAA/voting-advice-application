@@ -7,32 +7,41 @@ import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 export type InputProps =
   | ({
       type: 'text';
-    } & InputPropsBase<string>)
+    } & HideableLabelProps &
+      InputPropsBase<string>)
   | ({
       type: 'url';
       /**
        * Whether the input judges an entry when it is committed. While `true`, one that is not a URL shows the input's own error and leaves the value as it was, and a usable one is stored without its spaces. Set it to `false` where the caller judges the entry itself, for example when the form is submitted: every entry is then stored as typed. @default true
        */
       validate?: boolean;
-    } & InputPropsBase<string>)
+    } & HideableLabelProps &
+      InputPropsBase<string>)
   | ({
       type: 'email';
       /**
        * Whether the input judges an entry when it is committed. While `true`, one that is not an address shows the input's own error and leaves the value as it was, and a usable one is stored without its spaces. Set it to `false` where the caller judges the entry itself, for example when the form is submitted: every entry is then stored as typed. @default true
        */
       validate?: boolean;
-    } & InputPropsBase<string>)
+    } & HideableLabelProps &
+      InputPropsBase<string>)
   | ({
       type: 'password';
       /**
        * A rule string for browsers that suggest passwords, e.g. `'minlength: 8; required: digit;'`. It reaches the control with the other attributes of the HTML element. It is outside the HTML standard, and some browsers read it. @default undefined
        */
       passwordrules?: string;
-      /**
-       * The side on which the field touches another password field, with square corners and one line between the two. Only with `hideLabel`. @default undefined
-       */
-      joined?: 'above' | 'below';
-    } & InputPropsBase<string>)
+    } & (
+      | (HideableLabelProps & { joinedSide?: undefined })
+      | {
+          hideLabel: true;
+          /**
+           * The side on which the field touches another password field, with square corners and one line between the two. Only with `hideLabel`. @default undefined
+           */
+          joinedSide?: 'above' | 'below';
+        }
+    ) &
+      InputPropsBase<string>)
   | ({
       type: 'text-multilingual';
     } & InputPropsBase<LocalizedString>)
@@ -82,6 +91,16 @@ export type InputProps =
     } & InputPropsBase<Array<Id>, 'select'>);
 
 /**
+ * What the single-line text kinds take besides the shared properties.
+ */
+type HideableLabelProps = {
+  /**
+   * Whether the input shows its label only as the placeholder, which is gone once something is typed. The label still names the input to screen readers. Use it only where the function of the input is clear from the context, such as signing in. @default false
+   */
+  hideLabel?: boolean;
+};
+
+/**
  * Any allowed `type` property in `InputProps`.
  */
 export type InputType = InputProps['type'];
@@ -98,10 +117,6 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    * The label shown above the input, or above the group of inputs if `multilingual`.
    */
   label: string;
-  /**
-   * Whether a single-line input shows its label only as the placeholder, which is gone once something is typed. The label still names the input to screen readers. Use it only where the function of the input is clear from the context, such as signing in. @default false
-   */
-  hideLabel?: boolean;
   /**
    * Any additional props to be passed to the container element of the input. @default {}
    */

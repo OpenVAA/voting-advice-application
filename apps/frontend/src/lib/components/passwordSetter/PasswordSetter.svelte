@@ -159,7 +159,7 @@ Contains the dynamic `PasswordValidator` component, and judges a password with `
       id={passwordId}
       label={t('common.password')}
       hideLabel
-      joined={passwordError ? undefined : 'below'}
+      joinedSide={passwordError ? undefined : 'below'}
       name="new-password"
       autocomplete="new-password"
       aria-required="true"
@@ -178,7 +178,7 @@ Contains the dynamic `PasswordValidator` component, and judges a password with `
       id={confirmationId}
       label={t('common.passwordConfirmation')}
       hideLabel
-      joined={passwordError ? undefined : 'above'}
+      joinedSide={passwordError ? undefined : 'above'}
       name="new-password-confirmation"
       autocomplete="new-password"
       aria-required="true"
