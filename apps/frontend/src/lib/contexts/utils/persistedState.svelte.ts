@@ -29,10 +29,12 @@ export interface PersistedState<TValue> {
   set: (v: TValue) => void;
   /** Functional update (and persist). */
   update: (fn: (cur: TValue) => TValue) => void;
+  /** Return to the default value and remove the key from the storage. */
+  clear: () => void;
 }
 
 /**
- * Create a rune-native state handle persisted in `localStorage`, replacing the three-layer `$state → store-shaped writable → fromStore` bridge with a single `{ current, set, update }` handle. Reads the initial value via the versioned `getItemFromStorage` helper (so a stale/wrong-version or old-format payload is discarded and `defaultValue` is returned — there is deliberately NO format-migration shim) and persists every `set`/`update` via `saveItemToStorage`.
+ * Create a rune-native state handle persisted in `localStorage`, replacing the three-layer `$state → store-shaped writable → fromStore` bridge with a single `{ current, set, update, clear }` handle. Reads the initial value via the versioned `getItemFromStorage` helper (so a stale/wrong-version or old-format payload is discarded and `defaultValue` is returned — there is deliberately NO format-migration shim) and persists every `set`/`update` via `saveItemToStorage`.
  *
  * In the browser the handle follows another document's change of its key, as the `storage` event announces it, and writes nothing back: a removed key or a cleared storage returns it to `defaultValue`, and a new value is read as the handle's first read reads one. So a later `set` or `update` stores only what it adds, and cannot store again what another tab removed.
  *
@@ -99,7 +101,7 @@ export function removePersistedByPrefix(type: StorageType, prefix: string, keepP
  * Shared versioned-payload core backing `localStorageState` and `sessionStorageState` as a Svelte 5 CLASS. Parametrized on `StorageType` so the versioned storage helpers (`getItemFromStorage`/`saveItemToStorage`) are reused — no re-implementation of the `{ version, data }` payload, `requireUserDataVersion` expiry, or `browser` gate.
  *
  * The reactive core is the private `#value` `$state` field; the public `current` getter reads it (reactive read tracks the `$state` dependency).
- * `set`/`update` are ARROW-FUNCTION FIELDS so they survive `const { set } = handle` detach (the candidate stores destructure them) — they capture `this` on detach. Each mutates `#value` then persists IMPERATIVELY via `saveItemToStorage` (NEVER `$effect`); this is what keeps the class constructable OUTSIDE any effect context (e.g. inside `initXxxContext()` factories / module scope) without `effect_orphan`.
+ * `set`/`update`/`clear` are ARROW-FUNCTION FIELDS so they survive `const { set } = handle` detach (the candidate stores destructure them) — they capture `this` on detach. Each mutates `#value` then persists IMPERATIVELY via `saveItemToStorage` (NEVER `$effect`); this is what keeps the class constructable OUTSIDE any effect context (e.g. inside `initXxxContext()` factories / module scope) without `effect_orphan`.
  *
  * When nothing valid is stored, the freshly-defaulted value is persisted on init, unless `persistDefault` is `false`, in the CONSTRUCTOR BODY (a synchronous side-effect, NOT an `$effect`).
  * Persisting ONLY on `set`/`update` would silently break any consumer whose default is non-deterministic and is never explicitly `set`: a generated default (a random id, a timestamp) would be regenerated on every fresh load instead of surviving the reload it is stored to survive. The write is `browser`-gated via `saveItemToStorage` (SSR → no-op).
@@ -156,6 +158,11 @@ class PersistedStateImpl<TValue> implements PersistedState<TValue> {
   update = (fn: (cur: TValue) => TValue): void => {
     this.#value = fn(this.#value);
     saveItemToStorage(this.#type, this.#key, this.#value);
+  };
+
+  clear = (): void => {
+    this.#value = this.#defaultValue;
+    getStorage(this.#type)?.removeItem(this.#key);
   };
 }
 

@@ -22,8 +22,8 @@ Each button runs the Command `reviewAiDrafts`, and the page's load is rerun afte
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { refreshAll } from '$app/navigation';
-  import type { TranslationKey } from '#types/index.ts';
   import type { AiDraftDecision, AiDraftGroup } from '#lib/server/admin/features/aiDrafts.ts';
+  import type { TranslationKey } from '#types/index.ts';
   import type { AiDraftReviewProps } from './AiDraftReview.type';
 
   let { drafts, ...restProps }: AiDraftReviewProps = $props();

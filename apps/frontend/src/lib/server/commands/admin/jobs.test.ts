@@ -137,11 +137,13 @@ describe('reviewAiDrafts', () => {
 
   it('answers a failed save with a 500 and refuses an unknown kind or decision', async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    const run = (change: object) =>
-      runTestCommand('reviewAiDrafts', { ...REVIEW, ...change }, { writer: reviewWriter('failure') });
-    expect(await run({})).toMatchObject({ status: 500 });
-    expect(await run({ kind: 'info' })).toMatchObject({ status: 400 });
-    expect(await run({ decision: 'publish' })).toMatchObject({ status: 400 });
+    const writer = reviewWriter('failure');
+    for (const [change, status] of [
+      [{}, 500],
+      [{ kind: 'info' }, 400],
+      [{ decision: 'publish' }, 400]
+    ] as const)
+      expect(await runTestCommand('reviewAiDrafts', { ...REVIEW, ...change }, { writer })).toMatchObject({ status });
   });
 });
 

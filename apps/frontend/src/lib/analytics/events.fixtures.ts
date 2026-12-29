@@ -141,6 +141,18 @@ export const VALID_EVENTS = {
     visitId: SAMPLE_VISIT_ID,
     attributes: { questionId: SAMPLE_ID }
   },
+  answerSaving_shown: {
+    name: 'answerSaving_shown',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { from: 'beforeQuestions' }
+  },
+  answerSaving_chosen: {
+    name: 'answerSaving_chosen',
+    ago: 700,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { choice: 'device', from: 'beforeQuestions' }
+  },
   contestantAnswer_saved: {
     name: 'contestantAnswer_saved',
     ago: 300,

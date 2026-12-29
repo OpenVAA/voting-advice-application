@@ -36,6 +36,10 @@
         "title": "Elections and questions",
         "intro": "The voter’s way from choosing elections through the questions."
       },
+      "answerSaving": {
+        "title": "Saved answers",
+        "intro": "Whether voters’ answers are kept on their own device, and for how long."
+      },
       "matching": {
         "title": "Matching",
         "intro": "How voters are matched with candidates and parties."
@@ -257,6 +261,15 @@
         "processorsHint": "The companies that handle the data for you, such as hosting, email and analytics, and where they do it.",
         "aiProcessing": "AI tools process candidates’ texts",
         "aiProcessingHint": "Turn this on before you use the AI tools. The Contestant App’s privacy page then says so."
+      },
+      "answerSaving": {
+        "prompt": "Ask voters whether to save their answers",
+        "saveByDefault": "Save answers on the voter’s device until the voter chooses",
+        "saveByDefaultHint": "When this is off, the answers of a voter who has not chosen are gone once they close the tab.",
+        "expireFrom": "Count the days from",
+        "expireFromHint": "If no election has a date, or the day of removal has passed, saved answers are removed 30 days after the voter’s last change.",
+        "expireAfterDays": "Remove saved answers after (days)",
+        "expireAfterDaysHint": "0 keeps them until the voter clears them."
       }
     },
     "options": {
@@ -335,7 +348,16 @@
         "results": "The results",
         "picker": "Where voters choose an election or constituency"
       },
-      "own": "A setting made outside the Admin App"
+      "own": "A setting made outside the Admin App",
+      "answerSaving": {
+        "beforeQuestions": "On a page before the questions",
+        "popup": "In a popup over the questions that points to the menu",
+        "never": "Never"
+      },
+      "answerExpiry": {
+        "lastElection": "The last election date",
+        "lastChange": "The voter’s last change"
+      }
     },
     "card": {
       "questions": {

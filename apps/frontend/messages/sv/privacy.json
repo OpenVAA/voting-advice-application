@@ -12,8 +12,47 @@
       "trackingId": "Den här webbläsarfliken har en forskningsidentifierare från länken som öppnade applikationen. Den sparas tills fliken stängs, följer med varje användningshändelse som applikationen skickar, även de som avslöjar dina svar, och läggs till i länken till användarenkäten när enkäten ber om den.",
       "title": "Analys"
     },
+    "answerSaving": {
+      "change": "Du kan när som helst ändra ditt val och rensa dina svar i menyn.",
+      "choice": {
+        "asked": "Applikationen frågar om dina svar ska sparas på den här enheten.",
+        "menu": "Du kan välja i menyn om dina svar ska sparas på den här enheten."
+      },
+      "default": {
+        "notSaved": "Tills du har valt sparas de inte.",
+        "saved": "Tills du har valt sparas de."
+      },
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "De tas bort nästa gång applikationen öppnas i den här webbläsaren efter 1 dag utan ändringar.",
+              "days=*": "De tas bort nästa gång applikationen öppnas i den här webbläsaren efter {days} dagar utan ändringar."
+            }
+          }
+        ],
+        "never": "De finns kvar tills du rensar dem.",
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "De tas bort nästa gång applikationen öppnas i den här webbläsaren den {formattedDate} eller senare."
+            }
+          }
+        ]
+      },
+      "notSaved": "Svar som inte sparas finns kvar i webbläsarfliken tills du stänger den.",
+      "saved": "Sparade svar och den vikt du ger frågorna finns i din webbläsares lokala lagring (local storage), där alla som använder samma webbläsare kan se dem.",
+      "title": "Dina svar",
+      "usageData": "När användningsdata samlas in kan även dina svar skickas som en del av den, så som beskrivs under Analys."
+    },
     "cookies": {
-      "content": "Applikationen använder inga cookies för att lagra dina uppgifter. Dina svar och preferenser lagras i din webbläsares lokala lagring (local storage) för en bättre användarupplevelse, och den lagrade kopian stannar på din enhet. När användningsdata samlas in kan även dina svar skickas som en del av den, så som beskrivs under Analytics.",
+      "content": "Applikationen använder inga cookies för att lagra dina uppgifter. Dina preferenser lagras i din webbläsares lokala lagring (local storage) för en bättre användarupplevelse, och den lagrade kopian stannar på din enhet.",
       "title": "Kakor"
     },
     "dataCollection": {

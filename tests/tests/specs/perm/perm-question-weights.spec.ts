@@ -409,7 +409,7 @@ test.describe('perm-question-weights: question weights and answering by keyboard
         .items()
         .filter({ hasText: messageOf('common', 'resetAnswers') })
         .click();
-      await expect.poll(() => storedWeights(page)).toEqual({});
+      await expect.poll(() => storedWeights(page)).toBeNull();
 
       await page.goto(q1Url);
       await expectOnQuestion(page, Q1_NAME);

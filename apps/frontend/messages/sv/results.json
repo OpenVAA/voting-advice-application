@@ -51,6 +51,9 @@
         }
       ]
     },
+    "clearAnswers": {
+      "question": "Vill du rensa alla dina svar? De går inte att få tillbaka."
+    },
     "faction": {
       "numShown": [
         {

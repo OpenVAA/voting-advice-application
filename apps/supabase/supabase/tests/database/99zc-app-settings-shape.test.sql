@@ -14,7 +14,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (42);
+  plan (43);
 
 SELECT
   create_test_data ();
@@ -40,6 +40,16 @@ EXCEPTION WHEN check_violation THEN
   RETURN SQLSTATE || ' ' || SQLERRM;
 END;
 $$;
+
+SELECT
+  is (
+    pg_temp.store (
+      'settings',
+      '{"answerSaving": {"prompt": "popup", "saveByDefault": true, "expireFrom": "lastChange", "expireAfterDays": 0}}'
+    ),
+    'stored',
+    'the answer-saving settings are stored'
+  );
 
 SELECT
   is (

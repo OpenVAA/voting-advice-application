@@ -12,8 +12,47 @@
       "trackingId": "Dëse Browser-Tab hält en Identifiant fir d’Fuerschung aus dem Link, mat deem d’Applikatioun opgemaach gouf. E gëtt gehale bis den Tab zougemaach gëtt, geet mat all Notzungsevenement, dat dës Applikatioun schéckt, och mat deenen, déi Är Äntwerten opdecken, a gëtt un de Link vun der Benotzer-Ëmfro ugehaang, wann d’Ëmfro en ufrot.",
       "title": "Analysen"
     },
+    "answerSaving": {
+      "change": "Dir kënnt Är Wiel zu all Moment am Menü änneren an Är Äntwerte läschen.",
+      "choice": {
+        "asked": "D’Applikatioun freet Iech, ob Är Äntwerten op dësem Apparat gespäichert solle ginn.",
+        "menu": "Dir kënnt am Menü wielen, ob Är Äntwerten op dësem Apparat gespäichert ginn."
+      },
+      "default": {
+        "notSaved": "Bis Dir gewielt hutt, gi se net gespäichert.",
+        "saved": "Bis Dir gewielt hutt, gi se gespäichert."
+      },
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "Si ginn d’nächst Kéier geläscht, wann d’Applikatioun an dësem Browser opgemaach gëtt, nodeems se 1 Dag net geännert goufen.",
+              "days=*": "Si ginn d’nächst Kéier geläscht, wann d’Applikatioun an dësem Browser opgemaach gëtt, nodeems se {days} Deeg net geännert goufen."
+            }
+          }
+        ],
+        "never": "Si bleiwen, bis Dir se läscht.",
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "Si ginn d’nächst Kéier geläscht, wann d’Applikatioun den {formattedDate} oder méi spéit an dësem Browser opgemaach gëtt."
+            }
+          }
+        ]
+      },
+      "notSaved": "Äntwerten, déi net gespäichert ginn, bleiwen am Browser-Tab, bis Dir en zoumaacht.",
+      "saved": "Gespäichert Äntwerten an d’Wichtegkeet, déi Dir de Froe gitt, bleiwen am lokale Späicher vun Ärem Browser, wou jiddereen, deen dee selwechte Browser benotzt, se gesi kann.",
+      "title": "Är Äntwerten",
+      "usageData": "Wann Notzungsdaten gesammelt ginn, kënnen Är Äntwerten och als Deel dovun geschéckt ginn, wéi an der Rubrik Analysen beschriwwen."
+    },
     "cookies": {
-      "content": "D’Applikatioun benotzt keng Cookien, fir Är Donnéeën ze späicheren. Är Äntwerten a Preferenze ginn am Browser lokal gespäichert, fir Är Benotzungserfarung ze verbesseren, an dës gespäichert Kopie bleift op Ärem Apparat. Wann Notzungsdaten gesammelt ginn, kënnen Är Äntwerten och als Deel dovun geschéckt ginn, wéi an der Rubrik Analysen beschriwwen.",
+      "content": "D’Applikatioun benotzt keng Cookien, fir Är Donnéeën ze späicheren. Är Preferenze ginn am Browser lokal gespäichert, fir Är Benotzungserfarung ze verbesseren, an dës gespäichert Kopie bleift op Ärem Apparat.",
       "title": "Cookien"
     },
     "dataCollection": {

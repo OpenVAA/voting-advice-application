@@ -403,11 +403,15 @@
     },
     {
       "file": "00100_app_settings_shape.sql",
-      "sha256": "226f20ece1baff86b134ebf3d45d36b041dd5ffa3a02e0e288844e202542b207"
+      "sha256": "2a6fc99a70f301edbc1dee10535f55213edc5a47ebdbcab50715defa6cd6291b"
     },
     {
       "file": "00101_connected_program_limits.sql",
       "sha256": "9295e2ad5afbdbdfc74b0f2ea6d42860fd0fa2d8c1c9e54fb2630a0fcb64d8e3"
+    },
+    {
+      "file": "00102_answer_saving_settings.sql",
+      "sha256": "933e2d81d1c571d5ac680e53c46bcb15d67eee32b65060c25b25d73ba5da4931"
     }
   ]
 }

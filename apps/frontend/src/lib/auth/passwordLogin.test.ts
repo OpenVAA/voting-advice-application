@@ -158,7 +158,10 @@ describe('passwordLogin', () => {
 
     await login(contextWith({ signInError: { message: 'Invalid login credentials' } }).context, CONTESTANT_GRANTS);
     await login(contextWith({ signInError: { message: 'Rate limit', status: 429 } }).context, CONTESTANT_GRANTS);
-    await login(contextWith({ session: { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) } }).context, ADMIN_GRANTS);
+    await login(
+      contextWith({ session: { access_token: accessTokenFor([STORED_ENTITY_EDITOR]) } }).context,
+      ADMIN_GRANTS
+    );
     await login(contextWith().context, CONTESTANT_GRANTS);
 
     expect(records.filter((r) => r.msg === 'security-event').map((r) => r.attributes)).toEqual([

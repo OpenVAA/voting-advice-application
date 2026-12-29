@@ -76,7 +76,7 @@ GRANT
 EXECUTE ON FUNCTION public.jsonb_recursive_merge (jsonb, jsonb) TO service_role;
 
 REVOKE
-EXECUTE ON FUNCTION public.merge_jsonb_column (text, text, uuid, jsonb)
+EXECUTE ON FUNCTION public.merge_jsonb_column (text, text, uuid, jsonb, text[])
 FROM
   PUBLIC,
   anon;

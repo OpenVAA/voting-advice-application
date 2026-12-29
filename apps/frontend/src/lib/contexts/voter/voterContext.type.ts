@@ -4,6 +4,7 @@ import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCa
 import type { AppContext } from '../app';
 import type { FilterContext } from '../filter/filterContext.type';
 import type { QuestionBlocks } from '../utils/questionBlocks';
+import type { AnswerSavingState } from './answerSavingState.svelte';
 import type { AnswerState } from './answerState.type';
 import type { FilterTree } from './filters/filterState.svelte';
 import type { MatchTree } from './matchState.svelte';
@@ -150,6 +151,10 @@ export type VoterContext = AppContext & {
    * The `Question`s in the selected `QuestionCategory`s as well as some utility methods.
    */
   selectedQuestionBlocks: QuestionBlocks;
+  /**
+   * Where the voter's answers are kept, and the voter's choice of it. A stable reference with reactive members.
+   */
+  answerSaving: AnswerSavingState;
   /**
    * Reset all saved voter data, except privacy preferences and survey status.
    */

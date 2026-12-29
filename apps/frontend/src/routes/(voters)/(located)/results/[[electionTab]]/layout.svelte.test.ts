@@ -1,7 +1,7 @@
 /**
  * The results election-tab layout, mounted for real against a fake voter context, with the real `MainContent`, `PageHero` and `Markdown` below it.
  *
- * What this file holds: the hero follows `customization.pages.results.hero` (the emoji by default, the image with its alt, nothing for `none`), and a video hero renders no figure and is loaded once into the layout player, kept within the results routes; the ingress renders as Markdown in `voter-results-ingress`, and the browse ingress's questions link is a Markdown link to the Questions route; the election picker lists only the selected elections that have nominations, is shown only when more than one has them, and without an election in the address the only one with nominations is the active one; when the project has several elections and only one of the selected has nominations, the shown election's name is plain text in the picker's place; the info text of the election in view follows the picker or the name.
+ * What this file holds: the hero follows `customization.pages.results.hero` (the emoji by default, the image with its alt, nothing for `none`), and a video hero renders no figure and is loaded once into the layout player, kept within the results routes; the ingress renders as Markdown in `voter-results-ingress`, and the browse ingress's questions link is a Markdown link to the Questions route; the election picker lists only the selected elections that have nominations, is shown only when more than one has them, and without an election in the address the only one with nominations is the active one; when the project has several elections and only one of the selected has nominations, the shown election's name is plain text in the picker's place; the info text of the election in view follows the picker or the name; the button that clears the answers is shown only while there are any, asks first, and moves focus to the heading once they are cleared.
  *
  * The fake context's members are getters over one box. Messages are their keys unless a test sets a text, and a route is its name.
  */
@@ -36,6 +36,8 @@ const box = {
   electionsWithNominations: [ELECTION] as Array<FakeElection>
 };
 
+const answers = $state<{ current: Record<string, unknown> }>({ current: {} });
+
 const videoLoad = vi.fn(async () => true);
 
 const context = {
@@ -44,7 +46,14 @@ const context = {
     return params ? text.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? '')) : text;
   },
   getRoute: { current: (route: string) => `/${route.toLowerCase()}` },
-  answers: { answers: {} },
+  answers: {
+    get answers() {
+      return answers.current;
+    }
+  },
+  resetVoterData: () => {
+    answers.current = {};
+  },
   track: () => undefined,
   startFeedbackPopupCountdown: () => undefined,
   startSurveyPopupCountdown: () => undefined,
@@ -122,6 +131,7 @@ let teardown: Array<() => void> = [];
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  answers.current = {};
   box.resultsAvailable = true;
   box.hero = undefined;
   box.texts = {};
@@ -197,6 +207,42 @@ describe('the results ingress', () => {
     expect(links[0].getAttribute('href')).toBe('/questions');
     expect(links[0].textContent).toBe('at least [5] questions');
     expect(links[0].getAttribute('rel')).toBe('noopener noreferrer');
+  });
+});
+
+describe('the clear button', () => {
+  const BUTTON = 'voter-results-clear-answers';
+
+  function click(root: ParentNode, id: string): void {
+    byTestId(root, id)?.click();
+    flushSync();
+  }
+
+  it('is not shown without answers', () => {
+    expect(byTestId(render(), BUTTON)).toBeNull();
+  });
+
+  it('keeps the answers until the voter confirms', () => {
+    answers.current = { q1: { value: 1 } };
+    const root = render();
+    click(root, BUTTON);
+    expect(byTestId(root, `${BUTTON}-prompt`)?.textContent).toContain('results.clearAnswers.question');
+    click(root, `${BUTTON}-cancel`);
+    expect(answers.current).toEqual({ q1: { value: 1 } });
+    expect(byTestId(root, BUTTON)).not.toBeNull();
+  });
+
+  it('clears the answers on confirmation, goes away and moves focus to the heading, without remounting the list', async () => {
+    answers.current = { q1: { value: 1 } };
+    const root = render();
+    const list = byTestId(root, 'results-children');
+    click(root, BUTTON);
+    click(root, `${BUTTON}-confirm`);
+    expect(answers.current).toEqual({});
+    await vi.waitFor(() => expect(document.activeElement).toBe(root.querySelector('h1')));
+    expect(byTestId(root, BUTTON)).toBeNull();
+    expect(byTestId(root, `${BUTTON}-prompt`)).toBeNull();
+    expect(byTestId(root, 'results-children')).toBe(list);
   });
 });
 

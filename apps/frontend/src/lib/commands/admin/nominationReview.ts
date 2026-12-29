@@ -26,7 +26,7 @@ export const NOMINATION_REVIEW_COMMANDS = {
       values: z.array(z.string().max(OFFICIAL_LIST_MAX_VALUE_LENGTH)).max(OFFICIAL_LIST_MAX_ROWS)
     }),
     effect: 'read',
-    programUse: { tool: false, reason: 'It takes personal identity codes, which stay out of a program’s conversation.' }
+    programUse: { tool: false, reason: 'It takes personal identifiers, which stay out of a program’s conversation.' }
   },
   applyOfficialList: {
     description: 'Make the nominations agree with an official list, all of the given changes or none.',

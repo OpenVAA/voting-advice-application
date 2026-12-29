@@ -36,6 +36,10 @@
         "title": "Val och frågor",
         "intro": "Väljarens väg från att välja val till frågorna."
       },
+      "answerSaving": {
+        "title": "Sparade svar",
+        "intro": "Om väljarnas svar sparas på deras egen enhet, och hur länge."
+      },
       "matching": {
         "title": "Matchning",
         "intro": "Hur väljarna matchas med kandidater och partier."
@@ -257,6 +261,15 @@
         "processorsHint": "Företagen som behandlar uppgifterna åt dig, till exempel för drift, e-post och analys, och var de gör det.",
         "aiProcessing": "AI-verktyg behandlar kandidaternas texter",
         "aiProcessingHint": "Slå på detta innan du använder AI-verktygen. Kandidatappens integritetssida berättar då om det."
+      },
+      "answerSaving": {
+        "prompt": "Fråga väljarna om svaren ska sparas",
+        "saveByDefault": "Spara svaren på väljarens enhet tills väljaren har valt",
+        "saveByDefaultHint": "När detta är av försvinner svaren från en väljare som inte har valt när fliken stängs.",
+        "expireFrom": "Räkna dagarna från",
+        "expireFromHint": "Om inget val har ett datum, eller om dagen för borttagning har passerat, tas sparade svar bort 30 dagar efter väljarens senaste ändring.",
+        "expireAfterDays": "Ta bort sparade svar efter (dagar)",
+        "expireAfterDaysHint": "Med 0 finns de kvar tills väljaren rensar dem."
       }
     },
     "options": {
@@ -335,7 +348,16 @@
         "results": "Resultaten",
         "picker": "Där väljarna väljer val eller valkrets"
       },
-      "own": "En inställning gjord utanför adminappen"
+      "own": "En inställning gjord utanför adminappen",
+      "answerSaving": {
+        "beforeQuestions": "På en egen sida före frågorna",
+        "popup": "I en ruta ovanpå frågorna som pekar på menyn",
+        "never": "Aldrig"
+      },
+      "answerExpiry": {
+        "lastElection": "Den sista valdagen",
+        "lastChange": "Väljarens senaste ändring"
+      }
     },
     "card": {
       "questions": {

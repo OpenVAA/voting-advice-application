@@ -1,4 +1,6 @@
 import {
+  ANSWER_EXPIRY_STARTS,
+  ANSWER_SAVING_PROMPT_MODES,
   CONSENT_MODES,
   CONTESTANT_EDITING_VALUES,
   DISTANCE_METRIC_NAMES,
@@ -133,10 +135,15 @@ const NOTIFICATION_ICONS = {
   calendar: 'adminApp.settings.options.icons.calendar'
 } as const satisfies Record<string, TranslationKey>;
 
+/** The message groups that hold the words of a vocabulary's values. */
+type OptionGroup<TKey = TranslationKey> = TKey extends `adminApp.settings.options.${infer TGroup}.${string}`
+  ? TGroup
+  : never;
+
 /** The words of every value of a vocabulary, under one message group. */
 function wordsOf<TValue extends string>(
   values: ReadonlyArray<TValue>,
-  group: 'editing' | 'matching' | 'placement' | 'consent' | 'visitId' | 'startMode' | 'distance' | 'fewPlacement'
+  group: OptionGroup
 ): Record<TValue, TranslationKey> {
   return Object.fromEntries(
     values.map((value) => [value, `adminApp.settings.options.${group}.${value}` as TranslationKey])
@@ -377,6 +384,25 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
       }),
       appField('questions.resultsPreview.contents', 'choiceList', { options: PREVIEW_CONTENTS }),
       appField('questions.resultsPreview.initiallyOpen', 'boolean')
+    ]
+  },
+  {
+    id: 'answer-saving',
+    ...APP_GROUP,
+    title: 'adminApp.settings.groups.answerSaving.title',
+    intro: 'adminApp.settings.groups.answerSaving.intro',
+    fields: [
+      appField('answerSaving.prompt', 'choice', { options: wordsOf(ANSWER_SAVING_PROMPT_MODES, 'answerSaving') }),
+      appField('answerSaving.saveByDefault', 'boolean', {
+        hint: 'adminApp.settings.fields.answerSaving.saveByDefaultHint'
+      }),
+      appField('answerSaving.expireFrom', 'choice', {
+        options: wordsOf(ANSWER_EXPIRY_STARTS, 'answerExpiry'),
+        hint: 'adminApp.settings.fields.answerSaving.expireFromHint'
+      }),
+      appField('answerSaving.expireAfterDays', 'number', {
+        hint: 'adminApp.settings.fields.answerSaving.expireAfterDaysHint'
+      })
     ]
   },
   {

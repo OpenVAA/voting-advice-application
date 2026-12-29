@@ -823,7 +823,89 @@ SELECT
   );
 
 -- =====================================================================
--- Section 5: the count of a program's calls
+-- Section 5: the texts a language model wrote
+-- =====================================================================
+SELECT
+  pg_temp.act_as ('account_admin_a', NULL);
+
+SELECT
+  reset_role ();
+
+UPDATE questions
+SET
+  custom_data = '{"infoSections": {"en": [{"title": "D", "ai": {"model": "m", "approved": false}}, {"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "P"}]}}'
+WHERE
+  id = test_id ('question_a');
+
+-- Stores the info sections in English as the current user, and undoes it.
+CREATE FUNCTION pg_temp.store_texts (p_items jsonb) RETURNS text LANGUAGE plpgsql AS $fn$
+BEGIN
+  UPDATE public.questions
+  SET custom_data = jsonb_build_object('infoSections', jsonb_build_object('en', p_items))
+  WHERE id = test_id('question_a');
+  RAISE EXCEPTION USING ERRCODE = CASE WHEN FOUND THEN 'OV999' ELSE 'P0002' END;
+EXCEPTION
+  WHEN SQLSTATE 'OV999' THEN RETURN 'none';
+  WHEN OTHERS THEN RETURN SQLSTATE;
+END;
+$fn$;
+
+SELECT
+  pg_temp.act_as ('account_admin_a');
+
+SELECT
+  is (
+    pg_temp.store_texts (
+      '[{"title": "D", "ai": {"model": "m", "approved": true}}]'
+    ),
+    '42501',
+    'CHANGES: a program does not approve a draft of a language model'
+  );
+
+SELECT
+  is (
+    pg_temp.store_texts ('[{"title": "D"}]'),
+    '42501',
+    'CHANGES: it does not take the mark from a draft'
+  );
+
+SELECT
+  is (
+    pg_temp.store_texts ('[{"title": "X", "ai": {"approved": true}}]'),
+    '42501',
+    'CHANGES: it does not add a text marked approved'
+  );
+
+SELECT
+  is (
+    pg_temp.store_texts (
+      '[{"title": "D", "ai": {"model": "m", "approved": false}}, {"title": "A", "ai": {"model": "m", "approved": true}}, {"title": "New"}]'
+    ),
+    'none',
+    'CHANGES: it adds a text of its own beside them'
+  );
+
+SELECT
+  is (
+    pg_temp.store_texts ('[]'),
+    'none',
+    'CHANGES: it removes them'
+  );
+
+SELECT
+  pg_temp.act_as ('account_admin_a', NULL);
+
+SELECT
+  is (
+    pg_temp.store_texts (
+      '[{"title": "D", "ai": {"model": "m", "approved": true}}]'
+    ),
+    'none',
+    'CHANGES: an administrator approves a draft'
+  );
+
+-- =====================================================================
+-- Section 6: the count of a program's calls
 -- =====================================================================
 SELECT
   reset_role ();

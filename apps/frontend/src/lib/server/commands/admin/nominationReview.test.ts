@@ -89,7 +89,7 @@ describe('matchIdentifiers', () => {
   it('logs and answers no identifier when the look-up fails', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     writer.matchIdentifiers.mockResolvedValue({ type: 'failure', code: 'XX000' });
-    const payload = { kind: 'identity_code', values: ['010190-999X'] };
+    const payload = { kind: 'other', values: ['person-999X'] };
     const result = await runTestCommand('matchIdentifiers', payload, { writer });
     expect(result).toMatchObject({ status: 500 });
     expect(JSON.stringify([logged.mock.calls, result])).not.toContain('999X');

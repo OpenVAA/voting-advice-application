@@ -51,6 +51,9 @@
         }
       ]
     },
+    "clearAnswers": {
+      "question": "Clear all your answers? You can’t get them back."
+    },
     "faction": {
       "numShown": [
         {

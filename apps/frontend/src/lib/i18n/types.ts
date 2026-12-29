@@ -6,6 +6,7 @@ export type TranslationsPayload = Partial<{
   constituency: string;
   constituencyGroup: string;
   electionDate: Date;
+  expiryDate: Date;
   filters: string;
   maxFilesize: string;
   minPasswordLength: number;

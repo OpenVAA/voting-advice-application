@@ -120,7 +120,7 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      `public.effective_selection_bounds`, the data model's `getEffectiveSelectionBounds`, with the multiple-choice defaults: least `minSelections ?? 1`, at
      least 1, most `maxSelections ?? n`, each at most n). An answer already outside the old bounds, an
      empty or non-array selection, and every loosening are accepted. The most choices are also checked when an answer is written, see the next point.
-   - A new answer is held to its question's limits (migration `00090`): `validate_answers_jsonb` refuses with `OV025`,
+   - A new answer is held to its question's limits (migration `00098`): `validate_answers_jsonb` refuses with `OV025`,
      for every writer, a value outside `min`/`max` of a number, `maxlength` of a text in any language, `maxItems` of a list
      of texts or `maxSelections` of a multiple-choice question; `private.answer_outside_limit` names the limit. A
      ranking over its `maxSelections` is refused by `validate_answer_value` with the same code, which the trigger catches
@@ -2616,11 +2616,11 @@ three Edge Function directories are `account-access`, `identity-callback` and
 | pgTAP run | `Files=132, Tests=6132`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
 | lines of the pgTAP files | 117,728 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 
-**Updated 2026-12-27** (content rules): `00087_content_rules.sql` and `532-content-rules.sql` move four rules only the app checked into the database (`OV020` to `OV023`). pgTAP: 125 files, 5737 tests, PASS. No other count was re-measured.
+**Updated 2026-12-27** (content rules): `00095_content_rules.sql` and `532-content-rules.sql` move four rules only the app checked into the database (`OV020` to `OV023`). pgTAP: 125 files, 5737 tests, PASS. No other count was re-measured.
 
-**Updated 2026-12-27** (reading for programs): `00088_connected_program_reading.sql` adds the feature `connected_programs`, without which a program reaches nothing of a project, and `list_program_projects`. pgTAP: 125 files, 5745 tests, PASS. No other count was re-measured.
+**Updated 2026-12-27** (reading for programs): `00096_connected_program_reading.sql` adds the feature `connected_programs`, without which a program reaches nothing of a project, and `list_program_projects`. pgTAP: 125 files, 5745 tests, PASS. No other count was re-measured.
 
-**Updated 2026-12-27** (changes by programs): `00089_program_changes.sql` and `533-program-changes.sql` add `count_program_call`, `save_program_preview` and `apply_program_preview`; a connected program no longer calls `admin_import_project`, and changes no stored answer to an opinion question (`OV024`). pgTAP: 126 files, 5785 tests, PASS. No other count was re-measured.
+**Updated 2026-12-27** (changes by programs): `00097_program_changes.sql` and `533-program-changes.sql` add `count_program_call`, `save_program_preview` and `apply_program_preview`; a connected program no longer calls `admin_import_project`, and changes no stored answer to an opinion question (`OV024`). pgTAP: 126 files, 5785 tests, PASS. No other count was re-measured.
 
 **Updated 2026-12-28** (the writer's own checks moved): `532-content-rules.sql` also sets the author of an admin job (`set_job_author`), checks scopes (`require_known_scope`) and asks to confirm a new wording (`question_reworded`), and `admin_save_mailing` takes only locales the project offers.
 
@@ -2638,3 +2638,5 @@ three Edge Function directories are `account-access`, `identity-callback` and
 | planned pgTAP assertions | 6244 |
 | pgTAP run | `Files=139, Tests=6401`, PASS |
 | lines of the pgTAP files | 122,150 |
+
+**Updated 2026-12-29** (merge of the content rules and connected programs with the second factor): `00101_connected_program_limits.sql` lets a program work for a user who owes a second factor only when the session that allowed it gave one (`private.program_access.second_factor`), and keeps it from approving a text a language model wrote (`enforce_program_ai_texts`, `533-program-changes.sql`). pgTAP: 145 files, 6490 tests, PASS. No other count of this file was rechecked.

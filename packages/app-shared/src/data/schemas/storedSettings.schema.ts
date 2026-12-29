@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LocalizedStringSchema } from './localizedString.schema';
 import { CONSENT_MODES, VISIT_ID_MODES } from '../../settings/analyticsSettings';
+import { ANSWER_EXPIRY_STARTS, ANSWER_SAVING_PROMPT_MODES } from '../../settings/answerSavingSettings';
 import {
   canonicalMembersOf,
   CONTESTANT_EDITING_VALUES,
@@ -145,6 +146,14 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
       .strictObject({
         showSteps: z.boolean().optional(),
         skipIntro: z.boolean().optional()
+      })
+      .optional(),
+    answerSaving: z
+      .strictObject({
+        prompt: tolerant(z.enum(ANSWER_SAVING_PROMPT_MODES)),
+        saveByDefault: z.boolean().optional(),
+        expireFrom: tolerant(z.enum(ANSWER_EXPIRY_STARTS)),
+        expireAfterDays: z.number().int().nonnegative().optional()
       })
       .optional(),
     about: z

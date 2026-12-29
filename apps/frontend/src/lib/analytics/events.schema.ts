@@ -263,6 +263,7 @@ export const EventSchema = z.discriminatedUnion('name', [
         'privacy',
         'access',
         'questions',
+        'answer-saving',
         'matching',
         'results',
         'entity-details',
@@ -302,6 +303,21 @@ export const EventSchema = z.discriminatedUnion('name', [
     name: z.literal('answer_resetWeight'),
     ...COMMON,
     attributes: z.strictObject({ questionId: IdSchema })
+  }),
+  /** The voter was asked where to keep their answers, on the page before the questions or in the popup. */
+  z.strictObject({
+    name: z.literal('answerSaving_shown'),
+    ...COMMON,
+    attributes: z.strictObject({ from: z.enum(['beforeQuestions', 'popup']) })
+  }),
+  /** The voter chose, on the page before the questions, in the popup or in the menu, where their answers are kept. */
+  z.strictObject({
+    name: z.literal('answerSaving_chosen'),
+    ...COMMON,
+    attributes: z.strictObject({
+      choice: z.enum(['device', 'session']),
+      from: z.enum(['beforeQuestions', 'popup', 'menu'])
+    })
   }),
   /** A contestant's answer stored, on the questions list or on the question's own page. It carries no answer value. */
   z.strictObject({

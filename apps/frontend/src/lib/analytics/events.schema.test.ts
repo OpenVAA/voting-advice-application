@@ -368,6 +368,28 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.questionId'
     }
   ],
+  answerSaving_shown: [
+    { why: 'no origin', input: withoutAttribute('answerSaving_shown', 'from'), path: 'attributes.from' },
+    {
+      why: 'an origin that does not ask',
+      input: withAttributes('answerSaving_shown', { from: 'menu' }),
+      path: 'attributes.from'
+    }
+  ],
+  answerSaving_chosen: [
+    { why: 'no choice', input: withoutAttribute('answerSaving_chosen', 'choice'), path: 'attributes.choice' },
+    {
+      why: 'a choice outside device and session',
+      input: withAttributes('answerSaving_chosen', { choice: 'cloud' }),
+      path: 'attributes.choice'
+    },
+    { why: 'no origin', input: withoutAttribute('answerSaving_chosen', 'from'), path: 'attributes.from' },
+    {
+      why: 'an origin outside the three',
+      input: withAttributes('answerSaving_chosen', { from: 'results' }),
+      path: 'attributes.from'
+    }
+  ],
   contestantAnswer_saved: [
     { why: 'no origin', input: withoutAttribute('contestantAnswer_saved', 'from'), path: 'attributes.from' },
     {

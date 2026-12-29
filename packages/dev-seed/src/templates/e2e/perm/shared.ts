@@ -67,6 +67,8 @@ export const MINIMAL_BASE_APP_SETTINGS = {
     },
     showAllNominations: true
   },
+  // The voter is not asked where to keep their answers, so a walk goes straight to the questions.
+  answerSaving: { prompt: 'never', saveByDefault: true },
   matching: {
     minimumAnswers: 1,
     organizationMatching: 'impute'

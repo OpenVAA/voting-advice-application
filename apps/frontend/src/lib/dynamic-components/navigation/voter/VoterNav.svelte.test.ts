@@ -1,5 +1,5 @@
 /**
- * `VoterNav`, mounted for real against a fake voter context: its Contact support item opens the support form and closes the menu as the other items do.
+ * `VoterNav`, mounted for real against a fake voter context: its Contact support item opens the support form and closes the menu as the other items do, and its switch sets where the answers are saved and leaves the menu open.
  *
  * The language selection reads contexts of its own and is replaced by an empty component.
  */
@@ -7,7 +7,8 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const { openSupportModal, closeNavigation } = vi.hoisted(() => ({
+const { answerSaving, openSupportModal, closeNavigation } = vi.hoisted(() => ({
+  answerSaving: { savesToDevice: true, choose: vi.fn() },
   openSupportModal: { fn: undefined as ((input?: unknown) => void) | undefined },
   closeNavigation: vi.fn()
 }));
@@ -24,7 +25,11 @@ vi.mock('#lib/contexts/voter/index.ts', () => ({
     },
     resetVoterData: () => undefined,
     surveyLink: { current: '' },
-    appSettings: { elections: {}, entities: { showAllNominations: false } },
+    answerSaving,
+    appSettings: {
+      elections: {},
+      entities: { showAllNominations: false }
+    },
     selectedElections: [],
     selectedConstituencies: [],
     electionsSelectable: false,
@@ -53,6 +58,7 @@ afterEach(() => {
   teardown = [];
   openSupportModal.fn = undefined;
   closeNavigation.mockReset();
+  answerSaving.choose.mockReset();
 });
 
 function render(): HTMLElement {
@@ -90,5 +96,18 @@ describe('VoterNav', () => {
     const target = render();
 
     expect(item(target, 'support.contactSupport')).toBeUndefined();
+  });
+
+  it.each([
+    [true, 'session'],
+    [false, 'device']
+  ])('has a switch that is on when answers are saved (%s) and chooses %s when pressed', (savesToDevice, choice) => {
+    answerSaving.savesToDevice = savesToDevice;
+    const control = render().querySelector<HTMLElement>('[data-testid="voter-nav-answer-saving"]')!;
+    expect(control.getAttribute('role')).toBe('switch');
+    expect(control.getAttribute('aria-checked')).toBe(String(savesToDevice));
+    control.click();
+    expect(answerSaving.choose).toHaveBeenCalledExactlyOnceWith(choice, 'menu');
+    expect(closeNavigation).not.toHaveBeenCalled();
   });
 });

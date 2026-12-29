@@ -12,8 +12,47 @@
       "trackingId": "Tämä selaimen välilehti säilyttää tutkimustunnisteen linkistä, jolla sovellus avattiin. Se säilyy, kunnes välilehti suljetaan, se liitetään jokaiseen tämän sovelluksen lähettämään käyttötapahtumaan, myös niihin, joista käyvät ilmi vastauksesi, ja se lisätään käyttäjäkyselyn linkkiin, jos kysely sitä pyytää.",
       "title": "Analytiikka"
     },
+    "answerSaving": {
+      "change": "Voit muuttaa valintaasi ja tyhjentää vastauksesi valikosta milloin tahansa.",
+      "choice": {
+        "asked": "Sovellus kysyy, tallennetaanko vastauksesi tälle laitteelle.",
+        "menu": "Voit valita valikosta, tallennetaanko vastauksesi tälle laitteelle."
+      },
+      "default": {
+        "notSaved": "Ennen valintaasi niitä ei tallenneta.",
+        "saved": "Ennen valintaasi ne tallennetaan."
+      },
+      "expiry": {
+        "afterDays": [
+          {
+            "declarations": ["input days"],
+            "selectors": ["days"],
+            "match": {
+              "days=1": "Ne poistetaan, kun sovellus avataan tässä selaimessa seuraavan kerran sen jälkeen, kun niitä ei ole muutettu 1 päivään.",
+              "days=*": "Ne poistetaan, kun sovellus avataan tässä selaimessa seuraavan kerran sen jälkeen, kun niitä ei ole muutettu {days} päivään."
+            }
+          }
+        ],
+        "never": "Ne säilyvät, kunnes tyhjennät ne.",
+        "onDate": [
+          {
+            "declarations": [
+              "input expiryDate",
+              "local formattedDate = expiryDate: datetime year=numeric month=long day=numeric"
+            ],
+            "match": {
+              "formattedDate=*": "Ne poistetaan, kun sovellus avataan tässä selaimessa seuraavan kerran {formattedDate} tai sen jälkeen."
+            }
+          }
+        ]
+      },
+      "notSaved": "Vastaukset, joita ei tallenneta, säilyvät selaimen välilehdessä, kunnes suljet sen.",
+      "saved": "Tallennetut vastaukset ja kysymyksille antamasi painotukset säilytetään selaimesi paikallisessa säilössä (local storage), jossa kaikki saman selaimen käyttäjät voivat nähdä ne.",
+      "title": "Vastauksesi",
+      "usageData": "Kun käyttötietoja kerätään, vastauksesi saatetaan myös lähettää osana niitä, kuten kohdassa Analytiikka kuvataan."
+    },
     "cookies": {
-      "content": "Sovellus ei käytä evästeitä tietojen tallentamiseen. Vastauksesi ja asetuksesi tallennetaan selaimesi paikalliseen säilöön (local storage) sovelluksen käyttömukavuuden parantamiseksi, ja tämä tallennettu kopio pysyy laitteellasi. Kun käyttötietoja kerätään, vastauksesi saatetaan myös lähettää osana niitä, kuten kohdassa Analytiikka kuvataan.",
+      "content": "Sovellus ei käytä evästeitä tietojen tallentamiseen. Asetuksesi tallennetaan selaimesi paikalliseen säilöön (local storage) sovelluksen käyttömukavuuden parantamiseksi, ja tämä tallennettu kopio pysyy laitteellasi.",
       "title": "Evästeet"
     },
     "dataCollection": {
