@@ -902,6 +902,8 @@ export const testIds = {
     inputImageFile: 'input-image-file',
     // testid on the preview of Input's image kind, shown while it holds an image. Chain it inside the owning Input's containerProps testid.
     inputImagePreview: 'input-image-preview',
+    // testid on the button around that preview, which opens the image large in a dialog. Chain it inside the owning Input's containerProps testid.
+    inputImageOpen: 'input-image-open',
     // testid on the root <span> of ElectionTag.svelte. Consumed by perm-hide-election-tags spec to assert absence when elections.showElectionTags=false.
     electionTag: 'election-tag',
     // testid on the root <span> of CategoryTag.svelte. Consumed by perm-hide-category-tags spec to assert absence when questions.showCategoryTags=false.
