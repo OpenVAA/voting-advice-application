@@ -1,9 +1,11 @@
 /**
  * The classes shared by `Input`, its parts in `./parts` and the fields that look like them.
  *
- * Every control draws its own edge, so that its focus outline follows the field. A mark or a button stands inside the field at its end.
+ * Every control draws its own edge, so that its focus outline follows the field. A badge or a button stands inside the field at its end.
  */
+/** The icon of a required or locked badge. */
 export const iconBadgeClass = 'my-auto flex-shrink-0';
+/** The info line under a field. */
 export const infoClass = 'm-md small-info';
 /** The label above a field. */
 export const labelClass = 'font-bold text-secondary mx-md my-6';
@@ -12,6 +14,7 @@ const surfaceClass =
   'rounded-lg bg-[var(--inputBgColor)] vaa-control-edge disabled:bg-[var(--inputBgColor)] disabled:text-neutral';
 /** A single-line control. */
 export const fieldClass = `${surfaceClass} input input-sm input-ghost w-full max-w-none min-w-0 min-h-touch px-md text-start`;
+/** A multi-line control, filled with the `--inputBgColor` its container sets. */
 export const textareaClass = `${surfaceClass} textarea block w-full resize-none px-md py-sm`;
 /** The text input of a combobox, whose arrow stands in its end padding. */
 export const selectClass = `${surfaceClass} max-w-none min-h-touch h-touch ps-md text-start w-full disabled:bg-none`;
@@ -32,7 +35,7 @@ export const rowInputClass =
 /** A line of a list: its number, and the field or row beside it. */
 export const numberedClass = 'flex items-center gap-x-sm';
 
-/** The end padding that keeps a field's text clear of the marks and buttons at its end, by their number. */
+/** The end padding that keeps a field's text clear of the badges and buttons at its end, by their number. */
 export const END_PADDING_CLASS = [
   '',
   'pe-touch',

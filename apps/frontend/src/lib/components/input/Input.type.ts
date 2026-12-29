@@ -158,7 +158,7 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   autocorrect?: HTMLInputAttributes['autocorrect'];
   /**
-   * If `true`, a badge will be displayed next to the input when its value is empty, and the control of a kind that renders one control is marked `aria-required`. @default false
+   * If `true`, a badge follows the label while the value is empty, or stands inside the field with `hideLabel`, and the control of a kind that renders one control is marked `aria-required`. @default false
    */
   required?: boolean;
   /**
@@ -216,7 +216,7 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   max?: TValue extends number ? number : never;
   /**
-   * The maximum number of rows for a `multiple-text` input. When set, the Add button is disabled once the row count reaches this ceiling. For a `select-multiple` input, the most options to select: one more is not added, a note under the selected options says so, and `error` stays unset. The info line states a limit below the number of options. For a `ranking` input, the most choices to rank, passed to the ranking input as `maxSelections`.
+   * The maximum number of rows for a `multiple-text` input. When set, the Add button is disabled once the row count reaches this ceiling. For a `select-multiple` input, the most options to select: once they are, a sentence saying so takes the combobox's place. The info line states a limit below the number of options. For a `ranking` input, the most choices to rank, passed to the ranking input as `maxSelections`.
    */
   maxItems?: TValue extends Array<unknown> ? number : never;
   /**

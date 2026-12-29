@@ -4,8 +4,8 @@ The four components here are the extracted complex markup branches of `Input.sve
 `MultilingualTextPart` (per-locale text fields and textareas), `SelectMultiplePart` (the options
 combobox plus the selected rows), `ImagePart` (the file input with its preview) and
 `MultipleTextPart` (the row list).
-`Input`'s two single-element branches — the single-language textarea and the row of simple inputs —
-stay inline: extracting them would add indirection without removing size.
+`Input` keeps the single-language textarea, the switch, the `select` combobox and the single-line
+fields inline: extracting them would add indirection without removing size.
 
 **These parts are implementation detail and are deliberately NOT re-exported from the package barrel**
 (`../index.ts`). The asymmetry with the sibling `questions/` package, whose barrel exports every

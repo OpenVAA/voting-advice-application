@@ -23,8 +23,8 @@ Multilingual features are only available if the `locales` store contains more th
   - `text-multilingual`: A multilingual single-line text input.
   - `textarea`: A multi-line text input.
   - `textarea-multilingual`: A multilingual multi-line text input.
-- `label`: The label shown above the input, or above the group of inputs if `multilingual`. The required and locked marks follow it, and it takes the warning colour while a `required` input is empty.
-- `hideLabel`: Whether a `text`, `url`, `email` or `password` input shows its label only as the placeholder, which is gone once something is typed. The label still names the input to screen readers, and the marks stand inside the field at its end. @default false
+- `label`: The label shown above the input, or above the group of inputs if `multilingual`. The required and locked badges follow it, and it takes the warning colour while a `required` input is empty.
+- `hideLabel`: Whether a `text`, `url`, `email` or `password` input shows its label only as the placeholder, which is gone once something is typed. The label still names the input to screen readers, and the badges stand inside the field at its end. @default false
 - `joinedSide`: The side on which a `password` input touches another one, `above` or `below`: the corners there are square and one line parts the two. Only with `hideLabel`. @default undefined
 - `containerProps`: Any additional props to be passed to the container element of the input.
 - `id`: The id of the input. If not provided, a unique id will be generated.
@@ -35,7 +35,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `name`: The name the control is submitted under in a form. @default undefined
 - `autocorrect`: Whether the browser may correct what is typed into the control, as Safari does. @default undefined
 - `passwordrules`: A rule string for browsers that suggest passwords, for the `password` kind. @default undefined
-- `required`: If `true`, a mark follows the label while the value is empty, and the control of a kind that renders one control is marked `aria-required`. @default false
+- `required`: If `true`, a badge follows the label while the value is empty, or stands inside the field with `hideLabel`, and the control of a kind that renders one control is marked `aria-required`. @default false
 - `requiredLocale`: The locale whose entry must not be blank, for the `text-multilingual` and `textarea-multilingual` kinds. On a `required` input, `required` is then judged on that entry instead of on the whole value, that locale's field is shown even while the translations are hidden, and the required language is named in the info line. A locale that is not a supported one is ignored. @default undefined
 - `value`: Bindable: the value of the input. Depends on the `type` prop.
 - `error`: Bindable: the message shown as the inline error. A caller sets it to put the input in error, and the input sets it itself when it refuses an entry. Cleared when the user edits the input.
@@ -47,7 +47,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `options`: The options to show for a `select` or `select-multiple` input, or the choices to rank for a `ranking` input.
 - `ordered`: If `true`, the selected values of a `select-multiple` input keep their order, and each can be moved up or down. @default false
 - `minItems`: The minimum number of rows for a `multiple-text` input, or the fewest choices to rank for a `ranking` input. @default 1
-- `maxItems`: The maximum number of rows for a `multiple-text` input, the most options to select in a `select-multiple` input, or the most choices to rank for a `ranking` input. In a `select-multiple` input an option over the limit is not added, which is no error; the info line states a limit below the number of options.
+- `maxItems`: The maximum number of rows for a `multiple-text` input, the most options to select in a `select-multiple` input, or the most choices to rank for a `ranking` input. In a `select-multiple` input a sentence takes the combobox's place once the limit is reached, and the info line states a limit below the number of options.
 - `min`, `max`: The least and the greatest value a `number` input takes. The info line states them, and an entry outside them is refused with an error.
 - `warnUnmetConstraint`: Whether the sentence of a `ranking` input stating how many choices to rank is drawn in the warning colour while the number ranked is outside the bounds. @default false
 - `rangeLabels`: The labels of the two ends of a `ranking` input, shown above and below the ranking when given and not blank.
@@ -660,7 +660,7 @@ Multilingual features are only available if the `locales` store contains more th
   }
 
   ////////////////////////////////////////////////////////////////////
-  // Label, marks and the look of a single-line field
+  // Label, badges and the look of a single-line field
   ////////////////////////////////////////////////////////////////////
 
   /** The control the label focuses. The kinds with several fields name them through `aria-labelledby` instead. */
@@ -668,13 +668,15 @@ Multilingual features are only available if the `locales` store contains more th
     if (isMultipleText || multilingual || type === 'ranking') return undefined;
     return type === 'image' ? `${effectiveId}-image-label` : effectiveId;
   });
-  /** The marks shown after the label, or inside the field at its end when the label is hidden. */
-  const marks = $derived((['required', 'locked'] as const).filter((m) => (m === 'required' ? showRequired : locked)));
+  /** The badges shown after the label, or inside the field at its end when the label is hidden. */
+  const badges = $derived(
+    (['required', 'locked'] as const).filter((name) => (name === 'required' ? showRequired : locked))
+  );
   /** Whether a colour that cannot be changed is missing, which leaves no control to render. */
   const isColorAbsent = $derived(type === 'color' && isDisabled && !committedColor);
-  /** The number of marks and buttons inside a single-line field at its end. */
+  /** The number of badges and buttons inside a single-line field at its end. */
   const endCount = $derived(
-    (hideLabel ? marks.length : 0) + (type === 'password' || (type === 'color' && !isColorAbsent) ? 1 : 0)
+    (hideLabel ? badges.length : 0) + (type === 'password' || (type === 'color' && !isColorAbsent) ? 1 : 0)
   );
   /** The place of the field among two joined ones. */
   const joinIndex = $derived(joinedSide && (joinedSide === 'above' ? 1 : 0));
@@ -733,8 +735,8 @@ Multilingual features are only available if the `locales` store contains more th
   });
 </script>
 
-{#snippet markIcons()}
-  {#each marks as name}
+{#snippet badgeIcons()}
+  {#each badges as name}
     <span class="ms-4 inline-flex align-middle {name === 'required' ? 'text-warning' : 'text-secondary'}">
       <Icon {name} size="sm" class={iconBadgeClass} /><span class="sr-only">{t(`common.${name}`)}</span>
     </span>
@@ -750,7 +752,7 @@ Multilingual features are only available if the `locales` store contains more th
   style:--inputBgColor={inputBgColor(onShadedBg)}>
   <div class={hideLabel ? 'sr-only' : cn(labelClass, showRequired && 'text-warning')}>
     <label id="{effectiveId}-label" for={labelFor}>{label}</label>
-    {#if !hideLabel}{@render markIcons()}{/if}
+    {#if !hideLabel}{@render badgeIcons()}{/if}
   </div>
 
   <!-- 1. The multi-text row list -->
@@ -790,21 +792,18 @@ Multilingual features are only available if the `locales` store contains more th
 
     <!-- 3. Single-language textareas -->
   {:else if type === 'textarea'}
-    <div class="relative flex flex-col items-stretch">
-      <!-- The actual textarea -->
-      <textarea
-        bind:this={control}
-        id={effectiveId}
-        aria-labelledby="{effectiveId}-label"
-        {...controlAria}
-        {placeholder}
-        disabled={isDisabled}
-        rows="4"
-        {...concatClass(restProps, textareaClass)}
-        onchange={handleChange}
-        oninput={handleInput}
-        value={typeof textareaCommit.pendingText === 'string' ? textareaCommit.pendingText : `${value}`}></textarea>
-    </div>
+    <textarea
+      bind:this={control}
+      id={effectiveId}
+      aria-labelledby="{effectiveId}-label"
+      {...controlAria}
+      {placeholder}
+      disabled={isDisabled}
+      rows="4"
+      {...concatClass(restProps, textareaClass)}
+      onchange={handleChange}
+      oninput={handleInput}
+      value={typeof textareaCommit.pendingText === 'string' ? textareaCommit.pendingText : `${value}`}></textarea>
 
     <!-- 4. Select multiple -->
   {:else if type === 'select-multiple'}
@@ -959,7 +958,7 @@ Multilingual features are only available if the `locales` store contains more th
 
       {#if endCount}
         <div class={fieldEndClass}>
-          {#if hideLabel}{@render markIcons()}{/if}
+          {#if hideLabel}{@render badgeIcons()}{/if}
           {#if type === 'password'}
             <Button
               type="button"
