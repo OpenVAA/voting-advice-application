@@ -56,7 +56,6 @@
       "allSelected": "Alla valda",
       "changeImage": "Ändra bilden",
       "colorPicker": "Färgväljare",
-      "deleteOption": "Välj bort {option}",
       "error": {
         "fileLoadingError": "Det gick inte att ladda filen.",
         "invalidColor": "Färgen är ogiltig. Ange en hexkod, till exempel #2546a8.",

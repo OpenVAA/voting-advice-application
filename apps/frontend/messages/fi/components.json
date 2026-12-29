@@ -56,7 +56,6 @@
       "allSelected": "Kaikki valittu",
       "changeImage": "Vaihda kuva",
       "colorPicker": "Värivalitsin",
-      "deleteOption": "Poista valinta: {option}",
       "error": {
         "fileLoadingError": "Tiedoston lataaminen ei onnistunut.",
         "invalidColor": "Väri ei kelpaa. Anna heksakoodi, esimerkiksi #2546a8.",

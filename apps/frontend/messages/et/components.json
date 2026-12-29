@@ -56,7 +56,6 @@
       "allSelected": "Kõik valitud",
       "changeImage": "Vaheta pilt",
       "colorPicker": "Värvivalija",
-      "deleteOption": "Eemalda valik: {option}",
       "error": {
         "fileLoadingError": "Faili laadimine ebaõnnestus.",
         "invalidColor": "Värv ei kehti. Sisesta hex-kood, näiteks #2546a8.",

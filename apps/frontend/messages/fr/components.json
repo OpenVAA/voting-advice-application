@@ -56,7 +56,6 @@
       "allSelected": "Tout sélectionné",
       "changeImage": "Changer l’image",
       "colorPicker": "Sélecteur de couleur",
-      "deleteOption": "Désélectionner {option}",
       "error": {
         "fileLoadingError": "Échec du chargement du fichier.",
         "invalidColor": "La couleur n’est pas valide. Saisissez un code hexadécimal, par exemple #2546a8.",
